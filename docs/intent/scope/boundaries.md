@@ -53,3 +53,12 @@ Not yet compatibility surface (CH-D5, CH-D6, `docs/design/consumer-helpers.md`).
 - `view.Outline` and its types, the `fathom-lang outline` text form and JSON (`schema_version` 1: `files` of `path`, `error`, `outline`), and the JSON Schema `fathom-lang schema outline` prints and `docs/schema/fathom-lang/outline.schema.json` publishes; any may change in a minor release. Evidence: `TestOutlineTextGolden`, `TestOutlineJSONGolden`, `TestOutlineNestedGolden`, `TestSchemasCoverEveryJSONTag`, `TestLangAPISnapshot` (`view.txt`).
 - `fathom-lang extract -rows` JSON Lines (`rows_version` 1: the `header`, `file`, `symbol`, `reference`, `unresolved`, `fact` and `note` rows and their fields), `view.Row`, `view.Rows`, `view.Header` and `view.WriteJSONLines`, and the JSON Schemas `fathom-lang schema extract|rows|at` prints and `docs/schema/fathom-lang/` publishes; any may change in a minor release. Evidence: `TestRowsJSONGolden`, `TestSchemaSubcommandGoldensAndPublishedCopies`, `TestSchemasCoverEveryJSONTag`, `TestRowsLosslessGoldens`, `TestLangAPISnapshot` (`view.txt`).
 - `examples/lang/agenttools/tools.json` (`schema_version` 1: the `name`, `description`, `input_schema`, `command`, `output`, `exit_codes` and `example_input` of each agent tool definition) and the recipes of `docs/use-cases/library-agent-cookbook.md`; either may change in a minor release. Evidence: `TestAgentCookbook`.
+
+## Provisional capability metadata (LX-1)
+
+ADR-118 adds `lang.DialectInfo.Capabilities` and `fathom-lang capabilities`
+JSON (`schema_version` 1). These describe standalone fact evidence, rollout
+rings, view prerequisites and delivery, and may change in a minor release.
+Each view's prerequisite state is computed independently of its delivery.
+`TestCapabilitiesTableMatchesEvidence`, `TestCapabilitiesRegistryAndEvidence`,
+`TestCapabilitiesDispatch` and `TestLangAPISnapshot` cover this surface.

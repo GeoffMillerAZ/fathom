@@ -69,3 +69,5 @@
 package lang
 
 //go:generate go run levels_gen.go
+
+//go:generate go run capabilities_gen.go

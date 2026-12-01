@@ -1,0 +1,334 @@
+// Package langcapgen builds the standalone capability table from committed
+// evidence. It is used by go generate and tests, outside the reader closure.
+package langcapgen
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"math"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+const inputPath = "docs/bench/readings/library-excellence/lx-1-evidence.json"
+
+type citation struct {
+	Path string `json:"path"`
+	Test string `json:"test,omitempty"`
+}
+
+type coverage struct {
+	Measure     string  `json:"measure"`
+	Numerator   int     `json:"numerator"`
+	Denominator int     `json:"denominator"`
+	Share       float64 `json:"share"`
+	OracleTier  string  `json:"oracle_tier,omitempty"`
+}
+
+type fact struct {
+	Name     string     `json:"name"`
+	State    string     `json:"state"`
+	Reason   string     `json:"reason"`
+	Scope    string     `json:"scope,omitempty"`
+	Coverage *coverage  `json:"coverage,omitempty"`
+	Evidence []citation `json:"evidence,omitempty"`
+}
+
+type view struct {
+	Name     string   `json:"name"`
+	Needs    []string `json:"needs"`
+	Delivery string   `json:"delivery"`
+}
+
+type ring struct {
+	Number   int      `json:"number"`
+	Dialects []string `json:"dialects"`
+}
+
+type rule struct {
+	fact
+	Dialects   []string `json:"dialects"`
+	Reading    string   `json:"reading"`
+	CountMatch string   `json:"count_match"`
+}
+
+type registry struct {
+	Defaults         map[string]string `json:"defaults"`
+	BuiltinRead      fact              `json:"builtin_read"`
+	Rings            []ring            `json:"rings"`
+	OptionalDialects []string          `json:"optional_dialects"`
+	Views            []view            `json:"views"`
+	Evidence         []rule            `json:"evidence"`
+}
+
+type table struct {
+	Facts    []string          `json:"facts"`
+	Rings    []ring            `json:"rings"`
+	Views    []view            `json:"views"`
+	Defaults []fact            `json:"defaults"`
+	Builtin  []fact            `json:"builtin"`
+	Dialects map[string][]fact `json:"dialects"`
+}
+
+// Generate reads named inputs relative to the repository root, with no
+// dependency on subject checkouts or the production reader.
+func Generate(root fs.FS) ([]byte, error) {
+	raw, err := fs.ReadFile(root, inputPath)
+	if err != nil {
+		return nil, err
+	}
+	var input registry
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&input); err != nil {
+		return nil, err
+	}
+	out, err := build(root, input)
+	if err != nil {
+		return nil, err
+	}
+	b, err := json.MarshalIndent(out, "", "  ")
+	return append(b, '\n'), err
+}
+
+func build(root fs.FS, input registry) (table, error) {
+	out := table{Rings: input.Rings, Views: input.Views, Dialects: map[string][]fact{}}
+	for name := range input.Defaults {
+		out.Facts = append(out.Facts, name)
+	}
+	slices.Sort(out.Facts)
+	for _, name := range out.Facts {
+		if input.Defaults[name] == "" {
+			return out, fmt.Errorf("%s: missing default reason", name)
+		}
+		out.Defaults = append(out.Defaults, fact{Name: name, State: "unmeasured", Reason: input.Defaults[name]})
+	}
+	idx := slices.Index(out.Facts, "read")
+	if idx < 0 || input.BuiltinRead.Name != "read" || input.BuiltinRead.State != "proven" {
+		return out, fmt.Errorf("missing built-in read proof")
+	}
+	builtin, err := resolve(root, rule{fact: input.BuiltinRead})
+	if err != nil {
+		return out, fmt.Errorf("built-in read proof: %w", err)
+	}
+	out.Builtin = slices.Clone(out.Defaults)
+	out.Builtin[idx] = builtin
+	for _, r := range out.Rings {
+		slices.Sort(r.Dialects)
+		for _, id := range r.Dialects {
+			if out.Dialects[id] != nil {
+				return out, fmt.Errorf("repeated ring dialect %q", id)
+			}
+			out.Dialects[id] = slices.Clone(out.Builtin)
+		}
+	}
+	for _, id := range input.OptionalDialects {
+		if id == "" || out.Dialects[id] != nil {
+			return out, fmt.Errorf("invalid optional dialect %q", id)
+		}
+		out.Dialects[id] = slices.Clone(out.Defaults)
+	}
+	seen := map[[2]string]bool{}
+	for _, r := range input.Evidence {
+		idx := slices.Index(out.Facts, r.Name)
+		if idx < 0 || len(r.Dialects) == 0 {
+			return out, fmt.Errorf("invalid evidence rule for %q", r.Name)
+		}
+		f, err := resolve(root, r)
+		if err != nil {
+			return out, fmt.Errorf("%v/%s: %w", r.Dialects, r.Name, err)
+		}
+		for _, id := range r.Dialects {
+			key := [2]string{id, r.Name}
+			if out.Dialects[id] == nil || seen[key] {
+				return out, fmt.Errorf("%s/%s: unknown dialect or duplicate evidence", id, r.Name)
+			}
+			seen[key] = true
+			out.Dialects[id][idx] = f
+		}
+	}
+	views := map[string]bool{}
+	for _, v := range out.Views {
+		if v.Name == "" || views[v.Name] || len(v.Needs) == 0 || (v.Delivery != "shipped" && v.Delivery != "planned") {
+			return out, fmt.Errorf("invalid view %q", v.Name)
+		}
+		views[v.Name] = true
+		for _, name := range v.Needs {
+			if !slices.Contains(out.Facts, name) {
+				return out, fmt.Errorf("%s needs unknown fact %q", v.Name, name)
+			}
+		}
+	}
+	return out, nil
+}
+
+func resolve(root fs.FS, r rule) (fact, error) {
+	f := r.fact
+	if f.Coverage != nil {
+		return f, fmt.Errorf("use a reading for coverage")
+	}
+	if r.Reading != "" {
+		if len(f.Evidence) == 0 || f.Evidence[0].Test != "" {
+			return f, fmt.Errorf("metric needs a primary reading as its first citation")
+		}
+		b, err := fs.ReadFile(root, f.Evidence[0].Path)
+		if err != nil {
+			return f, err
+		}
+		switch r.Reading {
+		case "level":
+			err = levelProof(b, r.Dialects)
+		case "range_agreement", "range_counts":
+			f.Coverage, err = spanCoverage(b, r.Dialects, r.Reading == "range_counts")
+			if err == nil {
+				f.State = "proven"
+				if f.Coverage.Numerator < f.Coverage.Denominator {
+					f.State = "partial"
+				}
+			}
+		case "complete_files":
+			f.Coverage, err = fileCoverage(b, r.CountMatch)
+		default:
+			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
+		}
+		if err != nil {
+			return f, err
+		}
+	}
+	if f.Reason == "" {
+		return f, fmt.Errorf("missing reason")
+	}
+	switch f.State {
+	case "proven", "partial":
+		if len(f.Evidence) == 0 || f.Scope == "" {
+			return f, fmt.Errorf("%s needs evidence and proof scope", f.State)
+		}
+		if f.State == "partial" {
+			c := f.Coverage
+			if c == nil || c.Numerator >= c.Denominator {
+				return f, fmt.Errorf("partial needs a measured share below one")
+			}
+			if c.Numerator == 0 && (c.Measure != "complete_files" || !slices.ContainsFunc(f.Evidence, func(e citation) bool { return e.Test != "" })) {
+				return f, fmt.Errorf("zero complete-file share needs a named test for the partial capability")
+			}
+		}
+	case "unmeasured", "not-applicable", "ceiling":
+	default:
+		return f, fmt.Errorf("unknown state %q", f.State)
+	}
+	for _, ref := range f.Evidence {
+		if err := validateCitation(root, ref); err != nil {
+			return f, err
+		}
+	}
+	slices.SortFunc(f.Evidence, func(a, b citation) int {
+		if n := strings.Compare(a.Path, b.Path); n != 0 {
+			return n
+		}
+		return strings.Compare(a.Test, b.Test)
+	})
+	return f, nil
+}
+
+func levelProof(b []byte, dialects []string) error {
+	var reading struct {
+		Dialect string
+		Level   string `json:"level_met"`
+	}
+	if err := json.Unmarshal(b, &reading); err != nil {
+		return err
+	}
+	if len(dialects) != 1 || dialects[0] != reading.Dialect || !slices.Contains([]string{"L1", "L2", "L3", "L4"}, reading.Level) {
+		return fmt.Errorf("expected a committed level reading for %v", dialects)
+	}
+	return nil
+}
+
+func spanCoverage(b []byte, dialects []string, countsOnly bool) (*coverage, error) {
+	var reading struct {
+		Dialect string
+		Counts  struct {
+			OK       int `json:"range_ok"`
+			Eligible int `json:"range_eligible"`
+		}
+		Metrics map[string]*float64
+		Tiers   map[string]string `json:"metric_tiers"`
+	}
+	if err := json.Unmarshal(b, &reading); err != nil {
+		return nil, err
+	}
+	const metric = "range_agreement"
+	share, tier := reading.Metrics[metric], reading.Tiers[metric]
+	ok, eligible := reading.Counts.OK, reading.Counts.Eligible
+	if len(dialects) != 1 || dialects[0] != reading.Dialect || eligible <= 0 || ok < 0 || ok > eligible {
+		return nil, fmt.Errorf("expected consistent range counts for %v", dialects)
+	}
+	ratio := float64(ok) / float64(eligible)
+	if countsOnly && share == nil && tier == "" {
+		return &coverage{"range_counts", ok, eligible, ratio, ""}, nil
+	}
+	if share == nil || (tier != "A" && tier != "B" && tier != "C") || math.Abs(ratio-*share) > 0.00005 {
+		return nil, fmt.Errorf("expected graded %s for %v with consistent range counts and oracle tier", metric, dialects)
+	}
+	return &coverage{metric, ok, eligible, *share, tier}, nil
+}
+
+func fileCoverage(b []byte, pattern string) (*coverage, error) {
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, err
+	}
+	rows := re.FindAllSubmatch(b, 2)
+	if len(rows) != 1 || len(rows[0]) != 3 || re.SubexpIndex("complete") < 1 || re.SubexpIndex("selected") < 1 {
+		return nil, fmt.Errorf("expected exactly one B4 citation match with complete and selected counts")
+	}
+	count := func(b []byte) (int, error) {
+		return strconv.Atoi(strings.ReplaceAll(string(b), ",", ""))
+	}
+	n, nErr := count(rows[0][re.SubexpIndex("complete")])
+	d, dErr := count(rows[0][re.SubexpIndex("selected")])
+	if nErr != nil || dErr != nil || n < 0 || d <= 0 || n > d {
+		return nil, fmt.Errorf("invalid B4 counts")
+	}
+	return &coverage{"complete_files", n, d, float64(n) / float64(d), ""}, nil
+}
+
+func validateCitation(root fs.FS, ref citation) error {
+	if ref.Test == "" {
+		if strings.HasPrefix(ref.Path, "docs/bench/readings/") {
+			if _, err := fs.Stat(root, ref.Path); err != nil {
+				return err
+			}
+			return nil
+		}
+		if strings.HasSuffix(ref.Path, ".go") && fs.ValidPath(ref.Path) {
+			_, err := fs.Stat(root, ref.Path)
+			return err
+		}
+		return fmt.Errorf("invalid reading or source path %q", ref.Path)
+	}
+	if !strings.HasSuffix(ref.Path, "_test.go") || !strings.HasPrefix(ref.Test, "Test") {
+		return fmt.Errorf("%s: invalid named test %q", ref.Path, ref.Test)
+	}
+	b, err := fs.ReadFile(root, ref.Path)
+	if err != nil {
+		return err
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), ref.Path, b, parser.SkipObjectResolution)
+	if err != nil {
+		return err
+	}
+	for _, decl := range f.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == ref.Test {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s does not declare %s", ref.Path, ref.Test)
+}

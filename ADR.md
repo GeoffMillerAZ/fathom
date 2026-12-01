@@ -7481,3 +7481,7 @@ tests or pinned oracles. Provider `none` covers the implementation. Consumers op
 
 **Revisit when.** Ring 1 debt clears and the gate can extend to ring 2, a named use needs another fact
 capability, or a calibration shows a published evidence class overstates coverage.
+
+**Amendment 2026-12-01.** The design's ring 1 applicability table now governs the parity gate.
+The `module` capability is descriptive and creates no debt. LX-10 and LX-12 cover the applicable
+reference-line and unresolved pairs, and LX-28 to LX-32 own the remaining tool gaps.

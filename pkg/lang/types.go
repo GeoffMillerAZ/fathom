@@ -183,4 +183,6 @@ type DialectInfo struct {
 	// or LevelUnmeasured, Grade the grade at that level ("" when none).
 	Level string `json:"level"`
 	Grade string `json:"grade"`
+	// Capabilities is the provisional, evidence-scoped fact metadata.
+	Capabilities []FactCapability `json:"capabilities"`
 }

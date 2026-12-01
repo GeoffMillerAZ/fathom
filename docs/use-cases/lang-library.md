@@ -24,7 +24,7 @@ It is not a query engine. Nothing is stored, nothing is joined across files, and
 | `pkg/lang/deps` | Go package | Direct file dependencies and typed unknowns from a repository `fs.FS` |
 | `pkg/lang/langtest` | Go package | `CheckPack`: a pack's validation, required kinds and goldens, for pack authors |
 | `pkg/lang/view` | Go package (provisional) | `NewIndex`, `Enclosing`, `EnclosingRange`, `Touched`, `Slice`: span lookups over one `lang.Result` |
-| `cmd/fathom-lang` | Binary (stdlib flags only) | `extract`, `dialects`, `resources`, `deps`, `pathfilters`, `boundaries`, `contract` and `catalog import`, printing the same facts as JSON for tools not written in Go |
+| `cmd/fathom-lang` | Binary (stdlib flags only) | `extract`, `dialects`, `capabilities`, `resources`, `deps`, `pathfilters`, `boundaries`, `contract` and `catalog import`, printing the same facts as JSON for tools not written in Go |
 
 ---
 
@@ -70,6 +70,7 @@ fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DU
                     [-in-process] PATH...
 fathom-lang schema [extract|rows|at|outline]
 fathom-lang dialects [-pack DIR]
+fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
 fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
@@ -81,6 +82,30 @@ fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
 ```
 
 `extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, `dialects` prints `{"schema_version":1,"dialects":[...]}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
+
+`fathom-lang capabilities` prints a provisional JSON document with
+`schema_version: 1`, the fact names, rollout rings, view declarations and
+dialect rows. A fact carries its state, reason and any proof scope, measured
+share and repository-relative citations. Check `readable` for default
+dispatch and `runnable` before invoking a view. A planned view can have
+proven prerequisites while its verb is still pending. Shipped views can
+report incomplete results. The same fact entries are additive on
+`lang.DialectInfo.Capabilities` and on each entry from `fathom-lang dialects`.
+Custom dialects report unmeasured facts. Capability metadata can change in
+a minor release. The states are `proven`, `partial`, `ceiling`,
+`unmeasured` and `not-applicable`.
+
+The command below inspects one dialect's evidence without reading project files.
+
+```sh
+fathom-lang capabilities | jq '.dialects[] | select(.id == "typescript")'
+```
+
+Evidence rules live in [the LX-1 evidence input](../bench/readings/library-excellence/lx-1-evidence.json).
+They cite published readings and named tests. Run `go generate ./pkg/lang`
+after changing a cited measurement or evidence rule and review the generated
+matrix. A range share is agreement on eligible matched definitions. A B4
+share is the fraction of selected files read complete in the cited pool.
 
 ```
 $ fathom-lang extract -root infra main.tf | jq '.files[0].result | {dialect, level, symbols: [.symbols[].name]}'

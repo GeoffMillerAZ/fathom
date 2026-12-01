@@ -9,6 +9,7 @@
 //	    [-in-process] PATH...
 //	fathom-lang schema [extract|rows|at|outline]
 //	fathom-lang dialects [-pack DIR]
+//	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
 //	    [-in-process] PATH...
 //	fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
@@ -62,6 +63,7 @@ const usage = `usage:
                       [-in-process] PATH...
   fathom-lang schema [extract|rows|at|outline]
   fathom-lang dialects [-pack DIR]
+  fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
                         [-in-process] PATH...
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
@@ -104,7 +106,10 @@ fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extra
 -rows), at or outline (the JSON form), embedded in the binary. The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
-its measured level.
+its measured level and provisional capability evidence.
+capabilities prints the provisional JSON capability matrix (schema_version 1),
+including fact evidence, rollout rings, and view prerequisites and delivery.
+A planned view can have proven prerequisites and still reads runnable:false.
 Exit 0 on success, 1 when a file could not be read or the run failed, 2 on misuse.
 -pack DIR adds the dialect pack in DIR (dialects/<id>/dialect.json and the
 queries and doc specs it names). A pack that breaks a rule is refused whole.
@@ -181,6 +186,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdSchema(args[1:], out)
 	case "dialects":
 		err = cmdDialects(args[1:], out)
+	case "capabilities":
+		err = cmdCapabilities(args[1:], out, errw)
 	case "resources":
 		err = cmdResources(ctx, args[1:], in, out)
 	case "deps":

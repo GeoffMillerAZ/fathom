@@ -1,0 +1,1010 @@
+{
+  "defaults": {
+    "read": "No committed standalone read evidence is registered for this dialect.",
+    "span": "No public symbol range proof is recorded for this dialect.",
+    "signature": "No public declaration signature proof is recorded for this dialect.",
+    "refline": "Reference positions are not graded for this dialect.",
+    "unresolved": "No coverage proof for references that the reader saw and could not bind.",
+    "check": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract.",
+    "docspan": "The public symbol carries no bound documentation span.",
+    "links": "A complete set of the dialect's structural link forms has not been established.",
+    "deps": "There is no admitted standalone dependency reader for this dialect.",
+    "resources": "No standalone resource attribute read is proven for this dialect.",
+    "inputs": "No typed external-input and pin-class inventory is proven for this dialect.",
+    "module": "No file-level module symbol is established for this dialect."
+  },
+  "builtin_read": {
+    "name": "read",
+    "state": "proven",
+    "reason": "The default standalone reader dispatches and reads a sample of its own.",
+    "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+    "evidence": [
+      {
+        "path": "pkg/lang/dialects_test.go",
+        "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+      }
+    ]
+  },
+  "rings": [
+    {
+      "number": 1,
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust", "dockerfile", "docker-compose", "kubernetes", "helm", "kustomize", "terraform", "cloudformation", "github-actions"]
+    },
+    {
+      "number": 2,
+      "dialects": ["kotlin", "ruby", "php", "swift", "bash", "sql", "gitlab-ci", "makefile", "taskfile", "justfile", "jenkinsfile", "ansible", "protobuf", "openapi"]
+    }
+  ],
+  "views": [
+    {
+      "name": "at",
+      "needs": ["read", "span"],
+      "delivery": "shipped"
+    },
+    {
+      "name": "outline",
+      "needs": ["read", "span", "signature"],
+      "delivery": "shipped"
+    },
+    {
+      "name": "rows",
+      "needs": ["read"],
+      "delivery": "shipped"
+    },
+    {
+      "name": "delta",
+      "needs": ["read", "span", "signature", "refline", "unresolved"],
+      "delivery": "planned"
+    },
+    {
+      "name": "window",
+      "needs": ["read", "span"],
+      "delivery": "planned"
+    },
+    {
+      "name": "annotate",
+      "needs": ["read", "span", "signature"],
+      "delivery": "planned"
+    },
+    {
+      "name": "find",
+      "needs": ["read", "span", "signature"],
+      "delivery": "planned"
+    },
+    {
+      "name": "inventory",
+      "needs": ["inputs"],
+      "delivery": "planned"
+    }
+  ],
+  "evidence": [
+    {
+      "dialects": ["swift"],
+      "name": "read",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift after the grammar exceeded the parse-error admission bar.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/swift.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestDialectsOmitsWhatTheDoorCannotRead"
+        }
+      ]
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "read",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect.",
+      "evidence": [
+        {
+          "path": "internal/langroute/register.go"
+        }
+      ]
+    },
+    {
+      "dialects": ["swift"],
+      "name": "span",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "signature",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "refline",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "unresolved",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "check",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "docspan",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "links",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "deps",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "resources",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "inputs",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["swift"],
+      "name": "module",
+      "state": "unmeasured",
+      "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "span",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "signature",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "refline",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "unresolved",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "check",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "docspan",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "links",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "deps",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "resources",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "inputs",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["justfile"],
+      "name": "module",
+      "state": "unmeasured",
+      "reason": "The accepted ring ID has no default standalone dialect."
+    },
+    {
+      "dialects": ["go"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/go.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["java"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/java.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["c"],
+      "name": "span",
+      "reason": "The committed reading finds disagreement among eligible matched ranges. Ineligible definitions are outside this comparison.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/c.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["cpp"],
+      "name": "span",
+      "reason": "The eligible matched-range comparison has residual disagreements. It excludes definitions without comparable ranges, including shapes the oracle does not expose.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/cpp.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["csharp"],
+      "name": "span",
+      "reason": "The eligible matched-range comparison has residual disagreements. The aggregate does not establish correctness for every declaration shape.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/csharp.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["python"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/python.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["javascript"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/javascript.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["typescript"],
+      "name": "span",
+      "reason": "The eligible matched-range comparison has residual disagreements. Unmatched and ineligible definitions are outside this comparison.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/typescript.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["rust"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/rust.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["bash"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/bash.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["kotlin"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/kotlin.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["ruby"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/ruby.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["php"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/php.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["sql"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/sql.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["terraform"],
+      "name": "span",
+      "reason": "The committed reading records agreement counts for eligible matched definitions with comparable ranges.",
+      "scope": "Committed range counts. The reading publishes no separate range grade or oracle tier.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/terraform.json"
+        }
+      ],
+      "reading": "range_counts"
+    },
+    {
+      "dialects": ["dockerfile"],
+      "name": "span",
+      "reason": "The committed reading records agreement counts for eligible matched definitions with comparable ranges.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/dockerfile.json"
+        }
+      ],
+      "scope": "Committed range counts. The reading publishes no separate range grade or oracle tier.",
+      "reading": "range_counts"
+    },
+    {
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],
+      "name": "signature",
+      "state": "proven",
+      "reason": "The default reader returns a declaration signature where supported. The signature can be cut at literal or JSX boundaries.",
+      "scope": "A declaration on each named dialect's public fixture, with signature redaction covered separately.",
+      "evidence": [
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestCapabilitiesDefaultCodeFacts"
+        },
+        {
+          "path": "pkg/lang/literals_test.go",
+          "test": "TestSignatureCutsAtTheFirstQuote"
+        }
+      ]
+    },
+    {
+      "dialects": ["ruby", "php"],
+      "name": "signature",
+      "state": "unmeasured",
+      "reason": "Public signatures are withheld by the default reader's literal policy.",
+      "evidence": [
+        {
+          "path": "pkg/lang/literals_test.go",
+          "test": "TestUnclassifiedCodeDialectsWithholdTheirSignature"
+        }
+      ]
+    },
+    {
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],
+      "name": "refline",
+      "state": "unmeasured",
+      "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+      "evidence": [
+        {
+          "path": "pkg/lang/types.go"
+        },
+        {
+          "path": "pkg/lang/reader.go"
+        }
+      ]
+    },
+    {
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],
+      "name": "unresolved",
+      "state": "unmeasured",
+      "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+      "evidence": [
+        {
+          "path": "pkg/lang/reader.go"
+        }
+      ]
+    },
+    {
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],
+      "name": "links",
+      "state": "not-applicable",
+      "reason": "Cross-file relations of code are dependency edges."
+    },
+    {
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],
+      "name": "inputs",
+      "state": "not-applicable",
+      "reason": "Language external inputs are dependency edges with a version."
+    },
+    {
+      "dialects": ["bash", "cpp", "javascript", "python", "typescript"],
+      "name": "module",
+      "state": "proven",
+      "reason": "The manifest enables the descriptive file-level module symbol.",
+      "scope": "Module-symbol pass on the named dialects, including default Reader fixtures for the ring 1 dialects.",
+      "evidence": [
+        {
+          "path": "internal/extractor/tsextract_module_test.go",
+          "test": "TestModuleSymbolOnlyWhereTheManifestNamesIt"
+        },
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestCapabilitiesDefaultCodeFacts"
+        }
+      ]
+    },
+    {
+      "dialects": ["c", "csharp", "go", "java", "rust"],
+      "name": "module",
+      "state": "not-applicable",
+      "reason": "The default dialect emits no file-level symbol by design.",
+      "evidence": [
+        {
+          "path": "internal/extractor/tsextract_module_test.go",
+          "test": "TestModuleSymbolOnlyWhereTheManifestNamesIt"
+        },
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestCapabilitiesDefaultCodeFacts"
+        }
+      ]
+    },
+    {
+      "dialects": ["dockerfile", "docker-compose", "kubernetes", "helm", "kustomize", "terraform", "cloudformation", "github-actions"],
+      "name": "module",
+      "state": "not-applicable",
+      "reason": "The descriptive module fact is the synthetic code file-level symbol. A tool document or Terraform directory is a different unit."
+    },
+    {
+      "dialects": ["terraform", "cloudformation"],
+      "name": "resources",
+      "state": "proven",
+      "reason": "The standalone resources reader returns named resource declarations with spans and classified attributes.",
+      "scope": "Native HCL and CloudFormation YAML/JSON fixtures in the standalone iac reader; no provider lookup or execution.",
+      "evidence": [
+        {
+          "path": "pkg/lang/iac/read_test.go",
+          "test": "TestReadFileRoutes"
+        },
+        {
+          "path": "pkg/lang/iac/read_evidence_test.go",
+          "test": "TestResourceReadEvidence"
+        }
+      ]
+    },
+    {
+      "dialects": ["helm"],
+      "name": "links",
+      "state": "unmeasured",
+      "reason": "The default template reader has source-level facts. No source-level link coverage has been established. A rendered link requires the chart's values and a renderer.",
+      "evidence": [
+        {
+          "path": "pkg/lang/reports_test.go",
+          "test": "TestHelmTemplateReportsWhatItDoesNotRead"
+        }
+      ]
+    },
+    {
+      "dialects": ["python"],
+      "name": "deps",
+      "state": "partial",
+      "reason": "Namespace packages, alternate roots, runtime imports and ambiguous package attributes leave files incomplete.",
+      "scope": "DEP-M2 B4 complete-file share for direct imports in the measured pool; B1–B3 pass on admitted evidence.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/dependency-edges/dep-m2.md"
+        },
+        {
+          "path": "pkg/lang/deps/python_test.go",
+          "test": "TestPythonDependencyAdmission"
+        }
+      ],
+      "reading": "complete_files",
+      "count_match": "(?m)^\\| \\*\\*Pooled\\*\\* \\| \\*\\*(?P<selected>[\\d,]+)\\*\\* \\| \\*\\*[\\d,]+\\*\\* \\| \\*\\*(?P<complete>[\\d,]+)\\*\\*"
+    },
+    {
+      "dialects": ["javascript"],
+      "name": "deps",
+      "state": "partial",
+      "reason": "The admitted baseline had low coverage. Attached literal JSDoc imports improve the development reading; computed imports, unpinned externals and unsupported loaders still block completeness.",
+      "scope": "COV-M1 verified development B4 complete-file share with the shipped JSDoc rule. DEP-M1 is the original admission.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/dependency-edges/cov-m1.md"
+        },
+        {
+          "path": "docs/bench/readings/dependency-edges/dep-m1.md"
+        },
+        {
+          "path": "pkg/lang/deps/tsjs_test.go",
+          "test": "TestTSJSJSDocTypeImports"
+        }
+      ],
+      "reading": "complete_files",
+      "count_match": "(?m)^\\| JavaScript \\| [\\d,]+/[\\d,]+ \\| (?P<complete>[\\d,]+)/(?P<selected>[\\d,]+) \\| [\\d,]+/[\\d,]+ \\| [\\d,]+/[\\d,]+ →"
+    },
+    {
+      "dialects": ["typescript"],
+      "name": "deps",
+      "state": "partial",
+      "reason": "Unsupported configuration and syntax, unresolved aliases and unproved repository locality leave files incomplete.",
+      "scope": "DEP-M1 completed development population, with the same complete-file counts in the corrected development reading. This is B4 direct-file coverage.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/dependency-edges/dep-m1.md"
+        },
+        {
+          "path": "docs/bench/readings/dependency-edges/cov-m1.md"
+        },
+        {
+          "path": "pkg/lang/deps/tsjs_test.go",
+          "test": "TestTSJSDialectAdmission"
+        }
+      ],
+      "reading": "complete_files",
+      "count_match": "(?m)^\\| Subject or pool \\| Files \\| Oracle \\| Complete \\|[^\\n]+\\n\\|[-: |]+\\n\\| Headless UI \\| [^\\n]+\\n\\| \\*\\*TypeScript pooled\\*\\* \\| (?P<selected>[\\d,]+) \\| [\\d,]+ \\| (?P<complete>[\\d,]+) \\|"
+    },
+    {
+      "dialects": ["go"],
+      "name": "deps",
+      "state": "unmeasured",
+      "reason": "The default reader has no admission. COV-M3 had zero candidate-complete files, so B1 and B2 were inconclusive.",
+      "scope": "COV-M3 development pool B4 complete-file share.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/dependency-edges/cov-m3.md"
+        },
+        {
+          "path": "pkg/lang/deps/deps_test.go",
+          "test": "TestGoDependencyDisclosure"
+        },
+        {
+          "path": "pkg/lang/deps/result.go"
+        }
+      ],
+      "reading": "complete_files",
+      "count_match": "B4 complete share is \\*\\*(?P<complete>\\d+) / (?P<selected>[\\d,]+) = 0%\\*\\*"
+    },
+    {
+      "dialects": ["dockerfile"],
+      "name": "deps",
+      "state": "partial",
+      "reason": "Detect-only. The native parser collected partial truth for 84 of 86 files and no file was complete. B1 and B2 remain inconclusive.",
+      "scope": "The scoped reader test proves detection without trust. DEP-M3 B4 measures zero fully complete files.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/dependency-edges/dep-m3.md"
+        },
+        {
+          "path": "pkg/lang/deps/dockerfile_test.go",
+          "test": "TestDockerfileDetectOnly"
+        }
+      ],
+      "reading": "complete_files",
+      "count_match": "(?m)^\\| Pooled \\| (?P<selected>\\d+) \\| \\d+ \\| \\d+ \\| (?P<complete>\\d+) \\| \\d+ \\| \\d+ \\|"
+    },
+    {
+      "dialects": ["c"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/c.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["cloudformation"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/cloudformation.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["cpp"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/cpp.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["csharp"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/csharp.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["docker-compose"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/docker-compose.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["dockerfile"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/dockerfile.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["github-actions"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/github-actions.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["go"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/go.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["helm"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/helm.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["java"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/java.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["javascript"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/javascript.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["kubernetes"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/kubernetes.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["kustomize"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/kustomize.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["python"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/python.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["rust"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/rust.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["terraform"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/terraform.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["typescript"],
+      "name": "read",
+      "state": "proven",
+      "reason": "A committed level reading and a standalone-reader sample establish that the dialect can be read.",
+      "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/typescript.json"
+        },
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ],
+      "reading": "level"
+    },
+    {
+      "dialects": ["cue", "timoni"],
+      "name": "read",
+      "state": "proven",
+      "reason": "This dialect reads when the consumer imports pkg/lang/cue and passes cue.Option().",
+      "scope": "One classified input in each opted-in dialect.",
+      "evidence": [
+        {
+          "path": "pkg/lang/cue/cue_test.go",
+          "test": "TestOptionLinksCUEAndTimoni"
+        }
+      ]
+    },
+    {
+      "dialects": ["jenkinsfile"],
+      "name": "span",
+      "state": "proven",
+      "reason": "The reader returns both ends of the Build stage on the named fixture.",
+      "scope": "Build stage at lines 4–6 through both Jenkinsfile routing forms.",
+      "evidence": [
+        {
+          "path": "pkg/lang/jenkinsfile211_test.go",
+          "test": "TestJenkinsfile211PublicDispatch"
+        }
+      ]
+    },
+    {
+      "dialects": ["dockerfile", "docker-compose", "kubernetes", "helm", "kustomize", "cloudformation", "github-actions"],
+      "name": "signature",
+      "state": "not-applicable",
+      "reason": "The door withholds tool text that can carry a value. Those values travel as facts with a value class."
+    },
+    {
+      "dialects": ["terraform"],
+      "name": "signature",
+      "state": "proven",
+      "reason": "Terraform structural signatures carry declaration names with the value withheld.",
+      "scope": "Allowlisted structural kinds and the default Reader locals fixture.",
+      "evidence": [
+        {
+          "path": "pkg/lang/literals_test.go",
+          "test": "TestStructuralKindsHoldNoValue"
+        },
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestCapabilitiesTerraformStructuralSignature"
+        }
+      ]
+    },
+    {
+      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust", "dockerfile", "docker-compose", "helm", "kustomize", "github-actions"],
+      "name": "resources",
+      "state": "not-applicable",
+      "reason": "The dialect has no resource declarations with attributes read through the resource door."
+    }
+  ],
+  "optional_dialects": ["cue", "timoni"]
+}

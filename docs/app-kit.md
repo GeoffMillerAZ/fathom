@@ -6,6 +6,15 @@ are application search policy. Capability `interaction.command-palette` (catalog
 app. Existing palette, pagination, renderers and CSS remain in use. JSON/HTML
 handler tests traverse every advertised symbol page; no kit pin changes.
 
+The LX-1 CLI contribution review returned no candidate. The `cli output` search for
+profile `cli` at catalog `3ee2c1f` selected `cli.output`, which covers status
+tables and NDJSON. The quality-work catalog had no applicable record. The
+command uses the existing versioned JSON document so machine consumers
+can use the same conventions as `dialects`. The contribution-loop return
+check found application-specific evidence and delivery rules, so no kit
+runtime or dependency is needed. `TestCapabilitiesDispatch` and
+`TestCapabilitiesDispatchHelpAndMisuse` exercise the command boundary.
+
 CLI contribution review (BX-20, BX-21, BX-36): no candidate. Offline control
 identity and three-trial discrimination are benchmark domain policy. The
 `cli flags help` capability search (profile `cli`, catalog `3ee2c1f`)

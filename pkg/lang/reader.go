@@ -93,17 +93,18 @@ func WithLimits(l Limits) Option {
 // Reader reads files into facts. Build one with New and Close it. A Reader
 // is safe for concurrent use.
 type Reader struct {
-	mu       sync.RWMutex
-	closed   bool        // set under mu once in-flight reads have finished
-	closing  atomic.Bool // set first, so a read arriving during Close does not queue behind it
-	router   *langroute.Router
-	maxFile  int
-	deadline time.Duration
-	abandon  readlimit.Group // reads that passed the deadline and are still running
-	levels   map[string]levelRow
-	dialects []DialectInfo
-	pack     *extractor.Pack      // the pack layer's dialects; nil for none
-	natives  map[string]Extractor // Go extractors, by dialect id
+	mu           sync.RWMutex
+	closed       bool        // set under mu once in-flight reads have finished
+	closing      atomic.Bool // set first, so a read arriving during Close does not queue behind it
+	router       *langroute.Router
+	maxFile      int
+	deadline     time.Duration
+	abandon      readlimit.Group // reads that passed the deadline and are still running
+	levels       map[string]levelRow
+	dialects     []DialectInfo
+	capabilities *capabilityTable
+	pack         *extractor.Pack      // the pack layer's dialects; nil for none
+	natives      map[string]Extractor // Go extractors, by dialect id
 }
 
 // New builds a Reader. It returns the error a bad option or a bad built-in
@@ -125,6 +126,10 @@ func New(opts ...Option) (r *Reader, err error) {
 		}
 	}
 	levels, err := loadLevels()
+	if err != nil {
+		return nil, err
+	}
+	capabilities, err := loadCapabilities()
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +155,14 @@ func New(opts ...Option) (r *Reader, err error) {
 		router.Close()
 		return nil, err
 	}
-	rd := &Reader{router: router, maxFile: cfg.maxFile, deadline: cfg.deadline, levels: levels, dialects: dialects}
+	for i := range dialects {
+		d := &dialects[i]
+		d.Capabilities = capabilities.Dialects[d.ID]
+		if d.Capabilities == nil {
+			d.Capabilities = capabilities.Builtin
+		}
+	}
+	rd := &Reader{router: router, maxFile: cfg.maxFile, deadline: cfg.deadline, levels: levels, dialects: dialects, capabilities: capabilities}
 	if cfg.packFS != nil || len(cfg.natives) > 0 {
 		if err := rd.attachPack(cfg); err != nil {
 			router.Close()
@@ -194,7 +206,11 @@ func (r *Reader) attachPack(cfg config) error {
 		return publicPackError(err)
 	}
 	r.pack, r.natives = pack, natives
-	r.dialects = append(r.dialects, packDialectInfos(r.levels, pack)...)
+	custom := packDialectInfos(r.levels, pack)
+	for i := range custom {
+		custom[i].Capabilities = r.capabilities.Defaults
+	}
+	r.dialects = append(r.dialects, custom...)
 	sort.Slice(r.dialects, func(i, j int) bool { return r.dialects[i].ID < r.dialects[j].ID })
 	return nil
 }
@@ -220,11 +236,13 @@ func (r *Reader) Close() error {
 }
 
 // Dialects lists every dialect the Reader reads, sorted by id, with the
-// level and grade that readings measured for it.
+// level, grade and provisional capability evidence for it. The caller owns
+// all returned data.
 func (r *Reader) Dialects() []DialectInfo {
 	out := make([]DialectInfo, len(r.dialects))
 	for i, d := range r.dialects {
 		d.Matches = append([]string{}, d.Matches...)
+		d.Capabilities = cloneCapabilities(d.Capabilities)
 		out[i] = d
 	}
 	return out

@@ -12,7 +12,7 @@ before claiming a row.
 
 ## Wave A — capability set
 
-- [ ] LX-1 Generate the fact matrix from named tests and readings. Expose it through DialectInfo and the capabilities verb. Regeneration matches and every ring 1 pair has a state. 5 / 2 / 1 [LX-1] {id: LX-1, symbol: cmdCapabilities, package: cmd/fathom-lang}
+- [x] LX-1 Generate the fact matrix from named tests and readings. Expose it through DialectInfo and the capabilities verb. Regeneration matches and every ring 1 pair has a state. 5 / 2 / 1 [LX-1] {id: LX-1, symbol: cmdCapabilities, package: cmd/fathom-lang}
 - [ ] LX-2 Wire the parity and release checks with exact debt mapped to plan rows. Prove rejection of injected unlisted unmeasured pairs, missing states for new capabilities, and debt on facts shipped previously. Main passes with recorded initial debt. 5 / 2 / 1 [LX-2] {id: LX-2, oracle: lexical, path: docs/bench/readings/library-excellence/lx-2-parity-gate.md, pattern: "^LX-2 verdict: PASS$", needs: LX-1}
 - [ ] LX-3 Check syntax and publish the ring 1 mutation reading. Apply the zero false alarm and 90% native rejection detection bars by dialect. Publish the proof in `lx-3-check.md`. 5 / 2 / 2 [LX-3] {id: LX-3, symbol: cmdCheck, package: cmd/fathom-lang, needs: LX-2}
 - [ ] LX-4 Read a bounded tree and expose annotate and find. Prove determinism, skip disclosure, agreement with at and product reachability of both verbs, then publish throughput. Publish the proof in `lx-4-tree-views.md`. 5 / 2 / 2 [LX-4] {id: LX-4, symbol: cmdAnnotate, package: cmd/fathom-lang, needs: LX-2}
@@ -27,12 +27,11 @@ is 4 / 2 / 2 and the contract is in design §6.5.
 ## Wave B — ring 1 language parity
 
 Each row starts with a census. The outcome per pair is proven, partial with a
-measured share, or a ceiling with a reason. LX-12 can also identify a capability
-that no ring 1 view needs. LX-14 through LX-16 wait for their architect specification.
+measured share, or a ceiling with a reason. LX-12 can also record non-applicability for an individual dialect with a reason. LX-14 through LX-16 wait for their architect specification.
 
-- [ ] LX-10 Read call-site lines in Go and tree-sitter code dialects. Match native-tier call sites without changing reference counts. Require strict verification of every plan. 4 / 3 / 2 [LX-10] {id: LX-10, oracle: lexical, path: docs/bench/readings/library-excellence/lx-10-refline.md, pattern: "^LX-10 verdict: PASS$", needs: LX-2}
+- [ ] LX-10 Read call-site lines in Go and tree-sitter code dialects. Match native-tier call sites and preserve reference counts. For every other ring 1 dialect that emits references, test that each has a line or record a ceiling. Require strict verification of every plan. 4 / 3 / 2 [LX-10] {id: LX-10, oracle: lexical, path: docs/bench/readings/library-excellence/lx-10-refline.md, pattern: "^LX-10 verdict: PASS$", needs: LX-2}
 - [ ] LX-11 Read spans for C, C++, C# and TypeScript with 100% oracle range agreement or classified residue and a reason. 4 / 2 / 2 [LX-11] {id: LX-11, oracle: lexical, path: docs/bench/readings/library-excellence/lx-11-span.md, pattern: "^LX-11 verdict: PASS$", needs: LX-2}
-- [ ] LX-12 Census unbound references. Build only for a demonstrated ring 1 view need, otherwise record inapplicability with the reason. 3 / 3 / 2 [LX-12] {id: LX-12, oracle: lexical, path: docs/bench/readings/library-excellence/lx-12-unresolved.md, pattern: "^LX-12 verdict: (PASS|NOT-APPLICABLE)$", needs: LX-2}
+- [ ] LX-12 Census unbound references across ring 1. Record proven coverage, a reason for non-applicability, or a ceiling for each dialect. Build for demonstrated ring 1 view needs. 3 / 3 / 2 [LX-12] {id: LX-12, oracle: lexical, path: docs/bench/readings/library-excellence/lx-12-unresolved.md, pattern: "^LX-12 verdict: (PASS|NOT-APPLICABLE|CEILING)$", needs: LX-2}
 - [ ] LX-13 Admit the Go dependency reader against GO-D1 to GO-D9. Grade both pools using GOD-M1 and publish B1 to B5. 5 / 3 / 3 [LX-13] {id: LX-13, oracle: lexical, path: docs/bench/readings/library-excellence/lx-13-go-deps.md, pattern: "^LX-13 verdict: PASS$"}
 - [ ] LX-14 Admit Rust dependency facts against LX-RUST and ADR-114 B1 to B5. Prove the instrument before the held reading. 4 / 3 / 2 [LX-14] {id: LX-14, oracle: lexical, path: docs/bench/readings/library-excellence/lx-14-rust-deps.md, pattern: "^LX-14 verdict: (PASS|CEILING)$", needs: LX-2}
 - [ ] LX-15 Census Java dependency facts, then record the admitted scope or a documented ceiling under LX-JAVA. 4 / 4 / 3 [LX-15] {id: LX-15, oracle: lexical, path: docs/bench/readings/library-excellence/lx-15-java-deps.md, pattern: "^LX-15 verdict: (PASS|CEILING)$", needs: LX-2}
@@ -52,3 +51,12 @@ LX-24 wait for their architect specification.
 - [ ] LX-25 Apply the registered HZ-3, HZ-4 and HZ-6 bars to Terraform and OpenTofu facts, local module graph, moved, removed and import blocks. 5 / 3 / 2 [LX-25] {id: LX-25, oracle: lexical, path: docs/bench/readings/library-excellence/lx-25-terraform.md, pattern: "^LX-25 verdict: PASS$", needs: LX-2}
 - [ ] LX-26 Read GitHub Actions reusable-workflow contracts, permissions and uses pins. Grade against the pinned parser and disclose remote callees. 4 / 2 / 2 [LX-26] {id: LX-26, oracle: lexical, path: docs/bench/readings/library-excellence/lx-26-actions.md, pattern: "^LX-26 verdict: PASS$", needs: LX-2}
 - [ ] LX-27 Expose one typed inventory with every entry tracing to a fact and source line. Preserve the declared constraints with their own class. Publish the proof in `lx-27-inventory.md`. 5 / 2 / 2 [LX-27] {id: LX-27, symbol: cmdInventory, package: cmd/fathom-lang, needs: LX-2}
+
+
+### Additional ring 1 parity work
+
+- [ ] LX-28 Grade symbol ranges against oracle node ranges for Docker Compose, Kubernetes, Helm, Kustomize, CloudFormation and GitHub Actions. Require 100% agreement or classify the residue. 4 / 2 / 2 [LX-28] {id: LX-28, oracle: lexical, path: docs/bench/readings/library-excellence/lx-28-tool-spans.md, pattern: "^LX-28 verdict: PASS$", needs: LX-2}
+- [ ] LX-29 Bind declaration comment blocks for ring 1 tools under LX-6's doc-span bar. Run after wave C. 3 / 2 / 1 [LX-29] {id: LX-29, oracle: lexical, path: docs/bench/readings/library-excellence/lx-29-tool-docspans.md, pattern: "^LX-29 verdict: PASS$", needs: "LX-6,LX-20,LX-21,LX-22,LX-23,LX-24,LX-25,LX-26,LX-27"}
+- [ ] LX-30 Join CloudFormation nested stacks and applications with explicit unknowns. Read template locations as inputs with a pin class. 3 / 2 / 2 [LX-30] {id: LX-30, oracle: lexical, path: docs/bench/readings/library-excellence/lx-30-cloudformation.md, pattern: "^LX-30 verdict: PASS$", needs: LX-2}
+- [ ] LX-31 Census and design dependency edges for ring 1 tools other than Dockerfile under ADR-114. Use proven links with their unknowns. Await a ruling after census and design before claiming closure. 4 / 3 / 2 [LX-31] {id: LX-31, oracle: lexical, path: docs/bench/readings/library-excellence/lx-31-tool-deps.md, pattern: "^LX-31 verdict: (PASS|CEILING)$", needs: LX-2}
+- [ ] LX-32 Census and design Kubernetes resource-door reads with value classes. Await a ruling after census and design before claiming closure. 4 / 3 / 2 [LX-32] {id: LX-32, oracle: lexical, path: docs/bench/readings/library-excellence/lx-32-kubernetes-resources.md, pattern: "^LX-32 verdict: (PASS|CEILING)$", needs: LX-2}

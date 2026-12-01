@@ -2,6 +2,7 @@ package cue_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -43,6 +44,15 @@ func TestOptionLinksCUEAndTimoni(t *testing.T) {
 	ids := map[string]bool{}
 	for _, d := range r.Dialects() {
 		ids[d.ID] = true
+		if d.ID == "cue" || d.ID == "timoni" {
+			i := slices.IndexFunc(d.Capabilities, func(f lang.FactCapability) bool { return f.Name == "read" })
+			if i < 0 || d.Capabilities[i].State != "proven" ||
+				!slices.ContainsFunc(d.Capabilities[i].Evidence, func(e lang.CapabilityEvidence) bool {
+					return e.Test == "TestOptionLinksCUEAndTimoni"
+				}) {
+				t.Errorf("%s omitted the evidence for this option's read", d.ID)
+			}
+		}
 	}
 	if !ids["cue"] || !ids["timoni"] {
 		t.Errorf("a linked Reader lists cue %v, timoni %v", ids["cue"], ids["timoni"])

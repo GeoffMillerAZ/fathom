@@ -143,6 +143,55 @@ func EnableCompilationCache(dir string) error
 
 TYPES
 
+type CapabilityCoverage struct {
+	Measure     string  `json:"measure"`
+	Numerator   int     `json:"numerator"`
+	Denominator int     `json:"denominator"`
+	Share       float64 `json:"share"`
+	OracleTier  string  `json:"oracle_tier,omitempty"`
+}
+    CapabilityCoverage gives the measured share within the named proof scope.
+    OracleTier is present when the reading grades the metric by oracle tier.
+
+type CapabilityEvidence struct {
+	Path string `json:"path"`
+	Test string `json:"test,omitempty"`
+}
+    CapabilityEvidence points to a repository-relative reading or source file,
+    or to a named test in that file.
+
+type CapabilityMatrix struct {
+	Facts    []string              `json:"facts"`
+	Rings    []CapabilityRing      `json:"rings"`
+	Views    []CapabilityView      `json:"views"`
+	Dialects []DialectCapabilities `json:"dialects"`
+}
+    CapabilityMatrix describes the fact registry, rollout rings, view
+    prerequisites and per-dialect evidence. This metadata is provisional.
+
+type CapabilityRing struct {
+	Number   int      `json:"number"`
+	Dialects []string `json:"dialects"`
+}
+    CapabilityRing is an ordered rollout tier from ADR-118.
+
+type CapabilityView struct {
+	Name     string   `json:"name"`
+	Needs    []string `json:"needs"`
+	Delivery string   `json:"delivery"`
+}
+    CapabilityView declares a view's fact prerequisites and delivery status
+    (shipped or planned).
+
+type DialectCapabilities struct {
+	ID           string           `json:"id"`
+	Readable     bool             `json:"readable"`
+	Capabilities []FactCapability `json:"capabilities"`
+	Views        []ViewCapability `json:"views"`
+}
+    DialectCapabilities is a matrix row. Readable says whether the Reader can
+    dispatch this dialect. The matrix also includes ring members it cannot read.
+
 type DialectInfo struct {
 	ID string `json:"id"`
 	// Kind is "language" or "tooling".
@@ -159,6 +208,8 @@ type DialectInfo struct {
 	// or LevelUnmeasured, Grade the grade at that level ("" when none).
 	Level string `json:"level"`
 	Grade string `json:"grade"`
+	// Capabilities is the provisional, evidence-scoped fact metadata.
+	Capabilities []FactCapability `json:"capabilities"`
 }
     DialectInfo describes one dialect a Reader can read.
 
@@ -193,6 +244,18 @@ type Fact struct {
 	Line  int    `json:"line"`
 }
     Fact is one scalar a dialect declares an entity writes.
+
+type FactCapability struct {
+	Name     string               `json:"name"`
+	State    string               `json:"state"`
+	Reason   string               `json:"reason"`
+	Scope    string               `json:"scope,omitempty"`
+	Coverage *CapabilityCoverage  `json:"coverage,omitempty"`
+	Evidence []CapabilityEvidence `json:"evidence,omitempty"`
+}
+    FactCapability describes the evidence for one dialect fact. State is
+    proven, partial, ceiling, unmeasured or not-applicable. This metadata is
+    provisional.
 
 type File struct {
 	Path string
@@ -306,6 +369,10 @@ func New(opts ...Option) (r *Reader, err error)
     dialect gives, and never panics. The Reader links every built-in dialect
     except CUE and Timoni, which a consumer adds by importing pkg/lang/cue.
 
+func (r *Reader) CapabilityMatrix() CapabilityMatrix
+    CapabilityMatrix returns the capability evidence for this Reader, including
+    unavailable ring members. The caller owns all returned data.
+
 func (r *Reader) Close() error
     Close releases the Reader's pooled grammar modules. It is idempotent,
     and waits for extractions in flight, but not for a parser an Extract
@@ -314,8 +381,9 @@ func (r *Reader) Close() error
     An Extract that arrives once Close has begun returns ErrClosed at once.
 
 func (r *Reader) Dialects() []DialectInfo
-    Dialects lists every dialect the Reader reads, sorted by id, with the level
-    and grade that readings measured for it.
+    Dialects lists every dialect the Reader reads, sorted by id, with the level,
+    grade and provisional capability evidence for it. The caller owns all
+    returned data.
 
 func (r *Reader) Extract(ctx context.Context, f File) (Result, error)
     Extract reads one file. A file no dialect reads is not an error:
@@ -461,4 +529,13 @@ type Unresolved struct {
 	Line   int    `json:"line"`
 }
     Unresolved is a reference the Reader read and refused to guess.
+
+type ViewCapability struct {
+	Name     string `json:"name"`
+	State    string `json:"state"`
+	Runnable bool   `json:"runnable"`
+}
+    ViewCapability reports the aggregate evidence of a view's prerequisites.
+    Runnable indicates that the view ships and the Reader supports the dialect.
+    Runnable views can still return incomplete results.
 

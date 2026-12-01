@@ -78,7 +78,7 @@ which exclude Makefile, and the Go discrepancy is in the handwritten entry.
   it), `unmeasured`, `not-applicable`. A view's state for a dialect is computed from its needs.
   `fathom-lang capabilities` prints it, and `DialectInfo` carries it (additive, provisional).
 - LX-D3 The parity gate. For every dialect in ring 1 and every applicable fact capability, the state is `proven`,
-  `partial` with a reading, or `ceiling` with a reason. `unmeasured` fails the gate unless the pair is listed in
+  `partial` with a reading, or `ceiling` with a reason. The descriptive `module` is outside the gate. `unmeasured` fails the gate unless the pair is listed in
   the parity debt file with the plan row that will close it. A new fact capability cannot land without a state
   for every ring 1 dialect. A release cannot be cut while the debt file names a capability that an earlier
   release already shipped. This is how the core set always carries the latest capabilities.
@@ -102,6 +102,26 @@ which exclude Makefile, and the Go discrepancy is in the handwritten entry.
 - LX-D9 Ratings use the owner's scale (value, effort, risk, 1 to 5, bar at least 4, at most 3, at most 2). The
   owner's direction that the common languages reach full capability overrides the bar for ring 1 parity rows:
   they run census first and may end in a ceiling.
+
+### Ring 1 applicability and parity debt
+
+The `module` capability is descriptive and sits outside the parity gate. A named test can
+prove a configured file-level symbol. Where a dialect emits none by design, the matrix
+reports `not-applicable`. The parity gate uses the following applicability and closing work.
+
+| Fact | Applicable ring 1 dialects | Evidence or closing work |
+|---|---|---|
+| `read` | All | Committed level readings. |
+| `span` | All | Committed range readings, LX-11 for the four language gaps and LX-28 for the tool readings without a range measurement. |
+| `signature` | All languages and the tool dialect with structural signature kinds, Terraform | Named reader tests, including `TestStructuralKindsHoldNoValue` for Terraform. The other tools withhold text that can carry a value. Their values travel as facts with a value class. |
+| `refline` | Dialects that emit references | LX-10 covers code call sites and explicitly tests reference lines or discloses a ceiling for the other applicable dialects. |
+| `unresolved` | All | LX-12 covers the census. LX-21 and LX-24 supply evidence for their dialects. |
+| `check` | All | LX-3. |
+| `docspan` | All | LX-6 for languages and LX-29 for tools. |
+| `links` | Tools | LX-20 to LX-26 for their dialects and LX-30 for CloudFormation. Code cross-file relations are dependency edges. |
+| `deps` | All | LX-13 to LX-16 for the language gaps. Existing measured shares and readings for Python, JavaScript and TypeScript. Dockerfile retains measured detect-only until admission. LX-31 covers the remaining tools. |
+| `resources` | Terraform, CloudFormation and Kubernetes | Resource-door readings for Terraform and CloudFormation. LX-32 covers Kubernetes. The other dialects have no resource declarations with attributes read through the resource door. |
+| `inputs` | Tools | The tool rows for their dialects, LX-27 for the inventory view and LX-30 for CloudFormation. Language external inputs are dependency edges with a version. |
 
 ## 5. Program A: capabilities (wave A, all rows selected)
 
@@ -216,9 +236,9 @@ Each row is census first. Outcome per dialect and capability: proven, partial wi
 
 | Row | What | V / E / R | Bar |
 |---|---|---|---|
-| LX-10 | `refline`: every call reference carries the lines of its call sites (`Reference.Lines`, additive, the first also in `Line`) for the tree-sitter and Go engines | 4 / 3 / 2 | Per ring 1 language, call sites agree with the native-tier oracle the language program already uses for L2. Reference counts per file unchanged. An engine change: strict verify of every plan before delivery. |
+| LX-10 | `refline`: tree-sitter and Go call-site lines (`Reference.Lines`, additive, with the first also in `Line`), plus reference-line evidence for every other ring 1 dialect that emits references | 4 / 3 / 2 | Per ring 1 language, call sites agree with the native-tier L2 oracle and reference counts per file remain the same. For every other ring 1 dialect that emits references, a test proves each reference has a line or the reading records a ceiling. Strict verify every plan for the engine change. |
 | LX-11 | `span` to 100 percent or a stated ceiling for c, cpp, csharp, typescript | 4 / 2 / 2 | Oracle range agreement 100 percent, or the residue classified by construct with a reason. |
-| LX-12 | `unresolved` for code dialects: references the reader saw and could not bind in the file | 3 / 3 / 2 | Census first. Build only if at least one ring 1 view needs it. Otherwise record `not-applicable` with the reason. |
+| LX-12 | `unresolved` for every ring 1 dialect: references the reader saw and could not bind in the file | 3 / 3 / 2 | Census first, then record `proven`, `not-applicable` with the reason, or a ceiling for each dialect. Build where a ring 1 view needs it. The LX-21 and LX-24 disclosure work supplies evidence for its dialects. |
 | LX-13 | Go dependency reader to a first admission | 5 / 3 / 3 | GO-D1 to GO-D9, with the Go runtime decision recorded by that lane. B1 to B3 pass on development and held pools, with at least 100 graded complete files on each. B4 reports coverage and B5 governs failed admission. |
 | LX-14 | Rust dependency reader: `mod` and `use` resolution by file layout, external crates pinned by `Cargo.lock` | 4 / 3 / 2 | Spec owed by the architect before start (LX-RUST). Bars B1 to B5 of ADR-114, sealed holdout, instrument proven first. |
 | LX-15 | Java dependency reader | 4 / 4 / 3 | Census and design first (LX-JAVA, owed). Imports to source files by source-root convention, build files for pins. A ceiling is acceptable. |
@@ -240,6 +260,16 @@ execution (X). X is always an unknown with a reason, never a guess.
 | LX-25 | Terraform and OpenTofu: the fact rows the hazard program specified and did not build (HZ-3, HZ-4, HZ-6), local module graph, `moved`, `removed` and `import` blocks | 5 / 3 / 2 | Those rows' own bars in `docs/plans/change-hazards.md`, unchanged. |
 | LX-26 | GitHub Actions: reusable-workflow contract (caller inputs and secrets against the callee), permissions, `uses` pin class for every reference kind | 4 / 2 / 2 | Agreement with the pinned workflow parser. A remote callee is unknown. |
 | LX-27 | `inventory`: one typed list of external inputs with a pin class across families (base images, manifest and Compose images, actions, Terraform modules and providers, chart dependencies) | 5 / 2 / 2 | Every entry traces to a fact with its line. Constraints are reported as written, with class `constraint`, never as a resolved version. |
+
+### Additional ring 1 parity work
+
+| Row | What | V / E / R | Bar |
+|---|---|---|---|
+| LX-28 | Span grading for Docker Compose, Kubernetes, Helm, Kustomize, CloudFormation and GitHub Actions. Each tool lane grades its own dialect inside its existing work. | 4 / 2 / 2 | Compare symbol line ranges with the oracle's node ranges. Require 100 percent agreement or classify the residue. |
+| LX-29 | Tool doc spans for comment blocks bound to declarations. Schedule after wave C. | 3 / 2 / 1 | LX-6's doc-span bar. |
+| LX-30 | CloudFormation links for nested stacks and applications, plus template-location inputs with a pin class | 3 / 2 / 2 | Read the links through the tree joiner, with explicit unknowns and template locations as input facts. |
+| LX-31 | Dependency edges for all ring 1 tools except Dockerfile | 4 / 3 / 2 | Census and design first under ADR-114. Derive file edges from proven links with their unknowns. Hold for the architect's ruling at the end of the census and design. |
+| LX-32 | Kubernetes resource reads with value classes through the resource door. Promoted from LX-R14. | 4 / 3 / 2 | Census and design first. Hold for the architect's ruling at the end of the census and design. |
 
 ## 9. The idea register (rated, not selected now)
 

@@ -108,18 +108,19 @@ func TestContractJSONGolden(t *testing.T) {
 var levelValue = regexp.MustCompile(`"level": "(L[1-4]|none)"`)
 
 // shapeOfDialects keeps three stable entries of the dialects output and
-// replaces the values that move as languages improve (matches, level, grade)
+// replaces the values that move as languages improve (matches, level, grade, capabilities)
 // with their JSON type, so the golden pins the field names, their types and
 // the identity fields, and not the state of a reading.
 func shapeOfDialects(t *testing.T, raw []byte) []byte {
 	t.Helper()
 	type entry struct {
-		ID      string `json:"id"`
-		Kind    string `json:"kind"`
-		Engine  string `json:"engine"`
-		Matches any    `json:"matches"`
-		Level   any    `json:"level"`
-		Grade   any    `json:"grade"`
+		ID           string `json:"id"`
+		Kind         string `json:"kind"`
+		Engine       string `json:"engine"`
+		Matches      any    `json:"matches"`
+		Level        any    `json:"level"`
+		Grade        any    `json:"grade"`
+		Capabilities any    `json:"capabilities"`
 	}
 	var doc struct {
 		SchemaVersion int     `json:"schema_version"`
@@ -137,6 +138,7 @@ func shapeOfDialects(t *testing.T, raw []byte) []byte {
 			continue
 		}
 		d.Matches, d.Level, d.Grade = jsonType(d.Matches), jsonType(d.Level), jsonType(d.Grade)
+		d.Capabilities = jsonType(d.Capabilities)
 		out = append(out, d)
 	}
 	if len(out) != len(keep) {
