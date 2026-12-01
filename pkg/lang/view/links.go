@@ -48,8 +48,21 @@ type LinkCheck struct {
 }
 
 type linkJoiner struct {
-	family string
-	join   func(FileResult, map[string][]FileResult, []Link) []Link
+	family   string
+	join     func(FileResult, map[string][]FileResult, []Link) []Link
+	joinTree func([]FileResult, map[string][]FileResult, []Link) []Link
+}
+
+func (j linkJoiner) appendLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
+	if j.joinTree != nil {
+		return j.joinTree(files, byPath, out)
+	}
+	for _, file := range files {
+		if file.Result.Dialect == j.family {
+			out = j.join(file, byPath, out)
+		}
+	}
+	return out
 }
 
 var linkJoiners = [...]linkJoiner{
@@ -74,12 +87,8 @@ func Links(files []FileResult) []Link {
 		byPath[file.Path] = append(byPath[file.Path], file)
 	}
 	out := []Link{}
-	for _, file := range files {
-		for _, joiner := range linkJoiners {
-			if file.Result.Dialect == joiner.family {
-				out = joiner.join(file, byPath, out)
-			}
-		}
+	for _, joiner := range linkJoiners {
+		out = joiner.appendLinks(files, byPath, out)
 	}
 	for i := range out {
 		slices.SortFunc(out[i].Checks, compareLinkChecks)
