@@ -7,7 +7,8 @@
 //	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
 //	    [-in-process] PATH...
-//	fathom-lang schema [extract|rows|at|outline]
+//	fathom-lang links [-root DIR] [-family ID]
+//	fathom-lang schema [extract|rows|at|outline|links]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -61,7 +62,8 @@ const usage = `usage:
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
   fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
-  fathom-lang schema [extract|rows|at|outline]
+  fathom-lang links [-root DIR] [-family ID]
+  fathom-lang schema [extract|rows|at|outline|links]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -102,8 +104,9 @@ symbol, reference, unresolved, fact and note lines, each with "path" and "i" (th
 array) and the fields of the matching extract JSON object. A file that could not be read has a file line with
 its error and "has_result":false. "null_arrays" names the arrays the nested document prints as null. Load the
 lines into SQLite or DuckDB, or query them with jq.
+fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at or outline (the JSON form), embedded in the binary. The same files are under
+-rows), at, outline (the JSON form), or links, embedded in the binary. The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
@@ -182,6 +185,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdAt(ctx, args[1:], out)
 	case "outline":
 		err = cmdOutline(ctx, args[1:], out)
+	case "links":
+		err = cmdLinks(ctx, args[1:], in, out)
 	case "schema":
 		err = cmdSchema(args[1:], out)
 	case "dialects":

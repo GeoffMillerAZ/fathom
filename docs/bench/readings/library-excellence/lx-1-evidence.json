@@ -1004,6 +1004,18 @@
       "name": "resources",
       "state": "not-applicable",
       "reason": "The dialect has no resource declarations with attributes read through the resource door."
+    },
+    {
+      "dialects": ["docker-compose"],
+      "name": "links",
+      "state": "unmeasured",
+      "reason": "The synthetic local include control proves the initial join route. LX-22 owns measurement across the broader Compose link forms.",
+      "scope": "One synthetic Compose include control with explicit unknowns and tree limits.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/links-skeleton.md"
+        }
+      ]
     }
   ],
   "optional_dialects": ["cue", "timoni"]

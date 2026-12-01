@@ -24,6 +24,10 @@ is 4 / 2 / 2 and the contract is in design §6.5.
 
 - [ ] LX-7 Execute cookbook recipes for every new verb, including a readability report from the matrix and row export. 4 / 1 / 1 [LX-7] {id: LX-7, oracle: lexical, path: docs/bench/readings/library-excellence/lx-7-cookbook.md, pattern: "^LX-7 verdict: PASS$", needs: "LX-3,LX-4,LX-5,LX-6,library-roadmap.md#HLP-15"}
 
+### Early tool joiner
+
+- [x] T1-R4 Wire the bounded links command and pure joiner. Prove stable output, disclosed limits and unknowns, the provisional schema and one local include control. [T1-R4] {id: T1-R4, symbol: Links, package: pkg/lang/view, reachable_from: cmdLinks, min_tier: verified, needs: LX-2}
+
 ## Wave B — ring 1 language parity
 
 Each row starts with a census. The outcome per pair is proven, partial with a

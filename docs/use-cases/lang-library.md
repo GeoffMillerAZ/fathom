@@ -68,7 +68,8 @@ fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack D
 fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
 fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
                     [-in-process] PATH...
-fathom-lang schema [extract|rows|at|outline]
+fathom-lang links [-root DIR] [-family ID]
+fathom-lang schema [extract|rows|at|outline|links]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -124,7 +125,9 @@ From Go, `pkg/lang/view` gives the same answers over one `lang.Result` (`view.Ne
 
 `extract -rows` (provisional) prints JSON Lines in place of the nested document, from the same reads, flags and exit codes, so jq, SQLite or DuckDB can query facts with no glue code. The first line is `{"row":"header","rows_version":1,"schema_version":1}`. Each file then has one `file` row (`path`, `error`, `dialect`, `language`, `skipped`, `level`, `incomplete`, `has_result`, `null_arrays`) and, in array order, its `symbol`, `reference`, `unresolved`, `fact` and `note` rows. Each of those has `path`, `i` (the zero-based position in its array) and the fields of the matching extract JSON object under their JSON names. A file that could not be read has a `file` row with its `error` and `has_result` false. `null_arrays` names the arrays the nested document prints as null rather than empty, so the document can be rebuilt from the rows exactly. Rows carry nothing the nested document withholds. From Go, `view.Header(schemaVersion)` and `view.Rows(path, errText, result)` give the same rows and `view.WriteJSONLines` the same bytes. The shape may change in a minor release until the LP-8 readings pass and one release has shipped.
 
-`schema [extract|rows|at|outline]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` document or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`links` walks `-root` and emits versioned JSON with source-based cross-file candidates. Use `-family docker-compose` for the initial include joiner. Every link names its strategy and source line. A linked row can carry checks with the subject, name and outcome of each declaration comparison. An unknown link carries a reason and a null target. The CLI parses the bounded source in a supervised child. The walk lists skipped paths and identifies a wholly skipped directory with `subtree: true`. The default limits are 16,384 directory entries, 4,096 files, 64 MiB total, 2 MiB per file and 30 seconds. Exit 1 signals an incomplete tree read. An ordinary unknown link can appear in a successful report.
+
+`schema [extract|rows|at|outline|links]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -253,4 +256,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

@@ -954,7 +954,13 @@
       {
         "name": "links",
         "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "reason": "The synthetic local include control proves the initial join route. LX-22 owns measurement across the broader Compose link forms.",
+        "scope": "One synthetic Compose include control with explicit unknowns and tree limits.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/links-skeleton.md"
+          }
+        ]
       },
       {
         "name": "module",

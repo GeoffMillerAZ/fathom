@@ -1,0 +1,3 @@
+services:
+  helper:
+    image: example/helper:1

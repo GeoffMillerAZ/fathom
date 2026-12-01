@@ -15,6 +15,11 @@ check found application-specific evidence and delivery rules, so no kit
 runtime or dependency is needed. `TestCapabilitiesDispatch` and
 `TestCapabilitiesDispatchHelpAndMisuse` exercise the command boundary.
 
+CLI contribution review (T1-R4 links): the `cli.output` capability covers terminal
+tables and NDJSON. This command follows the existing versioned JSON envelope and
+standard-library flags for the standalone binary. The tree walk and its
+disclosures are domain policy. No reusable kit change identified.
+
 CLI contribution review (BX-20, BX-21, BX-36): no candidate. Offline control
 identity and three-trial discrimination are benchmark domain policy. The
 `cli flags help` capability search (profile `cli`, catalog `3ee2c1f`)

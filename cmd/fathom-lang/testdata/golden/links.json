@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "links": [
+    {
+      "family": "docker-compose",
+      "edge": "includes",
+      "from": {
+        "path": "compose.yaml",
+        "key": "compose.compose.yaml"
+      },
+      "to": {
+        "path": "nested/compose.extra.yaml",
+        "key": "compose.extra.compose.extra.yaml"
+      },
+      "strategy": "repo-path",
+      "line": 2,
+      "status": "linked"
+    },
+    {
+      "family": "docker-compose",
+      "edge": "includes",
+      "from": {
+        "path": "compose.yaml",
+        "key": "compose.compose.yaml"
+      },
+      "to": null,
+      "strategy": "repo-path",
+      "line": 3,
+      "status": "unknown",
+      "reason": "target-not-in-tree"
+    }
+  ],
+  "files_read": 2,
+  "skipped": []
+}

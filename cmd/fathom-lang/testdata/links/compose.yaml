@@ -1,0 +1,6 @@
+include:
+  - nested/compose.extra.yaml
+  - nested/compose.absent.yaml
+services:
+  worker:
+    image: example/worker:1

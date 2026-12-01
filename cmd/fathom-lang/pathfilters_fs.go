@@ -80,6 +80,19 @@ func pathFilterInventoryHas(inventory []string, name string) bool {
 var errPathFilterSize = errors.New("file exceeds limit")
 
 func readPathFilterFile(repo *os.Root, name string, limit int64) ([]byte, error) {
+	file, err := openCheckoutFile(repo, name, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	src, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if int64(len(src)) > limit {
+		return nil, errPathFilterSize
+	}
+	return src, err
+}
+
+func openCheckoutFile(repo *os.Root, name string, limit int64) (*os.File, error) {
 	for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
 		info, err := repo.Lstat(parent)
 		if err != nil || !info.IsDir() {
@@ -93,14 +106,5 @@ func readPathFilterFile(repo *os.Root, name string, limit int64) ([]byte, error)
 	if info.Size() > limit {
 		return nil, errPathFilterSize
 	}
-	file, err := repo.Open(name)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	src, err := io.ReadAll(io.LimitReader(file, limit+1))
-	if int64(len(src)) > limit {
-		return nil, errPathFilterSize
-	}
-	return src, err
+	return repo.Open(name)
 }

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/links.schema.json",
+  "title": "fathom-lang links (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "links": { "type": "array", "items": { "$ref": "#/$defs/Link" } },
+    "files_read": { "type": "integer", "minimum": 0 },
+    "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } }
+  },
+  "required": ["schema_version", "links", "files_read", "skipped"],
+  "additionalProperties": false,
+  "$defs": {
+    "Endpoint": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "key": { "type": "string" }
+      },
+      "required": ["path", "key"],
+      "additionalProperties": false
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "family": { "type": "string", "minLength": 1 },
+        "edge": { "type": "string", "minLength": 1 },
+        "from": { "$ref": "#/$defs/Endpoint" },
+        "to": { "anyOf": [{ "$ref": "#/$defs/Endpoint" }, { "type": "null" }] },
+        "strategy": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["linked", "unknown"] },
+        "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable"] },
+        "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Check" } }
+      },
+      "required": ["family", "edge", "from", "to", "strategy", "line", "status"],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": { "status": { "const": "linked" }, "to": { "$ref": "#/$defs/Endpoint" }, "reason": false }
+        },
+        {
+          "required": ["reason"],
+          "properties": { "status": { "const": "unknown" }, "to": { "type": "null" }, "checks": false }
+        }
+      ]
+    },
+    "Check": {
+      "description": "A comparison of named declarations. GitHub Actions reusable-workflow checks compare inputs and secrets.",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "outcome": { "enum": ["matched", "defaulted", "missing-required", "undeclared", "unknown"] }
+      },
+      "required": ["subject", "name", "outcome"],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "subtree": { "type": "boolean" }
+      },
+      "required": ["path", "reason"],
+      "additionalProperties": false
+    }
+  }
+}

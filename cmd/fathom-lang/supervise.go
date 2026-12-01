@@ -317,14 +317,17 @@ func (s *supervisor[T]) start(ctx context.Context) error {
 // its time, is a result that reads Incomplete; the error is for a run that cannot go on (a cancelled context, a
 // child that will not start).
 func (s *supervisor[T]) read(ctx context.Context, p string) (entry[T], error) {
+	return s.readInput(ctx, p, s.task.shown(s.root, p))
+}
+
+func (s *supervisor[T]) readInput(ctx context.Context, input, shown string) (entry[T], error) {
 	if s.cmd == nil {
 		if err := s.start(ctx); err != nil {
 			return entry[T]{}, err
 		}
 	}
-	shown := s.task.shown(s.root, p)
-	path, _ := json.Marshal(p)
-	if _, err := s.stdin.Write(append(path, '\n')); err != nil {
+	request, _ := json.Marshal(input)
+	if _, err := s.stdin.Write(append(request, '\n')); err != nil {
 		return s.task.killed(shown, "the reader process ended before it took this file ("+s.reap()+")"), nil
 	}
 	b, out, err := s.line(ctx, s.deadline+killMargin)

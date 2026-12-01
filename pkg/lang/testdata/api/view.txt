@@ -3,7 +3,8 @@ package view // import "github.com/geoffmilleraz/fathom/pkg/lang/view"
 Package view answers span questions over a lang.Result: which symbol encloses
 a line or a line range, which symbols a line range touches, and what bytes a
 symbol's span holds in the caller's own source. It also nests a Result's symbols
-into an outline of the file (Outline).
+into an outline of the file (Outline) and joins source links across the results
+of one tree (Links).
 
 Provisional: fields and functions may change in a minor release until the LP-8
 readings pass and one release has shipped (CH-D5). The package imports pkg/lang
@@ -24,6 +25,9 @@ const RowsVersion = 1
 
 FUNCTIONS
 
+func LinkFamilies() []string
+    LinkFamilies lists the implemented family joiners.
+
 func Slice(src []byte, s lang.Symbol) ([]byte, bool)
     Slice returns the bytes of lines s.Line to s.EndLine of src, with their line
     endings, and false when the span is unknown or does not lie inside src.
@@ -35,6 +39,14 @@ func WriteJSONLines(w io.Writer, rows []Row) error
 
 
 TYPES
+
+type FileResult struct {
+	Path   string
+	Err    string
+	Result lang.Result
+}
+    FileResult is the outcome of reading a repository-relative path. Err is
+    empty when the reader returned Result, including a skipped or partial read.
 
 type FileRow struct {
 	Error      string
@@ -99,6 +111,39 @@ func (ix *Index) Touched(start, end int) (syms []lang.Symbol, complete bool)
     Incomplete or Skipped, or a symbol with an unknown span starts before start
     (it may have reached into the range). start below 1 and end below start give
     an empty set and false.
+
+type Link struct {
+	Family   string      `json:"family"`
+	Edge     string      `json:"edge"`
+	From     LinkEnd     `json:"from"`
+	To       *LinkEnd    `json:"to"`
+	Strategy string      `json:"strategy"`
+	Line     int         `json:"line"`
+	Status   string      `json:"status"`
+	Reason   string      `json:"reason,omitempty"`
+	Checks   []LinkCheck `json:"checks,omitempty"`
+}
+    Link is a cross-file candidate supported by the supplied source results.
+    An unknown has a nil To and carries a reason. A linked candidate names the
+    strategy that found its source evidence.
+
+func Links(files []FileResult) []Link
+    Links joins the results from one tree without reading files. It does not
+    mutate the input. Output order is independent of the order of files.
+
+type LinkCheck struct {
+	Subject string `json:"subject"`
+	Name    string `json:"name"`
+	Outcome string `json:"outcome"`
+}
+    LinkCheck records a comparison of named declarations on a linked candidate.
+    Its outcome is a source fact. The consumer owns the policy decision.
+
+type LinkEnd struct {
+	Path string `json:"path"`
+	Key  string `json:"key"`
+}
+    LinkEnd names an endpoint. Key is empty for a file-level endpoint.
 
 type OutlineDoc struct {
 	Path       string        `json:"path"`
