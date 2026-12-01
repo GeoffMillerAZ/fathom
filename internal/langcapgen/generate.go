@@ -187,6 +187,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			measured = []string{"deps"}
 		case "record_agreement_files":
 			measured = []string{"inputs", "links", "refline", "unresolved", "resources", "docspan"}
+		case "resolved_link_sites":
+			measured = []string{"links"}
 		default:
 			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
 		}
@@ -217,6 +219,13 @@ func resolve(read readSource, r rule) (fact, error) {
 			var exclusions string
 			f.Coverage, exclusions, err = recordAgreementCoverage(b, r.CountMatch)
 			f.Reason += exclusions
+		case "resolved_link_sites":
+			var residue string
+			f.Coverage, residue, err = resolvedLinkSitesCoverage(b, r.CountMatch)
+			f.Reason += residue
+			if err == nil && f.State == "proven" && f.Coverage.Numerator != f.Coverage.Denominator {
+				return f, fmt.Errorf("proven link sites need full oracle agreement")
+			}
 		}
 		if err != nil {
 			return f, err
