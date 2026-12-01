@@ -40,7 +40,7 @@ measured share, or a ceiling with a reason. LX-12 can also record non-applicabil
 - [ ] LX-14 Admit Rust dependency facts against LX-RUST and ADR-114 B1 to B5. Prove the instrument before the held reading. 4 / 3 / 2 [LX-14] {id: LX-14, oracle: lexical, path: docs/bench/readings/library-excellence/lx-14-rust-deps.md, pattern: "^LX-14 verdict: (PASS|CEILING)$", needs: LX-2}
 - [ ] LX-15 Census Java dependency facts, then record the admitted scope or a documented ceiling under LX-JAVA. 4 / 4 / 3 [LX-15] {id: LX-15, oracle: lexical, path: docs/bench/readings/library-excellence/lx-15-java-deps.md, pattern: "^LX-15 verdict: (PASS|CEILING)$", needs: LX-2}
 - [ ] LX-16 Census the share of C, C++ and C# dependencies decidable from the repository view and record the architect's ruling. 3 / 4 / 3 [LX-16] {id: LX-16, oracle: lexical, path: docs/bench/readings/library-excellence/lx-16-deps-census.md, pattern: "^LX-16 verdict: CENSUS COMPLETE$", needs: LX-2}
-- [ ] LX-17 Correct the handwritten Go entry. Remove its numeric level or prove a check rejects handwritten levels that disagree with the generated table. 3 / 1 / 1 [LX-17] {id: LX-17, oracle: lexical, path: docs/bench/readings/library-excellence/lx-17-go-level.md, pattern: "^LX-17 verdict: PASS$", needs: LX-2}
+- [x] LX-17 Correct the handwritten Go entry. Remove its numeric level or prove a check rejects handwritten levels that disagree with the generated table. 3 / 1 / 1 [LX-17] {id: LX-17, oracle: lexical, path: docs/bench/readings/library-excellence/lx-17-go-level.md, pattern: "^LX-17 verdict: PASS$", needs: LX-2}
 
 ## Wave C — ring 1 tool parity
 
