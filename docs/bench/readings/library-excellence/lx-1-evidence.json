@@ -263,11 +263,14 @@
     {
       "dialects": ["c"],
       "name": "span",
-      "reason": "The committed reading finds disagreement among eligible matched ranges. Ineligible definitions are outside this comparison.",
-      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "reason": "LX-11 classifies the residual C spans as field-list macro and conditional function boundaries.",
+      "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
       "evidence": [
         {
           "path": "docs/bench/readings/lang/c.json"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-11-span.md"
         }
       ],
       "reading": "range_agreement"
@@ -275,11 +278,14 @@
     {
       "dialects": ["cpp"],
       "name": "span",
-      "reason": "The eligible matched-range comparison has residual disagreements. It excludes definitions without comparable ranges, including shapes the oracle does not expose.",
-      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "reason": "LX-11 repairs continued macro ends and classifies the remaining macro-bearing record and function spans.",
+      "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
       "evidence": [
         {
           "path": "docs/bench/readings/lang/cpp.json"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-11-span.md"
         }
       ],
       "reading": "range_agreement"
@@ -287,11 +293,14 @@
     {
       "dialects": ["csharp"],
       "name": "span",
-      "reason": "The eligible matched-range comparison has residual disagreements. The aggregate does not establish correctness for every declaration shape.",
-      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "reason": "LX-11 repairs file-scoped namespace ends and classifies the two remaining conditional method spans.",
+      "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
       "evidence": [
         {
           "path": "docs/bench/readings/lang/csharp.json"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-11-span.md"
         }
       ],
       "reading": "range_agreement"
@@ -323,11 +332,14 @@
     {
       "dialects": ["typescript"],
       "name": "span",
-      "reason": "The eligible matched-range comparison has residual disagreements. Unmatched and ineligible definitions are outside this comparison.",
-      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "reason": "LX-11 classifies the residual TypeScript spans as interfaces with separatorless generic call signatures.",
+      "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
       "evidence": [
         {
           "path": "docs/bench/readings/lang/typescript.json"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-11-span.md"
         }
       ],
       "reading": "range_agreement"

@@ -728,9 +728,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	defer func() { tree.Close() }() // the tree preprocessing swaps in, when it does
 
 	rules := variant.rules
+	written := src
 	swapped := false
 	if rules.preprocess != nil {
-		raw, written := tree, src
+		raw := tree
 		if tree, src, err = tsPreprocessed(p, tree, src, rules.preprocess, rules.preprocessLenient); err != nil {
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: preprocess: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
@@ -769,7 +770,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 
-	defs, calls, attaches, typeRefs := splitTSMatchesWith(matches, rules.kinds, src, rules.nameNormalizer(), rules.qualifyCalls)
+	defs, calls, attaches, typeRefs := splitTSMatchesWith(matches, rules.kinds, src, written, rules.nameNormalizer(), rules.qualifyCalls)
 	if rules.callName != nil {
 		for i := range calls {
 			calls[i].text = rules.callName(calls[i].text)
@@ -983,7 +984,9 @@ type tsDef struct {
 	// (CSS's grouped selector list is the only case today), and using
 	// `line` there double-counts the gap between the name and the
 	// definition's own start, both for group members after the first.
-	defLine   int
+	defLine int
+	// spanEnd extends the reported span without affecting lexical ownership.
+	spanEnd   uint32
 	parent    int    // index into the defs slice, -1 if none
 	bodyStart uint32 // start of the @body capture, when hasBody
 	hasBody   bool
@@ -1230,7 +1233,7 @@ func compactExpr(text string, sigils bool) (string, bool) {
 // manifest's calls.qualify) using src to resolve capture text, returns the
 // query's call attachments (@calls.to, @calls.from), and counts type
 // references (typeRefCaptures).
-func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, src []byte, norm func(string) string, qualify bool) ([]*tsDef, []tsCallSite, []tsCallAttach, int) {
+func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, src, written []byte, norm func(string) string, qualify bool) ([]*tsDef, []tsCallSite, []tsCallAttach, int) {
 	var defs []*tsDef
 	var calls []tsCallSite
 	var attaches []tsCallAttach
@@ -1238,6 +1241,8 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 	type span struct{ start, end uint32 }
 	var notCalls map[span]bool
 	var locals []span
+	var fileSpans []*tsDef
+	var fileSpanEnds []tsengine.Node
 	for _, m := range matches {
 		if n, ok := tsCaptureOf(m, "local.scope"); ok {
 			locals = append(locals, span{n.StartByte, n.EndByte})
@@ -1269,6 +1274,8 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 		}
 		var nameNode, defNode, bodyNode, endNode, fromNode *tsengine.Node
 		var defSuffix string
+		var spanEnd uint32
+		fileSpan := false
 		for i := range m.Captures {
 			c := &m.Captures[i]
 			switch {
@@ -1283,6 +1290,12 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			case c.Name == "body":
 				n := c.Node
 				bodyNode = &n
+			case c.Name == "span.file":
+				fileSpan = true
+			case c.Name == "span.file-end":
+				fileSpanEnds = append(fileSpanEnds, c.Node)
+			case c.Name == "span.directive":
+				spanEnd = continuedDirectiveEnd(src, c.Node.StartByte)
 			case c.Name == "end":
 				n := c.Node
 				endNode = &n
@@ -1350,6 +1363,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			// (design section 1.4's matching tolerance is |line delta| <= 2).
 			line:    nameNode.Line(),
 			defLine: defNode.Line(),
+			spanEnd: spanEnd,
 			parent:  -1,
 			pattern: m.PatternIndex,
 			parts:   parts,
@@ -1364,6 +1378,9 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			d.bodyStart, d.hasBody = bodyNode.StartByte, true
 		}
 		defs = append(defs, d)
+		if fileSpan {
+			fileSpans = append(fileSpans, d)
+		}
 		if fromNode != nil {
 			// A definition's own match may carry @calls.from (LB-F382, O732):
 			// the calls inside it are the definition's, as a separate
@@ -1389,6 +1406,24 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			}
 		}
 		calls = kept
+	}
+	if len(fileSpans) > 0 {
+		// Recovery can blank directives while preserving definition offsets.
+		inactive := csharpInactiveLines(written)
+		var fileSpanEnd uint32
+		for _, n := range fileSpanEnds {
+			if !inactive[n.Line()] {
+				fileSpanEnd = max(fileSpanEnd, n.EndByte)
+			}
+		}
+		for _, d := range defs {
+			if !inactive[d.defLine] {
+				fileSpanEnd = max(fileSpanEnd, d.end)
+			}
+		}
+		for _, d := range fileSpans {
+			d.spanEnd = fileSpanEnd
+		}
 	}
 	defs, calls = dropShorterParts(defs, calls)
 	return defs, calls, attaches, typeRefs
@@ -1544,13 +1579,14 @@ func tsPackageFromCapture(matches []tsengine.Match, src []byte, defs []*tsDef, f
 
 // tsEndLine is the 1-based line of the definition node's last byte (§3.3).
 func tsEndLine(src []byte, d *tsDef) int {
-	if d.end <= d.start || int(d.end) > len(src) {
+	end := max(d.end, d.spanEnd)
+	if end <= d.start || int(end) > len(src) {
 		return d.line
 	}
 	// defLine, not line: they diverge when N names share one definition
 	// (see tsDef.defLine's doc) and the newline count below is counted
 	// from the DEFINITION's own start (d.start), never the name's.
-	return d.defLine + bytes.Count(src[d.start:d.end-1], []byte{'\n'})
+	return d.defLine + bytes.Count(src[d.start:end-1], []byte{'\n'})
 }
 
 // tsSignature is a callable's signature (LB-F3, design §3.3): the

@@ -33,11 +33,20 @@
 ; class_declaration as compilation_unit's own child, not nested under
 ; file_scoped_namespace_declaration), so it carries no @scope range and reads
 ; as tsPackageFromCapture's file-wide default instead (Kotlin/Java shape).
+; Its reported span still reaches the last namespace member. These siblings
+; supply only the span endpoint; trailing comments and directives are trivia.
 (namespace_declaration
   name: (_) @name @scope.package) @definition.namespace @scope
 
 (file_scoped_namespace_declaration
-  name: (_) @name @scope.package) @definition.namespace
+  name: (_) @name @scope.package) @definition.namespace @span.file
+
+([
+  (compilation_unit [(using_directive) (extern_alias_directive)] @span.file-end)
+  (preproc_if [(using_directive) (extern_alias_directive)] @span.file-end)
+  (preproc_elif [(using_directive) (extern_alias_directive)] @span.file-end)
+  (preproc_else [(using_directive) (extern_alias_directive)] @span.file-end)
+])
 
 ; Types. class_declaration also matches "partial class" (partial is a
 ; modifier token) and is the target of record_declaration's own mapping

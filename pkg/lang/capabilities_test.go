@@ -176,8 +176,8 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		n, d                  int
 	}{
 		{"c", "span", "partial", "A", 5242, 5251},
-		{"cpp", "span", "partial", "B", 5930, 5950},
-		{"csharp", "span", "partial", "B", 21707, 22499},
+		{"cpp", "span", "partial", "B", 5933, 5950},
+		{"csharp", "span", "partial", "B", 22497, 22499},
 		{"typescript", "span", "partial", "A", 3678, 3710},
 		{"python", "deps", "partial", "", 121, 1314},
 		{"javascript", "deps", "partial", "", 448, 1508},

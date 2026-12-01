@@ -513,8 +513,8 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "The committed reading finds disagreement among eligible matched ranges. Ineligible definitions are outside this comparison.",
-        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "reason": "LX-11 classifies the residual C spans as field-list macro and conditional function boundaries.",
+        "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
         "coverage": {
           "measure": "range_agreement",
           "numerator": 5242,
@@ -525,6 +525,9 @@
         "evidence": [
           {
             "path": "docs/bench/readings/lang/c.json"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-11-span.md"
           }
         ]
       },
@@ -716,18 +719,21 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "The eligible matched-range comparison has residual disagreements. It excludes definitions without comparable ranges, including shapes the oracle does not expose.",
-        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "reason": "LX-11 repairs continued macro ends and classifies the remaining macro-bearing record and function spans.",
+        "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
         "coverage": {
           "measure": "range_agreement",
-          "numerator": 5930,
+          "numerator": 5933,
           "denominator": 5950,
-          "share": 0.9966,
+          "share": 0.9971,
           "oracle_tier": "B"
         },
         "evidence": [
           {
             "path": "docs/bench/readings/lang/cpp.json"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-11-span.md"
           }
         ]
       },
@@ -835,18 +841,21 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "The eligible matched-range comparison has residual disagreements. The aggregate does not establish correctness for every declaration shape.",
-        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "reason": "LX-11 repairs file-scoped namespace ends and classifies the two remaining conditional method spans.",
+        "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
         "coverage": {
           "measure": "range_agreement",
-          "numerator": 21707,
+          "numerator": 22497,
           "denominator": 22499,
-          "share": 0.9648,
+          "share": 0.9999,
           "oracle_tier": "B"
         },
         "evidence": [
           {
             "path": "docs/bench/readings/lang/csharp.json"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-11-span.md"
           }
         ]
       },
@@ -3240,8 +3249,8 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "The eligible matched-range comparison has residual disagreements. Unmatched and ineligible definitions are outside this comparison.",
-        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "reason": "LX-11 classifies the residual TypeScript spans as interfaces with separatorless generic call signatures.",
+        "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
         "coverage": {
           "measure": "range_agreement",
           "numerator": 3678,
@@ -3252,6 +3261,9 @@
         "evidence": [
           {
             "path": "docs/bench/readings/lang/typescript.json"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-11-span.md"
           }
         ]
       },

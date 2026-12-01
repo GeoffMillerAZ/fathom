@@ -112,10 +112,10 @@
 ; --- macros -----------------------------------------------------------------
 ; #define NAME ...   (object-like)         #define NAME(args) ...  (function-like)
 (preproc_def
-  name: (identifier) @name) @definition.macro
+  name: (identifier) @name) @definition.macro @span.directive
 
 (preproc_function_def
-  name: (identifier) @name) @definition.macro
+  name: (identifier) @name) @definition.macro @span.directive
 
 ; --- data members, enumerators, namespace-scope variables (LB-F295) --------
 ; The definitions scip-clang names that L4's def_mapping looks for (the C

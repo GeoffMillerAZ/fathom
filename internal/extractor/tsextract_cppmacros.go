@@ -1,6 +1,9 @@
 package extractor
 
-import "strings"
+import (
+	"bytes"
+	"strings"
+)
 
 // tsextract_cppmacros.go — the C++ dialect's pre-parse step (O455, the cpp
 // dialect.json's preprocess key "cpp-macros"). A C++ library writes its
@@ -165,21 +168,7 @@ func cppLex(src []byte) (toks []cppTok, dirs [][2]int) {
 			toks = append(toks, cppTok{i, j, 'w'})
 			i = j
 		case c >= '0' && c <= '9' || c == '.' && i+1 < n && src[i+1] >= '0' && src[i+1] <= '9':
-			j := i + 1
-			for j < n {
-				d := src[j]
-				switch {
-				case isIdentByte(d) || d == '.':
-					j++
-				case d == '\'' && j+1 < n && isIdentByte(src[j+1]): // a digit separator
-					j += 2
-				case (d == '+' || d == '-') && strings.ContainsRune("eEpP", rune(src[j-1])):
-					j++
-				default:
-					goto num
-				}
-			}
-		num:
+			j := cppPPNumberEnd(src, i)
 			toks = append(toks, cppTok{i, j, 'l'})
 			i = j
 		case c == '"' || c == '\'':
@@ -217,19 +206,8 @@ func cppSkipLiteral(src []byte, start, q int) int {
 	n := len(src)
 	quote := src[q]
 	if quote == '"' && q > start && src[q-1] == 'R' {
-		// R"delim( ... )delim"
-		open := q + 1
-		for open < n && src[open] != '(' && src[open] != '\n' && open-q <= 17 {
-			open++
-		}
-		if open >= n || src[open] != '(' {
-			return min(q+1, n)
-		}
-		closer := ")" + string(src[q+1:open]) + `"`
-		if k := strings.Index(string(src[open+1:]), closer); k >= 0 {
-			return open + 1 + k + len(closer)
-		}
-		return n
+		end, _ := cppRawLiteralEnd(src, q)
+		return end
 	}
 	for i := q + 1; i < n; i++ {
 		switch src[i] {
@@ -242,6 +220,138 @@ func cppSkipLiteral(src []byte, start, q int) int {
 		}
 	}
 	return n
+}
+
+// cppRawLiteralEnd reports the physical endpoint and whether it found a closer.
+func cppRawLiteralEnd(src []byte, quote int) (int, bool) {
+	open := quote + 1
+	for open < len(src) && src[open] != '(' && src[open] != '\n' && open-quote <= 17 {
+		open++
+	}
+	if open >= len(src) || src[open] != '(' {
+		return min(quote+1, len(src)), false
+	}
+	closer := ")" + string(src[quote+1:open]) + `"`
+	if n := bytes.Index(src[open+1:], []byte(closer)); n >= 0 {
+		return open + 1 + n + len(closer), true
+	}
+	return len(src), false
+}
+
+// cppPPNumberEnd reads the rest of a preprocessing number, including digit
+// separators that would otherwise look like the start of a character literal.
+func cppPPNumberEnd(src []byte, i int) int {
+	j := i + 1
+	for j < len(src) {
+		d := src[j]
+		switch {
+		case isIdentByte(d) || d == '.':
+			j++
+		case d == '\'' && j+1 < len(src) && isIdentByte(src[j+1]):
+			j += 2
+		case (d == '+' || d == '-') && strings.ContainsRune("eEpP", rune(src[j-1])):
+			j++
+		default:
+			return j
+		}
+	}
+	return j
+}
+
+// continuedDirectiveEnd reads the reported extent of a captured macro. Unlike
+// cppSkipSplices keeps physical offsets while skipping logical line joins.
+// C++23 allows horizontal whitespace before a joined newline.
+func cppSkipSplices(src []byte, i int) int {
+	for i < len(src) && src[i] == '\\' {
+		end := i + 1
+		for end < len(src) && (src[end] == ' ' || src[end] == '\t' || src[end] == '\v' || src[end] == '\f') {
+			end++
+		}
+		if end < len(src) && src[end] == '\r' {
+			end++
+		}
+		if end == len(src) || src[end] != '\n' {
+			break
+		}
+		i = end + 1
+	}
+	return i
+}
+
+func cppSplicedCommentEnd(src []byte, i int) int {
+	for i < len(src) {
+		star := bytes.IndexByte(src[i:], '*')
+		if star < 0 {
+			break
+		}
+		i += star + 1
+		if end := cppSkipSplices(src, i); end < len(src) && src[end] == '/' {
+			return end + 1
+		}
+	}
+	return -1
+}
+
+// cppSkipDirective's pre-parse scan, it distinguishes quoted comment markers
+// and follows splices even inside a line comment.
+func continuedDirectiveEnd(src []byte, start uint32) uint32 {
+	var quote byte
+	lineComment, escaped := false, false
+	for i := int(start); i < len(src); {
+		i = cppSkipSplices(src, i)
+		if i == len(src) || src[i] == '\n' {
+			return uint32(i)
+		}
+		c := src[i]
+		switch {
+		case lineComment:
+			i++
+		case quote != 0:
+			if !escaped && c == quote {
+				quote = 0
+			}
+			escaped = !escaped && c == '\\'
+			i++
+		case c == '/':
+			marker := cppSkipSplices(src, i+1)
+			switch {
+			case marker < len(src) && src[marker] == '/':
+				lineComment = true
+				i = marker + 1
+			case marker < len(src) && src[marker] == '*':
+				end := cppSplicedCommentEnd(src, marker+1)
+				if end < 0 {
+					// An unterminated comment supplies no later endpoint.
+					lineComment = true
+					i = marker + 1
+				} else {
+					i = end
+				}
+			default:
+				i++
+			}
+		case cppIdentStart(c):
+			j := i + 1
+			for j < len(src) && isIdentByte(src[j]) {
+				j++
+			}
+			if j < len(src) && src[j] == '"' && src[j-1] == 'R' && cppLiteralPrefix(string(src[i:j])) {
+				if end, closed := cppRawLiteralEnd(src, j); closed {
+					i = end
+					continue
+				}
+			}
+			i = j
+		case c >= '0' && c <= '9' || c == '.' && i+1 < len(src) && src[i+1] >= '0' && src[i+1] <= '9':
+			i = cppPPNumberEnd(src, i)
+		case c == '"' || c == '\'':
+			quote = c
+			i++
+		default:
+			i++
+		}
+	}
+	return uint32(len(src))
 }
 
 // cppSkipDirective returns the offset just past the preprocessor directive

@@ -101,6 +101,68 @@ func csharpBlankConditionals(src []byte, firstOnly bool) (out []byte, ok bool) {
 	return out, true
 }
 
+// csharpInactiveLines records branches ruled out by literal conditions for
+// reported spans. An unresolved condition leaves every possible branch eligible.
+func csharpInactiveLines(src []byte) map[int]bool {
+	type branch struct {
+		off, taken bool
+	}
+	var groups []branch
+	var lex csharpLexState
+	var inactive map[int]bool
+	src = bytes.TrimPrefix(src, []byte("\xef\xbb\xbf"))
+	for row := 1; len(src) > 0; row++ {
+		line, rest, _ := bytes.Cut(src, []byte{'\n'})
+		src = rest
+		off := len(groups) > 0 && groups[len(groups)-1].off
+		kw := ""
+		if off || !lex.open() {
+			kw = csharpDirective(line)
+		}
+		switch kw {
+		case "if":
+			condition := csharpLiteralCondition(line, kw)
+			groups = append(groups, branch{off: off || condition == "false", taken: condition == "true"})
+		case "elif", "else":
+			if len(groups) == 0 {
+				continue
+			}
+			outerOff := len(groups) > 1 && groups[len(groups)-2].off
+			current := &groups[len(groups)-1]
+			condition := "true"
+			if kw == "elif" {
+				condition = csharpLiteralCondition(line, kw)
+			}
+			current.off = outerOff || current.taken || condition == "false"
+			current.taken = current.taken || condition == "true"
+		case "endif":
+			if len(groups) > 0 {
+				groups = groups[:len(groups)-1]
+			}
+		case "":
+			if off {
+				if inactive == nil {
+					inactive = make(map[int]bool)
+				}
+				inactive[row] = true
+			} else {
+				lex.scan(line)
+			}
+		}
+	}
+	return inactive
+}
+
+func csharpLiteralCondition(line []byte, keyword string) string {
+	directive := bytes.TrimSpace(bytes.TrimSpace(line)[1:])
+	condition, _, _ := bytes.Cut(directive[len(keyword):], []byte("//"))
+	condition = bytes.TrimSpace(condition)
+	for len(condition) >= 2 && condition[0] == '(' && condition[len(condition)-1] == ')' {
+		condition = bytes.TrimSpace(condition[1 : len(condition)-1])
+	}
+	return string(condition)
+}
+
 // csharpDirective is the keyword of the preprocessing directive a line
 // starts with ("if", "endif", "region" …), "" when it starts with none.
 func csharpDirective(line []byte) string {
