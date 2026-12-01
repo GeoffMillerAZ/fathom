@@ -138,9 +138,12 @@ type Reference struct {
 	// module-source and so on), empty for a call.
 	Strategy string `json:"strategy"`
 	// Line is the line the reference is written on. 0 means the engine does
-	// not record one: calls read by the tree-sitter and Go engines carry no
-	// line.
+	// not record one.
 	Line int `json:"line"`
+	// Lines lists recorded code occurrences in ascending source-line order.
+	// Distinct sites on one line repeat that line. Line is the first entry
+	// when present. Document references keep their individually declared Line.
+	Lines []int `json:"lines,omitempty"`
 }
 
 // Unresolved is a reference the Reader read and refused to guess.

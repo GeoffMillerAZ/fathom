@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
@@ -603,7 +604,7 @@ func (e *TSExtractor) Extract(service, relPath string, src []byte) ([]core.Symbo
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	nodes, _, err := e.extractNodesLocked(variant, service, relPath, src, nil)
+	nodes, _, err := e.extractNodesLocked(variant, service, relPath, src, nil, nil)
 	e.injectFault = ""
 	return nodes, err
 }
@@ -614,13 +615,23 @@ var _ ReportingExtractor = (*TSExtractor)(nil)
 // budget spent inside a <script>, say), a one-line reason: the host's symbols
 // stand and the file is not fully read (ReportingExtractor).
 func (e *TSExtractor) ExtractReport(service, relPath string, src []byte) ([]core.SymbolNode, string, error) {
+	return e.extractReport(service, relPath, src, nil)
+}
+
+func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
+	var lines []CallLines
+	nodes, why, err := e.extractReport(service, relPath, src, &lines)
+	return nodes, lines, why, err
+}
+
+func (e *TSExtractor) extractReport(service, relPath string, src []byte, lines *[]CallLines) ([]core.SymbolNode, string, error) {
 	variant := e.variantFor(relPath, src)
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
 	e.injectFault = ""
-	nodes, _, err := e.extractNodesLocked(variant, service, relPath, src, nil)
+	nodes, _, err := e.extractNodesLocked(variant, service, relPath, src, nil, lines)
 	why := e.injectFault
 	e.injectFault = ""
 	return nodes, why, err
@@ -659,7 +670,7 @@ func (e *TSExtractor) ExtractWithFileSpecs(service, relPath string, src []byte) 
 	defer e.mu.Unlock()
 
 	var out tsSpecsOut
-	nodes, _, err = e.extractNodesLocked(variant, service, relPath, src, &out)
+	nodes, _, err = e.extractNodesLocked(variant, service, relPath, src, &out, nil)
 	return nodes, out.specs, out.ok, err
 }
 
@@ -672,23 +683,18 @@ type tsSpecsOut struct {
 
 // extractNodesLocked is Extract's body: the variant's symbols plus its
 // injected ranges', sorted. Caller holds e.mu.
-func (e *TSExtractor) extractNodesLocked(variant tsVariant, service, relPath string, src []byte, sp *tsSpecsOut) ([]core.SymbolNode, []tsInjection, error) {
-	nodes, injected, err := e.extractLocked(variant, service, relPath, src, "", 0, true, sp)
+func (e *TSExtractor) extractNodesLocked(variant tsVariant, service, relPath string, src []byte, sp *tsSpecsOut, lines *[]CallLines) ([]core.SymbolNode, []tsInjection, error) {
+	nodes, injected, err := e.extractLocked(variant, service, relPath, src, "", 0, true, sp, lines)
 	if err != nil {
 		return nil, nil, err
 	}
 	if len(injected) > 0 {
-		nodes = append(nodes, e.extractInjections(variant.rules, injected, service, relPath, src, nodes, sp)...)
+		nodes = append(nodes, e.extractInjections(variant.rules, injected, service, relPath, src, nodes, sp, lines)...)
 	}
 	if variant.rules.injectionHost && sp != nil && sp.ok {
 		sp.specs = hostDefaultExport(sp.specs) // F2: the file's default export is its module symbol (tsextract_host.go)
 	}
-	sort.Slice(nodes, func(i, j int) bool {
-		if nodes[i].Line != nodes[j].Line {
-			return nodes[i].Line < nodes[j].Line
-		}
-		return nodes[i].Name < nodes[j].Name
-	})
+	sortNodesWithCallLines(nodes, lines)
 	return nodes, injected, nil
 }
 
@@ -704,7 +710,7 @@ type tsInjection struct {
 // pkgOverride replaces the dialect's package rule when non-empty (an
 // injected range takes its host file's package); lineOffset shifts every
 // line (an injected range's first row in the host). Caller holds e.mu.
-func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, src []byte, pkgOverride string, lineOffset int, withInjections bool, sp *tsSpecsOut) ([]core.SymbolNode, []tsInjection, error) {
+func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, src []byte, pkgOverride string, lineOffset int, withInjections bool, sp *tsSpecsOut, lines *[]CallLines) ([]core.SymbolNode, []tsInjection, error) {
 	ctx := context.Background()
 	l, q, err := e.leaseFor(ctx, variant)
 	if err != nil {
@@ -770,7 +776,15 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 
-	defs, calls, attaches, typeRefs := splitTSMatchesWith(matches, rules.kinds, src, written, rules.nameNormalizer(), rules.qualifyCalls)
+	var callLocations tsCallLocations
+	if lines != nil {
+		callLocations, err = readTSCallLocations(p, tree, rules.id)
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: call locations: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+	}
+	defs, calls, attaches, typeRefs := splitTSMatchesWith(matches, rules.kinds, src, written, rules.nameNormalizer(), rules.qualifyCalls, lines != nil, callLocations)
 	if rules.callName != nil {
 		for i := range calls {
 			calls[i].text = rules.callName(calls[i].text)
@@ -786,9 +800,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		calls = splitTSCallSites(calls) // wave lf5: one callee per token of a set (tsextract_callsowner.go)
 	}
 	if !rules.callsToModule {
-		attachTSCalls(defs, calls, attaches...)
+		attachTSCalls(defs, calls, lines != nil, attaches...)
 	}
-	defs = mintTSModule(defs, calls, attaches, src, rules, withInjections) // K18: the file's module symbol (tsextract_module.go); no-op without module_symbol and for an injected range
+	defs = mintTSModule(defs, calls, attaches, src, rules, withInjections, lines != nil) // K18: the file's module symbol (tsextract_module.go); no-op without module_symbol and for an injected range
 
 	pkg := pkgFromPath(relPath)
 	switch {
@@ -822,6 +836,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			n.Signature = tsSignature(src, d, rules.sigMax)
 		}
 		nodes = append(nodes, n)
+		if lines != nil {
+			*lines = append(*lines, d.callLines(lineOffset))
+		}
 	}
 	return nodes, injected, nil
 }
@@ -943,18 +960,18 @@ func (e *TSExtractor) injectionRanges(variant tsVariant, l *tsengine.Lease, tree
 // manifest names injection_host (F2) also takes each range's file specs into
 // sp and its top-level calls onto its module symbol (extractHostedInjections).
 // Caller holds e.mu.
-func (e *TSExtractor) extractInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, host []core.SymbolNode, sp *tsSpecsOut) []core.SymbolNode {
+func (e *TSExtractor) extractInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, host []core.SymbolNode, sp *tsSpecsOut, lines *[]CallLines) []core.SymbolNode {
 	pkg := pkgFromPath(relPath)
 	if len(host) > 0 && host[0].Package != "" {
 		pkg = host[0].Package
 	}
 	if rules.injectionHost {
-		return e.extractHostedInjections(rules, injected, service, relPath, src, pkg, host, sp)
+		return e.extractHostedInjections(rules, injected, service, relPath, src, pkg, host, sp, lines)
 	}
 	var out []core.SymbolNode
 	for _, inj := range injected {
 		v := tsDialectMap[inj.dialect].defaultVariant
-		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, false, nil)
+		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, false, nil, lines)
 		if err != nil {
 			e.noteInjectFault(inj, err)
 			continue
@@ -997,6 +1014,7 @@ type tsDef struct {
 	pkg         string // @scope.package's answer (LB-F5), "" for the file default
 	qualName    string
 	callSet     map[string]struct{}
+	callSites   map[tsCallSpan]int
 	calls       []string
 	pattern     uint16 // the query pattern that named it (oneDefPerNode)
 	parts       int    // name.part captures the name was joined from (tsNameParts), 0 for a plain @name
@@ -1005,7 +1023,47 @@ type tsDef struct {
 type tsCallSite struct {
 	text       string
 	start, end uint32
+	position   tsCallPosition
 	parts      int // name.part captures the callee was joined from (tsNameParts), 0 for a plain @name
+}
+
+type tsCallPosition struct {
+	offset uint32
+	line   int
+}
+
+// A shared capture (such as a macro's argument list) can contain distinct
+// callee names at different offsets. Collapse only repeat matches for the
+// same target, capture span, and callee position.
+type tsCallSpan struct {
+	target     string
+	start, end uint32
+	nameOffset uint32
+}
+
+func (d *tsDef) recordCall(c tsCallSite) {
+	if c.position.line == 0 {
+		return
+	}
+	if d.callSites == nil {
+		d.callSites = make(map[tsCallSpan]int)
+	}
+	span := tsCallSpan{c.text, c.start, c.end, c.position.offset}
+	// A narrower callee capture can start later within the same site.
+	if c.position.line > d.callSites[span] {
+		d.callSites[span] = c.position.line
+	}
+}
+
+func (d *tsDef) callLines(offset int) CallLines {
+	if len(d.callSites) == 0 {
+		return nil
+	}
+	lines := make(CallLines)
+	for site, line := range d.callSites {
+		lines[site.target] = append(lines[site.target], line+offset)
+	}
+	return lines
 }
 
 // tsCallAttach gives the calls inside from (a decorator, a module-level
@@ -1027,7 +1085,7 @@ var typeRefCaptures = map[string]bool{"reference.class": true, "reference.implem
 // tags convention), else the @reference.call node's own text (the five
 // pre-manifest queries capture the callee expression itself). ok is false
 // when the match has no @reference.call.
-func tsCalleeName(m tsengine.Match, src []byte) (callee string, site tsengine.Node, ok bool) {
+func tsCalleeName(m tsengine.Match, src []byte, locations bool) (callee string, site tsengine.Node, position tsCallPosition, ok bool) {
 	var name *tsengine.Node
 	for i := range m.Captures {
 		c := &m.Captures[i]
@@ -1040,15 +1098,59 @@ func tsCalleeName(m tsengine.Match, src []byte) (callee string, site tsengine.No
 		}
 	}
 	if !ok {
-		return "", site, false
+		return "", site, tsCallPosition{}, false
 	}
 	if name != nil && name.StartByte >= site.StartByte && name.EndByte <= site.EndByte {
-		return name.Text(src), site, true
+		text := name.Text(src)
+		position = tsCallPosition{name.StartByte, name.Line()}
+		if locations && strings.Contains(text, "\n") && strings.Contains(text, "::") {
+			position.line += scopedCallNameLineOffset(text)
+		}
+		return text, site, position, true
 	}
+	position = tsCallPosition{site.StartByte, site.Line()}
 	if sel, n := tsNameParts(m, src, &site); n > 0 {
-		return sel, site, true
+		return sel, site, position, true
 	}
-	return site.Text(src), site, true
+	text := site.Text(src)
+	if locations && strings.Contains(text, "\n") {
+		// A whole callee such as a receiver chain can start before the
+		// selected identifier. Its final identifier is on the last
+		// non-trivia line of the capture. Other expressions use its start.
+		end := strings.TrimRightFunc(text, func(r rune) bool { return r == '!' || unicode.IsSpace(r) })
+		if last, _ := utf8.DecodeLastRuneInString(end); last == '_' || unicode.IsLetter(last) || unicode.IsDigit(last) {
+			position.line += strings.Count(end, "\n")
+		}
+	}
+	return text, site, position, true
+}
+
+// scopedCallNameLineOffset locates the named token in a C++ @name capture.
+// This uses the same template argument boundaries as target normalization.
+func scopedCallNameLineOffset(text string) int {
+	operator := operatorKeyword(text)
+	head := text
+	if operator >= 0 {
+		head = text[:operator]
+	}
+	name := stripTemplateArgs(head, true)
+	// The C++ grammar can recover an entire declaration as a callee.
+	// Its trailing token is no basis for moving the reference there.
+	if strings.ContainsAny(name, "{};\\/") {
+		return 0
+	}
+	if operator >= 0 {
+		after := text[operator+len("operator"):]
+		space := len(after) - len(strings.TrimLeftFunc(after, unicode.IsSpace))
+		return strings.Count(text[:operator+len("operator")+space], "\n")
+	}
+	sep := strings.LastIndex(name, "::")
+	if sep < 0 {
+		return 0
+	}
+	prefix, leaf := name[:sep+2], name[sep+2:]
+	space := len(leaf) - len(strings.TrimLeftFunc(leaf, unicode.IsSpace))
+	return strings.Count(prefix+leaf[:space], "\n")
 }
 
 // tsNameParts joins a match's @name.part captures into one name, each part
@@ -1233,7 +1335,7 @@ func compactExpr(text string, sigils bool) (string, bool) {
 // manifest's calls.qualify) using src to resolve capture text, returns the
 // query's call attachments (@calls.to, @calls.from), and counts type
 // references (typeRefCaptures).
-func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, src, written []byte, norm func(string) string, qualify bool) ([]*tsDef, []tsCallSite, []tsCallAttach, int) {
+func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, src, written []byte, norm func(string) string, qualify, locations bool, callLocations tsCallLocations) ([]*tsDef, []tsCallSite, []tsCallAttach, int) {
 	var defs []*tsDef
 	var calls []tsCallSite
 	var attaches []tsCallAttach
@@ -1255,7 +1357,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			notCalls[span{n.StartByte, n.EndByte}] = true
 			continue
 		}
-		if callee, site, ok := tsCalleeName(m, src); ok {
+		if callee, site, position, ok := tsCalleeName(m, src, locations); ok {
 			if qualify {
 				callee = qualifiedCallee(m, src, callee, site)
 			}
@@ -1264,7 +1366,10 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			}
 			if callee != "" {
 				_, parts := tsNameParts(m, src, &site)
-				calls = append(calls, tsCallSite{text: callee, start: site.StartByte, end: site.EndByte, parts: parts})
+				if locations {
+					position = callLocations.position(m, site, position, callee, src)
+				}
+				calls = append(calls, tsCallSite{text: callee, start: site.StartByte, end: site.EndByte, position: position, parts: parts})
 			}
 			continue
 		}
@@ -1701,7 +1806,7 @@ func qualifyTSDefs(defs []*tsDef, spec *tsDialectRules) {
 // from range to its definition when no callable definition encloses the
 // call more tightly than that range: a decorator's call goes to the
 // definition it decorates, a module-level assignment's to its variable.
-func attachTSCalls(defs []*tsDef, calls []tsCallSite, attaches ...tsCallAttach) {
+func attachTSCalls(defs []*tsDef, calls []tsCallSite, locations bool, attaches ...tsCallAttach) {
 	for _, c := range calls {
 		best := -1
 		for i, d := range defs {
@@ -1737,6 +1842,9 @@ func attachTSCalls(defs []*tsDef, calls []tsCallSite, attaches ...tsCallAttach) 
 			d.callSet = map[string]struct{}{}
 		}
 		d.callSet[c.text] = struct{}{}
+		if locations {
+			d.recordCall(c)
+		}
 	}
 	for _, d := range defs {
 		if len(d.callSet) == 0 {

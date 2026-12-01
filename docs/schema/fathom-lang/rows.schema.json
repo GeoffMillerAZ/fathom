@@ -198,6 +198,15 @@
         },
         "line": {
           "type": "integer"
+        },
+        "lines": {
+          "description": "Source lines of recorded code occurrences, in ascending order with repeats for distinct sites.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       },
       "required": [

@@ -45,7 +45,7 @@ func moduleKindOf(d Dialect) *tsDefKind {
 // module kind and whole is set (the file itself, not an injected range); it
 // returns defs unchanged otherwise. calls and attaches are the file's call
 // sites and call attachments, as attachTSCalls read them.
-func mintTSModule(defs []*tsDef, calls []tsCallSite, attaches []tsCallAttach, src []byte, rules *tsDialectRules, whole bool) []*tsDef {
+func mintTSModule(defs []*tsDef, calls []tsCallSite, attaches []tsCallAttach, src []byte, rules *tsDialectRules, whole, locations bool) []*tsDef {
 	if rules.moduleKind == nil || !whole {
 		return defs
 	}
@@ -67,6 +67,9 @@ func mintTSModule(defs []*tsDef, calls []tsCallSite, attaches []tsCallAttach, sr
 	for _, c := range calls {
 		if !owned.covers(c.start, c.end) {
 			set[c.text] = struct{}{}
+			if locations {
+				m.recordCall(c)
+			}
 		}
 	}
 	for text := range set {

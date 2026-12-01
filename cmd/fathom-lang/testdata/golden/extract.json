@@ -89,7 +89,10 @@
             "edge": "call",
             "raw": "",
             "strategy": "",
-            "line": 0
+            "line": 3,
+            "lines": [
+              3
+            ]
           }
         ],
         "unresolved": [],

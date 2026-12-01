@@ -103,7 +103,7 @@ func normalizeScopedName(name, sep, to string) string {
 	if i := operatorKeyword(name); i >= 0 {
 		head, tail = name[:i], strings.Join(strings.Fields(name[i:]), " ")
 	}
-	head = stripTemplateArgs(head)
+	head = stripTemplateArgs(head, false)
 	head = strings.Join(strings.Fields(head), "")
 	head = strings.ReplaceAll(head, sep, to)
 	head = strings.TrimPrefix(head, to)
@@ -137,7 +137,8 @@ func isIdentByte(c byte) bool {
 // stripTemplateArgs removes every balanced <...> group (a '>' inside
 // parentheses, as in Foo<(1 > 0)>, does not close one). Unbalanced input is
 // returned unchanged.
-func stripTemplateArgs(s string) string {
+// keepLines retains removed line breaks when finding source locations.
+func stripTemplateArgs(s string, keepLines bool) string {
 	if !strings.Contains(s, "<") {
 		return s
 	}
@@ -154,7 +155,7 @@ func stripTemplateArgs(s string) string {
 			paren++
 		case c == ')' && depth > 0 && paren > 0:
 			paren--
-		case depth == 0:
+		case depth == 0 || keepLines && c == '\n':
 			b.WriteByte(c)
 		}
 	}

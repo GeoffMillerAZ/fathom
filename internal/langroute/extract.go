@@ -13,8 +13,10 @@ import (
 
 // Extraction is the result of extracting one file outside a store.
 type Extraction struct {
-	Nodes    []core.SymbolNode
-	ToolKind ToolKind
+	Nodes []core.SymbolNode
+	// CallLines is present only on the standalone door, indexed by Nodes.
+	CallLines []extractor.CallLines
+	ToolKind  ToolKind
 	// Skipped names why no extractor ran: "binary", "oversize", "generated",
 	// "ambiguous", "unclassified" or "no-extractor"; "" when one did.
 	Skipped string
@@ -108,6 +110,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		before = tr.TypeRefs()
 	}
 	var nodes []core.SymbolNode
+	var callLines []extractor.CallLines
 	var err error
 	var doc *extractor.DocResult
 	var incomplete string
@@ -121,6 +124,8 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		var res extractor.DocResult
 		res, err = dr.ExtractDoc(serviceID, relPath, content)
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
+	} else if re, located := e.(extractor.CallLineExtractor); wantDoc && located {
+		nodes, callLines, incomplete, err = re.ExtractCallLines(serviceID, relPath, content)
 	} else if re, reports := e.(extractor.ReportingExtractor); wantDoc && reports {
 		nodes, incomplete, err = re.ExtractReport(serviceID, relPath, content)
 	} else {
@@ -131,7 +136,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 			return Extraction{}, serr
 		}
 	}
-	out := Extraction{Nodes: nodes, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
+	out := Extraction{Nodes: nodes, CallLines: callLines, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
 	if counts {
 		out.TypeRefs = int(tr.TypeRefs() - before)
 	}

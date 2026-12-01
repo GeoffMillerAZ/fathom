@@ -191,7 +191,7 @@ func TestModuleSymbolOnlyWhereTheManifestNamesIt(t *testing.T) {
 			continue
 		}
 		defs := []*tsDef{{name: "f", start: 0, end: 3}}
-		if got := mintTSModule(defs, []tsCallSite{{text: "g", start: 4, end: 7}}, nil, []byte("f()\ng()\n"), r, true); len(got) != 1 || &got[0] != &defs[0] {
+		if got := mintTSModule(defs, []tsCallSite{{text: "g", start: 4, end: 7}}, nil, []byte("f()\ng()\n"), r, true, false); len(got) != 1 || &got[0] != &defs[0] {
 			t.Errorf("%s: the module pass changed the definitions without module_symbol", d.ID)
 		}
 		if d.ID == "conan" {

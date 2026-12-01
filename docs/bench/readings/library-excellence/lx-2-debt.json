@@ -16,11 +16,6 @@
   },
   {
     "dialect": "c",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "c",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -48,11 +43,6 @@
     "dialect": "cloudformation",
     "capability": "links",
     "row": "LX-30"
-  },
-  {
-    "dialect": "cloudformation",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "cloudformation",
@@ -81,11 +71,6 @@
   },
   {
     "dialect": "cpp",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "cpp",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -103,11 +88,6 @@
     "dialect": "csharp",
     "capability": "docspan",
     "row": "LX-6"
-  },
-  {
-    "dialect": "csharp",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "csharp",
@@ -138,11 +118,6 @@
     "dialect": "docker-compose",
     "capability": "links",
     "row": "LX-22"
-  },
-  {
-    "dialect": "docker-compose",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "docker-compose",
@@ -188,11 +163,6 @@
     "dialect": "github-actions",
     "capability": "links",
     "row": "LX-26"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "github-actions",
@@ -221,11 +191,6 @@
   },
   {
     "dialect": "go",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "go",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -257,7 +222,7 @@
   {
     "dialect": "helm",
     "capability": "refline",
-    "row": "LX-10"
+    "row": "LX-24"
   },
   {
     "dialect": "helm",
@@ -286,11 +251,6 @@
   },
   {
     "dialect": "java",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "java",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -303,11 +263,6 @@
     "dialect": "javascript",
     "capability": "docspan",
     "row": "LX-6"
-  },
-  {
-    "dialect": "javascript",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "javascript",
@@ -342,7 +297,7 @@
   {
     "dialect": "kubernetes",
     "capability": "refline",
-    "row": "LX-10"
+    "row": "LX-21"
   },
   {
     "dialect": "kubernetes",
@@ -386,11 +341,6 @@
   },
   {
     "dialect": "kustomize",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "kustomize",
     "capability": "span",
     "row": "LX-28"
   },
@@ -411,11 +361,6 @@
   },
   {
     "dialect": "python",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "python",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -433,11 +378,6 @@
     "dialect": "rust",
     "capability": "docspan",
     "row": "LX-6"
-  },
-  {
-    "dialect": "rust",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "rust",
@@ -471,11 +411,6 @@
   },
   {
     "dialect": "terraform",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "terraform",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -488,11 +423,6 @@
     "dialect": "typescript",
     "capability": "docspan",
     "row": "LX-6"
-  },
-  {
-    "dialect": "typescript",
-    "capability": "refline",
-    "row": "LX-10"
   },
   {
     "dialect": "typescript",

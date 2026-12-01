@@ -10,7 +10,7 @@ import (
 // splitTSMatches is splitTSMatchesWith with no call qualification and the
 // call attachments dropped: the shape these end-capture tests read.
 func splitTSMatches(matches []tsengine.Match, kinds map[string]tsDefKind, src []byte, norm func(string) string) ([]*tsDef, []tsCallSite, int) {
-	defs, calls, _, typeRefs := splitTSMatchesWith(matches, kinds, src, src, norm, false)
+	defs, calls, _, typeRefs := splitTSMatchesWith(matches, kinds, src, src, norm, false, false, tsCallLocations{})
 	return defs, calls, typeRefs
 }
 

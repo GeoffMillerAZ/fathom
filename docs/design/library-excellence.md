@@ -288,6 +288,7 @@ execution (X). X is always an unknown with a reason, never a guess.
 | LX-R11 | Symbol history | 3 / 1 / 1 | Cookbook recipe only (`git log -L` with a span from `at`). The library reads no git. |
 | LX-R12 | Licence header, TODO and deprecation markers as facts | 2 / 2 / 1 | Register. |
 | LX-R13 | Runtime-provided packages for JavaScript and Python dependency readers (GOD-R1) | 4 / 2 / 3 | Register. Trigger: Go passes admission with the class. |
+| LX-R17 | Malformed recovered call targets in C++ and TypeScript | 3 / 2 / 2 | Register. Trigger: the language program's next regrade of either dialect. See [O1519](../../.fathom/observations/O1519.md). |
 
 Earlier registers stay where they are: HLP-5 to HLP-16 in `docs/design/library-roadmap.md` section 7, the
 adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4. HLP-9

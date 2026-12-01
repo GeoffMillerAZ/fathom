@@ -537,7 +537,7 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			detail[k] = append(detail[k], refDetail{r.Edge, r.Line})
 		}
 	}
-	for _, n := range ex.Nodes {
+	for i, n := range ex.Nodes {
 		key := symbolKey(n.Package, n.Name)
 		for _, c := range n.Calls {
 			to := strings.TrimPrefix(c, serviceID+"::")
@@ -551,7 +551,15 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			if ex.Doc == nil && callsAreCalls(ex.Extractor) {
 				edge = edgeCall
 			}
-			res.References = append(res.References, Reference{From: key, To: to, Edge: edge})
+			ref := Reference{From: key, To: to, Edge: edge}
+			if i < len(ex.CallLines) {
+				ref.Lines = ex.CallLines[i][c]
+				if len(ref.Lines) != 0 {
+					sort.Ints(ref.Lines)
+					ref.Line = ref.Lines[0]
+				}
+			}
+			res.References = append(res.References, ref)
 		}
 	}
 	d := ex.Doc
@@ -630,6 +638,13 @@ func (res *Result) sort() {
 	})
 	sort.SliceStable(res.References, func(i, j int) bool {
 		a, b := res.References[i], res.References[j]
+		// A code occurrence does not change the existing edge order.
+		if len(a.Lines) != 0 {
+			a.Line = 0
+		}
+		if len(b.Lines) != 0 {
+			b.Line = 0
+		}
 		switch {
 		case a.From != b.From:
 			return a.From < b.From

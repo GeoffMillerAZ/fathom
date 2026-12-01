@@ -204,7 +204,7 @@ func sampleResult() lang.Result {
 			{Key: "a.F", Name: "F", Package: "a", Kind: "func", Canonical: "function", Line: 3, EndLine: 5, Signature: "func F()", Tier: "verified"},
 			{Key: "a.G", Name: "G", Package: "a", Kind: "func", Canonical: "function", Line: 7},
 		},
-		References: []lang.Reference{{From: "a.F", To: "G", ToKey: "a.G", Edge: "calls", Raw: "G()", Strategy: "local", Line: 4}},
+		References: []lang.Reference{{From: "a.F", To: "G", ToKey: "a.G", Edge: "calls", Raw: "G()", Strategy: "local", Line: 4, Lines: []int{4, 4, 5}}},
 		Unresolved: []lang.Unresolved{{From: "a.F", Edge: "calls", Raw: "x.Y()", Reason: "no-target", Line: 5}},
 		Facts:      []lang.Fact{{Entity: "a.F", Key: "exported", Value: "true", Line: 3}},
 		Notes:      []string{"a note"},
@@ -220,7 +220,7 @@ func TestRowsShape(t *testing.T) {
 		`{"row":"file","path":"a.go","error":"","dialect":"go","language":"go","skipped":"","level":"L3","incomplete":false,"has_result":true,"null_arrays":[]}`,
 		`{"row":"symbol","path":"a.go","i":0,"key":"a.F","name":"F","package":"a","kind":"func","canonical":"function","line":3,"end_line":5,"signature":"func F()","tier":"verified"}`,
 		`{"row":"symbol","path":"a.go","i":1,"key":"a.G","name":"G","package":"a","kind":"func","canonical":"function","line":7,"end_line":0,"signature":"","tier":""}`,
-		`{"row":"reference","path":"a.go","i":0,"from":"a.F","to":"G","to_key":"a.G","edge":"calls","raw":"G()","strategy":"local","line":4}`,
+		`{"row":"reference","path":"a.go","i":0,"from":"a.F","to":"G","to_key":"a.G","edge":"calls","raw":"G()","strategy":"local","line":4,"lines":[4,4,5]}`,
 		`{"row":"unresolved","path":"a.go","i":0,"from":"a.F","edge":"calls","raw":"x.Y()","reason":"no-target","line":5}`,
 		`{"row":"fact","path":"a.go","i":0,"entity":"a.F","key":"exported","value":"true","line":3}`,
 		`{"row":"note","path":"a.go","i":0,"note":"a note"}`,
@@ -332,6 +332,7 @@ func TestRowsDeterministicAndOwned(t *testing.T) {
 	rows := view.Rows("a.go", "", r)
 	r.Symbols[0].Name = "changed"
 	r.Notes[0] = "changed"
+	r.References[0].Lines[0] = 1
 	if got := linesOf(t, rows); !reflect.DeepEqual(got, a) {
 		t.Error("a later change to the caller's Result changed rows already built")
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
@@ -94,6 +95,7 @@ func Rows(path string, errText string, r lang.Result) []Row {
 		rows = append(rows, Row{Kind: KindSymbol, Path: path, I: i, Symbol: s})
 	}
 	for i, s := range r.References {
+		s.Lines = slices.Clone(s.Lines)
 		rows = append(rows, Row{Kind: KindReference, Path: path, I: i, Reference: s})
 	}
 	for i, s := range r.Unresolved {

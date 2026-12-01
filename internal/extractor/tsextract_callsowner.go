@@ -23,7 +23,7 @@ func splitTSCallSites(calls []tsCallSite) []tsCallSite {
 	out := make([]tsCallSite, 0, len(calls))
 	for _, c := range calls {
 		for _, tok := range strings.FieldsFunc(c.text, isASCIIWhitespace) {
-			out = append(out, tsCallSite{text: tok, start: c.start, end: c.end})
+			out = append(out, tsCallSite{text: tok, start: c.start, end: c.end, position: c.position})
 		}
 	}
 	return out

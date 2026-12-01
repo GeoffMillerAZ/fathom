@@ -478,14 +478,22 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "partial",
+        "reason": "42/43 reported sites pair and 42/42 comparable native occurrences are reported. Native truth is thin: 3 comparable files in a 5-file native scope. The reading classifies every occurrence mismatch. Uncompared files (0) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 2,
+          "denominator": 3,
+          "share": 0.6666666666666666
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -590,8 +598,18 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "proven",
+        "reason": "Every emitted reference in each named default-door tool fixture carries a physical source line.",
+        "scope": "The committed CloudFormation, Compose, GitHub Actions, Kustomize and Terraform fixtures in the ring 1 reference census.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
+          },
+          {
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10Ring1ToolReferenceCensus"
+          }
+        ]
       },
       {
         "name": "resources",
@@ -684,14 +702,22 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "partial",
+        "reason": "4,009/4,066 reported sites pair and 4,009/4,016 comparable native occurrences are reported. Native truth is thin: 27 comparable files in a 31-file native scope. The reading classifies every occurrence mismatch. Uncompared files (0) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 17,
+          "denominator": 27,
+          "share": 0.6296296296296297
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -806,14 +832,16 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "proven",
+        "reason": "64,421/64,440 reported sites pair and 64,421/64,421 comparable native occurrences are reported. Both occurrence agreement bars hold.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -993,8 +1021,18 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "proven",
+        "reason": "Every emitted reference in each named default-door tool fixture carries a physical source line.",
+        "scope": "The committed CloudFormation, Compose, GitHub Actions, Kustomize and Terraform fixtures in the ring 1 reference census.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
+          },
+          {
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10Ring1ToolReferenceCensus"
+          }
+        ]
       },
       {
         "name": "resources",
@@ -1229,8 +1267,18 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "proven",
+        "reason": "Every emitted reference in each named default-door tool fixture carries a physical source line.",
+        "scope": "The committed CloudFormation, Compose, GitHub Actions, Kustomize and Terraform fixtures in the ring 1 reference census.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
+          },
+          {
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10Ring1ToolReferenceCensus"
+          }
+        ]
       },
       {
         "name": "resources",
@@ -1399,14 +1447,16 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "proven",
+        "reason": "17,766/17,777 reported sites pair and 17,766/17,766 comparable native occurrences are reported. Both occurrence agreement bars hold.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -1596,14 +1646,16 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "proven",
+        "reason": "30,818/30,819 reported sites pair and 30,818/30,818 comparable native occurrences are reported. Both occurrence agreement bars hold.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -1735,14 +1787,16 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "proven",
+        "reason": "12,506/12,516 reported sites pair and 12,506/12,507 comparable native occurrences are reported. Both occurrence agreement bars hold.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -2141,8 +2195,18 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "proven",
+        "reason": "Every emitted reference in each named default-door tool fixture carries a physical source line.",
+        "scope": "The committed CloudFormation, Compose, GitHub Actions, Kustomize and Terraform fixtures in the ring 1 reference census.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
+          },
+          {
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10Ring1ToolReferenceCensus"
+          }
+        ]
       },
       {
         "name": "resources",
@@ -2535,14 +2599,22 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "partial",
+        "reason": "4,888/4,968 reported sites pair and 4,888/4,930 comparable native occurrences are reported. The reading classifies every occurrence mismatch. Uncompared files (0) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 663,
+          "denominator": 721,
+          "share": 0.9195561719833565
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -2742,14 +2814,22 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "partial",
+        "reason": "5,227/5,326 reported sites pair and 5,227/5,227 comparable native occurrences are reported. The reading classifies every occurrence mismatch. Uncompared files (0) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 243,
+          "denominator": 270,
+          "share": 0.9
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },
@@ -3073,8 +3153,18 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "proven",
+        "reason": "Every emitted reference in each named default-door tool fixture carries a physical source line.",
+        "scope": "The committed CloudFormation, Compose, GitHub Actions, Kustomize and Terraform fixtures in the ring 1 reference census.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
+          },
+          {
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10Ring1ToolReferenceCensus"
+          }
+        ]
       },
       {
         "name": "resources",
@@ -3278,14 +3368,16 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "The default code path emits calls without site lines. Call-count readings do not grade locations.",
+        "state": "proven",
+        "reason": "20,567/20,585 reported sites pair and 20,567/20,573 comparable native occurrences are reported. Both occurrence agreement bars hold.",
+        "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "docs/bench/readings/library-excellence/lx-10-refline.md"
           },
           {
-            "path": "pkg/lang/types.go"
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10CallSiteLines"
           }
         ]
       },

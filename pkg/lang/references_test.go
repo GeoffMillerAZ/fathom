@@ -26,9 +26,9 @@ func refTo(t *testing.T, res lang.Result, to, edge string) lang.Reference {
 func TestReferenceToKeyAndEdgeByDialect(t *testing.T) {
 	r := newReader(t)
 
-	// Go: a call names package.Func, which is the callee's Key. Calls carry no line.
+	// Go: a call names package.Func, which is the callee's Key. The call is on line 3.
 	g := extract(t, r, "a/a.go", "package a\n\nfunc F() { G() }\n\nfunc G() {}\n")
-	if ref := refTo(t, g, "a.G", "call"); ref.From != "a.F" || ref.ToKey != "a.G" || ref.Line != 0 {
+	if ref := refTo(t, g, "a.G", "call"); ref.From != "a.F" || ref.ToKey != "a.G" || ref.Line != 3 {
 		t.Errorf("go call: %+v", ref)
 	}
 
@@ -40,7 +40,7 @@ func TestReferenceToKeyAndEdgeByDialect(t *testing.T) {
 
 	// Terraform: a variable reference is not a call, and has its line.
 	tf := extract(t, r, "main.tf", tfSrc)
-	if ref := refTo(t, tf, "var.name", "references"); ref.ToKey != "main.var.name" || ref.Line != 2 {
+	if ref := refTo(t, tf, "var.name", "references"); ref.ToKey != "main.var.name" || ref.Line != 2 || ref.Lines != nil {
 		t.Errorf("terraform reference: %+v", ref)
 	}
 

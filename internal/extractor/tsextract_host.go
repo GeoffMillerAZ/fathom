@@ -161,26 +161,43 @@ func (e *TSExtractor) hostedLease(v tsVariant) tsVariant {
 // extraction faults is skipped, as without the field; one whose specs could not
 // be read leaves sp not ok (the caller asks ExtractFileSpecs, which reproduces
 // the answer or the fault). Caller holds e.mu.
-func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, pkg string, host []core.SymbolNode, sp *tsSpecsOut) []core.SymbolNode {
+func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, pkg string, host []core.SymbolNode, sp *tsSpecsOut, lines *[]CallLines) []core.SymbolNode {
 	var out []core.SymbolNode
 	var top []string
+	var topLines CallLines
 	for _, inj := range injected {
 		v := e.hostedLease(hostedVariant(inj.dialect))
 		var isp *tsSpecsOut
 		if sp != nil {
 			isp = &tsSpecsOut{}
 		}
-		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, true, isp)
+		var rangeLines []CallLines
+		var capture *[]CallLines
+		if lines != nil {
+			capture = &rangeLines
+		}
+		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, true, isp, capture)
 		if err != nil {
 			e.noteInjectFault(inj, err)
 			continue
 		}
-		for _, n := range nodes {
+		for i, n := range nodes {
 			if n.IsModuleSymbol() && n.Kind == v.rules.moduleKind.Kind {
 				top = append(top, n.Calls...)
+				if capture != nil && len(rangeLines[i]) != 0 {
+					if topLines == nil {
+						topLines = make(CallLines)
+					}
+					for target, sites := range rangeLines[i] {
+						topLines[target] = append(topLines[target], sites...)
+					}
+				}
 				continue
 			}
 			out = append(out, n)
+			if lines != nil {
+				*lines = append(*lines, rangeLines[i])
+			}
 		}
 		if sp != nil {
 			switch {
@@ -197,6 +214,16 @@ func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []
 				calls := append(slices.Clone(host[i].Calls), top...)
 				slices.Sort(calls)
 				host[i].Calls = slices.Compact(calls)
+				if len(topLines) != 0 {
+					owner := (*lines)[i]
+					if owner == nil {
+						owner = make(CallLines)
+						(*lines)[i] = owner
+					}
+					for target, sites := range topLines {
+						owner[target] = append(owner[target], sites...)
+					}
+				}
 			}
 		}
 	}
@@ -272,7 +299,7 @@ func mergeHostedSpecs(dst, rng FileSpecs, row int) FileSpecs {
 // answer, so the two agree). Caller holds e.mu.
 func (e *TSExtractor) hostedFileSpecsLocked(variant tsVariant, relPath string, src []byte) (FileSpecs, error) {
 	var out tsSpecsOut
-	if _, _, err := e.extractNodesLocked(variant, "", relPath, src, &out); err != nil {
+	if _, _, err := e.extractNodesLocked(variant, "", relPath, src, &out, nil); err != nil {
 		return FileSpecs{}, err
 	}
 	if !out.ok {

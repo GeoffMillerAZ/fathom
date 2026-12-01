@@ -341,7 +341,11 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if _, ok := props[tag]; !ok {
 					t.Errorf("%s schema $defs.%s lacks property %q", which, s.def, tag)
 				}
-				if !contains(required, tag) {
+				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow")
+				if optional && contains(required, tag) {
+					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
+				}
+				if !optional && !contains(required, tag) {
 					t.Errorf("%s schema $defs.%s does not require %q", which, s.def, tag)
 				}
 			}

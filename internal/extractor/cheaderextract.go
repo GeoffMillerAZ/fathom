@@ -71,6 +71,11 @@ func (h *CHeaderExtractor) Extract(service, relPath string, src []byte) ([]core.
 	return h.Route(src).Extract(service, relPath, src)
 }
 
+// ExtractCallLines uses the same header route as Extract.
+func (h *CHeaderExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
+	return extractCallLines(h.Route(src), service, relPath, src)
+}
+
 // cppSignalWords are keywords that never appear in C source as keywords.
 // Matched at word boundaries so identifiers like "subclass_count" or
 // "template_id" never trigger the C++ route.

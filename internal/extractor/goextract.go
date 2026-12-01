@@ -58,6 +58,16 @@ func NewGoExtractor() *GoExtractor { return &GoExtractor{} }
 // (its AST import table, assignment statements within the same function body) —
 // never from type information or cross-file inference.
 func (g *GoExtractor) Extract(service, relPath string, src []byte) ([]core.SymbolNode, error) {
+	return g.extract(service, relPath, src, nil)
+}
+
+func (g *GoExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
+	var lines []CallLines
+	nodes, err := g.extract(service, relPath, src, &lines)
+	return nodes, lines, "", err
+}
+
+func (g *GoExtractor) extract(service, relPath string, src []byte, lines *[]CallLines) ([]core.SymbolNode, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, relPath, src, 0)
 	if err != nil {
@@ -93,12 +103,25 @@ func (g *GoExtractor) Extract(service, relPath string, src []byte) ([]core.Symbo
 			if d.Name == nil {
 				continue
 			}
-			node := g.funcNode(service, pkgName, relPath, fset, d, localFuncs, imports)
+			var record func(string, token.Pos)
+			if lines != nil {
+				sites := make(CallLines)
+				record = func(target string, pos token.Pos) {
+					sites[target] = append(sites[target], fset.PositionFor(pos, false).Line)
+				}
+				*lines = append(*lines, sites)
+			}
+			node := g.funcNode(service, pkgName, relPath, fset, d, localFuncs, imports, record)
 			nodes = append(nodes, node)
 
 		case *ast.GenDecl:
 			ns := g.genDeclNodes(service, pkgName, relPath, fset, d)
 			nodes = append(nodes, ns...)
+			if lines != nil {
+				for range ns {
+					*lines = append(*lines, nil)
+				}
+			}
 		}
 	}
 
@@ -111,12 +134,7 @@ func (g *GoExtractor) Extract(service, relPath string, src []byte) ([]core.Symbo
 	}
 
 	// Sort nodes for determinism: by Line, then Name.
-	sort.Slice(nodes, func(i, j int) bool {
-		if nodes[i].Line != nodes[j].Line {
-			return nodes[i].Line < nodes[j].Line
-		}
-		return nodes[i].Name < nodes[j].Name
-	})
+	sortNodesWithCallLines(nodes, lines)
 
 	return nodes, nil
 }
@@ -128,6 +146,7 @@ func (g *GoExtractor) funcNode(
 	fn *ast.FuncDecl,
 	localFuncs map[string]bool,
 	imports map[string]string,
+	record func(string, token.Pos),
 ) core.SymbolNode {
 	pos := fset.Position(fn.Pos())
 	endPos := fset.Position(fn.End())
@@ -143,7 +162,7 @@ func (g *GoExtractor) funcNode(
 	}
 
 	sig := renderFuncSignature(fset, fn)
-	calls := collectCalls(service, pkgName, fn, localFuncs, imports)
+	calls := collectCalls(service, pkgName, fn, localFuncs, imports, record)
 	complexity := cyclomaticComplexity(fn)
 
 	return core.SymbolNode{
@@ -429,12 +448,18 @@ func cyclomaticComplexity(fn *ast.FuncDecl) int {
 // chain as written, a call's or an index's result as "f()" or "a[]"), so its
 // last segment is the method's name as BareName and the store's CalleeName
 // read it.
-func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[string]bool, imports map[string]string) []string {
+func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[string]bool, imports map[string]string, record func(string, token.Pos)) []string {
 	if fn.Body == nil {
 		return nil
 	}
 
 	seen := map[string]bool{}
+	add := func(target string, pos token.Pos) {
+		seen[target] = true
+		if record != nil {
+			record(target, pos)
+		}
+	}
 
 	// skip marks AST nodes the value-ref pass below must not treat as a
 	// reference (see the doc comment). Registered at the parent node's
@@ -559,10 +584,10 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 				name := fun.Name
 				if localFuncs[name] {
 					key := core.SymbolKey(service, pkgName, name)
-					seen[key] = true
+					add(key, fun.Pos())
 				} else {
 					// Record bare name for unresolved builtins/other symbols.
-					seen[name] = true
+					add(name, fun.Pos())
 				}
 			case *ast.SelectorExpr:
 				// Selector call: pkg.Func() or receiver.Method()
@@ -573,19 +598,19 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 						// record the constructor-scoped form alongside the
 						// legacy "<var>.Method" form (checked before the import
 						// table — a local variable shadows an import ident).
-						seen[imp+"#."+sel] = true
-						seen[ident.Name+"."+sel] = true
+						add(imp+"#."+sel, fun.Sel.Pos())
+						add(ident.Name+"."+sel, fun.Sel.Pos())
 					} else if imp, ok := imports[ident.Name]; ok {
 						// Canonical package identity: the import path's last
 						// segment, never the file-local alias.
-						seen[path.Base(imp)+"."+sel] = true
+						add(path.Base(imp)+"."+sel, fun.Sel.Pos())
 					} else {
-						seen[ident.Name+"."+sel] = true
+						add(ident.Name+"."+sel, fun.Sel.Pos())
 					}
 				} else {
 					// A method called on a selector chain or on a call's or an
 					// index's result (LB-F66).
-					seen[calleeQualifier(fun.X, imports)+"."+sel] = true
+					add(calleeQualifier(fun.X, imports)+"."+sel, fun.Sel.Pos())
 				}
 			}
 			return true
@@ -605,7 +630,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			// (see the doc comment) — everything else is silently ignored,
 			// same as an unresolvable call target would be.
 			if !skip[node] && localFuncs[node.Name] {
-				seen[core.SymbolKey(service, pkgName, node.Name)] = true
+				add(core.SymbolKey(service, pkgName, node.Name), node.Pos())
 			}
 			return true
 
@@ -620,7 +645,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			if !skip[node] {
 				if ident, ok := node.X.(*ast.Ident); ok {
 					if imp, ok := imports[ident.Name]; ok {
-						seen[path.Base(imp)+"."+node.Sel.Name] = true
+						add(path.Base(imp)+"."+node.Sel.Name, node.Sel.Pos())
 					}
 				}
 			}

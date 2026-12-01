@@ -2,6 +2,7 @@ package langroute
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
@@ -50,7 +51,10 @@ func TestExtractFileDocNodesEqualExtractFile(t *testing.T) {
 		"rules.yml":  "groups:\n- name: g\n  rules:\n  - alert: A\n    expr: up == 0\n    labels:\n      s: p\n",
 		"go.mod":     "module x\n\ngo 1.22\n",
 		"README.md":  "# T\n\nsee [a](a.md)\n",
-		"a.go":       "package a\nfunc F() {}\n",
+		"a.go":       "package a\nfunc F() { G(); G() }\nfunc G() {}\n",
+		"p.py":       "def f():\n g(); g()\n\ndef f():\n g()\n",
+		"a.h":        "static inline int f(void) { return g(); }\n",
+		"App.vue":    "<script setup>\nrun()\nfunction f() { run() }\n</script>\n",
 		"nginx.conf": "http {\n  server {\n    listen 80;\n  }\n}\n",
 	}
 	for p, src := range files {
@@ -59,10 +63,16 @@ func TestExtractFileDocNodesEqualExtractFile(t *testing.T) {
 		if (errA == nil) != (errB == nil) || a.Skipped != b.Skipped || a.ToolKind != b.ToolKind || len(a.Nodes) != len(b.Nodes) {
 			t.Fatalf("%s: %+v / %+v", p, a, b)
 		}
-		for i := range a.Nodes {
-			if a.Nodes[i].Name != b.Nodes[i].Name || a.Nodes[i].Kind != b.Nodes[i].Kind || a.Nodes[i].Line != b.Nodes[i].Line ||
-				a.Nodes[i].Signature != b.Nodes[i].Signature || len(a.Nodes[i].Calls) != len(b.Nodes[i].Calls) {
-				t.Errorf("%s node %d differs: %+v / %+v", p, i, a.Nodes[i], b.Nodes[i])
+		if !reflect.DeepEqual(a.Nodes, b.Nodes) {
+			t.Errorf("%s product and door nodes differ: %+v / %+v", p, a.Nodes, b.Nodes)
+		}
+		if a.CallLines != nil {
+			t.Errorf("%s product route collected occurrence lines", p)
+		}
+		switch p {
+		case "a.go", "a.h", "p.py", "App.vue":
+			if len(b.CallLines) != len(b.Nodes) {
+				t.Errorf("%s door has %d sidecars for %d nodes", p, len(b.CallLines), len(b.Nodes))
 			}
 		}
 	}

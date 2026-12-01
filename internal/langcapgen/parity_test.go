@@ -190,6 +190,30 @@ func TestParity(t *testing.T) {
 	})
 }
 
+func TestParityReflineToolClosers(t *testing.T) {
+	input := fixtureRegistry()
+	rows := []debtEntry{
+		{"c", "check", "LX-3"},
+		{"kubernetes", "refline", "LX-21"},
+		{"helm", "refline", "LX-24"},
+	}
+	for _, row := range rows[1:] {
+		setFact(input, row.Dialect, row.Capability, rule{fact: fact{State: "unmeasured", Reason: "route pending"}})
+	}
+	root := fixtureTree(t, input, rows)
+	root[planPath] = &fstest.MapFile{Data: []byte("- [ ] LX-3 Syntax {id: LX-3}\n" +
+		"- [ ] LX-10 Reference lines {id: LX-10}\n- [ ] LX-21 Kubernetes {id: LX-21}\n- [ ] LX-24 Helm {id: LX-24}\n")}
+	if count, err := CheckParity(root); err != nil || count != len(rows) {
+		t.Fatalf("tool debt count = %d, error = %v", count, err)
+	}
+	for i, row := range rows[1:] {
+		incorrect := slices.Clone(rows)
+		incorrect[i+1].Row = "LX-10"
+		root[debtPath] = fixtureJSON(t, incorrect)
+		expectParityError(t, root, row.Dialect+"/refline: closing row LX-10, want "+row.Row)
+	}
+}
+
 func TestParityEvidenceBinding(t *testing.T) {
 	const rangePath = "docs/bench/readings/lang/c.json"
 	const readingDir = "docs/bench/readings/library-excellence/"
