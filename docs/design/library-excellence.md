@@ -1,0 +1,290 @@
+# Library excellence: capability set, core parity and the next waves
+
+Status: Accepted for build on 2026-12-01 (owner direction, architect ruling).
+Decision: [ADR-118](../../ADR.md#adr-118-capability-evidence-and-parity-for-the-standalone-understanding-library-2026-12-01).
+Plan: [library excellence](../plans/library-excellence.md).
+Research: [library capability research](../assessments/2026-12-01-library-capability-research.md).
+The ratings and bars below are fixed at acceptance. Build and measurement state lives in the plan.
+
+## 1. Owner direction
+
+Make the standalone understanding library excellent first: add the features many use cases need, and bring a core
+set of the most common languages and tools to the full capability set, so the core set always carries the latest
+capabilities. Plan and specify durably before building. Then return to the regular roadmap.
+
+## 2. Intent that applies
+
+- I69, ADR-092: the door needs no store, daemon, index, git or network. ADR-116: helpers and a row export, not a
+  query language, not an MCP server, not an index.
+- ADR-114: soundness by disclosure. A capability says unknown where it cannot decide.
+- CH-D2 to CH-D4 of `docs/design/consumer-helpers.md`: existing output is frozen, disclosure over guessing, a
+  helper returns positions and facts, never file text the Result does not carry.
+- `docs/design/language-breadth.md`: levels L1 to L4 and their oracles stay the measure of how well a dialect
+  reads. This program adds what a dialect can do, not a second grading scale.
+- Fired triggers: ADR-092 "a consumer asks for another capability" (the owner asks, class attested, unseen).
+  Register entries LREG-20 (fact delta as a subcommand) and LREG-21 (input inventory) are promoted by this ruling.
+  The Kubernetes and Helm contract entries (HZ-21 and the IF rows) are NOT promoted: this program reads facts and
+  links for those formats, not provider or API contracts.
+
+## 3. Findings (audit of main at 08ca96332, sources below)
+
+- LX-F1 No capability table and no parity test exist. `DialectInfo` carries level and grade only. See [DialectInfo](../../pkg/lang/types.go) and the [level table](../../pkg/lang/levels.json).
+- LX-F2 Call references from code dialects carry no line (`pkg/lang/types.go`, Reference.Line), and code dialects
+  emit no unresolved references. See the code and document result paths in [reader.go](../../pkg/lang/reader.go).
+- LX-F3 Dependency readers exist for 5 dialects: python, javascript and typescript measured at low coverage, go
+  unmeasured, dockerfile detect-only. Java, C, C++, C#, Rust and every other tool format have none. See [DEP-M1](../bench/readings/dependency-edges/dep-m1.md), [DEP-M2](../bench/readings/dependency-edges/dep-m2.md), [DEP-M3](../bench/readings/dependency-edges/dep-m3.md) and [COV-M3](../bench/readings/dependency-edges/cov-m3.md).
+- LX-F4 A file-level symbol exists for 5 of the 15 common languages, so "enclosing symbol" means different things
+  per dialect. The five are Bash, C++, JavaScript, Python and TypeScript. The [module symbol census test](../../internal/extractor/tsextract_module_test.go) records the manifest set.
+- LX-F5 The following committed readings measure less than 100 percent oracle range agreement.
+  LX-11 covers the four ring 1 dialects in this list.
+
+  - [bash](../bench/readings/lang/bash.json) 99.90%
+  - [c](../bench/readings/lang/c.json) 99.83%
+  - [cpp](../bench/readings/lang/cpp.json) 99.66%
+  - [csharp](../bench/readings/lang/csharp.json) 96.48%
+  - [kotlin](../bench/readings/lang/kotlin.json) 99.47%
+  - [luau](../bench/readings/lang/luau.json) 99.78%
+  - [matlab](../bench/readings/lang/matlab.json) 99.98%
+  - [objective-c](../bench/readings/lang/objective-c.json) 99.96%
+  - [powershell](../bench/readings/lang/powershell.json) 99.70%
+  - [r](../bench/readings/lang/r.json) 99.58%
+  - [ruby](../bench/readings/lang/ruby.json) 99.35%
+  - [scala](../bench/readings/lang/scala.json) 80.42%
+  - [sql](../bench/readings/lang/sql.json) 93.88%
+  - [swift](../bench/readings/lang/swift.json) 99.69%
+  - [tcl](../bench/readings/lang/tcl.json) 97.03%
+  - [typescript](../bench/readings/lang/typescript.json) 99.14%
+  - [vhdl](../bench/readings/lang/vhdl.json) 99.95%
+  - [vue](../bench/readings/lang/vue.json) 99.98%
+
+- LX-F6 Tree-sitter dialects recover from syntax errors without reporting where they are in the public [Result](../../pkg/lang/types.go).
+- LX-F7 Dockerfile and Taskfile sit below their level targets. The [generated board](../languages.md#excellence-board-generated)
+  and [level table](../../pkg/lang/levels.json) both report Go at L4 good. The handwritten Go entry
+  in [languages.md](../languages.md) says L3.
+
+The baseline audit was corrected at landing. The span list now comes from committed range-agreement metrics,
+which exclude Makefile, and the Go discrepancy is in the handwritten entry.
+
+## 4. Decisions
+
+- LX-D1 Two kinds of capability. A **fact capability** is something a dialect's reader provides (it varies per
+  dialect). A **view** is a pure function over facts (it does not vary per dialect) and names the fact
+  capabilities it needs. Fact capabilities, closed list, grows only by decision record:
+  `read`, `span`, `signature`, `refline`, `unresolved`, `check`, `docspan`, `links`, `deps`, `resources`, `inputs`,
+  and the descriptive `module`. Views: `at`, `outline`, `rows`, `delta`, `window`, `annotate`, `find`, `inventory`.
+- LX-D2 The capability matrix is data generated into the door, like the level table: per dialect and fact
+  capability one of `proven` (a reading or a named test proves it), `partial` (proven with its measured share and
+  the reason for the rest), `ceiling` (cannot be done soundly from source, with the reason and what would decide
+  it), `unmeasured`, `not-applicable`. A view's state for a dialect is computed from its needs.
+  `fathom-lang capabilities` prints it, and `DialectInfo` carries it (additive, provisional).
+- LX-D3 The parity gate. For every dialect in ring 1 and every applicable fact capability, the state is `proven`,
+  `partial` with a reading, or `ceiling` with a reason. `unmeasured` fails the gate unless the pair is listed in
+  the parity debt file with the plan row that will close it. A new fact capability cannot land without a state
+  for every ring 1 dialect. A release cannot be cut while the debt file names a capability that an earlier
+  release already shipped. This is how the core set always carries the latest capabilities.
+- LX-D4 The core set. Ring 1 languages: go, java, c, cpp, csharp, python, javascript, typescript, rust. Ring 1
+  tools: dockerfile, docker-compose, kubernetes, helm, kustomize, terraform, cloudformation, github-actions. Ring 2,
+  under the same gate once ring 1 is green: kotlin, ruby, php, swift, bash, sql, gitlab-ci, makefile, taskfile,
+  justfile, jenkinsfile, ansible, protobuf, openapi.
+- LX-D5 Tree mode stays stateless. Views that need more than one file read a file tree through an `fs.FS`, in
+  memory, in deterministic order, under hard limits on files, bytes and time, and disclose every file they skipped.
+  Nothing is persisted. A cross-file answer by name is a candidate with its strategy stated, never a resolved
+  claim. Resolved, typed and persisted answers stay the product's.
+- LX-D6 Build order follows evidence. Prioritize syntax checks on edit, skeletons, windowed reads and search based on
+  the external studies, and structural diffs for review and upgrades. Binding symbol context to a grep hit or
+  a read window is a design inference from the separate entity-search and window-size results. A primitive that needs types, flow or a build to be trustworthy is a labelled candidate or
+  is refused: breaking-change verdicts, dead-code verdicts, data flow, test mapping.
+- LX-D7 A ceiling is a valid outcome. Where a dialect cannot provide a capability soundly (C and C++ include
+  resolution without a build description, Helm without rendering), the program records the ceiling with a census
+  of what blocks it. It does not ship a heuristic.
+- LX-D8 Every row has a bar fixed before its reading. A miss is reported as a miss. No row claims that agents do
+  better: that measurement belongs to the bench program.
+- LX-D9 Ratings use the owner's scale (value, effort, risk, 1 to 5, bar at least 4, at most 3, at most 2). The
+  owner's direction that the common languages reach full capability overrides the bar for ring 1 parity rows:
+  they run census first and may end in a ceiling.
+
+## 5. Program A: capabilities (wave A, all rows selected)
+
+| Row | What | V / E / R | Bar, fixed now |
+|---|---|---|---|
+| LX-1 | Capability registry, generated matrix, `capabilities` verb, `DialectInfo.Capabilities` | 5 / 2 / 1 | The matrix equals what the readings and named tests prove (a test regenerates and compares). Every ring 1 pair has a state. |
+| LX-2 | Parity gate and debt file | 5 / 2 / 1 | The gate fails on an injected `unmeasured` pair, on a new capability with a missing ring 1 state, and passes on main with the initial debt listed. |
+| LX-3 | `check`: syntax error positions (fact capability `check`, verb `check`) | 5 / 2 / 2 | Section 6.1 |
+| LX-4 | Tree reader in Go, `annotate` (enrich grep-shaped hits) and `find` (symbols by name and kind over a tree) | 5 / 2 / 2 | Section 6.2 |
+| LX-5 | `delta`: what changed between two versions of a file, by symbol and fact (LIB-13 through the door) | 5 / 3 / 2 | Section 6.3 |
+| LX-6 | `docspan` (the comment block bound to a symbol, as positions), skeleton outline with doc spans, `window` (a read plan snapped to symbols) | 4 / 2 / 2 | Section 6.4 |
+| HLP-15 | Row export for dependency edges | 4 / 2 / 2 | Section 6.5 |
+| LX-7 | Cookbook chapters for every new verb, each recipe executed by the test | 4 / 1 / 1 | The cookbook test covers every new verb. |
+
+## 6. Capability contracts
+
+### 6.1 LX-3 `check`
+
+- `lang.Result` gains `SyntaxErrors []SyntaxError` (additive): `Line`, `Column`, `EndLine`, `Kind` (`error` or
+  `missing`), and `Expected` (the grammar's name for a missing token, never file text). At most 50 per file, with
+  `SyntaxErrorCount` carrying the total. Empty for a clean read. Existing fields and goldens stay byte-identical
+  for files with no syntax error. If a golden changes for a clean file, stop and escalate.
+- Sources: tree-sitter ERROR and MISSING nodes, the Go parser's error list, HCL diagnostics, the YAML, JSON and
+  TOML decoders' error positions. A line scanner with no failure concept reads `ceiling`.
+- `fathom-lang check [-root DIR] [-strict] PATH...` prints `{"schema_version":1,"files":[{"path","error",
+  "dialect","clean","syntax_error_count","syntax_errors":[...],"incomplete"}]}`. Exit codes as `extract`, and
+  with `-strict` exit 1 when any file is not clean.
+- Proof. A mutation corpus per ring 1 dialect from its golden and pinned-corpus files, fixed seed: delete a
+  closing delimiter, truncate mid-token, insert a stray token, duplicate an operator. Truth is the dialect's
+  native-tier parser where the language program already pins one, otherwise the capability reads `partial` with
+  the reason. Bars: zero reported errors on every unmutated file the native parser accepts (a false alarm fails
+  the row for that dialect), and at least 90 percent of native-rejected mutants reported. Publish per dialect.
+
+### 6.2 LX-4 tree reader, `annotate`, `find`
+
+- Go API `view.ReadTree(ctx, fsys, opts) TreeResult`: bounded worker pool, deterministic output order, limits on
+  files, total bytes and time from `opts`, every skipped file listed with its reason. In memory only.
+- `fathom-lang annotate [-root DIR]` reads grep-shaped lines `PATH:LINE:TEXT` (or `PATH:LINE`) on stdin and prints
+  one JSON line per hit: the path, the line, the enclosing symbol's key, kind, span and signature with its status
+  (`found`, `none`, `unknown`), and the hit text exactly as given on stdin. It reads each file once. It adds no
+  file text of its own. A hit whose path is outside the root or unreadable is passed through with an error field.
+- `fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN` walks the tree and prints symbols
+  whose name matches (exact, prefix, or a simple glob), with path, span, kind and signature, in deterministic
+  order, and a final line stating files read, files skipped and whether the limit cut the result. It never claims
+  that a name match is the definition a reference resolves to.
+- Proof: byte-equal output under shuffled input and worker counts, limits honored and disclosed (injected large
+  tree), `annotate` equals `at` on the same positions, goldens, cookbook recipes ("ripgrep, then annotate").
+  Reading with files and symbols per second on the pinned pools. No speed bar: publish the number.
+
+### 6.3 LX-5 `delta`
+
+- Go API `view.Delta(path string, before, after lang.Result) DeltaDoc`, verb
+  `fathom-lang delta [-root DIR] OLD NEW` (two paths, or `-` with `-path` for stdin).
+- The units of change are symbols and their facts. Entries are `added`, `removed`,
+  `changed` (with the changed signature, span length, kind or references) and
+  `moved` (same identity and content digest, different lines).
+- Within a Key that is unique on both sides, pair the symbols by Key. In a group sharing a Key,
+  a member pairs normally when its full identity tuple (`Kind`, `Canonical`, `Name`,
+  `Signature`, `Package`, `Tier`) is unique on both sides, or when supplied sources give it a
+  content digest unique on both sides.
+- Report all remaining members of a shared-Key group in one `ambiguous` entry, listing the
+  before and after members with their spans, the count on each side, and their group-level
+  reference changes. An ambiguous member cannot be `moved`, `changed` or a `renamed-candidate`.
+  No rename candidate may originate in or target such a group.
+- A removed and an added symbol whose bodies have the same digest can form one
+  `renamed-candidate` with the two Keys, subject to the group rule. Diff references and
+  unresolved references per owning symbol where pairing is known.
+- A content digest per symbol needs the source lines of its span: `Delta` takes them through an optional
+  `Sources{Before, After []byte}`. Without sources it reports `changed-unknown` for a symbol whose facts are
+  equal, never `unchanged`.
+- Either read `Incomplete` or `Skipped` marks the whole delta `partial`. A symbol with an unknown span cannot be
+  `moved` or `renamed-candidate`.
+- Proof: property tests against generated edits (insert a function, rename, reorder, edit a body, change a
+  signature), fixtures for reordered, edited and indistinguishable overloads, a golden per ring 1 dialect,
+  and a reading on the last 200 commits of this repository touching Go files. Every symbol the delta reports
+  changed overlaps a changed line of `git diff -U0`. Every changed line inside a known span is covered
+  by the member's entry or its group's `ambiguous` entry. Both directions hold for 100 percent of files read complete.
+
+### 6.4 LX-6 `docspan`, skeleton, `window`
+
+- Fact capability `docspan`: for a symbol, the line range of the comment block bound to it by the dialect's rule
+  (the contiguous comment lines directly above it, or the language's own doc construct such as a Python
+  docstring). Positions only. `lang.Symbol` gains `DocLine`, `DocEndLine` (additive, 0 when none or unknown).
+- `view.Outline` nodes carry the doc span, and `outline -skeleton` prints, per node, its span and doc span so a
+  caller can print signatures and doc comments without bodies. The library still prints no file text.
+- `view.Window(ix, line, size) WindowPlan`: the line range to read around a position, snapped outward to the
+  nearest symbol boundary when that fits in `size`, with the breadcrumb of enclosing symbols. Verb
+  `fathom-lang window PATH:LINE [-size N]`, default 100 lines.
+- Proof: per ring 1 language a golden set of doc-comment shapes with a native-tier truth where the language
+  program pins a tool that reports doc comments, otherwise hand-labelled fixtures marked as such. Bar: zero wrong
+  bindings on the fixtures. Window: property tests, never exceeds `size`, always contains the line.
+
+### 6.5 HLP-15 dependency rows
+
+- `fathom-lang deps -rows` prints JSON Lines in place of the nested document. The reads, flags and
+  exit codes are the same. Default output stays byte-identical.
+- Order is the nested document's file order. Each file row precedes its edges and unknowns in array order.
+  The header carries `rows_version` 1 and `schema_version`. A file row carries all `deps.FileDeps` fields
+  except the two arrays, including `complete`, `measured` and `trusted`. Edge and unknown rows carry
+  `path`, `i` and all fields under their existing JSON names. `decidable_by` stays an array.
+- Reuse HLP-3's row writer and schema test helpers. Publish `fathom-lang schema deps` and
+  `deps-rows` using HLP-3's embedding, publication and provisional rules. Put `DepRows` beside
+  the deps package so `pkg/lang/view` keeps its import boundary.
+- Proof: lossless round trips on every deps golden, a drift guard, schema accept and reject cases,
+  a binary golden, and an executable SQL cookbook recipe that reports the files that depend on the
+  requested file and the files that could not be decided. The HLP-15 reading records row counts by
+  kind on the development pools and the verdict. The row remains in the library roadmap plan.
+
+## 7. Program B: ring 1 languages to full capability (wave B)
+
+Each row is census first. Outcome per dialect and capability: proven, partial with its share, or a ceiling.
+
+| Row | What | V / E / R | Bar |
+|---|---|---|---|
+| LX-10 | `refline`: every call reference carries the lines of its call sites (`Reference.Lines`, additive, the first also in `Line`) for the tree-sitter and Go engines | 4 / 3 / 2 | Per ring 1 language, call sites agree with the native-tier oracle the language program already uses for L2. Reference counts per file unchanged. An engine change: strict verify of every plan before delivery. |
+| LX-11 | `span` to 100 percent or a stated ceiling for c, cpp, csharp, typescript | 4 / 2 / 2 | Oracle range agreement 100 percent, or the residue classified by construct with a reason. |
+| LX-12 | `unresolved` for code dialects: references the reader saw and could not bind in the file | 3 / 3 / 2 | Census first. Build only if at least one ring 1 view needs it. Otherwise record `not-applicable` with the reason. |
+| LX-13 | Go dependency reader to a first admission | 5 / 3 / 3 | GO-D1 to GO-D9, with the Go runtime decision recorded by that lane. B1 to B3 pass on development and held pools, with at least 100 graded complete files on each. B4 reports coverage and B5 governs failed admission. |
+| LX-14 | Rust dependency reader: `mod` and `use` resolution by file layout, external crates pinned by `Cargo.lock` | 4 / 3 / 2 | Spec owed by the architect before start (LX-RUST). Bars B1 to B5 of ADR-114, sealed holdout, instrument proven first. |
+| LX-15 | Java dependency reader | 4 / 4 / 3 | Census and design first (LX-JAVA, owed). Imports to source files by source-root convention, build files for pins. A ceiling is acceptable. |
+| LX-16 | C, C++ and C# dependency readers | 3 / 4 / 3 | Census only in this wave: what share of includes and namespace uses can be bound from the repository view alone. The architect then rules build or ceiling. |
+| LX-17 | Correct the handwritten Go level entry in `docs/languages.md` | 3 / 1 / 1 | Remove the numeric level from that handwritten entry or add a check that handwritten levels in the file agree with the generated level table, following the file’s generation rules. |
+
+## 8. Program C: ring 1 tools to full capability (wave C)
+
+Reading labels from the research: readable from source (S), needs sibling files (SIB), needs rendering or
+execution (X). X is always an unknown with a reason, never a guess.
+
+| Row | What | V / E / R | Bar |
+|---|---|---|---|
+| LX-20 | Dockerfile: stage graph and `COPY --from` links, base image split (registry, repository, tag, digest, pin class), ARG and ENV scope with a value class, heredocs, the build-context reader moved from detect-only to measured | 4 / 2 / 2 | Agreement with the pinned BuildKit parser on the pinned corpus for every fact. A `FROM` behind an ARG reads `defaulted`, never `literal`. Level target L3 met or the miss reported. |
+| LX-21 | Kubernetes manifests: object identity, image references, `links` (selector to labels, workload to service account, ConfigMap and Secret references, RBAC bindings) across the files of one tree, resource reads with value classes | 5 / 3 / 2 | Spec owed (LX-K8S). Truth from the pinned `kubectl` dry-run oracle. A missing link target is `unknown: target-not-in-tree`, never "dangling". |
+| LX-22 | Docker Compose: services, images, build context to Dockerfile link, `depends_on`, `include` and `extends` | 3 / 2 / 2 | Agreement with `docker compose config` on single-file fixtures. Merged or interpolated values are unknown. |
+| LX-23 | Kustomize: resource graph, patch targets, transformers, replacements | 3 / 2 / 2 | Agreement with the pinned `kustomize` oracle on the graph. Remote bases and generators are unknown. |
+| LX-24 | Helm without rendering: chart metadata and dependencies, `.Values` read sites against `values.yaml` and the schema file, `include` and `define` links | 4 / 3 / 3 | Census first. A read site is a read site, not a value. Rendered output is a ceiling. |
+| LX-25 | Terraform and OpenTofu: the fact rows the hazard program specified and did not build (HZ-3, HZ-4, HZ-6), local module graph, `moved`, `removed` and `import` blocks | 5 / 3 / 2 | Those rows' own bars in `docs/plans/change-hazards.md`, unchanged. |
+| LX-26 | GitHub Actions: reusable-workflow contract (caller inputs and secrets against the callee), permissions, `uses` pin class for every reference kind | 4 / 2 / 2 | Agreement with the pinned workflow parser. A remote callee is unknown. |
+| LX-27 | `inventory`: one typed list of external inputs with a pin class across families (base images, manifest and Compose images, actions, Terraform modules and providers, chart dependencies) | 5 / 2 / 2 | Every entry traces to a fact with its line. Constraints are reported as written, with class `constraint`, never as a resolved version. |
+
+## 9. The idea register (rated, not selected now)
+
+| ID | Idea | V / E / R | State and trigger |
+|---|---|---|---|
+| LX-R1 | Ranked repository map under a token budget | 3 / 3 / 3 | Register. No ablation exists. Trigger: the bench measures a gain, or a consumer asks. |
+| LX-R2 | One-hop caller and callee neighborhood by name across a tree | 4 / 3 / 3 | Register. Measured gain in one paper, and name matches mislead. Trigger: LX-10 and LX-4 proven, then a precision reading against the product's resolved edges. |
+| LX-R3 | Syntax-aware chunks for retrieval, as positions with breadcrumbs | 3 / 1 / 1 | Register. Evidence is contested. Trigger: a consumer building retrieval asks. |
+| LX-R4 | Per-function complexity | 3 / 3 / 2 | Register. Size per symbol is already one SQL query over the row export: add that recipe to the cookbook now. |
+| LX-R5 | A tree-query or pattern verb | 3 / 2 / 3 | Refused for now. ast-grep exists. Wins if a consumer needs matches joined to facts. |
+| LX-R6 | Public API surface delta as candidates (ADJ-11) | 4 / 3 / 3 | Register. Verdicts need types. Trigger: LX-5 proven, then "signature text changed on an exported symbol" as a labelled candidate. |
+| LX-R7 | Related tests by name or import, as a ranked hint | 3 / 2 / 3 | Register. |
+| LX-R8 | Unused-symbol candidates | 2 / 2 / 4 | Refused. Wins if entry points are declared by the caller and the output is labelled candidate. |
+| LX-R9 | Data flow or a code property graph | 2 / 5 / 5 | Refused. The product's typed pass owns flow. |
+| LX-R10 | Cross-family links by name: Dockerfile to the workflow that builds it to the manifest that runs it | 4 / 3 / 3 | Register. Trigger: LX-20, LX-21, LX-26 and LX-27 proven. |
+| LX-R11 | Symbol history | 3 / 1 / 1 | Cookbook recipe only (`git log -L` with a span from `at`). The library reads no git. |
+| LX-R12 | Licence header, TODO and deprecation markers as facts | 2 / 2 / 1 | Register. |
+| LX-R13 | Runtime-provided packages for JavaScript and Python dependency readers (GOD-R1) | 4 / 2 / 3 | Register. Trigger: Go passes admission with the class. |
+
+Earlier registers stay where they are: HLP-5 to HLP-16 in `docs/design/library-roadmap.md` section 7, the
+adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4. HLP-9
+(readability report) is assigned to LX-1's matrix plus a cookbook recipe in LX-7.
+
+## 10. Order, machines and sessions
+
+- Wave A starts with LX-1 and LX-2. LX-3, LX-4, LX-5, LX-6 and HLP-15 follow, with LX-7 last.
+- Wave B and wave C rows are independent lanes. Each change is independently reviewed and gated before it lands. LX-13 (Go) and LX-20 (Dockerfile) start with
+  wave A because their specs are complete. Rows marked "spec owed" wait for the architect's spec file.
+- Then the regular roadmap resumes with the dependency coverage reading and the engine query rows.
+- Parity is checked continuously: every lane that lands a fact capability updates the matrix in the same bundle.
+
+## 11. Risks
+
+- LX-RK1 The matrix becomes decoration. Guard: it is generated from readings and tests, and the gate fails on drift.
+- LX-RK2 Breadth over soundness. Guard: LX-D7, and every tool row names its unknowns before it names its facts.
+- LX-RK3 Additive fields change output for existing consumers. Guard: clean-file goldens stay byte-identical,
+  every new field is provisional, and the row export and schemas are updated in the same bundle.
+- LX-RK4 The tree reader grows into an index. Guard: LX-D5, no persistence, hard limits, and ADR-116.
+- LX-RK5 Parallel lanes collide in the extractor. Guard: one lane owns an engine change at a time (LX-10), and
+  each tool lane stays inside its dialect's files.
+- LX-RK6 External numbers get retold as this project's results. Guard: the research record keeps its class line.
+
+## 12. Decision models
+
+None applies. Whether a dialect provides a capability, where a syntax error sits, what changed between two
+versions and which inputs are pinned are computed from source and graded against a pinned oracle. Provider `none`
+is the whole feature, and not calling a verb is the opt-out. The one judged question in this area, whether an
+agent does better with a capability, is a bench measurement and is not asked of a model here.

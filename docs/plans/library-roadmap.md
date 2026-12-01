@@ -80,7 +80,7 @@ Not scheduled. On a yes to OQ3 it starts after HZ-3, HZ-4 and HZ-6, with HZ-13 a
 ## LP-8 Consumer helpers
 
 Scheduled in the order below. The owner lifted the pause on 2026-11-23. Build contract: `docs/design/consumer-helpers.md`.
-Record a miss as a miss. The program closes when all four helper rows are proven. HLP-15 follows HLP-3 and sits outside this build.
+Record a miss as a miss. The program closes when all four helper rows are proven. HLP-15 follows HLP-3 and joins library excellence wave A (ADR-118).
 
 - [x] HLP-1b Span lookups reach the product through the at verb: fathom-lang at calls the range lookup and a test reaches it {id: HLP-1b, symbol: Index.EnclosingRange, package: pkg/lang/view}
 - [x] HLP-1 Span lookups over one Result: `view.NewIndex`, `Enclosing(line)` (innermost known span, status found, none or unknown), `Touched(start, end)` (known spans that intersect plus unknown-span symbols that start in range, with a complete flag), `view.Slice` (the caller's own bytes of a symbol's lines), and the `fathom-lang at PATH:LINE[-END]` verb. Where the read is incomplete or a symbol lacks an end line the answer is unknown, never confident. A fixed-seed property test over every pinned golden Result and generated symbol sets (nested, overlapping, equal spans, unknown spans, incomplete) equals an independent brute-force reference. Table tests cover every clause including the three ways found degrades to unknown. Binary golden for `at`, API snapshot for `pkg/lang/view`. The reading reports, per dialect on the HLP-2 corpus, the share of symbols with a known span and the share of lines where Enclosing is found, none and unknown, with no bar on those shares {id: HLP-1, oracle: lexical, path: docs/bench/readings/library-roadmap/hlp-1-span-lookups.md, pattern: "^HLP-1 verdict: PASS$", needs: HLP-1b}
@@ -93,7 +93,7 @@ Record a miss as a miss. The program closes when all four helper rows are proven
 
 ## Follow-on helper rows (outside the LP-8 build)
 
-- [ ] HLP-15 Row export for dependency edges: `deps -rows` prints one row per edge and one per unknown, copying the HLP-3 row contract, so cross-file questions are one SQL join. Scheduled after HLP-3 is proven {id: HLP-15, oracle: lexical, path: docs/bench/readings/library-roadmap/hlp-15-deps-rows.md, pattern: "^HLP-15 verdict: PASS$", needs: HLP-3}
+- [ ] HLP-15 Row export for dependency edges: `deps -rows` prints one row per edge and one per unknown, copying the HLP-3 row contract, so cross-file questions are one SQL join. Scheduled after HLP-3 and LX-2 are proven [HLP-15] {id: HLP-15, oracle: lexical, path: docs/bench/readings/library-roadmap/hlp-15-deps-rows.md, pattern: "^HLP-15 verdict: PASS$", needs: "HLP-3,library-excellence.md#LX-2"}
 
 ## Register: futures with their triggers
 
@@ -117,8 +117,8 @@ Entries whose row lives in another plan are held there with their triggers and a
 - [-] A public Go API for hazard facts {id: LREG-17, disposition: deferred, reason: "F99 allows no further door without a named consumer", trigger: "a consumer named in writing (F99)"}
 - [-] The contract check as a binary subcommand outside the product (U-14), which needs a small pinned catalog and no installed provider {id: LREG-18, disposition: deferred, reason: "an outside wedge that fails only the consumer clause", trigger: "catalogs published and audited (IF-6, IF-11) and a consumer"}
 - [-] Interface diff for Terraform modules and Helm charts between two tags (U-8) {id: LREG-19, disposition: deferred, reason: "an outside wedge that fails only the consumer clause", trigger: "T-IaC, or a module maintainer asks"}
-- [-] The fact delta as a binary subcommand {id: LREG-20, disposition: deferred, reason: "the delta is internal until it has a consumer", trigger: "LIB-13 landed and a consumer outside the product asks"}
-- [-] The rest of the input inventory: base image pins, chart dependency versions, provider constraints (U-21) {id: LREG-21, disposition: deferred, reason: "constraints are values the door withholds", trigger: "a consumer, and a ruling on constraints"}
+- [-] The fact delta as a binary subcommand {id: LREG-20, disposition: refused, reason: "standalone register row superseded by planned LX-5 (ADR-118)"}
+- [-] The rest of the input inventory: base image pins, chart dependency versions, provider constraints (U-21) {id: LREG-21, disposition: refused, reason: "standalone register row superseded by planned LX-27 (ADR-118)"}
 - [-] A JSON Schema document for the fact JSON (U-52) {id: LREG-22, disposition: refused, reason: "retired and superseded by HLP-3. Its trigger was met by the named row export use in ADR-116"}
 - [-] A validity grader for model-written infrastructure code (U-56) {id: LREG-23, disposition: deferred, reason: "a grader is an evaluator, which ADR-092 decision 10 leaves outside the library", trigger: "the policy tool or an evaluation builder asks"}
 - [-] An estate inventory inside an air gap, with file classification by measured level (U-58, U-67), a candidate vehicle for OQ2 {id: LREG-24, disposition: deferred, reason: "no outside adopter", trigger: "an outside adopter"}
@@ -135,8 +135,8 @@ The rated register is in [the library design](../design/library-roadmap.md#consu
 
 - [-] HLP-5 Complete read key {id: LREG-30, disposition: deferred, reason: "an incomplete key serves stale facts silently", trigger: "LBK-9 shows repeated reads of unchanged files dominate a consumer's time and a critic lists every input the key must bind"}
 - [-] HLP-7 Long-running stdio mode {id: LREG-31, disposition: deferred, reason: "needs evidence that process overhead warrants a supervised mode", trigger: "LBK-9 shows process start dominates for a consumer not written in Go"}
-- [-] HLP-6 Tree reader in Go {id: LREG-32, disposition: deferred, reason: "the binary already supports -walk", trigger: "a Go consumer asks or LBK-12 shows consumers rewriting the walk"}
-- [-] HLP-9 Readability report {id: LREG-33, disposition: deferred, reason: "the need depends on adoption or the adjacent inventory uses", trigger: "an adopter asks or U-58 or U-67 moves"}
+- [-] HLP-6 Tree reader in Go {id: LREG-32, disposition: refused, reason: "standalone register row superseded by planned LX-4 (ADR-118)"}
+- [-] HLP-9 Readability report {id: LREG-33, disposition: refused, reason: "standalone report superseded by the planned LX-1 matrix and LX-7 recipe (ADR-118)"}
 - [-] HLP-10 Generated clients {id: LREG-34, disposition: deferred, reason: "generated types depend on a stable row schema and a consumer", trigger: "the HLP-3 schema is stable for one release and a consumer in that language asks"}
 - [-] HLP-8 In-memory fact set {id: LREG-35, disposition: deferred, reason: "overlaps the product index and E16", trigger: "FCT-11's census shows use (the E16 trigger) and a consumer needs lookups without the product"}
 - [-] HLP-14 Context packer {id: LREG-36, disposition: deferred, reason: "the product readouts own context selection", trigger: "a consumer outside the product asks and the readouts' own readings pass"}

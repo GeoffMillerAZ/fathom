@@ -70,3 +70,4 @@ null, which cuts the agent surfaces and keeps the CLI and `review_diff`.
 **G50. Fathom's language and tool understanding works without the rest of fathom (ADR-092).**
 Done when: `docs/plans/lang-library.md` phases 1 to 4 are proven, LL-M1 (an outside consumer's closure and size), LL-M2 (routing byte-identical), and LL-M3 to LL-M5 (resource reads against tier-A oracles, path precision at least 0.99, recall at least 0.95, class agreement at least 0.98) read PASS, and a module outside this repository builds against a tagged release. Kill: no outside consumer has imported the door by 2027-05-04, which stops new public surface and keeps what shipped.
 {bet: lang-library, instrument: "fathom plans status", threshold: "LL-M1 to LL-M5 read PASS", review: 2027-02-28}
+The [library excellence plan](../../plans/library-excellence.md) tracks the accepted capability and parity work under ADR-118.

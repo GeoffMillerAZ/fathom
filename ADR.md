@@ -7427,3 +7427,57 @@ Builder kit [LK-D1](docs/design/library-builder-kit.md#lk-d1-attestation-meets-t
 **Consequences.** Consumers can plan against four scoped helpers with acceptance bars set before implementation. The export's schema is provisional. The product keeps responsibility for indexed queries and MCP. Both programs remain paused.
 
 **Revisit when.** A consumer shows a question the HLP-3 row export plus SQL or jq cannot express at acceptable cost, a written consumer requirement reorders the table, or the HLP-3 surface has gone unused for one release after shipping.
+
+## ADR-118: Capability evidence and parity for the standalone understanding library (2026-12-01)
+
+**Status.** Accepted 2026-12-01 (owner direction, architect ruling). **Type.** product / architecture.
+Design: [library excellence](docs/design/library-excellence.md).
+Plan: [library excellence](docs/plans/library-excellence.md).
+Research: [capability research](docs/assessments/2026-12-01-library-capability-research.md).
+
+**Request (2026-12-01, paraphrased).** Make the standalone understanding library excellent first.
+Give common languages and tools the full set of relevant capabilities, with the plan and specification
+recorded before the build.
+
+**Context.** The level table describes dialect reading quality. Consumers also need to know which facts
+their tools can use. The outside importer is attested and unseen. The owner's request fires ADR-092's
+capability trigger. I69, ADR-114 and ADR-116 continue to govern the standalone boundary, disclosure
+and the choice of named views. This record extends ADR-116's original helper scope only for the named
+new dialect facts and bounded tree reads in the design.
+
+**Decision.**
+
+1. LX-D1. Use a closed fact registry (`read`, `span`, `signature`, `refline`, `unresolved`,
+   `check`, `docspan`, `links`, `deps`, `resources`, `inputs` and descriptive `module`).
+   Each view declares the facts it needs. A decision record governs additions to the registry.
+2. LX-D2. Generate the dialect matrix from evidence and expose it through `DialectInfo` and
+   `fathom-lang capabilities`. States are proven, partial with measured coverage and a reason,
+   ceiling with a reason and missing input, unmeasured, and not applicable. Compute view states from
+   their prerequisites. The matrix is provisional and separate from the dialect level grades.
+3. LX-D3. Gate every applicable ring 1 pair. List any unmeasured pair in a debt file with its
+   closing plan row. Require a state for all ring 1 dialects whenever a fact is added. A release
+   fails when its debt covers a fact capability that an earlier release already shipped.
+4. LX-D4. Use the two explicit rings in design §4. Ring 2 enters the same gate once ring 1 is green.
+5. LX-D5. Read a tree through an `fs.FS` in memory with deterministic order, hard limits and
+   explicit skips. Name-based cross-file matches are candidates with a strategy. The product owns
+   resolved, typed and persisted answers.
+6. LX-D6. Build syntax checks, tree views, structural delta, doc spans and bounded read windows
+   first. Treat claims that need types, flow or build state as candidates or refuse them.
+7. LX-D7. Record a ceiling with a census of what blocks a sound result and what would decide it.
+8. LX-D8. Fix the acceptance bar before each reading and report misses as misses. Agent outcome
+   claims require their own bench evidence.
+9. LX-D9. Select by value at least 4, effort at most 3 and risk at most 2. Ring 1 parity is
+   owner-prioritized and may proceed above that bar with a census first and a ceiling as an outcome.
+
+**Alternatives rejected.** A second level scale would combine quality and capability and obscure their
+evidence. A general query language and persisted tree index remain outside the door under ADR-116.
+
+**Consequences.** LREG-20 and LREG-21 move to LX-5 and LX-27. HLP-6 moves to LX-4, and LX-1 with the
+LX-7 readability recipe covers HLP-9. HLP-15 follows the matrix and gate within wave A. Provider and API
+contract rows retain their own triggers. The Go runtime class has a separately reserved decision record.
+
+**Decision models.** None applies. Facts, states and gates are computed from source and graded against
+tests or pinned oracles. Provider `none` covers the implementation. Consumers opt in by invoking a view.
+
+**Revisit when.** Ring 1 debt clears and the gate can extend to ring 2, a named use needs another fact
+capability, or a calibration shows a published evidence class overstates coverage.

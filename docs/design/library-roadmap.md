@@ -243,7 +243,15 @@ The helpers work from a read. Where a read cannot decide an answer they say
 unknown. LP-8 closes when all four rows are proven. The owner lifted the pause
 for these rows on 2026-11-23. The build contract (signatures, semantics, bars,
 risks) is [consumer-helpers.md](consumer-helpers.md). HLP-15 follows HLP-3
-outside this program.
+in wave A of library excellence.
+
+### Library excellence (ADR-118)
+
+The [library excellence design](library-excellence.md) fixes the capability set,
+two parity rings and per-row bars. The [LX plan](../plans/library-excellence.md)
+holds the evidence contracts. Wave A starts with the generated matrix and parity
+gate before the new views and HLP-15. The language and tool rows advance ring 1
+against that gate, and the regular roadmap resumes after the library priority.
 
 ### Dependency edges (ADR-114)
 
@@ -304,8 +312,8 @@ Not roadmap rows. Each moves when its trigger fires. OQ15 satisfies T-IaC. Where
 | A public Go API for hazard facts | a consumer named in writing (F99) |
 | The contract check as a binary subcommand outside the product (U-14). Its edge is narrow: it needs a small pinned catalog and no installed provider. | catalogs published and audited (IF-6, IF-11) and a consumer |
 | Interface diff for Terraform modules and Helm charts between two tags (U-8) | T-IaC, or a module maintainer asks |
-| The fact delta as a binary subcommand | LIB-13 landed and a consumer outside the product asks |
-| The rest of the input inventory: base image pins, chart dependency versions, provider constraints (U-21) | a consumer, and a ruling on constraints, which are values the door withholds |
+| The fact delta as a binary subcommand | LREG-20 promoted to LX-5 by ADR-118. LIB-13 keeps the internal replay proof. |
+| The rest of the input inventory: base image pins, chart dependency versions, provider constraints (U-21) | LREG-21 promoted to LX-27 by ADR-118. Report declared constraints as constraints. |
 | A JSON Schema document for the fact JSON (U-52, LREG-22) | Retired. The row export is its named use and meets the trigger. HLP-3 supersedes it. |
 | A validity grader for model-written infrastructure code (U-56). A grader is an evaluator, which ADR-092 decision 10 leaves outside. | the policy tool or an evaluation builder asks |
 | An estate inventory inside an air gap, with file classification by measured level (U-58, U-67) | an outside adopter. A candidate vehicle for OQ2 |
@@ -351,12 +359,12 @@ requirements sheet remains unanswered.
 | HLP-3 | Row export and schema | `extract` can print one row per symbol, reference, fact and unresolved reference as JSON lines, with a published schema, so jq, SQLite or DuckDB query it directly. The answer to the query-language question. | 4 / 2 / 2 | Selected. Supersedes the U-52 register row. Provisional surface. |
 | HLP-2 | File outline | A compact, deterministic outline of one file from one read: names, kinds, the signatures the door already returns, line spans, nesting. For agent context in place of the whole file. | 4 / 2 / 2 | Selected. |
 | HLP-4 | Agent cookbook | Tested, copy-ready tool definitions and recipes for the common agent jobs (outline, enclosing symbol, touched symbols, file dependencies, boundary check). No server. Needs HLP-1, HLP-2 and HLP-3 only. LBK-11's cookbook links this chapter when it lands. | 4 / 2 / 2 | Selected, after HLP-1 to HLP-3. |
-| HLP-15 | Row export for dependency edges | `deps -rows`: one row per edge and per unknown, the shape that makes cross-file questions one SQL join. | 4 / 2 / 2 | Selected, scheduled after HLP-3 is proven so it copies a proven row contract. Open row HLP-15 in the plan, outside the LP-8 build. |
+| HLP-15 | Row export for dependency edges | `deps -rows`: one row per edge and per unknown, the shape that makes cross-file questions one SQL join. | 4 / 2 / 2 | Selected, scheduled after HLP-3 is proven so it copies a proven row contract. Open row HLP-15 in the plan, scheduled in LX wave A. |
 | HLP-16 | Outline size bar by file size | An outline size bar set by file size, preregistered and read on a corpus not used for the HLP-2 reading. | 3 / 2 / 2 | Register. Trigger: the bench measures agent benefit from outlines, or a consumer asks (ESCALATE-28 R7). |
 | HLP-5 | Complete read key | One function returning the full key of a read: reader version, dialect table, options, pack digest and content digest. Storage stays with the caller. | 4 / 2 / 3 | Register. An incomplete key serves stale facts silently. |
 | HLP-7 | Long-running stdio mode | One supervised process answering many requests, so a consumer not written in Go stops paying process start per call. | 4 / 3 / 3 | Register. |
-| HLP-6 | Tree reader in Go | Read a file tree through the Go API with a bounded worker pool and deterministic order. The binary already has `-walk`. | 3 / 2 / 2 | Register. |
-| HLP-9 | Readability report | Per repository, the share of files by dialect and measured level, and the reasons files read incomplete. | 3 / 1 / 1 | Register. Neighbour of U-58 and U-67. |
+| HLP-6 | Tree reader in Go | Read a file tree through the Go API with a bounded worker pool and deterministic order. The binary already has `-walk`. | 3 / 2 / 2 | Promoted to LX-4 (ADR-118). |
+| HLP-9 | Readability report | Per repository, the share of files by dialect and measured level, and the reasons files read incomplete. | 3 / 1 / 1 | Superseded by LX-1 and the LX-7 cookbook recipe (ADR-118). |
 | HLP-10 | Generated clients | TypeScript and Python types generated from the HLP-3 schema. | 3 / 2 / 2 | Register, behind HLP-3. |
 | HLP-8 | In-memory fact set | Typed lookups across many reads: by name, by kind, by reference target. | 3 / 3 / 3 | Register. Overlaps the product's index and the cross-file resolver (E16). |
 | HLP-14 | Context packer | A budgeted selection of outlines and bodies across several files. | 3 / 3 / 3 | Register. The product's readouts own this today. |
