@@ -3,6 +3,7 @@ module fathom.bench/oracles/deps-docker
 go 1.26.8
 
 require (
+	github.com/distribution/reference v0.6.0
 	github.com/moby/buildkit v0.33.1
 	github.com/moby/patternmatcher v0.6.1
 	github.com/tonistiigi/fsutil v0.0.0-20260819142231-83cac42c1c52

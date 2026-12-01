@@ -1028,6 +1028,86 @@
           "path": "docs/bench/readings/library-excellence/links-skeleton.md"
         }
       ]
+    },
+    {
+      "dialects": [
+        "dockerfile"
+      ],
+      "name": "inputs",
+      "state": "partial",
+      "reason": "Image facts and pin classes agree in the native projection on the compared files. Dispatch exclusions, native rejects and actual build values remain outside it.",
+      "scope": "Source-local Dockerfile image inputs in the projected-record comparison on 75 of 86 pinned inputs.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+        },
+        {
+          "path": "pkg/lang/dockerfile_facts_test.go",
+          "test": "TestDockerfileImageFacts"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
+      "dialects": [
+        "dockerfile"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reason": "FROM, COPY and mount stage links agree in the native projection on the compared files. Named contexts, runtime sources and cross-file joins remain open.",
+      "scope": "Source-local Dockerfile stage links in the projected-record comparison on 75 of 86 pinned inputs.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+        },
+        {
+          "path": "pkg/lang/dockerfile_facts_test.go",
+          "test": "TestDockerfileSemanticFacts"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
+      "dialects": [
+        "dockerfile"
+      ],
+      "name": "refline",
+      "state": "partial",
+      "reason": "The new semantic reference lines agree in the native projection on the compared files. The tags reader still carries its legacy call edges.",
+      "scope": "Source-local Dockerfile references and their lines in the projected-record comparison on 75 of 86 pinned inputs.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+        },
+        {
+          "path": "pkg/lang/dockerfile_facts_test.go",
+          "test": "TestDockerfileSemanticFacts"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
+      "dialects": [
+        "dockerfile"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "The disclosed source-local unknown reasons and lines agree in the native projection on compared files. Other matching and build shapes remain outside the scope.",
+      "scope": "Source-local Dockerfile unresolved declarations in the projected-record comparison on 75 of 86 pinned inputs.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+        },
+        {
+          "path": "pkg/lang/dockerfile_facts_test.go",
+          "test": "TestDockerfileSemanticFacts"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
     }
   ],
   "optional_dialects": ["cue", "timoni"]

@@ -111,7 +111,13 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 	var err error
 	var doc *extractor.DocResult
 	var incomplete string
-	if dr, isDoc := e.(extractor.DocResulter); wantDoc && isDoc && ownsDocResult(e, relPath) {
+	if dr, isDoorDoc := e.(interface {
+		ExtractDoorDoc(string, string, []byte) (extractor.DocResult, error)
+	}); wantDoc && isDoorDoc {
+		var res extractor.DocResult
+		res, err = dr.ExtractDoorDoc(serviceID, relPath, content)
+		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
+	} else if dr, isDoc := e.(extractor.DocResulter); wantDoc && isDoc && ownsDocResult(e, relPath) {
 		var res extractor.DocResult
 		res, err = dr.ExtractDoc(serviceID, relPath, content)
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete

@@ -41,8 +41,13 @@ func TestDialectEngineIsWhatReadsIt(t *testing.T) {
 				continue
 			}
 			class := "native"
-			switch e.(type) {
+			switch e := e.(type) {
 			case *extractor.TSExtractor:
+				class = "tags"
+			case *extractor.DockerfileExtractor:
+				if e.TSExtractor == nil || e.TSExtractor.Name() != d.ID {
+					t.Fatalf("Dockerfile wrapper does not hold the incumbent tags engine")
+				}
 				class = "tags"
 			case *extractor.TagsDocExtractor:
 				class = "tags+doc"

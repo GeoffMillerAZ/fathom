@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "path_hash": "sha256 of UTF-8 repository-relative path",
+  "default_disposition": "comparable",
+  "subjects": [
+    {
+      "commit": "d1c06ef6b41d88d76866aea43c246cd7c63d04fa",
+      "exceptions": {
+        "0f38f75e1f4744cc4f5e961b461b393ccf3e7faed17267a196a3dc0a6c09a6b1": "outside-dispatch:Dockerfile.<suffix>",
+        "3601ed2464362abebf77d6be5452d4f68f8a006736747cc2481f92c9b47fc72b": "outside-dispatch:Dockerfile.<suffix>",
+        "3aa78c91b034247916310da7f568d894c859d54e0ba88442e062c3f11a8e62b9": "outside-dispatch:Dockerfile.<suffix>",
+        "49b7b33f7b4f9fdec3ae61b40d11de9d1bd9b6b5e0a4b3368cb2302bfb0cbf7b": "outside-dispatch:Dockerfile.<suffix>",
+        "4e144fe179e67777a22731e704a8c7490ecf5221a35bb142e84611b0beef61a7": "outside-dispatch:<stem>.Dockerfile",
+        "51f99d1d0271bbd16ff07bbaeabc020b84524d98638ce8d4ce72b43ebe5c7ca9": "outside-dispatch:Dockerfile.<suffix>",
+        "88322d4fd0e319253ed8a6f824db15201df6ab138db9b936b036fc12bcfe71f9": "native-instruction",
+        "9910cdfd38786d281b0ed914ca0415b94f59b8f9de9ea8978ce3170c80f4f519": "outside-dispatch:Dockerfile.<suffix>",
+        "f73af63c8742dd6962ee9618ef9bcf067f1bf11d19e14f2b5a1b4b7e0d9d2660": "outside-dispatch:Dockerfile.<suffix>",
+        "fe83f567c915f18a039de98d6bbb60ec1c9e6d9b9b0f6a831ce0827e15787361": "outside-dispatch:Dockerfile.<suffix>"
+      }
+    },
+    {
+      "commit": "a32dc3da722e6b2e4fbfc72e40b1a697c4686460",
+      "exceptions": {
+        "835b5756784527b8b876f4b1d541ff946f8f2dcf01aa3c5b10e85220616d1fe8": "native-instruction"
+      }
+    },
+    {
+      "commit": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "exceptions": {}
+    }
+  ]
+}

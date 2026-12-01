@@ -1,4 +1,4 @@
-package deps
+package extractor
 
 import (
 	"bufio"
@@ -8,45 +8,50 @@ import (
 	"unicode"
 )
 
-type dockerInstruction struct {
-	name, args string
-	line       int
-	escape     byte
-	flags      []dockerFlag
+// DockerInstruction is one logical instruction, with builder flags parsed and body bytes omitted.
+type DockerInstruction struct {
+	Name, Args string
+	Line       int
+	Escape     byte
+	Flags      []DockerFlag
+	Heredocs   []DockerInlineFile
 }
 
-type dockerFlag struct {
-	key, value string
+// DockerFlag is one instruction option and its value.
+type DockerFlag struct {
+	Key, Value string
 }
 
 type dockerParser struct {
 	scanner      *bufio.Scanner
-	instruction  dockerInstruction
-	line, failed int
-	escape       byte
+	Instruction  DockerInstruction
+	Line, Failed int
+	Escape       byte
 	directives   map[string]bool
-	frontend     string
-	frontendLine int
+	Frontend     string
+	FrontendLine int
 }
 
-func newDockerParser(src []byte) *dockerParser {
+// NewDockerParser scans a Dockerfile for the dependency and semantic readers.
+func NewDockerParser(src []byte) *dockerParser {
 	scanner := bufio.NewScanner(strings.NewReader(strings.TrimPrefix(string(src), "\ufeff")))
-	return &dockerParser{scanner: scanner, escape: '\\', directives: make(map[string]bool)}
+	return &dockerParser{scanner: scanner, Escape: '\\', directives: make(map[string]bool)}
 }
 
 func (p *dockerParser) scan() bool {
 	if p.scanner.Scan() {
-		p.line++
+		p.Line++
 		return true
 	}
 	if p.scanner.Err() != nil {
-		p.failed = p.line + 1
+		p.Failed = p.Line + 1
 	}
 	return false
 }
 
-func (p *dockerParser) next() bool {
-	for p.failed == 0 && p.scan() {
+// Next advances to the next instruction. Failed records the line of a scanner failure.
+func (p *dockerParser) Next() bool {
+	for p.Failed == 0 && p.scan() {
 		raw := strings.TrimLeftFunc(p.scanner.Text(), unicode.IsSpace)
 		if p.directives != nil && p.directive(raw) {
 			continue
@@ -54,17 +59,17 @@ func (p *dockerParser) next() bool {
 		if raw == "" || strings.HasPrefix(raw, "#") {
 			continue
 		}
-		start := p.line
+		start := p.Line
 		var text strings.Builder
 		for {
-			part, continued := dockerContinuation(raw, p.escape)
+			part, continued := dockerContinuation(raw, p.Escape)
 			text.WriteString(part)
 			if !continued {
 				break
 			}
 			for {
 				if !p.scan() {
-					p.failed = start
+					p.Failed = start
 					return false
 				}
 				raw = p.scanner.Text()
@@ -74,12 +79,12 @@ func (p *dockerParser) next() bool {
 				}
 			}
 		}
-		in, ok := splitDockerInstruction(text.String(), start, p.escape)
-		if !ok || !p.heredocs(in) {
-			p.failed = start
+		in, ok := splitDockerInstruction(text.String(), start, p.Escape)
+		if !ok || !p.heredocs(&in) {
+			p.Failed = start
 			return false
 		}
-		p.instruction = in
+		p.Instruction = in
 		return true
 	}
 	return false
@@ -101,30 +106,30 @@ func (p *dockerParser) directive(line string) bool {
 		return false
 	}
 	if p.directives[key] {
-		p.failed = p.line
+		p.Failed = p.Line
 		return true
 	}
 	p.directives[key] = true
 	switch key {
 	case "escape":
 		if value != "\\" && value != "`" {
-			p.failed = p.line
+			p.Failed = p.Line
 		} else {
-			p.escape = value[0]
+			p.Escape = value[0]
 		}
 	case "syntax":
-		p.frontend, p.frontendLine = strings.Fields(value)[0], p.line
+		p.Frontend, p.FrontendLine = strings.Fields(value)[0], p.Line
 	}
 	return true
 }
 
-func splitDockerInstruction(text string, line int, escape byte) (dockerInstruction, bool) {
+func splitDockerInstruction(text string, line int, escape byte) (DockerInstruction, bool) {
 	rest := strings.TrimSpace(text)
 	i := strings.IndexFunc(rest, unicode.IsSpace)
 	if i < 0 {
-		return dockerInstruction{name: strings.ToUpper(rest), line: line, escape: escape}, true
+		return DockerInstruction{Name: strings.ToUpper(rest), Line: line, Escape: escape}, true
 	}
-	in := dockerInstruction{name: strings.ToUpper(rest[:i]), line: line, escape: escape}
+	in := DockerInstruction{Name: strings.ToUpper(rest[:i]), Line: line, Escape: escape}
 	rest = strings.TrimSpace(rest[i:])
 	for strings.HasPrefix(rest, "--") {
 		word, tail, ok := takeDockerWord(rest, escape, false)
@@ -136,9 +141,9 @@ func splitDockerInstruction(text string, line int, escape byte) (dockerInstructi
 			break
 		}
 		key, value, _ := strings.Cut(word[2:], "=")
-		in.flags = append(in.flags, dockerFlag{key, value})
+		in.Flags = append(in.Flags, DockerFlag{key, value})
 	}
-	in.args = rest
+	in.Args = rest
 	return in, true
 }
 
@@ -176,7 +181,8 @@ func takeDockerWord(text string, escape byte, preserve bool) (word, rest string,
 	return out.String(), "", quote == 0
 }
 
-func dockerCopyWords(args string, escape byte) ([]string, bool) {
+// DockerCopyWords reads the copy operands in shell or JSON-array form.
+func DockerCopyWords(args string, escape byte) ([]string, bool) {
 	var words []string
 	if strings.HasPrefix(args, "[") && json.Valid([]byte(args)) {
 		if json.Unmarshal([]byte(args), &words) != nil {
@@ -192,7 +198,7 @@ func dockerCopyWords(args string, escape byte) ([]string, bool) {
 		return words, true
 	}
 	for _, word := range strings.Fields(args) {
-		if _, heredoc := dockerHeredoc(word); !heredoc {
+		if _, heredoc := DockerHeredoc(word); !heredoc {
 			var rest string
 			var ok bool
 			word, rest, ok = takeDockerWord(word, escape, false)
@@ -207,12 +213,20 @@ func dockerCopyWords(args string, escape byte) ([]string, bool) {
 
 var dockerHeredocMarker = regexp.MustCompile(`^[0-9]*<<(-?)\s*([^<]+)$`)
 
+// DockerInlineFile records a heredoc's delimiter and body span without its bytes.
+type DockerInlineFile struct {
+	Name               string
+	StartLine, EndLine int
+	StripTabs, Expand  bool
+}
+
 type dockerHere struct {
 	end string
 	tab bool
 }
 
-func dockerHeredoc(word string) (dockerHere, bool) {
+// DockerHeredoc recognizes a heredoc operand.
+func DockerHeredoc(word string) (dockerHere, bool) {
 	match := dockerHeredocMarker.FindStringSubmatch(word)
 	if match == nil {
 		return dockerHere{}, false
@@ -221,36 +235,38 @@ func dockerHeredoc(word string) (dockerHere, bool) {
 	return dockerHere{end, match[1] == "-"}, ok && end != "" && rest == ""
 }
 
-func (p *dockerParser) heredocs(in dockerInstruction) bool {
-	if !strings.Contains(in.args, "<<") {
+func (p *dockerParser) heredocs(in *DockerInstruction) bool {
+	if !strings.Contains(in.Args, "<<") {
 		return true
 	}
-	if in.name == "ONBUILD" {
-		var ok bool
-		in, ok = splitDockerInstruction(in.args, in.line, in.escape)
+	owner := in
+	if in.Name == "ONBUILD" {
+		nested, ok := splitDockerInstruction(in.Args, in.Line, in.Escape)
 		if !ok {
 			return false
 		}
+		in = &nested
 	}
-	switch in.name {
+	switch in.Name {
 	case "RUN", "COPY", "ADD":
 	default:
 		return true
 	}
 	var words []string
-	if strings.HasPrefix(in.args, "[") && json.Unmarshal([]byte(in.args), &words) == nil {
+	if strings.HasPrefix(in.Args, "[") && json.Unmarshal([]byte(in.Args), &words) == nil {
 		return true
 	}
-	for tail := in.args; tail != ""; {
+	for tail := in.Args; tail != ""; {
 		word, rest, ok := takeDockerWord(strings.TrimSpace(tail), '\\', true)
 		if !ok {
 			return false
 		}
 		tail = rest
-		doc, found := dockerHeredoc(word)
+		doc, found := DockerHeredoc(word)
 		if !found {
 			continue
 		}
+		start := p.Line + 1
 		terminated := false
 		for p.scan() {
 			line := p.scanner.Text()
@@ -265,6 +281,10 @@ func (p *dockerParser) heredocs(in dockerInstruction) bool {
 		if !terminated {
 			return false
 		}
+		owner.Heredocs = append(owner.Heredocs, DockerInlineFile{
+			Name: doc.end, StartLine: start, EndLine: p.Line - 1,
+			StripTabs: doc.tab, Expand: !strings.ContainsAny(word, "'\"\\"),
+		})
 	}
 	return true
 }

@@ -7,6 +7,8 @@
 package langroute
 
 import (
+	"reflect"
+
 	"github.com/geoffmilleraz/fathom/internal/extractor"
 )
 
@@ -93,4 +95,29 @@ func (r *Router) Close() {
 			td.Close() // the checkov-policies dialect's tags engine, reached by glob
 		}
 	}
+	closed := map[interface{ Close() error }]bool{}
+	for _, table := range []map[string]extractor.Extractor{r.exts, r.sniffExts} {
+		for _, e := range table {
+			closeRegisteredExtractor(e, closed)
+		}
+	}
+	for _, e := range r.toolExts {
+		closeRegisteredExtractor(e, closed)
+	}
+	closeRegisteredExtractor(r.timoni, closed)
+}
+
+// closeRegisteredExtractor lets wrapped extractors release the resources they own.
+func closeRegisteredExtractor(e extractor.Extractor, closed map[interface{ Close() error }]bool) {
+	closer, ok := e.(interface{ Close() error })
+	if !ok {
+		return
+	}
+	if reflect.ValueOf(closer).Comparable() {
+		if closed[closer] {
+			return
+		}
+		closed[closer] = true
+	}
+	_ = closer.Close()
 }

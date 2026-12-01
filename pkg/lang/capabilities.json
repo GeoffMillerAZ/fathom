@@ -1051,13 +1051,45 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "partial",
+        "reason": "Image facts and pin classes agree in the native projection on the compared files. Dispatch exclusions, native rejects and actual build values remain outside it. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "scope": "Source-local Dockerfile image inputs in the projected-record comparison on 75 of 86 pinned inputs.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 75,
+          "denominator": 86,
+          "share": 0.872093023255814
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+          },
+          {
+            "path": "pkg/lang/dockerfile_facts_test.go",
+            "test": "TestDockerfileImageFacts"
+          }
+        ]
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "FROM, COPY and mount stage links agree in the native projection on the compared files. Named contexts, runtime sources and cross-file joins remain open. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "scope": "Source-local Dockerfile stage links in the projected-record comparison on 75 of 86 pinned inputs.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 75,
+          "denominator": 86,
+          "share": 0.872093023255814
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+          },
+          {
+            "path": "pkg/lang/dockerfile_facts_test.go",
+            "test": "TestDockerfileSemanticFacts"
+          }
+        ]
       },
       {
         "name": "module",
@@ -1081,8 +1113,24 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "partial",
+        "reason": "The new semantic reference lines agree in the native projection on the compared files. The tags reader still carries its legacy call edges. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "scope": "Source-local Dockerfile references and their lines in the projected-record comparison on 75 of 86 pinned inputs.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 75,
+          "denominator": 86,
+          "share": 0.872093023255814
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+          },
+          {
+            "path": "pkg/lang/dockerfile_facts_test.go",
+            "test": "TestDockerfileSemanticFacts"
+          }
+        ]
       },
       {
         "name": "resources",
@@ -1113,8 +1161,24 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "The disclosed source-local unknown reasons and lines agree in the native projection on compared files. Other matching and build shapes remain outside the scope. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "scope": "Source-local Dockerfile unresolved declarations in the projected-record comparison on 75 of 86 pinned inputs.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 75,
+          "denominator": 86,
+          "share": 0.872093023255814
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
+          },
+          {
+            "path": "pkg/lang/dockerfile_facts_test.go",
+            "test": "TestDockerfileSemanticFacts"
+          }
+        ]
       }
     ],
     "github-actions": [

@@ -256,10 +256,9 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 	r.exts["values.yaml"] = extractor.NewHelmValuesExtractor()
 	r.exts[".tpl"] = extractor.NewHelmTemplateExtractor()
 
-	// Dockerfile — tree-sitter via wazero/WASM (LB-Q-dockerfile, design
-	// §13/language-breadth): retires DockerfileExtractor's line-scanner.
+	// Dockerfile — tags for ingestion, plus sequential source facts in ExtractDoc.
 	// Full-basename key takes precedence over extension dispatch.
-	dockerfile, err := extractor.NewTSExtractor("dockerfile")
+	dockerfile, err := extractor.NewDockerfileExtractor()
 	if err != nil {
 		return nil, fmt.Errorf("tsextract dockerfile: %w", err)
 	}

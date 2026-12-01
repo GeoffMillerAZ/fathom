@@ -47,7 +47,8 @@ measured share, or a ceiling with a reason. LX-12 can also record non-applicabil
 Each lane updates its matrix cells in the same change as its facts. LX-21 and
 LX-24 wait for their architect specification.
 
-- [ ] LX-20 Read Dockerfile stage links, image pins, scoped variables, heredocs and build-context inputs. Grade against the pinned BuildKit parser and report the L3 result. 4 / 2 / 2 [LX-20] {id: LX-20, oracle: lexical, path: docs/bench/readings/library-excellence/lx-20-dockerfile.md, pattern: "^LX-20 verdict: PASS$"}
+- [x] LX-20 Read Dockerfile stage links, image pins, scoped variables, heredocs and build-context inputs. Grade against the pinned BuildKit parser and report the L3 result. 4 / 2 / 2 [LX-20] {id: LX-20, oracle: lexical, path: docs/bench/readings/library-excellence/lx-20-dockerfile.md, pattern: "^LX-20 verdict: PASS$"}
+  The reading matched 1,690 projected records on 75 comparable pinned inputs. It classifies nine dispatch exclusions and two native rejections. L3 is unmet.
 - [ ] LX-21 Read Kubernetes identities, images, resources and in-tree links. Grade against the pinned dry-run oracle under LX-K8S. 5 / 3 / 2 [LX-21] {id: LX-21, oracle: lexical, path: docs/bench/readings/library-excellence/lx-21-kubernetes.md, pattern: "^LX-21 verdict: PASS$", needs: LX-2}
 - [ ] LX-22 Read Compose services, images, Dockerfile links, dependencies, include and extends. Grade single-file fixtures and disclose merge and interpolation unknowns. 3 / 2 / 2 [LX-22] {id: LX-22, oracle: lexical, path: docs/bench/readings/library-excellence/lx-22-compose.md, pattern: "^LX-22 verdict: PASS$", needs: LX-2}
 - [ ] LX-23 Read Kustomize resource, patch, transformer and replacement facts. Grade the graph against the pinned oracle and disclose remote and generated inputs. 3 / 2 / 2 [LX-23] {id: LX-23, oracle: lexical, path: docs/bench/readings/library-excellence/lx-23-kustomize.md, pattern: "^LX-23 verdict: PASS$", needs: LX-2}

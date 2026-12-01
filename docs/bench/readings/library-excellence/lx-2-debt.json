@@ -165,26 +165,6 @@
     "row": "LX-29"
   },
   {
-    "dialect": "dockerfile",
-    "capability": "inputs",
-    "row": "LX-20"
-  },
-  {
-    "dialect": "dockerfile",
-    "capability": "links",
-    "row": "LX-20"
-  },
-  {
-    "dialect": "dockerfile",
-    "capability": "refline",
-    "row": "LX-10"
-  },
-  {
-    "dialect": "dockerfile",
-    "capability": "unresolved",
-    "row": "LX-12"
-  },
-  {
     "dialect": "github-actions",
     "capability": "check",
     "row": "LX-3"

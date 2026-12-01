@@ -1,0 +1,267 @@
+{
+  "facts": [
+    {
+      "entity": "",
+      "key": "docker.arg.REGISTRY.value_class",
+      "value": "defaulted",
+      "line": 1
+    },
+    {
+      "entity": "",
+      "key": "docker.arg.BASE.value_class",
+      "value": "defaulted",
+      "line": 2
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.stage.alias",
+      "value": "build",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.stage.index",
+      "value": "0",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "image.digest",
+      "value": "",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "image.pin_class",
+      "value": "tag",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "image.registry",
+      "value": "registry.example.invalid:5000",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "image.repository",
+      "value": "team/base",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "image.tag",
+      "value": "stable",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "image.value_class",
+      "value": "defaulted",
+      "line": 3
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.arg.BASE.value_class",
+      "value": "defaulted",
+      "line": 4
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.arg.MODEL_TOKEN.value_class",
+      "value": "defaulted",
+      "line": 5
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.env.MODE.value_class",
+      "value": "literal",
+      "line": 6
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.env.SECRET.value_class",
+      "value": "literal",
+      "line": 6
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.heredoc.0.end_line",
+      "value": "8",
+      "line": 7
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.heredoc.0.expand",
+      "value": "false",
+      "line": 7
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.heredoc.0.instruction",
+      "value": "copy",
+      "line": 7
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.heredoc.0.name",
+      "value": "note.txt",
+      "line": 7
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.heredoc.0.start_line",
+      "value": "8",
+      "line": 7
+    },
+    {
+      "entity": "Dockerfile.Build",
+      "key": "docker.heredoc.0.strip_tabs",
+      "value": "false",
+      "line": 7
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "docker.stage.alias",
+      "value": "final",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "docker.stage.index",
+      "value": "1",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "image.digest",
+      "value": "",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "image.pin_class",
+      "value": "none",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "image.registry",
+      "value": "",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "image.repository",
+      "value": "",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "image.tag",
+      "value": "",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.final",
+      "key": "image.value_class",
+      "value": "literal",
+      "line": 10
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "docker.stage.alias",
+      "value": "empty",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "docker.stage.index",
+      "value": "2",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "image.digest",
+      "value": "",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "image.pin_class",
+      "value": "none",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "image.registry",
+      "value": "",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "image.repository",
+      "value": "",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "image.tag",
+      "value": "",
+      "line": 14
+    },
+    {
+      "entity": "Dockerfile.empty",
+      "key": "image.value_class",
+      "value": "literal",
+      "line": 14
+    }
+  ],
+  "links": [
+    {
+      "from": "Dockerfile.Build",
+      "to": "${BASE}",
+      "to_key": "",
+      "edge": "docker.base_image",
+      "raw": "",
+      "strategy": "",
+      "line": 3
+    },
+    {
+      "from": "Dockerfile.final",
+      "to": "Build",
+      "to_key": "Dockerfile.Build",
+      "edge": "docker.copy_from",
+      "raw": "",
+      "strategy": "",
+      "line": 11
+    },
+    {
+      "from": "Dockerfile.final",
+      "to": "Build",
+      "to_key": "Dockerfile.Build",
+      "edge": "docker.from_stage",
+      "raw": "",
+      "strategy": "",
+      "line": 10
+    },
+    {
+      "from": "Dockerfile.final",
+      "to": "Build",
+      "to_key": "Dockerfile.Build",
+      "edge": "docker.mount_from",
+      "raw": "",
+      "strategy": "",
+      "line": 12
+    }
+  ],
+  "unknowns": [
+    {
+      "from": "Dockerfile.final",
+      "edge": "docker.copy_from",
+      "raw": "",
+      "reason": "stage-image-or-context",
+      "line": 13
+    }
+  ]
+}

@@ -173,20 +173,25 @@ func resolve(read readSource, r rule) (fact, error) {
 	if f.Coverage != nil {
 		return f, fmt.Errorf("use a reading for coverage")
 	}
+	if strings.TrimSpace(f.Reason) == "" {
+		return f, fmt.Errorf("missing reason")
+	}
 	if r.Reading != "" {
-		var measured string
+		var measured []string
 		switch r.Reading {
 		case "level":
-			measured = "read"
+			measured = []string{"read"}
 		case "range_agreement", "range_counts":
-			measured = "span"
+			measured = []string{"span"}
 		case "complete_files":
-			measured = "deps"
+			measured = []string{"deps"}
+		case "record_agreement_files":
+			measured = []string{"inputs", "links", "refline", "unresolved", "resources", "docspan"}
 		default:
 			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
 		}
-		if f.Name != measured {
-			return f, fmt.Errorf("%s measures %s, not %s", r.Reading, measured, f.Name)
+		if !slices.Contains(measured, f.Name) {
+			return f, fmt.Errorf("%s measures %s, not %s", r.Reading, strings.Join(measured, ", "), f.Name)
 		}
 		if len(f.Evidence) == 0 || f.Evidence[0].Test != "" || !isReading(f.Evidence[0].Path) {
 			return f, fmt.Errorf("metric needs a primary reading as its first citation")
@@ -208,18 +213,22 @@ func resolve(read readSource, r rule) (fact, error) {
 			}
 		case "complete_files":
 			f.Coverage, err = fileCoverage(b, r.CountMatch)
+		case "record_agreement_files":
+			var exclusions string
+			f.Coverage, exclusions, err = recordAgreementCoverage(b, r.CountMatch)
+			f.Reason += exclusions
 		}
 		if err != nil {
 			return f, err
 		}
 	}
-	if strings.TrimSpace(f.Reason) == "" {
-		return f, fmt.Errorf("missing reason")
-	}
 	switch f.State {
 	case "proven", "partial":
 		if len(f.Evidence) == 0 || strings.TrimSpace(f.Scope) == "" {
 			return f, fmt.Errorf("%s needs evidence and proof scope", f.State)
+		}
+		if f.State == "proven" && r.Reading == "record_agreement_files" && f.Coverage.Numerator != f.Coverage.Denominator {
+			return f, fmt.Errorf("proven needs full record agreement")
 		}
 		if f.State == "partial" {
 			if r.Reading == "" {
@@ -308,23 +317,53 @@ func spanCoverage(b []byte, dialects []string, countsOnly bool) (*coverage, erro
 }
 
 func fileCoverage(b []byte, pattern string) (*coverage, error) {
+	counts, err := namedCounts(b, pattern, "complete", "selected")
+	if err != nil {
+		return nil, err
+	}
+	n, d := counts[0], counts[1]
+	if d <= 0 || n > d {
+		return nil, fmt.Errorf("invalid B4 counts")
+	}
+	return &coverage{"complete_files", n, d, float64(n) / float64(d), ""}, nil
+}
+
+func recordAgreementCoverage(b []byte, pattern string) (*coverage, string, error) {
+	counts, err := namedCounts(b, pattern, "matched", "selected", "native_rejected", "outside_dispatch")
+	if err != nil {
+		return nil, "", err
+	}
+	matched, selected, rejected, outside := counts[0], counts[1], counts[2], counts[3]
+	// Subtract in order so invalid large counts cannot overflow a sum.
+	if selected <= 0 || matched > selected || rejected > selected-matched || outside > selected-matched-rejected {
+		return nil, "", fmt.Errorf("invalid record agreement counts")
+	}
+	reason := fmt.Sprintf(" Uncompared files (%d) include %d native parser rejections and %d outside dialect dispatch.", rejected+outside, rejected, outside)
+	return &coverage{"record_agreement_files", matched, selected, float64(matched) / float64(selected), ""}, reason, nil
+}
+
+func namedCounts(b []byte, pattern string, names ...string) ([]int, error) {
 	re, err := regexp.Compile(pattern)
 	if err != nil {
 		return nil, err
 	}
 	rows := re.FindAllSubmatch(b, 2)
-	if len(rows) != 1 || len(rows[0]) != 3 || re.SubexpIndex("complete") < 1 || re.SubexpIndex("selected") < 1 {
-		return nil, fmt.Errorf("expected exactly one B4 citation match with complete and selected counts")
+	if len(rows) != 1 || len(rows[0]) != len(names)+1 {
+		return nil, fmt.Errorf("expected exactly one evidence row with counts for %s", strings.Join(names, ", "))
 	}
-	count := func(b []byte) (int, error) {
-		return strconv.Atoi(strings.ReplaceAll(string(b), ",", ""))
+	counts := make([]int, 0, len(names))
+	for _, name := range names {
+		i := re.SubexpIndex(name)
+		if i < 1 {
+			return nil, fmt.Errorf("evidence count needs named capture %q", name)
+		}
+		n, err := strconv.Atoi(strings.ReplaceAll(string(rows[0][i]), ",", ""))
+		if err != nil || n < 0 {
+			return nil, fmt.Errorf("invalid evidence count for %s", name)
+		}
+		counts = append(counts, n)
 	}
-	n, nErr := count(rows[0][re.SubexpIndex("complete")])
-	d, dErr := count(rows[0][re.SubexpIndex("selected")])
-	if nErr != nil || dErr != nil || n < 0 || d <= 0 || n > d {
-		return nil, fmt.Errorf("invalid B4 counts")
-	}
-	return &coverage{"complete_files", n, d, float64(n) / float64(d), ""}, nil
+	return counts, nil
 }
 
 func isReading(path string) bool {

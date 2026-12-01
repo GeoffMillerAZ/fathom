@@ -595,8 +595,8 @@ func (res *Result) resolveTargets() {
 	for i := range res.References {
 		r := &res.References[i]
 		r.ToKey = ""
-		if r.Strategy != "" {
-			continue // a cross-file reference names something outside this file
+		if r.Strategy != "" || r.Edge == "docker.base_image" {
+			continue // this reference names something outside the file
 		}
 		match := map[int]bool{}
 		for _, j := range byKey[r.To] {
@@ -791,7 +791,9 @@ func dispatchedEngine(exts map[string]extractor.Extractor, d extractor.Dialect) 
 			continue
 		}
 		var class string
-		switch e.(type) {
+		switch e := e.(type) {
+		case interface{ DoorEngine() string }:
+			class = e.DoorEngine()
 		case *extractor.TSExtractor:
 			class = "tags"
 		case *extractor.TagsDocExtractor:

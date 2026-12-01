@@ -113,6 +113,24 @@ $ fathom-lang extract -root infra main.tf | jq '.files[0].result | {dialect, lev
 { "dialect": "terraform", "level": "L3", "symbols": ["aws_s3_bucket.logs", "var.name"] }
 ```
 
+Dockerfile reads include the source-local stage graph. `docker.from_stage`, `docker.copy_from`, and
+`docker.mount_from` name an earlier stage when its index or alias binds. Ambiguous bindings, named contexts,
+and unevaluated expressions have entries in `unresolved`. External base-image references retain their written target with an empty `to_key`. Build-context dependencies from `fathom-lang deps` remain detect-only.
+
+```sh
+fathom-lang extract Dockerfile | jq '.files[0].result | {
+  image: [.facts[] | select(.key | startswith("image."))],
+  stage_edges: [.references[] | select(.edge | startswith("docker."))],
+  unknowns: .unresolved
+}'
+```
+
+The `image.*` facts keep the source's registry, repository, tag, and digest. Omitted parts are blank. The pin
+classes are `digest`, `tag`, `untagged`, `none`, and `unknown`. Image substitutions that read declared ARG
+defaults have class `defaulted`. Other value classes are `literal`, `expression`, and `unknown`. ARG and ENV
+facts expose variable names, stage ownership, and value classes. Heredocs carry the inline file name and
+body line range, with tab stripping and expansion flags.
+
 `at` (provisional) answers which symbol holds a line or range, reading each distinct file once in the same supervised child as `extract`. It prints `{"schema_version":1,"queries":[{"path","start","end","status","enclosing","touched","complete","error"}]}` in argument order. `status` is `found`, `none` or `unknown`. `unknown` means the read cannot decide: a symbol with no end line may hold the range, or the read is incomplete or skipped. Then `enclosing` is the best candidate or null, and `complete` false says `touched` may be missing symbols. For a range, `enclosing` is the innermost symbol holding the whole range. No source text is printed. LINE and END must be at least 1 and END not below LINE, else exit 2. Other exit codes are those of `extract`. The shape may change in a minor release until the LP-8 readings pass and one release has shipped.
 
 ```
