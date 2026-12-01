@@ -7428,6 +7428,40 @@ Builder kit [LK-D1](docs/design/library-builder-kit.md#lk-d1-attestation-meets-t
 
 **Revisit when.** A consumer shows a question the HLP-3 row export plus SQL or jq cannot express at acceptable cost, a written consumer requirement reorders the table, or the HLP-3 surface has gone unused for one release after shipping.
 
+## ADR-117: Dependency edges identify packages supplied by the toolchain (2026-12-01)
+
+**Status.** Accepted 2026-12-01 (owner-architect ruling, GO-D2). **Type.** product / architecture.
+Plan: [Go dependency admission](docs/plans/dependency-edges.md#go-dependency-admission-lx-13).
+Amends ADR-114's resolution and completeness contract when GOD-2 ships.
+
+**Context.** COV-M3 found that the Go reader emits `external-unpinned` for imports the Go toolchain
+supplies. A repository can constrain its toolchain, while the actual build chooses the installed
+version. I69 keeps the reader independent of that installation.
+
+**Decision.** Add `runtime` to the dependency resolution set. Its target is an exact package identity
+supplied by the language toolchain and its `Version` is empty. It needs no `external-unpinned` unknown.
+For Go this applies only when the import's first element has no dot, the path is outside the main
+module, no required or replaced module matches its path prefix, and the module context is
+unambiguous. Preserve the existing cgo handling. Apply the class to Go in this wave and grade it
+against the native oracle, including whether the target is standard. Go remains unmeasured until
+GOD-M1 passes the preregistered admission bars.
+
+**Alternatives rejected.**
+
+- Keep toolchain packages unpinned. This prevents Go admission on files that import them. Wins if a
+  consumer needs toolchain-hermetic completeness and no weaker contract suffices.
+- Pin to `go` or `toolchain`. These constraints do not record the exact executable used for a build.
+  Wins if the source manifest carries an exact toolchain identity enforced by the build.
+
+**Consequences.** A complete file can carry runtime dependencies. Completeness does not pin the
+toolchain. A consumer that needs hermetic inputs adds the toolchain it builds with. JavaScript
+`node:` builtins and the Python standard library keep their existing class. GOD-R1 reconsiders them
+if Go passes admission with `runtime`.
+
+**Decision models.** None applies. The reader computes the class from repository evidence.
+
+**Revisit when.** A consumer reports a wrong decision caused by an unpinned toolchain.
+
 ## ADR-118: Capability evidence and parity for the standalone understanding library (2026-12-01)
 
 **Status.** Accepted 2026-12-01 (owner direction, architect ruling). **Type.** product / architecture.

@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 
@@ -24,11 +25,11 @@ def stream(data):
     decoder = json.JSONDecoder()
     text = data.decode()
     rows = []
-    while text.strip():
-        text = text.lstrip()
-        row, end = decoder.raw_decode(text)
+    whitespace = re.compile(r'\s*')
+    end = 0
+    while (start := whitespace.match(text, end).end()) < len(text):
+        row, end = decoder.raw_decode(text, start)
         rows.append(row)
-        text = text[end:]
     return rows
 
 
@@ -43,13 +44,27 @@ def environment(cgo):
     return env
 
 
-def native(root, args, cgo, raw):
+class NativeFailure(ValueError):
+    def __init__(self, raw):
+        super().__init__('native command exited nonzero or returned invalid JSON')
+        self.raw = raw
+
+
+def native(root, args, cgo, raw, cache=None, strict=False):
+    env = environment(cgo)
+    if cache is not None:
+        env.update(GOMODCACHE=str(cache), GOVCS='*:off', GOTELEMETRY='off',
+                   GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
     proc = subprocess.run(['go', 'list', '-e', *args], cwd=root,
-                          env=environment(cgo), capture_output=True, timeout=180)
-    rows = stream(proc.stdout)
+                          env=env, capture_output=True, timeout=180)
     raw.append({'args': args, 'stdout': proc.stdout.decode(),
                 'stderr': proc.stderr.decode(), 'exit': proc.returncode})
-    return rows
+    if strict and proc.returncode:
+        raise NativeFailure(raw)
+    try:
+        return stream(proc.stdout)
+    except ValueError as err:
+        raise NativeFailure(raw) from err
 
 
 def relative(root, full):
@@ -65,34 +80,50 @@ def edge(kind, raw, to, resolution='file'):
     return {'Kind': kind, 'Raw': raw, 'Line': 0, 'Resolution': resolution, 'To': to}
 
 
-def capture(root, selected, cgo, tracked=None):
+def native_import_identity(target):
+    identity = {'package': target['ImportPath'], 'standard': bool(target.get('Standard'))}
+    if not identity['standard']:
+        module = target.get('Module') or {}
+        if not module.get('Path') or (not module.get('Main') and not module.get('Version')):
+            return None
+        if replaced := module.get('Replace'):
+            if not replaced.get('Version'):
+                return None
+            module = replaced
+        identity.update(module=module['Path'], version=module.get('Version', ''))
+    return identity
+
+
+def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=None):
     root = root.resolve()
     tracked = set(tracked if tracked is not None else
                   (p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()))
     modules = sorted(n for n in tracked if Path(n).name == 'go.mod')
     raw = []
-    packages = []
-    for mod in modules:
-        packages += native(root / Path(mod).parent, ['-deps', '-test', '-json', './...'], cgo, raw)
-    by_import = {}
+    tables = {}
     membership = {}
     excluded = set()
-    for p in packages:
-        if p.get('ForTest') or p.get('ImportPath', '').endswith('.test'):
-            continue
-        name = p.get('ImportPath', '')
-        if name not in by_import or p.get('Dir'):
-            by_import[name] = p
-        directory = relative(root, p.get('Dir'))
-        if directory is None:
-            continue
-        for field in ('GoFiles', 'CgoFiles', 'TestGoFiles', 'XTestGoFiles'):
-            for base in p.get(field, []):
-                file = (Path(directory) / base).as_posix()
-                if file in tracked:
-                    membership[file] = (p, field)
-        for base in p.get('IgnoredGoFiles', []) + p.get('InvalidGoFiles', []):
-            excluded.add((Path(directory) / base).as_posix())
+    for mod in modules:
+        moddir = root / Path(mod).parent
+        by_import = tables.setdefault(moddir if import_identity else root, {})
+        packages = native(moddir, ['-deps', '-test', '-json', './...'], cgo, raw, cache, import_identity)
+        for p in packages:
+            if p.get('ForTest') or p.get('ImportPath', '').endswith('.test'):
+                continue
+            name = p.get('ImportPath', '')
+            if name not in by_import or p.get('Dir'):
+                by_import[name] = p
+            directory = relative(root, p.get('Dir'))
+            if directory is None:
+                continue
+            for field in ('GoFiles', 'CgoFiles', 'TestGoFiles', 'XTestGoFiles'):
+                for base in p.get(field, []):
+                    file = (Path(directory) / base).as_posix()
+                    if file in tracked and (not import_identity or
+                                            (p.get('Module') or {}).get('GoMod') == str(root / mod)):
+                        membership[file] = (p, field)
+            for base in p.get('IgnoredGoFiles', []) + p.get('InvalidGoFiles', []):
+                excluded.add((Path(directory) / base).as_posix())
     truth, gaps = [], {}
     for file in selected:
         member = membership.get(file)
@@ -107,7 +138,7 @@ def capture(root, selected, cgo, tracked=None):
             continue
         module_dir = Path((p.get('Module') or {}).get('GoMod', root / 'go.mod')).parent
         named_file = os.path.relpath(root / file, module_dir)
-        single = native(module_dir, ['-json', named_file], cgo, raw)
+        single = native(module_dir, ['-json', named_file], cgo, raw, cache, import_identity)
         entries = [q for q in single if q.get('ImportPath') == 'command-line-arguments']
         if len(entries) != 1 or entries[0].get('Error') or entries[0].get('InvalidGoFiles'):
             gaps[file] = 'native-named-file-error'
@@ -138,6 +169,7 @@ def capture(root, selected, cgo, tracked=None):
         edges += [edge('build-input', n, n) for n in siblings if n != file]
         gap = None
         import_field = {'TestGoFiles': 'TestImports', 'XTestGoFiles': 'XTestImports'}.get(field, 'Imports')
+        by_import = tables[module_dir if import_identity else root]
         for operand in q.get(import_field, []):
             mapped = q.get('ImportMap', {}).get(operand, operand)
             target = by_import.get(mapped)
@@ -149,6 +181,12 @@ def capture(root, selected, cgo, tracked=None):
                 edges.append(edge('import', operand, 'go:' + operand, 'external'))
             else:
                 edges.append(edge('import', operand, local, 'directory'))
+            if import_identity:
+                identity = native_import_identity(target)
+                if identity is None:
+                    gap = 'native-import-identity-unavailable'
+                    break
+                edges[-1]['NativeImport'] = identity
         embed_prefix = {'TestGoFiles': 'Test', 'XTestGoFiles': 'XTest'}.get(field, '')
         patterns = q.get(embed_prefix + 'EmbedPatterns', [])
         if patterns:
@@ -168,7 +206,7 @@ def capture(root, selected, cgo, tracked=None):
 
 
 def git(root, *args):
-    return subprocess.check_output(['git', '-C', str(root), *args])
+    return subprocess.check_output(['git', '-C', str(root), *args], stderr=subprocess.PIPE)
 
 
 def freeze(root, pin):

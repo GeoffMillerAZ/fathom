@@ -1,6 +1,6 @@
 # Dependency edges
 
-Grammar v2 (`docs/plans/README.md`). Prefixes DEP-, BND-, PF- and COV-. Decisions ADR-114 and ADR-115.
+Grammar v2 (`docs/plans/README.md`). Prefixes DEP-, BND-, PF-, COV- and GOD-. Decisions ADR-114, ADR-115 and ADR-117.
 [Design](../design/dependency-edges.md) · [Contract](../contracts/dependency-edges.md).
 
 ## Records and public door
@@ -49,6 +49,19 @@ Bind each implementation row to its new symbol when the change is written.
 - [x] (op) Publish the independently confirmed Python final reading and verdict {id: COV-M2, oracle: lexical, path: docs/bench/readings/dependency-edges/cov-m2.md, pattern: "^# COV-M2 · Python final coverage$", eq: 1, needs: COV-2}
 - [x] (op) Reconcile the admission table, readings, measured ceilings, change notes and public counts {id: COV-5, oracle: lexical, path: docs/bench/readings/dependency-edges/cov-records.md, pattern: "^# COV-5 · Dependency coverage records$", eq: 1, needs: "COV-M1,COV-M2,COV-4"}
 
+
+
+## Go dependency admission (LX-13)
+
+Deliver GOD-0 before reader changes. The [preregistration](../bench/readings/dependency-edges/god-0.md) fixes
+the pools, native oracle and admission bars. Confirm each row without reading held file results.
+
+- [x] (op) Preregister and dry-run both pools, rehearse aggregate publication and prove stage isolation [GO-D5] [GO-D6] [GO-D7] {id: GOD-0, oracle: lexical, path: docs/bench/readings/dependency-edges/god-0.md, pattern: "^Verdict: READY", eq: 1, needs: COV-4}
+- [ ] Read Go module directives with native-backed and refusal fixtures [GO-D1] {id: GOD-1, symbol: config, package: pkg/lang/deps, reachable_from: readGo, needs: GOD-0}
+- [ ] Resolve runtime imports and verified module pins with fixtures for each refusal [GO-D2] [GO-D3] [GO-D9] {id: GOD-2, symbol: resolveImport, package: pkg/lang/deps, reachable_from: readGo, needs: GOD-1}
+- [ ] (op) Count remaining Go blockers and implement only qualifying levers [GO-D4] {id: GOD-3, oracle: lexical, path: docs/bench/readings/dependency-edges/god-3.md, pattern: "^# GOD-3 · Go dependency blocker census$", eq: 1, needs: GOD-2}
+- [ ] (op) Read both pools and reproduce the admission result from a clean clone [GO-D8] {id: GOD-M1, oracle: lexical, path: docs/bench/readings/dependency-edges/god-m1.md, pattern: "^# GOD-M1 · Go dependency admission$", eq: 1, needs: GOD-3}
+- [ ] (op) Reconcile Go admission, public contract and GOD-R1 with the reading [GO-D9] {id: GOD-4, oracle: lexical, path: docs/contracts/dependency-edges.md, pattern: "^### Go dependency admission$", eq: 1, needs: GOD-M1}
 
 ## Deferred
 

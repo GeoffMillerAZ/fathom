@@ -76,13 +76,37 @@ type covGoSubjectReading struct {
 	Receipt                          json.RawMessage
 }
 
+func godGoPins(t *testing.T, root string) []covGoPin {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(root, "pins.json"))
+	if err != nil {
+		t.Fatal("GOD preregistration unavailable")
+	}
+	var pins struct{ Subjects []covGoPin }
+	if json.Unmarshal(data, &pins) != nil || len(pins.Subjects) == 0 {
+		t.Fatal("invalid GOD preregistration")
+	}
+	return pins.Subjects
+}
+
 // TestCOVGoAdmission exposes candidate completeness with an explicit trust opt-in.
 // It cannot change the reader's admission flag or the public measured set.
 func TestCOVGoAdmission(t *testing.T) {
-	if os.Getenv("FATHOM_COV_GO_MEASURE") != "1" {
+	god := os.Getenv("FATHOM_GOD_WORKER") == "1"
+	if !god && os.Getenv("FATHOM_COV_GO_MEASURE") != "1" {
 		t.Skip("opt-in COV-M3 measurement")
 	}
 	root := requiredPythonEnv(t, "FATHOM_COV_GO_ROOT")
+	pins := covGoPins(t)
+	if god {
+		pins = godGoPins(t, root)
+	}
+	grade := func(o depbench.Observation, tree map[string][]byte) depbench.COVReading {
+		if god {
+			return depbench.GODScore(o, tree)
+		}
+		return depbench.COVGoScore(o, depbench.COVGoInventory(tree))
+	}
 	marker, err := os.OpenFile(filepath.Join(root, "measurement.started"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		t.Fatal("Go measurement root already used; preserve it and prepare a fresh campaign")
@@ -98,7 +122,7 @@ func TestCOVGoAdmission(t *testing.T) {
 	var subjects []covGoSubjectReading
 	var external, disagreements, rejectedTotal, rejectedOraclePrimary, rejectedOracleCGO int
 	allRejectedStable := true
-	for _, pin := range covGoPins(t) {
+	for _, pin := range pins {
 		dir := filepath.Join(root, pin.Subject)
 		primary, relocated := filepath.Join(dir, "primary"), filepath.Join(dir, "relocated")
 		url, err := exec.CommandContext(t.Context(), "git", "-C", primary, "remote", "get-url", "origin").Output()
@@ -184,13 +208,13 @@ func TestCOVGoAdmission(t *testing.T) {
 		stable := depbench.COVSameRejected(one.Rejected, two.Rejected, three.Rejected)
 		allRejectedStable = allRejectedStable && stable
 		o := depbench.Observation{Files: depbench.COVIncludeRejected(one), Repeat: depbench.COVIncludeRejected(two), Relocated: depbench.COVIncludeRejected(three), Truth: native[0].Truth}
-		inventory := depbench.COVGoInventory(covTree(first))
-		score := depbench.COVGoScore(o, inventory)
+		tree := covTree(first)
+		score := grade(o, tree)
 		score.B3 = score.B3 && stable
 		score.RejectedInputs = len(one.Rejected)
 		alternative := o
 		alternative.Truth = native[1].Truth
-		cgoScore := depbench.COVGoScore(alternative, inventory)
+		cgoScore := grade(alternative, tree)
 		cgoScore.B3 = cgoScore.B3 && stable
 		cgoScore.RejectedInputs = len(one.Rejected)
 		rejectedSet := map[string]bool{}
@@ -239,25 +263,35 @@ func TestCOVGoAdmission(t *testing.T) {
 		covFreeze(t, subject, relocated)
 	}
 	score := depbench.COVScore(pooled, nil)
+	if god {
+		score = grade(pooled, nil)
+	}
 	score.ExternalAsLocal = external
 	score.B1 = score.B1 && external == 0
 	score.B3 = score.B3 && allRejectedStable
 	score.RejectedInputs = rejectedTotal
 	score.RejectedOracleFiles = rejectedOraclePrimary
 	cgoScore := depbench.COVScore(cgoPooled, nil)
+	if god {
+		cgoScore = grade(cgoPooled, nil)
+	}
 	cgoScore.ExternalAsLocal = external
 	cgoScore.B1 = cgoScore.B1 && external == 0
 	cgoScore.B3 = cgoScore.B3 && allRejectedStable
 	cgoScore.RejectedInputs = rejectedTotal
 	cgoScore.RejectedOracleFiles = rejectedOracleCGO
+	preregistration, readerBase := "cea1adaeb", "7f70e23d7feb3bd272fdf80cc1300035c48fb93c"
+	if god {
+		preregistration, readerBase = "GOD-0", strings.TrimSpace(string(revision))
+	}
 	aggregate := struct {
 		Preregistration, ReaderBase, HarnessRevision string
 		Subjects                                     []covGoSubjectReading
 		Primary, CGO                                 depbench.COVReading
 		CompleteContextDisagreements                 int
-	}{"cea1adaeb", "7f70e23d7feb3bd272fdf80cc1300035c48fb93c", strings.TrimSpace(string(revision)), subjects, score, cgoScore, disagreements}
+	}{preregistration, readerBase, strings.TrimSpace(string(revision)), subjects, score, cgoScore, disagreements}
 	data := asJSON(t, aggregate)
 	covWrite(t, filepath.Join(root, "aggregate.json"), data)
-	t.Logf("COV-M3 aggregate SHA256 %x", sha256.Sum256(data))
-	t.Logf("COV-M3 files=%d complete=%d oracle=%d complete-without-truth=%d missing=%d wrong=%d inconclusive=%d external-as-local=%d B1=%t B2=%t B3=%t", score.Files, score.Complete, score.OracleFiles, score.CompleteWithoutOracle, score.Missing, score.Wrong, score.B2Inconclusive, score.ExternalAsLocal, score.B1, score.B2, score.B3)
+	t.Logf("%s aggregate SHA256 %x", preregistration, sha256.Sum256(data))
+	t.Logf("%s files=%d complete=%d oracle=%d complete-without-truth=%d missing=%d wrong=%d inconclusive=%d external-as-local=%d B1=%t B2=%t B3=%t", preregistration, score.Files, score.Complete, score.OracleFiles, score.CompleteWithoutOracle, score.Missing, score.Wrong, score.B2Inconclusive, score.ExternalAsLocal, score.B1, score.B2, score.B3)
 }

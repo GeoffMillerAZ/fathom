@@ -13,11 +13,20 @@ import (
 // external bindings can also refute local targets under B2. Raw and Kind
 // identify the originating construct. Use Line 0 if the oracle has no line.
 type TruthEdge struct {
-	Kind       deps.Kind
-	Raw        string
-	Line       int
-	Resolution deps.Resolution
-	To         string
+	Kind         deps.Kind
+	Raw          string
+	Line         int
+	Resolution   deps.Resolution
+	To           string
+	NativeImport *GoImport `json:",omitempty"`
+}
+
+// GoImport is native package identity, independent of the reader's target ID.
+type GoImport struct {
+	Package  string `json:"package"`
+	Standard bool   `json:"standard"`
+	Module   string `json:"module"`
+	Version  string `json:"version"`
 }
 
 // TruthFile is present only when the oracle covered the file's direct edges.

@@ -1,0 +1,8 @@
+{
+  "custody_sha256": "2236d94ae59a1260aac323aeb58eefc33c651e022a4ef911e898aee73f64c199",
+  "origins": {
+    "cli": "https://github.com/cli/cli",
+    "cobra": "https://github.com/spf13/cobra",
+    "prometheus": "https://github.com/prometheus/prometheus"
+  }
+}

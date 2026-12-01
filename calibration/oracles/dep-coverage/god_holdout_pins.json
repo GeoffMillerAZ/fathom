@@ -1,0 +1,16 @@
+{
+  "subjects": [
+    {
+      "subject": "caddy",
+      "commit": "0d98caea58f794f88e709b1bef2880996a471bca",
+      "files": 389,
+      "selection_sha256": "47913cdd35bf4be3dcc19fcb50b34c61cf7374369d7c87d1cdbd4ec636f4f6f1"
+    },
+    {
+      "subject": "etcd",
+      "commit": "2e8a5c99e4982c8d4c521be15364ea4c5c68a489",
+      "files": 1100,
+      "selection_sha256": "8fec3db5914017ef28b84a20f72fcb81210d998971efe09929c1f09032b6f9cc"
+    }
+  ]
+}
