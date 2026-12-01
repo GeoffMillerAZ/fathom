@@ -17,6 +17,7 @@ dist: workspace/goreleaser
 # Each workspace/grammar-sources/<tarball_sha256>.tar.gz must match the lock.
 before:
   hooks:
+    - '{{ if .IsSnapshot }}true{{ else }}go run ./internal/langcapgen/check release {{ .Tag }} origin{{ end }}'
     - bash scripts/grammar-notice.sh generate internal/extractor/tsengine/grammars/grammars.lock.json workspace/grammar-sources workspace/grammar-notice/THIRD-PARTY-NOTICES.txt
 
 builds:

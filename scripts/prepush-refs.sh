@@ -120,10 +120,13 @@ case "${1:-}" in
     if ! printf '%s\n' "$refs" | save_receipt_trees; then rm -f "$refs_marker"; fi
     printf '%s\n' "$refs" | decide "${2:-}"
     ;;
+  release)
+    GOWORK=off go run ./internal/langcapgen/check pre-push "${2:-}"
+    ;;
   skipped) skipped ;;
   receipt-trees) receipt_trees ;;
   *)
-    echo "usage: prepush-refs.sh decide REMOTE < refs | skipped | receipt-trees" >&2
+    echo "usage: prepush-refs.sh decide REMOTE < refs | release REMOTE < refs | skipped | receipt-trees" >&2
     exit 2
     ;;
 esac

@@ -3,7 +3,6 @@
 package langcapgen
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -54,9 +53,10 @@ type ring struct {
 
 type rule struct {
 	fact
-	Dialects   []string `json:"dialects"`
-	Reading    string   `json:"reading"`
-	CountMatch string   `json:"count_match"`
+	Dialects      []string `json:"dialects"`
+	Reading       string   `json:"reading"`
+	CountMatch    string   `json:"count_match"`
+	DecidingInput string   `json:"deciding_input,omitempty"`
 }
 
 type registry struct {
@@ -80,32 +80,31 @@ type table struct {
 // Generate reads named inputs relative to the repository root, with no
 // dependency on subject checkouts or the production reader.
 func Generate(root fs.FS) ([]byte, error) {
-	raw, err := fs.ReadFile(root, inputPath)
+	read := func(path string) ([]byte, error) { return fs.ReadFile(root, path) }
+	input, err := decodeFile[registry](read, inputPath)
 	if err != nil {
 		return nil, err
 	}
-	var input registry
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&input); err != nil {
-		return nil, err
-	}
-	out, err := build(root, input)
+	out, err := build(read, input)
 	if err != nil {
 		return nil, err
 	}
+	return marshalTable(out)
+}
+
+func marshalTable(out table) ([]byte, error) {
 	b, err := json.MarshalIndent(out, "", "  ")
 	return append(b, '\n'), err
 }
 
-func build(root fs.FS, input registry) (table, error) {
+func build(read readSource, input registry) (table, error) {
 	out := table{Rings: input.Rings, Views: input.Views, Dialects: map[string][]fact{}}
 	for name := range input.Defaults {
 		out.Facts = append(out.Facts, name)
 	}
 	slices.Sort(out.Facts)
 	for _, name := range out.Facts {
-		if input.Defaults[name] == "" {
+		if strings.TrimSpace(input.Defaults[name]) == "" {
 			return out, fmt.Errorf("%s: missing default reason", name)
 		}
 		out.Defaults = append(out.Defaults, fact{Name: name, State: "unmeasured", Reason: input.Defaults[name]})
@@ -114,7 +113,7 @@ func build(root fs.FS, input registry) (table, error) {
 	if idx < 0 || input.BuiltinRead.Name != "read" || input.BuiltinRead.State != "proven" {
 		return out, fmt.Errorf("missing built-in read proof")
 	}
-	builtin, err := resolve(root, rule{fact: input.BuiltinRead})
+	builtin, err := resolve(read, rule{fact: input.BuiltinRead})
 	if err != nil {
 		return out, fmt.Errorf("built-in read proof: %w", err)
 	}
@@ -141,7 +140,7 @@ func build(root fs.FS, input registry) (table, error) {
 		if idx < 0 || len(r.Dialects) == 0 {
 			return out, fmt.Errorf("invalid evidence rule for %q", r.Name)
 		}
-		f, err := resolve(root, r)
+		f, err := resolve(read, r)
 		if err != nil {
 			return out, fmt.Errorf("%v/%s: %w", r.Dialects, r.Name, err)
 		}
@@ -169,16 +168,30 @@ func build(root fs.FS, input registry) (table, error) {
 	return out, nil
 }
 
-func resolve(root fs.FS, r rule) (fact, error) {
+func resolve(read readSource, r rule) (fact, error) {
 	f := r.fact
 	if f.Coverage != nil {
 		return f, fmt.Errorf("use a reading for coverage")
 	}
 	if r.Reading != "" {
-		if len(f.Evidence) == 0 || f.Evidence[0].Test != "" {
+		var measured string
+		switch r.Reading {
+		case "level":
+			measured = "read"
+		case "range_agreement", "range_counts":
+			measured = "span"
+		case "complete_files":
+			measured = "deps"
+		default:
+			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
+		}
+		if f.Name != measured {
+			return f, fmt.Errorf("%s measures %s, not %s", r.Reading, measured, f.Name)
+		}
+		if len(f.Evidence) == 0 || f.Evidence[0].Test != "" || !isReading(f.Evidence[0].Path) {
 			return f, fmt.Errorf("metric needs a primary reading as its first citation")
 		}
-		b, err := fs.ReadFile(root, f.Evidence[0].Path)
+		b, err := read(f.Evidence[0].Path)
 		if err != nil {
 			return f, err
 		}
@@ -195,22 +208,23 @@ func resolve(root fs.FS, r rule) (fact, error) {
 			}
 		case "complete_files":
 			f.Coverage, err = fileCoverage(b, r.CountMatch)
-		default:
-			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
 		}
 		if err != nil {
 			return f, err
 		}
 	}
-	if f.Reason == "" {
+	if strings.TrimSpace(f.Reason) == "" {
 		return f, fmt.Errorf("missing reason")
 	}
 	switch f.State {
 	case "proven", "partial":
-		if len(f.Evidence) == 0 || f.Scope == "" {
+		if len(f.Evidence) == 0 || strings.TrimSpace(f.Scope) == "" {
 			return f, fmt.Errorf("%s needs evidence and proof scope", f.State)
 		}
 		if f.State == "partial" {
+			if r.Reading == "" {
+				return f, fmt.Errorf("partial needs a primary committed reading")
+			}
 			c := f.Coverage
 			if c == nil || c.Numerator >= c.Denominator {
 				return f, fmt.Errorf("partial needs a measured share below one")
@@ -219,12 +233,25 @@ func resolve(root fs.FS, r rule) (fact, error) {
 				return f, fmt.Errorf("zero complete-file share needs a named test for the partial capability")
 			}
 		}
-	case "unmeasured", "not-applicable", "ceiling":
+	case "ceiling":
+		if strings.TrimSpace(r.DecidingInput) == "" || f.Coverage != nil {
+			return f, fmt.Errorf("ceiling needs a deciding input and carries no coverage")
+		}
+		f.Reason += " Deciding input: " + r.DecidingInput
+	case "not-applicable":
+		if f.Coverage != nil {
+			return f, fmt.Errorf("not-applicable carries no coverage")
+		}
+	case "unmeasured":
+		// A draft observation may carry counts without establishing coverage.
 	default:
 		return f, fmt.Errorf("unknown state %q", f.State)
 	}
+	if f.State != "ceiling" && r.DecidingInput != "" {
+		return f, fmt.Errorf("deciding input is only for a ceiling")
+	}
 	for _, ref := range f.Evidence {
-		if err := validateCitation(root, ref); err != nil {
+		if err := validateCitation(read, ref); err != nil {
 			return f, err
 		}
 	}
@@ -300,24 +327,28 @@ func fileCoverage(b []byte, pattern string) (*coverage, error) {
 	return &coverage{"complete_files", n, d, float64(n) / float64(d), ""}, nil
 }
 
-func validateCitation(root fs.FS, ref citation) error {
+func isReading(path string) bool {
+	return fs.ValidPath(path) && strings.HasPrefix(path, "docs/bench/readings/")
+}
+
+func validateCitation(read readSource, ref citation) error {
 	if ref.Test == "" {
-		if strings.HasPrefix(ref.Path, "docs/bench/readings/") {
-			if _, err := fs.Stat(root, ref.Path); err != nil {
+		if isReading(ref.Path) {
+			if _, err := read(ref.Path); err != nil {
 				return err
 			}
 			return nil
 		}
 		if strings.HasSuffix(ref.Path, ".go") && fs.ValidPath(ref.Path) {
-			_, err := fs.Stat(root, ref.Path)
+			_, err := read(ref.Path)
 			return err
 		}
 		return fmt.Errorf("invalid reading or source path %q", ref.Path)
 	}
-	if !strings.HasSuffix(ref.Path, "_test.go") || !strings.HasPrefix(ref.Test, "Test") {
+	if !fs.ValidPath(ref.Path) || !strings.HasSuffix(ref.Path, "_test.go") || !strings.HasPrefix(ref.Test, "Test") {
 		return fmt.Errorf("%s: invalid named test %q", ref.Path, ref.Test)
 	}
-	b, err := fs.ReadFile(root, ref.Path)
+	b, err := read(ref.Path)
 	if err != nil {
 		return err
 	}

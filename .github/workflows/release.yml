@@ -36,23 +36,40 @@ jobs:
       contents: write # upload assets to the existing release
       id-token: write # keyless signing of the attestation
       attestations: write # store the attestation
+    defaults:
+      run:
+        working-directory: tagged
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
+          path: tagged
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: lx-release-checker
+          persist-credentials: false
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          go-version-file: go.mod
+          go-version-file: lx-release-checker/go.mod
           cache: false # the attested build must not restore a cache shared with CI
+
+      - name: Check the tagged library release record
+        run: |
+          (cd "$GITHUB_WORKSPACE/lx-release-checker" &&
+            GOWORK=off go build -o "$RUNNER_TEMP/lx-release-check" ./internal/langcapgen/check)
+          "$RUNNER_TEMP/lx-release-check" release "$TAG" origin
 
       - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
           distribution: goreleaser
           version: v2.18.2
+          workdir: tagged
           args: release --clean --skip=publish
         env:
           GORELEASER_CURRENT_TAG: ${{ env.TAG }}
@@ -73,8 +90,8 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            ${{ steps.dist.outputs.path }}/checksums.txt
-            ${{ steps.dist.outputs.path }}/fathom_*.tar.gz
+            tagged/${{ steps.dist.outputs.path }}/checksums.txt
+            tagged/${{ steps.dist.outputs.path }}/fathom_*.tar.gz
 
       # Upload only after all local validation and attestation have succeeded.
       - name: Upload validated archives

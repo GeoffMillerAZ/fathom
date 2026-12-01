@@ -1,0 +1,522 @@
+[
+  {
+    "dialect": "c",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "c",
+    "capability": "deps",
+    "row": "LX-16"
+  },
+  {
+    "dialect": "c",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "c",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "c",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "inputs",
+    "row": "LX-30"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "links",
+    "row": "LX-30"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "span",
+    "row": "LX-28"
+  },
+  {
+    "dialect": "cloudformation",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "cpp",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "cpp",
+    "capability": "deps",
+    "row": "LX-16"
+  },
+  {
+    "dialect": "cpp",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "cpp",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "cpp",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "csharp",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "csharp",
+    "capability": "deps",
+    "row": "LX-16"
+  },
+  {
+    "dialect": "csharp",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "csharp",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "csharp",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "inputs",
+    "row": "LX-22"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "links",
+    "row": "LX-22"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "span",
+    "row": "LX-28"
+  },
+  {
+    "dialect": "docker-compose",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "inputs",
+    "row": "LX-20"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "links",
+    "row": "LX-20"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "inputs",
+    "row": "LX-26"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "links",
+    "row": "LX-26"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "span",
+    "row": "LX-28"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "go",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "go",
+    "capability": "deps",
+    "row": "LX-13"
+  },
+  {
+    "dialect": "go",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "go",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "go",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "helm",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "helm",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "helm",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "helm",
+    "capability": "inputs",
+    "row": "LX-24"
+  },
+  {
+    "dialect": "helm",
+    "capability": "links",
+    "row": "LX-24"
+  },
+  {
+    "dialect": "helm",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "helm",
+    "capability": "span",
+    "row": "LX-28"
+  },
+  {
+    "dialect": "helm",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "java",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "java",
+    "capability": "deps",
+    "row": "LX-15"
+  },
+  {
+    "dialect": "java",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "java",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "java",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "javascript",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "javascript",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "javascript",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "javascript",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "inputs",
+    "row": "LX-21"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "links",
+    "row": "LX-21"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "resources",
+    "row": "LX-32"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "span",
+    "row": "LX-28"
+  },
+  {
+    "dialect": "kubernetes",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "inputs",
+    "row": "LX-23"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "links",
+    "row": "LX-23"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "span",
+    "row": "LX-28"
+  },
+  {
+    "dialect": "kustomize",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "python",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "python",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "python",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "python",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "rust",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "rust",
+    "capability": "deps",
+    "row": "LX-14"
+  },
+  {
+    "dialect": "rust",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "rust",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "rust",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "deps",
+    "row": "LX-31"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "docspan",
+    "row": "LX-29"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "inputs",
+    "row": "LX-25"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "links",
+    "row": "LX-25"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "terraform",
+    "capability": "unresolved",
+    "row": "LX-12"
+  },
+  {
+    "dialect": "typescript",
+    "capability": "check",
+    "row": "LX-3"
+  },
+  {
+    "dialect": "typescript",
+    "capability": "docspan",
+    "row": "LX-6"
+  },
+  {
+    "dialect": "typescript",
+    "capability": "refline",
+    "row": "LX-10"
+  },
+  {
+    "dialect": "typescript",
+    "capability": "unresolved",
+    "row": "LX-12"
+  }
+]

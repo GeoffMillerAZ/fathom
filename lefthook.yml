@@ -126,6 +126,13 @@ pre-push:
         unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
         refs=""
         if [ ! -t 0 ]; then refs=$(cat); fi
+        # Release records are checked even when the normal gates would skip.
+        if printf '%s\n' "$refs" | awk '
+          $3 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/ && $2 !~ /^0+$/ { tag=1 }
+          END { exit !tag }
+        '; then
+          printf '%s\n' "$refs" | bash scripts/prepush-refs.sh release "{1}" || exit 1
+        fi
         # A push that carries no new commit (a tag already on the remote, a
         # delete) skips verify, and leaves the same verdict for validate. Only the
         # remote pushed to ({1}, the name git hands pre-push) vouches for a tag.
