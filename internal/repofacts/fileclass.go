@@ -20,7 +20,11 @@ package repofacts
 //
 // Only in-tree .gitattributes files are read. .git/info/attributes,
 // core.attributesFile and the user's global attributes file are never read,
-// so undecided does not cover them (FileClassUnreadSources).
+// so undecided does not cover them (FileClassUnreadSources). Nor is
+// core.ignorecase: patterns match case-sensitively, so where git folds case
+// (`*.GO` matching a.go, a later `A.GO -linguist-generated` overriding
+// `a.go linguist-generated`) both undecided and a class from an attribute
+// are stated without case folding.
 
 import (
 	"bytes"
@@ -45,8 +49,10 @@ const (
 	ClassUndecided = "undecided"
 )
 
-// FileClassUnreadSources names the attribute sources the fact never reads.
-var FileClassUnreadSources = []string{".git/info/attributes", "core.attributesFile", "global attributes file"}
+// FileClassUnreadSources names the attribute sources and settings the fact
+// never reads: undecided, and a class from an attribute, hold only as if
+// none of them applied (core.ignorecase: case folding was not applied).
+var FileClassUnreadSources = []string{".git/info/attributes", "core.attributesFile", "core.ignorecase", "global attributes file"}
 
 // Read bounds. A Go head is read to its package clause within goHeadLimit;
 // an attribute file over attrFileLimit reads unknown.
