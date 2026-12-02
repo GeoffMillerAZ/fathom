@@ -1,8 +1,8 @@
 LX-63 verdict: PASS
 
 A tracked path is data, never a pattern. The dependency reader and the path-filter inventory
-now admit every tracked path that is valid UTF-8 with no control character (below U+0020 or
-U+007F), no empty, `.` or `..` component, within the existing 512-byte limit. Written
+now admit every tracked path that is valid UTF-8 with no control character (Unicode category
+Cc: U+0000 to U+001F, U+007F and U+0080 to U+009F), no empty, `.` or `..` component, within the existing 512-byte limit. Written
 operands (import specifiers, include and embed operands, pack targets, path-filter map
 entries) keep the grammar they had. All **56 of 56** tracked files that the reader refused
 by name on the seven pinned TypeScript and JavaScript subjects are now read. No existing
@@ -21,7 +21,7 @@ text spelled inside a source or configuration file.
 | `pkg/lang/deps/reader.go` | `WithDeclaredEdges` | token | tree (`Edge.From`) | tree rule |
 | `pkg/lang/deps/result.go` | `validEdge` (file and directory targets) | token | tree (resolved `Edge.To`) | tree rule |
 | `pkg/lang/deps/result.go` | `safeRaw` | token without space | operand (`Edge.Raw`) | unchanged |
-| `pkg/lang/deps/reader_fs.go` | `repositoryFS.Stat` / `Open` | token | tree (every probe) | tree rule; the Dockerfile reader's view keeps token on every probe |
+| `pkg/lang/deps/reader_fs.go` | `repositoryFS.Stat` / `Open` | token | tree (every probe) | tree rule for every reader (round 2 removed the Dockerfile reader's token-only view) |
 | `pkg/lang/deps/tsjs_locality.go` | `tsjsPackageInventory.load` | token | tree (directory walk for package absence) | tree rule |
 | `pkg/lang/deps/tsjs_config.go` | `tsjsRead.probe` | token | tree (joined candidate) | tree rule |
 | `pkg/lang/deps/tsjs_config.go` | `tsjsJoin` | token over the joined path | both (tree directory + written operand) | token over the join, or token characters in the operand and the tree rule over the join |
@@ -33,8 +33,10 @@ text spelled inside a source or configuration file.
 | `pkg/lang/deps/go.go` | `resolveEmbed` | token, `module.CheckFilePath` | operand | unchanged |
 | `pkg/lang/deps/go.go` | `packageSources` sibling files | token | tree (package directory walk) | tree rule |
 | `pkg/lang/deps/python_paths.go` | module binding head | token | operand | unchanged |
-| `pkg/lang/deps/dockerfile_context.go` | `walkSource` directory member | token | tree | unchanged (ceiling below) |
-| `pkg/lang/deps/pack.go` | `addPackTarget` | token (through `Stat`) | operand (pack `repo-path` target) | token, now checked at the site |
+| `pkg/lang/deps/dockerfile_context.go` | `walkSource` directory member | token | tree | tree rule (round 2) |
+| `pkg/lang/deps/dockerfile_context.go` | `readIgnore` / `ignoreFile` probe | token (through `Stat`) | tree (the Dockerfile's own path + `.dockerignore`) | tree rule (round 2) |
+| `pkg/lang/deps/dockerfile_context.go` | `local`, `glob`, `includeSource` | token over the joined path (through `Stat`) | both (written `COPY`/`ADD` operand + matched tree entries) | token on the written operand and its literal glob parts; tree rule on the joined path (round 2) |
+| `pkg/lang/deps/pack.go` | `addPackTarget` | token over the joined target | both (pack file directory + written operand) | token over the join, or token characters in the written operand and the tree rule over the join, as `tsjsJoin` (round 2) |
 | `pkg/lang/deps/boundaries/evidence.go` | `validDependencyPath` | token | tree and operand | out of scope (another lane); fails closed, see below |
 | `pkg/lang/deps/boundaries/glob.go` | `pathPart`, `externalPart` | glob class | operand (rule patterns) | out of scope |
 | `cmd/fathom-lang/pathfilters_map.go` | `validPathFilterPath` | token, not VCS | operand (`--map` file, map entries) | unchanged |
@@ -104,11 +106,28 @@ intent is unchanged. Live COV re-runs on eslint, webpack and headlessui will cou
 
 ## Ceilings
 
-- **Dockerfile context.** The context walk and its literal `COPY` operands share one probe
-  route, and that route cannot tell an operand component from a matched tree entry. Its view
-  keeps the token grammar on every probe, so its output is unchanged. The reader is
-  detect-only.
 - **Boundaries** (`pkg/lang/deps/boundaries`, owned by another lane). `validDependencyPath`
   keeps the token grammar. A governed file whose import now resolves to a literal-named target
   loses that edge and reads unverified. Before, the same import gave an unknown, which also
   reads unverified, so the verdict does not change. Out-of-token files remain ungoverned.
+
+## Round 2
+
+An independent review of the pull request found four items. Each is fixed and tested.
+
+| Item | Change | Test |
+|---|---|---|
+| 1. Dockerfile under a literal directory read a false `missing-config` | The Dockerfile reader no longer keeps a token-only view. The ignore-file probe and walked directories use the tree rule. A written `COPY`/`ADD` operand, and each literal part of a glob operand, is checked by the token grammar on its own. Matched tree entries and joined paths use the tree rule. | `TestTreePathDockerfileInLiteralDirectory`: `app/[x]/Dockerfile` (and `(group)`, `{a,b}`, `#hash`) with `COPY a.txt .` and no ignore file reads byte for byte as `app/x/Dockerfile`. `TestTreePathDockerContextWalksLiteralDirectories`: a directory copy and a glob reach `app/[x]/a.txt` and `site/[slug]/p.txt`, and the written operand `app/(g)/b.txt` still gives `unsupported-construct`. |
+| 2. Pack target under a literal directory read `unresolved-alias` | `addPackTarget` admits a joined target outside the token grammar only when the written operand uses token characters and the join passes the tree rule. | `TestTreePathPackTargetInLiteralDirectory`: `overlays/[env]/` and `overlays/(group)/` listing `base.yaml` resolve as `overlays/env/` does. The written operand `(g).yaml` stays `unresolved-alias`. The test uses the repository's `task-spec` test pack, because kustomize is not a dependency pack. |
+| 3. Absence proof had no test with a manifest inside a literal directory | none (round 1 already read it) | `TestTreePathAbsenceProofReadsLiteralManifest`: `app/[x]/package.json` and `app/(group)/package.json` declare `@invented/bracket`. An import of it is not external and not complete. With no manifest, the control reads `npm:@invented/bracket`. |
+| 4. Control characters meant only C0 and DEL | `validTreePath` and `validPathFilterTreePath` refuse the whole Unicode Cc category (`unicode.IsControl`), adding U+0080 to U+009F. | `TestTreePathAdmission` and `TestTreePathPathFilterInventory` refuse U+0080, U+0085, U+009F and a U+0090 directory. |
+
+Goldens changed: 0. `go test -race -count=1 ./pkg/lang/deps/... ./cmd/fathom-lang ./pkg/lang/view` passes.
+
+Recorded without a code change:
+
+- The plan row mentions DOT. There is no DOT writer on main, so that clause is untested.
+- `fathom-lang boundaries` text output writes `edge.From` and `edge.To` raw into a line with
+  ` -> ` (`cmd/fathom-lang/boundaries.go`). A newline cannot occur (control characters are
+  refused), but a literal name that contains ` -> ` can, and then the line is ambiguous. Noted
+  for the lane that owns boundaries.
