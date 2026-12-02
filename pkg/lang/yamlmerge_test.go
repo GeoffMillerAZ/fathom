@@ -124,6 +124,11 @@ func TestNodeReaderTakesTheLastOfARepeatedKey(t *testing.T) {
 // A dependency in a Chart.yaml that repeats a key costs what the document costs:
 // it is refused, with a reason, and not decoded.
 func TestChartDependencyThatRepeatsAKeyIsNotDecoded(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	r := newReader(t)
 	src := "apiVersion: v2\nname: x\nversion: 1.0.0\ndependencies:\n- name: d\n" + strings.Repeat("  version: 1.0.0\n", 8_000)
 	var before, after runtime.MemStats
