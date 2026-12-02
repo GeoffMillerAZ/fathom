@@ -3,6 +3,7 @@ package view
 import (
 	"cmp"
 	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -47,11 +48,11 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 	owners := k8sLinkObjects(file)
 	var objects []k8sLinkObject
 	// A kubernetes file the reader could not fully read may hold the target.
-	var incomplete bool
+	var dropped []k8sDropped
 	for _, matches := range byPath {
 		for _, candidate := range matches {
+			dropped = append(dropped, k8sDroppedDocuments(candidate)...)
 			if candidate.Result.Dialect == "kubernetes" {
-				incomplete = incomplete || unreadableLinkFile(candidate)
 				for _, object := range k8sLinkObjects(candidate) {
 					objects = append(objects, object)
 				}
@@ -78,14 +79,10 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 		case isSelector:
 			endpoints, row.Reason = k8sSelectorTargets(owners[id.entity], id, site, sites, objects)
 		default:
-			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects)
+			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects, dropped)
 		}
 		if len(endpoints) == 0 {
-			switch {
-			case row.Reason != "":
-			case !isSelector && incomplete:
-				row.Reason = "unreadable"
-			default:
+			if row.Reason == "" {
 				row.Reason = "target-not-in-tree"
 			}
 			out = append(out, row)
@@ -185,7 +182,54 @@ func k8sLinkSites(file FileResult) map[k8sSiteKey]k8sLinkSite {
 	return sites
 }
 
-func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLinkObject) ([]LinkEnd, string) {
+// k8sDropped is a kubernetes document the reader did not read, with its
+// literal kind and name, each "" when it could be anything.
+type k8sDropped struct {
+	kind, name string
+}
+
+// k8sDroppedDocuments lists the documents of an unreadable file that may hold
+// a kubernetes object: each document a kubernetes read dropped, or one that
+// could be anything when the file names none or no dialect answered a YAML or
+// JSON file.
+func k8sDroppedDocuments(file FileResult) []k8sDropped {
+	if !unreadableLinkFile(file) {
+		return nil
+	}
+	switch file.Result.Dialect {
+	case "kubernetes":
+	case "":
+		switch file.Result.Skipped {
+		case "", "oversize", "busy":
+		default:
+			return nil
+		}
+		switch strings.ToLower(path.Ext(file.Path)) {
+		case ".yaml", ".yml", ".json":
+			return []k8sDropped{{}}
+		}
+		return nil
+	default:
+		return nil
+	}
+	var documents []k8sDropped
+	for _, unknown := range file.Result.Unresolved {
+		if unknown.Edge == "k8s.document" {
+			kind, name, _ := strings.Cut(unknown.Raw, "/")
+			documents = append(documents, k8sDropped{kind, name})
+		}
+	}
+	if file.Err != "" || file.Result.Skipped != "" || len(documents) == 0 {
+		return []k8sDropped{{}}
+	}
+	return documents
+}
+
+func (d k8sDropped) couldName(kind, name string) bool {
+	return (d.kind == "" || d.kind == kind) && (d.name == "" || d.name == name)
+}
+
+func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLinkObject, dropped []k8sDropped) ([]LinkEnd, string) {
 	target := site.target
 	kind, name, namespace := target["kind"], target["name"], owner.fields["namespace"]
 	group, version := target["apiGroup"], ""
@@ -249,6 +293,9 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 	}
 	if len(matches) == 0 && unplaced {
 		return nil, "needs-render"
+	}
+	if len(matches) == 0 && slices.ContainsFunc(dropped, func(d k8sDropped) bool { return d.couldName(kind, name) }) {
+		return nil, "unreadable"
 	}
 	return matches, ""
 }

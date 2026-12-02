@@ -1,8 +1,12 @@
 package view_test
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 // k8sMixedNamespacePolicy is a Namespace prod with a Pod web, a Pod web in
@@ -44,6 +48,61 @@ func TestKubernetesPeerSelectorKeepsLinkBesideNamespaceNotInTree(t *testing.T) {
 		if row.Status != "linked" || row.Reason != "" || row.To == nil ||
 			!strings.HasSuffix(row.To.Key, "Pod/prod/web") {
 			t.Fatalf("%s: link beside a pod whose Namespace is not in the tree: %+v to=%+v", labels, row, row.To)
+		}
+	}
+}
+
+// #353 item 2: a document dropped as templated keeps its literal kind and
+// name, so only a reference that could name it reads unreadable.
+func TestKubernetesDroppedDocumentNarrowsUnreadable(t *testing.T) {
+	dropped := `apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: other-config
+  namespace: ${NAMESPACE}
+data: {a: b}
+`
+	links := k8sReadLinks(t, map[string]string{"deploy/api.yaml": k8sConfigMapConsumer("prod"), "deploy/config.yaml": dropped})
+	row := k8sEdgeRow(t, links, "config_map_ref")
+	if row.Status != "unknown" || row.Reason != "target-not-in-tree" || row.To != nil {
+		t.Fatalf("reference no dropped document could name: %+v", row)
+	}
+	dropped = strings.Replace(dropped, "kind: ConfigMap", "kind: Secret", 1)
+	dropped = strings.Replace(dropped, "other-config", "app-config", 1)
+	links = k8sReadLinks(t, map[string]string{"deploy/api.yaml": k8sConfigMapConsumer("prod"), "deploy/config.yaml": dropped})
+	row = k8sEdgeRow(t, links, "config_map_ref")
+	if row.Status != "unknown" || row.Reason != "target-not-in-tree" || row.To != nil {
+		t.Fatalf("reference beside a dropped document of another kind: %+v", row)
+	}
+	dropped = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ .Values.name }}\n"
+	links = k8sReadLinks(t, map[string]string{"deploy/api.yaml": k8sConfigMapConsumer("prod"), "deploy/config.yaml": dropped})
+	row = k8sEdgeRow(t, links, "config_map_ref")
+	if row.Status != "unknown" || row.Reason != "unreadable" || row.To != nil {
+		t.Fatalf("reference beside a dropped document with an unrendered name: %+v", row)
+	}
+}
+
+// #353 item 2: a YAML file whose read failed before any dialect answered may
+// hold the target.
+func TestKubernetesReferenceBesideFailedYAMLIsUnreadable(t *testing.T) {
+	rd, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rd.Close()
+	res, err := rd.Extract(context.Background(), lang.File{Path: "deploy/api.yaml", Src: []byte(k8sConfigMapConsumer("prod"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, failed := range []view.FileResult{
+		{Path: "deploy/config.yaml", Result: lang.Result{Incomplete: true, Notes: []string{"read-deadline"}}},
+		{Path: "deploy/config.yaml", Err: "read failed"},
+		{Path: "deploy/config.yaml", Result: lang.Result{Skipped: lang.SkipOversize}},
+	} {
+		links := view.Links([]view.FileResult{{Path: "deploy/api.yaml", Result: res}, failed})
+		row := k8sEdgeRow(t, links, "config_map_ref")
+		if row.Status != "unknown" || row.Reason != "unreadable" || row.To != nil {
+			t.Fatalf("reference beside a failed YAML file %+v: %+v", failed, row)
 		}
 	}
 }
