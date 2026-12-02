@@ -7,6 +7,7 @@ import (
 	"go/build/constraint"
 	"go/parser"
 	"go/token"
+	goversion "go/version"
 	"io"
 	"io/fs"
 	"path"
@@ -16,6 +17,7 @@ import (
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
+	"golang.org/x/mod/semver"
 )
 
 const maxPackageEntries = 4096
@@ -27,9 +29,10 @@ type goRead struct {
 }
 
 type goConfig struct {
-	dir       string
-	manifest  *modfile.File
-	ambiguous bool
+	dir            string
+	manifest       *modfile.File
+	ambiguous      bool
+	blockedModules map[string]bool
 }
 
 func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
@@ -63,6 +66,12 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 			continue
 		}
 		hasEmbed = hasEmbed || raw == "embed"
+		if cfg.refusesImport(raw) {
+			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
+			if resolver == nil {
+				continue
+			}
+		}
 		if resolver != nil {
 			out.resolveExtension(ctx, resolver, ResolveRequest{
 				Repo: repo, From: out.Path, Raw: raw, Kind: KindImport, Line: line,
@@ -102,16 +111,23 @@ func (g goRead) config(start string) goConfig {
 				if code != "" {
 					g.unknown(code, name, 0, DecideConfigFile)
 				} else {
-					f, err := modfile.Parse(name, src, nil)
-					if err != nil || f.Module == nil || module.CheckImportPath(f.Module.Mod.Path) != nil {
-						g.unknown(UnknownParseError, name, 0, DecideConfigFile)
-					} else {
-						cfg.manifest = f
-						if len(f.Replace) > 0 {
-							cfg.ambiguous = true
+					f, err := modfile.Parse(name, src, goModWrittenVersion)
+					switch {
+					case err != nil:
+						issue := goModParseIssue(err)
+						if issue == UnknownParseError {
+							g.unknown(issue, name, 0, DecideConfigFile)
+						} else {
+							g.unknown(issue, name, 0, DecideToolchain, DecideConfigFile)
 						}
-						if len(f.Replace)+len(f.Require)+len(f.Exclude)+len(f.Godebug)+len(f.Ignore)+len(f.Tool) > 0 {
-							g.unknown(UnknownUnsupportedConstruct, name, 0, DecideToolchain, DecideLockfile, DecideConfigFile)
+					case f.Module == nil || module.CheckImportPath(f.Module.Mod.Path) != nil:
+						g.unknown(UnknownParseError, name, 0, DecideConfigFile)
+					default:
+						if issue := goModConfigurationIssue(f); issue != "" {
+							g.unknown(issue, name, 0, DecideToolchain, DecideConfigFile)
+						} else {
+							cfg.manifest = f
+							cfg.blockedModules = goModBlockedModules(f)
 						}
 					}
 				}
@@ -132,6 +148,191 @@ func (g goRead) config(start string) goConfig {
 		g.unknown(UnknownMissingConfig, "", 0, DecideConfigFile)
 	}
 	return cfg
+}
+
+var errGoModuleVersionLookup = errors.New("written module version requires lookup")
+
+// The strict parser's default fixer expands version prefixes. Go instead
+// queries them during manifest loading. Validate canonical versions directly
+// and preserve the need for a query without performing it.
+func goModWrittenVersion(modulePath, version string) (string, error) {
+	if strings.HasPrefix(modulePath, "gopkg.in/") {
+		if _, fixed, ok := strings.Cut(version, "-gopkgin-"); ok {
+			version = fixed
+		}
+	}
+	_, major, ok := module.SplitPathVersion(modulePath)
+	if !ok {
+		return "", errors.New("invalid module path version suffix")
+	}
+	if version == "" || module.CanonicalVersion(version) != version {
+		return "", errGoModuleVersionLookup
+	}
+	if err := module.CheckPathMajor(version, major); err != nil {
+		return "", err
+	}
+	return version, nil
+}
+
+func goModParseIssue(err error) UnknownCode {
+	var diagnostics modfile.ErrorList
+	if !errors.As(err, &diagnostics) || len(diagnostics) == 0 {
+		return UnknownParseError
+	}
+	// x/mod returns parsed diagnostics, with no sentinel for unknown syntax.
+	issue := UnknownUnsupportedConstruct
+	for _, diag := range diagnostics {
+		if errors.Is(diag.Err, errGoModuleVersionLookup) {
+			issue = UnknownUnresolvedAlias
+			continue
+		}
+		message := diag.Err.Error()
+		if !strings.HasPrefix(message, "unknown directive: ") &&
+			!strings.HasPrefix(message, "unknown block type: ") {
+			return UnknownParseError
+		}
+	}
+	return issue
+}
+
+func goModConfigurationIssue(manifest *modfile.File) UnknownCode {
+	if manifest.Go != nil && goversion.Compare("go"+manifest.Go.Version, goDirectiveOracleVersion) > 0 {
+		return UnknownUnsupportedConstruct
+	}
+	if !validGoModReplacements(manifest) {
+		return UnknownParseError
+	}
+	for _, tool := range manifest.Tool {
+		if module.CheckImportPath(tool.Path) != nil {
+			return UnknownParseError
+		}
+	}
+	for _, debug := range manifest.Godebug {
+		if strings.ContainsAny(debug.Key, " \t,") || strings.ContainsAny(debug.Value, " \t,") {
+			return UnknownParseError
+		}
+		if debug.Key == "default" {
+			// go/version also accepts custom toolchain suffixes. The directive
+			// accepts only the bare version and its required go prefix.
+			if strings.Contains(debug.Value, "-") || !goversion.IsValid(debug.Value) {
+				return UnknownParseError
+			}
+			if goversion.Compare(debug.Value, goDirectiveOracleVersion) > 0 {
+				return UnknownUnsupportedConstruct
+			}
+		} else if _, known := slices.BinarySearch(goGodebugKeys, debug.Key); !known {
+			return UnknownUnsupportedConstruct
+		}
+	}
+	return ""
+}
+
+func validGoModReplacements(manifest *modfile.File) bool {
+	if len(manifest.Replace) == 0 {
+		return true
+	}
+	replacements := make(map[module.Version]module.Version, len(manifest.Replace))
+	for _, replace := range manifest.Replace {
+		if prior, exists := replacements[replace.Old]; exists && prior != replace.New {
+			return false
+		}
+		replacements[replace.Old] = replace.New
+	}
+	// Evaluate only the roots that can be selected from this manifest.
+	// Transitive selections remain outside a source-only replacement check.
+	excluded := make(map[module.Version]bool, len(manifest.Exclude))
+	for _, exclude := range manifest.Exclude {
+		excluded[exclude.Mod] = true
+	}
+	roots := make(map[string]module.Version, len(manifest.Require)+2)
+	for _, requirement := range manifest.Require {
+		m := requirement.Mod
+		if !excluded[m] && semver.Compare(m.Version, roots[m.Path].Version) > 0 {
+			roots[m.Path] = m
+		}
+	}
+	goVersion := "1.16"
+	if manifest.Go != nil {
+		goVersion = manifest.Go.Version
+	}
+	roots["go"] = module.Version{Path: "go", Version: goVersion}
+	if manifest.Toolchain != nil {
+		roots["toolchain"] = module.Version{Path: "toolchain", Version: manifest.Toolchain.Name}
+	}
+	owners := make(map[module.Version]string)
+	for _, m := range roots {
+		source, replaced := replacements[m]
+		if !replaced {
+			source, replaced = replacements[module.Version{Path: m.Path}]
+		}
+		if !replaced {
+			source = m
+		}
+		if prior, exists := owners[source]; exists && prior != m.Path {
+			return false
+		}
+		owners[source] = m.Path
+	}
+	return true
+}
+
+const goDirectiveOracleVersion = "go1.27.4"
+
+// These are the active setting names in the pinned native oracle's
+// internal/godebugs table. Removed and unrecognized settings depend on the
+// selected toolchain. The reader uses no ambient version or installation.
+var goGodebugKeys = []string{
+	"allowmultiplevcs", "containermaxprocs", "cryptocustomrand", "dataindependenttiming",
+	"decoratemappings", "embedfollowsymlinks", "execerrdot", "fips140", "fips140ems",
+	"gocachehash", "gocachetest", "gocacheverify", "gotestjsonbuildtext", "htmlmetacontenturlescape",
+	"http2client", "http2debug", "http2server", "httpcookiemaxnum", "httplaxcontentlength",
+	"httpmuxgo121", "httpservecontentkeepheaders", "httpservecontentmaxranges", "installgoroot",
+	"jstmpllitinterp", "multipartmaxheaders", "multipartmaxparts", "multipathtcp",
+	"netdns", "netedns0", "panicnil", "randautoseed", "randseednop", "rsa1024min", "tarinsecurepath",
+	"tlsmaxrsasize", "tlsmlkem", "tlssecpmlkem", "tlssha1", "tracebacklabels", "updatemaxprocs",
+	"urlmaxqueryparams", "urlstrictcolons", "winreadlinkvolume", "winsymlink", "x509negativeserial",
+	"x509rsacrt", "x509sha256skid", "x509sslcertoverrideplatform", "x509usefallbackroots", "x509usepolicies",
+	"zipinsecurepath",
+}
+
+// A changed module and its containing, declared modules may provide a package
+// under competing prefixes. Keep the refusal at those component boundaries.
+func goModBlockedModules(manifest *modfile.File) map[string]bool {
+	if len(manifest.Replace) == 0 && len(manifest.Exclude) == 0 {
+		return nil
+	}
+	declared := map[string]bool{manifest.Module.Mod.Path: true}
+	for _, req := range manifest.Require {
+		declared[req.Mod.Path] = true
+	}
+	blocked := make(map[string]bool)
+	block := func(modulePath string) {
+		blocked[modulePath] = true
+		for prefix := path.Dir(modulePath); prefix != "." && prefix != "/"; prefix = path.Dir(prefix) {
+			if declared[prefix] {
+				blocked[prefix] = true
+			}
+		}
+	}
+	for _, replace := range manifest.Replace {
+		block(replace.Old.Path)
+	}
+	for _, exclude := range manifest.Exclude {
+		block(exclude.Mod.Path)
+	}
+	return blocked
+}
+
+func (cfg goConfig) refusesImport(operand string) bool {
+	if len(cfg.blockedModules) == 0 {
+		return false
+	}
+	for prefix := operand; prefix != "."; prefix = path.Dir(prefix) {
+		if cfg.blockedModules[prefix] {
+			return true
+		}
+	}
+	return false
 }
 
 // A present or uninspectable input can affect the build.
@@ -155,6 +356,15 @@ func (g goRead) resolveImport(cfg goConfig, fromDir, raw string, line int) {
 		return
 	}
 	if suffix, local := importSuffix(raw, cfg.manifest.Module.Mod.Path); local {
+		// Legacy graphs can hide a transitive provider. A dotless first
+		// component can also name a package supplied by the toolchain.
+		first, _, _ := strings.Cut(raw, "/")
+		legacyGraph := len(cfg.manifest.Require) != 0 &&
+			(cfg.manifest.Go == nil || goversion.Compare("go"+cfg.manifest.Go.Version, "go1.17") < 0)
+		if legacyGraph || !strings.Contains(first, ".") {
+			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
+			return
+		}
 		for _, req := range cfg.manifest.Require {
 			if _, overlap := importSuffix(raw, req.Mod.Path); overlap {
 				g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)

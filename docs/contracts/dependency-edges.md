@@ -69,6 +69,21 @@ resolver or declaration comes from a manifest pin or lockfile.
 `TrustUnmeasured(id)` records explicit opt-in in `trusted` for an implemented,
 unmeasured reader. Detect-only and unimplemented readers stay incomplete.
 
+For Go, `fathom-lang deps -trust-unmeasured go PATH...` reads `go.mod` as a
+configuration input. From Go 1.17 onward, a requirement for an unrelated module
+leaves local imports resolvable. An older or omitted `go` line with requirements
+leaves local import binding ambiguous because a transitive module can supply it.
+The reader discloses `unresolved-alias` for imports under a replaced or excluded
+module or one of its declared ancestors, and for a local import with a dotless
+first path component that could collide with the standard library. Conflicting
+replacement destinations, invalid remote replacement majors, invalid tool paths,
+unvalidated GODEBUG settings and a Go floor above the native oracle pin leave
+file-level unknowns. A written module version such as `v1` that needs lookup
+leaves `unresolved-alias` on `go.mod`. The built-in reader leaves repository-local
+replacements unresolved and discloses ambiguity for workspace, vendor and
+nested-module boundaries.
+[Go module directive reading](../bench/readings/dependency-edges/god-1.md)
+
 ## Extension and conformance
 
 `Reader.Dialects()` lists the implemented dialect IDs, their construct kinds

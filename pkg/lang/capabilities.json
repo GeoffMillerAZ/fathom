@@ -1392,8 +1392,15 @@
             "path": "docs/bench/readings/dependency-edges/cov-m3.md"
           },
           {
+            "path": "docs/bench/readings/dependency-edges/god-1.md"
+          },
+          {
             "path": "pkg/lang/deps/deps_test.go",
             "test": "TestGoDependencyDisclosure"
+          },
+          {
+            "path": "pkg/lang/deps/go_mod_directives_test.go",
+            "test": "TestGoModuleDirectiveRefusalsAreScoped"
           },
           {
             "path": "pkg/lang/deps/result.go"

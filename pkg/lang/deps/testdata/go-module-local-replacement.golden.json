@@ -1,0 +1,41 @@
+{
+  "path": "app/app.go",
+  "dialect": "go",
+  "measured": false,
+  "trusted": true,
+  "complete": false,
+  "edges": [
+    {
+      "from": "app/app.go",
+      "kind": "config-ref",
+      "raw": "go.mod",
+      "to": "go.mod",
+      "resolution": "file",
+      "version": "",
+      "line": 0,
+      "provenance": "builtin"
+    },
+    {
+      "from": "app/app.go",
+      "kind": "import",
+      "raw": "example.org/control/lib",
+      "to": "lib",
+      "resolution": "directory",
+      "version": "",
+      "line": 2,
+      "provenance": "builtin"
+    }
+  ],
+  "unknowns": [
+    {
+      "from": "app/app.go",
+      "code": "unresolved-alias",
+      "raw": "other.example/library/p",
+      "line": 3,
+      "decidable_by": [
+        "config-file",
+        "toolchain"
+      ]
+    }
+  ]
+}

@@ -137,7 +137,7 @@ func TestGoDependencyContext(t *testing.T) {
 	for _, c := range []struct{ name, file, data string }{
 		{"workspace", "go.work", "go 1.26\nuse .\n"},
 		{"vendor", "vendor/modules.txt", "module list"},
-		{"replacement", "go.mod", "module example.com/control\nreplace example.org/other => ../other\n"},
+		{"imported replacement", "go.mod", "module example.com/control\nreplace example.com/control/lib => ../other\n"},
 		{"tagged companion", "tagged.go", "//go:build custom\n\npackage app\n"},
 		{"platform companion", "companion_linux.go", "package app\n"},
 		{"native companion", "companion.s", "TEXT"},

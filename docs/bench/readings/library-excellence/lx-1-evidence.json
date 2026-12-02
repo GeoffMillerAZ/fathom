@@ -828,6 +828,13 @@
         },
         {
           "path": "pkg/lang/deps/result.go"
+        },
+        {
+          "path": "docs/bench/readings/dependency-edges/god-1.md"
+        },
+        {
+          "path": "pkg/lang/deps/go_mod_directives_test.go",
+          "test": "TestGoModuleDirectiveRefusalsAreScoped"
         }
       ],
       "reading": "complete_files",
