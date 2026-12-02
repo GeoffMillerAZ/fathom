@@ -13,11 +13,29 @@
 
 ; def self.x and def Const.x. A singleton method on a local (`def obj.x`, `def block.each`) is
 ; left out: it has no owner name to qualify it by, and a bare `each` would read as a
-; top-level method to the file resolver.
+; top-level method to the file resolver. `def Const.x` is defined only in Const's own body,
+; where the class or module qualifies it: outside it (at top level, or in another class) the
+; owner is Const, which no container names, so it is left out too (#364 B17).
 (singleton_method
-  object: [(self) (constant) (scope_resolution)]
+  object: (self)
   name: (_) @name
   body: (_)? @body) @definition.method
+
+([(class
+    name: (_) @_c
+    body: (body_statement
+      (singleton_method
+        object: [(constant) (scope_resolution)] @_o
+        name: (_) @name
+        body: (_)? @body) @definition.method))
+  (module
+    name: (_) @_c
+    body: (body_statement
+      (singleton_method
+        object: [(constant) (scope_resolution)] @_o
+        name: (_) @name
+        body: (_)? @body) @definition.method))]
+ (#eq? @_o @_c))
 
 ; alias new old / alias_method :new, :old — the new name is the definition.
 (alias
