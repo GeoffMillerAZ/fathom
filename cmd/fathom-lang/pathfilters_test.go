@@ -112,3 +112,29 @@ func setupPathFilterRepo(t *testing.T, files map[string]string) string {
 	}
 	return root
 }
+
+// A11: a tracked symlink is a git path, and a change to it is a changed file
+// at its own path, so a pattern only a symlink matches is used, not unused.
+func TestPathFiltersSymlinkMatchedPatternIsNotUnused(t *testing.T) {
+	root := setupPathFilterRepo(t, map[string]string{
+		"coverage.json": pathFilterTestMap,
+		".github/workflows/ci.yml": `on:
+  push:
+    paths: ['docs/*.md', 'src/**']
+jobs:
+  build: {}
+`,
+		"README.md":  "# readme\n",
+		"src/app.ts": "export const ready = true;",
+	})
+	if err := os.MkdirAll(filepath.Join(root, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("..", "README.md"), filepath.Join(root, "docs", "README.md")); err != nil {
+		t.Fatal(err)
+	}
+	doc, _, stderr := runPathFilterTest(t, context.Background(), root)
+	if len(doc.UnusedPatterns) != 0 {
+		t.Fatalf("unused patterns %+v, want none (stderr %q)", doc.UnusedPatterns, stderr)
+	}
+}
