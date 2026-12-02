@@ -265,7 +265,7 @@ sources. An empty `decidable_by` grants no trust.
 | Kind | `import`, `include`, `embed`, `build-input`, `exec`, `config-ref` |
 | Resolution | `file`, `directory`, `external`, `runtime`, `unknown` |
 | Provenance | `builtin`, `pack`, `extension`, `declared` |
-| Unknown code | `dynamic-import`, `computed-path`, `unresolved-alias`, `missing-config`, `unbounded-glob`, `unsupported-construct`, `parse-error`, `unmeasured-reader`, `external-unpinned`, `read-limit` |
+| Unknown code | `dynamic-import`, `computed-path`, `unresolved-alias`, `missing-config`, `unbounded-glob`, `unsupported-construct`, `parse-error`, `unmeasured-reader`, `external-unpinned`, `read-limit`, `outside-tree` |
 | Decidable by | `toolchain`, `lockfile`, `config-file`, `observation`, `declaration` |
 
 Extending a closed set requires architect review. The public Go API snapshot
