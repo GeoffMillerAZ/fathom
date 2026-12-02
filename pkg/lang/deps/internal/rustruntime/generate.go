@@ -7,12 +7,14 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // The closed list (ruling D1). The sysroot carries more rlibs, every other
@@ -23,15 +25,17 @@ func main() {
 	if os.Getenv("RUSTUP_TOOLCHAIN") != "1.98.1" {
 		log.Fatal("set RUSTUP_TOOLCHAIN=1.98.1")
 	}
-	version, err := exec.Command("rustc", "--version").Output()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	version, err := exec.CommandContext(ctx, "rustc", "--version").Output()
 	if err != nil || !strings.HasPrefix(string(version), "rustc 1.98.1 ") {
 		log.Fatalf("rustc 1.98.1 required, got %q (%v)", version, err)
 	}
-	sysroot, err := exec.Command("rustc", "--print", "sysroot").Output()
+	sysroot, err := exec.CommandContext(ctx, "rustc", "--print", "sysroot").Output()
 	if err != nil {
 		log.Fatal(err)
 	}
-	host, err := exec.Command("rustc", "--print", "host-tuple").Output()
+	host, err := exec.CommandContext(ctx, "rustc", "--print", "host-tuple").Output()
 	if err != nil {
 		log.Fatal(err)
 	}
