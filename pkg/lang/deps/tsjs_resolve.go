@@ -181,9 +181,10 @@ func (g *tsjsRead) localTarget(base string, extensionless, directory bool) (stri
 }
 
 // Node's Module._findPath and TypeScript's relative resolution skip file
-// candidates for a request ending in "/": it names a directory.
+// candidates for a request ending in "/", "." or "..": it names a directory.
 func tsjsDirectoryRequest(raw string) bool {
-	return strings.HasSuffix(raw, "/")
+	return strings.HasSuffix(raw, "/") || raw == "." || raw == ".." ||
+		strings.HasSuffix(raw, "/.") || strings.HasSuffix(raw, "/..")
 }
 
 func tsjsProbeResult(name string, exists bool, code UnknownCode) (string, UnknownCode) {
