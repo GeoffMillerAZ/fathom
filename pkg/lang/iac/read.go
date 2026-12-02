@@ -51,14 +51,22 @@ func (e *NoReaderError) Error() string {
 type Option func(*config) error
 
 type config struct {
-	values   bool
-	deadline time.Duration
+	values                bool
+	terraformDeclarations bool
+	deadline              time.Duration
 }
 
 // WithValues keeps Attr.Value, which is empty without it. It is the only way a value is returned. The reader still
 // withholds what its source marks secret, and refuses an input whose values pass its bounds.
 func WithValues() Option {
 	return func(c *config) error { c.values = true; return nil }
+}
+
+// WithTerraformDeclarations includes Terraform and OpenTofu declaration classes,
+// written references and spans. It is a value-free read and is incompatible
+// with WithValues.
+func WithTerraformDeclarations() Option {
+	return func(c *config) error { c.terraformDeclarations = true; return nil }
 }
 
 // WithDeadline lowers the time a read may take. A deadline above DefaultReadDeadline, or one that is not positive,
@@ -86,14 +94,21 @@ func newConfig(opts []Option) (config, error) {
 			return c, err
 		}
 	}
+	if c.values && c.terraformDeclarations {
+		return c, errors.New("iac: declaration reads cannot include values")
+	}
 	return c, nil
 }
 
 func (c config) factOptions() []iacfacts.Option {
-	if c.values {
+	switch {
+	case c.values:
 		return []iacfacts.Option{iacfacts.WithValues()}
+	case c.terraformDeclarations:
+		return []iacfacts.Option{iacfacts.WithTerraformDeclarations()}
+	default:
+		return nil
 	}
-	return nil
 }
 
 // abandoned counts the reads that passed their deadline and are still running, for every caller of the package.

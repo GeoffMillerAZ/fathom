@@ -3359,8 +3359,17 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "ceiling",
+        "reason": "The value-free declaration read classifies written provider requirements. Effective inputs depend on a resolved module tree and plan context. Deciding input: The resolved module tree and its plan with provider selection and variable assignments.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-25-terraform.md"
+          },
+          {
+            "path": "pkg/lang/iac/declarations_test.go",
+            "test": "TestTerraformDeclarationsThroughReadFileAndModule"
+          }
+        ]
       },
       {
         "name": "links",

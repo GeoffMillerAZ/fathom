@@ -252,6 +252,15 @@ const (
 	DecideCatalogVersion DecidableBy = "catalog-version"
 	DecideContextFile    DecidableBy = "context-file"
 )
+type Declaration struct {
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+	Span  Span   `json:"span"`
+	Attrs []Attr `json:"attrs"`
+}
+    Declaration is a Terraform or OpenTofu source block outside Resources.
+    Attrs describe classes, references and spans and carry no values.
+
 type Dropped struct {
 	Name string `json:"name"`
 }
@@ -390,6 +399,11 @@ func WithDeadline(d time.Duration) Option
     DefaultReadDeadline, or one that is not positive, is an error: no option
     raises the bound.
 
+func WithTerraformDeclarations() Option
+    WithTerraformDeclarations includes Terraform and OpenTofu declaration
+    classes, written references and spans. It is a value-free read and is
+    incompatible with WithValues.
+
 func WithValues() Option
     WithValues keeps Attr.Value, which is empty without it. It is the only way a
     value is returned. The reader still withholds what its source marks secret,
@@ -432,8 +446,9 @@ type Resource struct {
     Resource is one resource, data source or module call.
 
 type ResourceSet struct {
-	Evidence  ReadEvidence `json:"evidence"`
-	Resources []Resource   `json:"resources"`
+	Evidence     ReadEvidence  `json:"evidence"`
+	Resources    []Resource    `json:"resources"`
+	Declarations []Declaration `json:"declarations,omitempty"`
 	// SyntaxErrors counts the syntax errors the parser reported, keys a mapping repeats, YAML documents after the
 	// first (which are not read), values the reader could not walk, a resource section that is not a mapping and a
 	// resource whose merge key may carry its properties. A read still returns the resources it could parse, and an

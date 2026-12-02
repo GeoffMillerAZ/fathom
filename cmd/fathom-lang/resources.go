@@ -29,14 +29,18 @@ const moduleItem = "\x00module\x00"
 
 // resourcesConfig is what builds a resource read, in this process or the child.
 type resourcesConfig struct {
-	deadline time.Duration
-	values   bool
+	deadline     time.Duration
+	values       bool
+	declarations bool
 }
 
 func (c resourcesConfig) options() []iac.Option {
 	opts := []iac.Option{iac.WithDeadline(c.deadline)}
 	if c.values {
 		opts = append(opts, iac.WithValues())
+	}
+	if c.declarations {
+		opts = append(opts, iac.WithTerraformDeclarations())
 	}
 	return opts
 }
@@ -47,6 +51,7 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	root := fs.String("root", ".", "directory the PATH arguments and -module are relative to")
 	module := fs.String("module", "", "a Terraform directory to read as a module, before the PATH arguments")
 	values := fs.Bool("values", false, "print attribute values (a value the source marks secret is never printed)")
+	declarations := fs.Bool("declarations", false, "include value-free Terraform and OpenTofu declarations")
 	deadline := fs.Duration("deadline", iac.DefaultReadDeadline, "the time one read may take; it may only be lowered")
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
@@ -61,7 +66,10 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	if err != nil {
 		return usageError{err}
 	}
-	cfg := resourcesConfig{deadline: *deadline, values: *values}
+	if *values && *declarations {
+		return usageError{errors.New("-declarations and -values cannot be combined")}
+	}
+	cfg := resourcesConfig{deadline: *deadline, values: *values, declarations: *declarations}
 	if *child {
 		return runResourcesChild(ctx, cfg, *root, memory, in, out)
 	}
@@ -188,6 +196,9 @@ func resourcesTask(cfg resourcesConfig) task[*iac.ResourceSet] {
 			args := []string{"resources", "-supervised-child", "-root", root, "-deadline", cfg.deadline.String(), "-max-memory", strconv.FormatUint(memory, 10)}
 			if cfg.values {
 				args = append(args, "-values")
+			}
+			if cfg.declarations {
+				args = append(args, "-declarations")
 			}
 			return args
 		},

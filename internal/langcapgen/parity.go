@@ -28,7 +28,7 @@ func (p pair) String() string { return p.dialect + "/" + p.capability }
 
 var ringOneLanguages = strings.Fields("c cpp csharp go java javascript python rust typescript")
 
-// F2's tool rows both identify the eight tools and close their links and inputs.
+// The F2 tool rows identify the eight tools and their default closing rows.
 var ringOneTools = map[string]string{
 	"dockerfile": "LX-20", "docker-compose": "LX-22", "kubernetes": "LX-21",
 	"helm": "LX-24", "kustomize": "LX-23", "terraform": "LX-25a",
@@ -287,6 +287,9 @@ func f2(key pair) (applicable, known bool, closer string) {
 		}
 		return true, true, "LX-6"
 	case "links", "inputs":
+		if key == (pair{dialect: "terraform", capability: "links"}) {
+			return true, true, "LX-50" // T20 scopes graph admission to the graph consumer.
+		}
 		return tool != "", true, tool
 	case "deps":
 		var row string

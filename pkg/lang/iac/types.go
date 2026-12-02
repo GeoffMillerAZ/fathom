@@ -107,10 +107,20 @@ type Dropped struct {
 	Name string `json:"name"`
 }
 
+// Declaration is a Terraform or OpenTofu source block outside Resources.
+// Attrs describe classes, references and spans and carry no values.
+type Declaration struct {
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+	Span  Span   `json:"span"`
+	Attrs []Attr `json:"attrs"`
+}
+
 // ResourceSet is what one read returned. Resources are sorted by span and attributes by path, then span.
 type ResourceSet struct {
-	Evidence  ReadEvidence `json:"evidence"`
-	Resources []Resource   `json:"resources"`
+	Evidence     ReadEvidence  `json:"evidence"`
+	Resources    []Resource    `json:"resources"`
+	Declarations []Declaration `json:"declarations,omitempty"`
 	// SyntaxErrors counts the syntax errors the parser reported, keys a mapping repeats, YAML documents after the
 	// first (which are not read), values the reader could not walk, a resource section that is not a mapping and a
 	// resource whose merge key may carry its properties. A read still returns the resources it could parse, and an

@@ -58,19 +58,25 @@ func setFact(input registry, id, name string, replacement rule) {
 	panic("missing fixture fact")
 }
 
-func TestParityAcceptsTerraformSliceAsClosingRow(t *testing.T) {
+func TestParityUsesDistinctTerraformClosingRows(t *testing.T) {
 	input := fixtureRegistry()
-	debt := []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}}
 	for _, capability := range []string{"inputs", "links"} {
 		setFact(input, "terraform", capability, rule{fact: fact{State: "unmeasured", Reason: "synthetic debt"}})
-		debt = append(debt, debtEntry{Dialect: "terraform", Capability: capability, Row: "LX-25a"})
+	}
+	debt := []debtEntry{
+		{Dialect: "c", Capability: "check", Row: "LX-3"},
+		{Dialect: "terraform", Capability: "inputs", Row: "LX-25a"},
+		{Dialect: "terraform", Capability: "links", Row: "LX-50"},
 	}
 	root := fixtureTree(t, input, debt)
 	root[planPath].Data = append(root[planPath].Data,
-		[]byte("- [-] LX-25 Retired {id: LX-25, disposition: refused, reason: split}\n- [ ] LX-25a Facts {id: LX-25a}\n")...)
+		[]byte("- [-] LX-25 Retired {id: LX-25, disposition: refused, reason: split}\n- [ ] LX-25a Facts {id: LX-25a}\n- [ ] LX-50 Graph {id: LX-50}\n")...)
 	if count, err := CheckParity(root); err != nil || count != len(debt) {
 		t.Fatalf("parity: got %d debt rows, err %v, want %d", count, err, len(debt))
 	}
+	debt[2].Row = "LX-25a"
+	root[debtPath] = fixtureJSON(t, debt)
+	expectParityError(t, root, "terraform/links: closing row LX-25a, want LX-50")
 }
 
 func fixtureTree(t *testing.T, input registry, rows []debtEntry) fstest.MapFS {

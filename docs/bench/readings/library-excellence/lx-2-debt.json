@@ -356,13 +356,8 @@
   },
   {
     "dialect": "terraform",
-    "capability": "inputs",
-    "row": "LX-25a"
-  },
-  {
-    "dialect": "terraform",
     "capability": "links",
-    "row": "LX-25a"
+    "row": "LX-50"
   },
   {
     "dialect": "terraform",

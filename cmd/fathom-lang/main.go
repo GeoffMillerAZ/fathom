@@ -130,8 +130,9 @@ given, and with -module DIR one Terraform directory as a module, and prints
 {"schema_version":1,"files":[{"path":...,"error":...,"result":...}]} with the
 field names of iac.ResourceSet: each resource with its attributes, each attribute
 with a path, a class (literal, defaulted, reference, expression or unknown), its
-references and a span. A value is printed only under -values, and a value the
-source marks secret never is. It reads in the supervised child that extract uses
+references and a span. -declarations adds value-free Terraform and OpenTofu blocks.
+A value is printed only under -values, and a value the source marks secret
+never is. The two flags cannot be combined. It reads in the supervised child that extract uses
 and takes the same -deadline, -max-memory and -in-process; a file whose child was
 killed has an error and a null result. A file no reader reads has an error.
 deps prints direct dependencies and typed unknowns from repository-relative

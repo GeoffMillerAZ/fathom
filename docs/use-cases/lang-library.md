@@ -73,7 +73,7 @@ fathom-lang inventory [-root DIR]
 fathom-lang schema [extract|rows|at|outline|links|inventory]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
-fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
+fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
 fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
 fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
@@ -285,6 +285,14 @@ set, err := iac.ReadModule(ctx, os.DirFS(root), "infra") // one Terraform direct
 - **Deadline.** Both reads take a context and return by `iac.DefaultReadDeadline` (30 seconds; `iac.WithDeadline(d)` lowers it, never raises it) with `iac.ErrDeadline`. The reader is abandoned, not stopped. After `GOMAXPROCS` abandoned reads are running a read starts nothing and returns `iac.ErrBusy`. A file over `iac.MaxFileBytes` (2 MiB), a directory over 64 MiB or 4,096 files refuses with `iac.ErrLimit`.
 - **Determinism.** Every slice is non-nil and sorted, and equal inputs give byte-equal JSON.
 
+Use `iac.WithTerraformDeclarations()` with `ReadFile` or `ReadModule` to
+include variables, outputs, locals, provider requirements, and `moved`,
+`removed` and `import` blocks. The CLI flag is `resources -declarations`.
+Each declaration carries its name, source span, attribute classes and
+written references. Unread forms carry a reason and `decidable_by` in the
+read evidence. Declaration reads are value-free and reject a combined
+value request.
+
 `fathom-lang resources` prints the reads as JSON (see From a shell): `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, where `result` has the field names of `iac.ResourceSet`. It reads in the supervised child `extract` uses, with `-deadline`, `-max-memory` and `-in-process`. `-module DIR` reads a Terraform directory as a module and is the first entry. A resource read has no `Incomplete` form, so a file whose child was killed has an `error` that starts `read-killed:` and a null `result`, and the run exits 1. A file no reader reads (a `.go` file) has an `error` too.
 
 ### Contracts
@@ -352,4 +360,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, inventory, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, inventory, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

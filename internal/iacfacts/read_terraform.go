@@ -183,6 +183,9 @@ func ReadTerraformModule(fsys fs.FS, dir string, opts ...Option) (*ResourceSet, 
 			continue
 		}
 		r.pf, r.file = f, f.file
+		if r.cfg.terraformDeclarations && !isTFJSON(path.Base(f.file)) {
+			refuseTerraformOverride(&observations[observationIndex[f.file]])
+		}
 		if f.jsonOver != nil {
 			for _, o := range f.jsonOver.res {
 				ix.apply(set, o)
@@ -566,6 +569,13 @@ func (r *tfReader) readBody(set *ResourceSet, body *hclsyntax.Body, observation 
 		}
 		res.named = walk.blocks
 		set.Resources = append(set.Resources, res)
+	}
+	if r.cfg.terraformDeclarations && r.err == nil && r.pf.nerr == 0 {
+		if isOverrideFile(path.Base(r.file)) {
+			refuseTerraformOverride(observation)
+		} else {
+			return r.readTerraformBlocks(set, body)
+		}
 	}
 	return r.err
 }

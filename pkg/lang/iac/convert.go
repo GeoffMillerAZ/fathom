@@ -25,6 +25,16 @@ func convert(in *iacfacts.ResourceSet) *ResourceSet {
 		}
 		out.Resources = append(out.Resources, res)
 	}
+	for _, declaration := range in.Declarations {
+		decl := Declaration{
+			Kind: declaration.Kind, Name: declaration.Name, Span: span(declaration.Span),
+			Attrs: make([]Attr, 0, len(declaration.Attrs)),
+		}
+		for _, a := range declaration.Attrs {
+			decl.Attrs = append(decl.Attrs, Attr{Path: a.Path, Class: Class(a.Class), Refs: refs(a.Refs), Span: span(a.Span)})
+		}
+		out.Declarations = append(out.Declarations, decl)
+	}
 	for _, d := range in.Dropped {
 		out.Dropped = append(out.Dropped, Dropped{Name: d})
 	}

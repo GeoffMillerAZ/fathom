@@ -140,9 +140,10 @@ type Resource struct {
 // ResourceSet is what one read returned. Resources are sorted by span, attributes by
 // path and then span.
 type ResourceSet struct {
-	Evidence  ReadEvidence `json:"evidence"`
-	Tool      string
-	Resources []Resource
+	Evidence     ReadEvidence `json:"evidence"`
+	Tool         string
+	Resources    []Resource
+	Declarations []TerraformDeclaration `json:"-"`
 	// SyntaxErrors counts the syntax errors the parser reported, keys a mapping repeats, YAML documents after
 	// the first (which are not read), values the reader could not walk (a root attribute with an empty path),
 	// a resource section that is not a mapping (an alias, a tag or a scalar) and a resource whose merge key
@@ -159,7 +160,8 @@ type ResourceSet struct {
 type Option func(*config)
 
 type config struct {
-	values bool
+	values                bool
+	terraformDeclarations bool
 }
 
 // WithValues asks a read to keep Attr.Value. It is off by default, and the product never
@@ -247,6 +249,9 @@ func sortSet(set *ResourceSet) {
 		})
 		r.Multiplicity.Refs = sortedRefs(r.Multiplicity.Refs)
 	}
+	sort.SliceStable(set.Declarations, func(a, b int) bool {
+		return set.Declarations[a].Span.less(set.Declarations[b].Span)
+	})
 	sort.Strings(set.Dropped)
 	sort.SliceStable(set.Resources, func(a, b int) bool {
 		x, y := set.Resources[a], set.Resources[b]

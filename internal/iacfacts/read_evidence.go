@@ -195,6 +195,11 @@ func resourceReadEvidence(set *ResourceSet, observations []ReadObservation) Read
 			unknowns = append(unknowns, UnknownReason{Code: UnknownUnsupportedForm, Span: r.Span, DecidableBy: []DecidableBy{DecideVendoredModule}})
 		}
 	}
+	for _, declaration := range set.Declarations {
+		for _, attr := range declaration.Attrs {
+			add(attr.Class, attr.Span)
+		}
+	}
 	// Reasons attach to existing file observations, never create a read from a span.
 	byPath := map[string]int{}
 	for i, o := range observations {
