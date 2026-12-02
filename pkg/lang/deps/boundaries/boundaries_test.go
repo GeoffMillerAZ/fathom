@@ -214,3 +214,24 @@ func TestEvaluateBoundariesRejectsMalformedEvidence(t *testing.T) {
 		t.Fatalf("malformed evidence changed with input order: %v\n%s\n%s", err, data, reversed)
 	}
 }
+
+// LX-64: boundary evidence keeps an outside-tree site as uncertainty rather
+// than dropping it as an unknown code.
+func TestEvaluateBoundariesKeepsOutsideTree(t *testing.T) {
+	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[
+		{"id":"local","from":["app/**"],"allow_only":["lib/**"],"reason":"Use the reviewed library."}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	site := deps.Unknown{From: "app/main.py", Code: deps.UnknownOutsideTree, Raw: "generated", Line: 1,
+		DecidableBy: []deps.DecidableBy{deps.DecideToolchain, deps.DecideLockfile}}
+	got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{
+		{Path: "app/main.py", Dialect: "python", Measured: true, Unknowns: []deps.Unknown{site}},
+	})
+	if len(got) != 1 || got[0].Verdict != boundaries.VerdictUnverified || len(got[0].Unverified) != 1 ||
+		len(got[0].Unverified[0].Unknowns) != 1 || got[0].Unverified[0].Unknowns[0].Code != deps.UnknownOutsideTree ||
+		!slices.Equal(got[0].Unverified[0].Unknowns[0].DecidableBy, []deps.DecidableBy{deps.DecideLockfile, deps.DecideToolchain}) {
+		t.Fatalf("outside-tree evidence lost: %+v", got)
+	}
+}

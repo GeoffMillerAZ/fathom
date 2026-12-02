@@ -19,6 +19,17 @@ sample: #Batch & {
 			]
 		},
 		{
+			path:     "gen.py"
+			dialect:  "python"
+			measured: true
+			trusted:  false
+			complete: false
+			edges: []
+			unknowns: [
+				{from: "gen.py", code: "outside-tree", raw: "generated", line: 1, decidable_by: ["lockfile", "toolchain"]},
+			]
+		},
+		{
 			path:     "solo.go"
 			dialect:  "go"
 			measured: false

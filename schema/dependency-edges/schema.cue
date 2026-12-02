@@ -194,7 +194,7 @@ package dependencyedges
 #Provenance:  "builtin" | "pack" | "extension" | "declared"
 #UnknownCode: "dynamic-import" | "computed-path" | "unresolved-alias" | "missing-config" |
 	"unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" |
-		"external-unpinned" | "read-limit"
+		"external-unpinned" | "read-limit" | "outside-tree"
 #DecidableBy: "toolchain" | "lockfile" | "config-file" | "observation" | "declaration"
 
 #Edge: {
