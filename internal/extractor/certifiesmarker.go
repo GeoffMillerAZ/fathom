@@ -255,7 +255,9 @@ func ScanCertifiesMarkers(service, relPath string, src []byte) ([]CertifyDeclara
 			if !strings.HasPrefix(text, certifiesLabel) {
 				continue
 			}
-			pos := fset.Position(c.Pos())
+			// Physical line: File is relPath, so a //line directive must not
+			// renumber it.
+			pos := fset.PositionFor(c.Pos(), false)
 			entries, perr := ParseCertifiesMarker(strings.TrimPrefix(text, certifiesLabel))
 			if perr != nil {
 				warnings = append(warnings, CertifyMarkerWarning{
