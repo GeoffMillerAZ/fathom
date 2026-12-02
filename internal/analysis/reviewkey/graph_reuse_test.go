@@ -10,6 +10,11 @@ import (
 )
 
 func TestComputeReusesResolvedGraph(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	in := baseInputs()
 	for i := range 512 {
 		in.Nodes = append(in.Nodes, core.SymbolNode{Service: "svc", Package: "other", Name: fmt.Sprintf("F%d", i), FilePath: "other/x.go"})
