@@ -199,6 +199,14 @@ func TestCFileWideUnknowns(t *testing.T) {
 		{"hash after spanning comment", "int a; /* x\n */ #include \"util.h\"\n", []cUnknown{{UnknownUnsupportedConstruct, 2, ""}}, 0},
 		{"has_include", "#include \"util.h\"\n#if __has_include(\"x.h\")\n#endif\n", []cUnknown{{UnknownUnsupportedConstruct, 2, ""}}, 1},
 		{"has_include_next", "#include \"util.h\"\nint q = __has_include_next;\n", []cUnknown{{UnknownUnsupportedConstruct, 2, ""}}, 1},
+		// Compilers drop a NUL byte as white space, so it can hide a directive.
+		{"nul before hash", "\x00#include \"util.h\"\n", []cUnknown{{UnknownUnsupportedConstruct, 1, ""}}, 0},
+		{"nul after hash", "#\x00include \"util.h\"\n", []cUnknown{{UnknownUnsupportedConstruct, 1, ""}}, 0},
+		{"nul later", "#include \"util.h\"\nint a;\x00\n", []cUnknown{{UnknownUnsupportedConstruct, 2, ""}}, 0},
+		// Some compilers treat non-ASCII code points such as U+00A0 as white space.
+		{"nbsp before hash", "\xc2\xa0#include \"util.h\"\n", []cUnknown{{UnknownUnsupportedConstruct, 1, ""}}, 0},
+		{"em space before hash", "#include \"util.h\"\n \xe2\x80\x83#include \"util.h\"\n", []cUnknown{{UnknownUnsupportedConstruct, 2, ""}}, 0},
+		{"non-ascii after comment", "/* c */\xc2\xa0#include \"util.h\"\n", []cUnknown{{UnknownUnsupportedConstruct, 1, ""}}, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := readC(t, tc.src)
