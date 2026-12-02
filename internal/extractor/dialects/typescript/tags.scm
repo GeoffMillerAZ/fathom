@@ -404,12 +404,14 @@
 ; test's, and a block inside another is named by both titles, the runner's
 ; full name ("sum" "adds", the kind's titled). The test-entry rule reads the
 ; call from the signature, in a file the role classifier calls a test (TQ-27).
+; Playwright's test.step(title, fn) is a step inside a test, not a test (#364 B11).
 (call_expression
   function: [(identifier) @_fn
-             (member_expression object: (identifier) @_fn)]
+             (member_expression object: (identifier) @_fn property: (property_identifier) @_prop)]
   arguments: (arguments
     .
     (string (string_fragment) @name)
     .
     [(arrow_function body: (_) @body) (function_expression body: (_) @body)])
-  (#match? @_fn "^(describe|it|test)$")) @definition.test
+  (#match? @_fn "^(describe|it|test)$")
+  (#not-eq? @_prop "step")) @definition.test

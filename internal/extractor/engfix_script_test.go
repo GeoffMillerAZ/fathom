@@ -3,6 +3,7 @@ package extractor
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -61,6 +62,30 @@ func TestB10ModuleExportsFunctionIsNoExportsSymbol(t *testing.T) {
 	for _, want := range []string{"JSFunc handle", "JSFunc run"} {
 		if !hasDef(defs, want) {
 			t.Errorf("member assignment lost %q: %v", want, defs)
+		}
+	}
+}
+
+// TestB11PlaywrightStepIsNoTest (#364 B11): Playwright's test.step(title, fn)
+// is a step inside a test, not a test block, in JavaScript and TypeScript.
+// test.only and describe.skip stay test blocks.
+func TestB11PlaywrightStepIsNoTest(t *testing.T) {
+	src := "test('checkout', async ({ page }) => {\n" +
+		"  await test.step('Log in', async () => { await page.goto('/login') })\n" +
+		"})\n" +
+		"test.only('focused', () => {})\n" +
+		"describe.skip('later', () => {})\n"
+	for _, c := range []struct{ lang, path string }{{"javascript", "src/d.test.js"}, {"typescript", "src/d.test.ts"}} {
+		defs := scriptDefs(t, c.lang, c.path, src, true)
+		for _, d := range defs {
+			if strings.HasPrefix(d, "JSTest") && strings.Contains(d, "Log in") {
+				t.Errorf("%s: test.step stated as a test: %v", c.lang, defs)
+			}
+		}
+		for _, want := range []string{"JSTest \"checkout\" [page.goto test test.step]", "JSTest \"focused\" [test.only]", "JSTest \"later\" [describe.skip]"} {
+			if !hasDef(defs, want) {
+				t.Errorf("%s: missing %q: %v", c.lang, want, defs)
+			}
 		}
 	}
 }
