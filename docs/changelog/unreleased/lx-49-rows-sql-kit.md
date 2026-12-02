@@ -1,0 +1,3 @@
+### Added
+
+- `fathom-lang rows [-engine sqlite|duckdb] [-file PATH]` prints the SQL kit for `extract -rows` output: the load of the rows file into `rows_raw`, one view per row kind (a zero line or end line loads as NULL; the file view names the reader's failure report `reader_failed`), and query views `q8_name_match` (a text match on a reference's target, not resolution), `q9_same_file_fan_in`, `q10_same_file_fan_out`, `q11_symbol_span`, `q11_unknown_span`, `q12_unresolved_by_reason` and `q13_file_status`. Every answer row carries `lower_bound`, 1 when a file in its scope was not fully read. It reads no files and runs no engine. Provisional.

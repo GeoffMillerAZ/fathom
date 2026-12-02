@@ -67,6 +67,7 @@ const usage = `usage:
   fathom-lang inventory [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang schema [extract|rows|at|outline|links|inventory|find]
+  fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -201,6 +202,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdInventory(ctx, args[1:], out)
 	case "schema":
 		err = cmdSchema(args[1:], out)
+	case "rows":
+		err = cmdRows(args[1:], out)
 	case "dialects":
 		err = cmdDialects(args[1:], out)
 	case "capabilities":
