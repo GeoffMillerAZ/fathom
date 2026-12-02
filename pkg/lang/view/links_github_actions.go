@@ -81,9 +81,10 @@ func ghaActionTarget(raw string, byPath map[string][]FileResult) (*LinkEnd, stri
 		return nil, "target-not-in-tree"
 	}
 	paths := []string{path.Join(dir, "action.yml"), path.Join(dir, "action.yaml")}
-	var match []FileResult
-	for _, candidate := range paths {
-		match = append(match, byPath[candidate]...)
+	// The runner loads action.yml, and action.yaml only when action.yml is absent.
+	match := byPath[paths[0]]
+	if len(match) == 0 {
+		match = byPath[paths[1]]
 	}
 	switch len(match) {
 	case 0:

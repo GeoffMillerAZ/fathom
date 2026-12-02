@@ -1,0 +1,17 @@
+{
+  "row": "LX-16",
+  "pool": "development",
+  "scope": "Tracked regular files at the pinned commit with the language's extensions from calibration/corpus.yaml (C: .c .h; C++: .cpp .cc .cxx .hpp .hh .h .hxx .ipp .tcc; C#: .cs). Git bytes as committed; no generated files, symlinks or submodule contents. selection_sha256 is the SHA-256 of the LC_ALL=C sorted path list, one path per line.",
+  "d3_rule": "Candidates in this fixed order: google/leveldb, uxlfoundation/oneTBB, facebook/folly, taskflow/taskflow. Take the first that has at least 300 tracked files with a C++ extension at the pin, is named in no file under docs/bench/readings, and pin it at the commit of its highest version-sorted tag of the form [v]N.N[.N] (leading v ignored, no pre-release suffix) from git ls-remote --tags. Written before any count. google/leveldb 1.23 has 131 such files and failed; uxlfoundation/oneTBB v2023.2.0 has 709 and was taken.",
+  "subjects": [
+    {"language": "c", "name": "curl", "url": "https://github.com/curl/curl.git", "ref": "curl-8_9_1", "commit": "83bedbd730d62b83744cc26fa0433d3f6e2e4cd6", "files": 882, "selection_sha256": "ed071974a960258306af342fc3f8d80a3b9f0428115af5372f92f601cfcd84e0"},
+    {"language": "c", "name": "libuv", "url": "https://github.com/libuv/libuv.git", "ref": "v1.49.2", "commit": "e1095c7a4373ce00cd8874d8e820de5afb25776e", "files": 358, "selection_sha256": "911cb6fe892d4471ef34210416f018abee580e23d3b84bd93aa503cb2f0af08b"},
+    {"language": "c", "name": "sqlite", "url": "https://github.com/sqlite/sqlite.git", "ref": "version-3.49.2", "commit": "1b571af11a0348773889f45b66d319577026b775", "files": 395, "selection_sha256": "cba1ba62e30578cf16e7daa779f6457ec2ee0bb20113379ad2596d5eb7d63880"},
+    {"language": "c++", "name": "json", "url": "https://github.com/nlohmann/json.git", "ref": "v3.12.0", "commit": "55f93686c01528224f448c19128836e7df245f72", "files": 476, "selection_sha256": "31632fd2d9a8c32c27af7765a53ecd9c4ebf351fc9d5253e088739c889ee2011"},
+    {"language": "c++", "name": "fmt", "url": "https://github.com/fmtlib/fmt.git", "ref": "11.2.0", "commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21", "files": 70, "selection_sha256": "33f3559f3bb224afb900183218a3b3473a5c5e6680e49e8880238d26d8848929"},
+    {"language": "c++", "name": "oneTBB", "url": "https://github.com/uxlfoundation/oneTBB.git", "ref": "v2023.2.0", "commit": "41158a44ab3fb7ac5df7f99ef82626c87607447f", "files": 709, "selection_sha256": "2be13431421d79588ee70c972cbec39718bedfa8573fccb2bb9cc9a1fa3af0da"},
+    {"language": "csharp", "name": "Newtonsoft.Json", "url": "https://github.com/JamesNK/Newtonsoft.Json.git", "ref": "13.0.4", "commit": "4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a", "files": 944, "selection_sha256": "1f69806e0980a1b56c2dfae1631bc7af387a00c782b7ba4a98000aa409adfb8c"},
+    {"language": "csharp", "name": "Polly", "url": "https://github.com/App-vNext/Polly.git", "ref": "8.7.0", "commit": "a824c6b9258daa2879b8fa2ea768bf06bd5e6cf0", "files": 797, "selection_sha256": "89f1b25d9510297d469bbe390c3dc3933df17b253372032945ad792f399e2f3c"},
+    {"language": "csharp", "name": "serilog", "url": "https://github.com/serilog/serilog.git", "ref": "v4.3.1", "commit": "0597ddfbd4ec594d9c42edd745fe728a2198bad9", "files": 214, "selection_sha256": "ed9d8f3ac29e87e28cce06e28e1ab481d7a29d169a6707e63b50dd2a5e08d9e0"}
+  ]
+}

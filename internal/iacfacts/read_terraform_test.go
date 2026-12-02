@@ -3,6 +3,7 @@ package iacfacts
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -396,4 +397,31 @@ func TestErrorsCarryNoValues(t *testing.T) {
 	if err == nil || strings.Contains(err.Error(), secret) {
 		t.Fatalf("err %v", err)
 	}
+}
+
+// A14: ignore_changes = [tags["LastUpdated"]] ignores one map key, so its value never names all of tags.
+func TestReadTerraformIgnoreChangesIndexIsNotTheWholeAttribute(t *testing.T) {
+	const src = `resource "aws_instance" "n" {
+  lifecycle {
+    ignore_changes = [tags["LastUpdated"]]
+  }
+}
+`
+	set, err := ReadTerraformFile("main.tf", []byte(src), WithValues())
+	if err != nil || len(set.Resources) != 1 {
+		t.Fatalf("%v %+v", err, set)
+	}
+	for _, a := range set.Resources[0].Attrs {
+		if a.Path != "lifecycle.ignore_changes" {
+			continue
+		}
+		if a.Class != ClassLiteral {
+			t.Fatalf("ignore_changes: %+v, want class literal", a)
+		}
+		if names, ok := a.Value.([]any); ok && slices.Contains(names, any("tags")) {
+			t.Fatalf("ignore_changes: %+v names all of tags", a)
+		}
+		return
+	}
+	t.Fatal("no lifecycle.ignore_changes attribute")
 }

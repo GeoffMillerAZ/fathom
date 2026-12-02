@@ -10,6 +10,7 @@ import (
 
 func TestDependencyDialects(t *testing.T) {
 	want := []DialectInfo{
+		{ID: "c", Kinds: []Kind{KindInclude}},
 		{ID: "dockerfile", Kinds: []Kind{KindBuildInput, KindConfigRef}},
 		{ID: "go", Kinds: []Kind{KindBuildInput, KindConfigRef, KindEmbed, KindImport}},
 		{ID: "javascript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
@@ -35,8 +36,8 @@ func TestDependencyDialects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want[2].Measured = false
-	want[4].Measured = false
+	want[3].Measured = false
+	want[5].Measured = false
 	if got := replaced.Dialects(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("override metadata: %+v", got)
 	}
