@@ -1,0 +1,33 @@
+{
+  "row": "LX-14",
+  "pool": "development",
+  "ruling": "D4: ripgrep and clap at the commits calibration/corpus.d/rust.yaml pins; rust-itertools/itertools at the peeled commit of its newest release tag. No holdout is read in this lane.",
+  "selection": "All regular .rs files at the pinned commit, case-sensitive, excluding .git; no submodule traversal, no untracked files, no symlinks (the pool has none).",
+  "subjects": [
+    {
+      "name": "BurntSushi/ripgrep",
+      "url": "https://github.com/BurntSushi/ripgrep",
+      "ref": "14.1.1",
+      "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+      "cargo_lock_sha256": "1a99f2f04d96411238379485e36623a19b0158d9446796e6d85d58746023f441",
+      "files": 98
+    },
+    {
+      "name": "clap-rs/clap",
+      "url": "https://github.com/clap-rs/clap",
+      "ref": "v4.6.1",
+      "commit": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a",
+      "cargo_lock_sha256": "026aff643bd52bbf6c2b7931b258bcd3199af0c7d4dc1d20a5189970ce2bc59c",
+      "files": 329
+    },
+    {
+      "name": "rust-itertools/itertools",
+      "url": "https://github.com/rust-itertools/itertools",
+      "ref": "v0.15.0",
+      "tag_object": "15985b16d3bc8ec089c1684d2762d026ae9ad6d0",
+      "commit": "37bd72aa6d58e594711d127b52418ca5e58b6091",
+      "cargo_lock_sha256": "",
+      "files": 76
+    }
+  ]
+}
