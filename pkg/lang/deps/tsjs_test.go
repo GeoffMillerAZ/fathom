@@ -389,3 +389,16 @@ func TestTSJSTrailingSlashSpecifierNamesDirectory(t *testing.T) {
 		t.Fatalf("trailing slash binds the directory index, got %v: %+v", targets, got)
 	}
 }
+
+// A2: "." and ".." are directory requests for Node and TypeScript, so they
+// bind the directory index ahead of a sibling file named like the directory.
+func TestTSJSDotSpecifiersNameDirectory(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	repo := fstest.MapFS{"src.ts": {}, "src/index.ts": {}, "src/utils.ts": {}, "src/utils/index.ts": {}}
+	got := readTSJSFixture(t, repo, "src/utils/index.ts", "typescript", `export * from ".";
+export * from "..";
+export * from "../utils/.";`, deps.TrustUnmeasured("typescript"))
+	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, []string{"src/utils/index.ts", "src/index.ts", "src/utils/index.ts"}) {
+		t.Fatalf("dot specifiers bind the directory index, got %v: %+v", targets, got)
+	}
+}
