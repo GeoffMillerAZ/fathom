@@ -594,7 +594,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "42/43 reported sites pair and 42/42 comparable native occurrences are reported. Native truth is thin: 3 comparable files in a 5-file native scope. The reading classifies every occurrence mismatch. Uncompared files (1) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "reason": "42/43 reported sites pair and 42/42 comparable native occurrences are reported. Native truth is thin: 3 comparable files in a 5-file native scope. The reading classifies every occurrence mismatch. Files without exact agreement (1): 0 native parser rejections, 0 outside dialect dispatch, 1 compared with a mismatch.",
         "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -818,7 +818,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "4,009/4,066 reported sites pair and 4,009/4,016 comparable native occurrences are reported. Native truth is thin: 27 comparable files in a 31-file native scope. The reading classifies every occurrence mismatch. Uncompared files (10) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "reason": "4,009/4,066 reported sites pair and 4,009/4,016 comparable native occurrences are reported. Native truth is thin: 27 comparable files in a 31-file native scope. The reading classifies every occurrence mismatch. Files without exact agreement (10): 0 native parser rejections, 0 outside dialect dispatch, 10 compared with a mismatch.",
         "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -1101,7 +1101,7 @@
       {
         "name": "inputs",
         "state": "partial",
-        "reason": "Single-file build, image and dependency records agree. The layered fixture discloses effective merge and interpolation uncertainty. Uncompared files (1) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "reason": "Single-file build, image and dependency records agree. The layered fixture discloses effective merge and interpolation uncertainty. Files without exact agreement (1): 0 native parser rejections, 0 outside dialect dispatch, 1 compared with a mismatch.",
         "scope": "Single-file and layered Compose oracle fixtures.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -1231,7 +1231,7 @@
       {
         "name": "inputs",
         "state": "partial",
-        "reason": "Image facts and pin classes agree in the native projection on the compared files. Dispatch exclusions, native rejects and actual build values remain outside it. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "reason": "Image facts and pin classes agree in the native projection on the compared files. Dispatch exclusions, native rejects and actual build values remain outside it. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Source-local Dockerfile image inputs in the projected-record comparison on 75 of 86 pinned inputs.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -1252,7 +1252,7 @@
       {
         "name": "links",
         "state": "partial",
-        "reason": "FROM, COPY and mount stage links agree in the native projection on the compared files. Named contexts, runtime sources and cross-file joins remain open. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "reason": "FROM, COPY and mount stage links agree in the native projection on the compared files. Named contexts, runtime sources and cross-file joins remain open. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Source-local Dockerfile stage links in the projected-record comparison on 75 of 86 pinned inputs.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -1293,7 +1293,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "The new semantic reference lines agree in the native projection on the compared files. The tags reader still carries its legacy call edges. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "reason": "The new semantic reference lines agree in the native projection on the compared files. The tags reader still carries its legacy call edges. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Source-local Dockerfile references and their lines in the projected-record comparison on 75 of 86 pinned inputs.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -1341,7 +1341,7 @@
       {
         "name": "unresolved",
         "state": "partial",
-        "reason": "The disclosed source-local unknown reasons and lines agree in the native projection on compared files. Other matching and build shapes remain outside the scope. Uncompared files (11) include 2 native parser rejections and 9 outside dialect dispatch.",
+        "reason": "The disclosed source-local unknown reasons and lines agree in the native projection on compared files. Other matching and build shapes remain outside the scope. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Source-local Dockerfile unresolved declarations in the projected-record comparison on 75 of 86 pinned inputs.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -1379,7 +1379,7 @@
       {
         "name": "inputs",
         "state": "partial",
-        "reason": "Workflow and job permission grants, uses classes and reusable-workflow declaration and caller names agree in the native projection. Image parts are covered by the controlled fixtures. Uncompared files (17) include 1 native parser rejections and 16 outside dialect dispatch.",
+        "reason": "Workflow and job permission grants, uses classes and reusable-workflow declaration and caller names agree in the native projection. Image parts are covered by the controlled fixtures. Files without exact agreement (17): 1 native parser rejections, 16 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Three pinned Actions subjects and the controlled image fixtures.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -2335,7 +2335,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "Two files contain embedded references without lines and a third has templated manifest owners. Uncompared files (15) include 8 native parser rejections and 4 outside dialect dispatch.",
+        "reason": "Two files contain embedded references without lines and a third has templated manifest owners. Files without exact agreement (15): 8 native parser rejections, 4 outside dialect dispatch, 3 compared with a mismatch.",
         "scope": "Reference lines over 527 tracked YAML files on the six pinned Kubernetes subjects.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -2843,7 +2843,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "4,888/4,968 reported sites pair and 4,888/4,930 comparable native occurrences are reported. The reading classifies every occurrence mismatch. Uncompared files (58) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "reason": "4,888/4,968 reported sites pair and 4,888/4,930 comparable native occurrences are reported. The reading classifies every occurrence mismatch. Files without exact agreement (58): 0 native parser rejections, 0 outside dialect dispatch, 58 compared with a mismatch.",
         "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -3058,7 +3058,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "5,227/5,326 reported sites pair and 5,227/5,227 comparable native occurrences are reported. The reading classifies every occurrence mismatch. Uncompared files (27) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "reason": "5,227/5,326 reported sites pair and 5,227/5,227 comparable native occurrences are reported. The reading classifies every occurrence mismatch. Files without exact agreement (27): 0 native parser rejections, 0 outside dialect dispatch, 27 compared with a mismatch.",
         "scope": "Existing emitted calls in the frozen pinned replay and the comparable native build scope. The reading counts named, unnamed callable and malformed recovery occurrences.",
         "coverage": {
           "measure": "record_agreement_files",
