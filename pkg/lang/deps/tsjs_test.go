@@ -499,3 +499,21 @@ func TestTSJSDirectoryRequestModes(t *testing.T) {
 		}, src)
 	})
 }
+
+// #352 round 1: only a literal trailing separator keeps the directory marker
+// through a "paths" substitution; "/." and "/.." are not markers there.
+// tsc 6.0.2 --traceResolution (node10) resolves "@up" -> ["./src/lib/.."]
+// and "@dot" -> ["./src/."] to the file src.ts, probed before src/index.ts.
+func TestTSJSDotSegmentsThroughPathsAliasProbeFileFirst(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	repo := fstest.MapFS{
+		"tsconfig.json":    {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10","paths":{"@up":["./src/lib/.."],"@dot":["./src/."]}}}`)},
+		"src.ts":           {},
+		"src/index.ts":     {},
+		"src/lib/index.ts": {},
+	}
+	got := readTSJSFixture(t, repo, "main.ts", "typescript", "import { x } from \"@up\";\nimport { y } from \"@dot\";", deps.TrustUnmeasured("typescript"))
+	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, []string{"src.ts", "src.ts"}) {
+		t.Fatalf("a paths substitution ending in /. or /.. probes the file first, got %v: %+v", targets, got)
+	}
+}
