@@ -134,7 +134,7 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 | LX-2 | Parity gate and debt file | 5 / 2 / 1 | The gate fails on an injected `unmeasured` pair, on a new capability with a missing ring 1 state, and passes on main with the initial debt listed. |
 | LX-3 | `check`: syntax error positions (fact capability `check`, verb `check`) | 5 / 2 / 2 | Section 6.1 |
 | LX-4 | Tree reader in Go, `annotate` (enrich grep-shaped hits) and `find` (symbols by name and kind over a tree) | 5 / 2 / 2 | Section 6.2 |
-| LX-5 | `delta`: what changed between two versions of a file, by symbol and fact (LIB-13 through the door) | 5 / 3 / 2 | Section 6.3 |
+| LX-5a | `delta`: exact symbol and fact changes between two versions of a file (LIB-13 through the door) | 5 / 3 / 2 | Section 6.3 |
 | LX-6 | `docspan` (the comment block bound to a symbol, as positions), skeleton outline with doc spans, `window` (a read plan snapped to symbols) | 4 / 2 / 2 | Section 6.4 |
 | HLP-15 | Row export for dependency edges | 4 / 2 / 2 | Section 6.5 |
 | LX-7 | Cookbook chapters for every new verb, each recipe executed by the test | 4 / 1 / 1 | The cookbook test covers every new verb. |
@@ -174,34 +174,26 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   tree), `annotate` equals `at` on the same positions, goldens, cookbook recipes ("ripgrep, then annotate").
   Reading with files and symbols per second on the pinned pools. No speed bar: publish the number.
 
-### 6.3 LX-5 `delta`
+### 6.3 LX-5a `delta` exact core
 
-- Go API `view.Delta(path string, before, after lang.Result) DeltaDoc`, verb
-  `fathom-lang delta [-root DIR] OLD NEW` (two paths, or `-` with `-path` for stdin).
-- The units of change are symbols and their facts. Entries are `added`, `removed`,
-  `changed` (with the changed signature, span length, kind or references) and
-  `moved` (same identity and content digest, different lines).
-- Within a Key that is unique on both sides, pair the symbols by Key. In a group sharing a Key,
-  a member pairs normally when its full identity tuple (`Kind`, `Canonical`, `Name`,
-  `Signature`, `Package`, `Tier`) is unique on both sides, or when supplied sources give it a
-  content digest unique on both sides.
-- Report all remaining members of a shared-Key group in one `ambiguous` entry, listing the
-  before and after members with their spans, the count on each side, and their group-level
-  reference changes. An ambiguous member cannot be `moved`, `changed` or a `renamed-candidate`.
-  No rename candidate may originate in or target such a group.
-- A removed and an added symbol whose bodies have the same digest can form one
-  `renamed-candidate` with the two Keys, subject to the group rule. Diff references and
-  unresolved references per owning symbol where pairing is known.
-- A content digest per symbol needs the source lines of its span: `Delta` takes them through an optional
-  `Sources{Before, After []byte}`. Without sources it reports `changed-unknown` for a symbol whose facts are
-  equal, never `unchanged`.
-- Either read `Incomplete` or `Skipped` marks the whole delta `partial`. A symbol with an unknown span cannot be
-  `moved` or `renamed-candidate`.
-- Proof: property tests against generated edits (insert a function, rename, reorder, edit a body, change a
-  signature), fixtures for reordered, edited and indistinguishable overloads, a golden per ring 1 dialect,
-  and a reading on the last 200 commits of this repository touching Go files. Every symbol the delta reports
-  changed overlaps a changed line of `git diff -U0`. Every changed line inside a known span is covered
-  by the member's entry or its group's `ambiguous` entry. Both directions hold for 100 percent of files read complete.
+- `view.Delta` and `fathom-lang delta [-root DIR] OLD NEW` compare two snapshots. Use `-` with
+  `-path` for one stdin snapshot. Use the door's ordinary supervision. LX-4 proves shared
+  partial output with an error and exit 1 when cancellation interrupts a child request or reply.
+  A fresh finite pipe remains readable with a previously canceled caller-owned pipe still open.
+- Match records by exact dialect, kind, name, known owner and occurrence index. Emit `added`,
+  `removed` or `changed` only where exact identity accounting supports the entry. A changed
+  record has the same identity and different content. Incomplete or skipped reads make the
+  comparison partial.
+- Put unmatched or uncertain records at document scope with their count and reason. Keep
+  known ownership without inferring an owner from a loose occurrence. The exact core emits
+  neither pooled records nor rename candidates.
+- Keep the fixed 200-commit Go reading. The instrument verifies each entry against native
+  evidence and accounts for each native change as an entry or a residual. Identity, eligibility
+  and occurrence multiplicity govern both directions. Negative controls cover forbidden credit
+  and omitted occurrences. Publish the exact `LX-5a verdict: PASS` line when both directions pass.
+- LX-5b follows LX-43 under LU-D5. A census comes first. Candidate strategies name their
+  preregistered per-dialect precision bars and withhold findings where they miss. A rename
+  requires positive body evidence for both snapshots.
 
 ### 6.4 LX-6 `docspan`, skeleton, `window`
 
@@ -315,7 +307,7 @@ adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is 
 
 ## 10. Order, machines and sessions
 
-- Wave A starts with LX-1 and LX-2. LX-3, LX-4, LX-5, LX-6 and HLP-15 follow, with LX-7 last.
+- Wave A starts with LX-1 and LX-2. LX-3, LX-4, LX-5a, LX-6 and HLP-15 follow, with LX-7 last.
 - Wave B and wave C rows are independent lanes. Each change is independently reviewed and gated before it lands. LX-13 (Go) and LX-20 (Dockerfile) start with
   wave A because their specs are complete. Rows marked "spec owed" wait for the architect's spec file.
 - Then the regular roadmap resumes with the dependency coverage reading and the engine query rows.

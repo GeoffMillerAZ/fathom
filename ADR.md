@@ -7525,6 +7525,11 @@ capability, or a calibration shows a published evidence class overstates coverag
 The `module` capability is descriptive and creates no debt. LX-10 and LX-12 cover the applicable
 reference-line and unresolved pairs, and LX-28 to LX-32 own the remaining tool gaps.
 
+**Amendment 2026-12-02 (F21).** LX-5a ships exact delta and document-scope residuals. LX-5b
+censuses rename and attribution strategies after LX-43 under LU-D5. LX-4 proves request- and
+reply-side cancellation for the shared supervisor. When review two finds a class review one missed,
+that FIX gives the narrowing the integrator would recommend at the cap. The lane can take it immediately.
+
 ## ADR-119: Bounded standalone views for library use cases (2026-12-02)
 
 **Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
@@ -7543,20 +7548,23 @@ governs fact capability additions and measured admission.
    output with CycloneDX tooling, and graph export with a DOT golden and grammar test
    for LX-40.
 2. LU-D2. Use bounded graph algorithms over dependency edges, links and written order edges,
-   starting from the existing depgraph package.
+   starting from the existing depgraph package. F19 adds a filter over import, embed, config-ref
+   and build-input arcs. The default follows every kind and the report states the selection.
+   LX-42 and LX-43 include config-ref arcs by default in reverse.
 3. LU-D3. Name the files and unknowns that prevent completeness. Reverse closure is stopped
    by skipped or unread tree files and files outside the set whose unknowns may name a tree
    file. A checked-in table classifies each unknown code with its reason and defaults to may
    when uncertain. A code enters the cannot class only if every emitter proves absence.
    F18 puts external-unpinned in the may class because a JavaScript workspace package can
    name a file within the tree. LX-40's reading reports the matching workspace count and
-   LX-R27 records the follow-up. A directory edge adds only direct regular files, excluding _test.go, and
-   discloses each file reached only that way and a directory-dependency stop. The result can
+   LX-R27 records the follow-up. The exact core stops at a directory edge. Its later expansion adds only direct
+   regular files, excluding _test.go, and discloses each file reached only that way and a directory-dependency stop. The result can
    then have both extra and missing entries. Other incomplete closures are lower bounds.
 4. LU-D4. Verdict-shaped answers use yes, no and unknown. Expression and unknown values
    produce unknown in rule evaluation.
 5. LU-D5. Candidate rows carry their strategy and measured precision for the language.
-   Admission requires that strategy's named bar.
+   Admission requires that strategy's named bar. F21 places exact matches, plain forms and closed
+   admissions in the first bundle. Candidate, hint and inferred attribution layers follow separately.
 6. LU-D6. A change takes two trees as directories or fs.FS inputs. The caller supplies each
    snapshot and the cookbook demonstrates acquisition.
 7. LU-D7. Add fileclass and fingerprint to the approved fact capability list. Register closure,
@@ -7583,7 +7591,12 @@ The approved fileclass and fingerprint facts enter the runtime matrix with LX-44
 respectively. LX-54 adds optional fingerprint fields to lang.Symbol. Token reads are confined
 to the standalone engine route, which uses one output struct and gates engine changes one at a
 time. LX-42 and LX-43 use the hashes for moved-unchanged, renamed-unchanged and changed symbols.
-LX-49 adds a duplicate-body query. LX-55 starts with a census.
+LX-49 adds a duplicate-body query. LX-55 starts with a census. LX-40a adds any-of prerequisites,
+lowering-only per-view evidence and distinct view debt (F22). LX-56 marks implied membership on rich
+and declared edges, preserving written-import boundaries and existing pair bytes (F23). F24 keeps the
+all-kind closure default and schedules closed JSON and tsconfig admissions and the Python root census. The initial LX-40 views ship with partial evidence and LX-56 debt
+while the native closure claim remains open. Re-read after the Python initializer correction and
+Go admission.
 
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.

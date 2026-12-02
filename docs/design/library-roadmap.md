@@ -312,7 +312,7 @@ Not roadmap rows. Each moves when its trigger fires. OQ15 satisfies T-IaC. Where
 | A public Go API for hazard facts | a consumer named in writing (F99) |
 | The contract check as a binary subcommand outside the product (U-14). Its edge is narrow: it needs a small pinned catalog and no installed provider. | catalogs published and audited (IF-6, IF-11) and a consumer |
 | Interface diff for Terraform modules and Helm charts between two tags (U-8) | T-IaC, or a module maintainer asks |
-| The fact delta as a binary subcommand | LREG-20 promoted to LX-5 by ADR-118. LIB-13 keeps the internal replay proof. |
+| The fact delta as a binary subcommand | LREG-20 promoted by ADR-118. F21 splits the deliverable into LX-5a and LX-5b. LIB-13 keeps the internal replay proof. |
 | The rest of the input inventory: base image pins, chart dependency versions, provider constraints (U-21) | LREG-21 promoted to LX-27 by ADR-118. Report declared constraints as constraints. |
 | A JSON Schema document for the fact JSON (U-52, LREG-22) | Retired. The row export is its named use and meets the trigger. HLP-3 supersedes it. |
 | A validity grader for model-written infrastructure code (U-56). A grader is an evaluator, which ADR-092 decision 10 leaves outside. | the policy tool or an evaluation builder asks |

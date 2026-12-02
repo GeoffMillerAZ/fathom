@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-55, LX-R18 to LX-R28, and ADR-119.
+Reserved IDs: LX-40 to LX-59, LX-40a, LX-5b, LX-R18 to LX-R29, and ADR-119.
 
 ## 1. Owner direction
 
@@ -24,7 +24,7 @@ they need in the architect's order.
 - ADR-114: soundness by disclosure. LX-D5: tree mode is stateless, bounded and discloses what it skipped. LX-D7: a
   ceiling is a valid outcome.
 - This wave promotes LX-R2, LX-R6 and LX-R10 on owner direction. LX-R2 builds on LX-10 and the
-  delivery of LX-4. LX-R6 uses the LX-5 delta when it lands. LX-R10 builds on the landed source
+  delivery of LX-4. LX-R6 starts from the exact LX-5a delta when it lands. LX-R10 builds on the landed source
   facts and inventory from LX-20, LX-21, LX-26 and LX-27. The candidate views keep their measured bars.
 - Not promoted: data flow (LX-R9), unused-symbol verdicts (LX-R8), a pattern verb (LX-R5). Reasons unchanged.
 
@@ -50,7 +50,11 @@ they need in the architect's order.
 - LU-D4 Every verdict-shaped answer has three values: yes, no, unknown. A value class of `expression` or
   `unknown` never satisfies a rule and never violates one.
 - LU-D5 A candidate names its strategy and carries that strategy's measured precision for the language. A
-  strategy that misses its bar for a language is withheld for that language. It is not shipped as low confidence.
+  strategy that misses its bar for a language is withheld for that language. The first bundle of an
+  undelivered row carries exact matches, plain forms or closed admissions. Candidates, hints, inference
+  and attribution are separate later bundles. This applies to LX-42, LX-43, LX-45, LX-46, LX-47, LX-49, LX-54
+  and LX-55. Lanes that find mixed scope split before building without escalation. Candidate deliverables
+  retain their evidence bars. Shared limits, supervision and cancellation are tested in their owning row.
 - LU-D6 The library reads no git. A change is two trees, each an `fs.FS` or a directory. The cookbook shows how
   to produce the old tree.
 - LU-D7 LX-D1's closed lists grow by ADR-119. New fact capabilities: `fileclass`, `fingerprint`. New views: `occurrences`, `pathrefs`, `closure`, `cycles`,
@@ -79,7 +83,7 @@ answer, not build risk.
 |---|---|---|---|---|---|---|
 | U1 | Dependency map of a repository, direct and transitive, with cycles and "why does A reach B" | 5 | 2 | A | dependency edges per language, closure, cycles, paths, module rollup | LX-13 to LX-16, LX-31, LX-40, LX-41 |
 | U2 | Change impact: what a change can reach, which tests to run, which build targets are affected | 5 | 2 | A | reverse closure with incompleteness, file classes, tree delta | LX-40, LX-42, LX-44 |
-| U3 | Code review support: what changed by symbol, what it touches, what got less safe | 5 | 2 | A | delta, check, tree delta, impact, pin-class changes, API surface candidates | LX-3, LX-5, LX-42, LX-43 |
+| U3 | Code review support: what changed by symbol, what it touches, what got less safe | 5 | 2 | A | delta, check, tree delta, impact, pin-class changes, API surface candidates | LX-3, LX-5a, LX-42, LX-43 |
 | U4 | Policy as code over infrastructure and pipelines (pinned images, least privilege, forbidden settings) | 5 | 2 | A | resource reads with value classes for every ring 1 tool, inventory, one policy input document, three-valued helpers | LX-27, LX-32, LX-46 |
 | U5 | Architecture rules over code: layering, forbidden imports, no cycles | 4 | 2 | A | boundaries (exists), cycles, rollup | LX-40, LX-41 |
 | U6 | Supply chain: what external things this repository pulls and how firmly each is pinned, as a standard bill of materials | 5 | 2 | A | inventory, language package pins, CycloneDX export, package graph where a lockfile writes it | LX-27, LX-47, LX-48 |
@@ -106,10 +110,11 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 
 | Row | What | V / E / R | Bar, fixed now |
 |---|---|---|---|
+| LX-40a | Shared matrix: any-of inputs, view evidence and view debt (F22). Ships ahead of graph views. | — | Group state, cap monotonicity, independent fact debt and the F22 graph cells. |
 | LX-40 | Graph views `closure`, `cycles`, `paths`. Census `pkg/depgraph` first and extend it, do not build a second graph package. `closure PATH... [-reverse] [-depth N] [-kinds deps,links]` gives the reached set with LU-D3 completeness. `cycles` gives strongly connected components. `paths A B` gives one shortest path with the source line of each edge. `-format dot` on closure. | 5 / 2 / 2 | Agreement with a naive reference on 10,000 generated graphs including cycles and unknowns. A closure through a file with an unknown never reads complete. For every file read complete on the pinned Go, Python and TypeScript dependency corpora, the reported forward closure is a subset of the native closure plus residue in preregistered classes. The opt-in reading opens with the complete-closure share per language and ranks stoppers by closures stopped and closures stopped by that code alone. DOT has a golden and a grammar test. |
 | LX-41 | `rollup`: file edges to module edges using each dialect's descriptive `module`, with edge counts and the external packages with their pins. | 4 / 2 / 2 | Per ring 1 language with a dependency reader, module membership agrees with the native module listing on the pinned corpus. A file with no known module is its own unit and says so. A Helm chart unit is based on location under a directory with `Chart.yaml`. The output names that basis. Grade pinned Helm-accepted charts. A refused chart still gets a unit outside the graded population. |
 | LX-42 | `treedelta OLD NEW`: files added, removed, changed and moved (a move only on identical content), per-file `delta`, and the change in dependency edges, links, inventory entries with their pin class before and after, and resource attributes with their class before and after. | 5 / 3 / 2 | On 200 real commit pairs from the pinned corpora, every changed path agrees with `git diff --name-status` run by the test harness, and the per-file delta equals `delta` on the two blobs. A pin class that weakens (digest to tag, exact to range) is reported as such on fixtures for every inventory family. |
-| LX-43 | `review OLD NEW`: one document for a change. Per changed file: symbols changed, new syntax errors, exported symbols whose signature text changed (candidate, LX-R6 promoted), file class. For the change: the reverse closure with LU-D3 completeness, tests reached through dependency edges, inputs added or weakened, resources changed. No judgement text. | 5 / 3 / 2 | Composed only from LX-3, LX-5, LX-40, LX-42, LX-44 and LX-54, with a test that each section equals its source view. On the 200 commit pairs, the tests listed for a change are a superset of the tests a native dependency query selects where a native tool is pinned, or the answer reads incomplete. |
+| LX-43 | `review OLD NEW`: one document for a change. Per changed file: symbols changed, new syntax errors, exported symbols whose signature text changed (candidate, LX-R6 promoted), file class. For the change: the reverse closure with LU-D3 completeness, tests reached through dependency edges, inputs added or weakened, resources changed. No judgement text. | 5 / 3 / 2 | Composed only from LX-3, LX-5a, LX-40, LX-42, LX-44 and LX-54, with a test that each section equals its source view. On the 200 commit pairs, the tests listed for a change are a superset of the tests a native dependency query selects where a native tool is pinned, or the answer reads incomplete. |
 | LX-44 | `fileclass` fact: test, generated, vendored, or none, each with the rule that decided it. Census first of the rules per ring 1 language. | 4 / 2 / 2 | Zero wrong on hand-labelled fixtures per rule. On the pinned corpus, agreement with the native signal where one exists (Go's generated-code marker, the test file conventions each language's test runner uses). A file no rule decides reads none, never a guess. |
 | LX-45 | `neighbors NAME\|PATH:LINE`: caller and callee candidates by name, with strategy `same-file`, `imported-file` (the definition is in a file the caller's dependency edges reach) or `tree-name`. Census first. | 4 / 3 / 3 | Precision per strategy and language against resolved edges from the oracle the language program already pins. `same-file` at least 0.95 and `imported-file` at least 0.90, else the strategy is withheld for that language (LU-D5). `tree-name` is published with its precision and is off unless asked for. Recall is published, with no bar. |
 | LX-46 | `facts [-root DIR]`: one JSON document for policy engines: files with dialect and capability states, resources, inventory, dependency edges, links, syntax checks. Plus a Rego helper file for LU-D4 and ten policy recipes run by the test against pinned OPA and Conftest: images pinned by digest, no privileged container, no host path mount, workflow token permissions, unpinned third-party action, public storage bucket, open ingress rule, forbidden import, no dependency cycle, base image from an allowed registry. | 5 / 2 / 2 | The document equals the union of its source views (test). Each recipe has a passing, a failing and an unknown fixture, and the unknown fixture neither passes nor fails. No engine code in the library. |
@@ -120,17 +125,56 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-51 | Cross-family links, candidates: a workflow or Compose build to its Dockerfile, the image name it produces, and the manifests, Compose services and chart values that name that image. Census first. | 4 / 3 / 3 | Census of how often an image name is written literally on both sides in the pinned corpora, then HOLD for a ruling on bars. |
 | LX-54 | `fingerprint` fact: per symbol, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Uses: a symbol moved or renamed with an unchanged body, duplicate bodies, "this large diff is mostly moves". LX-42 and LX-43 report moved-unchanged, renamed-unchanged and changed symbols from it, and LX-49 gets a duplicate-bodies query. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. On the 200 commit pairs, every move the test harness constructs is detected. |
 | LX-55 | `occurrences`: every identifier token with a given name across a tree, with line, column range and syntactic role (definition, call, type use, import, member access), strings and comments excluded and counted apart. And `pathrefs PATH`: every site that names a file or directory, in imports (reverse dependency edges) and in tool files (links, path filters, build contexts). Output form `-plan rename\|move` groups sites by strategy as LX-45 does. Census first. | 5 / 3 / 3 | Token positions agree with each language's native tokenizer where one is pinned, exactly. For rename plans, precision and recall per strategy against the resolved occurrences of the oracle the language program pins. `same-file` and `imported-file` precision at least 0.95, else withheld for that language (LU-D5). Recall is published per language and the plan always states the count of name matches it did not include. `pathrefs` on the 200 commit pairs: for every file a commit moved, every site the commit had to edit is in the plan, or the residue is classified. |
+| LX-56 | Python own-ancestor initializer edges marked as package membership. Read uncertain roots incomplete. Keep the mark in exports and evaluate boundaries on written imports (F19 and F23). | 5 / 2 / 2 | Zero Python M3 misses and M4 unclassified on the unchanged LX-40 instrument. Regrade direct edges. Existing pair bytes and the written-import boundary control hold. |
+| LX-57 | Census tsconfig admission. Admit a closed option list and plain relative `extends` using only admitted options. `references` stays refused. | 5 / 3 / 3 | Count closures unlocked with the option list alone and with `extends`. Pinned TypeScript resolves identical module sets with and without each option on the pinned corpus and fixtures. Zero M3 misses and M4 unclassified. Regrade direct edges. |
+| LX-58 | JSON data has zero import or embed arcs and is complete for those kinds. Configuration arcs remain outside the claim. | 4 / 1 / 1 | A JSON data file reached by an import stops no import closure. |
+| LX-59 | Census written Python roots from literal `package-dir` or `packages` in `pyproject.toml` or `setup.cfg`. | 4 / 2 / 2 | Count closures each admits. The architect rules build or ceiling. Directory conventions stay outside the census admission. |
+| LX-5b | `delta` rename and attribution candidates split from LX-5 by F21. Census first and name every strategy. | 4 / 3 / 4 | Preregister per-dialect precision, withhold where it misses and require positive body evidence on both sides of a rename. After LX-43. |
 | LX-52 | Design record, plan rows, ADR-119, matrix entries for the new views as planned and not runnable. Docs only. | 5 / 1 / 1 | Lands first. Strict plan verification passes. |
 
 The accepted LX-40 design extends `pkg/depgraph` with a generic graph, `Closure`, `StronglyConnected`,
 `ShortestPath` and `WriteDOT`. `Dependents` and its callers keep their behavior, covered by the tying test.
-A private adapter in `cmd/fathom-lang` feeds the graph. A directory edge expands to regular files directly
-in that directory, excluding `_test.go`. Files reached only by that expansion carry its provenance, and the
-answer carries `directory-dependency`. Reverse closure applies the checked-in unknown-code table to files
+A private adapter in `cmd/fathom-lang` feeds the graph. The exact core reaches a directory edge at its directory node. A later bundle expands the edge to regular files
+directly in that directory, excluding `_test.go`. Files reached only by that expansion carry its provenance, and
+the answer carries `directory-dependency`. Reverse closure applies the checked-in unknown-code table to files
 outside its set. An ambiguous code is classed as able to name a tree file. LX-42 and LX-43 inherit this
 completeness rule. The stoppers reading lists `external-unpinned` per language. For JavaScript
 it counts the reported specifiers matching a package name declared in a tree `package.json`.
-The count has no bar and informs LX-R27 selection.
+The count has no bar. It contributes to the evidence for selecting the next reader row.
+
+F19 adds a dependency-kind filter for `closure`, `cycles` and `paths` over `import`, `embed`, `config-ref`
+and `build-input`. The default follows every kind. Reports name the kinds followed and assess completeness
+within that traversal. Complete one cold review of the filter before delivery. LX-42 and LX-43 follow
+`config-ref` arcs by default in reverse.
+
+The initial LX-40 reading is MISS and opens with the four Python witnesses. Engine proof permits shipping
+partial views with debt naming LX-56. LX-40 remains open until a passing native reread. Repeat the reading
+after LX-56 and after Go admission under GOD-4. Go's third bar stays unproven until the evidence passes.
+
+LX-40a introduces a general any-of prerequisite group. The graph views require `read` and use the lowest
+state of the applicable `deps` or `links` members. If neither applies, the group is inapplicable. An evidence
+entry for a view and dialect holds a reading path, reason and optional cap. Caps only lower the derived
+state. A separate view debt entry names its closing row. Fact evidence and fact debt retain their rules.
+Python, TypeScript and JavaScript graph cells are partial on the LX-40 reading. Python names the MISS and
+carries LX-56 debt. Go inherits unmeasured before GOD-4. Link-fed tools are capped unmeasured with a debt
+entry pointing to an LX-40 reread over link arcs. Configure and test these rules while the graph views are
+planned. LX-40 delivers their named reading and runnable verbs. The F19 rereads own the cap and debt changes.
+
+LX-56 changes `pkg/lang/deps/boundaries/evidence.go` so implied edges cannot affect written-import rules.
+The allow-only rule stays clean for the implied edge and still evaluates a written import of the same target.
+Change the comparator only if implied edges reach it. Keep the optional marker in the export and exchange
+schema with compatibility tests for existing pairs. A written occurrence leaves the pair unmarked. Use one
+Changed fragment explaining how to leave marked pairs out. Sequence `result.go` with GOD-2 r5 and use the
+rich result for the original LX-40 instrument.
+
+M5 is post-hoc and outside the verdict. Report complete-closure shares per language and subject over import
+and embed arcs alone, with M3 and M4 on that population. Add the top five `unsupported-construct` constructs
+and `missing-config` inputs per subject, and the three files that stop the most closures for each code. The
+architect uses M5 and both tallies to order the next TypeScript and JavaScript work. F24 keeps every edge
+kind as the closure default. Import-and-embed-only completeness was 116/1,314 Python, 34/1,224 TypeScript,
+130/1,508 JavaScript and 0/1,391 Go. The `tsconfig-unprovable` refusal stops 1,577 closures and sets LX-57's
+scope. LX-R29 precedes LX-R27 in leverage on this reading. `external-unpinned` is the sole stopper for 21
+closures and 1.9 percent of its unknowns name a tree package.
 
 LX-42 and LX-43 use LX-54 to report moved-unchanged, renamed-unchanged and changed symbols. Their
 structural preservation summary records yes, no or unknown for each of the symbol set (modulo the rename
@@ -150,20 +194,24 @@ using the fingerprints.
 | LX-R24 | Kubernetes and Helm contract facts against API schemas | 4 / 4 / 3 | Register, unchanged from HZ-21. |
 | LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
 | LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
-| LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. Trigger: LX-40's stoppers table lands. Selected next if it is the top JavaScript stopper. |
+| LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. The M5 note met the trigger. F24 ranks it below LX-R29 and keeps it registered. |
 | LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
+| LX-R29 | JSDoc `@import`, `import()` type references and bare-specifier resolution through package manifests | 4 / 3 / 3 | Register. Trigger: the LX-40 reread after LX-57 and LX-58. |
+
+T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
+parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.
 
 ## 7. Order and lanes
 
 1. LX-52 lands first (integrator, docs only).
-2. Substrate: LX-40, LX-54, LX-44, HLP-15. Then LX-41, LX-42, LX-49, and the LX-55 census. Then LX-43, LX-46, LX-47. Then LX-45, LX-50.
+2. Substrate: LX-40a, LX-40, LX-54, LX-44, HLP-15. Then LX-41, LX-42, LX-49, and the LX-55 census. Then LX-43, LX-46, LX-47. Then LX-45, LX-50. LX-5b follows LX-43.
    Census rows LX-48 and LX-51 run when a lane waits on review.
 3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
    Java census (LX-15), the C family census (LX-16), the tool pilot (LX-31).
-4. Lanes. `cap`: LX-6, LX-40, LX-54, HLP-15, LX-44, LX-42, LX-43, LX-7 last. `tools-a`: LX-5, LX-32, LX-46,
+4. Lanes. `cap`: LX-6 Phase 1, LX-56, then the remaining LX-6, LX-40a and LX-40 work, LX-54, HLP-15, LX-44, LX-42, LX-43, LX-7 last. `tools-a`: LX-5a, LX-32, LX-46,
    LX-47, LX-49. `tools-b`: LX-25a, LX-4, LX-55 census, LX-31, LX-25b, LX-50, LX-51, LX-25c.
-   LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD rows, LX-14, LX-15, LX-16, LX-41,
-   LX-45. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
+   LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD spine stays first when unblocked. During its review waits, take LX-58, LX-57 and LX-59
+   before LX-14, LX-15, LX-16, LX-41 and LX-45. Read the LX-40 instrument from main after it lands. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
 
 ## 8. Risks
 
