@@ -92,6 +92,14 @@ object target of those sites.
 Generators, opaque identity-changing transforms and incomplete input closures
 leave affected links unknown with a reason.
 
+T13 stopped the offline object-target step after seven review rounds. Fixture-only
+target agreement added zero agreeing sites to the pinned corpus. The trial moved
+from 144/214 overall at LAND-45 to 144/232 with extra unresolved sites. The
+measured ceiling remains the LAND-45 partial result at 144/214 overall and
+144/144 native file endpoints. Eligible patch and replacement object targets
+remain explicit `needs-render` unknowns. LX-R18 records the conditions to revisit
+the step with the plain-subset rule.
+
 The full public replay matched 144 of 214 emitted link sites. The comparator
 reconciles the scored rows by occurrence against the original command response.
 Its controls omit one row and a whole unknown edge family from the scoring
