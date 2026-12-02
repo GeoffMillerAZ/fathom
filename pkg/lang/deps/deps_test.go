@@ -295,3 +295,24 @@ func TestGoDependencyPackageEntryCap(t *testing.T) {
 		t.Fatalf("directory over entry cap leaked a partial member list: %+v, %v", got, err)
 	}
 }
+
+// A15: go/build matches a platform suffix on the name cut at its first dot,
+// so x_windows.gen.go is a GOOS file and lib holds no ordinary source.
+func TestGoDottedPlatformSuffix(t *testing.T) {
+	repo := fstest.MapFS{
+		"go.mod":               &fstest.MapFile{Data: []byte("module example.com/app\n")},
+		"lib/x_windows.gen.go": &fstest.MapFile{Data: []byte("package lib\n")},
+	}
+	r, err := New(TrustUnmeasured("go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.ReadFile(context.Background(), repo, Input{Path: "app.go", Dialect: "go"}, []byte("package app\nimport _ \"example.com/app/lib\"\n"))
+	if err != nil || hasEdge(got, KindImport, ResolvedDirectory, "lib") || got.Complete {
+		t.Fatalf("import of a GOOS-only package resolved definitely: %+v, %v", got, err)
+	}
+	got, err = r.ReadFile(context.Background(), repo, Input{Path: "lib/x_windows.gen.go", Dialect: "go"}, []byte("package lib\n"))
+	if err != nil || got.Complete || !hasUnknown(got, UnknownUnsupportedConstruct) {
+		t.Fatalf("GOOS file read as ordinary: %+v, %v", got, err)
+	}
+}

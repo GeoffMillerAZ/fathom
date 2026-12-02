@@ -53,9 +53,12 @@ func appendTerraformModuleInput(facts []DocFact, block *hclsyntax.Block) []DocFa
 
 func appendTerraformProviderInput(facts []DocFact, name string, attr *hclsyntax.Attribute) []DocFact {
 	owner := "provider." + name
-	source := DocFact{Entity: owner, Key: "terraform.provider.source", Value: name, Line: attr.SrcRange.Start.Line}
+	source := DocFact{Entity: owner, Key: "terraform.provider.source", Value: terraformImpliedProviderSource(name), Line: attr.SrcRange.Start.Line}
 	obj, isObject := attr.Expr.(*hclsyntax.ObjectConsExpr)
 	if !isObject {
+		if strings.EqualFold(source.Value, "terraform.io/builtin/terraform") {
+			return facts
+		}
 		return append(facts, source, terraformConstraintFact(owner, attr.Expr, attr.SrcRange.Start.Line))
 	}
 	var seenSource bool
@@ -77,6 +80,21 @@ func appendTerraformProviderInput(facts []DocFact, name string, attr *hclsyntax.
 		return facts
 	}
 	return append(append(facts, source), constraints...)
+}
+
+// terraformImpliedProviderSource is the source address Terraform and OpenTofu
+// imply for a required provider written without one: the built-in provider
+// for the local name "terraform", hashicorp/<name> otherwise. A name that is
+// not a plain provider type yields "", an unknown source.
+func terraformImpliedProviderSource(name string) string {
+	name = strings.ToLower(name)
+	if name == "terraform" {
+		return "terraform.io/builtin/terraform"
+	}
+	if name == "" || strings.Trim(name, "abcdefghijklmnopqrstuvwxyz0123456789-") != "" {
+		return ""
+	}
+	return "hashicorp/" + name
 }
 
 func terraformInputKey(expr hclsyntax.Expression) string {

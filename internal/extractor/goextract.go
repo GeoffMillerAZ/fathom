@@ -162,8 +162,8 @@ func (g *GoExtractor) funcNode(
 	imports map[string]string,
 	record func(string, token.Pos),
 ) core.SymbolNode {
-	pos := fset.Position(fn.Pos())
-	endPos := fset.Position(fn.End())
+	pos := fset.PositionFor(fn.Pos(), false)
+	endPos := fset.PositionFor(fn.End(), false)
 	name := fn.Name.Name
 	pkg := pkgName
 	kind := core.KindGoFunc
@@ -219,8 +219,8 @@ func (g *GoExtractor) genDeclNodes(
 			if !ok || ts.Name == nil {
 				continue
 			}
-			pos := fset.Position(ts.Pos())
-			endPos := fset.Position(ts.End())
+			pos := fset.PositionFor(ts.Pos(), false)
+			endPos := fset.PositionFor(ts.End(), false)
 			kind := core.KindGoType
 			if _, isIface := ts.Type.(*ast.InterfaceType); isIface {
 				kind = core.KindGoInterface
@@ -249,12 +249,12 @@ func (g *GoExtractor) genDeclNodes(
 			if !ok {
 				continue
 			}
-			endPos := fset.Position(vs.End())
+			endPos := fset.PositionFor(vs.End(), false)
 			for _, name := range vs.Names {
 				if name == nil || name.Name == "_" {
 					continue
 				}
-				pos := fset.Position(name.Pos())
+				pos := fset.PositionFor(name.Pos(), false)
 				nodes = append(nodes, core.SymbolNode{
 					Service:  service,
 					Package:  pkgName,
@@ -275,12 +275,12 @@ func (g *GoExtractor) genDeclNodes(
 			if !ok {
 				continue
 			}
-			endPos := fset.Position(vs.End())
+			endPos := fset.PositionFor(vs.End(), false)
 			for _, name := range vs.Names {
 				if name == nil || name.Name == "_" {
 					continue
 				}
-				pos := fset.Position(name.Pos())
+				pos := fset.PositionFor(name.Pos(), false)
 				nodes = append(nodes, core.SymbolNode{
 					Service:  service,
 					Package:  pkgName,
