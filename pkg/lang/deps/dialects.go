@@ -16,6 +16,7 @@ type DialectInfo struct {
 }
 
 var builtinDependencyKinds = map[string][]Kind{
+	"c":          {KindInclude},
 	"dockerfile": {KindBuildInput, KindConfigRef},
 	"go":         {KindBuildInput, KindConfigRef, KindEmbed, KindImport},
 	"java":       {KindImport},

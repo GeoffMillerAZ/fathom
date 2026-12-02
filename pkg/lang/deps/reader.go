@@ -145,6 +145,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readTSJSDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "dockerfile":
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "c":
+		readCDependencies(ctx, repo, src, &f)
 	default:
 		if pack, ok := r.packs[f.Dialect]; ok {
 			readPackDependencies(ctx, repo, src, pack, r.resolvers[f.Dialect], &f)
