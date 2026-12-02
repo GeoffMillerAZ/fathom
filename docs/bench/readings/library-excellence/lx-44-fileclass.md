@@ -1,7 +1,8 @@
 LX-44 verdict: PASS
 
-E1 and E5 clear B2 on Go with zero disagreement (725 and 1,585 oracle positives). B1 holds with
-77 fixtures, zero wrong, every label matched by a cold relabel. E2, E3 and E4 are claimed on
+E1 and E5 clear B2 on Go with zero disagreement (725 and 1,585 oracle positives), re-read after
+round 1 with an E1 check that can now fail. B1 holds with 89 fixtures, zero wrong, every label
+matched by a cold relabel. E2, E3 and E4 are claimed on
 fixtures and git conformance only: the pinned corpus has fewer than 35 positives for each. No
 holdout was run; one is owed.
 
@@ -102,15 +103,31 @@ network; the oracles below run only in opt-in tests.
 
 | Bar | Rule | Sample | Result |
 |---|---|---|---|
-| B1 | E1 to E6 | 77 fixtures; at least 5 positive and 5 negative per rule (`TestFileClassFixtures`), plus E7 conflicts and E8 values | zero wrong; a cold reviewer given only the rule text relabelled all 77 and agreed on all 77 |
-| B2 | E1 generated, Go | 725 oracle positive, 7,363 oracle negative, 8,088 files | zero disagreement, 0 unknown, 0 block-comment-only matches; coverage 1.000; Wilson 95 lower bound 0.9947 (positives), 0.9995 (negatives): PASS |
+| B1 | E1 to E6 | 89 fixtures after round 1 (77 before); at least 5 positive and 5 negative per rule (`TestFileClassFixtures`), plus E7 conflicts and E8 values | zero wrong; a cold reviewer given only the rule text (round 1 included) relabelled all 89 and agreed on all 89 |
+| B2 | E1 generated, Go | 725 oracle positive, 7,363 oracle negative, 8,088 files | zero disagreement, 0 unknown, 0 block-only files (counted only when the comments that make `go/ast.IsGenerated` true are all `/*` comments; any other oracle-only file fails the check, `TestFileClassE1GradeCatchesALineMiss`); coverage 1.000; Wilson 95 lower bound 0.9947 (positives), 0.9995 (negatives): PASS |
 | B2 | E5 test, Go | 1,585 oracle positive, 3,556 oracle negative; 2,947 without a verdict (outside a module, `testdata`) | zero disagreement; coverage 1.000; Wilson 95 lower bound 0.9976 and 0.9989: PASS. Name agreement with `go list` holds by construction; the informative splits are small: 2 `_test.go` files under `testdata` (no oracle verdict, E5 says not test), 0 `_` or `.` prefixed `_test.go` names, 14 test files under `_`-prefixed directories (both say test) |
-| B2 | E2 generated, E3 vendored | corpus N under 35 for every ring 1 language | fixtures only; git conformance (`git check-attr`, git 2.43.0, isolated config) on every admitted fixture: 60 verdicts, zero disagreement |
+| B2 | E2 generated, E3 vendored | corpus N under 35 for every ring 1 language | fixtures only; git conformance (`git check-attr -z`, git 2.43.0, isolated config) on every admitted fixture: 78 verdicts after round 1 (60 before), zero disagreement |
 | B2 | E4 vendored, Go | corpus N = 0 | fixtures only |
 | B4 | floor | Go test, Go generated | coverage 1.000 at N 1,585 and 725 |
 
 Reproduce: `FATHOM_FILECLASS_CORPUS=<checkouts> go test ./internal/repofacts -run TestFileClassCorpusOracle -v`
 (module cache filled first, `GOPROXY=off`) and `FATHOM_FILECLASS_GIT=1 go test ./internal/repofacts -run TestFileClassGitConformance -v`.
+
+## Round 1 (review of pull request 380)
+
+Six fixes, each with a failing test first: git's token parse (`-linguist-generated=true` is
+unset, `!linguist-generated=x` unspecified); state kept apart from value (`=`, `=unspecified`,
+`=unset` read unknown with the value in the reason); `primary` withheld behind an unknown rule
+ahead of the first match, and `ConflictUnknown` set while a rule reads unknown; the E1 block-only
+count made able to fail; E4 on every regular file under a Go vendor root; `core.ignorecase` named
+among the unread sources.
+
+Re-read on the same pool (80 repositories, pins as above, go1.27.3, git 2.43.0): the E1 and E5
+cells are unchanged (725 / 7,363 and 1,585 / 3,556, zero disagreement, 0 block-only files, 0
+`go list` failures). K2 is unchanged: no pool attribute line uses a token form items 1 and 2
+changed. E4 still has no pool positive. The `primary` change is visible: 681 of the 2,597 pool
+files with a match now withhold `primary` (372 in gqlgen, 309 in cli/cli), because their root
+`.gitattributes` uses a pattern outside E6, so E2 and E3 read unknown ahead of E1 and E5.
 
 ## Matrix states (D5, proposed)
 
