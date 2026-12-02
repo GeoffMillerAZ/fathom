@@ -2,6 +2,7 @@ package view
 
 import (
 	"cmp"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -45,9 +46,12 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 	}
 	owners := k8sLinkObjects(file)
 	var objects []k8sLinkObject
+	// A kubernetes file the reader could not fully read may hold the target.
+	var incomplete bool
 	for _, matches := range byPath {
 		for _, candidate := range matches {
 			if candidate.Result.Dialect == "kubernetes" {
+				incomplete = incomplete || unreadableLinkFile(candidate)
 				for _, object := range k8sLinkObjects(candidate) {
 					objects = append(objects, object)
 				}
@@ -77,7 +81,11 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects)
 		}
 		if len(endpoints) == 0 {
-			if row.Reason == "" {
+			switch {
+			case row.Reason != "":
+			case !isSelector && incomplete:
+				row.Reason = "unreadable"
+			default:
 				row.Reason = "target-not-in-tree"
 			}
 			out = append(out, row)
@@ -219,10 +227,16 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 		return nil, "needs-render"
 	}
 	var matches []LinkEnd
+	// A candidate with no namespace lands wherever it is applied.
+	var unplaced bool
 	for _, candidate := range objects {
 		actualGroup, known := candidate.fields["group"]
-		if !known || actualGroup != group || candidate.fields["kind"] != kind || candidate.fields["namespace"] != namespace ||
+		if !known || actualGroup != group || candidate.fields["kind"] != kind ||
 			candidate.fields["name"] != name || (version != "" && candidate.fields["version"] != version) {
+			continue
+		}
+		if candidateNS := candidate.fields["namespace"]; candidateNS != namespace {
+			unplaced = unplaced || candidateNS == ""
 			continue
 		}
 		if candidate.unreadable {
@@ -232,6 +246,9 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 	}
 	if len(matches) > 1 {
 		return nil, "ambiguous"
+	}
+	if len(matches) == 0 && unplaced {
+		return nil, "needs-render"
 	}
 	return matches, ""
 }
@@ -272,6 +289,8 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		return nil, "target-not-in-tree"
 	}
 	var matches []LinkEnd
+	// A selected pod with no namespace lands wherever it is applied.
+	var unplaced bool
 	for _, candidate := range objects {
 		if namespaceOnly {
 			if !candidate.coreKind("Namespace") {
@@ -283,7 +302,7 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 				}
 				return nil, "needs-render"
 			}
-			if site.matches(candidate.labels) {
+			if site.matches(candidate.namespaceLabels()) {
 				if candidate.unreadable {
 					return nil, "unreadable"
 				}
@@ -295,11 +314,15 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if serviceSelector && candidateNS == "" {
 			candidateNS = "default"
 		}
-		if (!candidate.coreKind("Pod") && !candidate.pod) || candidateNS == "" {
+		if !candidate.coreKind("Pod") && !candidate.pod {
 			continue
 		}
 		unavailable := !site.empty() && candidate.fields["labelsUnavailable"] == "true"
 		if !unavailable && !site.matches(candidate.labels) {
+			continue
+		}
+		if candidateNS == "" {
+			unplaced = true
 			continue
 		}
 		if peer.edge != "" {
@@ -323,11 +346,26 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		}
 		matches = append(matches, candidate.end)
 	}
+	if len(matches) == 0 && unplaced {
+		return nil, "needs-render"
+	}
 	return matches, ""
 }
 
 func (object k8sLinkObject) coreKind(kind string) bool {
 	return object.fields["group"] == "" && object.fields["version"] == "v1" && object.fields["kind"] == kind
+}
+
+// namespaceLabels adds the label the API server sets on every Namespace and
+// keeps equal to its name (kubernetes.io/metadata.name, GA in 1.22).
+func (object k8sLinkObject) namespaceLabels() map[string]string {
+	name := object.fields["name"]
+	if name == "" {
+		return object.labels
+	}
+	labels := maps.Clone(object.labels)
+	labels["kubernetes.io/metadata.name"] = name
+	return labels
 }
 
 func k8sNamespaceMatches(namespace string, selector k8sLinkSite, objects []k8sLinkObject) (bool, string) {
@@ -346,7 +384,7 @@ func k8sNamespaceMatches(namespace string, selector k8sLinkSite, objects []k8sLi
 		if candidate.fields["labelsUnavailable"] == "true" {
 			return false, "needs-render"
 		}
-		seen, match = true, selector.matches(candidate.labels)
+		seen, match = true, selector.matches(candidate.namespaceLabels())
 	}
 	if !seen {
 		return false, "target-not-in-tree"
