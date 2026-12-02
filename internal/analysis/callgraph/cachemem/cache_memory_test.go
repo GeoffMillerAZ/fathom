@@ -79,6 +79,11 @@ func TestCachedCallGraph_SequentialChurnDoesNotLeak(t *testing.T) {
 	if testing.Short() {
 		t.Skip("allocates ~300 x 10k-node graphs; skipped under -short")
 	}
+	// runtime.MemStats.HeapInuse counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	const (
 		nodesPerGraph = 10000
 		numServices   = 15 // > cacheCap, forces real eviction every miss
@@ -141,6 +146,11 @@ func TestCachedCallGraph_SequentialChurnDoesNotLeak(t *testing.T) {
 func TestCachedCallGraph_ConcurrentMissesDoNotLeak(t *testing.T) {
 	if testing.Short() {
 		t.Skip("allocates many x 10k-node graphs concurrently; skipped under -short")
+	}
+	// runtime.MemStats.HeapInuse counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
 	}
 	const (
 		nodesPerGraph = 10000
