@@ -42,3 +42,21 @@ The count passes, so the Go reader is built.
 
 Tool: a scratch counter outside the repository tree that imports `pkg/lang`
 from this checkout; not committed.
+
+## B2 pool registration (before grading)
+
+Plain `gofmt` from the pinned toolchain (go1.27.3) changes none of the
+1391 files of the three corpus pins, so the B2 pool is empty there. Under the
+program's rule 5 the minimum (300 symbols) stays and the pool is enlarged
+only with Go cohorts already pinned in the repository, registered here before
+grading: the four Go subjects of `calibration/bench.d`, at their pinned
+commits.
+
+| Cohort | Commit |
+|---|---|
+| go-chi/chi | 9f8adb1aabaa8a91180a821111d3f8e668d1c0bf |
+| gotenberg/gotenberg | 764c7f2c256af9100787d40d2306c2bd0d7b2990 |
+| stretchr/testify | 87a7b9d57689f6579db2da795ab8deeab29cb724 |
+| urfave/cli | 89ad11673146784b702fb14ce1e29f2b864e51c2 |
+
+If gofmt changes too few of their symbols, B2 reads MISS on its minimum.
