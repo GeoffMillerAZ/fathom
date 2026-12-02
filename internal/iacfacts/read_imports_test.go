@@ -17,6 +17,7 @@ import (
 // third-party parsers and no product package, so the reads still stand alone. TestStandAloneLeavesImportNoProductPackages
 // holds each one to that.
 var standAloneLeaves = map[string]bool{
+	"github.com/geoffmilleraz/fathom/internal/imagepin":  true,
 	"github.com/geoffmilleraz/fathom/internal/readlimit": true,
 	"github.com/geoffmilleraz/fathom/internal/hclbound":  true,
 }

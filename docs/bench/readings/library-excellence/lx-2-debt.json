@@ -331,11 +331,6 @@
   },
   {
     "dialect": "kubernetes",
-    "capability": "resources",
-    "row": "LX-32"
-  },
-  {
-    "dialect": "kubernetes",
     "capability": "span",
     "row": "LX-28"
   },

@@ -60,6 +60,22 @@ func SplitImageReference(raw string) ImageParts {
 	return ImageParts{registry, name, tag, digest, pin}
 }
 
+// SplitKubernetesReference reads a closed subset of the distribution
+// reference grammar. It bounds the entire written name, admits no IPv6
+// registry and admits only SHA-256 digests. The Dockerfile split is shared.
+func SplitKubernetesReference(raw string) ImageParts {
+	parts := SplitImageReference(raw)
+	nameLength := len(parts.Repository)
+	if parts.Registry != "" {
+		nameLength += len(parts.Registry) + 1
+	}
+	if nameLength > 255 || strings.HasPrefix(parts.Registry, "[") ||
+		(parts.Digest != "" && !strings.HasPrefix(parts.Digest, "sha256:")) {
+		return ImageParts{Pin: "unknown"}
+	}
+	return parts
+}
+
 // Fields returns the shared image fact keys in their established order.
 func (p ImageParts) Fields(valueClass string) [6]struct{ Key, Value string } {
 	return [6]struct{ Key, Value string }{

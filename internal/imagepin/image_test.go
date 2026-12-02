@@ -21,3 +21,16 @@ func TestImagePinImportsOnlyStandardLibrary(t *testing.T) {
 		t.Fatalf("leaf has non-standard dependencies: %v", got)
 	}
 }
+
+func TestKubernetesImageGrammarDeliberatelyWithholdsOutsideForms(t *testing.T) {
+	for _, input := range []string{
+		"a/" + strings.Repeat("b", 254) + ":v1",
+		"reg--istry.example/workload:v1",
+		"[::1]:5000/team/worker:v1",
+		"image@sha512:" + strings.Repeat("a", 128),
+	} {
+		if got := SplitKubernetesReference(input); got != (ImageParts{Pin: "unknown"}) {
+			t.Errorf("inadmissible form %q gave %+v", input, got)
+		}
+	}
+}

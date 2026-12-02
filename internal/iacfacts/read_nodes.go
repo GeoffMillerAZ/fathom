@@ -447,9 +447,11 @@ func countDupKeys(pairs []pair) int {
 }
 
 type convState struct {
-	ix    *srcIndex
-	nodes int
-	dups  int
+	ix            *srcIndex
+	nodes         int
+	dups          int
+	unicodeBreaks bool
+	leadingBOM    bool
 }
 
 func (st *convState) enter(depth int) error {
@@ -470,7 +472,12 @@ func (st *convState) convert(y *yaml.Node, flow bool, indent int, isKey bool, de
 		return nil, err
 	}
 	ix := st.ix
-	start := ix.offset(y.Line, y.Column)
+	column := y.Column
+	if st.leadingBOM && y.Line == 1 {
+		// The decoder consumes the stream BOM before counting columns.
+		column++
+	}
+	start := ix.offset(y.Line, column)
 	n := &node{}
 	if strings.HasPrefix(y.Tag, "!") && !strings.HasPrefix(y.Tag, "!!") {
 		n.tag = y.Tag
@@ -535,7 +542,7 @@ func (st *convState) convert(y *yaml.Node, flow bool, indent int, isKey bool, de
 		}
 		if isFlow {
 			if last == nil {
-				end = skipProps(ix.src, start) + 1
+				end = st.skipProps(ix.src, start) + 1
 			}
 			end = st.flowCloser(end)
 		}
@@ -549,13 +556,19 @@ func (st *convState) convert(y *yaml.Node, flow bool, indent int, isKey bool, de
 }
 
 // skipProps skips a node's tag and anchor, and the space after them.
-func skipProps(s []byte, i int) int {
+func (st *convState) skipProps(s []byte, i int) int {
 	for i < len(s) && (s[i] == '!' || s[i] == '&') {
-		for i < len(s) && s[i] != ' ' && s[i] != '\t' && s[i] != '\n' && s[i] != '\r' {
+		for i < len(s) && s[i] != ' ' && s[i] != '\t' && st.lineBreakWidth(s, i) == 0 {
 			i++
 		}
-		for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r') {
-			i++
+		for i < len(s) {
+			if width := st.lineBreakWidth(s, i); width != 0 {
+				i += width
+			} else if s[i] == ' ' || s[i] == '\t' {
+				i++
+			} else {
+				break
+			}
 		}
 	}
 	return i
@@ -565,13 +578,16 @@ func skipProps(s []byte, i int) int {
 // comments to the closing bracket, and returns the offset after it.
 func (st *convState) flowCloser(i int) int {
 	s := st.ix.src
-	for j := i; j < len(s); j++ {
+	for j := i; j < len(s); {
+		if width := st.lineBreakWidth(s, j); width != 0 {
+			j += width
+			continue
+		}
 		switch s[j] {
-		case ' ', '\t', '\n', '\r', ',':
+		case ' ', '\t', ',':
+			j++
 		case '#':
-			for j < len(s) && s[j] != '\n' && s[j] != '\r' {
-				j++
-			}
+			j = st.eol(s, j)
 		case ']', '}':
 			return j + 1
 		default:
@@ -581,26 +597,46 @@ func (st *convState) flowCloser(i int) int {
 	return i
 }
 
-// eol is the offset of the line break that ends the line holding i: \n, \r\n or a lone \r.
-func eol(s []byte, i int) int {
-	for i < len(s) && s[i] != '\n' && s[i] != '\r' {
+func (st *convState) lineBreakWidth(s []byte, i int) int {
+	if i >= len(s) {
+		return 0
+	}
+	switch s[i] {
+	case '\n':
+		return 1
+	case '\r':
+		if i+1 < len(s) && s[i+1] == '\n' {
+			return 2
+		}
+		return 1
+	case 0xC2:
+		if st.unicodeBreaks && i+1 < len(s) && s[i+1] == 0x85 {
+			return 2
+		}
+	case 0xE2:
+		if st.unicodeBreaks && i+2 < len(s) && s[i+1] == 0x80 && (s[i+2] == 0xA8 || s[i+2] == 0xA9) {
+			return 3
+		}
+	}
+	return 0
+}
+
+// eol returns the first byte of the line break or the end of the source.
+func (st *convState) eol(s []byte, i int) int {
+	for i < len(s) && st.lineBreakWidth(s, i) == 0 {
 		i++
 	}
 	return i
 }
 
-// nextLine is the offset of the line after the break at e.
-func nextLine(s []byte, e int) int {
-	if e+1 < len(s) && s[e] == '\r' && s[e+1] == '\n' {
-		return e + 2
-	}
-	return e + 1
+func (st *convState) nextLine(s []byte, e int) int {
+	return e + st.lineBreakWidth(s, e)
 }
 
 // scalarEnd finds the end offset of a scalar that starts at start.
 func (st *convState) scalarEnd(y *yaml.Node, start int, flow bool, indent int, isKey bool) int {
 	s := st.ix.src
-	i := skipProps(s, start)
+	i := st.skipProps(s, start)
 	if i >= len(s) {
 		return len(s)
 	}
@@ -626,9 +662,9 @@ func (st *convState) scalarEnd(y *yaml.Node, start int, flow bool, indent int, i
 		}
 		return len(s)
 	case y.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0 && (s[i] == '|' || s[i] == '>'):
-		last := eol(s, i)
-		for ls := nextLine(s, last); ls < len(s); {
-			le := eol(s, ls)
+		last := st.eol(s, i)
+		for ls := st.nextLine(s, last); ls < len(s); {
+			le := st.eol(s, ls)
 			lineEnd := le
 			if lineEnd > ls && s[lineEnd-1] == '\r' {
 				lineEnd--
@@ -645,17 +681,20 @@ func (st *convState) scalarEnd(y *yaml.Node, start int, flow bool, indent int, i
 			} else if ls+sp < lineEnd {
 				last = lineEnd
 			}
-			ls = nextLine(s, le)
+			ls = st.nextLine(s, le)
 		}
 		return last
 	}
-	// Plain.
-	end := plainLineEnd(s, i, flow, isKey)
+	// Kubernetes records the full written extent of a flow scalar.
+	if flow && st.unicodeBreaks {
+		return st.kubeFlowPlainEnd(s, i)
+	}
+	end := st.plainLineEnd(s, i, flow, isKey)
 	if !flow && !isKey && y.Value != "" {
 		for {
-			ls := nextLine(s, eol(s, end))
+			ls := st.nextLine(s, st.eol(s, end))
 			for ls < len(s) {
-				le := eol(s, ls)
+				le := st.eol(s, ls)
 				blank := true
 				for k := ls; k < le; k++ {
 					if s[k] != ' ' && s[k] != '\t' && s[k] != '\r' {
@@ -665,7 +704,7 @@ func (st *convState) scalarEnd(y *yaml.Node, start int, flow bool, indent int, i
 				if !blank {
 					break
 				}
-				ls = nextLine(s, le)
+				ls = st.nextLine(s, le)
 			}
 			if ls >= len(s) {
 				break
@@ -674,24 +713,63 @@ func (st *convState) scalarEnd(y *yaml.Node, start int, flow bool, indent int, i
 			for ls+sp < len(s) && s[ls+sp] == ' ' {
 				sp++
 			}
-			if sp <= indent || s[ls+sp] == '#' || s[ls+sp] == '\n' || s[ls+sp] == '\r' {
+			if sp <= indent || s[ls+sp] == '#' || st.lineBreakWidth(s, ls+sp) != 0 {
 				break
 			}
-			end = plainLineEnd(s, ls+sp, false, false)
+			end = st.plainLineEnd(s, ls+sp, false, false)
 		}
 	}
 	return end
 }
 
+// kubeFlowPlainEnd follows a parsed flow scalar across physical lines. YAML
+// ends it at a flow indicator, a separated comment or a document boundary.
+func (st *convState) kubeFlowPlainEnd(s []byte, start int) int {
+	end, lineStart := start, start
+	for i := start; i < len(s); {
+		if width := st.lineBreakWidth(s, i); width > 0 {
+			i += width
+			lineStart = i
+			continue
+		}
+		if i == lineStart && i != start && i+3 <= len(s) &&
+			(bytes.Equal(s[i:i+3], []byte("---")) || bytes.Equal(s[i:i+3], []byte("..."))) && st.yamlSeparated(s, i+3) {
+			break
+		}
+		switch s[i] {
+		case ' ', '\t':
+			i++
+			continue
+		case ',', '?', '[', ']', '{', '}':
+			return end
+		case ':':
+			if st.yamlSeparated(s, i+1) {
+				return end
+			}
+		case '#':
+			if i != end || i == start {
+				return end
+			}
+		}
+		i++
+		end = i
+	}
+	return end
+}
+
+func (st *convState) yamlSeparated(src []byte, i int) bool {
+	return i == len(src) || src[i] == ' ' || src[i] == '\t' || st.lineBreakWidth(src, i) > 0
+}
+
 // plainLineEnd is the end of a plain scalar's text on the line that holds offset i.
-func plainLineEnd(s []byte, i int, flow, isKey bool) int {
+func (st *convState) plainLineEnd(s []byte, i int, flow, isKey bool) int {
 	j := i
-	for j < len(s) && s[j] != '\n' && s[j] != '\r' {
+	for j < len(s) && st.lineBreakWidth(s, j) == 0 {
 		c := s[j]
 		if c == '#' && j > i && (s[j-1] == ' ' || s[j-1] == '\t') {
 			break
 		}
-		if isKey && c == ':' && (j+1 >= len(s) || s[j+1] == ' ' || s[j+1] == '\n' || s[j+1] == '\r' || s[j+1] == '\t' ||
+		if isKey && c == ':' && (j+1 >= len(s) || s[j+1] == ' ' || s[j+1] == '\t' || st.lineBreakWidth(s, j+1) != 0 ||
 			(flow && (s[j+1] == ',' || s[j+1] == ']' || s[j+1] == '}'))) {
 			break
 		}

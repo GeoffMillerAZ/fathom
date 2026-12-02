@@ -834,6 +834,30 @@
       "reason": "The descriptive module fact is the synthetic code file-level symbol. A tool document or Terraform directory is a different unit."
     },
     {
+      "dialects": [
+        "kubernetes"
+      ],
+      "name": "resources",
+      "state": "partial",
+      "reason": "The resource door reads plain Kubernetes block mappings. Kubernetes JSON manifests are outside this cut. The 527-file YAML census includes zero JSON files, and two files have unusable written identities. The separate main differential covers all 143 tracked JSON files across the six pins.",
+      "scope": "All 527 selected YAML files from the six scoped pinned LX-21 public Kubernetes corpora.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-32-kubernetes-resources.md"
+        },
+        {
+          "path": "pkg/lang/iac/kubernetes_test.go",
+          "test": "TestKubernetesResourceOccurrencesAndValueDisclosure"
+        },
+        {
+          "path": "internal/iacfacts/kubernetes_values_test.go",
+          "test": "TestKubernetesValueDisclosureTable"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Kubernetes \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
       "dialects": ["terraform", "cloudformation"],
       "name": "resources",
       "state": "proven",

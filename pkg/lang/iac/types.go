@@ -24,6 +24,7 @@ const (
 	ToolTerraform      = "terraform"
 	ToolCloudFormation = "cloudformation"
 	ToolPulumi         = "pulumi"
+	ToolKubernetes     = "kubernetes"
 )
 
 // Mode values of Resource.Mode. A module call is a resource-like relation and is never expanded.
@@ -89,7 +90,7 @@ type Resource struct {
 	// Tool is a Tool* value, and Mode a Mode* value.
 	Tool string `json:"tool"`
 	Mode string `json:"mode"`
-	// Type is aws_s3_bucket, AWS::S3::Bucket or aws:s3/bucket:Bucket.
+	// Type is aws_s3_bucket, AWS::S3::Bucket, aws:s3/bucket:Bucket or a written Kubernetes apiVersion/kind.
 	Type string `json:"type"`
 	Name string `json:"name"`
 	// Provider is the provider selection a Terraform resource states (aws.west), and "" for the rest.

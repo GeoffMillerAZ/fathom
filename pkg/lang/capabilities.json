@@ -2610,8 +2610,28 @@
       },
       {
         "name": "resources",
-        "state": "unmeasured",
-        "reason": "No standalone resource attribute read is proven for this dialect."
+        "state": "partial",
+        "reason": "The resource door reads plain Kubernetes block mappings. Kubernetes JSON manifests are outside this cut. The 527-file YAML census includes zero JSON files, and two files have unusable written identities. The separate main differential covers all 143 tracked JSON files across the six pins. Files without exact agreement (11): 8 native parser rejections, 1 outside dialect dispatch, 2 compared with a mismatch.",
+        "scope": "All 527 selected YAML files from the six scoped pinned LX-21 public Kubernetes corpora.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 516,
+          "denominator": 527,
+          "share": 0.9791271347248577
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-32-kubernetes-resources.md"
+          },
+          {
+            "path": "internal/iacfacts/kubernetes_values_test.go",
+            "test": "TestKubernetesValueDisclosureTable"
+          },
+          {
+            "path": "pkg/lang/iac/kubernetes_test.go",
+            "test": "TestKubernetesResourceOccurrencesAndValueDisclosure"
+          }
+        ]
       },
       {
         "name": "signature",
