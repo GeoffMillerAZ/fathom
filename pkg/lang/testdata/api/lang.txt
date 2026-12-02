@@ -534,6 +534,27 @@ type Symbol struct {
 	// Tier is how the symbol was established: verified, pre-scan,
 	// doc-claimed, sme-stated or assumed.
 	Tier string `json:"tier"`
+	// BodyFingerprint and SignatureFingerprint (LX-54) are exact hashes of
+	// the normalized token streams in the symbol's own syntax node:
+	// "v1:sha256:" and 64 lowercase hex characters. Equal values mean equal
+	// token streams in the span (whitespace and comments dropped, separators
+	// normalized), never equal behavior. A local rename changes them. Empty
+	// is unknown, never equality: a declaration with no body has no body
+	// value, and only the Go dialect carries values in this bundle. The
+	// digest is unkeyed, so a value is no confidentiality control: anyone
+	// holding a candidate body can test it.
+	BodyFingerprint      string `json:"body_fingerprint,omitempty"`
+	SignatureFingerprint string `json:"signature_fingerprint,omitempty"`
+	// Node is the byte range of the symbol's own syntax node, the span the
+	// fingerprints are taken from. Its lines are raw: a //line directive moves
+	// Line and EndLine above, never Node. Nil when no exact node is known.
+	Node *SourceRange `json:"node,omitempty"`
+	// FingerprintWithheld is the reason a Go symbol carries no fingerprint:
+	// "field" (a struct field; its container's body covers it),
+	// "shared-spec" (the name shares a var or const spec with another
+	// name), "implicit-repeat" (a const spec with no values of its own) or
+	// "no-exact-node". Empty otherwise.
+	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
 }
     Symbol is one definition.
 
