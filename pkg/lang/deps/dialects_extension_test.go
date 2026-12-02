@@ -14,6 +14,7 @@ func TestDependencyDialects(t *testing.T) {
 		{ID: "go", Kinds: []Kind{KindBuildInput, KindConfigRef, KindEmbed, KindImport}},
 		{ID: "javascript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
 		{ID: "python", Measured: true, Kinds: []Kind{KindImport}},
+		{ID: "rust", Kinds: []Kind{KindBuildInput, KindImport}},
 		{ID: "typescript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
 	}
 	var defaults Reader
@@ -36,7 +37,7 @@ func TestDependencyDialects(t *testing.T) {
 		t.Fatal(err)
 	}
 	want[2].Measured = false
-	want[4].Measured = false
+	want[5].Measured = false
 	if got := replaced.Dialects(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("override metadata: %+v", got)
 	}
