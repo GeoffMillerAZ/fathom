@@ -65,6 +65,9 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 			g.unknown(UnknownUnsupportedConstruct, raw, r.line, DecideConfigFile, DecideToolchain)
 			return
 		}
+		if tsjsDirectoryRequest(raw) {
+			base += "/" // the join drops the directory marker localTarget honors
+		}
 		to, code := g.localTarget(base, extensions, true)
 		g.finishTarget(r, to, code)
 		return
@@ -132,10 +135,14 @@ func (g *tsjsRead) localTarget(base string, extensionless, directory bool) (stri
 	if !extensionless {
 		return "", ""
 	}
-	for _, ext := range tsjsStandardExtensions {
-		name := base + ext
-		if ok, code := g.probe(name, false); ok || code != "" {
-			return tsjsProbeResult(name, ok, code)
+	if strings.HasSuffix(base, "/") {
+		base = strings.TrimSuffix(base, "/") // a directory request never binds a file
+	} else {
+		for _, ext := range tsjsStandardExtensions {
+			name := base + ext
+			if ok, code := g.probe(name, false); ok || code != "" {
+				return tsjsProbeResult(name, ok, code)
+			}
 		}
 	}
 	if !directory {
@@ -171,6 +178,12 @@ func (g *tsjsRead) localTarget(base string, extensionless, directory bool) (stri
 		}
 	}
 	return g.localTarget(path.Join(base, "index"), true, false)
+}
+
+// Node's Module._findPath and TypeScript's relative resolution skip file
+// candidates for a request ending in "/": it names a directory.
+func tsjsDirectoryRequest(raw string) bool {
+	return strings.HasSuffix(raw, "/")
 }
 
 func tsjsProbeResult(name string, exists bool, code UnknownCode) (string, UnknownCode) {
