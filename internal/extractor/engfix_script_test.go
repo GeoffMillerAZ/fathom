@@ -241,3 +241,53 @@ func TestB21PhpPromotedPropertyOwner(t *testing.T) {
 		}
 	}
 }
+
+// TestB9PythonShadowedImportIsNoReference (#364 B9): a parameter, local
+// assignment or for target that shares an imported name shadows the import in
+// its function (and the functions inside it), so its uses there are no
+// references to the import; a use where nothing shadows it stays one.
+func TestB9PythonShadowedImportIsNoReference(t *testing.T) {
+	src := "from pkg.config import settings\n" + // 1
+		"import pkg.flags as flags\n" + // 2
+		"\n" + // 3
+		"def build(settings):\n" + // 4
+		"    return settings\n" + // 5
+		"\n" + // 6
+		"def local():\n" + // 7
+		"    settings = {}\n" + // 8
+		"    for flags in []:\n" + // 9
+		"        print(flags.debug)\n" + // 10
+		"    return settings\n" + // 11
+		"\n" + // 12
+		"def outer(settings=None):\n" + // 13
+		"    def inner():\n" + // 14
+		"        return settings\n" + // 15
+		"    return inner\n" + // 16
+		"\n" + // 17
+		"def real():\n" + // 18
+		"    return settings, flags.debug\n" + // 19
+		"\n" + // 20
+		"f = lambda settings: settings\n" // 21
+	e, err := NewTSExtractor("python")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	fs, err := e.ExtractFileSpecs("pkg/app.py", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]int{}
+	for _, r := range fs.Refs {
+		got[r.Name] = r.Lines
+	}
+	if want := []int{19}; fmt.Sprint(got["settings"]) != fmt.Sprint(want) {
+		t.Errorf("settings refs = %v, want %v (all: %v)", got["settings"], want, fs.Refs)
+	}
+	if want := []int{19}; fmt.Sprint(got["flags"]) != fmt.Sprint(want) {
+		t.Errorf("flags refs = %v, want %v (all: %v)", got["flags"], want, fs.Refs)
+	}
+	if want := []int{19}; fmt.Sprint(got["flags.debug"]) != fmt.Sprint(want) {
+		t.Errorf("flags.debug refs = %v, want %v (all: %v)", got["flags.debug"], want, fs.Refs)
+	}
+}

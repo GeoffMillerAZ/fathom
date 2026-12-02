@@ -21,6 +21,10 @@
 //   - @ref.not: a node no @ref.name capture may read as a reference (a
 //     member's name after a ".", an argument's label, the last segment of a
 //     scoped path), so a broad pattern (every identifier) stays precise;
+//   - @ref.scope with @ref.local: a scope (Python's function or lambda) and
+//     a name bound in it (a parameter, a local's target); a name its
+//     innermost scope or any scope around that binds is local wherever it is
+//     written in them, so a @ref.name whose head it is is none;
 //   - @export.stmt, @export.module: a re-export of module; with one or more
 //     @export.name (each optionally @export.alias) the statement re-exports
 //     those names, with @export.hide every name but those, with
@@ -321,6 +325,7 @@ func refSpecsFromCaptures(matches []tsengine.Match, src []byte, defNames map[[2]
 		}
 	}
 	stmts = mergeRanges(stmts)
+	shadowed := localShadows(matches, src)
 	skip := func(n tsengine.Node) bool {
 		k := stmtKey(n)
 		return defNames[k] || not[k] || inRanges(stmts, n)
@@ -365,7 +370,7 @@ func refSpecsFromCaptures(matches []tsengine.Match, src []byte, defNames map[[2]
 			if skip(*name) {
 				continue
 			}
-			if p, ok := refPath(name.Text(src)); ok {
+			if p, ok := refPath(name.Text(src)); ok && !shadowed(*name, refHead(p)) {
 				add(p, name.Line())
 			}
 		}
@@ -394,6 +399,53 @@ func refSpecsFromCaptures(matches []tsengine.Match, src []byte, defNames map[[2]
 		out = append(out, RefSpec{Name: n, Lines: ls})
 	}
 	return out
+}
+
+// localShadows reads the @ref.scope and @ref.local captures: each local
+// binds its name in its innermost scope. The result reports whether a node
+// lies in a scope that binds head (its innermost or any around it).
+func localShadows(matches []tsengine.Match, src []byte) func(n tsengine.Node, head string) bool {
+	var scopes [][2]uint32
+	var locals []tsengine.Node
+	for _, m := range matches {
+		for _, c := range m.Captures {
+			switch c.Name {
+			case "ref.scope":
+				scopes = append(scopes, stmtKey(c.Node))
+			case "ref.local":
+				locals = append(locals, c.Node)
+			}
+		}
+	}
+	if len(scopes) == 0 || len(locals) == 0 {
+		return func(tsengine.Node, string) bool { return false }
+	}
+	within := func(s [2]uint32, n tsengine.Node) bool { return n.StartByte >= s[0] && n.EndByte <= s[1] }
+	bound := map[[2]uint32]map[string]bool{}
+	for _, l := range locals {
+		best := -1
+		for i, s := range scopes {
+			if within(s, l) && (best < 0 || s[1]-s[0] < scopes[best][1]-scopes[best][0]) {
+				best = i
+			}
+		}
+		if best < 0 {
+			continue
+		}
+		k := scopes[best]
+		if bound[k] == nil {
+			bound[k] = map[string]bool{}
+		}
+		bound[k][l.Text(src)] = true
+	}
+	return func(n tsengine.Node, head string) bool {
+		for k, names := range bound {
+			if names[head] && within(k, n) {
+				return true
+			}
+		}
+		return false
+	}
 }
 
 // refPath reads text as a name path: whitespace and every <...> group
