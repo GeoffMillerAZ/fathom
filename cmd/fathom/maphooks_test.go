@@ -607,6 +607,19 @@ func TestPromptHookNamesAMapForANamedPath(t *testing.T) {
 // a threads log with no map row is one read (no parsing), and a large log with
 // maps stays under a CPU-time bound per firing.
 func TestMapPointerCostsNothingWithoutMapsAndBoundedCPUWith(t *testing.T) {
+	// AllocsPerRun uses a process-wide counter. Earlier tests can leave
+	// goroutines allocating while this test measures a hook firing.
+	if os.Getenv("FATHOM_MAP_ALLOC_ISOLATED") != "1" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestMapPointerCostsNothingWithoutMapsAndBoundedCPUWith$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), "FATHOM_MAP_ALLOC_ISOLATED=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("isolated run: %v\n%s", err, out)
+		}
+		t.Logf("isolated run:\n%s", out)
+		return
+	}
+
 	repo := hookMapRepo(t)
 	now := time.Now().UTC()
 	// 3,000 thread rows, written in one go (appendThreadItem forks git per row).
@@ -632,13 +645,15 @@ func TestMapPointerCostsNothingWithoutMapsAndBoundedCPUWith(t *testing.T) {
 	// 250ms bound for this unchanged path). Measured 7 a firing; one parse
 	// of this log is 66,054.
 	firing := 0
-	if n := testing.AllocsPerRun(20, func() {
+	noMaps := testing.AllocsPerRun(20, func() {
 		firing++
 		if got := mapPointerLine(repo, fmt.Sprintf("s%d", firing), mapTouch{Files: []string{"a.go"}}, now); got != "" {
 			t.Fatalf("no maps, got %q", got)
 		}
-	}); n > 1000 {
-		t.Errorf("a firing against a %d-row log with no maps made %.0f allocations, want a bare file read each", 3000, n)
+	})
+	t.Logf("HK-2 no-map allocations: %.0f", noMaps)
+	if noMaps > 1000 {
+		t.Errorf("a firing against a %d-row log with no maps made %.0f allocations, want a bare file read each", 3000, noMaps)
 	}
 
 	for i := 0; i < 3; i++ {
@@ -652,6 +667,7 @@ func TestMapPointerCostsNothingWithoutMapsAndBoundedCPUWith(t *testing.T) {
 		firing++
 		mapPointerLine(repo, fmt.Sprintf("cpu%d", firing), mapTouch{Files: []string{"a.go"}}, now)
 	})
+	t.Logf("HK-2 with-map allocations: %.0f", n)
 	if n > 180000 {
 		t.Errorf("a firing against a %d-row log with maps made %.0f allocations, over the bound", 3000, n)
 	}
