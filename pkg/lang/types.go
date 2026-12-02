@@ -123,8 +123,9 @@ type Symbol struct {
 	BodyFingerprint      string `json:"body_fingerprint,omitempty"`
 	SignatureFingerprint string `json:"signature_fingerprint,omitempty"`
 	// Node is the byte range of the symbol's own syntax node, the span the
-	// fingerprints are taken from. Its lines are raw: a //line directive moves
-	// Line and EndLine above, never Node. Nil when no exact node is known.
+	// fingerprints are taken from, built from byte offsets over the raw
+	// bytes, so a //line directive never moves it. Nil when no exact node is
+	// known.
 	Node *SourceRange `json:"node,omitempty"`
 	// FingerprintWithheld is the reason a Go symbol carries no fingerprint:
 	// "field" (a struct field; its container's body covers it),

@@ -141,7 +141,11 @@ D1 to D5 are ruled as their first recommendation:
 
 - Values are computed only on the door (`ExtractFingerprints`), never on
   `core.SymbolNode`, the store or the index.
-- `node` is a `SourceRange` from `core.NewSourceIndex` over the raw bytes;
-  `Symbol.Line` follows `//line`, `node` lines never do (R3).
+- `node` is a `SourceRange` from `core.NewSourceIndex` over the raw bytes,
+  built from byte offsets, never from line numbers. B5 was graded before the
+  audit fix that makes Go `Symbol.Line` physical under `//line` reached this
+  branch, so its "reported Line moved" count reads the old behavior; after
+  the merge `Symbol.Line` and `node` lines agree and R3 no longer applies to
+  Go. The values do not depend on that fix.
 - Only the Go dialect carries values in this bundle. Every other dialect's
   symbols omit the four fields, which reads unknown, not withheld.
