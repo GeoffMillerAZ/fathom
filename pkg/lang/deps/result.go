@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
@@ -42,12 +43,12 @@ func validPath(s string) bool {
 }
 
 // validTreePath admits a tracked path as literal data: valid UTF-8, no
-// control character (below U+0020 or U+007F), no empty, "." or ".."
+// control character (Unicode category Cc: C0, U+007F and C1), no empty, "." or ".."
 // component, within the identity length limit. Nothing else is refused by
 // name. Every validPath name is a validTreePath name.
 func validTreePath(s string) bool {
 	return s != "." && len(s) <= maxIdentityBytes && fs.ValidPath(s) && utf8.ValidString(s) &&
-		strings.IndexFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f }) < 0
+		strings.IndexFunc(s, unicode.IsControl) < 0
 }
 
 // operandChars reports whether a written operand uses only the characters

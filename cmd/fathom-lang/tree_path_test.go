@@ -116,7 +116,7 @@ func TestTreePathPathFilterInventory(t *testing.T) {
 			t.Errorf("tree path %q refused", p)
 		}
 	}
-	for _, p := range []string{".git/config", "a/.git/x", "a\x00b", "a/../b", "."} {
+	for _, p := range []string{".git/config", "a/.git/x", "a\x00b", "a\x7fb", "a\u0080b", "a\u0085b", "a\u009fb", "a/../b", "."} {
 		if validPathFilterTreePath(p) {
 			t.Errorf("tree path %q admitted", p)
 		}
