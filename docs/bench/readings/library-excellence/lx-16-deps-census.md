@@ -1,4 +1,4 @@
-LX-16 reading in progress: count committed, gate C PASS (21.5 percent), C++ CEILING (9.9 percent), C# count only; development pool only, a holdout reading is owed.
+LX-16 reading: C exact core K1 0 wrong of 1,738 graded edges, K2 0 missing over 113 files, K5 identical, graded on clang 18.1.3, not the pinned 21.0.0 vendor build; C++ CEILING 9.9 percent; C# count only; development pool only, a holdout reading is owed; the row stays open.
 
 # LX-16 C, C++ and C# dependency census
 
@@ -110,3 +110,80 @@ Roslyn `file_edges` per subject: not counted. The session has no .NET SDK, and t
 `dotnet restore` with the network. A namespace using names no file (61.1% of using sites, chiefly `System.*`
 and test frameworks) or several files (23.1%); only 2.9% name a namespace one tracked file declares. No C#
 reader is built in this lane (D4).
+
+## 2. C exact core (built because the C gate passed)
+
+`pkg/lang/deps/c.go`, dialect `c`, kind `include`, provenance `builtin`, resolution `file`. Rules 1 to 8 of the
+design note's exact core, with these conservative choices, each an `unsupported-construct` that stops the file:
+a backslash separated from its new-line by white space, a carriage return outside a CRLF pair, a digit separator
+(`1'000`, not a C17 token), and a `#` after a comment that spans a new-line (clang 18 reads that `#` as a
+directive; the standard text does not settle it). `__has_include` keeps the file's edges and adds one file-wide
+unknown. A parse error or a raw string drops every edge of the file. Admission (rule 6) is the closed set of
+`validPath` names (no `.`, `..` or empty element, no leading slash, characters `A-Za-z0-9._@+~ -`), every element
+a directory entry matched byte for byte, no symlink anywhere, target a regular file. The reader never infers the
+dialect from a path, never runs a tool, reads nothing outside the view and stays unmeasured: a holdout reading
+is owed before any admission. Unknown codes reused, with their counts on the C pool:
+
+| Code | DecidableBy | Construct | Count |
+| --- | --- | --- | ---: |
+| `missing-config` | `config-file` | angle include (2,171); quoted include rule 6 does not admit (989) | 3,160 |
+| `unsupported-construct` | none | include inside a conditional group (3,469); file-wide constructs (0 on the pool) | 3,469 |
+| `computed-path` | none | macro operand, including a macro call such as `INC__STRINGIFY(SQLITE_C)` | 2 |
+| `parse-error` | none | unterminated comment or literal, unbalanced `#if`/`#endif` | 0 |
+
+The census classifier labeled the two macro-call sites `malformed`; the reader's rule 5 reads any identifier
+operand as computed. Every other per-site class agrees: 1,814 reader edges equal the census's 1,814
+quoted-beside sites.
+
+### Oracle
+
+`calibration/oracles/deps-cfamily` (its own module): `clang -E -w -ferror-limit=0 -x c -std=c17 -idirafter <stubs>`,
+one process per file from the subject root, no `-I`. A "file not found" name gets an empty stub in a directory
+outside the subject and the file runs again, so a missing header never stops the file (the `-MG` behaviour the
+note asks for) and a stub, searched last, never shadows a file the compiler finds first. Line markers give each
+include written in the file, its resume line and the file opened. The note's `-MM -MG -H` mode was not used: `-H`
+carries no line, and K1 matches by line. Files 1,635, files stopped 0.
+
+Clang: `Ubuntu clang version 18.1.3 (1ubuntu1)`, `Target: x86_64-pc-linux-gnu`. The pinned clang 21.0.0 vendor
+build is not available on this Linux host, so every grade below is a clang 18.1.3 grade and the 21.0.0 grade is
+owed. Probes before any grade, all passed on 18.1.3: P1 a missing header followed by a present one, both reported;
+P2 one guarded header included twice, one distinct target; P3 `/* */ #include` and `%:include`, both directives;
+P4 `#include` text inside a C++ raw string, no edge; P5 the guarded re-include is not written by the oracle.
+
+### Bars (preregistered in issue #331; no bar, corpus or class changed after numbers)
+
+| Bar | Instrument | Minimum | Result | Verdict |
+| --- | --- | --- | --- | --- |
+| K1 soundness (B2) | each core edge whose include line the oracle writes: same target | 200 edges | 1,738 graded, 0 wrong | PASS |
+| K2 completeness (B1) | each complete file with an edge: oracle in-subject targets minus reader targets | 100 files | 113 files, 0 missing | PASS |
+| K3 standard identity | L0 only | | not built (D2) | n/a |
+| K4 floor | census, 100-site audit | 1,000 sites | 8,445 sites, 21.5%, audit 0 of 100 | PASS |
+| K5 determinism (B3) | `ReadFiles` JSON across two runs and one relocated checkout | all subjects | byte-identical, 3 of 3 subjects | PASS |
+
+K1 per subject: curl 1,204 graded of 1,275 edges, libuv 312 of 317, sqlite 222 of 222; 0 wrong in each. The 76
+ungraded edges (curl 71, libuv 5) name a header clang had already opened through another header, so its
+include guard skipped it and no line marker was written (risk R2); `clang -H` shows all 76 targets opened earlier
+in the same translation unit. K2 per subject: curl 25 files, libuv 4, sqlite 84; 0 missing.
+
+B4 (reported, not gated, D5): complete files 197 of 1,635 (12.0%) under `TrustUnmeasured("c")`; unknowns per
+include site: `unsupported-construct` 41.1%, `missing-config` 37.4%, `computed-path` 0.02%; extra targets 7 of
+215 reader targets in K2 files (3.3%), all among the 76 guarded re-includes above. B5: no B1 or B2 miss.
+
+Closed admission property (rule 5 of the program): `TestCBesideAdmissionIsSubsetOfClang` builds 300 seeded
+trees with names drawn from the admitted character set; the reader admitted 297 and clang 18.1.3 opened exactly
+the reader's target in each; it refused 3 (a `.` or `..` element).
+
+Commands (corpus, relocated copy and oracle output outside the repository):
+
+    (cd calibration/oracles/deps-cfamily && go run . -subject <corpus>/<name> -files <list> -stubs <scratch>/stubs/<name>) > <oracle>/<name>.json
+    LX16_C_READING=1 LX16_CORPUS=<corpus> LX16_RELOCATED=<copy> LX16_ORACLE=<oracle> go test ./pkg/lang/deps -run TestCIncludeReading -v
+    LX16_CLANG_PROPERTY=1 go test ./pkg/lang/deps -run TestCBesideAdmissionIsSubsetOfClang -v
+
+## 3. What stays open
+
+- Holdout: not run; a holdout reading is owed before `c` can be admitted.
+- The clang 21.0.0 vendor-build grade of K1, K2 and the probes.
+- C#: Roslyn `file_edges` per subject (no .NET SDK in this session). The census row's verdict line waits for it.
+- C++: CEILING; L1 guards, L0 standard names and L2 compile databases decide the rest.
+- D1's toolchain statement lives in the reader's doc comment (`pkg/lang/deps/c.go`), this reading and the change note.
+  The result types carry no caveat field, and this lane may not add one.
