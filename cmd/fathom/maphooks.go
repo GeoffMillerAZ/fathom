@@ -124,6 +124,9 @@ func loadAliveMapsCut(root string, now time.Time) (set mapSet, ids []string, cut
 	if hookDeadlineSpent() {
 		return mapSet{}, nil, true
 	}
+	if len(set.headers) == 0 {
+		return set, nil, false
+	}
 	life := explmap.Lifetimes(set.maps)
 	for _, id := range set.idsOwnedBy(hookMapScope(root)) {
 		if set.maps[id].Kind == explmap.KindComposite || life[id].State == explmap.Ended {
