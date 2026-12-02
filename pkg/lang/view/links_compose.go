@@ -42,8 +42,11 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 				base := facts["compose.build.context"].Value
 				name := facts["compose.build.dockerfile"].Value
 				target := path.Join(path.Dir(file.Path), base, name)
+				// Compose deep-merges an auto-loaded override file over its base
+				// file, so a value the override leaves defaulted comes from there.
+				overridden := composeOverrideFile(file.Path) && (context.Value == "defaulted" || dockerfile.Value == "defaulted")
 				link.Reason = composeSourceReason(file, base, name, context.Value, dockerfile.Value, target,
-					merged[service]["compose.build.context"] || merged[service]["compose.build.dockerfile"])
+					overridden || merged[service]["compose.build.context"] || merged[service]["compose.build.dockerfile"])
 				if link.Reason == "" {
 					link.To, link.Reason = composeBuildTarget(byPath, target)
 				}
@@ -77,6 +80,16 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 		}
 	}
 	return out
+}
+
+// composeOverrideFile reports Compose's auto-loaded override file names
+// (compose-go cli.DefaultOverrideFileNames).
+func composeOverrideFile(name string) bool {
+	switch path.Base(name) {
+	case "compose.override.yml", "compose.override.yaml", "docker-compose.override.yml", "docker-compose.override.yaml":
+		return true
+	}
+	return false
 }
 
 func composeSourceLink(file FileResult, owner, edge, strategy string, line int) Link {
