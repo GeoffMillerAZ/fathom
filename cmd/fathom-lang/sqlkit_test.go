@@ -418,3 +418,20 @@ func TestSQLKitCorpusSQLite(t *testing.T) {
 	}
 	cmp("Q8", queryRows(t, db, `SELECT path || '|' || lower_bound FROM q8_name_match WHERE "match" = ?`, top), want8)
 }
+
+// Round 2, item 1: an unknown span (a line and end line of 0, loaded as NULL) makes every Q11 answer a lower bound.
+func TestSQLKitQ11UnknownSpanLowerBound(t *testing.T) {
+	line := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+	sym := func(i, from, to int) string {
+		return line(map[string]any{"row": "symbol", "path": "x", "i": i, "key": fmt.Sprint("k", i), "name": "k", "package": "", "kind": "K", "canonical": "", "line": from, "end_line": to, "signature": "", "tier": "verified"})
+	}
+	jsonl := strings.Join([]string{
+		`{"row":"header","rows_version":2,"schema_version":1}`,
+		`{"row":"file","path":"x","error":"","dialect":"d","language":"l","skipped":"","level":"L1","incomplete":false,"has_result":true,"null_arrays":[]}`,
+		sym(0, 0, 0), sym(1, 1, 3),
+	}, "\n")
+	db := openKit(t, jsonl)
+	if got := queryRows(t, db, `SELECT path, i, span, lower_bound FROM q11_symbol_span`); !reflect.DeepEqual(got, []string{"x|1|3|1"}) {
+		t.Errorf("Q11 = %q, want x|1|3|1: the 0-line symbol's span is unknown", got)
+	}
+}
