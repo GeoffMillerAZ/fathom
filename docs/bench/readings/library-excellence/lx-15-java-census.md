@@ -181,3 +181,18 @@ Added after an independent review of round 2. The root rule (D3) is unchanged, s
 The development pool was not re-run in this round (the checkouts are not in this session). Every
 file already read incomplete, so the complete count (0) cannot change; the per-code counts in
 section 7 change only if a pinned subject tracks a symlink.
+
+## 9. Round 4 addendum (2026-12-02)
+
+Added after an independent review of round 3. Both items are cuts that stop a file, not new
+bindings. The root rule (D3) is unchanged, so K5 still reads 0 of 12,152 and the first line stands.
+
+| Item | Change | Test |
+|---|---|---|
+| Package annotations were skipped | Only the package name inside `package_declaration` is skipped. Its annotations go through the same-package token rule and the head rule, so `@Marker` (a same-package type) and `@ex.lib.Ann` (an undeclared head) stop `package-info.java` | `TestJavaPackageAnnotationsAreRead` (both inputs; an unannotated control reads complete) |
+| Inherited member types arrived with no token | Cut until L3: a file is unknown `unsupported-construct` (decidable by toolchain) when any token in an `extends` or `implements` clause, or in the type of an anonymous class creation, equals the simple name of any single-type import (a superset of "an import bound to a tree file": an import that binds none already leaves the file unknown). A qualified anonymous creation (`outer.new T() {...}`) always stops, since it names a member of an expression's type. A static single-member import that binds a tree type adds the same unknown beside its edge, as E7 does for the static wildcard | `TestJavaInheritedMemberTypesStop` (class `extends`, `implements`, interface `extends`, anonymous body `new Base() { Inner i; }`, qualified anonymous body, `import static ex.lib.Base.Inner;`, and a control that extends a JDK type with a JDK anonymous body and reads complete); `TestJavaExactBindings` now expects the static single-member unknown |
+
+The development pool was not re-run in this round (the checkouts are not in this session). Every
+file already read incomplete, so the complete count (0) cannot change. The round 2 upper bound
+(section 7: 47 files, 114 with JDK runtime) predates these cuts and can only fall; it was not
+re-measured.
