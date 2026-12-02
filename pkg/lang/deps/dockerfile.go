@@ -36,6 +36,7 @@ func init() {
 }
 
 func readDockerfileDependencies(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
+	repo.operands = true
 	d := dockerRead{ctx: ctx, repo: repo, out: out, resolver: resolver, aliases: make(map[string]int)}
 	d.readIgnore()
 	parser := extractor.NewDockerParser(src)

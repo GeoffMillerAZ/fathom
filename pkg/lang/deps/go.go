@@ -461,7 +461,7 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 			}
 			continue
 		}
-		if !validPath(full) || goConditionalName(name) || !e.Type().IsRegular() {
+		if !validTreePath(full) || goConditionalName(name) || !e.Type().IsRegular() {
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
 			continue
 		}

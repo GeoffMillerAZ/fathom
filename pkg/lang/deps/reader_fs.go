@@ -12,6 +12,10 @@ import (
 type repositoryFS struct {
 	view       fs.FS
 	tsPackages *tsjsPackageInventory
+	// operands keeps a reader whose probes cannot separate a written
+	// operand from the tree directory it joins on the written-operand
+	// grammar for every probe (the Dockerfile context reader).
+	operands bool
 }
 
 func (r repositoryFS) Open(name string) (fs.File, error) {
@@ -25,7 +29,7 @@ func (r repositoryFS) Stat(name string) (fs.FileInfo, error) {
 	if name == "." {
 		return fs.Stat(r.view, name)
 	}
-	if !validPath(name) {
+	if !validTreePath(name) || r.operands && !validPath(name) {
 		return nil, fs.ErrInvalid
 	}
 	parent := "."

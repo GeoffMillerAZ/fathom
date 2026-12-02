@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 )
@@ -33,8 +34,29 @@ var (
 	versionToken  = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9._+!~-]*|sha(256|384|512):[0-9A-Fa-f]+)$`)
 )
 
+// validPath is the written-operand grammar: import specifiers, include and
+// embed operands, and the other names a source file spells. It never decides
+// whether a tracked tree path may be read; validTreePath does (LX-63).
 func validPath(s string) bool {
 	return s != "." && len(s) <= maxIdentityBytes && fs.ValidPath(s) && pathToken.MatchString(s)
+}
+
+// validTreePath admits a tracked path as literal data: valid UTF-8, no
+// control character (below U+0020 or U+007F), no empty, "." or ".."
+// component, within the identity length limit. Nothing else is refused by
+// name. Every validPath name is a validTreePath name.
+func validTreePath(s string) bool {
+	return s != "." && len(s) <= maxIdentityBytes && fs.ValidPath(s) && utf8.ValidString(s) &&
+		strings.IndexFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f }) < 0
+}
+
+// operandChars reports whether a written operand uses only the characters
+// of the written-operand grammar, so a join with a literal tree directory
+// keeps the operand's own grammar.
+func operandChars(s string) bool {
+	return strings.IndexFunc(s, func(r rune) bool {
+		return !('a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' || '0' <= r && r <= '9' || strings.ContainsRune("._@+~ -/", r))
+	}) < 0
 }
 
 func validDialect(s string) bool { return dialectToken.MatchString(s) }
@@ -64,9 +86,9 @@ func validEdge(e Edge) bool {
 	}
 	switch e.Resolution {
 	case ResolvedFile:
-		return e.Version == "" && validPath(e.To)
+		return e.Version == "" && validTreePath(e.To)
 	case ResolvedDirectory:
-		return e.Version == "" && (validPath(e.To) || e.To == ".")
+		return e.Version == "" && (validTreePath(e.To) || e.To == ".")
 	case ResolvedExternal:
 		return validExternal(e.To) && len(e.Version) <= maxIdentityBytes &&
 			(e.Version == "" || versionToken.MatchString(e.Version))
