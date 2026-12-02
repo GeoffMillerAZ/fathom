@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:src/a.ts"
+  ],
+  "reverse": false,
+  "depth": 0,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "import"
+  ],
+  "nodes": [
+    {
+      "id": "f:src/a.ts",
+      "kind": "file",
+      "path": "src/a.ts",
+      "key": "",
+      "name": "a.ts",
+      "depth": 0
+    },
+    {
+      "id": "f:src/b.ts",
+      "kind": "file",
+      "path": "src/b.ts",
+      "key": "",
+      "name": "b.ts",
+      "depth": 1
+    }
+  ],
+  "arcs": [
+    {
+      "from": "f:src/a.ts",
+      "to": "f:src/b.ts",
+      "kind": "deps",
+      "detail": "import",
+      "line": 1
+    }
+  ],
+  "complete": true,
+  "depth_cut": false,
+  "stoppers": [],
+  "trusted": [],
+  "files_read": 4,
+  "skipped": []
+}

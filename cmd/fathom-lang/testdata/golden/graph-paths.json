@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "from": "f:py/c.py",
+  "to": "f:py/b.py",
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "found": true,
+  "complete": false,
+  "arcs": [
+    {
+      "from": "f:py/c.py",
+      "to": "f:py/a.py",
+      "kind": "deps",
+      "detail": "import",
+      "line": 1
+    },
+    {
+      "from": "f:py/a.py",
+      "to": "f:py/b.py",
+      "kind": "deps",
+      "detail": "import",
+      "line": 1
+    }
+  ],
+  "stoppers": [
+    {
+      "id": "f:py/a.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/b.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/c.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

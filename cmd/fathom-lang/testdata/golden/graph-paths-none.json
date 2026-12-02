@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "from": "f:ts/util.ts",
+  "to": "f:py/a.py",
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "found": false,
+  "complete": true,
+  "arcs": [],
+  "stoppers": [],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

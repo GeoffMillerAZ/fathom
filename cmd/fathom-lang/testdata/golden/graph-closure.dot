@@ -1,0 +1,7 @@
+// deps_kinds=build-input,embed,import
+// complete=false stoppers=1 depth_cut=false
+digraph closure {
+  "d:lib/" [label="lib/", style=dashed, tooltip="directory-dependency"];
+  "f:main.go" [label="main.go", peripheries=2];
+  "f:main.go" -> "d:lib/" [label="deps:3"];
+}

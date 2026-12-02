@@ -41,9 +41,10 @@ they need in the architect's order.
   unknown codes, and a consumer may treat the set as a lower bound, never as the whole.
   Amended 2026-12-02 (ruling F17). For a reverse closure the files that stop it are outside the set: every file
   in the tree with an unknown that may name a tree file, and every file skipped or unread. Unknown codes are
-  classed once, in a checked-in table, as "may name a tree file" or "cannot", with the reason per code. A file
-  reached only by expanding a directory edge (a Go package import) is marked as such: the set may then hold
-  files a build excludes, so it is not exact in either direction and says so.
+  classed once, in a checked-in table, as "may name a tree file" or "cannot", with the reason per code. A dependency
+  edge that resolves to a directory (a Go package import) ends at the directory node, which carries
+  `directory-dependency` classed as able to name a tree file (forward it hides the arcs to its files, reverse it
+  may name any file under it), so the answer is incomplete and says so.
   F18 classes `external-unpinned` as able to name a tree file because JavaScript can emit it for a
   same-tree workspace package. A code can enter the cannot class only when every emitter proves
   absence. The synthetic workspace case tests this code's classification.
@@ -342,7 +343,7 @@ and inheritance still need separate evidence.
 - LU-RK1 The library grows into the product. Guard: LU-D1, LX-D5, and every view composes facts in memory with
   nothing persisted.
 - LU-RK2 A lower bound is read as the whole. Guard: LU-D3 in every schema, and each recipe shows the incomplete
-  case, including the directory expansion whose result can have both extra and missing entries.
+  case, including the directory node whose files the graph does not read.
 - LU-RK3 Candidates are read as resolved. Guard: LU-D5, the word candidate in every field name that carries one,
   and a withheld strategy where the bar is missed.
 - LU-RK4 Reinventing tools that exist. Guard: LU-D1, and each row names the tool it feeds.

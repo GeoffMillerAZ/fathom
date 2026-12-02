@@ -11,7 +11,13 @@
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
+//	fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
+//	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+//	fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+//	    [-max-memory SIZE]
+//	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+//	    [-max-memory SIZE] A B
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -73,7 +79,13 @@ const usage = `usage:
   fathom-lang delta [-root DIR] [-path PATH] OLD NEW
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
+  fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
+                      [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+  fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+                     [-max-memory SIZE]
+  fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+                    [-max-memory SIZE] A B
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -166,10 +178,21 @@ refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchange
 fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and
 skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
 unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
+fathom-lang closure, cycles and paths (provisional) answer graph questions over the whole tree. closure walks from
+PATH or PATH#KEY (a symbol) along dependency arcs, or with -reverse to what depends on it, and prints the reached
+set as JSON (or Graphviz DOT with -format dot). Its set is a lower bound unless "complete" is true: every stopper is
+a node whose arcs the reader could not see, with the code that says why. In reverse only a stop that may name a tree
+file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order.
+-deps-kinds picks the deps edge kinds (default import, embed, build-input; config-ref, include and exec are
+opt-in), and every answer states the kinds followed. A
+directory import ends at the directory node, which is not expanded: it carries the stop directory-dependency, so
+the answer is incomplete. Going forward it hides the arcs to the files in it, going backward it may name any file
+under it. cycles lists every cycle. paths
+prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
+PATH was never read, 2 on misuse. See fathom-lang closure -h.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, window, outline (the JSON form), links, inventory, find, or facts, embedded in the binary.
-The same files are under
-docs/schema/fathom-lang in the source tree.
+-rows), at, window, outline (the JSON form), links, inventory, find, facts, closure, cycles, or paths, embedded in
+the binary. The same files are under docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
 capabilities prints the provisional JSON capability matrix (schema_version 1),
@@ -264,6 +287,12 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdTreeDelta(ctx, args[1:], out)
 	case "delta":
 		err = cmdDelta(ctx, args[1:], in, out)
+	case "closure":
+		err = cmdClosure(ctx, args[1:], out)
+	case "cycles":
+		err = cmdCycles(ctx, args[1:], out)
+	case "paths":
+		err = cmdPaths(ctx, args[1:], out)
 	case "schema":
 		err = cmdSchema(args[1:], out)
 	case "rows":

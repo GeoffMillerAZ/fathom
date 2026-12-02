@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "s:.github/workflows/ci.yml#ci.test"
+  ],
+  "reverse": false,
+  "depth": 0,
+  "kinds": [
+    "order"
+  ],
+  "deps_kinds": [],
+  "nodes": [
+    {
+      "id": "s:.github/workflows/ci.yml#ci.build",
+      "kind": "symbol",
+      "path": ".github/workflows/ci.yml",
+      "key": "ci.build",
+      "name": "ci.build",
+      "depth": 1
+    },
+    {
+      "id": "s:.github/workflows/ci.yml#ci.test",
+      "kind": "symbol",
+      "path": ".github/workflows/ci.yml",
+      "key": "ci.test",
+      "name": "ci.test",
+      "depth": 0
+    }
+  ],
+  "arcs": [
+    {
+      "from": "s:.github/workflows/ci.yml#ci.test",
+      "to": "s:.github/workflows/ci.yml#ci.build",
+      "kind": "order",
+      "detail": "needs",
+      "line": 10
+    }
+  ],
+  "complete": false,
+  "depth_cut": false,
+  "stoppers": [
+    {
+      "id": "s:.github/workflows/ci.yml#ci.build",
+      "stops": [
+        {
+          "code": "capability-unmeasured",
+          "line": 0,
+          "reason": "unresolved fact is unmeasured for github-actions",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "s:.github/workflows/ci.yml#ci.test",
+      "stops": [
+        {
+          "code": "capability-unmeasured",
+          "line": 0,
+          "reason": "unresolved fact is unmeasured for github-actions",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

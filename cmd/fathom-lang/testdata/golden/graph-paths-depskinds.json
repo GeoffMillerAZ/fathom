@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "from": "f:src/a.ts",
+  "to": "f:tsconfig.json",
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "import"
+  ],
+  "found": false,
+  "complete": true,
+  "arcs": [],
+  "stoppers": [],
+  "trusted": [],
+  "files_read": 4,
+  "skipped": []
+}

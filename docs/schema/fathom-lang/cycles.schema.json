@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/cycles.schema.json",
+  "title": "fathom-lang cycles (provisional)",
+  "description": "Every cycle: a strongly connected set of more than one node, or one node that depends on itself. complete is false when an inward stop or an unread node could hide an arc that closes a cycle, or when a component holds a directory import, which is exact in neither direction.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "deps",
+          "links",
+          "order"
+        ]
+      },
+      "minItems": 1
+    },
+    "deps_kinds": {
+      "description": "The deps edge kinds followed. Without -deps-kinds: import, embed, build-input (the load arcs). config-ref, include and exec are opt-in.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "arcs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Arc"
+            }
+          }
+        },
+        "required": [
+          "nodes",
+          "arcs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stopper"
+      },
+      "description": "Nodes whose missing arcs could change the answer. The answer is a lower bound unless complete."
+    },
+    "trusted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files whose unmeasured dependency reader the caller trusted with -trust-unmeasured."
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The largest number of files any feeder read."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "kinds",
+    "deps_kinds",
+    "components",
+    "complete",
+    "stoppers",
+    "trusted",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Node": {
+      "type": "object",
+      "description": "One reached node. id is a node-kind prefix plus the name: f:PATH (file), d:PATH/ (directory), s:PATH#KEY (symbol), x:ECOSYSTEM:NAME (external package). In a symbol id the % and # of the path and of the key are written %25 and %23, so distinct (path, key) pairs never share an id and the first # is the separator; path and key carry the raw text.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory",
+            "symbol",
+            "external"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The length of a known path, an upper bound on the true distance. It is measured from the nearest seed. A stop that hides arcs may hide a shorter path."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path",
+        "key",
+        "name",
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "Arc": {
+      "type": "object",
+      "description": "One followed arc. kind is deps, links, order or contains. detail is the dependency construct, the link family and edge, or the order edge. line 0 means no position.",
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 3
+        },
+        "to": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "deps",
+            "links",
+            "order",
+            "contains"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "detail",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Stop": {
+      "type": "object",
+      "description": "Why a node's arcs may be missing. inward is true when the missing arcs may point at a node of the tree. A reverse walk and a cycle search stop only on inward stops.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "capability-partial",
+            "capability-unmeasured",
+            "computed-path",
+            "directory-dependency",
+            "dynamic-import",
+            "external-unpinned",
+            "link-unknown",
+            "missing-config",
+            "not-read",
+            "order-unmodelled",
+            "order-unresolved",
+            "outside-tree",
+            "parse-error",
+            "read-limit",
+            "unbounded-glob",
+            "unmeasured-reader",
+            "unresolved-alias",
+            "unsupported-construct"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "inward": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "line",
+        "reason",
+        "inward"
+      ],
+      "additionalProperties": false
+    },
+    "Stopper": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "stops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Stop"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stops"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

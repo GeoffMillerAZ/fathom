@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:ts/index.ts"
+  ],
+  "reverse": false,
+  "depth": 1,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "nodes": [
+    {
+      "id": "f:ts/index.ts",
+      "kind": "file",
+      "path": "ts/index.ts",
+      "key": "",
+      "name": "index.ts",
+      "depth": 0
+    },
+    {
+      "id": "f:ts/util.ts",
+      "kind": "file",
+      "path": "ts/util.ts",
+      "key": "",
+      "name": "util.ts",
+      "depth": 1
+    }
+  ],
+  "arcs": [
+    {
+      "from": "f:ts/index.ts",
+      "to": "f:ts/util.ts",
+      "kind": "deps",
+      "detail": "import",
+      "line": 1
+    }
+  ],
+  "complete": false,
+  "depth_cut": false,
+  "stoppers": [
+    {
+      "id": "f:ts/index.ts",
+      "stops": [
+        {
+          "code": "dynamic-import",
+          "line": 2,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

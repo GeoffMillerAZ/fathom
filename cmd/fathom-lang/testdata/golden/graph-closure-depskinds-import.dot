@@ -1,0 +1,7 @@
+// deps_kinds=import
+// complete=true stoppers=0 depth_cut=false
+digraph closure {
+  "f:src/a.ts" [label="src/a.ts", peripheries=2];
+  "f:src/b.ts" [label="src/b.ts"];
+  "f:src/a.ts" -> "f:src/b.ts" [label="deps:1"];
+}

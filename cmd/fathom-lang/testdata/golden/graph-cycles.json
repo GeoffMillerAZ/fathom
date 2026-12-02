@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "components": [
+    {
+      "nodes": [
+        "f:py/a.py",
+        "f:py/b.py"
+      ],
+      "arcs": [
+        {
+          "from": "f:py/a.py",
+          "to": "f:py/b.py",
+          "kind": "deps",
+          "detail": "import",
+          "line": 1
+        },
+        {
+          "from": "f:py/b.py",
+          "to": "f:py/a.py",
+          "kind": "deps",
+          "detail": "import",
+          "line": 1
+        }
+      ]
+    }
+  ],
+  "complete": false,
+  "stoppers": [
+    {
+      "id": "d:lib/",
+      "stops": [
+        {
+          "code": "directory-dependency",
+          "line": 0,
+          "reason": "the dependency names a directory: the graph ends here and does not read the files in it",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:.github/workflows/ci.yml",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:go.mod",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:lib/lib.go",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:lib/lib_test.go",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:main.go",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/a.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/b.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/c.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:ts/index.ts",
+      "stops": [
+        {
+          "code": "dynamic-import",
+          "line": 2,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

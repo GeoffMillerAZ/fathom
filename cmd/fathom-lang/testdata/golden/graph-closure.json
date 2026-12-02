@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:main.go"
+  ],
+  "reverse": false,
+  "depth": 0,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "nodes": [
+    {
+      "id": "d:lib/",
+      "kind": "directory",
+      "path": "lib",
+      "key": "",
+      "name": "lib",
+      "depth": 1
+    },
+    {
+      "id": "f:main.go",
+      "kind": "file",
+      "path": "main.go",
+      "key": "",
+      "name": "main.go",
+      "depth": 0
+    }
+  ],
+  "arcs": [
+    {
+      "from": "f:main.go",
+      "to": "d:lib/",
+      "kind": "deps",
+      "detail": "import",
+      "line": 3
+    }
+  ],
+  "complete": false,
+  "depth_cut": false,
+  "stoppers": [
+    {
+      "id": "d:lib/",
+      "stops": [
+        {
+          "code": "directory-dependency",
+          "line": 0,
+          "reason": "the dependency names a directory: the graph ends here and does not read the files in it",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [
+    "lib/lib.go",
+    "lib/lib_test.go",
+    "main.go"
+  ],
+  "files_read": 10,
+  "skipped": []
+}

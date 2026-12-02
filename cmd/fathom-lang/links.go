@@ -129,6 +129,11 @@ func readLinks(ctx context.Context, repo *os.Root, family string, limits linkLim
 
 func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
 	paths, skipped := inventoryLinks(ctx, repo.FS(), limits.entries)
+	return readTreeFilesFrom(ctx, repo, paths, skipped, limits, memory)
+}
+
+// readTreeFilesFrom reads the files of an inventory the caller already took.
+func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipped []linkSkip, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
 	if len(paths) == 0 {
 		return nil, skipped, 0
 	}

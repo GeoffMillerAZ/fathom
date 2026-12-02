@@ -76,7 +76,13 @@ fathom-lang facts [-root DIR] [-values]
 fathom-lang sbom [-root DIR]
 fathom-lang treedelta OLD NEW
 fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
-fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
+fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
+                    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+                   [-max-memory SIZE]
+fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+                  [-max-memory SIZE] A B
+fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
@@ -197,7 +203,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
 
-`schema [extract|rows|at|window|outline|links|inventory|find|facts]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -313,6 +319,16 @@ doc block included, that holds the line and fits `-size` lines (default 100), el
 `-size` lines centered on the line, with the breadcrumb of enclosing symbols. It
 prints positions only. The Go view is `view.Window(ix, line, size)`. Use
 `fathom-lang schema window` for the wire contract.
+
+## Graph views
+
+```sh
+fathom-lang closure -root . -reverse src/util.py
+fathom-lang cycles -root .
+fathom-lang paths -root . src/a.py src/b.py
+```
+
+`closure` walks forward from each path, or with `-reverse` to what depends on it, and prints the reached set as JSON or, with `-format dot`, Graphviz DOT. `complete` is true only when no reached file has an unknown that may hide an arc. A reverse walk stops on every file outside the set whose unknown may name a tree file. With `-depth`, a forward stopper at a seed or at the depth limit keeps the answer incomplete. A reverse walk counts only inward stoppers, and a bounded reverse walk also counts a stopper inside the set that an outside node reaches within the bound minus one arc. A complete reverse answer has exact membership. A reported depth is the length of a known path, an upper bound on the true distance. With `-kinds order` a file contains every symbol its reader emitted, of any dialect, and a symbol of a dialect with no order model carries `order-unmodelled` (or `order-unresolved` when its reader emitted a reference other than a call, resolved or not, which a reverse walk and cycles count): a forward closure or a path that reaches it is incomplete, and `-reverse` and `cycles` ignore it. A symbol node ID writes `%` and `#` in its path and key as `%25` and `%23`, so two different (path, key) pairs never share an ID, and a `PATH#KEY` spelling that names a file and a symbol, or two symbols is refused with exit 2. A tracked path outside the written-operand grammar, such as `app/[id]/page.ts`, is read as literal data. Only a path with a control character, invalid UTF-8, an empty, `.` or `..` component, or more than 512 bytes is skipped as `invalid-path` (the run exits 1). `cycles` prints strongly connected components and `paths` one shortest path with the source line of each edge. A directory import ends at the directory node: it is not expanded, and it carries `directory-dependency`, so a forward closure or a path search that reaches one is incomplete, and so is every reverse closure and every cycles run over a tree where some edge names a directory. `-deps-kinds` (comma list of `import`, `embed`, `config-ref`, `build-input`, `include`, `exec`; refused when `-kinds` omits deps) sets the deps arcs followed. Without it the verbs follow the load arcs: `import`, `embed` and `build-input`. `config-ref`, `include` and `exec` are opt-in, and the every-kind answer is `-deps-kinds build-input,config-ref,embed,exec,import,include`. The default does not reach `package.json` and `tsconfig.json` through `config-ref`, which no reader can complete, so a TypeScript or JavaScript closure can read complete. The answer names the kinds in `deps_kinds` (and in a DOT comment) and a forward `complete` is judged over the files they reach. A reverse walk still stops on every tree file outside the set whose unknown may name a tree file, so a TypeScript reverse closure stays incomplete at `package.json` and `tsconfig.json`. A reader unknown carries no kind, so it does not say which kind of arc it hides. The graph is only as complete as the readers: Python edges to a module's parent package `__init__.py` are not modelled yet, so until LX-56 a Python answer with `complete: true` can omit what its parent package initializers import (4 of the 116 complete closures in the LX-40 reading, 115 native items).
 
 ## External input inventory
 
@@ -480,4 +496,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, closure, cycles, paths, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

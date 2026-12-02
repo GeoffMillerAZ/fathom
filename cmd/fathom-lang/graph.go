@@ -1,0 +1,829 @@
+package main
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+// This file is the private adapter between the three feeders (dependency
+// edges, joined links, declared order references) and the view graph engine
+// in pkg/depgraph. It is the only place that composes pkg/lang/deps,
+// pkg/lang/view and pkg/depgraph. The graph verbs (closure, cycles, paths) sit
+// on it. It builds one Digraph per run, from exactly the kinds selected, so
+// the engine's own kind filter is not used and containment arcs are always
+// present when a symbol node exists.
+
+// graphKinds selects the feeders: deps (file dependency edges), links
+// (joined cross-file links, projected to files) and order (declared order
+// references between symbols, such as GitHub Actions needs).
+//
+// DepsKinds narrows the deps feeder to the listed deps.Kind wire values. Nil
+// follows the load arcs (defaultDepsKinds), which is what the verbs do without
+// -deps-kinds (F33-R3). Every kind is the explicit list depsKindNames.
+type graphKinds struct {
+	Deps, Links, Order bool
+	DepsKinds          []string
+}
+
+// depsKindNames is the closed set of deps.Kind wire values, sorted. A test
+// compares it with the constants in pkg/lang/deps/types.go.
+var depsKindNames = []string{"build-input", "config-ref", "embed", "exec", "import", "include"}
+
+// defaultDepsKinds is the load arcs the verbs follow without -deps-kinds,
+// sorted. config-ref, include and exec are opt-in.
+var defaultDepsKinds = []string{"build-input", "embed", "import"}
+
+// followedDepsKinds is the deps kinds the graph follows, sorted: none when deps
+// is not selected, the load arcs when no filter was given.
+func (k graphKinds) followedDepsKinds() []string {
+	switch {
+	case !k.Deps:
+		return []string{}
+	case k.DepsKinds == nil:
+		return slices.Clone(defaultDepsKinds)
+	}
+	return slices.Clone(k.DepsKinds)
+}
+
+// depsKindFilter reports whether a deps kind is followed. The followed set is
+// computed once per filter, not per arc.
+func (k graphKinds) depsKindFilter() func(deps.Kind) bool {
+	followed := k.followedDepsKinds()
+	return func(kind deps.Kind) bool { return slices.Contains(followed, string(kind)) }
+}
+
+// parseDepsKinds reads the -deps-kinds list into a sorted, distinct set.
+func parseDepsKinds(s string) ([]string, error) {
+	var out []string
+	for _, name := range strings.Split(s, ",") {
+		name = strings.TrimSpace(name)
+		if !slices.Contains(depsKindNames, name) {
+			return nil, fmt.Errorf("-deps-kinds %q: choose from %s", name, strings.Join(depsKindNames, ", "))
+		}
+		out = append(out, name)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
+func (k graphKinds) names() []string {
+	var out []string
+	if k.Deps {
+		out = append(out, "deps")
+	}
+	if k.Links {
+		out = append(out, "links")
+	}
+	if k.Order {
+		out = append(out, "order")
+	}
+	return out
+}
+
+func parseGraphKinds(s string) (graphKinds, error) {
+	var k graphKinds
+	for _, name := range strings.Split(s, ",") {
+		switch name {
+		case "deps":
+			k.Deps = true
+		case "links":
+			k.Links = true
+		case "order":
+			k.Order = true
+		default:
+			return k, fmt.Errorf("-kinds %q: choose from deps, links, order", name)
+		}
+	}
+	return k, nil
+}
+
+// orderEdges is the closed table of declared order references: dialect to
+// the Reference edge that orders its symbols. It stays private to this
+// command (no change to the pkg/lang/view API).
+var orderEdges = map[string]string{
+	"github-actions": "needs",
+	"gitlab-ci":      "needs",
+	"docker-compose": "depends_on",
+	"arm-templates":  "depends_on",
+}
+
+// Capability facts that gate a kind (LU-D8): links edges rest on the links
+// fact, order edges on the unresolved fact, because an order reference with
+// no target is disclosed only by a dialect whose unresolved fact is measured.
+const (
+	capFactLinks = "links"
+	capFactOrder = "unresolved"
+)
+
+// graphTree is what one tree read produced.
+type graphTree struct {
+	Inventory []string          // regular files, sorted
+	Deps      []deps.FileDeps   // when deps is selected
+	Results   []view.FileResult // when links or order is selected
+	Skipped   []linkSkip
+	FilesRead int
+}
+
+type graphNodeInfo struct {
+	Kind, Path, Key, Name string
+}
+
+// graphBuild accumulates a Digraph and the facts the engine does not carry:
+// node descriptions, arc details and stop reasons.
+type graphBuild struct {
+	g       depgraph.Digraph
+	nodes   map[string][]depgraph.Stop
+	arcs    map[depgraph.Arc]bool
+	info    map[string]graphNodeInfo
+	details map[depgraph.Arc]string
+	reasons map[string]string
+	trusted []string
+	files   map[string]bool
+	// symbolsOf lists the symbol nodes of each file, symbolCap the order
+	// capability stop a file's symbols inherit.
+	symbolsOf map[string][]string
+	symbolCap map[string]capStop
+	// kinds is the selection this graph was built from. symbolKeys
+	// describes the files read for order, so a symbol seed can be checked.
+	kinds      graphKinds
+	symbolKeys map[string]map[string]int
+	// unmodelled maps a file to the dialect of its symbols when that dialect
+	// has no order model. Its symbols are nodes like any other, contained by
+	// the file, and carry the order-unmodelled stop (class cannot).
+	unmodelled map[string]string
+	// unmodelledRef marks an unmodelled file whose reader emitted a reference
+	// that is not a call, resolved or not: that reference may order symbols,
+	// so its symbols carry order-unresolved (class may) instead.
+	unmodelledRef map[string]bool
+}
+
+func newGraphBuild() *graphBuild {
+	return &graphBuild{
+		nodes:   map[string][]depgraph.Stop{},
+		arcs:    map[depgraph.Arc]bool{},
+		info:    map[string]graphNodeInfo{},
+		details: map[depgraph.Arc]string{},
+		reasons: map[string]string{},
+		files:   map[string]bool{},
+
+		symbolsOf: map[string][]string{},
+		symbolCap: map[string]capStop{},
+
+		symbolKeys: map[string]map[string]int{},
+		unmodelled: map[string]string{},
+
+		unmodelledRef: map[string]bool{},
+	}
+}
+
+func stopKey(id, code string, line int) string {
+	return id + "\x00" + code + "\x00" + strconv.Itoa(line)
+}
+
+// Node identity is a one-letter kind prefix plus the name, so a file named
+// like another node's ID cannot collide with it. A symbol ID joins its path and
+// key with the one # that is not escaped: each component has % written %25 and
+// # written %23 first (escapeSymbolPart), so distinct (path, key) pairs never
+// share an ID, and the first # of the ID is always the separator.
+func (b *graphBuild) fileRef(p string) string {
+	id := "f:" + p
+	b.info[id] = graphNodeInfo{Kind: "file", Path: p, Name: path.Base(p)}
+	return id
+}
+
+func (b *graphBuild) dirRef(dir string) string {
+	dir = path.Clean(dir)
+	id := "d:" + dir + "/"
+	b.info[id] = graphNodeInfo{Kind: "directory", Path: dir, Name: path.Base(dir)}
+	return id
+}
+
+func escapeSymbolPart(s string) string {
+	return strings.NewReplacer("%", "%25", "#", "%23").Replace(s)
+}
+
+func (b *graphBuild) symRef(p, key string) string {
+	id := "s:" + escapeSymbolPart(p) + "#" + escapeSymbolPart(key)
+	b.info[id] = graphNodeInfo{Kind: "symbol", Path: p, Key: key, Name: key}
+	return id
+}
+
+func (b *graphBuild) extRef(to string) string {
+	id := "x:" + to
+	b.info[id] = graphNodeInfo{Kind: "external", Name: to}
+	return id
+}
+
+func (b *graphBuild) declare(id string) {
+	if _, ok := b.nodes[id]; !ok {
+		b.nodes[id] = nil
+	}
+}
+
+func (b *graphBuild) stop(id, code string, line int, reason string) {
+	b.declare(id)
+	b.nodes[id] = append(b.nodes[id], depgraph.Stop{Code: code, Line: line, Outward: !stopInward(code)})
+	if reason != "" {
+		if _, ok := b.reasons[stopKey(id, code, line)]; !ok {
+			b.reasons[stopKey(id, code, line)] = reason
+		}
+	}
+}
+
+func (b *graphBuild) arc(from, to, kind string, line int, detail string) {
+	a := depgraph.Arc{From: from, To: to, Kind: kind, Line: line}
+	b.arcs[a] = true
+	if old, ok := b.details[a]; !ok || detail < old {
+		b.details[a] = detail
+	}
+}
+
+// addFile declares a tree file.
+func (b *graphBuild) addFile(p string) string {
+	id := b.fileRef(p)
+	b.declare(id)
+	b.files[p] = true
+	return id
+}
+
+// addSkips turns unread tree files into not-read stops. An unreadable
+// subtree or a refused inventory stands as one directory node, because every
+// file in it is unknown. Version control metadata and non-regular entries are
+// not tree files.
+func (b *graphBuild) addSkips(skips []linkSkip) {
+	for _, s := range skips {
+		switch {
+		case b.files[s.Path]:
+			b.stop(b.fileRef(s.Path), depgraph.StopNotRead, 0, s.Reason)
+		case s.Reason == "not-regular":
+			// A symlink or other special entry may still be compiled or read by
+			// a build, so it is a tree file nobody read.
+			b.stop(b.fileRef(s.Path), depgraph.StopNotRead, 0, s.Reason)
+		case s.Subtree && (s.Reason == "unreadable" || s.Reason == "time-limit" || s.Reason == "inventory-limit"):
+			b.stop(b.dirRef(s.Path), depgraph.StopNotRead, 0, s.Reason)
+		}
+	}
+}
+
+// dirNode declares a directory a dependency edge points at. The graph ends
+// there: the directory is not expanded to the files in it. It carries
+// directory-dependency, which hides the arcs to its files going forward and
+// may name any file under it going backward.
+func (b *graphBuild) dirNode(dir string) string {
+	id := b.dirRef(dir)
+	if _, done := b.nodes[id]; done {
+		return id
+	}
+	b.stop(id, "directory-dependency", 0, "the dependency names a directory: the graph ends here and does not read the files in it")
+	return id
+}
+
+func (b *graphBuild) addDeps(files []deps.FileDeps) {
+	follows := b.kinds.depsKindFilter()
+	for _, fd := range files {
+		from := b.addFile(fd.Path)
+		if fd.Trusted {
+			b.trusted = append(b.trusted, fd.Path)
+		}
+		for _, u := range fd.Unknowns {
+			b.stop(from, string(u.Code), u.Line, "")
+		}
+		for _, e := range fd.Edges {
+			// An arc of an unfollowed kind is not in this graph: its target is
+			// not reached, and a directory it names is not expanded.
+			if !follows(e.Kind) {
+				continue
+			}
+			var to string
+			switch e.Resolution {
+			case deps.ResolvedFile:
+				to = b.fileRef(e.To)
+			case deps.ResolvedDirectory:
+				to = b.dirNode(e.To)
+			case deps.ResolvedExternal, deps.ResolvedRuntime:
+				// A runtime target (a Go toolchain package, GOD-2a) is known and
+				// terminal: it has no arcs and no stops.
+				to = b.extRef(e.To)
+				b.declare(to)
+			default:
+				continue // an unknown has no target: it is a stop on the file
+			}
+			b.arc(from, to, "deps", e.Line, string(e.Kind))
+		}
+	}
+}
+
+func (b *graphBuild) addLinks(links []view.Link) {
+	for _, l := range links {
+		from := b.addFile(l.From.Path)
+		switch {
+		case l.Status == "linked" && l.To != nil:
+			b.arc(from, b.fileRef(l.To.Path), "links", l.Line, l.Family+"/"+l.Edge)
+		case l.Status != "linked":
+			b.stop(from, "link-unknown", l.Line, l.Reason)
+		}
+	}
+}
+
+func (b *graphBuild) symbolNode(p, key string) string {
+	file := b.addFile(p)
+	if key == "" {
+		return file
+	}
+	id := b.symRef(p, key)
+	if _, ok := b.nodes[id]; !ok {
+		b.declare(id)
+		b.symbolsOf[p] = append(b.symbolsOf[p], id)
+		if c, ok := b.symbolCap[p]; ok {
+			b.stop(id, c.code, 0, c.reason)
+		}
+		if dialect, ok := b.unmodelled[p]; ok {
+			if b.unmodelledRef[p] {
+				b.stop(id, "order-unresolved", 0, "dialect "+dialect+" names references this graph does not model as order")
+			} else {
+				b.stop(id, "order-unmodelled", 0, "dialect "+dialect+" declares no order edge this graph models")
+			}
+		}
+	}
+	b.arc(file, id, "contains", 0, "")
+	return id
+}
+
+// addOrder builds the order graph from the symbols the files declare, before
+// any endpoint is looked up: every read symbol of every dialect is contained by
+// its file whether or not an order edge names it, so an isolated job is in the
+// closure of its file. A symbol of a dialect with no order model carries the
+// order-unmodelled stop, so a walk that reaches it reads incomplete.
+func (b *graphBuild) addOrder(results []view.FileResult) {
+	for _, fr := range results {
+		edge, ok := orderEdges[fr.Result.Dialect]
+		if !ok && fr.Result.Dialect != "" {
+			b.unmodelled[fr.Path] = fr.Result.Dialect
+			for _, ref := range fr.Result.References {
+				if ref.Edge != "call" {
+					b.unmodelledRef[fr.Path] = true
+				}
+			}
+			for _, u := range fr.Result.Unresolved {
+				if u.Edge != "call" {
+					b.unmodelledRef[fr.Path] = true
+				}
+			}
+		}
+		for _, sym := range fr.Result.Symbols {
+			if sym.Key != "" {
+				b.symbolNode(fr.Path, sym.Key)
+			}
+		}
+		if !ok {
+			continue
+		}
+		for _, ref := range fr.Result.References {
+			if ref.Edge != edge {
+				continue
+			}
+			from := b.symbolNode(fr.Path, ref.From)
+			if ref.ToKey == "" {
+				b.stop(from, "order-unresolved", ref.Line, "no-target")
+				continue
+			}
+			b.arc(from, b.symbolNode(fr.Path, ref.ToKey), "order", ref.Line, edge)
+		}
+		for _, u := range fr.Result.Unresolved {
+			if u.Edge == edge {
+				b.stop(b.symbolNode(fr.Path, u.From), "order-unresolved", u.Line, u.Reason)
+			}
+		}
+	}
+}
+
+func matrixState(m lang.CapabilityMatrix, dialect, fact string) string {
+	for _, d := range m.Dialects {
+		if d.ID != dialect {
+			continue
+		}
+		for _, c := range d.Capabilities {
+			if c.Name == fact {
+				return c.State
+			}
+		}
+	}
+	return "unmeasured"
+}
+
+// capabilityStop applies LU-D8 for one file and fact: a dialect the matrix has
+// not proven may hide edges of the kind. Not-applicable and proven are no stop.
+// Order edges belong to symbols, so with symbols the stop also lands on every
+// symbol of the file, now and when one is declared later.
+func (b *graphBuild) capabilityStop(file, dialect, fact, state string, symbols bool) {
+	code := ""
+	switch state {
+	case "proven", "not-applicable":
+		return
+	case "partial":
+		code = "capability-partial"
+	default:
+		code = "capability-unmeasured"
+	}
+	reason := fmt.Sprintf("%s fact is %s for %s", fact, state, dialect)
+	b.stop(b.addFile(file), code, 0, reason)
+	if !symbols {
+		return
+	}
+	b.symbolCap[file] = capStop{code, reason}
+	for _, id := range b.symbolsOf[file] {
+		b.stop(id, code, 0, reason)
+	}
+}
+
+type capStop struct{ code, reason string }
+
+func (b *graphBuild) addCapabilityStops(results []view.FileResult, kinds graphKinds, m lang.CapabilityMatrix) {
+	for _, fr := range results {
+		d := fr.Result.Dialect
+		if d == "" {
+			continue
+		}
+		if kinds.Links {
+			b.capabilityStop(fr.Path, d, capFactLinks, matrixState(m, d, capFactLinks), false)
+		}
+		if _, ok := orderEdges[d]; ok && kinds.Order {
+			b.capabilityStop(fr.Path, d, capFactOrder, matrixState(m, d, capFactOrder), true)
+		}
+	}
+}
+
+// finish freezes the accumulated nodes and arcs into the Digraph.
+func (b *graphBuild) finish() {
+	b.g = depgraph.Digraph{Nodes: make([]depgraph.Node, 0, len(b.nodes)), Arcs: make([]depgraph.Arc, 0, len(b.arcs))}
+	for id, stops := range b.nodes {
+		b.g.Nodes = append(b.g.Nodes, depgraph.Node{ID: id, Stops: stops})
+	}
+	slices.SortFunc(b.g.Nodes, func(x, y depgraph.Node) int { return cmp.Compare(x.ID, y.ID) })
+	for a := range b.arcs {
+		b.g.Arcs = append(b.g.Arcs, a)
+	}
+	slices.SortFunc(b.g.Arcs, func(x, y depgraph.Arc) int {
+		return cmp.Or(cmp.Compare(x.From, y.From), cmp.Compare(x.To, y.To), cmp.Compare(x.Kind, y.Kind), cmp.Compare(x.Line, y.Line))
+	})
+	slices.Sort(b.trusted)
+	b.trusted = slices.Compact(b.trusted)
+}
+
+func (b *graphBuild) graph() depgraph.Digraph {
+	b.finish()
+	return b.g
+}
+
+// buildGraph composes the feeders selected by kinds into one view graph.
+func buildGraph(tree graphTree, kinds graphKinds, matrix lang.CapabilityMatrix) *graphBuild {
+	b := newGraphBuild()
+	b.kinds = kinds
+	for _, p := range tree.Inventory {
+		b.addFile(p)
+	}
+	b.addSkips(tree.Skipped)
+	if kinds.Deps {
+		b.addDeps(tree.Deps)
+	}
+	if kinds.Links {
+		b.addLinks(view.Links(tree.Results))
+	}
+	if kinds.Order {
+		b.addOrder(tree.Results)
+		for _, fr := range tree.Results {
+			keys := map[string]int{}
+			for _, s := range fr.Result.Symbols {
+				keys[s.Key]++
+			}
+			b.symbolKeys[fr.Path] = keys
+		}
+	}
+	if kinds.Links || kinds.Order {
+		b.addCapabilityStops(tree.Results, kinds, matrix)
+	}
+	b.finish()
+	return b
+}
+
+// seed parses PATH[#KEY] into a node ID. It does not change the graph. A symbol
+// of a file that was read is already a node (buildGraph declared it, whatever
+// its dialect), so a symbol with no known edge is a node with no arcs and not
+// an unread one. Symbol edges exist only in the order kind, so a symbol seed
+// needs it. A key the file declares more than once names no single symbol and
+// is refused.
+//
+// A # may be part of a path or of a key, so a spelling can split into more than
+// one (path, key) pair. Every split whose path is a read file and whose key that
+// file declares is a candidate, and the whole argument is one when it is a file.
+// Two candidates are refused with a usage error naming both: the spelling
+// cannot say which node it means. One candidate is that node. With none, the
+// rightmost split at a read file is the unread endpoint, so a symbol the file
+// does not declare reads as not read.
+func (b *graphBuild) seed(arg string) (string, error) {
+	invalid := usageError{fmt.Errorf("invalid path %q: want a repository-relative slash path, optionally with #KEY", arg)}
+	type spelling struct{ path, key string }
+	var known []spelling
+	if b.files[arg] {
+		known = append(known, spelling{path: arg})
+	}
+	rightmost, found := spelling{}, false
+	for i := 1; i < len(arg)-1; i++ {
+		if arg[i] != '#' || !b.files[arg[:i]] {
+			continue
+		}
+		sp := spelling{arg[:i], arg[i+1:]}
+		rightmost, found = sp, true
+		if b.symbolKeys[sp.path][sp.key] > 0 {
+			known = append(known, sp)
+		}
+	}
+	describe := func(sp spelling) string {
+		if sp.key == "" {
+			return fmt.Sprintf("file %q", sp.path)
+		}
+		return fmt.Sprintf("symbol %q of file %q", sp.key, sp.path)
+	}
+	if len(known) > 1 {
+		parts := make([]string, len(known))
+		for i, sp := range known {
+			parts[i] = describe(sp)
+		}
+		return "", usageError{fmt.Errorf("%q is ambiguous: it names %s, and no PATH#KEY spelling reaches either alone", arg, strings.Join(parts, " and "))}
+	}
+	var p, key string
+	switch {
+	case len(known) == 1:
+		p, key = known[0].path, known[0].key
+	case found:
+		p, key = rightmost.path, rightmost.key
+	default:
+		p, key, _ = strings.Cut(arg, "#")
+		if strings.Contains(arg, "#") && key == "" {
+			return "", invalid
+		}
+	}
+	if p == "." || !fs.ValidPath(p) {
+		return "", invalid
+	}
+	if key == "" {
+		return b.fileRef(p), nil
+	}
+	if !b.kinds.Order {
+		return "", usageError{fmt.Errorf("%q: a symbol seed needs -kinds order, the only kind that has symbol edges", arg)}
+	}
+	if n := b.symbolKeys[p][key]; n > 1 && b.files[p] && !b.unread("f:"+p) {
+		return "", usageError{fmt.Errorf("%q names %d symbols of %s: an exact endpoint needs a key the file declares once", arg, n, p)}
+	}
+	return b.symRef(p, key), nil
+}
+
+// unread says a node was never read: absent from the graph, or stopped by
+// not-read.
+func (b *graphBuild) unread(id string) bool {
+	stops, ok := b.nodes[id]
+	if !ok {
+		return true
+	}
+	for _, s := range stops {
+		if s.Code == depgraph.StopNotRead {
+			return true
+		}
+	}
+	return false
+}
+
+func (b *graphBuild) reason(id string, s depgraph.Stop) string {
+	if r, ok := b.reasons[stopKey(id, s.Code, s.Line)]; ok {
+		return r
+	}
+	if s.Code == depgraph.StopNotRead {
+		return "not-in-tree"
+	}
+	return ""
+}
+
+// Output shapes.
+
+type graphNodeOut struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Path  string `json:"path"`
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Depth int    `json:"depth"`
+}
+
+type graphArcOut struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Kind   string `json:"kind"`
+	Detail string `json:"detail"`
+	Line   int    `json:"line"`
+}
+
+type graphStopOut struct {
+	Code   string `json:"code"`
+	Line   int    `json:"line"`
+	Reason string `json:"reason"`
+	Inward bool   `json:"inward"`
+}
+
+type graphStopperOut struct {
+	ID    string         `json:"id"`
+	Stops []graphStopOut `json:"stops"`
+}
+
+func (b *graphBuild) arcsOut(arcs []depgraph.Arc) []graphArcOut {
+	out := make([]graphArcOut, 0, len(arcs))
+	for _, a := range arcs {
+		out = append(out, graphArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line})
+	}
+	return out
+}
+
+func (b *graphBuild) stoppersOut(ss []depgraph.Stopper) []graphStopperOut {
+	out := make([]graphStopperOut, 0, len(ss))
+	for _, s := range ss {
+		o := graphStopperOut{ID: s.ID, Stops: []graphStopOut{}}
+		for _, st := range s.Stops {
+			o.Stops = append(o.Stops, graphStopOut{Code: st.Code, Line: st.Line, Reason: b.reason(s.ID, st), Inward: !st.Outward})
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+func (b *graphBuild) nodeOut(id string, depth int) graphNodeOut {
+	info := b.info[id]
+	return graphNodeOut{ID: id, Kind: info.Kind, Path: info.Path, Key: info.Key, Name: info.Name, Depth: depth}
+}
+
+// Reading the tree.
+
+type graphRun struct {
+	root, trust, maxMemory string
+	kinds                  graphKinds
+}
+
+type graphLoaded struct {
+	tree  graphTree
+	build *graphBuild
+}
+
+// loadGraph reads the tree behind the one seam LX-4's tree reader will
+// replace and builds the view graph.
+func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
+	memory, err := parseSize(run.maxMemory)
+	if err != nil {
+		return graphLoaded{}, usageError{err}
+	}
+	var opts []deps.Option
+	if run.trust != "" {
+		opts = append(opts, deps.TrustUnmeasured(run.trust))
+	}
+	reader, err := deps.New(opts...)
+	if err != nil {
+		return graphLoaded{}, usageError{err}
+	}
+	repo, err := os.OpenRoot(run.root)
+	if err != nil {
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			err = pathErr.Err
+		}
+		return graphLoaded{}, fmt.Errorf("opening graph root: %w", err)
+	}
+	defer repo.Close()
+	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	defer cancel()
+	tree, err := readGraphTree(ctx, repo, run.kinds, defaultTreeLimits(), memory, reader)
+	if err != nil {
+		return graphLoaded{}, err
+	}
+	var matrix lang.CapabilityMatrix
+	if run.kinds.Links || run.kinds.Order {
+		lr, err := lang.New()
+		if err != nil {
+			return graphLoaded{}, err
+		}
+		matrix = lr.CapabilityMatrix()
+		lr.Close()
+	}
+	return graphLoaded{tree: tree, build: buildGraph(tree, run.kinds, matrix)}, nil
+}
+
+// readGraphTree is the tree source seam: inventory, then the feeders the kinds
+// ask for. With deps alone it skips the supervised language read entirely.
+//
+// The tree is inventoried once and every feeder reads that inventory, so a
+// cancellation after the inventory leaves each declared file with its own
+// not-read answer instead of a tree the links pass never saw.
+func readGraphTree(ctx context.Context, repo *os.Root, kinds graphKinds, limits linkLimits, memory uint64, reader *deps.Reader) (graphTree, error) {
+	paths, invSkipped := inventoryLinks(ctx, repo.FS(), limits.entries)
+	tree := graphTree{Inventory: paths, Skipped: invSkipped}
+	if kinds.Links || kinds.Order {
+		results, skipped, filesRead := readTreeFilesFrom(ctx, repo, paths, invSkipped, limits, memory)
+		tree.Results, tree.Skipped, tree.FilesRead = results, skipped, filesRead
+	}
+	if kinds.Deps {
+		files, skipped, err := readGraphDeps(ctx, repo, paths, limits, reader)
+		if err != nil {
+			return graphTree{}, err
+		}
+		tree.Deps = files
+		tree.Skipped = append(tree.Skipped, skipped...)
+		tree.FilesRead = max(tree.FilesRead, len(files))
+	}
+	slices.SortFunc(tree.Skipped, func(a, b linkSkip) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
+	})
+	tree.Skipped = slices.Compact(tree.Skipped)
+	if tree.Skipped == nil {
+		tree.Skipped = []linkSkip{}
+	}
+	return tree, nil
+}
+
+// validTreePath mirrors the dependency reader's tracked-path admission (LX-63):
+// valid UTF-8, no control character (Cc), no empty, "." or ".." component,
+// within 512 bytes. TestGraphReadPathAgreesWithDeps pins agreement with the
+// reader black-box.
+func validTreePath(s string) bool {
+	return s != "." && len(s) <= 512 && fs.ValidPath(s) && utf8.ValidString(s) &&
+		strings.IndexFunc(s, unicode.IsControl) < 0
+}
+
+func readGraphDeps(ctx context.Context, repo *os.Root, paths []string, limits linkLimits, reader *deps.Reader) ([]deps.FileDeps, []linkSkip, error) {
+	var inputs []deps.Input
+	var skipped []linkSkip
+	var spent int64
+	for i, p := range paths {
+		skip := func(reason string) { skipped = append(skipped, linkSkip{Path: p, Reason: reason}) }
+		switch {
+		case ctx.Err() != nil:
+			skip("time-limit")
+		case i >= limits.files:
+			skip("file-limit")
+		case !validTreePath(p):
+			skip("invalid-path")
+		default:
+			info, err := repo.Stat(p)
+			switch {
+			case err != nil || !info.Mode().IsRegular():
+				skip("unreadable")
+			case spent+min(info.Size(), limits.fileBytes) > limits.bytes:
+				skip("byte-limit")
+			default:
+				spent += min(info.Size(), limits.fileBytes)
+				inputs = append(inputs, deps.Input{Path: p})
+			}
+		}
+	}
+	if len(inputs) == 0 {
+		return nil, skipped, nil
+	}
+	files, err := reader.ReadFiles(ctx, repo.FS(), inputs)
+	if errors.Is(err, deps.ErrInput) {
+		return nil, nil, usageError{err}
+	}
+	// A file that failed to read carries typed unknowns. A cancellation leaves
+	// an unread suffix, which is a skip.
+	got := make(map[string]bool, len(files))
+	for _, f := range files {
+		got[f.Path] = true
+	}
+	for _, in := range inputs {
+		if !got[in.Path] {
+			skipped = append(skipped, linkSkip{Path: in.Path, Reason: "time-limit"})
+		}
+	}
+	return files, skipped, nil
+}
+
+// graphExit is the exit decision of a graph verb after its JSON is written: 1
+// when a non-benign skip left the tree incompletely read or a seed was never
+// read.
+func graphExit(b *graphBuild, skipped []linkSkip, endpoints ...string) error {
+	for _, id := range endpoints {
+		if b.unread(id) {
+			return fmt.Errorf("%s was not read; see skipped paths", b.info[id].Path)
+		}
+	}
+	return treeReadExit(skipped, "graph tree read incomplete; see skipped paths")
+}

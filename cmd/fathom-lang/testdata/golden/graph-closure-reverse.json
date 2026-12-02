@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:lib/lib.go"
+  ],
+  "reverse": true,
+  "depth": 0,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "nodes": [
+    {
+      "id": "f:lib/lib.go",
+      "kind": "file",
+      "path": "lib/lib.go",
+      "key": "",
+      "name": "lib.go",
+      "depth": 0
+    },
+    {
+      "id": "f:lib/lib_test.go",
+      "kind": "file",
+      "path": "lib/lib_test.go",
+      "key": "",
+      "name": "lib_test.go",
+      "depth": 1
+    }
+  ],
+  "arcs": [
+    {
+      "from": "f:lib/lib_test.go",
+      "to": "f:lib/lib.go",
+      "kind": "deps",
+      "detail": "build-input",
+      "line": 0
+    }
+  ],
+  "complete": false,
+  "depth_cut": false,
+  "stoppers": [
+    {
+      "id": "d:lib/",
+      "stops": [
+        {
+          "code": "directory-dependency",
+          "line": 0,
+          "reason": "the dependency names a directory: the graph ends here and does not read the files in it",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:.github/workflows/ci.yml",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:go.mod",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/a.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/b.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/c.py",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:ts/index.ts",
+      "stops": [
+        {
+          "code": "dynamic-import",
+          "line": 2,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [
+    "lib/lib.go",
+    "lib/lib_test.go",
+    "main.go"
+  ],
+  "files_read": 10,
+  "skipped": []
+}

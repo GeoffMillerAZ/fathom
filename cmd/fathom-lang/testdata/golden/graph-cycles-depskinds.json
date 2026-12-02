@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "import"
+  ],
+  "components": [],
+  "complete": false,
+  "stoppers": [
+    {
+      "id": "f:package.json",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:tsconfig.json",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 4,
+  "skipped": []
+}

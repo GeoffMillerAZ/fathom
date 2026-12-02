@@ -1,0 +1,216 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+)
+
+const closureUsage = `usage:
+  fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
+                      [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+
+Walk the dependency graph of the tree from each PATH (or PATH#KEY, a symbol) and
+print the reached set as JSON, or as Graphviz DOT with -format dot. The set is a
+lower bound unless "complete" is true: every stopper lists a node whose arcs the
+reader could not see. -reverse walks to what depends on the seeds, and then only
+a stop that may name a tree file counts. -depth N stops at N arcs (0 is
+unbounded). -kinds picks the arc sources (default deps). -deps-kinds picks the
+deps edge kinds followed (import, embed, config-ref, build-input, include,
+exec; default import, embed, build-input, the load arcs; config-ref, include and
+exec are opt-in; refused without deps in -kinds). "deps_kinds" in the answer
+names them. Forward, "complete" is judged over the files those kinds reach.
+Reverse, any tree file outside the set whose reader unknown may name a tree
+file still stops the answer. A reader unknown carries no kind, so it does not
+say which kind of arc it hides. A directory import ends at its directory node,
+unexpanded: that node hides the arcs to the files under it, so any answer that
+reaches one, and every reverse answer in a tree where an edge names one, reads
+incomplete (directory-dependency). Going forward, a stopper at a seed or at
+the -depth limit keeps the answer incomplete. In reverse only an inward stopper
+counts, so an inside seed or an inside node at the depth limit counts only through
+the next rule: a bounded -reverse counts a stopper inside the set that an unreached
+node reaches within the bound minus one arc, since a hidden arc to a seed would
+bring that node inside the bound. Each node's depth is the length of a known
+path, an upper bound on the true distance. When "complete" is true, membership
+is exact. A symbol id writes % and # in the path and in the key as %25 and %23.
+A PATH#KEY spelling that names a file and a symbol, or two symbols, is refused (exit 2).
+`
+
+type closureReport struct {
+	SchemaVersion int               `json:"schema_version"`
+	Seeds         []string          `json:"seeds"`
+	Reverse       bool              `json:"reverse"`
+	Depth         int               `json:"depth"`
+	Kinds         []string          `json:"kinds"`
+	DepsKinds     []string          `json:"deps_kinds"`
+	Nodes         []graphNodeOut    `json:"nodes"`
+	Arcs          []graphArcOut     `json:"arcs"`
+	Complete      bool              `json:"complete"`
+	DepthCut      bool              `json:"depth_cut"`
+	Stoppers      []graphStopperOut `json:"stoppers"`
+	Trusted       []string          `json:"trusted"`
+	FilesRead     int               `json:"files_read"`
+	Skipped       []linkSkip        `json:"skipped"`
+}
+
+// graphVerbFlags declares the flags every graph verb shares.
+type graphVerbFlags struct {
+	root, kinds, depsKinds, trust, maxMemory *string
+	flags                                    *flag.FlagSet
+}
+
+func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	return flags, graphVerbFlags{
+		root:      flags.String("root", ".", "repository root"),
+		kinds:     flags.String("kinds", "deps", "arc sources: deps, links, order (comma separated)"),
+		depsKinds: flags.String("deps-kinds", "", "deps edge kinds to follow, comma separated (choose from "+strings.Join(depsKindNames, ", ")+"; default import, embed, build-input)"),
+		flags:     flags,
+		trust:     flags.String("trust-unmeasured", "", "unmeasured dependency dialect ID to trust"),
+		maxMemory: flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process"),
+	}
+}
+
+// parseGraphFlags parses args and reports -h as help. It returns whether help
+// was printed.
+func parseGraphFlags(flags *flag.FlagSet, args []string, usageText string, out io.Writer) (bool, error) {
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			if _, err := fmt.Fprint(out, usageText); err != nil {
+				return true, errors.New("cannot write usage")
+			}
+			return true, nil
+		}
+		return false, usageError{fmt.Errorf("invalid %s flags; see fathom-lang %s -h", flags.Name(), flags.Name())}
+	}
+	return false, nil
+}
+
+func (f graphVerbFlags) run() (graphRun, error) {
+	kinds, err := parseGraphKinds(*f.kinds)
+	if err != nil {
+		return graphRun{}, usageError{err}
+	}
+	if f.depsKindsSet() {
+		if !kinds.Deps {
+			return graphRun{}, usageError{errors.New("-deps-kinds needs -kinds to include deps")}
+		}
+		list, err := parseDepsKinds(*f.depsKinds)
+		if err != nil {
+			return graphRun{}, usageError{err}
+		}
+		kinds.DepsKinds = list
+	}
+	return graphRun{root: *f.root, trust: *f.trust, maxMemory: *f.maxMemory, kinds: kinds}, nil
+}
+
+func (f graphVerbFlags) depsKindsSet() bool {
+	set := false
+	f.flags.Visit(func(fl *flag.Flag) { set = set || fl.Name == "deps-kinds" })
+	return set
+}
+
+func graphSeeds(b *graphBuild, args []string) ([]string, error) {
+	var ids []string
+	for _, a := range args {
+		id, err := b.seed(a)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids), nil
+}
+
+func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
+	flags, common := newGraphFlags("closure")
+	reverse := flags.Bool("reverse", false, "walk to what depends on the seeds")
+	depth := flags.Int("depth", 0, "stop at this many arcs from a seed (0 is unbounded)")
+	format := flags.String("format", "json", "json or dot")
+	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
+		return err
+	}
+	switch {
+	case flags.NArg() == 0:
+		return usageError{errors.New("closure needs at least one PATH")}
+	case *depth < 0:
+		return usageError{errors.New("-depth must not be negative")}
+	case *format != "json" && *format != "dot":
+		return usageError{fmt.Errorf("-format %q: want json or dot", *format)}
+	}
+	run, err := common.run()
+	if err != nil {
+		return err
+	}
+	loaded, err := loadGraph(ctx, run)
+	if err != nil {
+		return err
+	}
+	b, tree := loaded.build, loaded.tree
+	seeds, err := graphSeeds(b, flags.Args())
+	if err != nil {
+		return err
+	}
+	opts := depgraph.WalkOptions{Reverse: *reverse, Depth: *depth}
+	reach, err := depgraph.Closure(b.g, seeds, opts)
+	if err != nil {
+		return err
+	}
+	if *format == "dot" {
+		labels := make(map[string]string, len(reach.Nodes))
+		for _, n := range reach.Nodes {
+			labels[n.ID] = b.label(n.ID)
+		}
+		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n", strings.Join(run.kinds.followedDepsKinds(), ",")); err != nil {
+			return err
+		}
+		if err := depgraph.WriteDOTLabeled(out, reach, labels); err != nil {
+			return err
+		}
+	} else {
+		report := newClosureReport(b, tree, run.kinds, seeds, *reverse, *depth, reach)
+		if err := writeJSON(out, report); err != nil {
+			return err
+		}
+	}
+	return graphExit(b, tree.Skipped, seeds...)
+}
+
+// newClosureReport is the JSON answer of a closure over a read tree.
+func newClosureReport(b *graphBuild, tree graphTree, kinds graphKinds, seeds []string, reverse bool, depth int, reach depgraph.Reach) closureReport {
+	report := closureReport{
+		SchemaVersion: schemaVersion, Seeds: seeds, Reverse: reverse, Depth: depth, Kinds: kinds.names(), DepsKinds: kinds.followedDepsKinds(),
+		Nodes: make([]graphNodeOut, 0, len(reach.Nodes)), Arcs: b.arcsOut(reach.Arcs),
+		Complete: reach.Complete, DepthCut: reach.DepthCut, Stoppers: b.stoppersOut(reach.Stoppers),
+		Trusted: b.trusted, FilesRead: tree.FilesRead, Skipped: tree.Skipped,
+	}
+	if report.Trusted == nil {
+		report.Trusted = []string{}
+	}
+	for _, n := range reach.Nodes {
+		report.Nodes = append(report.Nodes, b.nodeOut(n.ID, n.Depth))
+	}
+	return report
+}
+
+// label is the text a DOT picture draws for a node.
+func (b *graphBuild) label(id string) string {
+	info := b.info[id]
+	switch info.Kind {
+	case "directory":
+		return info.Path + "/"
+	case "symbol":
+		return info.Path + "#" + info.Key
+	case "external":
+		return info.Name
+	}
+	return info.Path
+}
