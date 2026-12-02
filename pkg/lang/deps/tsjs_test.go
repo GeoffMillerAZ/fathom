@@ -378,3 +378,14 @@ func TestTSJSJSDocResolutionModeAndAmbiguity(t *testing.T) {
 		t.Fatalf("two withheld operands on one line need a gap: %+v", got)
 	}
 }
+
+// A1: a specifier ending in "/" names a directory, so Node's CJS loader and
+// TypeScript skip the sibling file and bind the directory index.
+func TestTSJSTrailingSlashSpecifierNamesDirectory(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	repo := fstest.MapFS{"src/utils.ts": {}, "src/utils/index.ts": {}}
+	got := readTSJSFixture(t, repo, "src/index.ts", "typescript", `import { x } from "./utils/";`, deps.TrustUnmeasured("typescript"))
+	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, []string{"src/utils/index.ts"}) {
+		t.Fatalf("trailing slash binds the directory index, got %v: %+v", targets, got)
+	}
+}
