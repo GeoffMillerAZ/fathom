@@ -27,7 +27,7 @@ spec:
 	if out.Incomplete == "" {
 		t.Errorf("generateName-only Pod read complete; unresolved %+v", out.Unresolved)
 	}
-	want := DocUnresolved{Edge: "k8s.document", Reason: "unsupported-source-shape", Line: 1}
+	want := DocUnresolved{Edge: "k8s.document", Raw: "Pod/", Reason: "unsupported-source-shape", Line: 1}
 	if !slices.Contains(out.Unresolved, want) {
 		t.Errorf("missing disclosure %+v in %+v", want, out.Unresolved)
 	}
@@ -55,7 +55,7 @@ items:
 	if out.Incomplete == "" {
 		t.Errorf("unkeyed list item read complete; unresolved %+v", out.Unresolved)
 	}
-	want := DocUnresolved{Edge: "k8s.document", Reason: "unsupported-source-shape", Line: 7}
+	want := DocUnresolved{Edge: "k8s.document", Raw: "Pod/", Reason: "unsupported-source-shape", Line: 7}
 	if !slices.Contains(out.Unresolved, want) {
 		t.Errorf("missing disclosure %+v in %+v", want, out.Unresolved)
 	}
