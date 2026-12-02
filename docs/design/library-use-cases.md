@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, and ADR-119.
 
 ## 1. Owner direction
 
@@ -213,6 +213,8 @@ using the fingerprints.
 | LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
 | LX-R29 | JSDoc `@import`, `import()` type references and bare-specifier resolution through package manifests | 4 / 3 / 3 | Register. Trigger: the LX-40 reread after LX-57 and LX-58. |
 | LX-R30 | Package-name tsconfig `extends` and project `references` (F28) | 3 / 4 / 3 | Offline ceiling. Trigger when a consumer can supply installed packages. Package-name `extends` needs the installed package and resolved config file. Project `references` needs native resolution of the referenced project configs. |
+| LX-R32 | Precision reading for TypeScript imported-file (F44) | Unrated | Register. Both subjects clear the reach floor. |
+| LX-R33 | Follow re-exports as a name-neighbor strategy (F44) | Unrated | Register. The census sizes this at 54 to 63 percent reach. Define the strategy exactly before grading. |
 
 T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
 parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.
