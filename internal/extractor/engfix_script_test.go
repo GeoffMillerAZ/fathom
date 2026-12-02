@@ -89,3 +89,30 @@ func TestB11PlaywrightStepIsNoTest(t *testing.T) {
 		}
 	}
 }
+
+// escapedTitleDefs asserts that a test title holding an escape sequence is
+// never split into one test per string fragment (#364 B12, B13): no test is
+// named by a fragment, and a plain title beside it stays a test.
+func escapedTitleDefs(t *testing.T, lang, path, src string, fragments, keep []string) {
+	t.Helper()
+	defs := scriptDefs(t, lang, path, src, false)
+	for _, d := range defs {
+		for _, f := range fragments {
+			if strings.HasPrefix(d, "JSTest") && strings.Contains(d, `"`+f+`"`) {
+				t.Errorf("%s: a test named by the fragment %q was stated: %v", lang, f, defs)
+			}
+		}
+	}
+	for _, k := range keep {
+		if !hasDef(defs, k) {
+			t.Errorf("%s: missing %q: %v", lang, k, defs)
+		}
+	}
+}
+
+// TestB12EscapedTitleJavaScript (#364 B12).
+func TestB12EscapedTitleJavaScript(t *testing.T) {
+	escapedTitleDefs(t, "javascript", "src/e.test.js",
+		"describe('parser', () => {\n  it('doesn\\'t trim', () => {})\n  it('keeps', () => {})\n})\n",
+		[]string{"doesn", "t trim"}, []string{`JSTest "parser"`, `JSTest "parser" "keeps"`})
+}
