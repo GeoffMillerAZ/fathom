@@ -101,9 +101,10 @@ func (f *result) addPackTarget(repo repositoryFS, ref lang.Reference, raw string
 		f.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Raw: raw, Line: ref.Line})
 		return
 	}
-	// A pack target is a written operand and keeps its grammar.
+	// The written operand keeps its grammar; the pack file's directory it
+	// joins is tree data, which repo.Stat checks by the tree rule (LX-63).
 	info, err := repo.Stat(ref.To)
-	if err != nil || ref.To != "." && !validPath(ref.To) {
+	if err != nil || ref.To != "." && !validPath(ref.To) && (ref.Raw == "" || !operandChars(ref.Raw)) {
 		f.addUnknown(Unknown{Code: UnknownUnresolvedAlias, Raw: raw, Line: ref.Line})
 		return
 	}
