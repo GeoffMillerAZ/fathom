@@ -93,6 +93,12 @@ var fileclassFixtures = []fx{
 	// '-' unsets (a leading '!' unspecifies) whatever value follows.
 	{rule: "E2", name: "later -name=true unsets", tree: withAttrs("*.go linguist-generated\n*.go -linguist-generated=true\n", "a.go"), file: "a.go", primary: "undecided"},
 	{rule: "E2", name: "later !name=x unspecifies", tree: withAttrs("*.go linguist-generated\n*.go !linguist-generated=x\n", "a.go"), file: "a.go", primary: "undecided"},
+	// Round 1 item 2: a value other than true or false, the empty value
+	// included, is kept as a value apart from the state and reads unknown.
+	{rule: "E2", name: "empty value", tree: withAttrs("*.go linguist-generated=\n", "a.go"), file: "a.go", unknown: true},
+	{rule: "E2", name: "value unspecified", tree: withAttrs("*.go linguist-generated=unspecified\n", "a.go"), file: "a.go", unknown: true},
+	{rule: "E2", name: "value unset", tree: withAttrs("*.go linguist-generated=unset\n", "a.go"), file: "a.go", unknown: true},
+	{rule: "E2", name: "value set", tree: withAttrs("*.go linguist-generated=set\n", "a.go"), file: "a.go", unknown: true},
 
 	// E3: an in-tree .gitattributes sets linguist-vendored.
 	{rule: "E3", name: "*.c set", tree: withAttrs("*.c linguist-vendored\n", "deps/a.c"), file: "deps/a.c", matches: "E3:vendored", primary: "vendored"},
@@ -105,6 +111,7 @@ var fileclassFixtures = []fx{
 	{rule: "E3", name: "later line unsets", tree: withAttrs("*.c linguist-vendored\n*.c -linguist-vendored\n", "a.c"), file: "a.c", primary: "undecided"},
 	{rule: "E3", name: "=false", tree: withAttrs("*.c linguist-vendored=false\n", "a.c"), file: "a.c", primary: "undecided"},
 	{rule: "E3", name: "later -name=false unsets", tree: withAttrs("*.c linguist-vendored\n*.c -linguist-vendored=false\n", "a.c"), file: "a.c", primary: "undecided"},
+	{rule: "E3", name: "value yes", tree: withAttrs("*.c linguist-vendored=yes\n", "a.c"), file: "a.c", unknown: true},
 	{rule: "E3", name: "generated is not vendored", tree: withAttrs("*.c linguist-generated\n", "a.c"), file: "a.c", matches: "E2:generated", primary: "generated"},
 
 	// E4: a .go file under vendor/ at the root, with go.mod and vendor/modules.txt.
@@ -193,6 +200,22 @@ func TestFileClassFixtures(t *testing.T) {
 	for _, r := range []string{"E1", "E2", "E3", "E4", "E5", "E6"} {
 		if pos[r] < 5 || neg[r] < 5 {
 			t.Errorf("%s: %d positive and %d negative fixtures, want at least 5 each", r, pos[r], neg[r])
+		}
+	}
+}
+
+// TestFileClassValueReason is round 1 item 2: an unknown attribute value
+// names the value in its reason, the empty value included.
+func TestFileClassValueReason(t *testing.T) {
+	for _, c := range []struct{ attrs, want string }{
+		{"*.go linguist-generated=\n", `linguist-generated=""`},
+		{"*.go linguist-generated=unset\n", `linguist-generated="unset"`},
+		{"*.go linguist-vendored=yes\n", `linguist-vendored="yes"`},
+	} {
+		tree := withAttrs(c.attrs, "a.go")
+		got := NewFileClasser(tree, tree.paths()).Classify("a.go")
+		if len(got.Unknown) != 1 || !strings.Contains(got.Unknown[0], c.want) || len(got.Negations) != 0 || len(got.Matches) != 0 {
+			t.Errorf("%q: %+v, want one unknown naming %s", c.attrs, got, c.want)
 		}
 	}
 }

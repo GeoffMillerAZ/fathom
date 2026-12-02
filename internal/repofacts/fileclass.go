@@ -123,8 +123,18 @@ type attrRule struct {
 	literal string // exact base name, or
 	ext     string // "*.ext" suffix (".ext")
 	attr    string // linguist-generated or linguist-vendored
-	state   string // set, unset, unspecified or the value
+	state   string // attrSet, attrUnset, attrUnspecified or attrValue
+	value   string // the text after '=' when state is attrValue
 }
+
+// Attribute states, kept apart from the value text the way git keeps them:
+// `name=unset` is a value, not the unset state.
+const (
+	attrSet         = "set"
+	attrUnset       = "unset"
+	attrUnspecified = "unspecified"
+	attrValue       = "value"
+)
 
 // attrSource is one in-tree .gitattributes file.
 type attrSource struct {
@@ -245,31 +255,31 @@ func parseAttributes(data []byte, src *attrSource) (macro bool, ignored int, unk
 // whatever value follows; otherwise name=value carries a value and a bare
 // name means set.
 func linguistAttr(tok string) (attrRule, bool) {
-	state := "set"
+	state, value := attrSet, ""
 	switch {
 	case strings.HasPrefix(tok, "-"):
-		state, tok = "unset", tok[1:]
+		state, tok = attrUnset, tok[1:]
 	case strings.HasPrefix(tok, "!"):
-		state, tok = "unspecified", tok[1:]
+		state, tok = attrUnspecified, tok[1:]
 	}
 	name := tok
 	if i := strings.IndexByte(tok, '='); i >= 0 {
 		name = tok[:i]
-		if state == "set" {
-			state = tok[i+1:]
+		if state == attrSet {
+			state, value = attrValue, tok[i+1:]
 		}
 	}
 	if name != "linguist-generated" && name != "linguist-vendored" {
 		return attrRule{}, false
 	}
-	return attrRule{attr: name, state: state}, true
+	return attrRule{attr: name, state: state, value: value}, true
 }
 
 // attribute resolves one linguist attribute for rel the way git does for
 // the admitted grammar: deeper files override shallower ones, later lines
-// override earlier ones. It returns the final state ("" when unspecified)
-// or an unknown reason.
-func (c *FileClasser) attribute(rel, attr string) (string, string) {
+// override earlier ones. It returns the final state (attrUnspecified when
+// no line names attr) with its value, or an unknown reason.
+func (c *FileClasser) attribute(rel, attr string) (state, value, unknown string) {
 	dirs := []string{""}
 	for i := 0; i < len(rel); i++ {
 		if rel[i] == '/' {
@@ -277,28 +287,25 @@ func (c *FileClasser) attribute(rel, attr string) (string, string) {
 		}
 	}
 	base := path.Base(rel)
-	state := ""
+	state = attrUnspecified
 	for _, d := range dirs {
 		src := c.sources[d]
 		if src == nil {
 			continue
 		}
 		if src.unknown != "" {
-			return "", src.unknown
+			return "", "", src.unknown
 		}
 		for _, r := range src.rules {
 			if r.attr != attr {
 				continue
 			}
 			if (r.literal != "" && r.literal == base) || (r.ext != "" && strings.HasSuffix(base, r.ext)) {
-				state = r.state
+				state, value = r.state, r.value
 			}
 		}
 	}
-	if state == "unspecified" {
-		state = ""
-	}
-	return state, ""
+	return state, value, ""
 }
 
 var goGeneratedLine = regexp.MustCompile(`^// Code generated .* DO NOT EDIT\.$`)
@@ -380,16 +387,16 @@ func (c *FileClasser) Classify(rel string) FileClass {
 			fc.Unknown = append(fc.Unknown, a.rule+": an [attr] macro line is in the tree")
 			continue
 		}
-		state, why := c.attribute(rel, a.attr)
+		state, value, why := c.attribute(rel, a.attr)
 		switch {
 		case why != "":
 			fc.Unknown = append(fc.Unknown, a.rule+": "+why)
-		case state == "set" || state == "true":
+		case state == attrSet || (state == attrValue && value == "true"):
 			*a.hit = true
-		case state == "unset" || state == "false":
+		case state == attrUnset || (state == attrValue && value == "false"):
 			fc.Negations = append(fc.Negations, FileClassMatch{Rule: a.rule, Class: a.class})
-		case state != "":
-			fc.Unknown = append(fc.Unknown, fmt.Sprintf("%s: %s=%s is neither true nor false", a.rule, a.attr, state))
+		case state == attrValue:
+			fc.Unknown = append(fc.Unknown, fmt.Sprintf("%s: %s=%q is neither true nor false", a.rule, a.attr, value))
 		}
 	}
 	e4 = isGo && c.goVendorRoot && strings.HasPrefix(rel, "vendor/")
