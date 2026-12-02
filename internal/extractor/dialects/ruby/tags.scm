@@ -99,9 +99,12 @@
 ; `[(identifier) (constant)] @name @reference.call (#is-not? local)` does; it leaves out the names
 ; upstream leaves out and the definers the call pattern above leaves out. A name another pattern
 ; takes (a method's own name, a call's method name, an @ignore below) is no bare call of its own.
+; A bare `it` (Ruby 3.4) and `_1` to `_9` are a block's implicit parameter, a local read and
+; never a call (#364 B19).
 ((identifier) @reference.call
  (#not-any-of? @reference.call "lambda" "load" "require" "require_relative" "__FILE__" "__LINE__"
-   "alias_method" "attr_accessor" "attr_reader" "attr_writer" "define_method")
+   "alias_method" "attr_accessor" "attr_reader" "attr_writer" "define_method"
+   "it" "_1" "_2" "_3" "_4" "_5" "_6" "_7" "_8" "_9")
  (#set! is-not "local"))
 
 ; Neither a call nor a local read: a setter's name (`def x=`), and a singleton method's name and
