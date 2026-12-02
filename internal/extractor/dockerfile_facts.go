@@ -377,7 +377,7 @@ func (d *dockerFacts) wordValue(raw string, escape byte, args map[string]string,
 	if !strings.ContainsAny(raw, "'\"") && !strings.ContainsRune(raw, rune(escape)) {
 		return raw, "literal", ""
 	}
-	word, rest, ok := takeDockerWord(raw, escape, false)
+	word, rest, ok := takeDockerQuotedWord(raw, escape, false, true)
 	if !ok || strings.TrimSpace(rest) != "" {
 		return "", "expression", "value-unavailable"
 	}

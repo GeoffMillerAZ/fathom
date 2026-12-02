@@ -41,3 +41,20 @@ func TestDockerfileQuotedDollarIsLiteral(t *testing.T) {
 		t.Errorf("double-quoted $HOME: class %q unknowns %+v", class, unknowns)
 	}
 }
+
+// B23: a backslash inside single quotes is literal, so it neither escapes
+// the closing quote nor drops itself from the value.
+func TestDockerfileSingleQuotedBackslashIsLiteral(t *testing.T) {
+	if class, unknowns := dockerValueClass(t, "FROM scratch\nARG V='C:\\'\n", "docker.arg.V"); class != "defaulted" || len(unknowns) != 0 {
+		t.Errorf("ARG V='C:\\': class %q unknowns %+v", class, unknowns)
+	}
+	if class, unknowns := dockerValueClass(t, "FROM scratch\nENV X='a\\'\n", "docker.env.X"); class != "literal" || len(unknowns) != 0 {
+		t.Errorf("ENV X='a\\': class %q unknowns %+v", class, unknowns)
+	}
+	d := dockerFacts{defaultBytesRemaining: 100}
+	for raw, want := range map[string]string{`'x\y'`: `x\y`, `'C:\'`: `C:\`} {
+		if text, class, _ := d.wordValue(raw, '\\', nil, nil); text != want || class != "literal" {
+			t.Errorf("wordValue(%s) = %q %s, want %q literal", raw, text, class, want)
+		}
+	}
+}
