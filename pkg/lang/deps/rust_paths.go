@@ -254,8 +254,8 @@ func (r *rustRead) walk(segs []rsSeg, upto int, at *rsNode, module string) rsTar
 // resolveFull resolves a use leaf through its final segment, for a binding.
 func (r *rustRead) resolveFull(leaf rsLeaf) rsTarget {
 	t := r.walk(leaf.segs, len(leaf.segs)-1, leaf.decl, moduleOf(leaf.decl, r.self.src))
-	if t.kind != rsModuleT {
-		return t
+	if t.kind != rsModuleT || len(leaf.segs) == 1 {
+		return t // a one-segment leaf (`use x as y;`): its head is its final segment
 	}
 	last := leaf.segs[len(leaf.segs)-1]
 	switch last.typ {
