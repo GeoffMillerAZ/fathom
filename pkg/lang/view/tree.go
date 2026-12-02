@@ -9,6 +9,7 @@ import (
 	"path"
 	"runtime"
 	"slices"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -180,12 +181,32 @@ func refusedTree(reason string) TreeResult {
 type treeInventory struct {
 	paths   []string
 	skipped []TreeSkip
+	// Delta mode only: symlinks as entries, and the residuals it names
+	// instead of walking or comparing.
+	links     []string
+	residuals []TreeSkip
 }
 
 func listTree(ctx context.Context, fsys fs.FS, maxEntries int) treeInventory {
-	out := treeInventory{skipped: []TreeSkip{}}
+	return listTreeMode(ctx, fsys, maxEntries, false)
+}
+
+// listTreeMode lists regular files. In delta mode it also lists symlinks,
+// names an invalid entry name, names a directory below the root that holds
+// a .git entry as a nested repository without walking it, and names other
+// non-regular entries and unreadable directories as residuals.
+func listTreeMode(ctx context.Context, fsys fs.FS, maxEntries int, delta bool) treeInventory {
+	out := treeInventory{skipped: []TreeSkip{}, residuals: []TreeSkip{}}
 	dirs := []string{"."}
 	visited := 0
+	unreadable := func(dir string) {
+		skip := TreeSkip{Path: dir, Reason: "unreadable", Subtree: true}
+		if delta {
+			out.residuals = append(out.residuals, skip)
+		} else {
+			out.skipped = append(out.skipped, skip)
+		}
+	}
 	for len(dirs) != 0 {
 		if ctx.Err() != nil {
 			return treeInventory{skipped: refusedTree("time-limit").Skipped}
@@ -194,15 +215,16 @@ func listTree(ctx context.Context, fsys fs.FS, maxEntries int) treeInventory {
 		dirs = dirs[:len(dirs)-1]
 		file, err := fsys.Open(dir)
 		if err != nil {
-			out.skipped = append(out.skipped, TreeSkip{Path: dir, Reason: "unreadable", Subtree: true})
+			unreadable(dir)
 			continue
 		}
 		entries, ok := file.(fs.ReadDirFile)
 		if !ok {
 			file.Close()
-			out.skipped = append(out.skipped, TreeSkip{Path: dir, Reason: "unreadable", Subtree: true})
+			unreadable(dir)
 			continue
 		}
+		var listed []fs.DirEntry
 		for {
 			if ctx.Err() != nil {
 				file.Close()
@@ -214,32 +236,46 @@ func listTree(ctx context.Context, fsys fs.FS, maxEntries int) treeInventory {
 				file.Close()
 				return treeInventory{skipped: refusedTree("inventory-limit").Skipped}
 			}
-			for _, entry := range batch {
-				name := path.Join(dir, entry.Name())
-				switch entry.Name() {
-				case ".git", ".hg", ".svn", ".bzr":
-					out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: "vcs-metadata", Subtree: entry.IsDir()})
-				default:
-					switch {
-					case entry.IsDir():
-						dirs = append(dirs, name)
-					case entry.Type().IsRegular():
-						out.paths = append(out.paths, name)
-					default:
-						out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: "not-regular"})
-					}
-				}
-			}
+			listed = append(listed, batch...)
 			if err != nil || len(batch) == 0 {
 				if err != io.EOF {
-					out.skipped = append(out.skipped, TreeSkip{Path: dir, Reason: "unreadable", Subtree: true})
+					unreadable(dir)
 				}
 				break
 			}
 		}
 		file.Close()
+		if delta && dir != "." && slices.ContainsFunc(listed, func(e fs.DirEntry) bool { return e.Name() == ".git" }) {
+			out.residuals = append(out.residuals, TreeSkip{Path: dir, Reason: ResidualNestedRepo, Subtree: true})
+			continue
+		}
+		for _, entry := range listed {
+			name := path.Join(dir, entry.Name())
+			if delta && !validDeltaName(entry.Name()) {
+				out.residuals = append(out.residuals, TreeSkip{Path: strconv.Quote(name), Reason: ResidualNameInvalid, Subtree: entry.IsDir()})
+				continue
+			}
+			switch entry.Name() {
+			case ".git", ".hg", ".svn", ".bzr":
+				out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: "vcs-metadata", Subtree: entry.IsDir()})
+			default:
+				switch {
+				case entry.IsDir():
+					dirs = append(dirs, name)
+				case entry.Type().IsRegular():
+					out.paths = append(out.paths, name)
+				case delta && entry.Type()&fs.ModeSymlink != 0:
+					out.links = append(out.links, name)
+				case delta:
+					out.residuals = append(out.residuals, TreeSkip{Path: name, Reason: ResidualNotRegular})
+				default:
+					out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: "not-regular"})
+				}
+			}
+		}
 	}
 	slices.Sort(out.paths)
+	slices.Sort(out.links)
 	return out
 }
 

@@ -1,0 +1,3 @@
+### Added
+
+- `fathom-lang treedelta OLD NEW` (provisional) compares two directory trees file by file from bytes and modes only, with no version control, network or store. It reports added, removed and changed paths by kind, executable bit and SHA-256, exact moves when exactly one removed and one added path carry an identity and no unchanged path does, and other shared identities as groups. Symlinks are compared by target text and never followed. Oversize files, nested repositories, invalid names and other undecided paths are named residuals, and a root over its entry, file, byte or time budget refuses the whole delta. Output carries paths, digests and reason codes only.
