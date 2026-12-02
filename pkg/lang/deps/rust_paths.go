@@ -466,10 +466,11 @@ func (r *rustRead) childAt(m rsModule, name string, line int, final bool) rsTarg
 	switch {
 	case len(decls) == 0:
 		// Not a module declared in m. A macro in item position could write
-		// one, and a `use` of that name or any glob could re-export one whose
-		// file the walk would miss (round 2 A3).
+		// one, a `use` of that name or any glob could re-export one whose
+		// file the walk would miss (round 2 A3), and an `extern crate`
+		// binds a crate there (round 3 item 2).
 		for _, k := range scope.kids {
-			if k.typ == "macro_invocation" {
+			if k.typ == "macro_invocation" || k.typ == "extern_crate_declaration" {
 				r.unknown(UnknownUnsupportedConstruct, name, line)
 				return rsTarget{kind: rsUnknownT}
 			}
