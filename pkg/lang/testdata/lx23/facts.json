@@ -1,0 +1,202 @@
+{
+  "facts": [
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.resources.0.path",
+      "value": "../base",
+      "line": 4
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.bases.0.path",
+      "value": "../legacy",
+      "line": 7
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.components.0.path",
+      "value": "../extras",
+      "line": 9
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.transform.namePrefix",
+      "value": "ready-",
+      "line": 10
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.transform.nameSuffix",
+      "value": "-v2",
+      "line": 11
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.transform.namespace",
+      "value": "preview",
+      "line": 12
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.labels.0.includeSelectors",
+      "value": "true",
+      "line": 14
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.labels.0.includeTemplates",
+      "value": "true",
+      "line": 15
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.labels.0.pairs.track",
+      "value": "blue",
+      "line": 17
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.patches.0.target.group",
+      "value": "apps",
+      "line": 20
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.patches.0.target.version",
+      "value": "v1",
+      "line": 21
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.patches.0.target.kind",
+      "value": "Deployment",
+      "line": 22
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.patches.0.target.name",
+      "value": "demo",
+      "line": 23
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.patches.0.target.labelSelector",
+      "value": "app=demo",
+      "line": 24
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.patches.0.inline",
+      "value": "true",
+      "line": 25
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.0.source.kind",
+      "value": "Deployment",
+      "line": 31
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.0.source.name",
+      "value": "ready-demo-v2",
+      "line": 32
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.0.targets.0.select.kind",
+      "value": "Service",
+      "line": 35
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.0.targets.0.select.name",
+      "value": "ready-demo-v2",
+      "line": 36
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.0.targets.0.reject.0.name",
+      "value": "skip",
+      "line": 38
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.0.targets.0.fieldPaths.0",
+      "value": "metadata.labels.track",
+      "line": 40
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.1.hasSourceValue",
+      "value": "true",
+      "line": 41
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.1.targets.0.select.kind",
+      "value": "Deployment",
+      "line": 44
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.1.targets.0.select.name",
+      "value": "demo",
+      "line": 45
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.replacements.1.targets.0.fieldPaths.0",
+      "value": "spec.replicas",
+      "line": 47
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.transformers.0.path",
+      "value": "adjust.yaml",
+      "line": 49
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.generators.0.path",
+      "value": "generator.yaml",
+      "line": 51
+    },
+    {
+      "entity": "kustomization.kustomization.yaml",
+      "key": "kustomize.helmCharts.0.name",
+      "value": "sample",
+      "line": 53
+    }
+  ],
+  "unknowns": [
+    {
+      "edge": "kustomize.resources.1",
+      "raw": "",
+      "reason": "remote",
+      "line": 5,
+      "from": "kustomization.kustomization.yaml"
+    },
+    {
+      "edge": "kustomize.transformers.0",
+      "raw": "",
+      "reason": "needs-render",
+      "line": 49,
+      "from": "kustomization.kustomization.yaml"
+    },
+    {
+      "edge": "kustomize.generators.0",
+      "raw": "",
+      "reason": "needs-render",
+      "line": 51,
+      "from": "kustomization.kustomization.yaml"
+    },
+    {
+      "edge": "kustomize.helmCharts.0",
+      "raw": "",
+      "reason": "needs-render",
+      "line": 53,
+      "from": "kustomization.kustomization.yaml"
+    }
+  ]
+}

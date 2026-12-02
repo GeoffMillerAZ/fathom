@@ -1,0 +1,53 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../base
+- https://example.invalid/team/config?ref=v1
+bases:
+- ../legacy
+components:
+- ../extras
+namePrefix: ready-
+nameSuffix: -v2
+namespace: preview
+labels:
+- includeSelectors: true
+  includeTemplates: true
+  pairs:
+    track: blue
+patches:
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: demo
+    labelSelector: app=demo
+  patch: |-
+    - op: replace
+      path: /metadata/annotations/example
+      value: withheld-inline-patch
+replacements:
+- source:
+    kind: Deployment
+    name: ready-demo-v2
+  targets:
+  - select:
+      kind: Service
+      name: ready-demo-v2
+    reject:
+    - name: skip
+    fieldPaths:
+    - metadata.labels.track
+- sourceValue: withheld-replacement-value
+  targets:
+  - select:
+      kind: Deployment
+      name: demo
+    fieldPaths:
+    - spec.replicas
+transformers:
+- adjust.yaml
+generators:
+- generator.yaml
+helmCharts:
+- name: sample

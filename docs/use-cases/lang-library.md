@@ -131,6 +131,18 @@ defaults have class `defaulted`. Other value classes are `literal`, `expression`
 facts expose variable names, stage ownership, and value classes. Heredocs carry the inline file name and
 body line range, with tab stripping and expansion flags.
 
+Kustomize source reads expose indexed `kustomize.*` facts for resources, bases, components,
+patch target selectors, name and label transformers, and replacements. Each declaration carries its
+source line. Remote resource paths, Helm charts and custom generators carry an explicit unknown reason.
+Patch bodies and literal replacement values stay out of the new facts.
+
+```sh
+fathom-lang extract overlays/sample/kustomization.yaml | jq '.files[0].result | {
+  declarations: [.facts[] | select(.key | startswith("kustomize."))],
+  unknowns: [.unresolved[] | select(.edge | startswith("kustomize."))]
+}'
+```
+
 `at` (provisional) answers which symbol holds a line or range, reading each distinct file once in the same supervised child as `extract`. It prints `{"schema_version":1,"queries":[{"path","start","end","status","enclosing","touched","complete","error"}]}` in argument order. `status` is `found`, `none` or `unknown`. `unknown` means the read cannot decide: a symbol with no end line may hold the range, or the read is incomplete or skipped. Then `enclosing` is the best candidate or null, and `complete` false says `touched` may be missing symbols. For a range, `enclosing` is the innermost symbol holding the whole range. No source text is printed. LINE and END must be at least 1 and END not below LINE, else exit 2. Other exit codes are those of `extract`. The shape may change in a minor release until the LP-8 readings pass and one release has shipped.
 
 ```
@@ -143,7 +155,12 @@ From Go, `pkg/lang/view` gives the same answers over one `lang.Result` (`view.Ne
 
 `extract -rows` (provisional) prints JSON Lines in place of the nested document, from the same reads, flags and exit codes, so jq, SQLite or DuckDB can query facts with no glue code. The first line is `{"row":"header","rows_version":1,"schema_version":1}`. Each file then has one `file` row (`path`, `error`, `dialect`, `language`, `skipped`, `level`, `incomplete`, `has_result`, `null_arrays`) and, in array order, its `symbol`, `reference`, `unresolved`, `fact` and `note` rows. Each of those has `path`, `i` (the zero-based position in its array) and the fields of the matching extract JSON object under their JSON names. A file that could not be read has a `file` row with its `error` and `has_result` false. `null_arrays` names the arrays the nested document prints as null rather than empty, so the document can be rebuilt from the rows exactly. Rows carry nothing the nested document withholds. From Go, `view.Header(schemaVersion)` and `view.Rows(path, errText, result)` give the same rows and `view.WriteJSONLines` the same bytes. The shape may change in a minor release until the LP-8 readings pass and one release has shipped.
 
-`links` walks `-root` and emits versioned JSON with source-based cross-file candidates. Use `-family docker-compose` for the initial include joiner. Every link names its strategy and source line. A linked row can carry checks with the subject, name and outcome of each declaration comparison. An unknown link carries a reason and a null target. The CLI parses the bounded source in a supervised child. The walk lists skipped paths and identifies a wholly skipped directory with `subtree: true`. The default limits are 16,384 directory entries, 4,096 files, 64 MiB total, 2 MiB per file and 30 seconds. Exit 1 signals an incomplete tree read. An ordinary unknown link can appear in a successful report.
+`links` walks `-root` and emits versioned JSON with source-based cross-file candidates. Use `-family docker-compose` for Compose includes or `-family kustomize` for Kustomize file endpoints. Every link names its strategy and source line. A linked row can carry checks with the subject, name and outcome of each declaration comparison. An unknown link carries a reason and a null target. The CLI parses the bounded source in a supervised child. The walk lists skipped paths and identifies a wholly skipped directory with `subtree: true`. The default limits are 16,384 directory entries, 4,096 files, 64 MiB total, 2 MiB per file and 30 seconds. Exit 1 signals an incomplete tree read. An ordinary unknown link can appear in a successful report.
+
+Kustomize resolves local resource and patch-file paths within that tree. Patch and
+replacement object targets, remote inputs, generators and incomplete closures carry
+explicit unknown reasons. The command does not run generators or render overlays.
+
 
 `schema [extract|rows|at|outline|links]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 

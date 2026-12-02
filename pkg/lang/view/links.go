@@ -67,6 +67,7 @@ func (j linkJoiner) appendLinks(files []FileResult, byPath map[string][]FileResu
 
 var linkJoiners = [...]linkJoiner{
 	{family: "docker-compose", join: composeIncludeLinks},
+	{family: "kustomize", join: kustomizeLinks},
 }
 
 // LinkFamilies lists the implemented family joiners.

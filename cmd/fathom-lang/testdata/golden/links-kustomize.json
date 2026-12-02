@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "links": [
+    {
+      "family": "kustomize",
+      "edge": "resource",
+      "from": {
+        "path": "base/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "to": {
+        "path": "base/app.yaml",
+        "key": ""
+      },
+      "strategy": "repo-path",
+      "line": 4,
+      "status": "linked"
+    },
+    {
+      "family": "kustomize",
+      "edge": "patch-target",
+      "from": {
+        "path": "component/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "to": null,
+      "strategy": "resource-selector",
+      "line": 5,
+      "status": "unknown",
+      "reason": "needs-render"
+    },
+    {
+      "family": "kustomize",
+      "edge": "base",
+      "from": {
+        "path": "overlay/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "to": {
+        "path": "base/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "strategy": "repo-path",
+      "line": 4,
+      "status": "linked"
+    },
+    {
+      "family": "kustomize",
+      "edge": "component",
+      "from": {
+        "path": "overlay/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "to": {
+        "path": "component/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "strategy": "repo-path",
+      "line": 6,
+      "status": "linked"
+    },
+    {
+      "family": "kustomize",
+      "edge": "replacement-source",
+      "from": {
+        "path": "overlay/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "to": null,
+      "strategy": "resource-selector",
+      "line": 15,
+      "status": "unknown",
+      "reason": "needs-render"
+    },
+    {
+      "family": "kustomize",
+      "edge": "replacement-target",
+      "from": {
+        "path": "overlay/kustomization.yaml",
+        "key": "kustomization.kustomization.yaml"
+      },
+      "to": null,
+      "strategy": "resource-selector",
+      "line": 20,
+      "status": "unknown",
+      "reason": "needs-render"
+    }
+  ],
+  "files_read": 4,
+  "skipped": []
+}

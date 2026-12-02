@@ -336,11 +336,6 @@
   },
   {
     "dialect": "kustomize",
-    "capability": "links",
-    "row": "LX-23"
-  },
-  {
-    "dialect": "kustomize",
     "capability": "span",
     "row": "LX-28"
   },

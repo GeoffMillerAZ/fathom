@@ -1286,6 +1286,26 @@
       ],
       "reading": "record_agreement_files",
       "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
+      "dialects": [
+        "kustomize"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^\\| Whole link sites \\| (?P<resolved>[0-9]+) \\| (?P<sites>[0-9]+) \\| (?P<unknown>[0-9]+) \\| (?P<ungraded>[0-9]+) \\| (?P<disagreed>[0-9]+) \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-23-kustomize.md"
+        },
+        {
+          "path": "cmd/fathom-lang/kustomize_links_test.go",
+          "test": "TestKustomizeLinksJSONGolden"
+        }
+      ],
+      "scope": "Link sites on the five pinned Kustomize subjects, including unknowns and sites outside native effective roots.",
+      "reason": "Effective file endpoints agree. Object targets still need full manifest identity and native target evidence."
     }
   ],
   "optional_dialects": ["cue", "timoni"]

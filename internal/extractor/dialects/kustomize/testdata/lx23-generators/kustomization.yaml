@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+- name: config
+  literals: [example=withheld-config-value]
+secretGenerator:
+- name: secret
+  literals: [example=withheld-secret-value]

@@ -80,7 +80,7 @@ func TestLX10Ring1ToolReferenceCensus(t *testing.T) {
 		{"kubernetes", "refs.yaml", "k/refs.yaml", nil, nil},
 		{"helm", "stack/templates/deployment.yaml", "stack/templates/deployment.yaml", []string{"stack/Chart.yaml"}, nil},
 		{"helm", "stack/Chart.yaml", "stack/Chart.yaml", nil, nil},
-		{"kustomize", "full.yaml", "kustomization.yaml", nil, []int{7, 10, 11, 18, 32, 30, 8, 13, 9, 15, 8, 49, 52, 56, 7, 10, 11, 40, 18, 32, 30, 45, 43}},
+		{"kustomize", "full.yaml", "kustomization.yaml", nil, []int{7, 18, 32, 30, 8, 13, 9, 15, 8, 49, 52, 56, 7, 10, 11, 40, 18, 32, 30, 45, 43}},
 		{"terraform", "basic.tf", "main.tf", nil, []int{18, 19, 14, 6, 24}},
 		{"cloudformation", "basic.yaml", "cfn.yaml", nil, []int{27, 27, 25, 30, 55, 34, 40, 41, 34, 36, 20, 59, 60}},
 		{"github-actions", "workflow-basic.yml", ".github/workflows/ci.yml", nil, []int{29, 27, 27, 11, 20, 16}},
@@ -116,6 +116,17 @@ func TestLX10Ring1ToolReferenceCensus(t *testing.T) {
 				}
 			} else if !reflect.DeepEqual(product.Nodes, door.Nodes) {
 				t.Fatal("fixture nodes differ across routes")
+			}
+			if tc.dialect == "kustomize" {
+				var remoteLines []int
+				for _, ref := range res.Unresolved {
+					if ref.Reason == "remote" {
+						remoteLines = append(remoteLines, ref.Line)
+					}
+				}
+				if !reflect.DeepEqual(remoteLines, []int{10, 11}) {
+					t.Errorf("remote Kustomize declaration lines = %v, want [10 11]", remoteLines)
+				}
 			}
 			for i, ref := range res.References {
 				if ref.Line != tc.lines[i] || ref.Line > 1+strings.Count(string(src), "\n") {

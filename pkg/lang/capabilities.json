@@ -2170,8 +2170,24 @@
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "Effective file endpoints agree. Object targets still need full manifest identity and native target evidence. Remaining link sites: 67 unknown, 3 ungraded, 0 disagreed.",
+        "scope": "Link sites on the five pinned Kustomize subjects, including unknowns and sites outside native effective roots.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 144,
+          "denominator": 214,
+          "share": 0.6728971962616822
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/kustomize_links_test.go",
+            "test": "TestKustomizeLinksJSONGolden"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-23-kustomize.md"
+          }
+        ]
       },
       {
         "name": "module",

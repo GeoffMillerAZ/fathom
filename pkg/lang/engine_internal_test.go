@@ -51,7 +51,7 @@ func TestDialectEngineIsWhatReadsIt(t *testing.T) {
 				class = "tags"
 			case *extractor.TagsDocExtractor:
 				class = "tags+doc"
-			case *extractor.DocExtractor:
+			case *extractor.DocExtractor, *extractor.KustomizeExtractor:
 				class = "doc"
 			}
 			if want != "" && want != class {

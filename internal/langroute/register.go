@@ -291,7 +291,7 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 	// component and patch files that resolve to another file of the
 	// repository), retiring kustomizeextract.go; the ToolKind tag stays
 	// ToolKustomize (toolKindForBasename).
-	kustomize, err := extractor.NewDocDialectExtractor("kustomize")
+	kustomize, err := extractor.NewKustomizeExtractor()
 	if err != nil {
 		return nil, fmt.Errorf("doc-dialect kustomize: %w", err)
 	}
