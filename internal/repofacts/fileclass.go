@@ -70,12 +70,18 @@ type FileClass struct {
 	// the same class as a conflict.
 	Negations []FileClassMatch `json:"negations,omitempty"`
 	// Primary is the first matched class in the order E2, E3, E1, E4, E5;
-	// undecided when no rule matched and every read completed; empty when
-	// no rule matched and a read failed (Unknown says why).
+	// undecided when no rule matched and every read completed. It is empty
+	// when a rule ahead of the first matched rule in that order read
+	// unknown (that rule could outrank the match), and when no rule matched
+	// and a read failed; Unknown says why.
 	Primary string `json:"primary,omitempty"`
 	// Conflict is set when the matches name more than one class, or a
 	// negation names a matched class.
 	Conflict bool `json:"conflict,omitempty"`
+	// ConflictUnknown is set when Conflict is false and a rule read
+	// unknown: that rule could add a class or a negation, so the absence
+	// of a conflict is not stated.
+	ConflictUnknown bool `json:"conflict_unknown,omitempty"`
 	// Unknown lists each failed read with its rule and reason.
 	Unknown []string `json:"unknown,omitempty"`
 }
@@ -366,11 +372,14 @@ func (c *FileClasser) Classify(rel string) FileClass {
 	var fc FileClass
 	isGo := strings.HasSuffix(rel, ".go")
 	var e1, e2, e3, e4, e5 bool
+	unread := map[string]bool{} // rules that read unknown
 	if isGo {
 		head, more, err := c.tree.Head(rel, goHeadLimit)
 		if err != nil {
+			unread["E1"] = true
 			fc.Unknown = append(fc.Unknown, fmt.Sprintf("E1: read failed: %v", err))
 		} else if gen, why := goGenerated(head, more); why != "" {
+			unread["E1"] = true
 			fc.Unknown = append(fc.Unknown, "E1: "+why)
 		} else {
 			e1 = gen
@@ -384,18 +393,21 @@ func (c *FileClasser) Classify(rel string) FileClass {
 		{"linguist-vendored", "E3", ClassVendored, &e3},
 	} {
 		if c.macro {
+			unread[a.rule] = true
 			fc.Unknown = append(fc.Unknown, a.rule+": an [attr] macro line is in the tree")
 			continue
 		}
 		state, value, why := c.attribute(rel, a.attr)
 		switch {
 		case why != "":
+			unread[a.rule] = true
 			fc.Unknown = append(fc.Unknown, a.rule+": "+why)
 		case state == attrSet || (state == attrValue && value == "true"):
 			*a.hit = true
 		case state == attrUnset || (state == attrValue && value == "false"):
 			fc.Negations = append(fc.Negations, FileClassMatch{Rule: a.rule, Class: a.class})
 		case state == attrValue:
+			unread[a.rule] = true
 			fc.Unknown = append(fc.Unknown, fmt.Sprintf("%s: %s=%q is neither true nor false", a.rule, a.attr, value))
 		}
 	}
@@ -413,10 +425,17 @@ func (c *FileClasser) Classify(rel string) FileClass {
 			fc.Matches = append(fc.Matches, FileClassMatch{Rule: m.rule, Class: m.class})
 		}
 	}
+	// Primary: the first matched rule in precedence order, withheld when a
+	// rule ahead of it read unknown.
+primary:
 	for _, r := range []string{"E2", "E3", "E1", "E4", "E5"} {
+		if unread[r] {
+			break
+		}
 		for _, m := range fc.Matches {
-			if m.Rule == r && fc.Primary == "" {
+			if m.Rule == r {
 				fc.Primary = m.Class
+				break primary
 			}
 		}
 	}
@@ -430,6 +449,7 @@ func (c *FileClasser) Classify(rel string) FileClass {
 			fc.Conflict = true
 		}
 	}
+	fc.ConflictUnknown = !fc.Conflict && len(unread) > 0
 	if fc.Primary == "" && len(fc.Unknown) == 0 {
 		fc.Primary = ClassUndecided
 	}
