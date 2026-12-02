@@ -113,6 +113,7 @@ func TestCOVPythonFromListDevelopment(t *testing.T) {
 	var before, after depbench.COVClosureCounts
 	var external, baselineExternal, gained, lost, ungraded, alteredEvidence int
 	classes := map[string]int{}
+	var membership, alteredFiles []string
 	reader := &deps.Reader{}
 	for _, s := range pins.Subjects {
 		root := filepath.Join(development, "primary", s.Name)
@@ -175,18 +176,18 @@ func TestCOVPythonFromListDevelopment(t *testing.T) {
 		if len(baselineFiles) != len(paths) || len(current.Files) != len(paths) {
 			t.Fatal("COV Python selected files were lost")
 		}
+		counted, altered := covPythonEvidenceChanges(baselineFiles, current.Files, covPythonConfirmedMembership[s.Name])
+		for _, name := range counted {
+			membership = append(membership, s.Name+"/"+name)
+		}
+		for _, name := range altered {
+			alteredFiles = append(alteredFiles, s.Name+"/"+name)
+		}
+		alteredEvidence += len(altered)
 		for i, f := range current.Files {
 			old := baselineFiles[i]
 			if old.Path != f.Path {
 				t.Fatal("COV Python baseline selection differs")
-			}
-			if !slices.Equal(old.Edges, f.Edges) || slices.ContainsFunc(f.Unknowns, func(u deps.Unknown) bool {
-				return !slices.ContainsFunc(old.Unknowns, func(v deps.Unknown) bool { return covPythonSameUnknown(u, v) })
-			}) || slices.ContainsFunc(old.Unknowns, func(u deps.Unknown) bool {
-				return u.Code != deps.UnknownDynamicImport &&
-					!slices.ContainsFunc(f.Unknowns, func(v deps.Unknown) bool { return covPythonSameUnknown(u, v) })
-			}) {
-				alteredEvidence++
 			}
 			if old.Complete && !f.Complete {
 				lost++
@@ -258,13 +259,16 @@ func TestCOVPythonFromListDevelopment(t *testing.T) {
 		Gained, Lost, Ungraded, ChangedEdges int
 		UngradedClasses                      map[string]int
 		B4Delta                              float64
-	}{covPythonDispatch, preserved, baseline, score, before, after, gained, lost, ungraded, alteredEvidence, classes, delta}
+		MembershipCounted                    []string
+	}{covPythonDispatch, preserved, baseline, score, before, after, gained, lost, ungraded, alteredEvidence, classes, delta, membership}
 	data := asJSON(t, receipt)
 	covWrite(t, filepath.Join(out, "summary.json"), data)
 	covWrite(t, filepath.Join(out, "observations.json"), asJSON(t, candidate))
 	t.Logf("B1=%t B2=%t B3=%t missing=%d wrong=%d inconclusive=%d external-as-local=%d; gained=%d/%d ungraded=%d %v lost=%d changed-evidence=%d",
 		score.B1, score.B2, score.B3, score.Missing, score.Wrong, score.B2Inconclusive, external,
 		gained, score.Files, ungraded, classes, lost, alteredEvidence)
+	t.Logf("package-membership unknowns counted on already incomplete files: %d %v; altered files %v",
+		len(membership), membership, alteredFiles)
 	t.Logf("complete %d -> %d/%d, closure-complete %d -> %d, B4 %d/%d -> %d/%d (%+.3f pp), receipt SHA256 %x",
 		baseline.Complete, score.Complete, score.Files, before.Complete, after.Complete,
 		baseline.B4Extra, baseline.B4ComparableEdges, score.B4Extra, score.B4ComparableEdges, delta*100, sha256.Sum256(data))
@@ -396,4 +400,98 @@ func covPythonBaselineFiles(files []deps.FileDeps, subject string) []deps.FileDe
 func covPythonSameUnknown(a, b deps.Unknown) bool {
 	return a.From == b.From && a.Code == b.Code && a.Raw == b.Raw && a.Line == b.Line &&
 		slices.Equal(a.DecidableBy, b.DecidableBy)
+}
+
+// covPythonImpliedShape reports the one shape LX-56 emits for an implied edge
+// of file: a builtin import file edge from the file to an ancestor package
+// __init__.py, with no operand, version or line, and never a self-edge.
+func covPythonImpliedShape(file string, e deps.Edge) bool {
+	return e.Implied && e.From == file && e.To != file && e.Kind == deps.KindImport &&
+		e.Resolution == deps.ResolvedFile && e.Provenance == deps.ProvenanceBuiltin &&
+		e.Raw == "" && e.Line == 0 && e.Version == "" && path.Clean(e.To) == e.To && path.Base(e.To) == "__init__.py" &&
+		strings.HasPrefix(file, path.Dir(e.To)+"/")
+}
+
+// covPythonDirectEdges drops implied ancestor-initializer edges, which the
+// frozen baseline predates and which are graded by the closure instrument. An
+// implied edge of any other shape stays, so it reads as changed evidence.
+func covPythonDirectEdges(file string, edges []deps.Edge) []deps.Edge {
+	return slices.DeleteFunc(slices.Clone(edges), func(e deps.Edge) bool { return covPythonImpliedShape(file, e) })
+}
+
+// covPythonConfirmedMembership lists, per subject, the files whose new
+// package-membership unknown native truth confirmed (F27-R2). src/flask/sansio
+// holds no initializer under the regular package src/flask, so importing these
+// files runs src/flask/__init__.py while the reader cannot decide their package
+// root from initializers alone. The native seed has no closure of its own for
+// them (native-failure:ImportError for all three). Fourteen Flask files have
+// native results (not gaps), 12 with empty closures. Two of them, src/flask/logging.py and tests/test_logging.py,
+// witness all three cases: each frozen closure contains the three files and
+// src/flask/__init__.py, so the interpreter loaded them as members of flask
+// beneath its initializer.
+var covPythonConfirmedMembership = map[string]map[string]bool{"flask": {
+	"src/flask/sansio/app.py":        true,
+	"src/flask/sansio/blueprints.py": true,
+	"src/flask/sansio/scaffold.py":   true,
+}}
+
+// covPythonMembershipUnknown reports the exact missing-config unknown that the
+// reader emits for file when it cannot decide its package root: no operand, no
+// line, the file as source, and the three config decidable-by sources.
+func covPythonMembershipUnknown(file string, u deps.Unknown) bool {
+	return u.Code == deps.UnknownMissingConfig && u.From == file && u.Raw == "" && u.Line == 0 &&
+		slices.Equal(u.DecidableBy, []deps.DecidableBy{deps.DecideConfigFile, deps.DecideDeclaration, deps.DecideToolchain})
+}
+
+// covPythonEvidenceChanges compares the frozen baseline with the current read.
+// The rule allows and counts one transition: a new package-membership unknown
+// on a file that was already incomplete and that native truth confirmed. Any
+// other change to the written edges or to the unknowns is altered evidence, as
+// is the same transition on a file that was complete.
+func covPythonEvidenceChanges(baseline, current []deps.FileDeps, confirmed map[string]bool) (counted, altered []string) {
+	byPath := map[string]deps.FileDeps{}
+	for _, f := range baseline {
+		byPath[f.Path] = f
+	}
+	for _, f := range current {
+		old, ok := byPath[f.Path]
+		if !ok {
+			altered = append(altered, f.Path)
+			continue
+		}
+		fresh := false
+		direct := covPythonDirectEdges(f.Path, f.Edges)
+		changed := !slices.Equal(old.Edges, direct)
+		for _, u := range f.Unknowns {
+			if slices.ContainsFunc(old.Unknowns, func(v deps.Unknown) bool { return covPythonSameUnknown(u, v) }) {
+				continue
+			}
+			if covPythonMembershipUnknown(f.Path, u) && !old.Complete && confirmed[f.Path] && !fresh {
+				fresh = true
+				continue
+			}
+			changed = true
+		}
+		// The reader emits no implied edge for an undecided package root, so a
+		// new membership unknown beside an implied edge is altered evidence.
+		// The same holds for a membership unknown already in the baseline.
+		if len(direct) != len(f.Edges) && slices.ContainsFunc(f.Unknowns, func(u deps.Unknown) bool { return covPythonMembershipUnknown(f.Path, u) }) {
+			changed = true
+		}
+		if slices.ContainsFunc(old.Unknowns, func(u deps.Unknown) bool {
+			return u.Code != deps.UnknownDynamicImport &&
+				!slices.ContainsFunc(f.Unknowns, func(v deps.Unknown) bool { return covPythonSameUnknown(u, v) })
+		}) {
+			changed = true
+		}
+		switch {
+		case changed:
+			altered = append(altered, f.Path)
+		case fresh:
+			counted = append(counted, f.Path)
+		}
+	}
+	slices.Sort(counted)
+	slices.Sort(altered)
+	return counted, altered
 }

@@ -1,8 +1,15 @@
-# DEP-M2 · Python dependency edges
+# DEP-M2 · Python dependency edges: 223 of 1,314 files complete, unchanged by LX-56; 102 FastAPI complete files incomparable since 62c07131c; COV proof withheld (Pyright driver digest mismatch confirmed); repair row LX-60
 
-**Admission.** Measured for the built-in reader. B1, B2 and B3 pass on
+**Current state (LX-56, 2026-12-02).** 223 of 1,314 files are complete,
+unchanged by LX-56. Oracle truth covers 121 of them. The other 102 are FastAPI
+files with no truth since `62c07131c`, so B1 and B2 are not passing on them and
+the admission below no longer stands as written. The COV Pyright driver digest
+mismatch is confirmed, so the COV proof is not quoted. Repair row LX-60. See the
+regrade note at the end.
+
+**Admission as first recorded.** Measured for the built-in reader. B1, B2 and B3 pass on
 1,314 files from three public repositories. The result is **sound, low coverage**
-under the preregistered bars. 121 files (9.21%) are complete. The reading measures
+under the preregistered bars. 121 files (9.21%) were complete then. The reading measures
 direct source imports under the modeled search roots. Runtime-dependent imports
 remain incomplete.
 
@@ -157,3 +164,25 @@ mutation, add `or module.__name__ == "app.helper"` to the guard in
 The mutant failed the direct fixture. The restored adapter passed all three
 fixtures. The generic reader cap test `TestDependencyReadCapAndCancellation`
 refused a 2 MiB + 1 byte input before dialect dispatch in the leased race suite.
+
+## Regrade note, 2026-12-02 (LX-56)
+
+Two baseline gaps predate LX-56 and are not caused by it: DEP-M2 (102 FastAPI files complete but incomparable since `62c07131c`) and COV (the Pyright driver digest mismatch is confirmed: the test pins `a8366f24…` from `174b7652f` while the driver hashes `fdd36dc4…` since `e6266dd5d`, so the COV proof is not quoted). Repair row LX-60.
+
+LX-56 added a Python file's own parent package initializers as edges marked
+`implied`. The commands above were run again unchanged on `a298e0b52` and on
+the LX-56 change. The scorer now leaves implied edges out of B2 pairing and the
+B4 comparable and extra counts, as boundaries do (the edge and evidence census
+still includes them), and it repairs neither baseline gap.
+Pooled complete files: 223 of 1,314 both times (FastAPI 216, Flask 3, attrs 4),
+121 of them with oracle truth, so the complete-file share does not fall. B2
+inconclusive edges: 0 before and after (162 without the scorer rule). B4
+comparable edges 131 and extra 0 both times. Three Flask files gain
+`missing-config` for a subpackage directory without an initializer.
+
+The tables above predate `62c07131c` (declarative from-list resolution). On
+`a298e0b52` FastAPI has 102 complete files without oracle truth, so B1 is
+false here and those files were admitted on the COV instrument
+(`TestCOVPythonFromListDevelopment`). Its baseline moved: pooled
+`dynamic-import` 1,490 to 988, unknowns 4,571 to 4,069, evidence 10,905 to
+10,403. Details: `docs/bench/readings/library-excellence/lx-56-python-own-initializers.md`.

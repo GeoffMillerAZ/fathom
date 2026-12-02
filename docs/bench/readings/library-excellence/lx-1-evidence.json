@@ -926,6 +926,9 @@
           "path": "docs/bench/readings/dependency-edges/dep-m2.md"
         },
         {
+          "path": "docs/bench/readings/library-excellence/lx-56-python-own-initializers.md"
+        },
+        {
           "path": "pkg/lang/deps/python_test.go",
           "test": "TestPythonDependencyAdmission"
         }
