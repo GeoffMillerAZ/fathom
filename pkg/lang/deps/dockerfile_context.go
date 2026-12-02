@@ -207,6 +207,14 @@ func (d *dockerRead) glob(dir string, parts []string, written bool, raw string, 
 		}
 		return
 	}
+	// A wildcard part is written too: apart from the glob syntax, its
+	// characters keep the operand grammar.
+	written = written && operandChars(strings.Map(func(r rune) rune {
+		if strings.ContainsRune("*?[]!^", r) {
+			return -1
+		}
+		return r
+	}, part))
 	entries, err := fs.ReadDir(d.repo, dir)
 	if err != nil || !written {
 		d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
@@ -237,10 +245,15 @@ func (d *dockerRead) includeSource(name string, written bool, raw string, exclud
 	if !d.visit() {
 		return
 	}
-	info, err := d.repo.Stat(name)
-	if err == nil && !written {
-		err = fs.ErrInvalid
+	// A written operand outside the operand grammar is refused before the
+	// tree is probed with it, as the operand-grammar Stat refusal did.
+	if !written {
+		if !dockerIgnored(d.ignore, name) {
+			d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
+		}
+		return
 	}
+	info, err := d.repo.Stat(name)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) && !dockerIgnored(d.ignore, name) {
 			d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
