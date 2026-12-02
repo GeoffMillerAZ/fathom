@@ -73,3 +73,96 @@ func TestEnrichTypedEdges_LineDirectiveKeepsPhysicalPositions(t *testing.T) {
 		}
 	}
 }
+
+// ldEdges runs the typed pass over files with every .go file in scope and
+// returns its stored edges as "from -> to kind @fromFile" lines.
+func ldEdges(t *testing.T, files map[string]string) []string {
+	t.Helper()
+	dir := writeGoModule(t, files)
+	ctx := context.Background()
+	st := store.NewMemoryStore()
+	allowed := map[string]bool{}
+	for f := range files {
+		if strings.HasSuffix(f, ".go") {
+			allowed[f] = true
+		}
+	}
+	rep, err := fusion.EnrichTypedEdges(ctx, st, "ld", dir, allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.EdgesDroppedOutOfScope != 0 || rep.DiscoveryGaps != 0 {
+		t.Errorf("report dropped %d out of scope (%v), %d discovery gaps (%v); want none",
+			rep.EdgesDroppedOutOfScope, rep.DroppedOutOfScopeSample, rep.DiscoveryGaps, rep.DiscoveryGapFiles)
+	}
+	edges, err := st.TypedEdges(ctx, "ld")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range edges {
+		got = append(got, e.FromSymbol+" -> "+e.ToSymbol+" "+string(e.Kind)+" @"+e.FromFile)
+	}
+	return got
+}
+
+func hasEdge(got []string, want string) bool {
+	for _, g := range got {
+		if g == want {
+			return true
+		}
+	}
+	return false
+}
+
+// TestEnrichTypedEdges_LineDirectiveCalleeKeyIsPhysical (issue 351 round 2,
+// symbolKeyForFunc): a function declared under a //line directive naming a
+// file in another directory keeps the key the extractor gives it, qualified
+// by the directory of p/parser.go, not by the directive's directory.
+func TestEnrichTypedEdges_LineDirectiveCalleeKeyIsPhysical(t *testing.T) {
+	got := ldEdges(t, map[string]string{
+		"go.mod":      "module example.com/ld\n\ngo 1.21\n",
+		"p/parser.go": "package p\n\n//line gen/sql.y:10\nfunc Parse() int { return 1 }\n",
+		"p/caller.go": "package p\n\nfunc Use() int { return Parse() }\n",
+	})
+	want := "ld::p/p.Use -> ld::p/p.Parse direct @p/caller.go"
+	if !hasEdge(got, want) {
+		t.Errorf("missing %s; got:\n%s", want, strings.Join(got, "\n"))
+	}
+}
+
+// TestEnrichTypedEdges_LineDirectiveTestFileStaysTest (issue 351 round 2,
+// the _test.go check): a _test.go file whose //line directive names a
+// non-test file is still a test file, so its package variable initializer
+// contributes no edge.
+func TestEnrichTypedEdges_LineDirectiveTestFileStaysTest(t *testing.T) {
+	got := ldEdges(t, map[string]string{
+		"go.mod":           "module example.com/ld\n\ngo 1.21\n",
+		"p/parser.go":      "package p\n\nfunc helper() int { return 1 }\n\nfunc Use() int { return helper() }\n",
+		"p/parser_test.go": "//line gen.go:1\npackage p\n\nvar fromTest = helper()\n",
+	})
+	if !hasEdge(got, "ld::p/p.Use -> ld::p/p.helper direct @p/parser.go") {
+		t.Fatalf("control edge missing; got:\n%s", strings.Join(got, "\n"))
+	}
+	for _, g := range got {
+		if strings.Contains(g, "fromTest") || strings.Contains(g, "parser_test.go") || strings.Contains(g, "gen.go") {
+			t.Errorf("a _test.go initializer produced an edge: %s", g)
+		}
+	}
+}
+
+// TestEnrichTypedEdges_LineDirectiveInstantiationKept (issue 351 round 2,
+// the instantiation scope): a generic type declared under a //line
+// directive in p/parser.go and instantiated from p/caller.go keeps its
+// instantiation edge: the type's file is p/parser.go, in scope.
+func TestEnrichTypedEdges_LineDirectiveInstantiationKept(t *testing.T) {
+	got := ldEdges(t, map[string]string{
+		"go.mod":      "module example.com/ld\n\ngo 1.21\n",
+		"p/parser.go": "//line sql.y:2\npackage p\n\n//line sql.y:10\ntype Stack[T any] struct{ items []T }\n\nfunc (s *Stack[T]) Push(v T) { s.items = append(s.items, v) }\n",
+		"p/caller.go": "package p\n\nfunc Use() {\n\tvar s Stack[int]\n\ts.Push(1)\n}\n",
+	})
+	want := "ld::p/p.Use -> ld::p/p.Stack instantiates @p/caller.go"
+	if !hasEdge(got, want) {
+		t.Errorf("missing %s; got:\n%s", want, strings.Join(got, "\n"))
+	}
+}
