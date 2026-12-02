@@ -146,8 +146,29 @@ func TestBoundariesDiscoveryKeepsGovernedNonASCIINames(t *testing.T) {
 			write(t, root, "src/ok.ts", "")
 			write(t, root, name, "import \"./secret/key\";\n")
 			out, errw, code := runBoundariesTest(t, []string{"boundaries", "--root", root, "--rules", filepath.Join(root, "rules.json")})
-			if code != 0 || !strings.Contains(out, `"verdict": "unverified"`) || errw != "no-secret: unverified ***\n" {
+			if code != 0 || !strings.Contains(out, `"verdict": "unverified"`) || errw != "no-secret: unverified *** (1 file named outside the path grammar, not read)\n" {
 				t.Fatalf("a governed file was dropped: exit %d; stdout=%q stderr=%q", code, out, errw)
+			}
+		})
+	}
+}
+
+// A21 round 2: an unsafe name must not be matched against rule globs at all.
+// The rule selects src/é.ts by its real name through a negated class, but a
+// probe that maps é to '_' would not match, and the rule would read clean.
+func TestBoundariesDiscoveryNeverGlobsUnsafeNames(t *testing.T) {
+	for name, from := range map[string]string{"negated class": "src/[^_]*.ts", "range covering underscore": "src/[+-~]*.ts"} {
+		t.Run(name, func(t *testing.T) {
+			rules := `{"schema_version":1,"rules":[{"id":"no-secret","from":["` + from + `"],"deny":["src/secret/**"],"reason":"Keep secrets out."}]}`
+			root := t.TempDir()
+			write(t, root, "rules.json", rules)
+			write(t, root, "src/secret/key.ts", "")
+			write(t, root, "src/ok.ts", "")
+			write(t, root, "src/é.ts", "import \"./secret/key\";\n")
+			out, errw, code := runBoundariesTest(t, []string{"boundaries", "--root", root, "--rules", filepath.Join(root, "rules.json")})
+			if code != 0 || !strings.Contains(out, `"verdict": "unverified"`) ||
+				errw != "no-secret: unverified *** (1 file named outside the path grammar, not read)\n" {
+				t.Fatalf("an unsafe name was globbed: exit %d; stdout=%q stderr=%q", code, out, errw)
 			}
 		})
 	}

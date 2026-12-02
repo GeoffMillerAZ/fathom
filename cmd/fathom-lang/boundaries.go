@@ -108,7 +108,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	}
 	failed := false
 	for _, result := range results {
-		if err := writeBoundaryFindings(errw, result); err != nil {
+		if err := writeBoundaryFindings(errw, result, len(unsafe)); err != nil {
 			return errors.New("cannot write boundary findings")
 		}
 		failed = failed || result.Verdict == boundaries.VerdictViolated ||
@@ -150,9 +150,12 @@ func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rul
 		if name == ".git" || entry.IsDir() {
 			return nil
 		}
-		if rules.Governs(name) {
+		switch {
+		case rules.Governs(name):
 			names = append(names, name)
-		} else if rules.Governs(boundaryProbePath(name)) {
+		case entry.Type().IsRegular() && !pathGrammar.Governs(name):
+			// A name outside the path grammar is never matched against
+			// rule globs: any rule might select it, so it is kept unread.
 			unsafe = append(unsafe, name)
 		}
 		return nil
@@ -160,28 +163,33 @@ func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rul
 	return names, unsafe, err
 }
 
-// boundaryProbePath replaces each rune outside the dependency path class with
-// '_', so a rule's globs can select a file whose name the evidence contract
-// cannot carry (non-ASCII letters, apostrophes). Such a file is kept unread,
-// and the evaluation reports its scope unverified instead of dropping it unseen.
-func boundaryProbePath(name string) string {
-	return strings.Map(func(r rune) rune {
-		switch {
-		case r == '/', r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', strings.ContainsRune("._@+~ -", r):
-			return r
-		}
-		return '_'
-	}, name)
-}
+// pathGrammar selects every name inside the dependency path grammar, so its
+// Governs reports grammar membership with the library's own check.
+var pathGrammar = func() boundaries.Rules {
+	rules, err := boundaries.ParseRules(strings.NewReader(
+		`{"schema_version":1,"rules":[{"id":"grammar","from":["**"],"deny":["**"],"reason":"Path grammar."}]}`))
+	if err != nil {
+		panic(err)
+	}
+	return rules
+}()
 
-func writeBoundaryFindings(out io.Writer, result boundaries.Result) error {
+func writeBoundaryFindings(out io.Writer, result boundaries.Result, unread int) error {
 	for _, edge := range result.Violations {
 		if _, err := fmt.Fprintf(out, "%s: violated %s:%d -> %s\n", result.ID, edge.From, edge.Line, edge.To); err != nil {
 			return err
 		}
 	}
 	for _, file := range result.Unverified {
-		if _, err := fmt.Fprintf(out, "%s: unverified %s\n", result.ID, file.Path); err != nil {
+		note := ""
+		if file.Path == "***" && unread > 0 {
+			noun := "files"
+			if unread == 1 {
+				noun = "file"
+			}
+			note = fmt.Sprintf(" (%d %s named outside the path grammar, not read)", unread, noun)
+		}
+		if _, err := fmt.Fprintf(out, "%s: unverified %s%s\n", result.ID, file.Path, note); err != nil {
 			return err
 		}
 	}
