@@ -67,3 +67,32 @@ spec:
 		t.Fatalf("namespace selector on the automatic name label: %+v to=%+v", row, row.To)
 	}
 }
+
+// A4: a peer namespaceSelector on the automatic name label selects the pods in
+// that namespace when its Namespace object is in the tree.
+func TestKubernetesPeerNamespaceSelectorMatchesAutomaticNameLabel(t *testing.T) {
+	links := k8sReadLinks(t, map[string]string{"policy-pods.yaml": `---
+apiVersion: v1
+kind: Namespace
+metadata: {name: prod}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: web, namespace: prod, labels: {app: web}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-web, namespace: default}
+spec:
+  podSelector: {}
+  ingress:
+  - from:
+    - podSelector: {matchLabels: {app: web}}
+      namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: prod}}
+`})
+	row := k8sEdgeRow(t, links, "network-policy-ingress-pod-selector")
+	if row.Status != "linked" || row.Reason != "" || row.To == nil ||
+		row.To.Path != "policy-pods.yaml" || !strings.HasSuffix(row.To.Key, "Pod/prod/web") {
+		t.Fatalf("pod in a namespace selected by the automatic name label: %+v to=%+v", row, row.To)
+	}
+}

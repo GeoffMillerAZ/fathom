@@ -359,7 +359,7 @@ func k8sNamespaceMatches(namespace string, selector k8sLinkSite, objects []k8sLi
 		if candidate.fields["labelsUnavailable"] == "true" {
 			return false, "needs-render"
 		}
-		seen, match = true, selector.matches(candidate.labels)
+		seen, match = true, selector.matches(candidate.namespaceLabels())
 	}
 	if !seen {
 		return false, "target-not-in-tree"
