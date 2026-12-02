@@ -33,6 +33,11 @@ func cpuWithin(t *testing.T, d time.Duration, name string, fn func()) {
 
 // 40,000 resources and 10,000 references took 1.5 s with a linear name lookup. The size is bounded by the file cap.
 func TestReadPulumiNameLookupIsConstantTime(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	var sb strings.Builder
 	sb.WriteString("resources:\n")
 	const n = 30000
@@ -59,6 +64,11 @@ func cpuOf(fn func()) time.Duration {
 // relative: the same two files read as plain files (so nothing is overridden) set the cost of parsing them, and
 // matching the override must add little to it, whatever the load or the race detector does to both.
 func TestReadTerraformOverridesAreNotQuadratic(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	const n = 20_000
 	check := func(t *testing.T, base, over string, verify func(*ResourceSet)) {
 		t.Helper()
