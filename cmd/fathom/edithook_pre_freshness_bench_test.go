@@ -103,6 +103,11 @@ func TestEditHookPre_FreshnessRefresh_P50Under150ms(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping the 20-run freshness benchmark under -short")
 	}
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target.go")
