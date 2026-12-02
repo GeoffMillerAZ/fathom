@@ -291,16 +291,6 @@
   },
   {
     "dialect": "kubernetes",
-    "capability": "links",
-    "row": "LX-21"
-  },
-  {
-    "dialect": "kubernetes",
-    "capability": "refline",
-    "row": "LX-21"
-  },
-  {
-    "dialect": "kubernetes",
     "capability": "resources",
     "row": "LX-32"
   },

@@ -566,6 +566,9 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 	if d == nil {
 		return
 	}
+	for _, note := range d.Notes {
+		res.Notes = append(res.Notes, scrubNote(note))
+	}
 	from := func(name string) string {
 		if k, ok := keyOf[name]; ok {
 			return k

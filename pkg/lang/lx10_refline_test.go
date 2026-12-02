@@ -77,7 +77,7 @@ func TestLX10Ring1ToolReferenceCensus(t *testing.T) {
 	}{
 		{"dockerfile", "multistage.dockerfile", "Dockerfile", nil, []int{0, 4, 0, 14, 17, 0, 11}},
 		{"docker-compose", "extends-include.yaml", "compose.yaml", nil, []int{6, 7, 2, 3, 10, 15, 13}},
-		{"kubernetes", "refs.yaml", "k/refs.yaml", nil, nil},
+		{"kubernetes", "refs.yaml", "k/refs.yaml", nil, []int{22, 27, 12, 15, 9, 17, 32, 35, 45, 48, 42}},
 		{"helm", "stack/templates/deployment.yaml", "stack/templates/deployment.yaml", []string{"stack/Chart.yaml"}, nil},
 		{"helm", "stack/Chart.yaml", "stack/Chart.yaml", nil, nil},
 		{"kustomize", "full.yaml", "kustomization.yaml", nil, []int{7, 18, 32, 30, 8, 13, 9, 15, 8, 49, 52, 56, 7, 10, 11, 40, 18, 32, 30, 45, 43}},

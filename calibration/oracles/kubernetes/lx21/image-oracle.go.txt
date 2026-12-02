@@ -1,0 +1,58 @@
+// Build with the pinned dependency oracle module's distribution/reference.
+package main
+
+import (
+	_ "crypto/sha256"
+	_ "crypto/sha512"
+	"encoding/json"
+	"os"
+	"strings"
+
+	"github.com/distribution/reference"
+)
+
+func main() {
+	var raw []string
+	if err := json.NewDecoder(os.Stdin).Decode(&raw); err != nil {
+		panic(err)
+	}
+	out := make([]map[string]string, 0, len(raw))
+	for _, value := range raw {
+		out = append(out, parts(value))
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+		panic(err)
+	}
+}
+
+func parts(raw string) map[string]string {
+	out := map[string]string{
+		"registry": "", "repository": "", "tag": "", "digest": "", "pin_class": "unknown", "value_class": "unknown",
+	}
+	for _, marker := range []string{"$(", "${", "{{"} {
+		if strings.Contains(raw, marker) {
+			out["value_class"] = "expression"
+			return out
+		}
+	}
+	parsed, err := reference.Parse(raw)
+	if err != nil {
+		return out
+	}
+	named, ok := parsed.(reference.Named)
+	if !ok {
+		return out
+	}
+	out["repository"], out["pin_class"], out["value_class"] = named.Name(), "untagged", "literal"
+	if first, rest, slash := strings.Cut(named.Name(), "/"); slash &&
+		(first == "localhost" || strings.ContainsAny(first, ".:") || strings.ToLower(first) != first) {
+		out["registry"], out["repository"] = first, rest
+	}
+	if tagged, ok := parsed.(reference.Tagged); ok {
+		out["tag"], out["pin_class"] = tagged.Tag(), "tag"
+	}
+	if digested, ok := parsed.(reference.Digested); ok {
+		out["digest"], out["pin_class"] = digested.Digest().String(), "digest"
+	}
+	return out
+}

@@ -2105,8 +2105,24 @@
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "The pinned source graph agrees on all compared outcomes. One selector target falls outside native decode. Remaining link sites: 97 unknown, 1 ungraded, 0 disagreed.",
+        "scope": "Every emitted public link row, including selector endpoints, in the six pinned Kubernetes subjects.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 372,
+          "denominator": 470,
+          "share": 0.7914893617021277
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/kubernetes_links_test.go",
+            "test": "TestKubernetesLinksJSONGolden"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+          }
+        ]
       },
       {
         "name": "module",
@@ -2130,8 +2146,24 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "partial",
+        "reason": "Two files contain embedded references without lines and a third has templated manifest owners. Uncompared files (12) include 8 native parser rejections and 4 outside dialect dispatch.",
+        "scope": "Reference lines over 527 tracked YAML files on the six pinned Kubernetes subjects.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 512,
+          "denominator": 527,
+          "share": 0.9715370018975332
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+          },
+          {
+            "path": "internal/extractor/k8s_door_test.go",
+            "test": "TestK8sMultilineNamedReferencePointsToWrittenName"
+          }
+        ]
       },
       {
         "name": "resources",

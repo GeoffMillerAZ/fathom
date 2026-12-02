@@ -120,12 +120,21 @@ func (k *K8sExtractor) Extract(service, relPath string, src []byte) ([]core.Symb
 // ExtractReport is Extract and, when a document could not be decoded, the
 // reason (ReportingExtractor).
 func (k *K8sExtractor) ExtractReport(service, relPath string, src []byte) ([]core.SymbolNode, string, error) {
+	return k.extractReport(service, relPath, k8sSplitDocs(src), nil)
+}
+
+// The optional door observer sees the same parse and fallback as ingestion.
+// Reporting an undecodable document uses a nil root. The door may elect to
+// omit a decoded template, without changing the ingestion decision.
+type k8sDocumentObserver func(k8sChunk, *yaml.Node, k8sDoc) bool
+
+func (*K8sExtractor) extractReport(service, relPath string, chunks []k8sChunk, observe k8sDocumentObserver) ([]core.SymbolNode, string, error) {
 	var nodes []core.SymbolNode
 	pkg := pkgFromPath(relPath)
 	identities := map[string]bool{}
 	incomplete := "" // the first document that could not be decoded
 
-	for _, chunk := range k8sSplitDocs(src) {
+	for _, chunk := range chunks {
 		dec := yaml.NewDecoder(bytes.NewReader([]byte(chunk.text)))
 		var rawNode yaml.Node
 		err := dec.Decode(&rawNode)
@@ -136,6 +145,9 @@ func (k *K8sExtractor) ExtractReport(service, relPath string, src []byte) ([]cor
 			// Malformed document — skip it (best-effort).
 			if incomplete == "" {
 				incomplete = incompleteReason("yaml decode", err)
+			}
+			if observe != nil {
+				observe(chunk, nil, k8sDoc{})
 			}
 			continue
 		}
@@ -161,10 +173,16 @@ func (k *K8sExtractor) ExtractReport(service, relPath string, src []byte) ([]cor
 				if incomplete == "" {
 					incomplete = incompleteReason("document decode", decErr)
 				}
+				if observe != nil {
+					observe(chunk, nil, k8sDoc{})
+				}
 				continue
 			}
 		}
 
+		if observe != nil && !observe(chunk, rawNode.Content[0], doc) {
+			continue
+		}
 		docToolKind := k8sDocToolKind(doc.APIVersion)
 
 		// Emit workload node.
@@ -266,8 +284,7 @@ func k8sSplitDocs(src []byte) []k8sChunk {
 	chunkStart := 1
 
 	for _, rawLine := range bytes.Split(src, []byte("\n")) {
-		s := strings.TrimSpace(string(rawLine))
-		if s == "---" {
+		if strings.TrimSpace(string(rawLine)) == "---" {
 			if current.Len() > 0 {
 				chunks = append(chunks, k8sChunk{text: current.String(), lineStart: chunkStart})
 				current.Reset()
@@ -283,6 +300,51 @@ func k8sSplitDocs(src []byte) []k8sChunk {
 	if current.Len() > 0 {
 		chunks = append(chunks, k8sChunk{text: current.String(), lineStart: chunkStart})
 	}
+	return chunks
+}
+
+var k8sDoorLineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+
+// k8sSplitDoorDocs keeps the delimiter only when it carries same-line
+// content or terminates directives belonging to the incoming document.
+// Markers and directives are recognized at column one, outside literals.
+func k8sSplitDoorDocs(src []byte) []k8sChunk {
+	lines := strings.SplitAfter(k8sDoorLineEndings.Replace(string(src)), "\n")
+	var chunks []k8sChunk
+	start, directive := 0, -1
+	appendUntil := func(end int) {
+		if end > start {
+			text := strings.Join(lines[start:end], "")
+			if end == len(lines) {
+				// Match the incumbent decoder's final line convention
+				// so its EOF diagnostic keeps the same line.
+				text += "\n"
+			}
+			chunks = append(chunks, k8sChunk{text: text, lineStart: start + 1})
+		}
+	}
+	for i, line := range lines {
+		line = strings.TrimSuffix(line, "\n")
+		if directive < 0 && strings.HasPrefix(line, "%") {
+			directive = i
+		}
+		tail, marker := strings.CutPrefix(line, "---")
+		if !marker || tail != "" && !strings.ContainsRune(" \t\r", rune(tail[0])) {
+			continue
+		}
+		if directive >= 0 {
+			appendUntil(directive)
+			start, directive = directive, -1
+			continue
+		}
+		appendUntil(i)
+		start = i
+		tail = strings.TrimSpace(tail)
+		if tail == "" || strings.HasPrefix(tail, "#") {
+			start++
+		}
+	}
+	appendUntil(len(lines))
 	return chunks
 }
 

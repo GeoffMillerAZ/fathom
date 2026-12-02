@@ -162,6 +162,13 @@ replacement object targets, remote inputs, generators and incomplete closures ca
 explicit unknown reasons. The command does not run generators or render overlays.
 
 
+Use `-family kubernetes` to join declared manifest names and selectors to the
+objects and label sets present in the tree. Image fields share the Dockerfile pin
+class and value class. The incumbent Service selector uses the default namespace
+when omitted. Other scoped references require a declared namespace. A dropped
+expression can carry a note without making an otherwise readable document incomplete.
+
+
 `schema [extract|rows|at|outline|links]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```

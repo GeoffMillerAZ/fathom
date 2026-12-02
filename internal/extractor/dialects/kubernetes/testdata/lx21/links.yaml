@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: scoped, namespace: demo}
+spec:
+  podSelector: {matchLabels: {app: server}}
+  ingress:
+  - from:
+    - podSelector:
+        matchExpressions:
+        - {key: role, operator: In, values: [client]}
+      namespaceSelector: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: budget, namespace: demo}
+spec:
+  selector: {matchLabels: {app: server}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: scale, namespace: demo}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: StatefulSet, name: server}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: server, namespace: demo}
+spec:
+  serviceName: peer
+  template:
+    spec:
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: persistent-data}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: app-access, namespace: demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: app-reader}
+subjects:
+- {kind: ServiceAccount, name: app, namespace: demo}
+- {kind: Group, name: operators, apiGroup: rbac.authorization.k8s.io}

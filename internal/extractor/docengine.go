@@ -328,6 +328,9 @@ type DocResult struct {
 	// file ("" when it did): a decode failure the extractor swallows. The
 	// product ignores it; the language library's door reports it.
 	Incomplete string
+	// Notes carries reason-and-line diagnostics from the standalone door.
+	// A note contains no source text and does not mark the read incomplete.
+	Notes []string
 }
 
 var docDecoders = map[string]bool{"yaml": true, "json": true, "jsonc": true, "toml": true, "xml": true, "compile-commands": true}

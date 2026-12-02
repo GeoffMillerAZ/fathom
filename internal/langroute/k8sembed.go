@@ -322,6 +322,26 @@ func (x k8sEmbedExtractor) ExtractReport(service, relPath string, src []byte) ([
 	return nodes, why, nil
 }
 
+// ExtractDoorDoc forwards the underlying Kubernetes source facts through
+// the embedded-document route. The incumbent embedded nodes remain present.
+func (x k8sEmbedExtractor) ExtractDoorDoc(service, relPath string, src []byte) (extractor.DocResult, error) {
+	base, ok := x.base.(*extractor.K8sExtractor)
+	if !ok {
+		nodes, why, err := x.ExtractReport(service, relPath, src)
+		return extractor.DocResult{Nodes: nodes, Incomplete: why}, err
+	}
+	embedded, found, why := k8sEmbeddedReport(service, relPath, src)
+	result, err := base.ExtractDoorDocWithEmbeddedDiagnostic(service, relPath, src, why)
+	if err != nil {
+		return result, err
+	}
+	if found {
+		result.Nodes = append(result.Nodes, embedded.Nodes...)
+		result.Nodes = append(result.Nodes, storeEntityFacts(embedded)...)
+	}
+	return result, nil
+}
+
 // k8sEmbedDispatch claims a Kubernetes manifest that embeds a document:
 // the Kubernetes extractor wrapped with the embedded documents' reader, its
 // tool kind unchanged. ingest's resolveExtractor and ReingestFile ask it.

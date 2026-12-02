@@ -1313,6 +1313,46 @@
       ],
       "scope": "Link sites on the five pinned Kustomize subjects, including unknowns and sites outside native effective roots.",
       "reason": "Effective file endpoints agree. Object targets still need full manifest identity and native target evidence."
+    },
+    {
+      "dialects": [
+        "kubernetes"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^\\| Whole link sites \\| (?P<resolved>[0-9]+) \\| (?P<sites>[0-9]+) \\| (?P<unknown>[0-9]+) \\| (?P<ungraded>[0-9]+) \\| (?P<disagreed>[0-9]+) \\|$",
+      "scope": "Every emitted public link row, including selector endpoints, in the six pinned Kubernetes subjects.",
+      "reason": "The pinned source graph agrees on all compared outcomes. One selector target falls outside native decode.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+        },
+        {
+          "path": "cmd/fathom-lang/kubernetes_links_test.go",
+          "test": "TestKubernetesLinksJSONGolden"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kubernetes"
+      ],
+      "name": "refline",
+      "state": "partial",
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Manifest reference-line files \\| (?P<matched>[0-9]+) \\| (?P<selected>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|$",
+      "reason": "Two files contain embedded references without lines and a third has templated manifest owners.",
+      "scope": "Reference lines over 527 tracked YAML files on the six pinned Kubernetes subjects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+        },
+        {
+          "path": "internal/extractor/k8s_door_test.go",
+          "test": "TestK8sMultilineNamedReferencePointsToWrittenName"
+        }
+      ]
     }
   ],
   "optional_dialects": ["cue", "timoni"]

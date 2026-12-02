@@ -1,0 +1,438 @@
+package view
+
+import (
+	"cmp"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+const (
+	k8sObjectPrefix = "k8s.object."
+	k8sRefPrefix    = "k8s.reference."
+)
+
+type k8sLinkObject struct {
+	end        LinkEnd
+	fields     map[string]string
+	labels     map[string]string
+	pod        bool
+	unreadable bool
+}
+
+type k8sLinkCondition struct {
+	key, operator string
+	operands      []string
+}
+
+type k8sLinkSite struct {
+	edge       string
+	line       int
+	reason     string
+	target     map[string]string
+	labels     map[string]string
+	conditions map[string]k8sLinkCondition
+}
+
+type k8sSiteKey struct {
+	entity, field string
+}
+
+func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
+	sites := k8sLinkSites(file)
+	if len(sites) == 0 {
+		return out
+	}
+	owners := k8sLinkObjects(file)
+	var objects []k8sLinkObject
+	for _, matches := range byPath {
+		for _, candidate := range matches {
+			if candidate.Result.Dialect == "kubernetes" {
+				for _, object := range k8sLinkObjects(candidate) {
+					objects = append(objects, object)
+				}
+			}
+		}
+	}
+	slices.SortFunc(objects, func(a, b k8sLinkObject) int {
+		return cmp.Or(cmp.Compare(a.end.Path, b.end.Path), cmp.Compare(a.end.Key, b.end.Key))
+	})
+	for id, site := range sites {
+		if site.edge == "" {
+			continue
+		}
+		row := Link{Family: "kubernetes", Edge: site.edge, From: LinkEnd{Path: file.Path, Key: id.entity},
+			Strategy: "entity-name", Line: site.line, Status: "unknown"}
+		isSelector := site.edge == "selects" || strings.HasSuffix(site.edge, "-selector")
+		if isSelector {
+			row.Strategy = "label-selector"
+		}
+		var endpoints []LinkEnd
+		switch {
+		case site.reason != "":
+			row.Reason = site.reason
+		case isSelector:
+			endpoints, row.Reason = k8sSelectorTargets(owners[id.entity], id, site, sites, objects)
+		default:
+			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects)
+		}
+		if len(endpoints) == 0 {
+			if row.Reason == "" {
+				row.Reason = "target-not-in-tree"
+			}
+			out = append(out, row)
+			continue
+		}
+		row.Status, row.Reason = "linked", ""
+		for _, endpoint := range endpoints {
+			row.To = &endpoint
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+func k8sLinkObjects(file FileResult) map[string]k8sLinkObject {
+	objects := map[string]k8sLinkObject{}
+	for _, fact := range file.Result.Facts {
+		field, ok := strings.CutPrefix(fact.Key, k8sObjectPrefix)
+		if !ok {
+			continue
+		}
+		object, found := objects[fact.Entity]
+		if !found {
+			object = k8sLinkObject{
+				end: LinkEnd{Path: file.Path, Key: fact.Entity}, fields: map[string]string{},
+				labels: map[string]string{}, unreadable: unreadableLinkFile(file),
+			}
+		}
+		switch {
+		case strings.HasPrefix(field, "labels."):
+			object.labels[strings.TrimPrefix(field, "labels.")] = fact.Value
+		case field == "podTemplate":
+			object.pod = fact.Value == "true"
+		default:
+			object.fields[field] = fact.Value
+		}
+		objects[fact.Entity] = object
+	}
+	return objects
+}
+
+func k8sLinkSites(file FileResult) map[k8sSiteKey]k8sLinkSite {
+	sites := map[k8sSiteKey]k8sLinkSite{}
+	for _, fact := range file.Result.Facts {
+		field, ok := strings.CutPrefix(fact.Key, k8sRefPrefix)
+		if !ok {
+			continue
+		}
+		base, detail, marker := field, "", ""
+		at := len(field)
+		for _, part := range []string{".target.", ".matchLabels.", ".matchExpressions."} {
+			if start := strings.Index(field, part); start >= 0 && start < at {
+				at, marker = start, part
+			}
+		}
+		// A selector key is data. Its suffix can itself contain feature
+		// delimiters, so split on the first structural component only.
+		if marker != "" {
+			base, detail = field[:at], field[at+len(marker):]
+		} else if parsed, unavailable := strings.CutSuffix(field, ".unavailable"); unavailable {
+			base, marker = parsed, ".unavailable"
+		}
+		key := k8sSiteKey{fact.Entity, base}
+		site, found := sites[key]
+		if !found {
+			site = k8sLinkSite{target: map[string]string{}, labels: map[string]string{}, conditions: map[string]k8sLinkCondition{}}
+		}
+		switch marker {
+		case ".unavailable":
+			site.reason = "needs-render"
+			if fact.Value == "unreadable" {
+				site.reason = "unreadable"
+			}
+		case ".target.":
+			site.target[detail] = fact.Value
+		case ".matchLabels.":
+			site.labels[detail] = fact.Value
+		case ".matchExpressions.":
+			index, property, _ := strings.Cut(detail, ".")
+			condition := site.conditions[index]
+			switch property {
+			case "key":
+				condition.key = fact.Value
+			case "operator":
+				condition.operator = fact.Value
+			default:
+				if strings.HasPrefix(property, "values.") {
+					condition.operands = append(condition.operands, fact.Value)
+				}
+			}
+			site.conditions[index] = condition
+		default:
+			site.edge, site.line = fact.Value, fact.Line
+		}
+		sites[key] = site
+	}
+	return sites
+}
+
+func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLinkObject) ([]LinkEnd, string) {
+	target := site.target
+	kind, name, namespace := target["kind"], target["name"], owner.fields["namespace"]
+	group, version := target["apiGroup"], ""
+	switch site.edge {
+	case "autoscaler-target":
+		group, version = k8sAPIVersion(target["apiVersion"])
+		if version == "" {
+			return nil, "needs-render"
+		}
+	case "statefulset-service":
+		kind, version = "Service", "v1"
+	case "persistent-volume-claim":
+		kind, version, name = "PersistentVolumeClaim", "v1", target["claimName"]
+	case "role-ref":
+		switch kind {
+		case "ClusterRole":
+			namespace = ""
+		case "Role":
+			if owner.fields["kind"] != "RoleBinding" {
+				return nil, "unreadable"
+			}
+		default:
+			return nil, "unreadable"
+		}
+	case "subject-serviceaccount":
+		kind, version, namespace = "ServiceAccount", "v1", target["namespace"]
+	case "service_account":
+		kind, version = "ServiceAccount", "v1"
+	case "config_map_ref":
+		kind, version = "ConfigMap", "v1"
+	case "secret_ref":
+		kind, version = "Secret", "v1"
+	case "subject-user", "subject-group":
+		return nil, "target-not-in-tree"
+	default:
+		return nil, "needs-render"
+	}
+	if kind == "" || name == "" || (namespace == "" && kind != "ClusterRole") {
+		return nil, "needs-render"
+	}
+	var matches []LinkEnd
+	for _, candidate := range objects {
+		actualGroup, known := candidate.fields["group"]
+		if !known || actualGroup != group || candidate.fields["kind"] != kind || candidate.fields["namespace"] != namespace ||
+			candidate.fields["name"] != name || (version != "" && candidate.fields["version"] != version) {
+			continue
+		}
+		if candidate.unreadable {
+			return nil, "unreadable"
+		}
+		matches = append(matches, candidate.end)
+	}
+	if len(matches) > 1 {
+		return nil, "ambiguous"
+	}
+	return matches, ""
+}
+
+func k8sAPIVersion(apiVersion string) (group, version string) {
+	if group, version, qualified := strings.Cut(apiVersion, "/"); qualified {
+		return group, version
+	}
+	return "", apiVersion
+}
+
+func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, sites map[k8sSiteKey]k8sLinkSite, objects []k8sLinkObject) ([]LinkEnd, string) {
+	namespace := owner.fields["namespace"]
+	serviceSelector := site.edge == "selects"
+	if serviceSelector {
+		if site.empty() {
+			return nil, "target-not-in-tree"
+		}
+		if namespace == "" {
+			namespace = "default"
+		}
+	}
+	namespaceOnly := strings.HasSuffix(site.edge, "-namespace-selector")
+	peer := sites[k8sSiteKey{id.entity, strings.TrimSuffix(id.field, ".podSelector") + ".namespaceSelector"}]
+	if namespaceOnly {
+		peer = k8sLinkSite{}
+	}
+	if !site.valid() || !peer.valid() {
+		return nil, "unreadable"
+	}
+	if peer.reason != "" {
+		return nil, peer.reason
+	}
+	if !namespaceOnly && peer.edge == "" && namespace == "" {
+		return nil, "needs-render"
+	}
+	if site.edge == "disruption-budget-selector" && owner.fields["version"] == "v1beta1" && site.empty() {
+		return nil, "target-not-in-tree"
+	}
+	var matches []LinkEnd
+	for _, candidate := range objects {
+		if namespaceOnly {
+			if !candidate.coreKind("Namespace") {
+				continue
+			}
+			if !site.empty() && candidate.fields["labelsUnavailable"] == "true" {
+				if candidate.unreadable {
+					return nil, "unreadable"
+				}
+				return nil, "needs-render"
+			}
+			if site.matches(candidate.labels) {
+				if candidate.unreadable {
+					return nil, "unreadable"
+				}
+				matches = append(matches, candidate.end)
+			}
+			continue
+		}
+		candidateNS := candidate.fields["namespace"]
+		if serviceSelector && candidateNS == "" {
+			candidateNS = "default"
+		}
+		if (!candidate.coreKind("Pod") && !candidate.pod) || candidateNS == "" {
+			continue
+		}
+		unavailable := !site.empty() && candidate.fields["labelsUnavailable"] == "true"
+		if !unavailable && !site.matches(candidate.labels) {
+			continue
+		}
+		if peer.edge != "" {
+			if !peer.empty() {
+				namespaceMatches, reason := k8sNamespaceMatches(candidateNS, peer, objects)
+				if reason != "" {
+					return nil, reason
+				}
+				if !namespaceMatches {
+					continue
+				}
+			}
+		} else if candidateNS != namespace {
+			continue
+		}
+		if candidate.unreadable {
+			return nil, "unreadable"
+		}
+		if unavailable {
+			return nil, "needs-render"
+		}
+		matches = append(matches, candidate.end)
+	}
+	return matches, ""
+}
+
+func (object k8sLinkObject) coreKind(kind string) bool {
+	return object.fields["group"] == "" && object.fields["version"] == "v1" && object.fields["kind"] == kind
+}
+
+func k8sNamespaceMatches(namespace string, selector k8sLinkSite, objects []k8sLinkObject) (bool, string) {
+	var match bool
+	var seen bool
+	for _, candidate := range objects {
+		if !candidate.coreKind("Namespace") || candidate.fields["name"] != namespace {
+			continue
+		}
+		if seen {
+			return false, "ambiguous"
+		}
+		if candidate.unreadable {
+			return false, "unreadable"
+		}
+		if candidate.fields["labelsUnavailable"] == "true" {
+			return false, "needs-render"
+		}
+		seen, match = true, selector.matches(candidate.labels)
+	}
+	if !seen {
+		return false, "target-not-in-tree"
+	}
+	return match, ""
+}
+
+func (s k8sLinkSite) empty() bool {
+	return len(s.labels) == 0 && len(s.conditions) == 0
+}
+
+func (s k8sLinkSite) valid() bool {
+	for key, value := range s.labels {
+		if !k8sLabelKeyValid(key) || !k8sLabelValueValid(value) {
+			return false
+		}
+	}
+	for _, condition := range s.conditions {
+		if !k8sLabelKeyValid(condition.key) {
+			return false
+		}
+		switch condition.operator {
+		case "In", "NotIn":
+			if len(condition.operands) == 0 || slices.ContainsFunc(condition.operands, func(value string) bool {
+				return !k8sLabelValueValid(value)
+			}) {
+				return false
+			}
+		case "Exists", "DoesNotExist":
+			if len(condition.operands) != 0 {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// Match the qualified key and value syntax used by the pinned selector oracle.
+var (
+	k8sLabelName   = regexp.MustCompile(`^[A-Za-z0-9](?:[-_.A-Za-z0-9]*[A-Za-z0-9])?$`)
+	k8sLabelPrefix = regexp.MustCompile(`^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?(?:\.[a-z0-9](?:[-a-z0-9]*[a-z0-9])?)*$`)
+)
+
+func k8sLabelKeyValid(key string) bool {
+	prefix, name, qualified := strings.Cut(key, "/")
+	if !qualified {
+		name = prefix
+	}
+	return len(name) <= 63 && k8sLabelName.MatchString(name) &&
+		(!qualified || len(prefix) <= 253 && k8sLabelPrefix.MatchString(prefix))
+}
+
+func k8sLabelValueValid(value string) bool {
+	return value == "" || len(value) <= 63 && k8sLabelName.MatchString(value)
+}
+
+func (s k8sLinkSite) matches(labels map[string]string) bool {
+	for key, want := range s.labels {
+		if got, present := labels[key]; !present || got != want {
+			return false
+		}
+	}
+	for _, condition := range s.conditions {
+		value, present := labels[condition.key]
+		switch condition.operator {
+		case "In":
+			if !present || !slices.Contains(condition.operands, value) {
+				return false
+			}
+		case "NotIn":
+			if present && slices.Contains(condition.operands, value) {
+				return false
+			}
+		case "Exists":
+			if !present {
+				return false
+			}
+		case "DoesNotExist":
+			if present {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}

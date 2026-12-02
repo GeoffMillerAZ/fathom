@@ -1,0 +1,249 @@
+"""Compare Kubernetes source graph outcomes using local kubectl objects and API selectors."""
+
+from collections import Counter, defaultdict
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def end(path, owner):
+    name = "/".join(owner[key] for key in ("kind", "namespace", "name") if owner.get(key))
+    stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    return path, f"{stem}.{name}"
+
+
+def gv(api_version):
+    return tuple(api_version.split("/", 1)) if "/" in api_version else ("", api_version)
+
+
+def object_targets(site, objects):
+    edge, owner, target = site["edge"], site["owner"], site["target"]
+    kind, name = target.get("kind"), target.get("name")
+    namespace, group, version = owner.get("namespace"), "", ""
+    if edge == "autoscaler-target":
+        group, version = gv(target["apiVersion"])
+    elif edge == "statefulset-service":
+        kind, version = "Service", "v1"
+    elif edge == "persistent-volume-claim":
+        kind, name, version = "PersistentVolumeClaim", target["claimName"], "v1"
+    elif edge == "role-ref":
+        group = target["apiGroup"]
+        if kind == "ClusterRole":
+            namespace = ""
+    elif edge == "subject-serviceaccount":
+        namespace = target.get("namespace")
+        version = "v1"
+    elif edge in {"service_account", "config_map_ref", "secret_ref"}:
+        kind = {"service_account": "ServiceAccount", "config_map_ref": "ConfigMap", "secret_ref": "Secret"}[edge]
+        version = "v1"
+    else:
+        return [], "target-not-in-tree"
+    if not namespace and kind != "ClusterRole":
+        return [], "needs-render"
+    matches = []
+    for obj in objects:
+        identity = obj["owner"]
+        actual_group, actual_version = gv(identity.get("apiVersion", ""))
+        if (actual_group == group and (not version or actual_version == version)
+                and identity.get("kind") == kind and identity.get("namespace", "") == namespace
+                and identity.get("name") == name):
+            matches.append(end(obj["file"], identity))
+    return ([], "ambiguous") if len(matches) > 1 else (matches, "target-not-in-tree")
+
+
+def labels_match(binary, selector, candidates):
+    query = [{"Selector": selector, "Labels": obj["labels"] or {}} for obj in candidates]
+    verdicts = json.loads(subprocess.check_output([binary], input=json.dumps(query).encode()))
+    if any(v["Invalid"] for v in verdicts):
+        return [], "unreadable"
+    return [obj for obj, verdict in zip(candidates, verdicts, strict=True) if verdict["Matched"]], ""
+
+
+def selector_targets(site, objects, selector_bin, peer):
+    edge, owner, selector = site["edge"], site["owner"], site["target"]
+    namespace = owner.get("namespace")
+    core_service = edge == "selects"
+    if core_service:
+        if not selector.get("matchLabels"):
+            return [], "target-not-in-tree"
+        namespace = namespace or "default"
+    namespaces = [o for o in objects if o["owner"].get("kind") == "Namespace" and o["owner"].get("apiVersion") == "v1"]
+    if edge.endswith("-namespace-selector"):
+        matching, reason = labels_match(selector_bin, selector, namespaces)
+        return [end(o["file"], o["owner"]) for o in matching], reason or "target-not-in-tree"
+    if not peer and not namespace:
+        return [], "needs-render"
+    if edge == "disruption-budget-selector" and owner["apiVersion"] == "policy/v1beta1" and not selector:
+        return [], "target-not-in-tree"
+    workload_set = [o for o in objects if (o["owner"].get("namespace") or core_service) and (
+        (o["owner"].get("kind") == "Pod" and o["owner"].get("apiVersion") == "v1") or o["pod_template"])]
+    if not peer:
+        workload_set = [o for o in workload_set if (o["owner"].get("namespace") or "default") == namespace]
+    matching, reason = labels_match(selector_bin, selector, workload_set)
+    if reason:
+        return [], reason
+    if peer and peer["target"]:
+        ns_matches, reason = labels_match(selector_bin, peer["target"], namespaces)
+        if reason:
+            return [], reason
+        visible = Counter(o["owner"]["name"] for o in namespaces)
+        for obj in matching:
+            count = visible[obj["owner"]["namespace"]]
+            if count != 1:
+                return [], "ambiguous" if count > 1 else "target-not-in-tree"
+        wanted_ns = {ns["owner"]["name"] for ns in ns_matches}
+        matching = [o for o in matching if o["owner"]["namespace"] in wanted_ns]
+    return [end(o["file"], o["owner"]) for o in matching], "target-not-in-tree"
+
+
+def normalized_row(link):
+    origin = link["from"]
+    target = link["to"]
+    endpoint = (target["path"], target["key"]) if target else ("", "")
+    return (origin["path"], origin["key"], link["edge"], link["line"]), (endpoint, link.get("reason", ""))
+
+
+def audit_link_rows(links, ledger):
+    if set(ledger) != set(range(len(links))):
+        raise RuntimeError("graph evidence must classify every emitted link site")
+    counts = Counter(emitted=len(links))
+    for index, link in enumerate(links):
+        disposition, reason = ledger[index]
+        if link["status"] == "unknown":
+            if disposition != "unknown" or reason != link["reason"]:
+                raise RuntimeError("unknown link reason differs from its emitted row")
+            counts[f"public_unknown:{link['edge']}:{reason}"] += 1
+        elif link["status"] != "linked" or disposition not in {"resolved", "ungraded", "disagreed"}:
+            raise RuntimeError("unexpected link evidence disposition")
+        elif reason:
+            counts[f"public_{disposition}:{reason}"] += 1
+        counts[f"public_{disposition}"] += 1
+    return counts
+
+
+def score_link_rows(response, score_rows, expected, ungraded_keys, refusals, subject):
+    # A selector can emit several endpoints. Each public row is counted
+    # against its own exact outcome while declaration-level parity is retained.
+    ledger = {}
+    available = {key: outcomes.copy() for key, outcomes in expected.items()}
+    for index, link in score_rows:
+        key, outcome = normalized_row(link)
+        if link["status"] == "unknown":
+            ledger[index] = ("unknown", link["reason"])
+        elif key in ungraded_keys and (subject, outcome[0][0]) in refusals:
+            ledger[index] = ("ungraded", "native-refused-target")
+        elif key in available and available[key][outcome] > 0:
+            available[key][outcome] -= 1
+            ledger[index] = ("resolved", "")
+        else:
+            ledger[index] = ("disagreed", "no-native-endpoint")
+    return audit_link_rows(json.loads(response)["links"], ledger)
+
+
+def run(base, cli, positions, selector):
+    spec = importlib.util.spec_from_file_location("native_g3", Path(__file__).with_name("native-g3.py"))
+    all_native = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(all_native)
+    g3_sites = [json.loads(l) for l in (base / "native-g3-records.jsonl").read_text().splitlines()]
+    g3_edges = {site["edge"] for site in g3_sites}
+    legacy_sites = json.loads((base / "native-legacy-sites.json").read_bytes())
+    sites = g3_sites + legacy_sites
+    objects = json.loads((base / "native-tree-objects.json").read_bytes())
+    refusals = {(r["subject"], r["file"]) for r in json.loads((base / "native-refusals.json").read_bytes())}
+    pooled = Counter()
+    residue = []
+    replay = base / "public-link-rows"
+    replay.mkdir(exist_ok=True)
+    for i, pin in enumerate(json.loads((base / "pins-with-scopes.json").read_text()), 1):
+        native_sites = [s for s in sites if s["subject"] == i]
+        native_objects = [o for o in objects if o["subject"] == i]
+        site_paths = defaultdict(set)
+        for s in native_sites:
+            site_paths[s["file"]].add(".".join(map(str, s["field"])))
+        with tempfile.TemporaryDirectory(prefix="lx21-graph-") as scratch:
+            root = Path(scratch)
+            repo = base / "corpus" / str(i)
+            prefixes = [Path(scope) for scope in pin.get("scopes", [pin.get("subpath", ".")])]
+            for file, raw in all_native.pinned_files(repo, pin["sha"], prefixes):
+                path = root / file
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(raw)
+            queries = [{"Path": str(root / file), "Fields": sorted(fields)} for file, fields in site_paths.items()]
+            locations = dict(zip(site_paths, json.loads(subprocess.check_output([positions], input=json.dumps(queries).encode())), strict=True))
+            result = subprocess.run([cli, "links", "-root", root, "-family", "kubernetes"],
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45)
+            graph = json.loads(result.stdout)
+            if graph["schema_version"] != 1:
+                raise RuntimeError("unexpected links schema version")
+            if result.returncode and b"links tree read incomplete; see skipped paths" not in result.stderr:
+                raise RuntimeError("unexpected product graph failure")
+            (replay / f"subject-{i}.json").write_bytes(result.stdout)
+        actual = defaultdict(Counter)
+        for link in graph["links"]:
+            key, outcome = normalized_row(link)
+            actual[key][outcome] += 1
+        expected = defaultdict(Counter)
+        paths = {(site["file"], site["ordinal"], tuple(site["field"])): site for site in native_sites}
+        counts = Counter(native_sites=len(native_sites), partial_tree=int(bool(result.returncode)))
+        for site in native_sites:
+            owner = site["owner"]
+            field = ".".join(map(str, site["field"]))
+            position = []
+            for record in locations[site["file"]]:
+                if (record["Kind"], record["Name"], record["Namespace"], record["APIVersion"]) == (
+                    owner["kind"], owner["name"], owner.get("namespace", ""), owner["apiVersion"]
+                ) and field in record["Fields"]:
+                    position.append(record["Fields"][field])
+            if len(position) != 1:
+                raise RuntimeError("missing or ambiguous native declaration line")
+            key = (*end(site["file"], owner), site["edge"], position[0])
+            if site["edge"].endswith("-selector") or site["edge"] == "selects":
+                peer = paths.get((site["file"], site["ordinal"], (*site["field"][:-1], "namespaceSelector")))
+                bindings, reason = selector_targets(site, native_objects, selector, peer)
+            else:
+                bindings, reason = object_targets(site, native_objects)
+            if bindings:
+                for binding in bindings:
+                    expected[key][(binding, "")] += 1
+            else:
+                expected[key][(("", ""), reason)] += 1
+        ungraded_keys = set()
+        for key, want in expected.items():
+            family = "g3" if key[2] in g3_edges else "legacy"
+            found = actual.pop(key, Counter())
+            if found == want:
+                counts[family + "_sites_exact"] += 1
+                if all(target[0] for target, reason in want):
+                    counts[family + "_resolved_sites_exact"] += 1
+                else:
+                    counts[family + "_unknown_sites_exact"] += 1
+                    reasons = sorted({reason for _, reason in want})
+                    counts["unknown:" + ",".join(reasons)] += 1
+            else:
+                oracle_outcomes = Counter({outcome: count for outcome, count in found.items()
+                                          if (i, outcome[0][0]) not in refusals})
+                only_refused_targets = found != oracle_outcomes and (oracle_outcomes == want or
+                    (not oracle_outcomes and want == Counter({(("", ""), "target-not-in-tree"): 1})))
+                if only_refused_targets:
+                    counts[family + "_ungraded_native_refused_target"] += 1
+                    ungraded_keys.add(key)
+                else:
+                    counts[family + "_sites_disagreed"] += 1
+                residue.append({"subject": i, "site": key, "expected": list(want.elements()),
+                                "actual": list(found.elements()), "native_refused_target": only_refused_targets})
+        for key, outcomes in actual.items():
+            family = "g3" if key[2] in g3_edges else "legacy"
+            counts["unexpected_" + family + "_sites"] += 1
+            residue.append({"subject": i, "site": key, "expected": [], "actual": list(outcomes.elements())})
+        counts.update(score_link_rows(result.stdout, enumerate(graph["links"]), expected, ungraded_keys, refusals, i))
+        pooled.update(counts)
+        print(i, json.dumps(counts, sort_keys=True), flush=True)
+    (base / "native-tree-residue.json").write_text(json.dumps(residue, indent=2) + "\n")
+    print("pooled", json.dumps(pooled, sort_keys=True), flush=True)
+
+
+if __name__ == "__main__":
+    run(*(Path(arg).resolve() for arg in sys.argv[1:]))

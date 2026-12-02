@@ -1,0 +1,10 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: app, namespace: demo}
+spec:
+  template:
+    metadata:
+      labels: {app: sample}
+    spec:
+      containers:
+      - {name: sample, image: example.invalid/sample:v1}

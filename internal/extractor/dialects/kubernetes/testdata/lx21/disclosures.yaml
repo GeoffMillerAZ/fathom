@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plain
+  namespace: sandbox
+spec:
+  replicas: "${REPLICAS}"
+  template:
+    metadata:
+      labels:
+        app: plain
+    spec:
+      containers:
+      - name: api
+        image: registry.example.invalid:5000/team/api:latest
+        resources:
+          requests:
+            memory: "$(WITHHELD_RESOURCE)"
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: persistent-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.withheldTemplate }}
+---
+apiVersion: v1
+kind: Service
+metadata: [
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: well-formed
+  namespace: sandbox
+spec:
+  selector:
+    app: plain

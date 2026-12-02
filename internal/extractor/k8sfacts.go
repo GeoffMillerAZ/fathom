@@ -2,6 +2,7 @@ package extractor
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -57,11 +58,17 @@ var (
 // envFrom, args, command or a probe's exec command or headers (ADR-069
 // decision 2): their values are withheld.
 func k8sContainerFacts(root *yaml.Node, kind string) []k8sFact {
+	return scanK8sContainerFacts(root, kind, nil)
+}
+
+func scanK8sContainerFacts(root *yaml.Node, kind string, expression func(string, int)) []k8sFact {
 	var out []k8sFact
 	// scalar keeps val, a literal scalar, as fact k at its key's line.
 	scalar := func(val, at *yaml.Node, k string) {
 		if v := k8sYScalar(val); k8sLiteral(v) {
 			out = append(out, k8sFact{key: k, value: v, line: at.Line})
+		} else if v != "" && expression != nil {
+			expression(k, at.Line)
 		}
 	}
 	if k8sReplicaKinds[kind] {
@@ -88,6 +95,12 @@ func k8sContainerFacts(root *yaml.Node, kind string) []k8sFact {
 				continue // an unnamed container has no stable key
 			}
 			prefix := list + "." + names[i] + "."
+			if expression != nil && !k8sNoteContainerName(names[i]) {
+				prefix = list + "." + strconv.Itoa(i) + "."
+				if k8sHasExpression(names[i]) {
+					expression(prefix+"name", key.Line)
+				}
+			}
 			for _, bound := range []string{"requests", "limits"} {
 				m := k8sYGet(c, "resources", bound)
 				for _, r := range k8sResourceNames {
@@ -128,6 +141,20 @@ func k8sContainerFacts(root *yaml.Node, kind string) []k8sFact {
 		}
 	}
 	return out
+}
+
+// A note key may use a written container name only when it has a valid
+// DNS-label shape. A malformed value cannot enter a diagnostic as a key.
+func k8sNoteContainerName(name string) bool {
+	if name == "" || len(name) > 63 || name[0] == '-' || name[len(name)-1] == '-' {
+		return false
+	}
+	for _, ch := range name {
+		if (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '-' {
+			return false
+		}
+	}
+	return true
 }
 
 // k8sPodSpec is the first of the three pod paths whose spec holds a

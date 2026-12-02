@@ -1,0 +1,162 @@
+"""Compare LX-21 public source declarations against the pinned kubectl projection."""
+
+from collections import Counter, defaultdict
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def projection(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def declaration_key(file, owner, path, target):
+    return file, projection(owner), ".".join(map(str, path)), projection(target)
+
+
+def expected_by_subject(path):
+    expected = defaultdict(Counter)
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        key = declaration_key(row["file"], row["owner"], row["field"], row["target"])
+        expected[row["subject"]][key] += 1
+    return expected
+
+
+def observed_result(path, result):
+    identities = defaultdict(dict)
+    for fact in result["facts"]:
+        field = fact["key"].removeprefix("k8s.object.")
+        if field in {"group", "version", "kind", "namespace", "name"}:
+            identities[fact["entity"]][field] = fact["value"]
+    declarations = Counter()
+    positions = defaultdict(list)
+    sites = defaultdict(dict)
+    for fact in result["facts"]:
+        if not fact["key"].startswith("k8s.reference.") or fact["key"].startswith("k8s.reference.incumbent."):
+            continue
+        field = fact["key"].removeprefix("k8s.reference.")
+        for marker in (".target.", ".matchLabels.", ".matchExpressions."):
+            prefix, separator, suffix = field.partition(marker)
+            if separator:
+                sites[fact["entity"], prefix][marker + suffix] = fact["value"]
+                break
+        else:
+            sites[fact["entity"], field]["line"] = fact["line"]
+    for (entity, field), site in sites.items():
+        owner = dict(identities[entity])
+        group = owner.pop("group", "")
+        version = owner.pop("version", "")
+        if version:
+            owner["apiVersion"] = f"{group}/{version}" if group else version
+        target = {key.removeprefix(".target."): value for key, value in site.items() if key.startswith(".target.")}
+        labels = {key.removeprefix(".matchLabels."): value for key, value in site.items() if key.startswith(".matchLabels.")}
+        if labels:
+            target["matchLabels"] = labels
+        expressions = defaultdict(dict)
+        for key, value in site.items():
+            if key.startswith(".matchExpressions."):
+                index, property = key.removeprefix(".matchExpressions.").split(".", 1)
+                expressions[int(index)][property] = value
+        if expressions:
+            target["matchExpressions"] = []
+            for _, fields in sorted(expressions.items()):
+                expression = {key: value for key, value in fields.items() if not key.startswith("values.")}
+                values = {int(key.removeprefix("values.")): value for key, value in fields.items() if key.startswith("values.")}
+                if values:
+                    expression["values"] = [value for _, value in sorted(values.items())]
+                target["matchExpressions"].append(expression)
+        key = declaration_key(path, owner, field.split("."), target)
+        declarations[key] += 1
+        positions[key].append(site["line"])
+    return declarations, positions
+
+
+def node_owner(node):
+    fields = {**{"kind": node["Kind"], "name": node["Name"], "apiVersion": node["APIVersion"]}}
+    if node["Namespace"]:
+        fields["namespace"] = node["Namespace"]
+    return fields
+
+
+def symbol_name(owner):
+    return "/".join(owner[key] for key in ("kind", "namespace", "name") if key in owner)
+
+
+def run(base, cli, positions_bin):
+    spec = importlib.util.spec_from_file_location("native_g3", Path(__file__).with_name("native-g3.py"))
+    native = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(native)
+    expected = expected_by_subject(base / "native-g3-records.jsonl")
+    pooled = Counter()
+    residue = []
+    pins = json.loads((base / "pins-with-scopes.json").read_text())
+    for index, pin in enumerate(pins, 1):
+        repo = base / "corpus" / str(index)
+        scopes = [Path(scope) for scope in pin.get("scopes", [pin.get("subpath", ".")])]
+        with tempfile.TemporaryDirectory(prefix="lx21-public-") as scratch:
+            root = Path(scratch)
+            paths = []
+            for file, raw in native.pinned_files(repo, pin["sha"], scopes):
+                snapshot = root / file
+                snapshot.parent.mkdir(exist_ok=True, parents=True)
+                snapshot.write_bytes(raw)
+                paths.append(file.as_posix())
+            run = subprocess.run([cli, "extract", "-in-process", "-root", root, *paths],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            product = json.loads(run.stdout)
+            fields = defaultdict(set)
+            for file, owner, field, target in expected[index]:
+                fields[file].add(field)
+            queries = [{"Path": str(root / file), "Fields": sorted(fields[file])} for file in paths]
+            positions = json.loads(subprocess.check_output([positions_bin], input=json.dumps(queries).encode()))
+        node_positions = dict(zip(paths, positions, strict=True))
+        observed = Counter()
+        observed_lines = {}
+        counts = Counter(selected=len(paths))
+        for file in product["files"]:
+            result = file["result"]
+            if not result or result.get("dialect") != "kubernetes" or result.get("skipped"):
+                counts["outside-kubernetes-dispatch"] += 1
+                continue
+            counts["kubernetes-files"] += 1
+            file_path = file["path"]
+            declarations, lines = observed_result(file_path, result)
+            observed.update(declarations)
+            observed_lines.update(lines)
+            native_nodes = node_positions[file_path]
+            declared = {symbol_name(node_owner(node)): node["Line"] for node in native_nodes}
+            for symbol in result["symbols"]:
+                if symbol["kind"] != "K8sWorkload":
+                    continue
+                counts["workload-symbols"] += 1
+                if symbol["name"] not in declared:
+                    counts["workload-native-node-missing"] += 1
+                    continue
+                counts["workload-native-node-matched"] += 1
+                counts["workload-start-exact"] += symbol["line"] == declared[symbol["name"]]
+                counts["workload-end-unreported"] += symbol["end_line"] == 0
+        target = expected[index]
+        for key, count in (observed & target).items():
+            file, owner, field, value = key
+            node_lines = [node["Fields"][field] for node in node_positions[file]
+                          if projection(node_owner(node)) == owner and field in node["Fields"]]
+            counts["reference-lines-comparable"] += len(node_lines)
+            counts["reference-lines-exact"] += (Counter(observed_lines[key]) & Counter(node_lines)).total()
+        counts["native-records"] = target.total()
+        counts["product-records"] = observed.total()
+        counts["matched"] = (observed & target).total()
+        miss, extras = target - observed, observed - target
+        counts["missing"], counts["extra"] = miss.total(), extras.total()
+        residue.append({"subject": index, "missing": list(miss.items()), "extra": list(extras.items())})
+        pooled.update(counts)
+        print(index, json.dumps(counts, sort_keys=True), flush=True)
+    (base / "native-g3-public-residue.json").write_text(json.dumps(residue, indent=2) + "\n")
+    print("pooled", json.dumps(pooled, sort_keys=True), flush=True)
+
+
+if __name__ == "__main__":
+    run(*(Path(arg).resolve() for arg in sys.argv[1:]))

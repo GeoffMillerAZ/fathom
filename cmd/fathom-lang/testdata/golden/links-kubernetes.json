@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "links": [
+    {
+      "family": "kubernetes",
+      "edge": "autoscaler-target",
+      "from": {
+        "path": "autoscaler.yaml",
+        "key": "autoscaler.HorizontalPodAutoscaler/demo/app"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Deployment/demo/app"
+      },
+      "strategy": "entity-name",
+      "line": 5,
+      "status": "linked"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "autoscaler-target",
+      "from": {
+        "path": "autoscaler.yaml",
+        "key": "autoscaler.HorizontalPodAutoscaler/demo/absent"
+      },
+      "to": null,
+      "strategy": "entity-name",
+      "line": 11,
+      "status": "unknown",
+      "reason": "target-not-in-tree"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "disruption-budget-selector",
+      "from": {
+        "path": "policy.yaml",
+        "key": "policy.PodDisruptionBudget/demo/app"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Deployment/demo/app"
+      },
+      "strategy": "label-selector",
+      "line": 5,
+      "status": "linked"
+    }
+  ],
+  "files_read": 3,
+  "skipped": []
+}
