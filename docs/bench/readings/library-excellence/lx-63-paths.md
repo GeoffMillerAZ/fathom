@@ -131,3 +131,15 @@ Recorded without a code change:
   ` -> ` (`cmd/fathom-lang/boundaries.go`). A newline cannot occur (control characters are
   refused), but a literal name that contains ` -> ` can, and then the line is ambiguous. Noted
   for the lane that owns boundaries.
+
+## Round 3
+
+A second review found two Dockerfile cases where a written operand outside the operand
+grammar read differently from before round 2. Both now read as they did before round 2.
+
+| Item | Change | Test |
+|---|---|---|
+| 1. A wildcard part of a `COPY`/`ADD` operand was never checked against the operand grammar, so `COPY a(*) /dst/` read a `build-input` edge to a tracked `a(1)` | `glob` checks each wildcard part too: apart from the glob syntax `*`, `?`, `[`, `]`, `!` and `^`, its characters must be operand characters (`operandChars`). A part that fails clears `written`, which reads `unsupported-construct`. Matched entry names stay tree data. | `TestTreePathDockerWildcardPartKeepsOperandGrammar`: `a(*)`, `[(]*`, `#*` and `{a,b}*` read `unsupported-construct` on their line and no edge. `site/*/p.txt` still reaches `site/[slug]/p.txt`. |
+| 2. `includeSource` applied `written` only after `Stat` succeeded, so `COPY (x) .` with no `(x)` read only `missing-config`, and `COPY a*/(x) .` only `unbounded-glob` | `includeSource` tests `written` before `Stat`. When it is false, it reports `unsupported-construct` unless the name is dockerignored, and returns without probing the tree. | `TestTreePathDockerLiteralOperandRefusedBeforeProbe`: `(x)` and `a*/(x)` read `unsupported-construct` on their line and no edge, with and without the target present. |
+
+Goldens changed: 0. `go test -race ./pkg/lang/deps ./cmd/fathom-lang` passes.
