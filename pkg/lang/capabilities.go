@@ -47,20 +47,34 @@ type CapabilityRing struct {
 }
 
 // CapabilityView declares a view's fact prerequisites and delivery status
-// (shipped or planned).
+// (shipped or planned). Every fact in Needs must hold. Each group in AnyOf
+// also needs at least one applicable member, and takes the lowest state among
+// its applicable members.
 type CapabilityView struct {
-	Name     string   `json:"name"`
-	Needs    []string `json:"needs"`
-	Delivery string   `json:"delivery"`
+	Name     string     `json:"name"`
+	Needs    []string   `json:"needs"`
+	AnyOf    [][]string `json:"any_of,omitempty"`
+	Delivery string     `json:"delivery"`
 }
 
-// ViewCapability reports the aggregate evidence of a view's prerequisites.
-// Runnable indicates that the view ships and the Reader supports the dialect.
-// Runnable views can still return incomplete results.
+// ViewEvidence is the reading behind a view in one dialect. Cap, when set to
+// partial or unmeasured, lowers the state derived from the facts. It never
+// raises a state and never promotes an unmeasured view.
+type ViewEvidence struct {
+	Reading string `json:"reading"`
+	Reason  string `json:"reason"`
+	Cap     string `json:"cap,omitempty"`
+}
+
+// ViewCapability reports the aggregate evidence of a view's prerequisites,
+// lowered by any view evidence cap. Runnable indicates that the view ships and
+// the Reader supports the dialect. Runnable views can still return incomplete
+// results.
 type ViewCapability struct {
-	Name     string `json:"name"`
-	State    string `json:"state"`
-	Runnable bool   `json:"runnable"`
+	Name     string        `json:"name"`
+	State    string        `json:"state"`
+	Runnable bool          `json:"runnable"`
+	Evidence *ViewEvidence `json:"evidence,omitempty"`
 }
 
 // DialectCapabilities is a matrix row. Readable says whether the Reader can
@@ -88,6 +102,13 @@ type capabilityTable struct {
 	Defaults []FactCapability            `json:"defaults"`
 	Builtin  []FactCapability            `json:"builtin"`
 	Dialects map[string][]FactCapability `json:"dialects"`
+
+	ViewEvidence map[string][]capabilityViewEvidence `json:"view_evidence"`
+}
+
+type capabilityViewEvidence struct {
+	View string `json:"view"`
+	ViewEvidence
 }
 
 var loadCapabilities = sync.OnceValues(func() (*capabilityTable, error) {
@@ -123,6 +144,10 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 	}
 	for i := range out.Views {
 		out.Views[i].Needs = slices.Clone(out.Views[i].Needs)
+		out.Views[i].AnyOf = slices.Clone(out.Views[i].AnyOf)
+		for j := range out.Views[i].AnyOf {
+			out.Views[i].AnyOf[j] = slices.Clone(out.Views[i].AnyOf[j])
+		}
 	}
 	add := func(id string, readable bool, facts []FactCapability) {
 		row := DialectCapabilities{ID: id, Readable: readable, Capabilities: cloneCapabilities(facts)}
@@ -144,9 +169,17 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 			if view.Delivery == "planned" {
 				viewFacts = plannedFacts
 			}
-			row.Views = append(row.Views, ViewCapability{
-				Name: view.Name, State: viewState(view.Needs, viewFacts), Runnable: readable && view.Delivery == "shipped",
-			})
+			vc := ViewCapability{
+				Name: view.Name, State: viewStateOf(view, viewFacts), Runnable: readable && view.Delivery == "shipped",
+			}
+			for _, e := range table.ViewEvidence[id] {
+				if e.View == view.Name {
+					evidence := e.ViewEvidence
+					vc.Evidence = &evidence
+					vc.State = capViewState(vc.State, evidence.Cap)
+				}
+			}
+			row.Views = append(row.Views, vc)
 		}
 		out.Dialects = append(out.Dialects, row)
 	}
@@ -166,20 +199,50 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 	return out
 }
 
-func viewState(needs []string, facts []FactCapability) string {
-	// An inapplicable prerequisite makes the full view inapplicable. For
-	// applicable views, report the strongest blocker before measured gaps.
+// viewStateOf derives a view's state from its dialect's facts. Every need must
+// hold, so an inapplicable need makes the view inapplicable and, among
+// applicable gaps, the strongest blocker shows. An any-of group takes the
+// lowest state among its applicable members and is inapplicable only when no
+// member applies.
+func viewStateOf(view CapabilityView, facts []FactCapability) string {
 	priority := [...]string{"proven", "partial", "unmeasured", "ceiling", "not-applicable"}
-	rank := 0
-	for _, name := range needs {
+	stateOf := func(name string) string {
 		i, ok := slices.BinarySearchFunc(facts, name, func(f FactCapability, name string) int {
 			return strings.Compare(f.Name, name)
 		})
-		state := "unmeasured"
-		if ok {
-			state = facts[i].State
+		if !ok {
+			return "unmeasured"
 		}
-		rank = max(rank, slices.Index(priority[:], state))
+		return facts[i].State
+	}
+	rank := 0
+	for _, name := range view.Needs {
+		rank = max(rank, slices.Index(priority[:], stateOf(name)))
+	}
+	for _, group := range view.AnyOf {
+		groupRank := -1
+		for _, name := range group {
+			if state := stateOf(name); state != "not-applicable" {
+				groupRank = max(groupRank, slices.Index(priority[:], state))
+			}
+		}
+		if groupRank < 0 {
+			groupRank = len(priority) - 1
+		}
+		rank = max(rank, groupRank)
 	}
 	return priority[rank]
+}
+
+// capViewState lowers a proven or partial view state to the cap. It never
+// raises a state and leaves unmeasured, ceiling and not-applicable alone.
+func capViewState(derived, cap string) string {
+	if derived != "proven" && derived != "partial" {
+		return derived
+	}
+	switch cap {
+	case "partial", "unmeasured":
+		return cap
+	}
+	return derived
 }

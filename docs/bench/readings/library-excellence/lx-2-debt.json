@@ -398,5 +398,125 @@
     "dialect": "typescript",
     "capability": "unresolved",
     "row": "LX-12"
+  },
+  {
+    "dialect": "cloudformation",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "cloudformation",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "cloudformation",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "closure",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "cycles",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "paths",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "closure",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "cycles",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "paths",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "closure",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "cycles",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "paths",
+    "row": "LX-40c"
+  },
+  {
+    "dialect": "python",
+    "view": "closure",
+    "row": "LX-56"
+  },
+  {
+    "dialect": "python",
+    "view": "cycles",
+    "row": "LX-56"
+  },
+  {
+    "dialect": "python",
+    "view": "paths",
+    "row": "LX-56"
+  },
+  {
+    "dialect": "terraform",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "terraform",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "terraform",
+    "view": "paths",
+    "row": "LX-40"
   }
 ]
