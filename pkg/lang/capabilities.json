@@ -1263,13 +1263,45 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "partial",
+        "reason": "Workflow and job permission grants, uses classes and reusable-workflow declaration and caller names agree in the native projection. Image parts are covered by the controlled fixtures. Uncompared files (17) include 1 native parser rejections and 16 outside dialect dispatch.",
+        "scope": "Three pinned Actions subjects and the controlled image fixtures.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 141,
+          "denominator": 158,
+          "share": 0.8924050632911392
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-26-actions.md"
+          },
+          {
+            "path": "pkg/lang/github_actions_semantic_test.go",
+            "test": "TestLX26PinnedActionsFacts"
+          }
+        ]
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "All 170 native local reusable-workflow endpoints agree. The whole scope retains 354 remote sites, seven absent targets, thirteen unreadable sites and 75 local action endpoints without native loader evidence. Remaining link sites: 374 unknown, 75 ungraded, 0 disagreed.",
+        "scope": "Every identified uses site in the three pinned Actions trees.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 170,
+          "denominator": 619,
+          "share": 0.27463651050080773
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-26-actions.md"
+          },
+          {
+            "path": "pkg/lang/view/links_github_actions_test.go",
+            "test": "TestLX26ReusableWorkflowJoin"
+          }
+        ]
       },
       {
         "name": "module",

@@ -227,6 +227,22 @@ path is evaluated from its declared build context. Inline Dockerfiles
 have no separate file endpoint. Links to unreadable or absent files carry
 an unknown reason.
 
+## GitHub Actions declarations and reusable links
+
+Use `fathom-lang extract .github/workflows/ci.yml` for declared workflow
+and job permissions, reusable-workflow declarations and caller names, and
+the pin class at each `uses` site. A shorthand remote ref has an unknown
+pin class when its branch or tag namespace is unspecified. The reader
+reports matrix instances as unknown.
+
+Use `fathom-lang links -family github-actions -root .` for the reusable
+workflows the tree supplies. A linked callee may have input and secret
+checks labelled `matched`, `defaulted`, `missing-required`, `undeclared`
+or `unknown`. Expression values and inherited secrets can leave a check
+unknown. Remote callees and remote actions have an unknown link with a
+reason. A check reports names and declaration properties. It leaves the
+policy decision to its consumer.
+
 ## Resource reads
 
 `pkg/lang/iac` keeps what extraction discards: a resource's attributes. It never runs `init`, a plan, a provider or a program, and never expands a module.

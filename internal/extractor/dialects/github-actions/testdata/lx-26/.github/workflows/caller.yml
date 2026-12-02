@@ -1,0 +1,42 @@
+name: Caller
+on: workflow_dispatch
+permissions:
+  contents: read
+  issues: write
+jobs:
+  local:
+    uses: ./.github/workflows/callee.yml
+    with:
+      label: preview
+      attempts: 2
+    secrets:
+      credential: ${{ secrets.BUILD_CREDENTIAL }}
+  inherited:
+    uses: ./.github/workflows/callee.yml
+    with:
+      label: inherited
+    secrets: inherit
+  remote:
+    uses: example/workflows/.github/workflows/check.yml@v1
+  steps:
+    permissions: {}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        platform: [one, two]
+    steps:
+      - uses: example/action@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      - uses: example/action@refs/tags/v1
+      - uses: example/action/path@refs/heads/stable
+      - uses: example/action@stable
+      - uses: ./.github/actions/helper
+      - uses: docker://example/image:1
+  containers:
+    runs-on: ubuntu-latest
+    container:
+      image: registry.example.test:5000/team/builder:2.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    services:
+      cache:
+        image: example/cache
+    steps:
+      - run: exit 0

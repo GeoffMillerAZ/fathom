@@ -1,0 +1,294 @@
+{
+  ".github/workflows/callee.yml": {
+    "permissions": {
+      "line": 23,
+      "grants": "read-all"
+    },
+    "declaration": {
+      "inputs": [
+        {
+          "name": "label",
+          "line": 5,
+          "type": "string",
+          "required": true,
+          "has_default": false
+        },
+        {
+          "name": "attempts",
+          "line": 8,
+          "type": "number",
+          "required": false,
+          "has_default": true
+        },
+        {
+          "name": "publish",
+          "line": 11,
+          "type": "boolean",
+          "required": false,
+          "has_default": true
+        }
+      ],
+      "secrets": [
+        {
+          "name": "credential",
+          "line": 15,
+          "required": true
+        },
+        {
+          "name": "optional",
+          "line": 17,
+          "required": false
+        }
+      ],
+      "outputs": [
+        "result"
+      ]
+    },
+    "jobs": [
+      {
+        "id": "run",
+        "permissions": {
+          "line": 26,
+          "grants": "write-all"
+        },
+        "uses": [],
+        "matrix_line": null,
+        "images": [],
+        "contract": null
+      }
+    ],
+    "diagnostics": []
+  },
+  ".github/workflows/caller.yml": {
+    "permissions": {
+      "line": 4,
+      "grants": {
+        "contents": "read",
+        "issues": "write"
+      }
+    },
+    "declaration": null,
+    "jobs": [
+      {
+        "id": "local",
+        "permissions": null,
+        "uses": [
+          {
+            "line": 8,
+            "value": "./.github/workflows/callee.yml"
+          }
+        ],
+        "matrix_line": null,
+        "images": [],
+        "contract": {
+          "inputs": [
+            "label",
+            "attempts"
+          ],
+          "secrets": [
+            "credential"
+          ],
+          "inherited": false,
+          "declared_inputs": [
+            "label",
+            "attempts",
+            "publish"
+          ],
+          "declared_secrets": [
+            "credential",
+            "optional"
+          ],
+          "declared_outputs": [
+            "result"
+          ]
+        }
+      },
+      {
+        "id": "inherited",
+        "permissions": null,
+        "uses": [
+          {
+            "line": 15,
+            "value": "./.github/workflows/callee.yml"
+          }
+        ],
+        "matrix_line": null,
+        "images": [],
+        "contract": {
+          "inputs": [
+            "label"
+          ],
+          "secrets": [],
+          "inherited": true,
+          "declared_inputs": [
+            "label",
+            "attempts",
+            "publish"
+          ],
+          "declared_secrets": [
+            "credential",
+            "optional"
+          ],
+          "declared_outputs": [
+            "result"
+          ]
+        }
+      },
+      {
+        "id": "remote",
+        "permissions": null,
+        "uses": [
+          {
+            "line": 20,
+            "value": "example/workflows/.github/workflows/check.yml@v1"
+          }
+        ],
+        "matrix_line": null,
+        "images": [],
+        "contract": {
+          "inputs": [],
+          "secrets": [],
+          "inherited": false,
+          "declared_inputs": [],
+          "declared_secrets": [],
+          "declared_outputs": []
+        }
+      },
+      {
+        "id": "steps",
+        "permissions": {
+          "line": 22,
+          "grants": {}
+        },
+        "uses": [
+          {
+            "line": 28,
+            "value": "example/action@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "line": 29,
+            "value": "example/action@refs/tags/v1"
+          },
+          {
+            "line": 30,
+            "value": "example/action/path@refs/heads/stable"
+          },
+          {
+            "line": 31,
+            "value": "example/action@stable"
+          },
+          {
+            "line": 32,
+            "value": "./.github/actions/helper"
+          },
+          {
+            "line": 33,
+            "value": "docker://example/image:1"
+          }
+        ],
+        "matrix_line": 26,
+        "images": [],
+        "contract": null
+      },
+      {
+        "id": "containers",
+        "permissions": null,
+        "uses": [],
+        "matrix_line": null,
+        "images": [
+          {
+            "line": 37,
+            "value": "registry.example.test:5000/team/builder:2.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "line": 40,
+            "value": "example/cache"
+          }
+        ],
+        "contract": null
+      }
+    ],
+    "diagnostics": [
+      ".github/workflows/caller.yml (Line: 20, Col: 11): Unable to find reusable workflow"
+    ]
+  },
+  ".github/workflows/refusals.yml": {
+    "permissions": null,
+    "declaration": null,
+    "jobs": [
+      {
+        "id": "missing",
+        "permissions": null,
+        "uses": [
+          {
+            "line": 5,
+            "value": "./.github/workflows/absent.yml"
+          }
+        ],
+        "matrix_line": null,
+        "images": [],
+        "contract": {
+          "inputs": [],
+          "secrets": [],
+          "inherited": false,
+          "declared_inputs": [],
+          "declared_secrets": [],
+          "declared_outputs": []
+        }
+      },
+      {
+        "id": "mismatch",
+        "permissions": null,
+        "uses": [
+          {
+            "line": 7,
+            "value": "./.github/workflows/callee.yml"
+          }
+        ],
+        "matrix_line": null,
+        "images": [],
+        "contract": {
+          "inputs": [
+            "attempts",
+            "extra"
+          ],
+          "secrets": [
+            "extra"
+          ],
+          "inherited": false,
+          "declared_inputs": [
+            "label",
+            "attempts",
+            "publish"
+          ],
+          "declared_secrets": [
+            "credential",
+            "optional"
+          ],
+          "declared_outputs": [
+            "result"
+          ]
+        }
+      }
+    ],
+    "diagnostics": [
+      ".github/workflows/refusals.yml (Line: 5, Col: 11): Unable to find reusable workflow",
+      ".github/workflows/refusals.yml (Line: 7, Col: 11): Input label is required, but not provided while calling.",
+      ".github/workflows/refusals.yml (Line: 10, Col: 14): Invalid input, extra is not defined in the referenced workflow.",
+      ".github/workflows/refusals.yml (Line: 7, Col: 11): Secret credential is required, but not provided while calling.",
+      ".github/workflows/refusals.yml (Line: 12, Col: 14): Invalid secret, extra is not defined in the referenced workflow."
+    ]
+  },
+  ".github/actions/helper/action.yml": {
+    "uses": [
+      {
+        "line": 6,
+        "value": "example/action@v2"
+      },
+      {
+        "line": 7,
+        "value": "docker://example/image@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  }
+}

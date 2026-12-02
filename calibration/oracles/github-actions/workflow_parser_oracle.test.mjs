@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { run } from "./workflow_parser_oracle.mjs";
+import { loadWorkflowParser, run } from "./workflow_parser_oracle.mjs";
 
 const tools = process.env.GHA_ORACLE_TOOLS;
 
@@ -178,4 +178,69 @@ test("a reusable workflow the converter cannot load is no cross-reference", { sk
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("reusable declaration and action image shape controls", { skip: !tools }, async () => {
+  const parser = await loadWorkflowParser(path.resolve(tools));
+  const trace = new parser.NoOperationTraceWriter();
+  const jobs = "jobs:\n  build:\n    runs-on: linux\n    steps: [{run: echo valid}]\n";
+  const validWorkflow = (trigger) => {
+    const parsed = parser.parseWorkflow({ name: "workflow.yml", content: "on: " + trigger + "\n" + jobs }, trace);
+    return parsed.value !== undefined && parsed.context.errors.count === 0;
+  };
+  assert.equal(validWorkflow("{workflow_call: false}"), false);
+  assert.equal(validWorkflow("{workflow_call: {inputs: [label]}}"), false);
+  assert.equal(validWorkflow("{workflow_call: {inputs: {label: {type: string, default: [one]}}}}"), false);
+  assert.equal(validWorkflow("workflow_call"), true);
+  assert.equal(validWorkflow("[workflow_call]"), true);
+  assert.equal(validWorkflow("{workflow_call: {inputs: {dotted.input: {type: string}}, secrets: {example: null}}}"), true);
+
+  const validAction = (runs) => {
+    const content = "name: Image\ndescription: Example action\nruns: " + runs + "\n";
+    const parsed = parser.parseAction({ name: "action.yml", content }, trace);
+    return parsed.value !== undefined && parsed.context.errors.count === 0;
+  };
+  assert.equal(validAction("{}"), false);
+  assert.equal(validAction("{using: composite, steps: [42]}"), false);
+  assert.equal(validAction("{using: composite, steps: [{uses: example/tool@v1, with: [bad]}]}"), false);
+  assert.equal(validAction("{using: composite, steps: [{uses: [bad]}]}"), false);
+  assert.equal(validAction("{using: composite, steps: [{uses: example/tool@v1, with: {flag: true, count: 42}}]}"), true);
+  assert.equal(validAction("{using: composite, steps: [{uses: example/tool@v1, with: '${{ inputs.mapping }}'}]}"), true);
+  assert.equal(validAction("{using: docker, image: 'docker://alpine:3.19'}"), true);
+  assert.equal(validAction("{using: docker, image: Dockerfile}"), true);
+});
+
+test("composite expression and duplicate metadata shape controls", { skip: !tools }, async () => {
+  const parser = await loadWorkflowParser(path.resolve(tools));
+  const trace = new parser.NoOperationTraceWriter();
+  const body = "runs:\n  using: composite\n  steps:\n";
+  const step = "    - uses: example/tool@v1\n";
+  const header = "name: Action\ndescription: Example\n" + body;
+  const fields = [
+    ["with: '${{ inputs. }}'", false],
+    ["with: '${{ }}'", false],
+    ["env: '${{ }}'", false],
+    ["continue-on-error: '${{ }}'", false],
+    ["env: {ARG: 'prefix ${{ inputs. }}'}", false],
+    ["with: '${{ inputs.arguments }}'", true],
+    ["continue-on-error: '${{ (inputs.flag == ''true'') || contains(inputs.labels, ''test'') }}'", true],
+    ["env: {ARG: 'start ${{ format(''x}}y'', inputs.arg) }} end'}", true],
+    ["env: {'${{ inputs. }}': x}", false],
+    ["with: {'${{ inputs. }}': x}", false],
+    ["env: {'${{ inputs.label }}': x}", true],
+    ["with: {'${{ inputs.label }}': x}", true],
+    ["env: {ARG: x}", true],
+    ["with: {ARG: x}", true],
+  ];
+  const actionIsValid = content => {
+    const parsed = parser.parseAction({ name: "action.yml", content }, trace);
+    return parsed.value !== undefined && parsed.context.errors.count === 0;
+  };
+  for (const [field, expected] of fields) {
+    assert.equal(actionIsValid(header + step + "      " + field + "\n"), expected, field);
+  }
+  assert.equal(actionIsValid("name: Action\ndescription: First\ndescription: Second\n" + body + "    - uses: [bad]\n"), false);
+  assert.equal(actionIsValid("name: First\n" + header + step), false);
+  assert.equal(actionIsValid(header + step + "  steps:\n    - uses: example/other@v2\n"), false);
+  assert.equal(actionIsValid(header + step + "      uses: example/other@v2\n"), false);
 });

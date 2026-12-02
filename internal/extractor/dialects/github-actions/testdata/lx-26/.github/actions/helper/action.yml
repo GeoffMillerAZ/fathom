@@ -1,0 +1,7 @@
+name: Helper
+description: Example composite action
+runs:
+  using: composite
+  steps:
+    - uses: example/action@v2
+    - uses: docker://example/image@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

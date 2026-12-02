@@ -146,16 +146,6 @@
   },
   {
     "dialect": "github-actions",
-    "capability": "inputs",
-    "row": "LX-26"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "links",
-    "row": "LX-26"
-  },
-  {
-    "dialect": "github-actions",
     "capability": "span",
     "row": "LX-28"
   },

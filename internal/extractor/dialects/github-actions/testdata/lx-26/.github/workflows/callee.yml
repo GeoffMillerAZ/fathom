@@ -1,0 +1,32 @@
+name: Callee
+on:
+  workflow_call:
+    inputs:
+      label:
+        type: string
+        required: true
+      attempts:
+        type: number
+        default: 1
+      publish:
+        type: boolean
+        default: false
+    secrets:
+      credential:
+        required: true
+      optional:
+        required: false
+    outputs:
+      result:
+        description: Reported result
+        value: ${{ jobs.run.outputs.result }}
+permissions: read-all
+jobs:
+  run:
+    permissions: write-all
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.finish.outputs.result }}
+    steps:
+      - id: finish
+        run: exit 0

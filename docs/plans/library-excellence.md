@@ -55,7 +55,7 @@ LX-24 wait for their architect specification.
   The source declaration census agrees on 57 native-decodable files. Effective joiner evidence remains open.
 - [ ] LX-24 Census the Helm source facts and rendering ceiling. Read chart dependencies, values read sites and include and define links under the architect specification. 4 / 3 / 3 [LX-24] {id: LX-24, oracle: lexical, path: docs/bench/readings/library-excellence/lx-24-helm.md, pattern: "^LX-24 verdict: (PASS|CEILING)$", needs: LX-2}
 - [ ] LX-25 Apply the registered HZ-3, HZ-4 and HZ-6 bars to Terraform and OpenTofu facts, local module graph, moved, removed and import blocks. 5 / 3 / 2 [LX-25] {id: LX-25, oracle: lexical, path: docs/bench/readings/library-excellence/lx-25-terraform.md, pattern: "^LX-25 verdict: PASS$", needs: LX-2}
-- [ ] LX-26 Read GitHub Actions reusable-workflow contracts, permissions and uses pins. Grade against the pinned parser and disclose remote callees. 4 / 2 / 2 [LX-26] {id: LX-26, oracle: lexical, path: docs/bench/readings/library-excellence/lx-26-actions.md, pattern: "^LX-26 verdict: PASS$", needs: LX-2}
+- [x] LX-26 Read GitHub Actions reusable-workflow contracts, permissions and uses pins. Grade against the pinned parser and disclose remote callees. 4 / 2 / 2 [LX-26] {id: LX-26, oracle: lexical, path: docs/bench/readings/library-excellence/lx-26-actions.md, pattern: "^LX-26 verdict: PASS$", needs: LX-2}
 - [ ] LX-27 Expose one typed inventory with every entry tracing to a fact and source line. Preserve the declared constraints with their own class. Publish the proof in `lx-27-inventory.md`. 5 / 2 / 2 [LX-27] {id: LX-27, symbol: cmdInventory, package: cmd/fathom-lang, needs: LX-2}
 
 

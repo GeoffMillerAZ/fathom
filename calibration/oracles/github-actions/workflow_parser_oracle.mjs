@@ -59,7 +59,7 @@ function hookJSON(dist) {
   });
 }
 
-async function load(tools) {
+export async function loadWorkflowParser(tools) {
   const dist = path.join(tools, "node_modules", "@actions", "workflow-parser", "dist");
   hookJSON(dist);
   const imp = (p) => import(pathToFileURL(path.join(dist, p)).href);
@@ -120,7 +120,7 @@ export const CEILING =
   "tests, not by this reading";
 
 export async function run({ tools, subject }) {
-  const P = await load(tools);
+  const P = await loadWorkflowParser(tools);
   const trace = new P.NoOperationTraceWriter();
   const out = { tool: TOOL, version: `@actions/workflow-parser ${P.version}`, tier: "A", definitions: [], references: [] };
   const xref = { tool: TOOL + " + local uses: directory rule", version: out.version, tier: "C", definitions: [], cross_references: [] };

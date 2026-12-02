@@ -58,6 +58,11 @@ func TestDialectEngineIsWhatReadsIt(t *testing.T) {
 				class = "doc"
 			case *extractor.DocExtractor, *extractor.KustomizeExtractor:
 				class = "doc"
+			case *extractor.GitHubActionsDocExtractor:
+				if e.DocExtractor == nil {
+					t.Fatal("GitHub Actions wrapper does not hold the incumbent doc engine")
+				}
+				class = "doc"
 			}
 			if want != "" && want != class {
 				mixed = true

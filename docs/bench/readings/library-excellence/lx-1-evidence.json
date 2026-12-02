@@ -1381,6 +1381,46 @@
       ],
       "reading": "record_agreement_files",
       "count_match": "(?m)^Controlled source input records agreed on (?P<matched>[0-9]+)/(?P<selected>[0-9]+) files, with (?P<native_rejected>[0-9]+) native rejections and (?P<outside_dispatch>[0-9]+) outside dispatch\\.$"
+    },
+    {
+      "dialects": [
+        "github-actions"
+      ],
+      "name": "inputs",
+      "state": "partial",
+      "reason": "Workflow and job permission grants, uses classes and reusable-workflow declaration and caller names agree in the native projection. Image parts are covered by the controlled fixtures.",
+      "scope": "Three pinned Actions subjects and the controlled image fixtures.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-26-actions.md"
+        },
+        {
+          "path": "pkg/lang/github_actions_semantic_test.go",
+          "test": "TestLX26PinnedActionsFacts"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^The source record comparison matched (?P<matched>[0-9]+)/(?P<selected>[0-9]+), with (?P<native_rejected>[0-9]+) native parser rejection and (?P<outside_dispatch>[0-9]+) files outside dialect dispatch\\.$"
+    },
+    {
+      "dialects": [
+        "github-actions"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reason": "All 170 native local reusable-workflow endpoints agree. The whole scope retains 354 remote sites, seven absent targets, thirteen unreadable sites and 75 local action endpoints without native loader evidence.",
+      "scope": "Every identified uses site in the three pinned Actions trees.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-26-actions.md"
+        },
+        {
+          "path": "pkg/lang/view/links_github_actions_test.go",
+          "test": "TestLX26ReusableWorkflowJoin"
+        }
+      ],
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^The `resolved_link_sites` evidence is (?P<resolved>[0-9,]+)/(?P<sites>[0-9,]+) \\((?P<unknown>[0-9,]+) unknown, (?P<ungraded>[0-9,]+) ungraded, (?P<disagreed>[0-9,]+) disagreed\\)\\."
     }
   ],
   "optional_dialects": ["cue", "timoni"]

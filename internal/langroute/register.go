@@ -362,7 +362,7 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 	// parity/github-actions.json); the incumbent stays the parity reference.
 	// A remote action's pin node (LB-F311) is the dialect's own entity, a value
 	// predicate over uses: (K20, LB-F338). ReingestFile makes the same decision.
-	githubActions, err := extractor.NewDocDialectExtractor("github-actions")
+	githubActions, err := extractor.NewGitHubActionsDocExtractor()
 	if err != nil {
 		return nil, fmt.Errorf("doc-dialect github-actions: %w", err)
 	}

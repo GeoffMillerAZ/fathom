@@ -1,0 +1,12 @@
+name: Refusals
+on: workflow_dispatch
+jobs:
+  missing:
+    uses: ./.github/workflows/absent.yml
+  mismatch:
+    uses: ./.github/workflows/callee.yml
+    with:
+      attempts: wrong-type
+      extra: unexpected
+    secrets:
+      extra: ${{ secrets.BUILD_CREDENTIAL }}
