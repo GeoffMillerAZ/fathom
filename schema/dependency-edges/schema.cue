@@ -186,6 +186,15 @@ package dependencyedges
 	"go:weak"
 
 // END generated Go runtime targets
+
+// BEGIN generated Rust runtime targets
+#RustRuntime: "rust:alloc" |
+	"rust:core" |
+	"rust:proc_macro" |
+	"rust:std" |
+	"rust:test"
+
+// END generated Rust runtime targets
 #Raw:     "" | "***" | (#Directory & !~" ")
 #Version: "" | string & =~"^([A-Za-z0-9][A-Za-z0-9._+!~-]*|sha(256|384|512):[0-9A-Fa-f]+)$" & =~"^.{1,512}$"
 
@@ -219,7 +228,7 @@ package dependencyedges
 		to: #External
 	}
 	if resolution == "runtime" {
-		to:         #GoRuntime
+		to:         #GoRuntime | #RustRuntime
 		version:    ""
 		provenance: "builtin" | "declared"
 	}
@@ -246,7 +255,27 @@ package dependencyedges
 	edges: [...(#Edge & {from: P})]
 	unknowns: [...(#Unknown & {from: P})]
 
-	if dialect != "go" {
+	// A runtime edge names the file's own dialect's pinned inventory, and
+	// only Go and Rust have one.
+	if dialect == "go" {
+		edges: [...{
+			resolution: #Resolution
+			if resolution == "runtime" {
+				to: #GoRuntime
+			}
+			...
+		}]
+	}
+	if dialect == "rust" {
+		edges: [...{
+			resolution: #Resolution
+			if resolution == "runtime" {
+				to: #RustRuntime
+			}
+			...
+		}]
+	}
+	if dialect != "go" && dialect != "rust" {
 		edges: [...{resolution: !="runtime", ...}]
 	}
 	if measured {
