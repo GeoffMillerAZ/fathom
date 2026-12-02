@@ -195,13 +195,120 @@ func TestTSRepositoryInventoryConfined(t *testing.T) {
 	}
 }
 
-func TestTSLocalityDoesNotChangeJavaScript(t *testing.T) {
-	view := fstest.MapFS{
-		"package.json":                 {Data: []byte(`{"dependencies":{"@invented/locality":"1.2.3"}}`)},
-		"packages/member/package.json": {Data: []byte(`{"name":"@invented/locality"}`)},
+// LX-61: a JavaScript bare specifier reads external only under the same
+// absence proof TypeScript uses. A workspace member named by the operand is
+// same-tree code, never an npm package.
+func TestJSRepositoryPackageIdentity(t *testing.T) {
+	const operand = "@invented/locality"
+	for _, tc := range []struct {
+		name, manifest, member, src, target string
+		pinned, complete                    bool
+	}{
+		{name: "workspace member by name", manifest: `{"workspaces":["packages/*"]}`, member: `{"name":"@invented/locality","main":"index.js"}`, src: "require('@invented/locality');"},
+		{name: "workspace member esm", manifest: `{"workspaces":["packages/*"]}`, member: `{"name":"@invented/locality"}`, src: "import value from '@invented/locality';\n"},
+		{name: "pin cannot override tracked identity", manifest: `{"workspaces":["packages/*"],"dependencies":{"@invented/locality":"1.2.3"}}`, member: `{"name":"@invented/locality"}`, src: "require('@invented/locality');"},
+		{name: "workspace member subpath", manifest: `{"workspaces":["packages/*"]}`, member: `{"name":"@invented/locality"}`, src: "require('@invented/locality/sub');"},
+		{name: "absent external pinned", manifest: `{"dependencies":{"@invented/locality":"1.2.3"}}`, member: `{"name":"@invented/unrelated"}`, src: "require('@invented/locality');", target: "npm:" + operand, pinned: true, complete: true},
+		{name: "absent external unpinned", manifest: `{"workspaces":["packages/*"]}`, member: `{"name":"@invented/unrelated"}`, src: "require('@invented/locality');", target: "npm:" + operand},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(tc.src)
+			tree := fstest.MapFS{"main.js": {Data: src}, "packages/member/index.js": {}}
+			for name, content := range map[string]string{"package.json": tc.manifest, "packages/member/package.json": tc.member} {
+				if content != "" {
+					tree[name] = &fstest.MapFile{Data: []byte(content)}
+				}
+			}
+			r := &deps.Reader{}
+			got, err := r.ReadFile(t.Context(), tree, deps.Input{Path: "main.js"}, src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Complete != tc.complete {
+				t.Errorf("complete = %v, want %v: %+v", got.Complete, tc.complete, got)
+			}
+			want := []string(nil)
+			if tc.target != "" {
+				want = []string{tc.target}
+			}
+			if !slices.Equal(tsjsTargets(got, deps.KindImport), want) {
+				t.Errorf("imports = %v, want %v", tsjsTargets(got, deps.KindImport), want)
+			}
+			for _, e := range got.Edges {
+				if e.Kind == deps.KindImport && e.Resolution == deps.ResolvedExternal && (e.Version != "") != tc.pinned {
+					t.Errorf("external pin = %q, want pinned=%v", e.Version, tc.pinned)
+				}
+			}
+			unpinned := slices.ContainsFunc(got.Unknowns, func(u deps.Unknown) bool { return u.Code == deps.UnknownExternalUnpinned })
+			if unpinned != (tc.target != "" && !tc.pinned) {
+				t.Errorf("external-unpinned = %v: %+v", unpinned, got.Unknowns)
+			}
+			if tc.target == "" && !slices.ContainsFunc(got.Unknowns, func(u deps.Unknown) bool { return u.Code == deps.UnknownUnresolvedAlias }) {
+				t.Errorf("missing locality unknown: %+v", got.Unknowns)
+			}
+			// The JavaScript answer is whatever TypeScript's path gives today.
+			ts := fstest.MapFS{}
+			for name, file := range tree {
+				ts[name] = file
+			}
+			ts["main.ts"] = &fstest.MapFile{Data: src}
+			delete(ts, "main.js")
+			tsGot, err := r.ReadFile(t.Context(), ts, deps.Input{Path: "main.ts"}, src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(tsjsTargets(tsGot, deps.KindImport), want) || tsGot.Complete != got.Complete {
+				t.Errorf("TypeScript parity: ts imports %v complete %v, js imports %v complete %v",
+					tsjsTargets(tsGot, deps.KindImport), tsGot.Complete, want, got.Complete)
+			}
+		})
 	}
-	got, err := (&deps.Reader{}).ReadFile(t.Context(), view, deps.Input{Path: "main.js"}, []byte("require('@invented/locality');"))
-	if err != nil || !got.Complete || !slices.Equal(tsjsTargets(got, deps.KindImport), []string{"npm:@invented/locality"}) {
-		t.Fatalf("JavaScript product path changed: %+v, %v", got, err)
+}
+
+// Each refusal names the proof's own code. The symlink and the path the view
+// cannot carry are the two refusals behind the pinned-subject census.
+func TestJSRepositoryInventoryRefusal(t *testing.T) {
+	const pinned = `{"dependencies":{"@invented/absent":"1.2.3"}}`
+	for _, tc := range []struct {
+		name, src, blocked string
+		extra              fstest.MapFS
+		code               deps.UnknownCode
+	}{
+		{name: "unreadable directory", src: "require('@invented/absent');", blocked: "packages", code: deps.UnknownMissingConfig},
+		{name: "tracked symlink", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{"site/theme": {Mode: fs.ModeSymlink, Data: []byte("../packages")}}},
+		{name: "path the view cannot carry", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{"tests/fixtures/control\u0085path/index.js": {}}},
+		// Under bundler resolution a bare builtin name is a package name, so a
+		// refused inventory leaves it unknown, as it does for TypeScript.
+		{name: "bundler builtin name", src: "require('fs');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{
+				"jsconfig.json": {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}`)},
+				"site/theme":    {Mode: fs.ModeSymlink, Data: []byte("../packages")},
+			}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(tc.src)
+			tree := fstest.MapFS{
+				"main.js":                      {Data: src},
+				"package.json":                 {Data: []byte(pinned)},
+				"packages/member/package.json": {Data: []byte(`{}`)},
+			}
+			for name, file := range tc.extra {
+				tree[name] = file
+			}
+			view := &tsLocalityFS{MapFS: tree, blocked: tc.blocked}
+			got, err := (&deps.Reader{}).ReadFile(t.Context(), view, deps.Input{Path: "main.js"}, src)
+			if err != nil || got.Complete || len(tsjsTargets(got, deps.KindImport)) != 0 {
+				t.Fatalf("an unprovable absence must not read external: %+v, %v", got, err)
+			}
+			var codes []deps.UnknownCode
+			for _, u := range got.Unknowns {
+				codes = append(codes, u.Code)
+			}
+			if !slices.Equal(codes, []deps.UnknownCode{tc.code}) {
+				t.Fatalf("unknowns = %v, want [%s]", codes, tc.code)
+			}
+		})
 	}
 }

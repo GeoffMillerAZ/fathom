@@ -34,7 +34,10 @@ func ReadTerraformFile(filePath string, src []byte, opts ...Option) (*ResourceSe
 	set := &ResourceSet{Tool: ToolTerraform, SyntaxErrors: pf.nerr}
 	r.pf, r.file = pf, filePath
 	o := ReadObservation{Path: filePath, Read: true, Complete: true}
-	if err := r.readBody(set, pf.body, &o); err != nil {
+	if isOverrideFile(path.Base(filePath)) {
+		// An override file adds no resource; read alone it has no base to merge onto, which OpenTofu refuses.
+		refuseTerraformOverride(&o)
+	} else if err := r.readBody(set, pf.body, &o); err != nil {
 		return nil, err
 	}
 	sortSet(set)
@@ -876,10 +879,19 @@ func ignoreChanges(e hclsyntax.Expression, values bool) readRes {
 		}
 		return readRes{}
 	case *hclsyntax.TupleConsExpr:
+		indexed := false
 		for _, el := range x.Exprs {
 			t, ok := el.(*hclsyntax.ScopeTraversalExpr)
 			if !ok {
 				return readRes{}
+			}
+			for _, step := range t.Traversal {
+				switch step.(type) {
+				case hcl.TraverseRoot, hcl.TraverseAttr:
+				default:
+					// tags["Name"] or list[0] ignores one element; the rendered name would claim the whole attribute.
+					indexed = true
+				}
 			}
 			name := renderTraversal(t.Traversal)
 			names = append(names, name)
@@ -888,7 +900,7 @@ func ignoreChanges(e hclsyntax.Expression, values bool) readRes {
 		if names == nil {
 			names = []any{}
 		}
-		return readRes{class: ClassLiteral, val: names, hasV: values}.withBytes(size)
+		return readRes{class: ClassLiteral, val: names, hasV: values && !indexed}.withBytes(size)
 	}
 	return readRes{}
 }

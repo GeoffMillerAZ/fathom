@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -30,6 +31,15 @@ var (
 func validPathFilterPath(name string) bool {
 	return name != "." && len(name) <= 512 && fs.ValidPath(name) &&
 		pathFilterPathToken.MatchString(name) && !pathFilterVCSPath(name)
+}
+
+// validPathFilterTreePath admits a tracked inventory path as literal data
+// (LX-63): valid UTF-8, no control character (Unicode category Cc), no empty, "." or ".."
+// component, at most 512 bytes, outside version-control metadata. Map
+// entries are written operands and keep validPathFilterPath.
+func validPathFilterTreePath(name string) bool {
+	return name != "." && len(name) <= 512 && fs.ValidPath(name) && utf8.ValidString(name) &&
+		strings.IndexFunc(name, unicode.IsControl) < 0 && !pathFilterVCSPath(name)
 }
 
 func validPathFilterWorkflow(name string) bool {

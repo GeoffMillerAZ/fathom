@@ -461,7 +461,7 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 			}
 			continue
 		}
-		if !validPath(full) || goConditionalName(name) || !e.Type().IsRegular() {
+		if !validTreePath(full) || goConditionalName(name) || !e.Type().IsRegular() {
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
 			continue
 		}
@@ -549,8 +549,13 @@ var goTargets = strings.Fields("aix android darwin dragonfly freebsd hurd illumo
 func goConditionalName(name string) bool {
 	base := strings.TrimSuffix(name, ".go")
 	i := strings.LastIndexByte(base, '_')
+	// go/build (goodOSArchFile) matches _GOOS/_GOARCH on the name cut at
+	// its first dot, after dropping a trailing _test element.
+	stem, _, _ := strings.Cut(name, ".")
+	stem = strings.TrimSuffix(stem, "_test")
+	j := strings.LastIndexByte(stem, '_')
 	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
-		(i >= 0 && (base[i+1:] == "test" || slices.Contains(goTargets, base[i+1:])))
+		(i >= 0 && base[i+1:] == "test") || (j >= 0 && slices.Contains(goTargets, stem[j+1:]))
 }
 
 func nativeCompanion(name string) bool {

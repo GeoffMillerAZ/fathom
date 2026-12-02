@@ -79,7 +79,7 @@ func (i *tsjsPackageInventory) load(ctx context.Context, repo repositoryFS) Unkn
 			name := path.Join(dir, entry.Name())
 			switch info.Mode().Type() {
 			case fs.ModeDir:
-				if !validPath(name) {
+				if !validTreePath(name) {
 					return UnknownUnsupportedConstruct
 				}
 				dirs = append(dirs, name)

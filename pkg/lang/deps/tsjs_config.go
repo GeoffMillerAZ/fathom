@@ -50,7 +50,7 @@ func (g *tsjsRead) probe(name string, dir bool) (bool, UnknownCode) {
 	if name == "." && dir {
 		return true, ""
 	}
-	if !validPath(name) {
+	if !validTreePath(name) {
 		return false, UnknownUnsupportedConstruct
 	}
 	info, err := g.repo.Stat(name)
@@ -236,8 +236,9 @@ func tsjsJoin(dir, operand string) string {
 	if operand == "" || strings.HasPrefix(operand, "/") || strings.ContainsAny(operand, "\\:%?#") {
 		return ""
 	}
+	// The operand keeps its written grammar; dir is tree data (LX-63).
 	name := path.Join(dir, operand)
-	if name == "." || validPath(name) {
+	if name == "." || validPath(name) || operandChars(operand) && validTreePath(name) {
 		return name
 	}
 	return ""

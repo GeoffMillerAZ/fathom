@@ -26,7 +26,7 @@ type pathFilterClosure struct {
 func readPathFilterDependencies(ctx context.Context, view fs.FS, reader *deps.Reader, inventory []string) (*pathFilterGraph, error) {
 	var inputs []deps.Input
 	for _, name := range inventory {
-		if validPathFilterPath(name) {
+		if validPathFilterTreePath(name) {
 			inputs = append(inputs, deps.Input{Path: name})
 		}
 	}
