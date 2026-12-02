@@ -134,7 +134,7 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 | LX-2 | Parity gate and debt file | 5 / 2 / 1 | The gate fails on an injected `unmeasured` pair, on a new capability with a missing ring 1 state, and passes on main with the initial debt listed. |
 | LX-3 | `check`: syntax error positions (fact capability `check`, verb `check`) | 5 / 2 / 2 | Section 6.1 |
 | LX-4 | Tree reader in Go, `annotate` (enrich grep-shaped hits) and `find` (symbols by name and kind over a tree) | 5 / 2 / 2 | Section 6.2 |
-| LX-5a | `delta`: exact symbol and fact changes between two versions of a file (LIB-13 through the door) | 5 / 3 / 2 | Section 6.3 |
+| LX-5a | `delta`: exact fingerprint-based symbol changes after LX-54 (LIB-13 through the door) | 5 / 3 / 2 | Section 6.3 |
 | LX-6 | `docspan` (the comment block bound to a symbol, as positions), skeleton outline with doc spans, `window` (a read plan snapped to symbols) | 4 / 2 / 2 | Section 6.4 |
 | HLP-15 | Row export for dependency edges | 4 / 2 / 2 | Section 6.5 |
 | LX-7 | Cookbook chapters for every new verb, each recipe executed by the test | 4 / 1 / 1 | The cookbook test covers every new verb. |
@@ -174,26 +174,27 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   tree), `annotate` equals `at` on the same positions, goldens, cookbook recipes ("ripgrep, then annotate").
   Reading with files and symbols per second on the pinned pools. No speed bar: publish the number.
 
-### 6.3 LX-5a `delta` exact core
+### 6.3 LX-5a `delta` after exact-node fingerprints
 
-- `view.Delta` and `fathom-lang delta [-root DIR] OLD NEW` compare two snapshots. Use `-` with
-  `-path` for one stdin snapshot. Use the door's ordinary supervision. LX-4 proves shared
-  partial output with an error and exit 1 when cancellation interrupts a child request or reply.
-  A fresh finite pipe remains readable with a previously canceled caller-owned pipe still open.
-- Match records by exact dialect, kind, name, known owner and occurrence index. Emit `added`,
-  `removed` or `changed` only where exact identity accounting supports the entry. A changed
-  record has the same identity and different content. Incomplete or skipped reads make the
-  comparison partial.
-- Put unmatched or uncertain records at document scope with their count and reason. Keep
-  known ownership without inferring an owner from a loose occurrence. The exact core emits
-  neither pooled records nor rename candidates.
-- Keep the fixed 200-commit Go reading. The instrument verifies each entry against native
-  evidence and accounts for each native change as an entry or a residual. Identity, eligibility
-  and occurrence multiplicity govern both directions. Negative controls cover forbidden credit
-  and omitted occurrences. Publish the exact `LX-5a verdict: PASS` line when both directions pass.
-- LX-5b follows LX-43 under LU-D5. A census comes first. Candidate strategies name their
-  preregistered per-dialect precision bars and withhold findings where they miss. A rename
-  requires positive body evidence for both snapshots.
+The line-based trial reads MISS after five rounds. It used a whole line to attribute a change to an
+unchanged symbol on that line. Its grader shared the same evidence limit. F26 stops that cut and
+leaves LX-5a open. Tree delta supplies the file-level change report.
+
+- Rebuild `view.Delta` and `fathom-lang delta [-root DIR] OLD NEW` after LX-54 is on main. Use `-`
+  with `-path` for one stdin snapshot. Use ordinary door supervision. LX-4 proves partial output,
+  error status and caller-owned input at the shared boundary.
+- When the two reads yield different dialects, emit only a counted document-scope residual with its reason.
+  Incomplete or skipped inputs make the comparison partial.
+- Within the same dialect, match kind, name, known owner and occurrence index. An exact identity present
+  on one side is `added` or `removed`. A rename is two independent entries. A matched identity is
+  `changed` when the LX-54 fingerprints differ. Equal fingerprints produce no change entry. Count
+  identities missing a needed exact fingerprint as document-scope residuals with their reasons.
+- Keep the 200-commit Go history, replay and ring 1 goldens. Use native syntax node spans to prove each
+  reported entry and account for each native change as an entry or a residual. Prove identity, eligibility
+  and occurrence multiplicity, including controls for forbidden credit and omitted occurrences. Include
+  unchanged neighbors on a shared source line. Publish `LX-5a verdict: PASS` when both directions pass.
+- LX-5b follows LX-43 under LU-D5. A census comes first. Candidate strategies carry a preregistered
+  per-dialect precision bar and withhold below it. A rename requires positive body evidence on both sides.
 
 ### 6.4 LX-6 `docspan`, skeleton, `window`
 
@@ -307,7 +308,7 @@ adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is 
 
 ## 10. Order, machines and sessions
 
-- Wave A starts with LX-1 and LX-2. LX-3, LX-4, LX-5a, LX-6 and HLP-15 follow, with LX-7 last.
+- Wave A starts with LX-1 and LX-2. LX-3, LX-4, LX-6 and HLP-15 follow, with LX-7 last. F26 defers LX-5a until LX-54 lands.
 - Wave B and wave C rows are independent lanes. Each change is independently reviewed and gated before it lands. LX-13 (Go) and LX-20 (Dockerfile) start with
   wave A because their specs are complete. Rows marked "spec owed" wait for the architect's spec file.
 - Then the regular roadmap resumes with the dependency coverage reading and the engine query rows.

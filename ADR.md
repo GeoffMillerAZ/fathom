@@ -7530,6 +7530,11 @@ censuses rename and attribution strategies after LX-43 under LU-D5. LX-4 proves 
 reply-side cancellation for the shared supervisor. When review two finds a class review one missed,
 that FIX gives the narrowing the integrator would recommend at the cap. The lane can take it immediately.
 
+**Amendment 2026-12-02 (F26).** The five-round line-based delta trial reads MISS. Line ranges cannot
+establish symbol ownership of an edit on a shared line. The rebuild depends on LX-54 exact-node
+fingerprints and a native-node grader. LX-42 starts with exact file changes, then adds per-file delta
+when that dependency is ready. LX-5a stays open and LX-5b remains after LX-43.
+
 ## ADR-119: Bounded standalone views for library use cases (2026-12-02)
 
 **Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
