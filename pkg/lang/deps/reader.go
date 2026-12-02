@@ -121,7 +121,7 @@ func (r *Reader) ReadFile(ctx context.Context, repo fs.FS, in Input, src []byte)
 	if err := validateInput(repo, in); err != nil {
 		return FileDeps{}, err
 	}
-	return r.readFile(ctx, repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}}, in, src)
+	return r.readFile(ctx, repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, java: &javaTree{}}, in, src)
 }
 
 func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src []byte) (FileDeps, error) {
@@ -139,6 +139,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readGo(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "python":
 		readPythonDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "java":
+		readJavaDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "typescript", "javascript":
 		readTSJSDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "dockerfile":
@@ -175,7 +177,7 @@ func (r *Reader) ReadFiles(ctx context.Context, repo fs.FS, inputs []Input) ([]F
 		}
 	}
 
-	view := repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}}
+	view := repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, java: &javaTree{}}
 	var readErr error
 	for _, input := range inputs {
 		if err := ctx.Err(); err != nil {
@@ -235,6 +237,8 @@ func inferDialect(file, dialect string) string {
 		return "go"
 	case ".py":
 		return "python"
+	case ".java":
+		return "java"
 	}
 	if dockerfileName.MatchString(path.Base(file)) {
 		return "dockerfile"

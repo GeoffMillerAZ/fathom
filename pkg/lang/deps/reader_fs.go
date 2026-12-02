@@ -12,6 +12,7 @@ import (
 type repositoryFS struct {
 	view       fs.FS
 	tsPackages *tsjsPackageInventory
+	java       *javaTree
 }
 
 func (r repositoryFS) Open(name string) (fs.File, error) {
