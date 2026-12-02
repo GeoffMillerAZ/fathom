@@ -902,7 +902,7 @@ func (r *typedRun) enrichModule(m goModule, fset *token.FileSet, pkgs []*package
 				// instantiated was known). The generated _cgo_gotypes.go
 				// names no repository file and stays out.
 				src := filename
-				if pos := fset.Position(file.Package).Filename; pos != "" {
+				if pos := goSourcePosition(fset, repoPath, file.Package).Filename; pos != "" {
 					src = pos
 				}
 				if allowed != nil && !allowed[repoRelSlash(repoPath, src)] {
@@ -1124,10 +1124,10 @@ func resolveFileEdges(
 			if fn.Pkg() != nil && firstParty.inThisLoad(fn.Pkg().Path()) {
 				return true
 			}
-			pos := fset.Position(fn.Pos())
+			pos := goSourcePosition(fset, repoPath, fn.Pos())
 			return pos.Filename != "" && !outsideRepo(repoRelSlash(repoPath, pos.Filename))
 		}
-		pos := fset.Position(fn.Pos())
+		pos := goSourcePosition(fset, repoPath, fn.Pos())
 		if pos.Filename == "" {
 			return false // no declaring position → cannot prove it's in scope
 		}
@@ -1186,7 +1186,7 @@ func resolveFileEdges(
 		if !cached {
 			obj := named.Obj()
 			if obj.Pkg() != nil && firstParty.has(obj.Pkg().Path()) && obj.Parent() == obj.Pkg().Scope() {
-				if pos := fset.Position(obj.Pos()); pos.Filename != "" {
+				if pos := goSourcePosition(fset, repoPath, obj.Pos()); pos.Filename != "" {
 					rel := repoRelSlash(repoPath, pos.Filename)
 					inScope := allowed[rel]
 					if allowed == nil {
@@ -1358,7 +1358,7 @@ func resolveFileEdges(
 				case targetIfaceDispatch:
 					addDispatch(target.iface, target.fn.Name(), core.EdgeIfaceDispatch)
 				case targetUnresolved:
-					line := fset.Position(node.Pos()).Line
+					line := goSourcePosition(fset, repoPath, node.Pos()).Line
 					edges = append(edges, core.Edge{
 						FromService: serviceID, FromFile: fromFile,
 						FromSymbol: callerKey,
@@ -1429,7 +1429,7 @@ func resolveFileEdges(
 		})
 	}
 
-	fileName := fset.Position(file.Pos()).Filename
+	fileName := goSourcePosition(fset, repoPath, file.Pos()).Filename
 	testFile := strings.HasSuffix(fileName, "_test.go")
 	for _, decl := range file.Decls {
 		if gd, ok := decl.(*ast.GenDecl); ok && gd.Tok == token.VAR && !testFile && pkg.Types != nil {
@@ -1509,7 +1509,7 @@ func resolveFileEdges(
 		if !ok {
 			continue
 		}
-		fromFile := repoRelSlash(repoPath, fset.Position(fn.Pos()).Filename)
+		fromFile := repoRelSlash(repoPath, goSourcePosition(fset, repoPath, fn.Pos()).Filename)
 		walk(fn.Body, callerKey, fromFile)
 		sig, _ := callerFn.Type().(*types.Signature)
 		addConversions(fn.Body, sig, callerKey, fromFile)
@@ -1653,7 +1653,7 @@ func symbolKeyForFunc(serviceID, repoPath string, fset *token.FileSet, fn *types
 		return "", false
 	}
 	var relFile string
-	if pos := fset.Position(fn.Pos()); pos.Filename != "" {
+	if pos := goSourcePosition(fset, repoPath, fn.Pos()); pos.Filename != "" {
 		relFile = repoRelSlash(repoPath, pos.Filename)
 	}
 	if recv := sig.Recv(); recv != nil {
@@ -1812,6 +1812,18 @@ func packageContentHash(repoPath string, pkg *packages.Package) (string, error) 
 		h.Write([]byte{0})
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// goSourcePosition is pos in the Go source file the extractor indexes: its
+// physical position, so a //line directive (goyacc output naming its
+// grammar file) renumbers neither the file nor the line. Only where the
+// physical file lies outside the repository (cgo's generated copy in the
+// build cache, EW-15) does the directive decide: it names the source file.
+func goSourcePosition(fset *token.FileSet, repoPath string, pos token.Pos) token.Position {
+	if p := fset.PositionFor(pos, false); p.Filename != "" && !outsideRepo(repoRelSlash(repoPath, p.Filename)) {
+		return p
+	}
+	return fset.PositionFor(pos, true)
 }
 
 // repoRelSlash converts absPath to a forward-slash path relative to
