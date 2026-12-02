@@ -116,3 +116,10 @@ func TestB12EscapedTitleJavaScript(t *testing.T) {
 		"describe('parser', () => {\n  it('doesn\\'t trim', () => {})\n  it('keeps', () => {})\n})\n",
 		[]string{"doesn", "t trim"}, []string{`JSTest "parser"`, `JSTest "parser" "keeps"`})
 }
+
+// TestB13EscapedTitleTypeScript (#364 B13).
+func TestB13EscapedTitleTypeScript(t *testing.T) {
+	escapedTitleDefs(t, "typescript", "src/f.test.ts",
+		"it('doesn\\'t crash', () => { expect(1).toBe(1) })\nit('works', () => {})\n",
+		[]string{"doesn", "t crash"}, []string{`JSTest "works"`})
+}
