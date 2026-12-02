@@ -161,3 +161,32 @@ resources:
 		}
 	}
 }
+
+// A12: ${azs[0]} names one element of the list, so the whole list is never its value.
+func TestReadPulumiIndexedVariableDoesNotDiscloseTheWholeList(t *testing.T) {
+	const src = `name: p
+runtime: yaml
+variables:
+  azs: ["us-east-1a", "us-east-1b"]
+resources:
+  bucket:
+    type: aws:s3:Bucket
+    properties:
+      zone: ${azs[0]}
+      all: ${azs}
+`
+	set, err := ReadPulumiYAMLFile("Pulumi.yaml", []byte(src), WithValues())
+	if err != nil || len(set.Resources) != 1 {
+		t.Fatalf("%v %+v", err, set)
+	}
+	got := map[string]Attr{}
+	for _, a := range set.Resources[0].Attrs {
+		got[a.Path] = a
+	}
+	if zone := got["zone"]; zone.Class != ClassLiteral || (zone.Value != nil && zone.Value != "us-east-1a") {
+		t.Errorf("zone: %+v, want class literal with no value or us-east-1a", zone)
+	}
+	if all := got["all"]; all.Class != ClassLiteral || all.Value == nil {
+		t.Errorf("all: %+v, want the whole list disclosed", all)
+	}
+}

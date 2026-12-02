@@ -320,7 +320,8 @@ func (p *pulumiReader) variable(expr string, depth int) readRes {
 			p.em.hold(p.file, inner)
 		}
 		out := readRes{class: inner.class, refs: []string{ref}}
-		if ref == name && inner.hasV {
+		// Only the bare ${name} is the variable's whole value; ${name[0]} is one element of it.
+		if expr == name && inner.hasV {
 			out.val, out.hasV, out.vsize, out.noStr, out.pint = inner.val, true, inner.vsize, inner.noStr, inner.pint
 		}
 		out.big = inner.big

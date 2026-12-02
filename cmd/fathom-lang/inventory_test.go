@@ -314,3 +314,34 @@ dependencies:
 	}
 	requireInventorySource(t, root, report.Inputs)
 }
+
+// A6: a required_providers entry with no source resolves to the implied
+// registry address hashicorp/<local name> (the built-in "terraform" provider
+// excepted), never to the bare local name.
+func TestInventoryProviderWithoutSourceUsesImpliedAddress(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "main.tf", `terraform {
+  required_providers {
+    aws = { version = "~> 5.0" }
+    terraform = { version = ">= 1.0" }
+  }
+}
+`)
+	out, stderr, code := runCmd(t, "inventory", "-root", root)
+	if code != 0 || stderr != "" {
+		t.Fatalf("inventory exit %d: %s", code, stderr)
+	}
+	var report struct{ Inputs []view.InventoryEntry }
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Inputs) != 1 {
+		t.Fatalf("inputs: %+v, want only the aws provider", report.Inputs)
+	}
+	got := report.Inputs[0]
+	if got.Kind != "terraform-provider" || got.Reference != "hashicorp/aws" || got.PinClass != "constraint" ||
+		got.Constraint != "~> 5.0" || got.Source.Entity != "provider.aws" {
+		t.Fatalf("sourceless provider: %+v, want reference hashicorp/aws pinned by ~> 5.0", got)
+	}
+	requireInventorySource(t, root, report.Inputs)
+}

@@ -366,3 +366,43 @@ func mustJSONNoT(f func() (*ResourceSet, error)) string {
 	}
 	return fmt.Sprintf("%#v", *set)
 }
+
+// A13: Ref to a CommaDelimitedList or List<...> parameter yields a list, never the default's single string.
+func TestReadCloudFormationRefToListParameterIsNotAString(t *testing.T) {
+	const src = `Parameters:
+  Subnets:
+    Type: CommaDelimitedList
+    Default: "subnet-a,subnet-b"
+  Ports:
+    Type: List<Number>
+    Default: "80,443"
+  Name:
+    Type: String
+    Default: "a,b"
+Resources:
+  Cfg:
+    Type: AWS::Foo::Bar
+    Properties:
+      SubnetIds: !Ref Subnets
+      Ports: !Ref Ports
+      Name: !Ref Name
+`
+	set, err := ReadCloudFormationFile("template.yaml", []byte(src), WithValues())
+	if err != nil || len(set.Resources) != 1 {
+		t.Fatalf("%v %+v", err, set)
+	}
+	got := map[string]Attr{}
+	for _, a := range set.Resources[0].Attrs {
+		got[a.Path] = a
+	}
+	for _, path := range []string{"SubnetIds", "Ports"} {
+		if a := got[path]; a.Class != ClassDefaulted {
+			t.Errorf("%s: %+v, want class defaulted", path, a)
+		} else if _, scalar := a.Value.(string); scalar {
+			t.Errorf("%s: a list parameter's Ref read as the string %q", path, a.Value)
+		}
+	}
+	if a := got["Name"]; a.Class != ClassDefaulted || a.Value != "a,b" {
+		t.Errorf("Name: %+v, want the String default", a)
+	}
+}
