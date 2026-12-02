@@ -11,7 +11,7 @@
           "kind": "import",
           "raw": "net/http",
           "to": "go:net/http",
-          "resolution": "external",
+          "resolution": "runtime",
           "version": "",
           "line": 2,
           "provenance": "builtin"
@@ -30,16 +30,6 @@
               "raw": "",
               "line": 0,
               "decidable_by": []
-            },
-            {
-              "from": "app/app.go",
-              "code": "external-unpinned",
-              "raw": "net/http",
-              "line": 2,
-              "decidable_by": [
-                "config-file",
-                "lockfile"
-              ]
             }
           ]
         },

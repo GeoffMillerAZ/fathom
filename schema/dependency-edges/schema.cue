@@ -5,11 +5,192 @@ package dependencyedges
 #Dialect:   "" | string & =~"^[a-z][a-z0-9-]{0,63}$"
 #Ecosystem: string & =~"^[a-z][a-z0-9-]{0,63}$"
 #External:  string & =~"^[a-z][a-z0-9-]{0,63}:@?[A-Za-z0-9._+~-]+(:[0-9]+/|/)?[A-Za-z0-9._+~/\\-]*$" & !~"^repo:|//|/$|[:/]\\.\\.?(/|$)" & =~"^.{1,512}$"
-#Raw:       "" | "***" | (#Directory & !~" ")
-#Version:   "" | string & =~"^([A-Za-z0-9][A-Za-z0-9._+!~-]*|sha(256|384|512):[0-9A-Fa-f]+)$" & =~"^.{1,512}$"
+
+// BEGIN generated Go runtime targets
+#GoRuntime: "go:archive/tar" |
+	"go:archive/zip" |
+	"go:bufio" |
+	"go:bytes" |
+	"go:cmp" |
+	"go:compress/bzip2" |
+	"go:compress/flate" |
+	"go:compress/gzip" |
+	"go:compress/lzw" |
+	"go:compress/zlib" |
+	"go:container/heap" |
+	"go:container/list" |
+	"go:container/ring" |
+	"go:context" |
+	"go:crypto" |
+	"go:crypto/aes" |
+	"go:crypto/cipher" |
+	"go:crypto/des" |
+	"go:crypto/dsa" |
+	"go:crypto/ecdh" |
+	"go:crypto/ecdsa" |
+	"go:crypto/ed25519" |
+	"go:crypto/elliptic" |
+	"go:crypto/fips140" |
+	"go:crypto/hkdf" |
+	"go:crypto/hmac" |
+	"go:crypto/hpke" |
+	"go:crypto/md5" |
+	"go:crypto/mldsa" |
+	"go:crypto/mlkem" |
+	"go:crypto/mlkem/mlkemtest" |
+	"go:crypto/pbkdf2" |
+	"go:crypto/rand" |
+	"go:crypto/rc4" |
+	"go:crypto/rsa" |
+	"go:crypto/sha1" |
+	"go:crypto/sha256" |
+	"go:crypto/sha3" |
+	"go:crypto/sha512" |
+	"go:crypto/subtle" |
+	"go:crypto/tls" |
+	"go:crypto/x509" |
+	"go:crypto/x509/pkix" |
+	"go:database/sql" |
+	"go:database/sql/driver" |
+	"go:debug/buildinfo" |
+	"go:debug/dwarf" |
+	"go:debug/elf" |
+	"go:debug/gosym" |
+	"go:debug/macho" |
+	"go:debug/pe" |
+	"go:debug/plan9obj" |
+	"go:embed" |
+	"go:encoding" |
+	"go:encoding/ascii85" |
+	"go:encoding/asn1" |
+	"go:encoding/base32" |
+	"go:encoding/base64" |
+	"go:encoding/binary" |
+	"go:encoding/csv" |
+	"go:encoding/gob" |
+	"go:encoding/hex" |
+	"go:encoding/json" |
+	"go:encoding/pem" |
+	"go:encoding/xml" |
+	"go:errors" |
+	"go:expvar" |
+	"go:flag" |
+	"go:fmt" |
+	"go:go/ast" |
+	"go:go/build" |
+	"go:go/build/constraint" |
+	"go:go/constant" |
+	"go:go/doc" |
+	"go:go/doc/comment" |
+	"go:go/format" |
+	"go:go/importer" |
+	"go:go/parser" |
+	"go:go/printer" |
+	"go:go/scanner" |
+	"go:go/token" |
+	"go:go/types" |
+	"go:go/version" |
+	"go:hash" |
+	"go:hash/adler32" |
+	"go:hash/crc32" |
+	"go:hash/crc64" |
+	"go:hash/fnv" |
+	"go:hash/maphash" |
+	"go:html" |
+	"go:html/template" |
+	"go:image" |
+	"go:image/color" |
+	"go:image/color/palette" |
+	"go:image/draw" |
+	"go:image/gif" |
+	"go:image/jpeg" |
+	"go:image/png" |
+	"go:index/suffixarray" |
+	"go:io" |
+	"go:io/fs" |
+	"go:io/ioutil" |
+	"go:iter" |
+	"go:log" |
+	"go:log/slog" |
+	"go:log/syslog" |
+	"go:maps" |
+	"go:math" |
+	"go:math/big" |
+	"go:math/bits" |
+	"go:math/cmplx" |
+	"go:math/rand" |
+	"go:math/rand/v2" |
+	"go:mime" |
+	"go:mime/multipart" |
+	"go:mime/quotedprintable" |
+	"go:net" |
+	"go:net/http" |
+	"go:net/http/cgi" |
+	"go:net/http/cookiejar" |
+	"go:net/http/fcgi" |
+	"go:net/http/httptest" |
+	"go:net/http/httptrace" |
+	"go:net/http/httputil" |
+	"go:net/http/pprof" |
+	"go:net/mail" |
+	"go:net/netip" |
+	"go:net/rpc" |
+	"go:net/rpc/jsonrpc" |
+	"go:net/smtp" |
+	"go:net/textproto" |
+	"go:net/url" |
+	"go:os" |
+	"go:os/exec" |
+	"go:os/signal" |
+	"go:os/user" |
+	"go:path" |
+	"go:path/filepath" |
+	"go:plugin" |
+	"go:reflect" |
+	"go:regexp" |
+	"go:regexp/syntax" |
+	"go:runtime" |
+	"go:runtime/coverage" |
+	"go:runtime/debug" |
+	"go:runtime/metrics" |
+	"go:runtime/pprof" |
+	"go:runtime/race" |
+	"go:runtime/trace" |
+	"go:slices" |
+	"go:sort" |
+	"go:strconv" |
+	"go:strings" |
+	"go:structs" |
+	"go:sync" |
+	"go:sync/atomic" |
+	"go:syscall" |
+	"go:testing" |
+	"go:testing/cryptotest" |
+	"go:testing/fstest" |
+	"go:testing/iotest" |
+	"go:testing/quick" |
+	"go:testing/slogtest" |
+	"go:testing/synctest" |
+	"go:text/scanner" |
+	"go:text/tabwriter" |
+	"go:text/template" |
+	"go:text/template/parse" |
+	"go:time" |
+	"go:time/tzdata" |
+	"go:unicode" |
+	"go:unicode/utf16" |
+	"go:unicode/utf8" |
+	"go:unique" |
+	"go:unsafe" |
+	"go:uuid" |
+	"go:weak"
+
+// END generated Go runtime targets
+#Raw:     "" | "***" | (#Directory & !~" ")
+#Version: "" | string & =~"^([A-Za-z0-9][A-Za-z0-9._+!~-]*|sha(256|384|512):[0-9A-Fa-f]+)$" & =~"^.{1,512}$"
 
 #Kind:        "import" | "include" | "embed" | "build-input" | "exec" | "config-ref"
-#Resolution:  "file" | "directory" | "external" | "unknown"
+#Resolution:  "file" | "directory" | "external" | "runtime" | "unknown"
 #Provenance:  "builtin" | "pack" | "extension" | "declared"
 #UnknownCode: "dynamic-import" | "computed-path" | "unresolved-alias" | "missing-config" |
 	"unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" |
@@ -37,6 +218,11 @@ package dependencyedges
 	if resolution == "external" {
 		to: #External
 	}
+	if resolution == "runtime" {
+		to:         #GoRuntime
+		version:    ""
+		provenance: "builtin" | "declared"
+	}
 	if resolution == "unknown" {
 		to:      ""
 		version: ""
@@ -60,6 +246,9 @@ package dependencyedges
 	edges: [...(#Edge & {from: P})]
 	unknowns: [...(#Unknown & {from: P})]
 
+	if dialect != "go" {
+		edges: [...{resolution: !="runtime", ...}]
+	}
 	if measured {
 		trusted: false
 	}

@@ -95,7 +95,7 @@ func TestCOVGoNativeScoring(t *testing.T) {
 	}
 	o := depbench.Observation{Files: files, Repeat: files, Relocated: files, Truth: truth}
 	score := depbench.COVGoScore(o, nil)
-	if !score.B1 || !score.B2 || !score.B3 || score.Complete != 3 {
+	if !score.B1 || !score.B2 || !score.B3 || score.Complete != 4 {
 		t.Fatalf("native scoring control: %+v", score)
 	}
 	o.Files = slices.Clone(files)

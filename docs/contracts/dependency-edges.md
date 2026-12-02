@@ -20,6 +20,8 @@ reader without a passing admission is unmeasured. Its files remain incomplete
 unless the consumer explicitly trusts the dialect by name and the result records
 that trust. A dialect with a failed soundness reading is detect-only. A consumer
 must widen or run whenever the files in its closure include incomplete evidence.
+A complete file can have runtime dependencies. The building toolchain supplies
+their packages. For hermetic inputs, add the exact toolchain to the input set.
 B2 is inconclusive when a reported local edge in a complete file has an ambiguous
 or missing operand identity. The grading harness counts those cases separately
 from wrong bindings and extra edges.
@@ -83,6 +85,13 @@ leaves `unresolved-alias` on `go.mod`. The built-in reader leaves repository-loc
 replacements unresolved and discloses ambiguity for workspace, vendor and
 nested-module boundaries.
 [Go module directive reading](../bench/readings/dependency-edges/god-1.md)
+
+Portable Go toolchain imports have resolution `runtime`, a `go:PACKAGE`
+identity and an empty version. The pinned inventory covers the 177 packages
+common to all 47 Go 1.27.4 non-cgo ports in default and nojsonv2 modes.
+The reader checks the module context before attributing a written import to
+the toolchain. A supplied declaration can name an inventory member as runtime.
+See the [Go runtime reading](../bench/readings/dependency-edges/god-2a.md).
 
 ## Extension and conformance
 
@@ -245,15 +254,16 @@ version if pinned, source line and provenance. Line is one-based when known
 and zero for unlocated evidence. Paths are logical
 repository-relative slash paths with portable printable characters and no dot
 or parent segments. The directory target `.` names the repository root. An
-external ID is `ecosystem:name` with `repo` reserved for repository paths. A version
-comes only from a lockfile or manifest pin. Unknown targets carry a typed reason.
+external or runtime ID is `ecosystem:name` with `repo` reserved for repository
+paths. A version comes only from a lockfile or manifest pin. Runtime uses an
+empty version. Unknown targets carry a typed reason.
 An unknown names its file, code, safe raw operand, line and possible evidence
 sources. An empty `decidable_by` grants no trust.
 
 | Field | Closed values |
 |---|---|
 | Kind | `import`, `include`, `embed`, `build-input`, `exec`, `config-ref` |
-| Resolution | `file`, `directory`, `external`, `unknown` |
+| Resolution | `file`, `directory`, `external`, `runtime`, `unknown` |
 | Provenance | `builtin`, `pack`, `extension`, `declared` |
 | Unknown code | `dynamic-import`, `computed-path`, `unresolved-alias`, `missing-config`, `unbounded-glob`, `unsupported-construct`, `parse-error`, `unmeasured-reader`, `external-unpinned`, `read-limit` |
 | Decidable by | `toolchain`, `lockfile`, `config-file`, `observation`, `declaration` |
@@ -277,8 +287,8 @@ edges, for example:
 ```
 
 The source and each file or directory target use the `repo` ecosystem and the
-logical slash path as their name. An external target `ecosystem:name` supplies
-the two fields directly. Unknown targets are omitted. Pairs are sorted by source
+logical slash path as their name. An external or runtime target
+`ecosystem:name` supplies the two fields directly. Unknown targets are omitted. Pairs are sorted by source
 then target and deduplicated. The caller maps each repository file or directory
 to the ecosystem and name assigned by its unit resolver, and reconciles external
 IDs with that same inventory. The closure engine rejects a pair whose source or

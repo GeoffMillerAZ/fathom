@@ -118,7 +118,7 @@ func gradeGoImports(observed []deps.Edge, truth []TruthEdge) (wrong, inconclusiv
 
 func sameGoImport(edge deps.Edge, want GoImport) bool {
 	if want.Standard {
-		return edge.Resolution == "runtime" && edge.To == "go:"+want.Package && edge.Version == ""
+		return edge.Resolution == deps.ResolvedRuntime && edge.To == "go:"+want.Package && edge.Version == ""
 	}
 	return edge.Resolution == deps.ResolvedExternal && want.Version != "" &&
 		edge.To == "go:"+want.Module+"+"+want.Package && edge.Version == want.Version

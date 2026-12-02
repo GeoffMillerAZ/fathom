@@ -82,7 +82,7 @@ func EvaluateBoundaries(rules Rules, files []deps.FileDeps) []Result {
 
 func (r rule) violates(from string, edge deps.Edge) bool {
 	ecosystem, target := "", edge.To
-	if edge.Resolution == deps.ResolvedExternal {
+	if edge.Resolution == deps.ResolvedExternal || edge.Resolution == deps.ResolvedRuntime {
 		ecosystem, target, _ = strings.Cut(edge.To, ":")
 	}
 	if matches(r.targets, ecosystem, target) == r.allowOnly {

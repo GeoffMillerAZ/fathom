@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 )
 
 const withheld = "***"
@@ -56,7 +57,7 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 			if edge.Kind != deps.KindImport {
 				continue
 			}
-			if !validImport(edge, file.Path) {
+			if !validImport(edge, file.Path) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
 				file.Complete = false
 				continue
 			}
@@ -84,6 +85,9 @@ func validImport(edge deps.Edge, file string) bool {
 		return edge.Version == "" && validDependencyPath(edge.To)
 	case deps.ResolvedDirectory:
 		return edge.Version == "" && (edge.To == "." || validDependencyPath(edge.To))
+	case deps.ResolvedRuntime:
+		return edge.Version == "" && goruntime.ContainsTarget(edge.To) &&
+			(edge.Provenance == deps.ProvenanceBuiltin || edge.Provenance == deps.ProvenanceDeclared)
 	case deps.ResolvedExternal:
 		return len(edge.To) <= 512 && dependencyExternal.MatchString(edge.To) && !invalidExternalPart.MatchString(edge.To) &&
 			(edge.Version == "" || len(edge.Version) <= 512 && dependencyVersion.MatchString(edge.Version))

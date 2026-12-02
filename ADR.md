@@ -7432,7 +7432,7 @@ Builder kit [LK-D1](docs/design/library-builder-kit.md#lk-d1-attestation-meets-t
 
 **Status.** Accepted 2026-12-01 (owner-architect ruling, GO-D2). **Type.** product / architecture.
 Plan: [Go dependency admission](docs/plans/dependency-edges.md#go-dependency-admission-lx-13).
-Amends ADR-114's resolution and completeness contract when GOD-2 ships.
+Amends ADR-114's resolution and completeness contract in GOD-2a.
 
 **Context.** COV-M3 found that the Go reader emits `external-unpinned` for imports the Go toolchain
 supplies. A repository can constrain its toolchain, while the actual build chooses the installed
@@ -7442,9 +7442,12 @@ version. I69 keeps the reader independent of that installation.
 supplied by the language toolchain and its `Version` is empty. It needs no `external-unpinned` unknown.
 For Go this applies only when the import's first element has no dot, the path is outside the main
 module, no required or replaced module matches its path prefix, and the module context is
-unambiguous. Preserve the existing cgo handling. Apply the class to Go in this wave and grade it
-against the native oracle, including whether the target is standard. Go remains unmeasured until
-GOD-M1 passes the preregistered admission bars.
+unambiguous. A closed inventory contains the packages importable across the pinned Go 1.27.4
+non-cgo targets in both default and nojsonv2 modes. The reader, SDK and boundary use one membership
+predicate. The exchanged schema uses a disjunction generated from that inventory. Built-in reads
+and declarations supply runtime evidence. Preserve the existing cgo handling. Apply the class to Go
+in this wave and grade it against the native oracle, including whether the target is standard. Go
+remains unmeasured until GOD-M1 passes the preregistered admission bars.
 
 **Alternatives rejected.**
 

@@ -58,9 +58,11 @@ the pools, native oracle and admission bars. Confirm each row without reading he
 
 - [x] (op) Preregister and dry-run both pools, rehearse aggregate publication and prove stage isolation [GO-D5] [GO-D6] [GO-D7] {id: GOD-0, oracle: lexical, path: docs/bench/readings/dependency-edges/god-0.md, pattern: "^Verdict: READY", eq: 1, needs: COV-4}
 - [x] Read Go module directives with native-backed and refusal fixtures [GO-D1] {id: GOD-1, symbol: config, package: pkg/lang/deps, reachable_from: readGo, needs: GOD-0}
-- [ ] Resolve runtime imports and verified module pins with fixtures for each refusal [GO-D2] [GO-D3] [GO-D9] {id: GOD-2, symbol: resolveImport, package: pkg/lang/deps, reachable_from: readGo, needs: GOD-1}
-- [ ] (op) Count remaining Go blockers and implement only qualifying levers [GO-D4] {id: GOD-3, oracle: lexical, path: docs/bench/readings/dependency-edges/god-3.md, pattern: "^# GOD-3 · Go dependency blocker census$", eq: 1, needs: GOD-2}
-- [ ] (op) Read both pools and reproduce the admission result from a clean clone [GO-D8] {id: GOD-M1, oracle: lexical, path: docs/bench/readings/dependency-edges/god-m1.md, pattern: "^# GOD-M1 · Go dependency admission$", eq: 1, needs: GOD-3}
+- [x] Resolve portable runtime imports and prove the inventory and version-empty encoding [GO-D2] [GO-D9] {id: GOD-2a, symbol: resolveRuntimeImport, package: pkg/lang/deps, reachable_from: readGo, needs: GOD-1}
+- [ ] (op) Count Go blockers and qualifying exact levers with runtime imports [GO-D4] {id: GOD-3a, oracle: lexical, path: docs/bench/readings/dependency-edges/god-3-runtime.md, pattern: "^# GOD-3a · Go runtime blocker census$", eq: 1, needs: GOD-2a}
+- [ ] Admit archive pins at the result edge constructor and disclose supplied resolvers [GO-D3] {id: GOD-2b, symbol: admittedGoArchiveImport, package: pkg/lang/deps, reachable_from: addEdge, needs: GOD-3a}
+- [ ] (op) Count remaining Go blockers and qualifying exact levers with archive pins [GO-D4] {id: GOD-3b, oracle: lexical, path: docs/bench/readings/dependency-edges/god-3.md, pattern: "^# GOD-3 · Go dependency blocker census$", eq: 1, needs: GOD-2b}
+- [ ] (op) Read both pools and reproduce the admission result from a clean clone [GO-D8] {id: GOD-M1, oracle: lexical, path: docs/bench/readings/dependency-edges/god-m1.md, pattern: "^# GOD-M1 · Go dependency admission$", eq: 1, needs: GOD-3b}
 - [ ] (op) Reconcile Go admission, public contract and GOD-R1 with the reading [GO-D9] {id: GOD-4, oracle: lexical, path: docs/contracts/dependency-edges.md, pattern: "^### Go dependency admission$", eq: 1, needs: GOD-M1}
 
 ## Deferred

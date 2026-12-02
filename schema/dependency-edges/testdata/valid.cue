@@ -36,6 +36,18 @@ sample: #Batch & {
 			edges: [{from: "pinned.go", kind: "import", raw: "example.org/lib", to: "go:example.org/lib", resolution: "external", version: "v1.0.0", line: 2, provenance: "extension"}]
 			unknowns: []
 		},
+		{
+			path:     "runtime.go"
+			dialect:  "go"
+			measured: false
+			trusted:  true
+			complete: true
+			edges: [
+				{from: "runtime.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "runtime", version: "", line: 2, provenance: "builtin"},
+				{from: "runtime.go", kind: "import", raw: "bytes", to: "go:bytes", resolution: "runtime", version: "", line: 0, provenance: "declared"},
+			]
+			unknowns: []
+		},
 	]
 }
 

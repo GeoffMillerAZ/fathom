@@ -22,6 +22,7 @@ const (
 	ResolvedFile      Resolution = "file"
 	ResolvedDirectory Resolution = "directory"
 	ResolvedExternal  Resolution = "external"
+	ResolvedRuntime   Resolution = "runtime"
 	ResolvedUnknown   Resolution = "unknown"
 )
 
@@ -63,9 +64,10 @@ const (
 )
 
 // Edge is one direct dependency. From is a repository-relative slash path. To
-// is a logical repository path or an external ecosystem:name ID. Version is
-// populated only from a lockfile or manifest pin. Line is one-based when known,
-// and zero for evidence without a source line.
+// is a logical repository path or an ecosystem:name ID for an external or
+// runtime target. Version is populated only from a lockfile or manifest pin
+// and is empty for runtime targets. Line is one-based when known and zero for
+// evidence without a source line.
 type Edge struct {
 	From       string     `json:"from"`
 	Kind       Kind       `json:"kind"`

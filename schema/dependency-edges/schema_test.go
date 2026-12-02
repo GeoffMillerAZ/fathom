@@ -2,6 +2,7 @@ package dependencyedges
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,5 +45,38 @@ func TestDependencyEdgeSchema(t *testing.T) {
 				t.Errorf("schema accepted %s", bad)
 			}
 		}
+	}
+}
+
+func TestGoRuntimeTargetSchemaMatchesPinnedInventory(t *testing.T) {
+	data, err := os.ReadFile("schema.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, err := os.ReadFile("../../pkg/lang/deps/internal/goruntime/packages.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Split(strings.TrimSuffix(string(pin), "\n"), "\n")
+	for i, path := range want {
+		want[i] = "go:" + path
+	}
+	ctx := cuecontext.New()
+	definition := ctx.CompileBytes(data).LookupPath(cue.ParsePath("#GoRuntime"))
+	op, choices := definition.Expr()
+	if op != cue.OrOp {
+		t.Fatalf("runtime schema is not a closed disjunction: %v", op)
+	}
+	got := make([]string, 0, len(choices))
+	for _, choice := range choices {
+		literal, err := choice.String()
+		if err != nil {
+			t.Fatalf("runtime schema has a nonliteral choice: %v", err)
+		}
+		got = append(got, literal)
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Fatalf("runtime schema differs from the pin: got %v, want %v", got, want)
 	}
 }

@@ -91,11 +91,19 @@ func TestFamilyDependencyBoundaryNativeParity(t *testing.T) {
 				}
 				return
 			}
+			resolution := deps.ResolvedDirectory
+			if external {
+				resolution = deps.ResolvedExternal
+				if packages[operand].Standard {
+					resolution = deps.ResolvedRuntime
+				}
+			}
 			if code != 1 || len(violations) != 1 || violations[0].From != source ||
-				violations[0].To != tc.target || violations[0].Line != 2 {
+				violations[0].To != tc.target || violations[0].Line != 2 ||
+				violations[0].Resolution != resolution || violations[0].Version != "" {
 				t.Fatalf("native crossing = %s:2 -> %s; got %v, exit %d\n%s", source, tc.target, violations, code, findings)
 			}
-			if external && !strings.Contains(findings, "unverified "+source) {
+			if resolution == deps.ResolvedExternal && !strings.Contains(findings, "unverified "+source) {
 				t.Fatalf("external violation suppressed uncertainty:\n%s", findings)
 			}
 			t.Logf("native and boundary agree: %s:2 -> %s", source, tc.target)
@@ -106,6 +114,7 @@ func TestFamilyDependencyBoundaryNativeParity(t *testing.T) {
 type familyGoPackage struct {
 	Dir, ImportPath            string
 	GoFiles, CgoFiles, Imports []string
+	Standard                   bool
 	Module                     *struct{ Main bool }
 }
 
@@ -124,7 +133,7 @@ func familyPhysicalRoot(t *testing.T, root string) string {
 
 func familyGoList(t *testing.T, root string, subjects ...string) map[string]familyGoPackage {
 	t.Helper()
-	args := append([]string{"list", "-deps", "-json=Dir,ImportPath,GoFiles,CgoFiles,Imports,Module"}, subjects...)
+	args := append([]string{"list", "-deps", "-json=Dir,ImportPath,GoFiles,CgoFiles,Imports,Module,Standard"}, subjects...)
 	cmd := exec.CommandContext(t.Context(), filepath.Join(runtime.GOROOT(), "bin", "go"), args...)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOENV=off", "GOFLAGS=-mod=readonly", "GOTOOLCHAIN=local", "GOPROXY=off",

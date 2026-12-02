@@ -96,7 +96,7 @@ func declaredPairs(files []deps.FileDeps) []dependencyPair {
 			to := dependencyUnit{"repo", e.To}
 			switch e.Resolution {
 			case deps.ResolvedFile, deps.ResolvedDirectory:
-			case deps.ResolvedExternal:
+			case deps.ResolvedExternal, deps.ResolvedRuntime:
 				to.Ecosystem, to.Name, _ = strings.Cut(e.To, ":")
 			default:
 				continue

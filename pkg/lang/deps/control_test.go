@@ -45,8 +45,8 @@ func TestGoDependencyOracle(t *testing.T) {
 	control := depbench.Score(observation)
 	t.Logf("Go %s (%s/%s) control: %+v", runtime.Version(), runtime.GOOS, runtime.GOARCH, control)
 	if !control.B1 || !control.B2 || !control.B3 || control.Files != 4 ||
-		control.Complete != 3 || control.Expected != 6 || control.CompleteEdges != 6 ||
-		control.Unknowns != 1 || control.Extra != 0 {
+		control.Complete != 4 || control.Expected != 8 || control.CompleteEdges != 8 ||
+		control.Unknowns != 0 || control.Extra != 0 {
 		t.Fatalf("control result: %+v", control)
 	}
 	var embedMatched bool
@@ -59,7 +59,7 @@ func TestGoDependencyOracle(t *testing.T) {
 		}
 	}
 	if !embedMatched {
-		t.Fatal("detect-only embed case lost the native embed input")
+		t.Fatal("embed case lost the native embed input")
 	}
 
 	t.Run("B1", func(t *testing.T) {

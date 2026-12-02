@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 )
 
 type admission uint8
@@ -68,6 +70,8 @@ func validEdge(e Edge) bool {
 	case ResolvedExternal:
 		return validExternal(e.To) && len(e.Version) <= maxIdentityBytes &&
 			(e.Version == "" || versionToken.MatchString(e.Version))
+	case ResolvedRuntime:
+		return e.Version == "" && goruntime.ContainsTarget(e.To)
 	case ResolvedUnknown:
 		return e.To == "" && e.Version == ""
 	}
@@ -104,7 +108,8 @@ func (f *result) addEdge(e Edge) {
 		f.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Line: e.Line})
 		return
 	}
-	if !validEdge(e) {
+	if !validEdge(e) || (e.Resolution == ResolvedRuntime &&
+		(f.Dialect != "go" || (e.Provenance != ProvenanceBuiltin && e.Provenance != ProvenanceDeclared))) {
 		f.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Line: e.Line})
 		return
 	}

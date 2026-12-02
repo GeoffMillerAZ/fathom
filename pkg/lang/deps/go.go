@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
@@ -379,9 +380,33 @@ func (g goRead) resolveImport(cfg goConfig, fromDir, raw string, line int) {
 		}
 		return
 	}
+	if g.resolveRuntimeImport(cfg.manifest, raw, line) {
+		return
+	}
 	// A go.mod requirement gives a minimum and go.sum records integrity.
 	// Neither proves which version provides this package under module selection.
 	g.edge(KindImport, raw, "go:"+raw, ResolvedExternal, "", line)
+}
+
+// resolveRuntimeImport handles the remaining dotless imports in an
+// unambiguous module context after the local namespace check.
+func (g goRead) resolveRuntimeImport(manifest *modfile.File, raw string, line int) bool {
+	first, _, _ := strings.Cut(raw, "/")
+	if strings.Contains(first, ".") {
+		return false
+	}
+	for _, require := range manifest.Require {
+		if _, covers := importSuffix(raw, require.Mod.Path); covers {
+			return false
+		}
+	}
+	target := "go:" + raw
+	if !goruntime.ContainsTarget(target) {
+		g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain)
+		return true
+	}
+	g.edge(KindImport, raw, target, ResolvedRuntime, "", line)
+	return true
 }
 
 func importSuffix(operand, prefix string) (string, bool) {
