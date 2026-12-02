@@ -73,10 +73,11 @@ type Symbol struct {
 	// Key is Package and Name joined by a dot, or Name alone when Package is
 	// empty. It is not unique within a file: two Go init functions in one file
 	// share Key "main.init", and so do the From of their references, which
-	// only the reference line tells apart. Reference.From and
-	// Reference.ToKey hold Keys. A dialect names a reference target as it
-	// writes it (Reference.To), which equals a Key only when the dialect
-	// writes targets the way it names definitions; ToKey is the join.
+	// the reference line usually tells apart, and nothing in a reference
+	// guarantees it. Reference.From and Reference.ToKey hold Keys. A dialect
+	// names a reference target as it writes it (Reference.To), which equals
+	// a Key only when the dialect writes targets the way it names
+	// definitions; ToKey is the join.
 	Key  string `json:"key"`
 	Name string `json:"name"`
 	// Package is the scope the extractor groups the symbol under, and the part
