@@ -145,3 +145,24 @@ func TestB14RustAttributeArgumentsAreNoCalls(t *testing.T) {
 		t.Errorf("want %q: %v", want, defs)
 	}
 }
+
+// TestB17RubyConstSingletonMethodOwner (#364 B17): `def Const.x` outside
+// Const's own body is a singleton method of Const, never a bare top-level
+// method or one of the class around it; inside Const's body it is Const.x,
+// and `def self.x` stays its class's.
+func TestB17RubyConstSingletonMethodOwner(t *testing.T) {
+	src := "module Util\n  def Util.inside(x)\n    x\n  end\nend\n\n" +
+		"def Util.helper(x)\n  x\nend\n\n" +
+		"class Other\n  def Util.elsewhere; end\n  def self.own; end\nend\n"
+	defs := scriptDefs(t, "ruby", "lib/h.rb", src, false)
+	for _, bad := range []string{"RubyMethod helper", "RubyMethod Other.elsewhere"} {
+		if hasDef(defs, bad) {
+			t.Errorf("stated %q: %v", bad, defs)
+		}
+	}
+	for _, want := range []string{"RubyMethod Util.inside", "RubyMethod Other.own"} {
+		if !hasDef(defs, want) {
+			t.Errorf("missing %q: %v", want, defs)
+		}
+	}
+}
