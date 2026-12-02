@@ -241,6 +241,11 @@ func TestLadder_SwapFractionAloneNeverSheds(t *testing.T) {
 // the GC limiter or swap stalled it) counts as a second over-mark sample,
 // and the sampler does not allocate.
 func TestLadder_LateSampleEscalatesAndSamplerZeroAlloc(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	r := newRig(t)
 	r.h.footprint = 3200 * MiB
 	r.step(3 * time.Second) // 5 s after the last: late, not 3× late
