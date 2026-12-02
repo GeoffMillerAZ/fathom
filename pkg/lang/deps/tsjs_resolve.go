@@ -269,7 +269,7 @@ func (g *tsjsRead) alias(raw string, extensions bool) (string, UnknownCode) {
 			if base == "" {
 				return "", UnknownUnsupportedConstruct
 			}
-			if tsjsDirectoryRequest(substituted) {
+			if strings.HasSuffix(substituted, "/") { // tsc keeps only a literal trailing separator here
 				base += "/" // the join drops the directory marker localTarget honors
 			}
 			if to, code := g.localTarget(base, extensions, true); to != "" || code != "" {
