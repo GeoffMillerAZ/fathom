@@ -291,6 +291,8 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 	var matches []LinkEnd
 	// A selected pod with no namespace lands wherever it is applied.
 	var unplaced bool
+	// A selected pod whose Namespace is not in the tree may or may not match.
+	var namespaceAbsent bool
 	for _, candidate := range objects {
 		if namespaceOnly {
 			if !candidate.coreKind("Namespace") {
@@ -328,6 +330,10 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if peer.edge != "" {
 			if !peer.empty() {
 				namespaceMatches, reason := k8sNamespaceMatches(candidateNS, peer, objects)
+				if reason == "target-not-in-tree" {
+					namespaceAbsent = true
+					continue
+				}
 				if reason != "" {
 					return nil, reason
 				}
@@ -349,6 +355,9 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 	if len(matches) == 0 && unplaced {
 		return nil, "needs-render"
 	}
+	if len(matches) == 0 && namespaceAbsent {
+		return nil, "target-not-in-tree"
+	}
 	return matches, ""
 }
 
@@ -364,11 +373,36 @@ func (object k8sLinkObject) namespaceLabels() map[string]string {
 		return object.labels
 	}
 	labels := maps.Clone(object.labels)
-	labels["kubernetes.io/metadata.name"] = name
+	labels[k8sNamespaceNameLabel] = name
 	return labels
 }
 
+// k8sNamespaceNameLabel is the label the API server keeps equal to a
+// Namespace's name.
+const k8sNamespaceNameLabel = "kubernetes.io/metadata.name"
+
+// namesOnly reports whether every requirement of a non-empty selector is on key.
+func (s k8sLinkSite) namesOnly(key string) bool {
+	if s.empty() {
+		return false
+	}
+	for label := range s.labels {
+		if label != key {
+			return false
+		}
+	}
+	for _, condition := range s.conditions {
+		if condition.key != key {
+			return false
+		}
+	}
+	return true
+}
+
 func k8sNamespaceMatches(namespace string, selector k8sLinkSite, objects []k8sLinkObject) (bool, string) {
+	if selector.namesOnly(k8sNamespaceNameLabel) {
+		return selector.matches(map[string]string{k8sNamespaceNameLabel: namespace}), ""
+	}
 	var match bool
 	var seen bool
 	for _, candidate := range objects {
