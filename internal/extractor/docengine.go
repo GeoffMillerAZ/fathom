@@ -877,7 +877,7 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 						}
 						continue
 					}
-					for _, lv := range matchValues(cr.re, cr.val, m, h.node, entityNodes) {
+					for _, lv := range matchValues(cr.re, cr.val, m, h.node, entityNodes, x.spec.YAMLTags == "cloudformation") {
 						v, toKind := lv.v, cr.ToKind
 						if len(cr.Pointer) > 0 {
 							v, toKind = localPointerTarget(cr.Pointer, v)
@@ -969,7 +969,7 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 						})
 						continue
 					}
-					for _, lv := range matchValues(cc.re, cc.val, m, o.node, entityNodes) {
+					for _, lv := range matchValues(cc.re, cc.val, m, o.node, entityNodes, false) {
 						if lv.v == "" {
 							continue
 						}
@@ -979,7 +979,7 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 							if vn == nil {
 								continue
 							}
-							for _, vv := range matchValues(cc.viaRe, docValue{alts: []docAlt{{}}}, docMatch{node: vn, file: base}, vn, entityNodes) {
+							for _, vv := range matchValues(cc.viaRe, docValue{alts: []docAlt{{}}}, docMatch{node: vn, file: base}, vn, entityNodes, false) {
 								res.CrossFile = append(res.CrossFile, DocCrossFileRef{
 									From: o.from, Edge: cc.Edge, Raw: vv.v, Strategy: cc.Resolve,
 									Target: cc.target(relPath, vv.v), Line: lv.line, ToKind: cc.ToKind,
@@ -1099,14 +1099,28 @@ type lineValue struct {
 // it in document order, never entering an entity node other than origin's
 // (entityNodes) — each match's group read by the value expression as a
 // scalar of its own.
-func matchValues(re *regexp.Regexp, val docValue, m docMatch, origin *docNode, entityNodes map[*docNode]bool) []lineValue {
+//
+// With cfnSub (a cloudformation yaml_tags spec), a matched Fn::Sub list form
+// [template, {Var: value}] reads its template without the ${Var} names the
+// variable map binds: CloudFormation resolves those to the map's values,
+// before any parameter or resource of the same name.
+func matchValues(re *regexp.Regexp, val docValue, m docMatch, origin *docNode, entityNodes map[*docNode]bool, cfnSub bool) []lineValue {
 	if re == nil {
 		return []lineValue{{val.eval(m), m.node.line}}
 	}
 	var out []lineValue
+	var template *docNode
+	bound := map[string]bool{}
+	if n := m.node; cfnSub && n != nil && n.kind == docSeq && len(n.items) == 2 &&
+		n.items[0] != nil && n.items[0].kind == docScalar && n.items[1] != nil && n.items[1].kind == docMap {
+		template = n.items[0]
+		for _, k := range n.items[1].keys {
+			bound["${"+k+"}"] = true
+		}
+	}
 	scan := func(text string, at *docNode) {
 		for _, g := range re.FindAllStringSubmatch(text, -1) {
-			if g[1] == "" {
+			if g[1] == "" || at == template && bound[g[0]] {
 				continue
 			}
 			cm := m
