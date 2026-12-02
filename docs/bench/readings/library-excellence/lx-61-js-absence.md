@@ -72,6 +72,17 @@ On these subjects the previous reader's external statements were true, and the f
 true external statements for unknowns because the proof cannot hold on these trees. The defect is
 real on workspace trees the proof can inspect, as the reproduction and the native control show.
 
+## Notes for later rows
+
+- Under a `jsconfig.json` with `moduleResolution: bundler`, a bare builtin name such as `fs` skips
+  the builtin branch and takes the package path. On a tree the proof refuses it now reads unknown,
+  as TypeScript already does (`TestJSRepositoryInventoryRefusal/bundler_builtin_name`).
+- The proof adds a `config-ref` edge for each inventoried `package.json` to every JavaScript file
+  that reaches it, as it does for TypeScript.
+- `ReadFile` builds a fresh inventory per call, so a caller reading JavaScript files one at a time
+  walks the tree once per file that reaches the proof. `ReadFiles` shares one inventory per batch.
+  That cost is unmeasured here and is a candidate for a later row.
+
 ## Commands
 
     FATHOM_DEP_TSJS_ABSENCE=<scratch>/subjects \
