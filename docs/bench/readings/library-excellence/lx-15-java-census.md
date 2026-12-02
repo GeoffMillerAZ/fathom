@@ -98,7 +98,7 @@ bindings; ambiguous keys (`unresolved-alias`); declarations outside admitted roo
 voided by Kotlin source or a parse failure; tree-package and JDK wildcards; static and type-member
 wildcards (edge plus unknown); same-package and inline qualified-name stoppers, including a local of
 another scope; POM chains (tracked parent, mismatched or untracked parent, profile, non-core plugin,
-compiler root parameters, property roots); symlinks skipped. The admitted identifier grammar is a
+compiler root parameters, property roots); symlinks never followed (round 3: a symlink stops the tree, section 8). The admitted identifier grammar is a
 subset of the pinned JDK's (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test ./pkg/lang/deps -run
 TestJavaIdentifierSubsetOfNative`, 1,373 of 4,000 sampled names admitted, all native identifiers);
 the inventory matches the pinned JDK (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test
@@ -169,3 +169,15 @@ files: same-package tokens, undeclared heads, escapes, parse errors), other impo
 retrofit's Kotlin sources stop its whole tree; five guava files of `com.google.common.base` the
 pinned tree-sitter grammar does not parse stop that package's 52 files).
 
+## 8. Round 3 addendum (2026-12-02)
+
+Added after an independent review of round 2. The root rule (D3) is unchanged, so K5 still reads
+0 of 12,152 and the first line stands.
+
+| Item | Change | Test |
+|---|---|---|
+| A symlink hid a declaration | The walk still never follows a link, but any symlink it meets (to a file or a directory, anywhere in the view) stops the whole tree, as an unlistable directory does: the compiler follows the link, so it may hold any declaration, including a same-package type that would otherwise read as no dependency. No narrowing by suffix or root | `TestJavaSymlinkHidesDeclaration` (a file symlink and a directory symlink under an admitted Maven root, each to a file outside the view root; a link-free control), `TestJavaSymlinkAndDialect` |
+
+The development pool was not re-run in this round (the checkouts are not in this session). Every
+file already read incomplete, so the complete count (0) cannot change; the per-code counts in
+section 7 change only if a pinned subject tracks a symlink.
