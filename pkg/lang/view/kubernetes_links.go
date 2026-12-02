@@ -227,10 +227,16 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 		return nil, "needs-render"
 	}
 	var matches []LinkEnd
+	// A candidate with no namespace lands wherever it is applied.
+	var unplaced bool
 	for _, candidate := range objects {
 		actualGroup, known := candidate.fields["group"]
-		if !known || actualGroup != group || candidate.fields["kind"] != kind || candidate.fields["namespace"] != namespace ||
+		if !known || actualGroup != group || candidate.fields["kind"] != kind ||
 			candidate.fields["name"] != name || (version != "" && candidate.fields["version"] != version) {
+			continue
+		}
+		if candidateNS := candidate.fields["namespace"]; candidateNS != namespace {
+			unplaced = unplaced || candidateNS == ""
 			continue
 		}
 		if candidate.unreadable {
@@ -240,6 +246,9 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 	}
 	if len(matches) > 1 {
 		return nil, "ambiguous"
+	}
+	if len(matches) == 0 && unplaced {
+		return nil, "needs-render"
 	}
 	return matches, ""
 }
@@ -280,6 +289,8 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		return nil, "target-not-in-tree"
 	}
 	var matches []LinkEnd
+	// A selected pod with no namespace lands wherever it is applied.
+	var unplaced bool
 	for _, candidate := range objects {
 		if namespaceOnly {
 			if !candidate.coreKind("Namespace") {
@@ -303,11 +314,15 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if serviceSelector && candidateNS == "" {
 			candidateNS = "default"
 		}
-		if (!candidate.coreKind("Pod") && !candidate.pod) || candidateNS == "" {
+		if !candidate.coreKind("Pod") && !candidate.pod {
 			continue
 		}
 		unavailable := !site.empty() && candidate.fields["labelsUnavailable"] == "true"
 		if !unavailable && !site.matches(candidate.labels) {
+			continue
+		}
+		if candidateNS == "" {
+			unplaced = true
 			continue
 		}
 		if peer.edge != "" {
@@ -330,6 +345,9 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 			return nil, "needs-render"
 		}
 		matches = append(matches, candidate.end)
+	}
+	if len(matches) == 0 && unplaced {
+		return nil, "needs-render"
 	}
 	return matches, ""
 }
