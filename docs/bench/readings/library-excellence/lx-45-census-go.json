@@ -1,0 +1,102 @@
+{
+  "language": "go",
+  "subjects": [
+    {
+      "name": "spf13/cobra",
+      "sha": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+      "tool": "scip-go",
+      "version": "0.2.7",
+      "index_sha256": "cbf4bfa51561b2f6e7feb453a289983fe4026cc67b7878663c6c905293e5fc1a",
+      "counts": {
+        "documents": 37,
+        "definitions": 788,
+        "n_native": 1536,
+        "n_same": 343,
+        "n_imp": 97,
+        "sites": 2195,
+        "sites_same": 447,
+        "sites_imp": 132,
+        "sites_bare": 1020,
+        "pairs_same_file_qualified_only": 257,
+        "pairs_same_file_ambiguous": 7,
+        "pairs_imported_ambiguous": 0,
+        "pairs_cross_file_not_imported": 832,
+        "pairs_written_name_differs": 0,
+        "sites_no_enclosing_definition": 0,
+        "sites_callee_local": 42,
+        "sites_callee_outside_index": 0,
+        "sites_oracle_blind": 2269,
+        "import_edges": 12,
+        "files_with_import_edges": 11,
+        "definitions_without_enclosing_range": 200
+      }
+    },
+    {
+      "name": "cli/cli",
+      "sha": "45ffa3c668f7105e92089220d42aa64c9acbd11c",
+      "tool": "scip-go",
+      "version": "0.2.7",
+      "index_sha256": "a3839ce3a293ccfaa24c7731d12688a6b09c903eae1dbd980469ed093754c8d8",
+      "counts": {
+        "documents": 932,
+        "definitions": 10997,
+        "n_native": 12392,
+        "n_same": 1661,
+        "n_imp": 6024,
+        "sites": 18485,
+        "sites_same": 2120,
+        "sites_imp": 10130,
+        "sites_bare": 3342,
+        "pairs_same_file_qualified_only": 1016,
+        "pairs_same_file_ambiguous": 0,
+        "pairs_imported_ambiguous": 1885,
+        "pairs_cross_file_not_imported": 1806,
+        "pairs_written_name_differs": 0,
+        "sites_no_enclosing_definition": 38,
+        "sites_callee_local": 673,
+        "sites_callee_outside_index": 0,
+        "sites_oracle_blind": 23612,
+        "import_edges": 2703,
+        "files_with_import_edges": 605,
+        "definitions_without_enclosing_range": 6568
+      }
+    }
+  ],
+  "pooled": {
+    "documents": 969,
+    "definitions": 11785,
+    "n_native": 13928,
+    "n_same": 2004,
+    "n_imp": 6121,
+    "sites": 20680,
+    "sites_same": 2567,
+    "sites_imp": 10262,
+    "sites_bare": 4362,
+    "pairs_same_file_qualified_only": 1273,
+    "pairs_same_file_ambiguous": 7,
+    "pairs_imported_ambiguous": 1885,
+    "pairs_cross_file_not_imported": 2638,
+    "pairs_written_name_differs": 0,
+    "sites_no_enclosing_definition": 38,
+    "sites_callee_local": 715,
+    "sites_callee_outside_index": 0,
+    "sites_oracle_blind": 25881,
+    "import_edges": 2715,
+    "files_with_import_edges": 616,
+    "definitions_without_enclosing_range": 6768
+  },
+  "same_file": {
+    "n": 2004,
+    "share_of_n_native": 0.14388282596209076,
+    "floor_holds": false,
+    "sample_minimum_holds": true,
+    "strategy": "same-file"
+  },
+  "imported_file": {
+    "n": 6121,
+    "share_of_n_native": 0.4394744399770247,
+    "floor_holds": true,
+    "sample_minimum_holds": true,
+    "strategy": "imported-package"
+  }
+}
