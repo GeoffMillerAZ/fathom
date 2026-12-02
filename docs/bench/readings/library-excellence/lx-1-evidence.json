@@ -11,6 +11,7 @@
     "deps": "There is no admitted standalone dependency reader for this dialect.",
     "resources": "No standalone resource attribute read is proven for this dialect.",
     "inputs": "No typed external-input and pin-class inventory is proven for this dialect.",
+    "fingerprint": "No exact-node fingerprint proof is recorded for this dialect.",
     "module": "No file-level module symbol is established for this dialect."
   },
   "builtin_read": {
@@ -53,7 +54,7 @@
     },
     {
       "name": "delta",
-      "needs": ["read", "span", "signature", "refline", "unresolved"],
+      "needs": ["read", "span", "signature", "refline", "unresolved", "fingerprint"],
       "delivery": "planned"
     },
     {
@@ -98,12 +99,12 @@
     },
     {
       "name": "treedelta",
-      "needs": ["read", "span", "signature", "refline", "unresolved", "deps", "links", "inputs", "resources"],
+      "needs": ["read", "span", "signature", "refline", "unresolved", "deps", "links", "inputs", "resources", "fingerprint"],
       "delivery": "planned"
     },
     {
       "name": "review",
-      "needs": ["read", "span", "signature", "refline", "unresolved", "check", "deps", "links", "inputs", "resources"],
+      "needs": ["read", "span", "signature", "refline", "unresolved", "check", "deps", "links", "inputs", "resources", "fingerprint"],
       "delivery": "planned"
     },
     {
@@ -133,6 +134,56 @@
     }
   ],
   "evidence": [
+    {
+      "dialects": [
+        "go"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "Go reports exact-node token fingerprints. The B2 reformat sample has 16 of the 300 required symbols, and the B7 sealed move pool has not been read.",
+      "scope": "Go AST eligibility across 1,391 files on three registered pins. The ratio measures eligible symbols, with field symbols included in the emitted total.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*with fields\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| ratio [0-9.]+ \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_test.go",
+          "test": "TestGoFingerprintsThroughTheDoor"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "c",
+        "cpp",
+        "csharp",
+        "java",
+        "javascript",
+        "python",
+        "rust",
+        "typescript"
+      ],
+      "name": "fingerprint",
+      "state": "unmeasured",
+      "reason": "The language-specific count and proof await the Go holdout under F46."
+    },
+    {
+      "dialects": [
+        "cloudformation",
+        "docker-compose",
+        "dockerfile",
+        "github-actions",
+        "helm",
+        "kubernetes",
+        "kustomize",
+        "terraform"
+      ],
+      "name": "fingerprint",
+      "state": "not-applicable",
+      "reason": "The LX-54 fingerprint contract covers language declarations."
+    },
     {
       "dialects": ["swift"],
       "name": "read",

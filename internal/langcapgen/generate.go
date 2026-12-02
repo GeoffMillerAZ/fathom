@@ -185,6 +185,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			measured = []string{"span"}
 		case "complete_files":
 			measured = []string{"deps"}
+		case "fingerprint_eligible_symbols":
+			measured = []string{"fingerprint"}
 		case "record_agreement_files":
 			measured = []string{"inputs", "links", "refline", "unresolved", "resources", "docspan"}
 		case "resolved_link_sites":
@@ -215,6 +217,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			}
 		case "complete_files":
 			f.Coverage, err = fileCoverage(b, r.CountMatch)
+		case "fingerprint_eligible_symbols":
+			f.Coverage, err = fingerprintEligibleSymbolsCoverage(b, r.CountMatch)
 		case "record_agreement_files":
 			var exclusions string
 			f.Coverage, exclusions, err = recordAgreementCoverage(b, r.CountMatch)
@@ -335,6 +339,18 @@ func fileCoverage(b []byte, pattern string) (*coverage, error) {
 		return nil, fmt.Errorf("invalid B4 counts")
 	}
 	return &coverage{"complete_files", n, d, float64(n) / float64(d), ""}, nil
+}
+
+func fingerprintEligibleSymbolsCoverage(b []byte, pattern string) (*coverage, error) {
+	counts, err := namedCounts(b, pattern, "eligible", "emitted")
+	if err != nil {
+		return nil, err
+	}
+	eligible, emitted := counts[0], counts[1]
+	if eligible <= 0 || emitted < eligible {
+		return nil, fmt.Errorf("invalid fingerprint eligibility counts")
+	}
+	return &coverage{"fingerprint_eligible_symbols", eligible, emitted, float64(eligible) / float64(emitted), ""}, nil
 }
 
 func recordAgreementCoverage(b []byte, pattern string) (*coverage, string, error) {

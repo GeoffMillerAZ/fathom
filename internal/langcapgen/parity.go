@@ -271,6 +271,8 @@ func f2(key pair) (applicable, known bool, closer string) {
 		}
 	case "signature":
 		return tool == "" || key.dialect == "terraform", true, ""
+	case "fingerprint":
+		return tool == "", true, "LX-54"
 	case "refline":
 		// F5-R4 assigns these routes to the rows that deliver them.
 		if key.dialect == "kubernetes" || key.dialect == "helm" {

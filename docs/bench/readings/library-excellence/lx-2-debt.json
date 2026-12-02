@@ -16,6 +16,11 @@
   },
   {
     "dialect": "c",
+    "capability": "fingerprint",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "c",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -71,6 +76,11 @@
   },
   {
     "dialect": "cpp",
+    "capability": "fingerprint",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "cpp",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -88,6 +98,11 @@
     "dialect": "csharp",
     "capability": "docspan",
     "row": "LX-6"
+  },
+  {
+    "dialect": "csharp",
+    "capability": "fingerprint",
+    "row": "LX-54"
   },
   {
     "dialect": "csharp",
@@ -216,6 +231,11 @@
   },
   {
     "dialect": "java",
+    "capability": "fingerprint",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "java",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -228,6 +248,11 @@
     "dialect": "javascript",
     "capability": "docspan",
     "row": "LX-6"
+  },
+  {
+    "dialect": "javascript",
+    "capability": "fingerprint",
+    "row": "LX-54"
   },
   {
     "dialect": "javascript",
@@ -301,6 +326,11 @@
   },
   {
     "dialect": "python",
+    "capability": "fingerprint",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "python",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -318,6 +348,11 @@
     "dialect": "rust",
     "capability": "docspan",
     "row": "LX-6"
+  },
+  {
+    "dialect": "rust",
+    "capability": "fingerprint",
+    "row": "LX-54"
   },
   {
     "dialect": "rust",
@@ -358,6 +393,11 @@
     "dialect": "typescript",
     "capability": "docspan",
     "row": "LX-6"
+  },
+  {
+    "dialect": "typescript",
+    "capability": "fingerprint",
+    "row": "LX-54"
   },
   {
     "dialect": "typescript",

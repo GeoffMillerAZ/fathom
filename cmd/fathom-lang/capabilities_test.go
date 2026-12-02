@@ -22,14 +22,15 @@ func TestCapabilitiesDispatch(t *testing.T) {
 	if code, second, _ := invoke("capabilities"); code != 0 || second != first {
 		t.Fatal("repeat dispatch changed output")
 	}
+	type capability struct {
+		Name, State, Reason string
+		Evidence            []struct{ Path, Test string }
+	}
 	type dialect struct {
 		ID           string
 		Readable     bool
-		Capabilities []struct {
-			Name, State, Reason string
-			Evidence            []struct{ Path, Test string }
-		}
-		Views []struct {
+		Capabilities []capability
+		Views        []struct {
 			Name, State string
 			Runnable    bool
 		}
@@ -42,7 +43,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 	if err := json.Unmarshal([]byte(first), &report); err != nil {
 		t.Fatal(err)
 	}
-	if report.Version != 1 || len(report.Facts) != 12 || strings.Contains(first, "unused source") {
+	if report.Version != 1 || len(report.Facts) != 13 || !slices.Contains(report.Facts, "fingerprint") || strings.Contains(first, "unused source") {
 		t.Fatalf("unexpected capability document header: %+v", report.Facts)
 	}
 	ts := slices.IndexFunc(report.Dialects, func(d dialect) bool { return d.ID == "typescript" })
@@ -68,6 +69,12 @@ func TestCapabilitiesDispatch(t *testing.T) {
 	goIndex := slices.IndexFunc(report.Dialects, func(d dialect) bool { return d.ID == "go" })
 	if goIndex < 0 {
 		t.Fatal("missing Go")
+	}
+	foundFingerprint := slices.ContainsFunc(report.Dialects[goIndex].Capabilities, func(fact capability) bool {
+		return fact.Name == "fingerprint" && fact.State == "partial" && len(fact.Evidence) > 0
+	})
+	if !foundFingerprint {
+		t.Fatal("Go fingerprint lacks its partial evidence")
 	}
 	for _, name := range []string{"find", "rows"} {
 		i := slices.IndexFunc(report.Dialects[goIndex].Views, func(v struct {

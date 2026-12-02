@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, and ADR-119.
 
 ## 1. Owner direction
 
@@ -73,6 +73,13 @@ they need in the architect's order.
   the tool formats in one pass, sites outside code (paths and names written in Dockerfiles, Compose files,
   workflows, manifests), and a check after the edit that needs no build.
 
+  F46 amendment (2026-12-02). Equal fingerprints support `tokens-equal` on a pair of
+  the same Kind. Const specs in a parenthesized group using `iota` or an implicit repeat,
+  and declarations with attached directives, build constraints or cgo preambles, read
+  `unknown` until LX-54b supplies context. A change of Kind reads `unknown`. A file
+  with repeated keys needs identity evidence beyond Key. The duplicate-body query states
+  a minimum token count and returns candidates with their counts.
+
 ## 4. Use cases and what each needs
 
 Certainty: A = the need is established by tools people already run, B = argued from how such tools work, C =
@@ -126,7 +133,8 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-49 | Relationship rows and the SQL kit. Rows for call sites, containment, dependency edges (HLP-15), links, resources, inventory and file classes with stable join keys. `rows -ddl sqlite\|duckdb` prints the table definitions and the load statements. Fifteen tested queries: transitive closure, cycles, fan-in and fan-out, who references a name, what imports a package, unused external packages, largest symbols, files with unknowns. | 4 / 2 / 1 | Every query runs in the test on pinned SQLite and DuckDB and its answer equals the matching view where one exists (closure, cycles). Row shapes are additive to rows version 1 or the version changes with a note. |
 | LX-50 | Terraform and OpenTofu local module links and same-module references from resource, variable, local, output and module-call nodes. Census first. The graph consumer owns admission under T20. | 4 / 3 / 2 | Pin at least 200 module call sites before proposing bars. Grade local module links and references against the pinned offline OpenTofu evidence. Dynamic blocks, expressions the graph cannot follow and unsupported module sources carry closed unknowns. |
 | LX-51 | Cross-family links, candidates: a workflow or Compose build to its Dockerfile, the image name it produces, and the manifests, Compose services and chart values that name that image. Census first. | 4 / 3 / 3 | Census of how often an image name is written literally on both sides in the pinned corpora, then HOLD for a ruling on bars. |
-| LX-54 | `fingerprint` fact: strictly inside each symbol’s own syntax node, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Withhold the fingerprint when the exact syntax node is unavailable. Uses: a symbol moved or renamed with an unchanged body, duplicate bodies, "this large diff is mostly moves". LX-42 and LX-43 report moved-unchanged, renamed-unchanged and changed symbols from it, and LX-49 gets a duplicate-bodies query. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. Changing one of two declarations on one line keeps the other fingerprint equal. On the 200 commit pairs, every move the test harness constructs is detected. |
+| LX-54 | `fingerprint` fact: strictly inside each symbol’s own syntax node, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Withhold the fingerprint when the exact syntax node is unavailable. Use the fact to compare normalized tokens for a separately identified symbol pair and to find duplicate-body candidates under LU-D9. Go is partial pending the B2 minimum and B7 holdout. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. Changing one of two declarations on one line keeps the other fingerprint equal. On the 200 commit pairs, every move the test harness constructs is detected. |
+| LX-54b | Add a second, contextual fingerprint value after the Go holdout (F46). | Unrated | Hash the declaration keyword, const-group position and effective expression, and attached directives. Prove the three LU-D9 unknown cases are decidable from the context. |
 | LX-55 | Full refactoring occurrence and path-reference evidence. LX-55a and LX-55b deliver lexical ranges first. Roles, resolved identity and plans await LU-D5 evidence. | 5 / 3 / 3 | Require a pinned resolved oracle at 0.95 precision for every admitted strategy and language, with recall and excluded matches disclosed. Seal the 200-pair move pool before grading move plans. |
 | LX-55a | Exact-spelling lexical identifier ranges with separate comment and string match counts. Use the shared T21 range contract. | 5 / 2 / 1 | Go first. Admit Python, JavaScript and TypeScript in that bundle only with whole-selection native range equality. All dialects report 100 percent native range equality or classify each residue. |
 | LX-55b | Authored ranges for written local path operands already reported by links or deps. Compose and GitHub Actions first. | 4 / 2 / 2 | Read back every range and compare it with the operand the native loader saw. An endpoint chosen by default or convention carries no range. |
@@ -191,7 +199,7 @@ The `tsconfig-unprovable` refusal stops 1,577 closures. The first LX-57 census f
 proposed admissions. LX-R29 precedes LX-R27 in leverage on this reading. `external-unpinned`
 is the sole stopper for 21 closures and 1.9 percent of its unknowns name a tree package.
 
-LX-42 and LX-43 use LX-54 to report moved-unchanged, renamed-unchanged and changed symbols. Their
+LX-42 and LX-43 use LX-54 to report token equality on admitted symbol pairs under LU-D9. Their
 structural preservation summary records yes, no or unknown for each of the symbol set (modulo the rename
 or move), signatures, dependency edges (modulo renamed nodes), syntax validity and external inputs. These
 are source properties. The views make no claim that behavior is preserved. LX-49 adds a duplicate-body query
@@ -215,6 +223,7 @@ using the fingerprints.
 | LX-R30 | Package-name tsconfig `extends` and project `references` (F28) | 3 / 4 / 3 | Offline ceiling. Trigger when a consumer can supply installed packages. Package-name `extends` needs the installed package and resolved config file. Project `references` needs native resolution of the referenced project configs. |
 | LX-R32 | Precision reading for TypeScript imported-file (F44) | Unrated | Register. Both subjects clear the reach floor. |
 | LX-R33 | Follow re-exports as a name-neighbor strategy (F44) | Unrated | Register. The census sizes this at 54 to 63 percent reach. Define the strategy exactly before grading. |
+| LX-R34 | Fingerprints for Python, TypeScript and JavaScript (F46) | Unrated | Register. Trigger: the Go holdout and a separate census for each language. |
 
 T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
 parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.

@@ -128,13 +128,25 @@ func findCapability(t *testing.T, facts []lang.FactCapability, name string) lang
 func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 	r := newReader(t)
 	m := r.CapabilityMatrix()
-	facts := strings.Fields("check deps docspan inputs links module read refline resources signature span unresolved")
+	facts := strings.Fields("check deps docspan fingerprint inputs links module read refline resources signature span unresolved")
 	if !slices.Equal(m.Facts, facts) {
 		t.Fatalf("facts %v, want %v", m.Facts, facts)
+	}
+	goFingerprint := findCapability(t, dialectCapability(t, m, "go").Capabilities, "fingerprint")
+	if goFingerprint.State != "partial" || goFingerprint.Coverage == nil ||
+		goFingerprint.Coverage.Measure != "fingerprint_eligible_symbols" ||
+		goFingerprint.Coverage.Numerator != 17099 || goFingerprint.Coverage.Denominator != 25766 {
+		t.Fatalf("Go fingerprint lacks its partial eligibility evidence: %+v", goFingerprint)
 	}
 	var views []string
 	for _, v := range m.Views {
 		views = append(views, v.Name)
+		switch v.Name {
+		case "delta", "treedelta", "review":
+			if !slices.Contains(v.Needs, "fingerprint") {
+				t.Errorf("%s misses its fingerprint prerequisite", v.Name)
+			}
+		}
 	}
 	slices.Sort(views)
 	if !slices.Equal(views, strings.Fields("annotate at closure cycles delta facts find inventory neighbors occurrences outline pathrefs paths review rollup rows sbom treedelta window")) {
