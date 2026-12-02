@@ -14,13 +14,14 @@ frozen counts are `lx-45-census-<language>.json` beside it.
 |---|---:|---:|---:|---|---:|---:|---|
 | go | 13,928 | 2,004 | 14.4% | under | 6,121 | 43.9% (imported-package) | **holds** |
 | python | 4,452 | 652 | 14.6% | under | 401 | 9.0% | under |
-| typescript | 5,947 | 242 | 4.1% | under | 1,729 | 29.1% | **holds** |
+| typescript | 5,947 | 242 | 4.1% | under; sample below minimum | 1,729 | 29.1% | **holds** |
 | javascript | 12,012 | 2,953 | 24.6% | **holds** | 2,079 | 17.3% | under |
 | rust | 20,180 | 1,486 | 7.4% | under | 2,515 | 12.5% | under |
 | java, c, cpp, csharp | not counted | | | | | | |
 
-Every counted cell holds the 300-pair sample minimum (the smallest is Python's N_imp, 401). The floor and the
-minimum are separate checks, and the floor decides here.
+Every counted cell holds the 300-pair sample minimum except TypeScript same-file (N_same 242), which reads
+`sample below minimum` under B2 and would be withheld even above the floor. The floor and the minimum are separate
+checks, and the floor decides here.
 
 Per subject (pairs; share of the subject's N_native):
 
