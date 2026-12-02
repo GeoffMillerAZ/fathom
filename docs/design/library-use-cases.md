@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-62, LX-40a, LX-40b, LX-40c, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, and ADR-119.
 
 ## 1. Owner direction
 
@@ -24,7 +24,7 @@ they need in the architect's order.
 - ADR-114: soundness by disclosure. LX-D5: tree mode is stateless, bounded and discloses what it skipped. LX-D7: a
   ceiling is a valid outcome.
 - This wave promotes LX-R2, LX-R6 and LX-R10 on owner direction. LX-R2 builds on LX-10 and the
-  delivery of LX-4. LX-R6 starts from the exact LX-5a delta when it lands. LX-R10 builds on the landed source
+  delivery of LX-4a. LX-R6 starts from the exact LX-5a delta when it lands. LX-R10 builds on the landed source
   facts and inventory from LX-20, LX-21, LX-26 and LX-27. The candidate views keep their measured bars.
 - Not promoted: data flow (LX-R9), unused-symbol verdicts (LX-R8), a pattern verb (LX-R5). Reasons unchanged.
 
@@ -88,10 +88,10 @@ answer, not build risk.
 | U5 | Architecture rules over code: layering, forbidden imports, no cycles | 4 | 2 | A | boundaries (exists), cycles, rollup | LX-40, LX-41 |
 | U6 | Supply chain: what external things this repository pulls and how firmly each is pinned, as a standard bill of materials | 5 | 2 | A | inventory, language package pins, CycloneDX export, package graph where a lockfile writes it | LX-27, LX-47, LX-48 |
 | U7 | Querying code and relationships with SQL: who references this name, what imports that package, fan-in, largest symbols | 4 | 2 | A | relationship rows, a load script, tested queries | HLP-15, LX-49 |
-| U8 | Name neighborhood for agents and reviewers: likely callers and callees of a symbol without a typed index | 4 | 3 | B | call-site lines, tree find, dependency edges to scope candidates | LX-4, LX-10, LX-45 |
+| U8 | Name neighborhood for agents and reviewers: likely callers and callees of a symbol without a typed index | 4 | 3 | B | call-site lines, tree find, dependency edges to scope candidates | LX-4a, LX-10, LX-45 |
 | U9 | Infrastructure blast radius: what depends on this resource, variable or module | 4 | 2 | B | resource reference graph, closure | LX-25a, LX-50 |
 | U10 | Deployment topology: source directory to Dockerfile to image to the workload that runs it | 4 | 3 | B | cross-family links by image and path | LX-51 |
-| U11 | Agent context: syntax check after an edit, skeleton, windowed read, enriched search hits | 4 | 1 | A (external measurements, unreproduced here) | check, outline, window, annotate, find | LX-3, LX-4, LX-6 |
+| U11 | Agent context: syntax check after an edit, skeleton, windowed read, enriched search hits | 4 | 1 | A (external measurements, unreproduced here) | check, outline, window, annotate, find | LX-3, LX-4a, LX-4b, LX-6 |
 | U12 | Upgrade planning: where a package or an API name is used | 4 | 2 | B | external dependency edges by package, rows | HLP-15, LX-49 |
 | U13 | Review routing: who owns what a change touches | 3 | 2 | B | code owners file reader joined to the impact set | LX-R19 |
 | U14 | Configuration keys: an environment variable the code reads against where it is declared | 4 | 3 | C | literal call arguments per language, cross-family join | LX-R20 |
@@ -111,9 +111,10 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | Row | What | V / E / R | Bar, fixed now |
 |---|---|---|---|
 | LX-40a | Shared matrix: any-of inputs, view evidence and view debt (F22). Ships ahead of graph views. | — | Group state, cap monotonicity, independent fact debt and the F22 graph cells. |
-| LX-40b | First part, F31: consume edge-kind completeness in graph views after LX-40 and LX-58 are on main. | — | Explicit import filtering follows 38 webpack require sites to 28 JSON targets without a JSON stopper. The default all-kind closure retains configuration stoppers. Tree completeness awaits its separate ruling. |
+| LX-40b | Go directory edges and package-granularity reach after the first LX-40 views. | 5 / 2 / 2 | Label each inferred direct-file visit and keep the directory stopper. Exclude tests from expansion. |
 | LX-40 | Graph views `closure`, `cycles`, `paths`. Census `pkg/depgraph` first and extend it, do not build a second graph package. `closure PATH... [-reverse] [-depth N] [-kinds deps,links]` gives the reached set with LU-D3 completeness. `cycles` gives strongly connected components. `paths A B` gives one shortest path with the source line of each edge. `-format dot` on closure. | 5 / 2 / 2 | Agreement with a naive reference on 10,000 generated graphs including cycles and unknowns. A closure through a file with an unknown never reads complete. For every file read complete on the pinned Go, Python and TypeScript dependency corpora, the reported forward closure is a subset of the native closure plus residue in preregistered classes. The opt-in reading opens with the complete-closure share per language and ranks stoppers by closures stopped and closures stopped by that code alone. DOT has a golden and a grammar test. |
 | LX-40c | Reading only over Compose, GitHub Actions and Kustomize link arcs. T22 ends the duplicate LX-31 pilot. | 4 / 2 / 2 | Reuse the same frozen 322, 380 and 446-file pools and native receipts. A complete closure is a subset of native plus preregistered residue and equal on closure-complete files. Report complete share first. |
+| LX-40d | Consume edge-kind completeness, then add separate tree completeness and stoppers in both directions, after LX-40 and LX-58 reach main. | 5 / 2 / 2 | Report the tree-complete share first. Every tree-complete closure equals the pinned native tree-file closure per language. |
 | LX-41 | `rollup`: file edges to module edges using each dialect's descriptive `module`, with edge counts and the external packages with their pins. | 4 / 2 / 2 | Per ring 1 language with a dependency reader, module membership agrees with the native module listing on the pinned corpus. A file with no known module is its own unit and says so. A Helm chart unit is based on location under a directory with `Chart.yaml`. The output names that basis. Grade pinned Helm-accepted charts. A refused chart still gets a unit outside the graded population. |
 | LX-42 | `treedelta OLD NEW`: the first bundle reports files added, removed, changed and moved on exact identical content. Later layers compare per-file `delta` after rebuilt LX-5a, dependency edges, links, inventory pin classes and resource classes. | 5 / 3 / 2 | On 200 pinned commit pairs changed paths agree with `git diff --name-status`. The later per-file report equals `delta` on the two blobs. Fixtures for every inventory family prove the output reports pin-class weakening (digest to tag or exact to range). |
 | LX-43 | `review OLD NEW`: one document for a change. Per changed file: symbols changed, new syntax errors, exported symbols whose signature text changed (candidate, LX-R6 promoted), file class. For the change: the reverse closure with LU-D3 completeness, tests reached through dependency edges, inputs added or weakened, resources changed. No judgement text. | 5 / 3 / 2 | Composed only from LX-3, LX-5a, LX-40, LX-42, LX-44 and LX-54, with a test that each section equals its source view. On the 200 commit pairs, the tests listed for a change are a superset of the tests a native dependency query selects where a native tool is pinned, or the answer reads incomplete. |
@@ -130,10 +131,16 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-55a | Exact-spelling lexical identifier ranges with separate comment and string match counts. Use the shared T21 range contract. | 5 / 2 / 1 | Go first. Admit Python, JavaScript and TypeScript in that bundle only with whole-selection native range equality. All dialects report 100 percent native range equality or classify each residue. |
 | LX-55b | Authored ranges for written local path operands already reported by links or deps. Compose and GitHub Actions first. | 4 / 2 / 2 | Read back every range and compare it with the operand the native loader saw. An endpoint chosen by default or convention carries no range. |
 | LX-56 | Python own-ancestor initializer edges marked as package membership. Read uncertain roots incomplete. Keep the mark in exports and evaluate boundaries on written imports (F19 and F23). | 5 / 2 / 2 | Zero Python M3 misses and M4 unclassified on the unchanged LX-40 instrument. Regrade direct edges. Existing pair bytes and the written-import boundary control hold. |
-| LX-57 | The original tsconfig census unlocked 0 of 1,577 closures. Construction awaits a new scope under F28. | 5 / 3 / 3 | Use the two F28 counts to set the scope and bars. Package-name `extends` and project `references` remain offline ceilings under LX-R30. |
+| LX-57 | The original tsconfig census unlocked 0 of 1,577 closures. F33 reserves the rescope to proven absence for types, importHelpers and bare names. | 5 / 3 / 3 | Wait for LX-61 and LX-63 and both F33 notes. Package-name extends and project references remain offline ceilings under LX-R30. |
 | LX-58 | Admit JSON file results as complete for import and embed through the optional closed `complete_kinds` field. Keep scalar `complete: false` (F24, F31). | 4 / 1 / 1 | Existing bytes hold. A valid JSON result reports exactly `["embed", "import"]`. Two kind-filtered controls pass and the old all-kind COV control still stops. |
 | LX-59 | Census written Python roots from literal `package-dir` or `packages` in `pyproject.toml` or `setup.cfg`. | 4 / 2 / 2 | Ceiling under F30. Written roots unlock 0 of 1,198 closures with a missing-config stopper. Directory conventions stay outside admission. |
 | LX-60 | Restore DEP-M2 comparability for 102 FastAPI files and re-pin or re-review the COV Python Pyright driver (F27). | 4 / 2 / 2 | Both proofs run clean on main. Require zero incomparable FastAPI files and a matching reviewed Pyright digest. Until it lands, state both gaps on the first line of every Python dependency reading. |
+| LX-61 | JavaScript emits `external-unpinned` only with the TypeScript package-absence proof and a distinct code otherwise. | 4 / 2 / 2 | Prove the same-tree workspace control and the full pinned input, and recheck the 21-closure gain before changing the stopper class. |
+| LX-62 | Reserved Python top-level name absence proof with a pinned standard-library inventory. | — | Wait for LX-61 and LX-63 and both F33 notes. |
+| LX-63 | Admit every tracked valid UTF-8 path without control characters. Treat names as literal data. | 5 / 2 / 2 | Read the qualifying paths in the seven pins. Round-trip the names in rows, DOT and JSON. Preserve incumbent bytes. |
+| LX-4a | Bounded Go tree reader and find under one acquired root. | 5 / 1 / 1 | Preserve the 13-pin output at both worker settings. The tree content is untrusted and the filesystem is assumed static during a read. |
+| LX-4c | Shared supervision with completed items preserved on cancel and SIGINT scoped to supervised verbs. | 4 / 2 / 3 | Exercise both child-boundary controls and the finite caller-owned pipe. Other commands keep their signal behavior. |
+| LX-4b | Annotate exact file and line positions with an unresolved state on every other input. | 5 / 2 / 3 | Witness the path under the acquired root and admit one valid line field. Both LX-4a and LX-4c precede this row. |
 | LX-5b | `delta` rename and attribution candidates split from LX-5 by F21. Census first and name every strategy. | 4 / 3 / 4 | Preregister per-dialect precision, withhold where it misses and require positive body evidence on both sides of a rename. After LX-43. |
 | LX-52 | Design record, plan rows, ADR-119, matrix entries for the new views as planned and not runnable. Docs only. | 5 / 1 / 1 | Lands first. Strict plan verification passes. |
 
@@ -148,7 +155,8 @@ it counts the reported specifiers matching a package name declared in a tree `pa
 The count has no bar. It contributes to the evidence for selecting the next reader row.
 
 F19 adds a dependency-kind filter for `closure`, `cycles` and `paths` over `import`, `embed`, `config-ref`
-and `build-input`. The default follows every kind. Reports name the kinds followed and assess completeness
+and `build-input`. F33 makes `import`, `embed` and `build-input` the default load arcs, with `config-ref`
+opt-in. Reports name the kinds followed and assess completeness
 within that traversal. Complete one cold review of the filter before delivery. LX-42 and LX-43 follow
 `config-ref` arcs by default in reverse.
 
@@ -175,10 +183,12 @@ rich result for the original LX-40 instrument.
 M5 is post-hoc and outside the verdict. Report complete-closure shares per language and subject over import
 and embed arcs alone, with M3 and M4 on that population. Add the top five `unsupported-construct` constructs
 and `missing-config` inputs per subject, and the three files that stop the most closures for each code. The
-architect uses M5 and both tallies to order the next TypeScript and JavaScript work. F24 keeps every edge
-kind as the closure default. Import-and-embed-only completeness was 116/1,314 Python, 34/1,224 TypeScript,
-130/1,508 JavaScript and 0/1,391 Go. The `tsconfig-unprovable` refusal stops 1,577 closures. The first LX-57 census finds zero that its admitted options could unlock. LX-R29 precedes LX-R27 in leverage on this reading. `external-unpinned` is the sole stopper for 21
-closures and 1.9 percent of its unknowns name a tree package.
+architect uses M5 and both tallies to order TypeScript and JavaScript work. F24 originally kept all
+edge kinds as the closure default. F33 supersedes it before first release. Import-and-embed-only
+completeness was 116/1,314 Python, 34/1,224 TypeScript, 130/1,508 JavaScript and 0/1,391 Go.
+The `tsconfig-unprovable` refusal stops 1,577 closures. The first LX-57 census found no gains for its
+proposed admissions. LX-R29 precedes LX-R27 in leverage on this reading. `external-unpinned`
+is the sole stopper for 21 closures and 1.9 percent of its unknowns name a tree package.
 
 LX-42 and LX-43 use LX-54 to report moved-unchanged, renamed-unchanged and changed symbols. Their
 structural preservation summary records yes, no or unknown for each of the symbol set (modulo the rename
@@ -198,7 +208,7 @@ using the fingerprints.
 | LX-R24 | Kubernetes and Helm contract facts against API schemas | 4 / 4 / 3 | Register, unchanged from HZ-21. |
 | LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
 | LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
-| LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. The M5 note met the trigger. F24 ranks it below LX-R29 and keeps it registered. |
+| LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | The exact absence-only portion is promoted to LX-61. The remaining same-tree resolution work stays registered as LX-R27, with the M5 census trigger met. |
 | LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
 | LX-R29 | JSDoc `@import`, `import()` type references and bare-specifier resolution through package manifests | 4 / 3 / 3 | Register. Trigger: the LX-40 reread after LX-57 and LX-58. |
 | LX-R30 | Package-name tsconfig `extends` and project `references` (F28) | 3 / 4 / 3 | Offline ceiling. Trigger when a consumer can supply installed packages. Package-name `extends` needs the installed package and resolved config file. Project `references` needs native resolution of the referenced project configs. |
@@ -214,9 +224,9 @@ parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their 
 3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
    Java census (LX-15) and the C family census (LX-16). Tool file-load closures are measured over links in LX-40c.
 4. Lanes. `cap`: LX-6 Phase 1 FIX, LX-40a, LX-40, LX-56, LX-54, LX-6 Phase 2, HLP-15, LX-44, LX-42, LX-43 and LX-7.
-   Sequence each shared engine change under F15. `tools-a`: LX-3 and LX-32 reviews, then LX-46, LX-47 and
-   LX-49, then the delta rebuild after LX-54 reaches main. `tools-b`: LX-25a, LX-4, LX-55a, LX-55b, LX-25b, LX-50, LX-40c, LX-51, LX-25c.
-   LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD spine stays first when unblocked. During its review waits, take LX-58, the F28/F30 census notes and LX-60
+   Sequence each shared engine change under F15. Cap owns LX-40d as one two-commit bundle after LX-40 and LX-58 are on main. `tools-a`: LX-3 and LX-32 reviews, then LX-46, LX-47 and
+   LX-49, then the delta rebuild after LX-54 reaches main. `tools-b`: LX-4a, LX-55a, LX-4c, LX-55b, LX-4b, LX-25b, LX-50, LX-40c, LX-51, LX-25c. LX-63 follows LX-4a.
+   LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD spine stays first when unblocked. During its review waits, take LX-58, the census notes, LX-60 and LX-61 (F33)
    before LX-14, LX-15, LX-16, LX-41 and LX-45. Read the LX-40 instrument from main after it lands. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
 
 F26 moves LX-54 ahead of LX-6 Phase 2. The file-level first LX-42 bundle can land while LX-5a waits.
@@ -242,8 +252,8 @@ as unable to name a tree file by the checked-in table.
   Apply the existing package-absence proof to `tslib` and to each `types` entry as `@types/N` and `N`, accounting
   for `typeRoots`, `paths` and `baseUrl`.
 
-Both lanes use existing readers or captured data. Tree completeness in LX-40b, LX-61 and the LX-57
-rescope await the census ruling. The current stopper classifications and closure contract remain in force.
+Both lanes used existing readers or captured data. F33 approves the graph projection and LX-61 below.
+The LX-57 rescope stays reserved.
 
 F30 closes LX-59 as a census ceiling. The public Python reading contains 1,314 selected files, of which
 1,198 closures reach a `missing-config` stopper. A written package root unlocks none of them. Count a
@@ -260,11 +270,27 @@ and omits the new field. With `complete: false`, the field is sorted and covers 
 by its dialect or named by its approved row. The schema admits only JSON's exact `["embed", "import"]`
 scope. Other readers need their own additive change. Existing results preserve their bytes.
 
-The first LX-40b bundle uses this field when the caller filters edge kinds. A reached file satisfies
-the completeness check when its scalar is true or its field contains every followed kind. The default
-all-kind traversal still needs configuration evidence. First land LX-40 and LX-58. The test covers 28
-webpack JSON targets reached by 38 `require` sites. This contract covers edge kinds. F28 separately
-considers whether unknowns can name a tree file.
+The first LX-40d commit consumes the field. A reached file satisfies the selected-kind completeness
+check when its scalar is true or its field contains every followed kind. An explicit all-kind traversal
+still needs configuration evidence. First land LX-40 and LX-58. The test covers 28 webpack JSON targets
+reached by 38 `require` sites.
+
+F33 adds separate `tree_complete` and its table-classed stoppers after that commit. Both directions keep
+scalar `complete`. Over import and embed arcs, observed complete shares and the counterfactual upper
+bounds are TypeScript 34 to at most 209 of 1,224, JavaScript 130 to at most 205 of 1,508, Python 116 to
+176 of 1,314, and Go zero before admission and at most 220 to 403 of 1,391 after admission at file
+granularity. The tree-complete populations in the census agree with native tree-file closure. An unknown
+in a hub can stop every closure reaching it. Cap counts M7 from existing data. Report pooled and median
+native-item recall per language and the share of emitted items that are native. Publish M7 in the reading
+and docs beside the complete share.
+Keep Go package-granularity evidence in LX-40b and LX-41.
+
+The seven TS and JS pins include 56 regular paths and 20 directories outside the current path grammar,
+along with three symlinks and four Git links. Four pins have at least one of those conditions. Admitting
+literal regular paths removes the only inventory stopper in headlessui. Other affected pins still have
+link or manifest stoppers. LX-63 covers literal paths. LX-61 closes the JavaScript absence distinction.
+God’s separate Python note counts which of 550 from-list ambiguities are decidable by proved package absence
+or absence of the named file or directory under the package.
 
 T21 uses one authored range in every later position-bearing view. `start_byte` and `end_byte` are
 zero-based byte offsets into the source as written. They identify the range and the end is exclusive.

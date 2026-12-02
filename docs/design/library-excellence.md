@@ -133,7 +133,9 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 | LX-1 | Capability registry, generated matrix, `capabilities` verb, `DialectInfo.Capabilities` | 5 / 2 / 1 | The matrix equals what the readings and named tests prove (a test regenerates and compares). Every ring 1 pair has a state. |
 | LX-2 | Parity gate and debt file | 5 / 2 / 1 | The gate fails on an injected `unmeasured` pair, on a new capability with a missing ring 1 state, and passes on main with the initial debt listed. |
 | LX-3 | `check`: syntax error positions (fact capability `check`, verb `check`) | 5 / 2 / 2 | Section 6.1 |
-| LX-4 | Tree reader in Go, `annotate` (enrich grep-shaped hits) and `find` (symbols by name and kind over a tree) | 5 / 2 / 2 | Section 6.2 |
+| LX-4a | Bounded Go tree reader and `find` | 5 / 1 / 1 | Section 6.2. Static filesystem during the read. |
+| LX-4c | Shared supervision and scoped SIGINT | 4 / 2 / 3 | Section 6.2. Retain completed output under cancellation. |
+| LX-4b | `annotate` for witnessed hits | 5 / 2 / 3 | Section 6.2. Requires LX-4a and LX-4c. |
 | LX-5a | `delta`: exact fingerprint-based symbol changes after LX-54 (LIB-13 through the door) | 5 / 3 / 2 | Section 6.3 |
 | LX-6 | `docspan` (the comment block bound to a symbol, as positions), skeleton outline with doc spans, `window` (a read plan snapped to symbols) | 4 / 2 / 2 | Section 6.4 |
 | HLP-15 | Row export for dependency edges | 4 / 2 / 2 | Section 6.5 |
@@ -158,21 +160,30 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   the reason. Bars: zero reported errors on every unmutated file the native parser accepts (a false alarm fails
   the row for that dialect), and at least 90 percent of native-rejected mutants reported. Publish per dialect.
 
-### 6.2 LX-4 tree reader, `annotate`, `find`
+### 6.2 LX-4a tree reader and `find`, LX-4c supervision, LX-4b `annotate`
+
+T23 records the split after the original LX-4 reached four FIX rounds. LX-4a contains the tree reader
+and find. It acquires the root once and reads relative to that acquisition. The tree’s names, bytes,
+symlinks and special files are untrusted, and the filesystem is assumed static during one read.
+Skip or refuse unsafe entries with a reason and keep reads inside the acquired root. The integrator sequences LX-4a and LX-3 by readiness. The first on main owns the single door path-position
+function, which the other adopts.
 
 - Go API `view.ReadTree(ctx, fsys, opts) TreeResult`: bounded worker pool, deterministic output order, limits on
   files, total bytes and time from `opts`, every skipped file listed with its reason. In memory only.
 - `fathom-lang annotate [-root DIR]` reads grep-shaped lines `PATH:LINE:TEXT` (or `PATH:LINE`) on stdin and prints
   one JSON line per hit: the path, the line, the enclosing symbol's key, kind, span and signature with its status
   (`found`, `none`, `unknown`), and the hit text exactly as given on stdin. It reads each file once. It adds no
-  file text of its own. A hit whose path is outside the root or unreadable is passed through with an error field.
+  file text of its own. Report a symbol only for a witnessed file under the root and one valid line field in the record. Pass every other line through with an explicit unresolved state and reason.
 - `fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN` walks the tree and prints symbols
   whose name matches (exact, prefix, or a simple glob), with path, span, kind and signature, in deterministic
   order, and a final line stating files read, files skipped and whether the limit cut the result. It never claims
   that a name match is the definition a reference resolves to.
 - Proof: byte-equal output under shuffled input and worker counts, limits honored and disclosed (injected large
   tree), `annotate` equals `at` on the same positions, goldens, cookbook recipes ("ripgrep, then annotate").
-  Reading with files and symbols per second on the pinned pools. No speed bar: publish the number.
+  LX-4a preserves the pinned 13-pool output at one and four workers and publishes files and symbols per second.
+- LX-4c owns completed output on cancellation during either child request write or reply read. It scopes
+  SIGINT to the supervised verbs and proves a fresh finite pipe remains readable while the canceled caller-owned
+  pipe is open. LX-4b takes those controls as prerequisites.
 
 ### 6.3 LX-5a `delta` after exact-node fingerprints
 
@@ -181,7 +192,7 @@ unchanged symbol on that line. Its grader shared the same evidence limit. F26 st
 leaves LX-5a open. Tree delta supplies the file-level change report.
 
 - Rebuild `view.Delta` and `fathom-lang delta [-root DIR] OLD NEW` after LX-54 is on main. Use `-`
-  with `-path` for one stdin snapshot. Use ordinary door supervision. LX-4 proves partial output,
+  with `-path` for one stdin snapshot. Use ordinary door supervision. LX-4c proves partial output,
   error status and caller-owned input at the shared boundary.
 - When the two reads yield different dialects, emit only a counted document-scope residual with its reason.
   Incomplete or skipped inputs make the comparison partial.
@@ -303,12 +314,12 @@ T18 applies this to every lane.
 | LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
 
 Earlier registers stay where they are: HLP-5 to HLP-16 in `docs/design/library-roadmap.md` section 7, the
-adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4. HLP-9
+adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4a. HLP-9
 (readability report) is assigned to LX-1's matrix plus a cookbook recipe in LX-7.
 
 ## 10. Order, machines and sessions
 
-- Wave A starts with LX-1 and LX-2. LX-3, LX-4, LX-6 and HLP-15 follow, with LX-7 last. F26 defers LX-5a until LX-54 lands.
+- Wave A starts with LX-1 and LX-2. LX-3, the LX-4 slices, LX-6 and HLP-15 follow, with LX-7 last. F26 defers LX-5a until LX-54 lands.
 - Wave B and wave C rows are independent lanes. Each change is independently reviewed and gated before it lands. LX-13 (Go) and LX-20 (Dockerfile) start with
   wave A because their specs are complete. Rows marked "spec owed" wait for the architect's spec file.
 - Then the regular roadmap resumes with the dependency coverage reading and the engine query rows.

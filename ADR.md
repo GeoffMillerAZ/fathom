@@ -7543,6 +7543,12 @@ T12-R4 disposition. Helm, Terraform and CloudFormation retain the outstanding T1
 LX-40c grades closures over the three pilot families' existing link arcs. A specification-fixed
 default independent of other input is plain. Inherited and merged choices remain outside that scope.
 
+**Amendment 2026-12-02 (T23).** T23 approves bounded tree reading and find in LX-4a under one acquired root,
+with untrusted tree contents and a static filesystem during one read. LX-4c owns shared cancellation
+and scoped SIGINT. LX-4b annotates witnessed paths and unambiguous line fields after both land.
+The integrator sequences LX-4a and LX-3 by readiness. The first on main owns the single door
+path-position function, which the other adopts.
+
 ## ADR-119: Bounded standalone views for library use cases (2026-12-02)
 
 **Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
@@ -7562,7 +7568,8 @@ governs fact capability additions and measured admission.
    for LX-40.
 2. LU-D2. Use bounded graph algorithms over dependency edges, links and written order edges,
    starting from the existing depgraph package. F19 adds a filter over import, embed, config-ref
-   and build-input arcs. The default follows every kind and the report states the selection.
+   and build-input arcs. F33 sets the default to import, embed and build-input, with config-ref opt-in.
+   The report states the selection.
    LX-42 and LX-43 include config-ref arcs by default in reverse.
 3. LU-D3. Name the files and unknowns that prevent completeness. Reverse closure is stopped
    by skipped or unread tree files and files outside the set whose unknowns may name a tree
@@ -7606,15 +7613,15 @@ to the standalone engine route, which uses one output struct and gates engine ch
 time. LX-42 and LX-43 use the hashes for moved-unchanged, renamed-unchanged and changed symbols.
 LX-49 adds a duplicate-body query. LX-55 starts with a census. LX-40a adds any-of prerequisites,
 lowering-only per-view evidence and distinct view debt (F22). LX-56 marks implied membership on rich
-and declared edges, preserving written-import boundaries and existing pair bytes (F23). F24 keeps the
-all-kind closure default and schedules closed JSON and tsconfig admissions and the Python root census. The initial LX-40 views ship with partial evidence and LX-56 debt
+and declared edges, preserving written-import boundaries and existing pair bytes (F23). F24 schedules
+closed JSON and tsconfig admissions and the Python root census. The initial LX-40 views ship with partial evidence and LX-56 debt
 while the native closure claim remains open. Re-read after the Python initializer correction and
 Go admission.
 
 **Amendment 2026-12-02 (F31).** A filtered closure may use a reached file's optional scoped
 edge-kind completeness. The scalar all-kind attestation keeps its meaning. LX-58 admits only
-the sorted JSON embed and import scope. LX-40b consumes it after LX-40 and LX-58 land.
-Tree completeness awaits its own census ruling.
+the sorted JSON embed and import scope. F31 assigned consumption to the first graph follow-up
+after LX-40 and LX-58 land. Tree completeness awaited its census ruling.
 
 **Amendment 2026-12-02 (T21).** Later position-bearing views share one authored byte range.
 Zero-based start and end offsets identify the range. One-based lines and UTF-8 byte columns
@@ -7622,6 +7629,15 @@ carry the same exclusive end. Existing line fields hold and the schema states th
 LX-55a ships lexical occurrence ranges and separate comment and string counts. LX-55b
 adds measured written local path operands. LU-D5 retains roles, identity and planning until the
 resolved precision and sealed move-pool evidence are available.
+
+**Amendment 2026-12-02 (F33).** LU-D2 defaults to load arcs. Lane cap lands LX-40d after LX-40
+and LX-58, as one bundle with two commits. The first owns F31 kind-scoped consumption. The
+second adds separate `tree_complete` and table-classed stoppers in both directions.
+Scalar `complete` still uses its existing contract. Require exact native tree-file closure per language
+on every tree-complete result, with the share reported first. LX-63 admits literal valid UTF-8
+paths without control characters. LX-61 supplies the JavaScript absence proof before
+`external-unpinned` changes class. LX-57 and LX-62 remain reserved pending those rows and the two
+F33 notes. LX-40b and LX-41 keep Go at package granularity.
 
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.
