@@ -32,10 +32,10 @@ func TestRecordAgreementFilesEvidence(t *testing.T) {
 				c.Share != float64(75)/86 || got.State != "partial" {
 				t.Fatalf("coverage = %+v, state = %q", c, got.State)
 			}
-			for _, descriptor := range []string{"Uncompared files (11)", "2 native parser rejections", "9 outside dialect dispatch"} {
-				if !strings.Contains(got.Reason, descriptor) {
-					t.Errorf("reason %q does not disclose %q", got.Reason, descriptor)
-				}
+			// A8: N = selected - matched = R + O + M; here M is zero.
+			const want = "Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch."
+			if !strings.Contains(got.Reason, want) {
+				t.Errorf("reason %q does not disclose %q", got.Reason, want)
 			}
 		})
 	}
@@ -76,10 +76,10 @@ func TestRecordAgreementFilesEvidence(t *testing.T) {
 	}
 }
 
-// A8: the uncompared count is selected minus matched, not rejects plus
-// outside dispatch; a row with no rejects and no outside dispatch still has
-// selected files without exact agreement.
-func TestRecordAgreementUncomparedCountIsSelectedMinusMatched(t *testing.T) {
+// A8: files that were compared and disagreed are not uncompared. The reason
+// splits selected minus matched into rejects, outside dispatch and compared
+// files with a mismatch; here rejects and outside dispatch are zero.
+func TestRecordAgreementSplitsFilesWithoutExactAgreement(t *testing.T) {
 	const pattern = `(?m)^\| X \| (?P<selected>[0-9]+) \| (?P<matched>[0-9]+) \| (?P<native_rejected>[0-9]+) \| (?P<outside_dispatch>[0-9]+) \|$`
 	r := rule{
 		fact: fact{
@@ -88,11 +88,20 @@ func TestRecordAgreementUncomparedCountIsSelectedMinusMatched(t *testing.T) {
 		},
 		Dialects: []string{"python"}, Reading: "record_agreement_files", CountMatch: pattern,
 	}
-	got, err := resolve(func(string) ([]byte, error) { return []byte("| X | 10 | 7 | 0 | 0 |"), nil }, r)
+	read := func(text string) readSource { return func(string) ([]byte, error) { return []byte(text), nil } }
+	got, err := resolve(read("| X | 10 | 7 | 0 | 0 |"), r)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(got.Reason, "Uncompared files (3)") {
-		t.Fatalf("reason %q does not state the 3 uncompared files", got.Reason)
+	const want = "Files without exact agreement (3): 0 native parser rejections, 0 outside dialect dispatch, 3 compared with a mismatch."
+	if !strings.Contains(got.Reason, want) {
+		t.Fatalf("reason %q, want %q", got.Reason, want)
+	}
+	if strings.Contains(got.Reason, "Uncompared") {
+		t.Fatalf("reason %q calls compared files uncompared", got.Reason)
+	}
+	// Rejects plus outside dispatch exceed selected minus matched: M < 0.
+	if _, err := resolve(read("| X | 10 | 7 | 2 | 2 |"), r); err == nil || !strings.Contains(err.Error(), "compared with a mismatch") {
+		t.Fatalf("negative mismatch count: err = %v", err)
 	}
 }
