@@ -16,7 +16,9 @@ import (
 // quoted include (ISO C leaves the search to the implementation; ruling D1).
 // Scope is C17 lexical rules: trigraphs are not replaced, so a file with one
 // is unsupported. The reader never infers the c dialect from a path; the
-// caller names it, because .h and .c are shared with other languages.
+// caller names it, because .h and .c are shared with other languages. A caller
+// that names this dialect for a C++ file gets C rules, and `#pragma
+// include_alias` is outside the convention the edges rest on.
 
 var cRawPrefixes = map[string]bool{"R": true, "LR": true, "uR": true, "UR": true, "u8R": true}
 
@@ -38,7 +40,8 @@ type cLexer struct {
 
 // cSplice performs translation phase 2 and rejects inputs whose splicing is
 // implementation-defined: a backslash followed by white space and a new-line,
-// and a carriage return that does not end a CRLF pair.
+// and a carriage return that does not end a CRLF pair. It also rejects any NUL
+// byte: compilers drop it as white space, so it can hide a directive.
 func cSplice(raw []byte) ([]byte, []int, *cLexStop) {
 	raw = bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf"))
 	out := make([]byte, 0, len(raw))
@@ -47,6 +50,8 @@ func cSplice(raw []byte) ([]byte, []int, *cLexStop) {
 	for i := 0; i < len(raw); i++ {
 		c := raw[i]
 		switch {
+		case c == 0:
+			return nil, nil, &cLexStop{UnknownUnsupportedConstruct, line}
 		case c == '\r':
 			if i+1 >= len(raw) || raw[i+1] != '\n' {
 				return nil, nil, &cLexStop{UnknownUnsupportedConstruct, line}
@@ -250,6 +255,11 @@ func scanC(raw []byte) (cScan, *cLexStop) {
 		crossed, s := l.skipBlank()
 		if s != nil {
 			return out, s
+		}
+		if l.pos < len(l.src) && l.src[l.pos] >= 0x80 {
+			// Some compilers lex a non-ASCII code point such as U+00A0 as
+			// white space, so a '#' after it may start a directive.
+			return out, &cLexStop{UnknownUnsupportedConstruct, l.line(l.pos)}
 		}
 		directive := false
 		if l.pos < len(l.src) && (l.src[l.pos] == '#' || (l.src[l.pos] == '%' && l.peek(1) == ':')) {
