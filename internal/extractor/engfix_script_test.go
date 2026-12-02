@@ -166,3 +166,29 @@ func TestB17RubyConstSingletonMethodOwner(t *testing.T) {
 		}
 	}
 }
+
+// TestB18RubyInterpolatedDefineMethod (#364 B18): define_method with an
+// interpolated name defines methods whose names are known only at run time,
+// so no method named by the literal "#{...}" text is stated; a plain string
+// or symbol name stays a method.
+func TestB18RubyInterpolatedDefineMethod(t *testing.T) {
+	src := "class Record\n" +
+		"  %w[name email].each do |attr|\n" +
+		"    define_method(\"#{attr}=\") { |v| instance_variable_set(\"@#{attr}\", v) }\n" +
+		"    define_method(\"x_#{attr}\") { }\n" +
+		"  end\n" +
+		"  define_method(\"plain\") { }\n" +
+		"  define_method(:sym) { }\n" +
+		"end\n"
+	defs := scriptDefs(t, "ruby", "lib/i.rb", src, false)
+	for _, d := range defs {
+		if strings.Contains(d, "#{") {
+			t.Errorf("stated a method named by an interpolation: %v", defs)
+		}
+	}
+	for _, want := range []string{"RubyMethod Record.plain", "RubyMethod Record.sym"} {
+		if !hasDef(defs, want) {
+			t.Errorf("missing %q: %v", want, defs)
+		}
+	}
+}

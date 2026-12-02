@@ -54,10 +54,11 @@
   arguments: (argument_list (simple_symbol) @name @definition.property))
  (#any-of? @_m "attr_accessor" "attr_reader" "attr_writer"))
 
-; define_method(:name) { ... } and define_method("name") { ... }
+; define_method(:name) { ... } and define_method("name") { ... }. A string holding an
+; interpolation ("#{attr}=") names a method only at run time, so it is left out (#364 B18).
 ((call
   method: (identifier) @_m
-  arguments: (argument_list . [(simple_symbol) (string)] @name)
+  arguments: (argument_list . [(simple_symbol) (string . (string_content) .)] @name)
   block: (_)? @body) @definition.method
  (#eq? @_m "define_method"))
 
