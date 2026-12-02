@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/boundaries"
@@ -64,8 +65,9 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	defer repo.Close()
 
 	names := flags.Args()
+	var unsafe []string
 	if len(names) == 0 {
-		names, err = discoverBoundaryFiles(ctx, repo.FS(), rules)
+		names, unsafe, err = discoverBoundaryFiles(ctx, repo.FS(), rules)
 		if err != nil {
 			return err
 		}
@@ -90,6 +92,11 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 				files = append(files, deps.FileDeps{Path: name})
 			}
 		}
+	}
+	// A governed file the evidence contract cannot name is not read, but it
+	// stays in the evaluation, which reports its scope unverified.
+	for _, name := range unsafe {
+		files = append(files, deps.FileDeps{Path: name})
 	}
 	results := boundaries.EvaluateBoundaries(rules, files)
 	doc := struct {
@@ -129,9 +136,8 @@ func readBoundaryRules(file string) (boundaries.Rules, error) {
 	return rules, err
 }
 
-func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rules) ([]string, error) {
-	var names []string
-	err := fs.WalkDir(repo, ".", func(name string, entry fs.DirEntry, err error) error {
+func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rules) (names, unsafe []string, err error) {
+	err = fs.WalkDir(repo, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return errors.New("cannot walk boundary root")
 		}
@@ -141,12 +147,31 @@ func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rul
 		if name == ".git" && entry.IsDir() {
 			return fs.SkipDir
 		}
-		if name != ".git" && !entry.IsDir() && rules.Governs(name) {
+		if name == ".git" || entry.IsDir() {
+			return nil
+		}
+		if rules.Governs(name) {
 			names = append(names, name)
+		} else if rules.Governs(boundaryProbePath(name)) {
+			unsafe = append(unsafe, name)
 		}
 		return nil
 	})
-	return names, err
+	return names, unsafe, err
+}
+
+// boundaryProbePath replaces each rune outside the dependency path class with
+// '_', so a rule's globs can select a file whose name the evidence contract
+// cannot carry (non-ASCII letters, apostrophes). Such a file is kept unread,
+// and the evaluation reports its scope unverified instead of dropping it unseen.
+func boundaryProbePath(name string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '/', r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', strings.ContainsRune("._@+~ -", r):
+			return r
+		}
+		return '_'
+	}, name)
 }
 
 func writeBoundaryFindings(out io.Writer, result boundaries.Result) error {

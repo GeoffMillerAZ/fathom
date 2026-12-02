@@ -132,3 +132,23 @@ func TestBoundariesOutputError(t *testing.T) {
 type boundaryBrokenWriter struct{}
 
 func (boundaryBrokenWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+// A21: discovery must not drop a governed file whose name is outside the
+// dependency path class. src/café.ts imports a denied file; with no PATH
+// arguments the verdict must not be clean.
+func TestBoundariesDiscoveryKeepsGovernedNonASCIINames(t *testing.T) {
+	const rules = `{"schema_version":1,"rules":[{"id":"no-secret","from":["src/**"],"deny":["src/secret/**"],"reason":"Keep secrets out."}]}`
+	for _, name := range []string{"src/café.ts", "src/it's.ts"} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			write(t, root, "rules.json", rules)
+			write(t, root, "src/secret/key.ts", "")
+			write(t, root, "src/ok.ts", "")
+			write(t, root, name, "import \"./secret/key\";\n")
+			out, errw, code := runBoundariesTest(t, []string{"boundaries", "--root", root, "--rules", filepath.Join(root, "rules.json")})
+			if code != 0 || !strings.Contains(out, `"verdict": "unverified"`) || errw != "no-secret: unverified ***\n" {
+				t.Fatalf("a governed file was dropped: exit %d; stdout=%q stderr=%q", code, out, errw)
+			}
+		})
+	}
+}
