@@ -134,3 +134,37 @@ data: {a: b}
 		t.Fatalf("reference beside an incomplete kubernetes file: %+v", row)
 	}
 }
+
+// A20: a candidate with no namespace lands in the apply context's namespace,
+// so the join cannot say it is absent from the tree.
+func TestKubernetesCandidateWithoutNamespaceNeedsRender(t *testing.T) {
+	links := k8sReadLinks(t, map[string]string{
+		"deploy/api.yaml": k8sConfigMapConsumer("default"),
+		"svc/config.yaml": `apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data: {a: b}
+`,
+	})
+	row := k8sEdgeRow(t, links, "config_map_ref")
+	if row.Status != "unknown" || row.Reason != "needs-render" || row.To != nil {
+		t.Fatalf("reference to a candidate without a namespace: %+v", row)
+	}
+	links = k8sReadLinks(t, map[string]string{
+		"policy.yaml": `apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web, namespace: default}
+spec:
+  podSelector: {matchLabels: {app: web}}
+`,
+		"pod.yaml": `apiVersion: v1
+kind: Pod
+metadata: {name: web, labels: {app: web}}
+`,
+	})
+	row = k8sEdgeRow(t, links, "network-policy-pod-selector")
+	if row.Status != "unknown" || row.Reason != "needs-render" || row.To != nil {
+		t.Fatalf("policy selector over a pod without a namespace: %+v", row)
+	}
+}
