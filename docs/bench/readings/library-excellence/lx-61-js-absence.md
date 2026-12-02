@@ -1,0 +1,84 @@
+Complete-file share falls from 448 to 445 of 1,508 files (29.7% to 29.5%): openlayers loses 3 complete files, eslint and webpack are unchanged. The after-fix native bar reads INCONCLUSIVE with 0 graded sites, because no JavaScript site on the pinned subjects reads external any more.
+
+LX-61 verdict: FIXED
+
+A JavaScript bare specifier read `external` (an `npm:` edge, plus `external-unpinned` without a
+pin) without the repository-wide package-absence proof the TypeScript path runs. An import of a
+same-tree workspace member by its package name therefore read as an external package. The
+JavaScript path in `pkg/lang/deps/tsjs_package.go` now runs the same `provePackageAbsent` proof.
+When it does not hold, the read gives what the TypeScript path gives today: a resolved tree file
+where that path resolves one exactly, otherwise its existing unknown code. No unknown code, kind
+or closed-set member was added.
+
+## Reproduction
+
+`TestJSRepositoryPackageIdentity/workspace_member_by_name` in `pkg/lang/deps/tsjs_locality_test.go`:
+a root `package.json` with `workspaces`, a member `packages/member/package.json` named
+`@invented/locality`, and `main.js` requiring that name. Before the fix the reader returned
+`npm:@invented/locality` with `external-unpinned`; after it returns `unresolved-alias` and an
+incomplete file, the same as the TypeScript path for the same tree. The native control in
+`TestTSJSAbsenceCensus/control` links the member as a workspace installation would, and pinned
+Node selects the tracked `packages/member/index.js` for that specifier.
+
+## Census
+
+Subjects: the three pinned JavaScript subjects of `calibration/oracles/deps-tsjs/pins.json`
+(eslint `a438ec39512c3381f4785a1f3058982ce9845970`, openlayers
+`88fc44564552176b761dbb9531f9977386d041c0`, webpack `5a106753839fd7e1b86138c3a5f6b348341147a7`),
+each at its frozen selection, read by the shipped reader. A site is one bare specifier at one
+line of one file (not relative, absolute, `#` or scheme-qualified). The census has 11,197 sites
+before and after; only the external sites changed.
+
+| Subject | Files | External sites before (pinned / unpinned) | Proven absent after | Resolve into the tree after | Unknown after, by reason |
+|---|---:|---:|---:|---:|---|
+| eslint | 389 | 157 (0 / 157) | 0 | 0 | 157 `unsupported-construct` |
+| openlayers | 373 | 53 (22 / 31) | 0 | 0 | 53 `unsupported-construct` |
+| webpack | 746 | 0 | 0 | 0 | — |
+| Total | 1,508 | 210 (22 / 188) | 0 | 0 | 210 `unsupported-construct` |
+
+The reason is the proof's own inventory refusal. It never follows or skips an uninspectable
+region of the tree. eslint tracks a `tests/fixtures/{curly-path}` directory, whose name the
+repository view cannot carry as a path. openlayers tracks two symbolic links
+(`config/jsdoc/api/template/static/theme`, `site/src/theme/ol.css`). In both trees no bare
+specifier can be proved absent, so every former external site is now an unknown. Path admission
+belongs to LX-63; this lane adds no proof and does not widen the inventory.
+
+| Subject | Complete files before | Complete files after |
+|---|---:|---:|
+| eslint | 302 | 302 |
+| openlayers | 146 | 143 |
+| webpack | 0 | 0 |
+| Total | 448 of 1,508 (29.7%) | 445 of 1,508 (29.5%) |
+
+The 3 openlayers files had only pinned external sites. The other 207 former external sites sat in
+files that were already incomplete.
+
+## Native check
+
+Pinned Node `v26.12.0` resolves each site the reader calls external, from the importing file,
+through `require.resolve` and `import.meta.resolve`. Before resolving, every tracked
+`package.json` identity is linked into a root `node_modules`, the way a workspace installation
+would link it (an identity tracked more than once has no single target and is not linked: webpack's
+`mypackage`, 3 times). A site is graded when Node gives a definite answer. A violation is a
+graded site whose answer is a tracked file of the checkout. The links are removed and the frozen
+selection is checked clean again afterwards.
+
+| Reader | External sites | Graded | Select a tracked tree file | Bar (minimum 200) |
+|---|---:|---:|---:|---|
+| Before (main) | 210 | 210 | 0 | PASSED |
+| After (this lane) | 0 | 0 | 0 | INCONCLUSIVE |
+
+On these subjects the previous reader's external statements were true, and the fix trades 210
+true external statements for unknowns because the proof cannot hold on these trees. The defect is
+real on workspace trees the proof can inspect, as the reproduction and the native control show.
+
+## Commands
+
+    FATHOM_DEP_TSJS_ABSENCE=<scratch>/subjects \
+    FATHOM_DEP_TSJS_NODE=<scratch>/node-v26.12.0-linux-x64/bin/node \
+    FATHOM_DEP_TSJS_ABSENCE_OUT=<scratch>/after.json \
+    FATHOM_DEP_TSJS_ABSENCE_BEFORE=<scratch>/before.json \
+      go test ./pkg/lang/deps -run TestTSJSAbsenceCensus -v -count=1
+
+`before.json` comes from the same command with main's `pkg/lang/deps/tsjs_package.go` in place.
+Subjects are cloned at their pins into a scratch directory outside the repository tree.
