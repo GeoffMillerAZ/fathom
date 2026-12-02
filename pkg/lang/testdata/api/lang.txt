@@ -482,6 +482,19 @@ type Sniff struct {
     Sniff claims files of the listed extensions whose first kilobyte matches
     Pattern (a Go regular expression, matched across lines).
 
+type SourceIndex = core.SourceIndex
+    SourceIndex derives SourceRanges from the bytes of one file.
+
+func NewSourceIndex(source []byte) SourceIndex
+    NewSourceIndex records the line boundaries in the supplied bytes. It counts
+    bytes as authored, including a byte order mark, CRLF and invalid UTF-8.
+    It retains only offsets.
+
+type SourceRange = core.SourceRange
+    SourceRange identifies an authored source range by zero-based byte offsets.
+    Its line and UTF-8 byte column fields are one-based. The end is exclusive in
+    both representations.
+
 type Symbol struct {
 	// Key is the symbol's identity within its file: Package and Name joined by
 	// a dot, or Name alone when Package is empty. Reference.From and

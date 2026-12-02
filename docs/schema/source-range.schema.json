@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Authored source range",
+  "description": "Byte offsets identify the half-open range in one file. Line and column coordinates describe those same offsets. LF starts a new line. A byte order mark, CR and invalid UTF-8 bytes occupy their authored byte positions.",
+  "type": "object",
+  "required": ["start_byte", "end_byte", "line", "col", "end_line", "end_col"],
+  "properties": {
+    "start_byte": {"type": "integer", "minimum": 0, "description": "Zero-based inclusive start byte offset."},
+    "end_byte": {"type": "integer", "minimum": 0, "description": "Zero-based exclusive end byte offset."},
+    "line": {"type": "integer", "minimum": 1, "description": "One-based line at the inclusive start offset."},
+    "col": {"type": "integer", "minimum": 1, "description": "One-based UTF-8 byte column at the inclusive start offset."},
+    "end_line": {"type": "integer", "minimum": 1, "description": "One-based line at the exclusive end offset."},
+    "end_col": {"type": "integer", "minimum": 1, "description": "One-based UTF-8 byte column at the exclusive end offset."}
+  },
+  "additionalProperties": false
+}
