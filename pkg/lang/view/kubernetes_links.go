@@ -2,6 +2,7 @@ package view
 
 import (
 	"cmp"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -283,7 +284,7 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 				}
 				return nil, "needs-render"
 			}
-			if site.matches(candidate.labels) {
+			if site.matches(candidate.namespaceLabels()) {
 				if candidate.unreadable {
 					return nil, "unreadable"
 				}
@@ -328,6 +329,18 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 
 func (object k8sLinkObject) coreKind(kind string) bool {
 	return object.fields["group"] == "" && object.fields["version"] == "v1" && object.fields["kind"] == kind
+}
+
+// namespaceLabels adds the label the API server sets on every Namespace and
+// keeps equal to its name (kubernetes.io/metadata.name, GA in 1.22).
+func (object k8sLinkObject) namespaceLabels() map[string]string {
+	name := object.fields["name"]
+	if name == "" {
+		return object.labels
+	}
+	labels := maps.Clone(object.labels)
+	labels["kubernetes.io/metadata.name"] = name
+	return labels
 }
 
 func k8sNamespaceMatches(namespace string, selector k8sLinkSite, objects []k8sLinkObject) (bool, string) {
