@@ -12,13 +12,10 @@ import (
 	"testing"
 )
 
-// packageBudget is the most non-standard packages the door may link
-// (docs/design/lang-library.md section 8, row 1). The bar is 81 for a consumer,
-// which adds its own main package, so the door's own budget is 80. The closure
-// reads 80 today, with CUE left to pkg/lang/cue: 78, and the two leaves the read
-// guarantee adds (ADR-092), internal/readlimit and internal/hclbound, each of
-// which imports the standard library and hcl only.
-const packageBudget = 80
+// packageBudget follows ADR-092. The outside consumer adds its own main
+// package and has a budget of 82. The door links 81 with internal/imagepin,
+// a standard-library-only leaf whose closure is checked in its own package.
+const packageBudget = 81
 
 // forbiddenClosure are the dependencies the door must never reach: fathom's
 // store, fusion, connectors and MCP server, the network client stack and CUE.
