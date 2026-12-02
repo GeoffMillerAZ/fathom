@@ -1787,7 +1787,11 @@ func concreteMethod(mset *types.MethodSet, from *types.Package, methodName strin
 // copies, so it was skipped as connector-ignored), and every skipped
 // package is named; rows written before it carry no edge from such a
 // package, and a pass under the new epoch re-runs once to name the skips.
-const TypedEdgeEpoch = "8"
+// Epoch 9 (#351 item 2): positions are physical under a //line directive
+// (goSourcePosition), so a goyacc file stays in scope; rows written before
+// it lack edges from and into such a file, and its unresolved markers carry
+// the directive's line.
+const TypedEdgeEpoch = "9"
 
 // packageContentHash hashes pkg's compiled Go files by repo-relative path +
 // content, sorted, under the TypedEdgeEpoch salt — the per-package cache
