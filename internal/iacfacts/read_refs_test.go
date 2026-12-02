@@ -17,6 +17,11 @@ func cfnProps(arg string) []byte {
 // appended both copies of the definition's references, so the list doubled per level. 22 levels (817 bytes)
 // allocated 298 MB and 32 levels about 300 GB. The old doubling test bottomed at a literal, which has no references.
 func TestReadCloudFormationSubRefsDoNotDouble(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	arg := `{"Ref": "P"}`
 	for i := 0; i < 40; i++ {
 		arg = `{"Fn::Sub": ["${a}${a}", {"a": ` + arg + `}]}`
@@ -38,6 +43,11 @@ func TestReadCloudFormationSubRefsDoNotDouble(t *testing.T) {
 
 // One definition with 20,000 references used 1,000 times allocated 2 GB from 333 KB.
 func TestReadCloudFormationSubRepeatedDefinitionIsMergedOnce(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	var items []string
 	for i := 0; i < 20_000; i++ {
 		items = append(items, fmt.Sprintf(`{"Ref": "R%d"}`, i))
@@ -59,6 +69,11 @@ func TestReadCloudFormationSubRepeatedDefinitionIsMergedOnce(t *testing.T) {
 // MaxValueBytes is per value: 400 attributes of "x" plus a value near 1 MiB are 420 MB of strings from a 1 MiB
 // file, and 75,000 of them in a 2 MiB file would be tens of GB. Under WithValues the sum is bounded too.
 func TestReadValuesAreBoundedInAll(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	big := strings.Repeat("v", 1_000_000)
 	attrs := func(n int, f func(i int) string) string {
 		var sb strings.Builder
@@ -101,6 +116,11 @@ func TestReadValuesAreBoundedInAll(t *testing.T) {
 // A local was classified again at every reference, and the node count only saw the reference: 4,000 uses of a
 // 100,000-term local took 40 s and 45 GB with values off. A local is classified once.
 func TestReadTerraformLocalIsClassifiedOnce(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	const terms, uses = 20_000, 1000
 	var sb strings.Builder
 	sb.WriteString("locals {\n  big = " + strings.Repeat("a.b + ", terms) + "1\n}\nresource \"t\" \"n\" {\n")
