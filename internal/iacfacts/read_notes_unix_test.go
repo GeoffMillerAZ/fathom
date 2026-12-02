@@ -17,6 +17,11 @@ import (
 // The read of both is held to a multiple of reading each alone, measured in the same run, so the bound holds on any
 // machine: an attribute x error scan costs thousands of times the parts.
 func TestSuspectDoesNotScanEveryErrorPerAttribute(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	var sb strings.Builder
 	const attrs = 80_000
 	for i := 0; i < attrs; i++ {
@@ -44,6 +49,11 @@ func TestSuspectDoesNotScanEveryErrorPerAttribute(t *testing.T) {
 
 // N2: an override that names many attributes under one top segment reset the whole segment for each of them.
 func TestReadTerraformOverridesUnderOneSegmentAreNotQuadratic(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	const n = 40_000
 	var base, over strings.Builder
 	base.WriteString("resource \"t\" \"n\" {\n  blk {\n")
