@@ -879,10 +879,19 @@ func ignoreChanges(e hclsyntax.Expression, values bool) readRes {
 		}
 		return readRes{}
 	case *hclsyntax.TupleConsExpr:
+		indexed := false
 		for _, el := range x.Exprs {
 			t, ok := el.(*hclsyntax.ScopeTraversalExpr)
 			if !ok {
 				return readRes{}
+			}
+			for _, step := range t.Traversal {
+				switch step.(type) {
+				case hcl.TraverseRoot, hcl.TraverseAttr:
+				default:
+					// tags["Name"] or list[0] ignores one element; the rendered name would claim the whole attribute.
+					indexed = true
+				}
 			}
 			name := renderTraversal(t.Traversal)
 			names = append(names, name)
@@ -891,7 +900,7 @@ func ignoreChanges(e hclsyntax.Expression, values bool) readRes {
 		if names == nil {
 			names = []any{}
 		}
-		return readRes{class: ClassLiteral, val: names, hasV: values}.withBytes(size)
+		return readRes{class: ClassLiteral, val: names, hasV: values && !indexed}.withBytes(size)
 	}
 	return readRes{}
 }
