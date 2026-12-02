@@ -389,6 +389,10 @@ func TestDoctorPythonReviewRound(t *testing.T) {
 		}
 	})
 	t.Run("hostile for chains stay linear", func(t *testing.T) {
+		// TotalAlloc counts every goroutine's allocations: measure alone.
+		if !runAlone(t) {
+			return
+		}
 		var before, after runtime.MemStats
 		runtime.ReadMemStats(&before)
 		hook(strings.Repeat("for ", 16000) + "\n")
