@@ -200,6 +200,11 @@ func TestVerifyPlanSpecRowMatchesFullStage(t *testing.T) {
 // An uncacheable backend makes each run cold. The bound covers response and
 // matrix allocations, and rejects allocating graphs proportional to the corpus.
 func TestVerifyPlanDemandAllocationBound(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	b := &demandSpecBackend{coldGraphBackend: &coldGraphBackend{typedReads: map[string]int{}}}
 	for i := 0; i < 1024; i++ {
 		b.nodes = append(b.nodes, core.SymbolNode{Service: "svc", Package: "p", Name: fmt.Sprintf("Name%d", i), FilePath: fmt.Sprintf("p/file%d.go", i), Kind: core.KindGoFunc, Signature: "// [FR-1]"})
