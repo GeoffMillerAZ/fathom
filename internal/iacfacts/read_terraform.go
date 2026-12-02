@@ -34,7 +34,10 @@ func ReadTerraformFile(filePath string, src []byte, opts ...Option) (*ResourceSe
 	set := &ResourceSet{Tool: ToolTerraform, SyntaxErrors: pf.nerr}
 	r.pf, r.file = pf, filePath
 	o := ReadObservation{Path: filePath, Read: true, Complete: true}
-	if err := r.readBody(set, pf.body, &o); err != nil {
+	if isOverrideFile(path.Base(filePath)) {
+		// An override file adds no resource; read alone it has no base to merge onto, which OpenTofu refuses.
+		refuseTerraformOverride(&o)
+	} else if err := r.readBody(set, pf.body, &o); err != nil {
 		return nil, err
 	}
 	sortSet(set)
