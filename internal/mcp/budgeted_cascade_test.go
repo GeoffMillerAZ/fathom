@@ -22,6 +22,11 @@ func allocBytes(f func()) uint64 {
 // through without a marshaled copy — and an over-budget one is cut without
 // the marshal → unmarshal → per-key unmarshal cascade.
 func TestBudgetedResultNoRemarshalCascade(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	row := strings.Repeat("x", 1000)
 	under := map[string]any{"rows": make([]string, 1000)} // ~1 MB
 	for i := range under["rows"].([]string) {
