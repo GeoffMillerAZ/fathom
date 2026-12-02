@@ -323,9 +323,8 @@ func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent str
 	if depth > helmValuesMaxDepth || mapping.Kind != yaml.MappingNode {
 		return
 	}
-	for i := 0; i+1 < len(mapping.Content); i += 2 {
-		kn := mapping.Content[i]
-		vn := mapping.Content[i+1]
+	for _, kv := range helmValuesEntries(mapping, depth) {
+		kn, vn := kv[0], kv[1]
 		if kn.Value == "" {
 			continue
 		}
@@ -350,6 +349,50 @@ func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent str
 			walkHelmValuesMapping(vn, service, pkg, relPath, dotted, depth+1, nodes)
 		}
 	}
+}
+
+// helmValuesEntries is the mapping's effective key/value pairs. Helm reads
+// values with sigs.k8s.io/yaml (goyaml.v2), which applies the YAML merge key:
+// "<<" is no key, and the keys of the merged mapping (or of each mapping of a
+// merged sequence, earlier ones first) join the mapping unless it sets them
+// itself. A merged key keeps the line it is declared on.
+func helmValuesEntries(mapping *yaml.Node, depth int) [][2]*yaml.Node {
+	var entries, merged [][2]*yaml.Node
+	seen := map[string]bool{}
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		kn, vn := mapping.Content[i], mapping.Content[i+1]
+		if kn.Kind != yaml.ScalarNode || kn.Tag != "!!merge" {
+			entries = append(entries, [2]*yaml.Node{kn, vn})
+			seen[kn.Value] = true
+			continue
+		}
+		if depth > helmValuesMaxDepth {
+			continue
+		}
+		sources := []*yaml.Node{vn}
+		if helmValuesAlias(vn).Kind == yaml.SequenceNode {
+			sources = helmValuesAlias(vn).Content
+		}
+		for _, src := range sources {
+			if src = helmValuesAlias(src); src.Kind == yaml.MappingNode {
+				merged = append(merged, helmValuesEntries(src, depth+1)...)
+			}
+		}
+	}
+	for _, kv := range merged {
+		if !seen[kv[0].Value] {
+			entries = append(entries, kv)
+			seen[kv[0].Value] = true
+		}
+	}
+	return entries
+}
+
+func helmValuesAlias(n *yaml.Node) *yaml.Node {
+	if n.Kind == yaml.AliasNode && n.Alias != nil {
+		return n.Alias
+	}
+	return n
 }
 
 // ─── HelmTemplateExtractor ───────────────────────────────────────────────────
