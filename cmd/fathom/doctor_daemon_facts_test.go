@@ -301,6 +301,10 @@ func TestDoctorFactsSurfaceTrafficSumsCandidateLogs(t *testing.T) {
 }
 
 func TestDoctorFactsGuardWalkReusedByPrefix(t *testing.T) {
+	// AllocsPerRun counts every goroutine's allocations: measure alone.
+	if !runAlone(t) {
+		return
+	}
 	for _, prefix := range []string{"", "assets/"} {
 		t.Run(prefix, func(t *testing.T) {
 			doctorFactsEnv(t)
