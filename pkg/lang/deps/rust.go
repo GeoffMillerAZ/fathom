@@ -286,7 +286,7 @@ func (r *rustRead) setup() bool {
 		return false
 	}
 	r.pkg = rustLoadPackage(r.repo, dir, manifest)
-	if r.pkg.gap || !r.pkg.editionOK {
+	if r.pkg.gap || !r.pkg.editionOK && !r.pkg.inherited {
 		r.unknown(UnknownUnsupportedConstruct, "Cargo.toml", 0, DecideConfigFile)
 		return false
 	}
@@ -294,6 +294,16 @@ func (r *rustRead) setup() bool {
 	if r.ws.gap {
 		r.unknown(UnknownUnsupportedConstruct, "Cargo.toml", 0, DecideConfigFile)
 		return false
+	}
+	if r.pkg.inherited {
+		// The root that lists this package in its literal members (or the
+		// package's own [workspace]) supplies a literal edition, or the
+		// package reads unknown.
+		if r.ws.edition == "" {
+			r.unknown(UnknownUnsupportedConstruct, "Cargo.toml", 0, DecideConfigFile)
+			return false
+		}
+		r.pkg.edition, r.pkg.editionOK = r.ws.edition, true
 	}
 	if !r.scanPackage() {
 		r.unknown(UnknownReadLimit, "", 0, DecideObservation)

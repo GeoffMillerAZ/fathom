@@ -33,6 +33,7 @@ type cargoPackage struct {
 	libRoot    string // repository path of the lib root, "" when the package has none
 	edition    string
 	editionOK  bool
+	inherited  bool   // `edition.workspace = true`: the workspace root supplies it (round 2 item 7)
 	build      string // "", "default", "none" or "gap"
 	roots      map[string]bool
 	ownEdition map[string]bool // target roots whose table sets its own edition (round 2 A4)
@@ -42,6 +43,7 @@ type cargoPackage struct {
 
 type cargoWorkspace struct {
 	dir     string
+	edition string                   // the literal edition of [workspace.package], "" otherwise
 	members map[string]*cargoPackage // lib name -> member
 	lock    map[string][]cargoLockEntry
 	lockOK  bool
@@ -50,6 +52,15 @@ type cargoWorkspace struct {
 }
 
 type cargoLockEntry struct{ version, source string }
+
+// rustEdition admits the editions the core reads (2015 scoping is L8).
+func rustEdition(e string) (string, bool) {
+	switch e {
+	case "2018", "2021", "2024":
+		return e, true
+	}
+	return "", false
+}
 
 func rustReadTOML(repo repositoryFS, name string) (map[string]any, UnknownCode) {
 	src, code := readSource(repo, name)
@@ -127,10 +138,9 @@ func rustLoadPackage(repo repositoryFS, dir string, m map[string]any) *cargoPack
 	}
 	switch e := pt["edition"].(type) {
 	case string:
-		switch e {
-		case "2018", "2021", "2024":
-			p.edition, p.editionOK = e, true
-		}
+		p.edition, p.editionOK = rustEdition(e)
+	case map[string]any:
+		p.inherited = len(e) == 1 && e["workspace"] == true
 	}
 	p.libName = strings.ReplaceAll(p.name, "-", "_")
 
@@ -398,6 +408,11 @@ func rustLoadWorkspace(repo repositoryFS, pkg *cargoPackage, pkgManifest map[str
 		if !isTable {
 			ws.gap = true
 			return ws
+		}
+		if wp, ok := wt["package"].(map[string]any); ok {
+			if e, ok := wp["edition"].(string); ok {
+				ws.edition, _ = rustEdition(e)
+			}
 		}
 		if _, ok := wt["exclude"]; ok {
 			ws.gap = true
