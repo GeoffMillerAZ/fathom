@@ -1,4 +1,4 @@
-CEILING: LX-45 same-file (C1) clears the 20 percent floor only in JavaScript (24.6); imported (C2) only in Go (imported-package, 43.9) and TypeScript (29.1); Java, C, C++ and C# are not counted. Nothing is built in this lane.
+CEILING: LX-45 same-file (C1) clears the 20 percent floor only in JavaScript (24.6, one subject); imported (C2) only in Go (imported-package, 43.9, one subject) and TypeScript (29.1); Java, C, C++ and C# are not counted. Nothing is built in this lane.
 
 # LX-45 name neighbors: census before build
 
@@ -73,6 +73,9 @@ Deficits each count carries:
   is still unresolved and reads as a site outside the index or blind.
 - express is untyped CommonJS: scip-typescript resolves 17 pairs on it (8,671 blind sites), so JavaScript's pool
   is webpack in practice. A later bar on JavaScript fails B3's spread (one subject above 50 percent).
+- Go's imported-package share rests on one subject: cli/cli gives 6,024 of the 6,121 pooled pairs, and
+  spf13/cobra alone reads 6.3 percent, under the floor. A later bar on Go imported-package fails B3's spread as
+  JavaScript's does.
 - TypeScript test bodies are anonymous callbacks: 20,021 sites have no enclosing definition and no caller.
 - rust-analyzer names a macro invocation `m!(` a call to the macro; with `cargo.features = all`, code under other
   `cfg` settings is outside the index.
@@ -118,5 +121,7 @@ Deficits each count carries:
 
 ## Bars
 
-No bar is read here: the census grades nothing. B1 to B6 apply to the later candidate rows. No holdout was
+No bar is read here: the census grades nothing. It counts only pairs a strategy reaches correctly and never
+counts a wrong emission, so each share is a recall ceiling; clearing the floor says nothing about the 0.95
+precision bar (B1). B1 to B6 apply to the later candidate rows. No holdout was
 opened; one is owed per bar cell (B6, D4).
