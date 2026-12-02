@@ -15,6 +15,12 @@ check found application-specific evidence and delivery rules, so no kit
 runtime or dependency is needed. `TestCapabilitiesDispatch` and
 `TestCapabilitiesDispatchHelpAndMisuse` exercise the command boundary.
 
+CLI contribution review for LX-4a used `cli.output` at catalog revision
+`3ee2c1f`. Find keeps the standalone standard-library command, versioned
+JSON Lines, explicit partial results and existing help and exit conventions.
+The cookbook and closed schema prove the command output. The existing
+closure budget governs dependencies.
+
 CLI contribution review (T1-R4 links): the `cli.output` capability covers terminal
 tables and NDJSON. This command follows the existing versioned JSON envelope and
 standard-library flags for the standalone binary. The tree walk and its

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "row": "summary",
+  "files_read": 1,
+  "files_skipped": 1,
+  "truncated": false,
+  "skipped": [
+    {
+      "path": "z.go",
+      "reason": "byte-limit"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 Six jobs a coding agent does over source files, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `schema`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `find`, `schema`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`deps` and `boundaries` have none, so the test checks their fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. LBK-11's cookbook links this chapter when it lands.
 
@@ -229,6 +229,17 @@ SELECT r.path, f.dialect, COUNT(*) FROM reference r JOIN file f ON f.path = r.pa
 | 5 | `boundary_check` | boundaries |
 | 6 | `tree_rows` | rows (the SQL is yours to run) |
 
+## 7. Find a written symbol name
+
+The canonical kind and dialect narrow the name search.
+
+```sh recipe=find
+fathom-lang find -kind function -dialect go -max 10 A
+```
+
+Check the last row for skipped paths and truncation.
+
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (its outline, at, deps, boundaries, schema and extract -rows commands as the six recipes use them), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading. Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (its outline, at, deps, boundaries, schema, find and extract -rows commands as the six recipes use them), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading. Update it when these change.

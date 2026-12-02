@@ -118,7 +118,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"extract", "rows", "at", "outline", "links", "inventory"}
+var schemaNames = []string{"extract", "rows", "at", "outline", "links", "inventory", "find"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -176,7 +176,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|outline|links|inventory]"} {
+	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|outline|links|inventory|find]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
@@ -373,6 +373,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	})
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.
 	check("at", loadSchemaDoc(t, "at"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})
+	check("find", loadSchemaDoc(t, "find"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})
 	// The outline schema carries view.OutlineDoc and view.OutlineNode, and every lang.Symbol tag is either a node
 	// field or named here as one an outline does not carry (CH-D4: an outline adds no text and drops what is not
 	// structure).

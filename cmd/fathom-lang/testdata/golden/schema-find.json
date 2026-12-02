@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/find.schema.json",
+  "title": "fathom-lang find row (provisional)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Match"
+    },
+    {
+      "$ref": "#/$defs/Summary"
+    }
+  ],
+  "$defs": {
+    "Match": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "symbol"
+        },
+        "path": {
+          "type": "string"
+        },
+        "dialect": {
+          "type": "string"
+        },
+        "match": {
+          "enum": [
+            "exact",
+            "prefix",
+            "glob"
+          ]
+        },
+        "symbol": {
+          "$ref": "#/$defs/Symbol"
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "path",
+        "dialect",
+        "match",
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "summary"
+        },
+        "files_read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "files_read",
+        "files_skipped",
+        "truncated",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "Symbol": {
+      "description": "One definition. end_line is 0 when the extractor does not compute it.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "canonical": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "end_line": {
+          "type": "integer"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "package",
+        "kind",
+        "canonical",
+        "line",
+        "end_line",
+        "signature",
+        "tier"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "path_bytes": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Original pathname bytes when path uses an escaped display for invalid UTF-8."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

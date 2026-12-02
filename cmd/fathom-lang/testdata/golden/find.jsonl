@@ -1,0 +1,3 @@
+{"schema_version":1,"row":"symbol","path":"a.go","dialect":"go","match":"exact","symbol":{"key":"fixture.Alpha","name":"Alpha","package":"fixture","kind":"GoFunc","canonical":"function","line":2,"end_line":2,"signature":"func Alpha()","tier":"verified"}}
+{"schema_version":1,"row":"symbol","path":"a.go","dialect":"go","match":"prefix","symbol":{"key":"fixture.AlphaTwo","name":"AlphaTwo","package":"fixture","kind":"GoFunc","canonical":"function","line":3,"end_line":3,"signature":"func AlphaTwo()","tier":"verified"}}
+{"schema_version":1,"row":"summary","files_read":2,"files_skipped":1,"truncated":false,"skipped":[{"path":".git","reason":"vcs-metadata","subtree":true}]}

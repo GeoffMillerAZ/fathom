@@ -19,11 +19,7 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-type linkSkip struct {
-	Path    string `json:"path"`
-	Reason  string `json:"reason"`
-	Subtree bool   `json:"subtree,omitempty"`
-}
+type linkSkip = view.TreeSkip
 
 type linksReport struct {
 	SchemaVersion int         `json:"schema_version"`

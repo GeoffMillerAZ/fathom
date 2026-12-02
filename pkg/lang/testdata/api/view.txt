@@ -309,3 +309,43 @@ const (
 )
     The closed set of Status values.
 
+type TreeOptions struct {
+	Workers      int
+	MaxEntries   int
+	MaxFiles     int
+	MaxBytes     int64
+	MaxFileBytes int64
+	Timeout      time.Duration
+	Read         func(context.Context, lang.File) (*lang.Result, error)
+}
+    TreeOptions sets the bounds of a tree read. Zero takes the default. A file
+    cannot use more than the door's per-file size bound. Read, if supplied,
+    extracts one file from the already bounded bytes and may be called in
+    parallel. The sorted sibling names must be treated as read-only.
+
+type TreeResult struct {
+	Files     []FileResult `json:"files"`
+	FilesRead int          `json:"files_read"`
+	Skipped   []TreeSkip   `json:"skipped"`
+}
+    TreeResult carries read outcomes and skip evidence in path order. Files
+    includes skipped paths as FileResult entries so a tree join can use them as
+    evidence. FilesRead also counts a reader result that disclosed a partial or
+    skipped extraction.
+
+func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult
+    ReadTree reads an fs.FS in memory. Defaults are four workers (or fewer
+    when GOMAXPROCS is smaller), 16,384 inventory entries, 4,096 files,
+    64 MiB total and 30 seconds. File and byte limits admit work in logical
+    path order. A deadline reports paths whose results were still outstanding.
+    When a directory cannot be enumerated the result discloses its subtree.
+    The filesystem is assumed unchanged for the duration of one read.
+
+type TreeSkip struct {
+	Path    string `json:"path"`
+	Reason  string `json:"reason"`
+	Subtree bool   `json:"subtree,omitempty"`
+}
+    TreeSkip identifies a path the tree read could not finish. Subtree means the
+    inventory could not or deliberately did not enumerate that directory.
+

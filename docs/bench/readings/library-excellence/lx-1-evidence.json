@@ -69,7 +69,7 @@
     {
       "name": "find",
       "needs": ["read", "span", "signature"],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "inventory",

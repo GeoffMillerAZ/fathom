@@ -61,7 +61,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 		}
 	}
 	for _, view := range d.Views {
-		if view.Name == "find" {
+		if view.Name == "annotate" {
 			planned = !view.Runnable && view.State != ""
 		}
 	}
@@ -80,7 +80,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 			t.Fatalf("missing Go view %s", name)
 		}
 		v := report.Dialects[goIndex].Views[i]
-		if v.State != "proven" || v.Runnable != (name == "rows") {
+		if v.State != "proven" || !v.Runnable {
 			t.Errorf("Go view %s: state=%s runnable=%t", v.Name, v.State, v.Runnable)
 		}
 	}

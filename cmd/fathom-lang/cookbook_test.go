@@ -454,7 +454,7 @@ func TestAgentCookbook(t *testing.T) {
 
 	// The binary's own schemas.
 	schemas := map[string]func([]byte) error{}
-	for _, name := range []string{"extract", "rows", "at", "outline"} {
+	for _, name := range []string{"extract", "rows", "at", "outline", "find"} {
 		out, errw, code := runIn(root, "fathom-lang", "schema", name)
 		if code != 0 {
 			t.Fatalf("fathom-lang schema %s: exit %d: %s", name, code, errw)
@@ -502,6 +502,22 @@ func TestAgentCookbook(t *testing.T) {
 		"deps":         {0, "", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
 		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"rows":         {0, "rows", "jsonl", nil},
+		"find": {0, "find", "jsonl", func(t *testing.T, out, _ string) {
+			lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+			if len(lines) != 2 {
+				t.Fatalf("expected one symbol and one summary: %s", out)
+			}
+			var row findSymbol
+			if err := json.Unmarshal([]byte(lines[0]), &row); err != nil || row.Row != "symbol" || row.Path != "pkg/a.go" ||
+				row.Dialect != "go" || row.Match != "exact" || row.Symbol.Name != "A" {
+				t.Errorf("unexpected find candidate: %s (%v)", lines[0], err)
+			}
+			var summary findSummary
+			if err := json.Unmarshal([]byte(lines[1]), &summary); err != nil || summary.Row != "summary" || summary.Truncated ||
+				summary.FilesRead == 0 {
+				t.Errorf("unexpected find summary: %s (%v)", lines[1], err)
+			}
+		}},
 	}
 	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target"}
 

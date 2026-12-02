@@ -8,7 +8,8 @@
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
 //	    [-in-process] PATH...
 //	fathom-lang links [-root DIR] [-family ID]
-//	fathom-lang schema [extract|rows|at|outline|links|inventory]
+//	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+//	fathom-lang schema [extract|rows|at|outline|links|inventory|find]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -64,7 +65,8 @@ const usage = `usage:
                       [-in-process] PATH...
   fathom-lang links [-root DIR] [-family ID]
   fathom-lang inventory [-root DIR]
-  fathom-lang schema [extract|rows|at|outline|links|inventory]
+  fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+  fathom-lang schema [extract|rows|at|outline|links|inventory|find]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -107,8 +109,11 @@ its error and "has_result":false. "null_arrays" names the arrays the nested docu
 lines into SQLite or DuckDB, or query them with jq.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
+fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and
+skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
+unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, outline (the JSON form), links, or inventory, embedded in the binary. The same files are under
+-rows), at, outline (the JSON form), links, inventory, or find, embedded in the binary. The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
@@ -186,6 +191,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdExtract(ctx, args[1:], in, out)
 	case "at":
 		err = cmdAt(ctx, args[1:], out)
+	case "find":
+		err = cmdFind(ctx, args[1:], out)
 	case "outline":
 		err = cmdOutline(ctx, args[1:], out)
 	case "links":

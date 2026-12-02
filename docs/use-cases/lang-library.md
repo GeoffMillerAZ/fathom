@@ -70,7 +70,8 @@ fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DU
                     [-in-process] PATH...
 fathom-lang links [-root DIR] [-family ID]
 fathom-lang inventory [-root DIR]
-fathom-lang schema [extract|rows|at|outline|links|inventory]
+fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+fathom-lang schema [extract|rows|at|outline|links|inventory|find]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
@@ -170,7 +171,15 @@ when omitted. Other scoped references require a declared namespace. A dropped
 expression can carry a note without making an otherwise readable document incomplete.
 
 
-`schema [extract|rows|at|outline|links|inventory]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+### Find written symbol names
+
+`find` reports symbols with exact or prefix name matches, or uses a shell-style glob when you pass a quoted pattern such as `'Build*'`. It can filter by canonical kind and dialect. Each JSON line names the logical path and carries the source symbol, including its span and signature. The final summary reports files read, skipped entries with their reasons, and whether matching symbols were omitted by `-max` (default 1000). A skipped name with invalid UTF-8 includes an escaped display path and base64 path_bytes. Find emits written name matches from complete file reads. Incomplete files remain in the skip summary. Check skipped paths and the dialect evidence before relying on coverage. Exit 1 indicates a failed or interrupted tree read. The stream is provisional.
+
+Go clients can call `view.ReadTree(ctx, fsys, options)`. The reader returns results in path order, with skip reasons for files it could not visit or admit. A directory skip covers its subtree. If a source fills the total byte budget before returning EOF, the reader records a byte-limit skip. Defaults are up to four workers, at most 16,384 inventory entries, 4,096 input files, 64 MiB in total, the library's per-file limit and 30 seconds for inventory and reads. The tree lives in memory for this call. See the [executed examples](library-agent-cookbook.md#7-find-a-written-symbol-name).
+
+The tree's names and bytes are untrusted. The filesystem is assumed unchanged during one read.
+
+`schema [extract|rows|at|outline|links|inventory|find]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -360,4 +369,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, inventory, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, inventory, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
