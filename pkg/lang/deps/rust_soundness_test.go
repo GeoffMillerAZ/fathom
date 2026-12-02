@@ -159,3 +159,35 @@ func TestRustSoundnessRound3(t *testing.T) {
 			"src/user.rs", true, []string{"edge L1 import src/lib.rs@"}},
 	})
 }
+
+// TestRustSoundnessRound4 pins round 4: the walked scope is scanned for every
+// declaration count, so a cfg-gated module beside a cfg-gated binding of the
+// same name reads unknown (item 1), and an item-level `m!(...);`, which
+// tree-sitter-rust parses as an expression_statement, counts as a macro
+// invocation there (item 2).
+func TestRustSoundnessRound4(t *testing.T) {
+	const (
+		lib     = "mod prelude;\nfn g() { crate::prelude::foo::Regex::new(); }\n"
+		cfgMod  = "#[cfg(feature = \"local\")]\npub mod foo {\n    pub struct Regex;\n    impl Regex {\n        pub fn new() {}\n    }\n}\n"
+		macroRs = "macro_rules! reexport {\n    () => {\n        pub extern crate regex as foo;\n    };\n}\n"
+	)
+	walkUnknown := []string{"edge L1 import src/prelude.rs@", "edge L2 import src/prelude.rs@", "unknown L2 unsupported-construct"}
+	shape := func(name, prelude string, complete bool, want []string) rustShape {
+		return rustShape{name, map[string]string{"Cargo.toml": regexManifest, "Cargo.lock": rustLockRegex,
+			"src/lib.rs": lib, "src/prelude.rs": prelude}, "src/lib.rs", complete, want}
+	}
+	runRustShapes(t, []rustShape{
+		shape("cfg-gated mod beside a cfg-gated extern crate (R4-1)",
+			cfgMod+"#[cfg(not(feature = \"local\"))]\npub extern crate regex as foo;\n", false, walkUnknown),
+		shape("cfg-gated mod beside a cfg-gated use (R4-1)",
+			cfgMod+"#[cfg(not(feature = \"local\"))]\npub use regex as foo;\n", false, walkUnknown),
+		shape("a declared mod beside any glob reads unknown (R4-1, no glob exemption)",
+			cfgMod+"pub use regex::*;\n", false, walkUnknown),
+		shape("a lone cfg-gated mod stays complete (R4-1 control)",
+			cfgMod, true, []string{"edge L1 import src/prelude.rs@", "edge L2 import src/prelude.rs@"}),
+		shape("item-level m!(); in the walked scope (R4-2)",
+			macroRs+"reexport!();\n", false, walkUnknown),
+		shape("item-level m! { } in the walked scope (R4-2)",
+			macroRs+"reexport! {}\n", false, walkUnknown),
+	})
+}

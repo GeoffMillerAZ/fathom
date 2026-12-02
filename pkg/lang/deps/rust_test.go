@@ -75,9 +75,10 @@ func TestRustExactCore(t *testing.T) {
 			"unknown L3 unsupported-construct",
 			"unknown L4 external-unpinned",
 		}},
-		"src/orphan.rs":          {false, []string{"unknown L0 unsupported-construct"}},
-		"build.rs":               {false, []string{"unknown L0 unsupported-construct"}},
-		"tests/smoke.rs":         {false, []string{"edge L0 build-input build.rs@", "unknown L1 unbounded-glob", "unknown L9 unsupported-construct"}},
+		"src/orphan.rs": {false, []string{"unknown L0 unsupported-construct"}},
+		"build.rs":      {false, []string{"unknown L0 unsupported-construct"}},
+		"tests/smoke.rs": {false, []string{"edge L0 build-input build.rs@", "unknown L1 unbounded-glob", "unknown L8 unsupported-construct",
+			"unknown L9 unsupported-construct"}},
 		"crates/util/src/lib.rs": {true, nil},
 	}
 	var files []string
