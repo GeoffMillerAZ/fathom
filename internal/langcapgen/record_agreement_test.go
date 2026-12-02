@@ -75,3 +75,24 @@ func TestRecordAgreementFilesEvidence(t *testing.T) {
 		t.Error("unnamed exclusion was accepted")
 	}
 }
+
+// A8: the uncompared count is selected minus matched, not rejects plus
+// outside dispatch; a row with no rejects and no outside dispatch still has
+// selected files without exact agreement.
+func TestRecordAgreementUncomparedCountIsSelectedMinusMatched(t *testing.T) {
+	const pattern = `(?m)^\| X \| (?P<selected>[0-9]+) \| (?P<matched>[0-9]+) \| (?P<native_rejected>[0-9]+) \| (?P<outside_dispatch>[0-9]+) \|$`
+	r := rule{
+		fact: fact{
+			Name: "refline", State: "partial", Reason: "Compared records.", Scope: "Pinned files.",
+			Evidence: []citation{{Path: "docs/bench/readings/library-excellence/records.md"}},
+		},
+		Dialects: []string{"python"}, Reading: "record_agreement_files", CountMatch: pattern,
+	}
+	got, err := resolve(func(string) ([]byte, error) { return []byte("| X | 10 | 7 | 0 | 0 |"), nil }, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got.Reason, "Uncompared files (3)") {
+		t.Fatalf("reason %q does not state the 3 uncompared files", got.Reason)
+	}
+}

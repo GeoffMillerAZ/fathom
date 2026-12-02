@@ -347,7 +347,7 @@ func recordAgreementCoverage(b []byte, pattern string) (*coverage, string, error
 	if selected <= 0 || matched > selected || rejected > selected-matched || outside > selected-matched-rejected {
 		return nil, "", fmt.Errorf("invalid record agreement counts")
 	}
-	reason := fmt.Sprintf(" Uncompared files (%d) include %d native parser rejections and %d outside dialect dispatch.", rejected+outside, rejected, outside)
+	reason := fmt.Sprintf(" Uncompared files (%d) include %d native parser rejections and %d outside dialect dispatch.", selected-matched, rejected, outside)
 	return &coverage{"record_agreement_files", matched, selected, float64(matched) / float64(selected), ""}, reason, nil
 }
 
