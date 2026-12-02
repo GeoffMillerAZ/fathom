@@ -33,7 +33,7 @@ func TestTreePathAdmission(t *testing.T) {
 	}
 	for _, p := range []string{
 		"", ".", "..", "a/./b", "a/../b", "/a", "a/", "a//b", "a\x00b", "a\x1fb", "a\tb", "a\nb", "a\x7fb",
-		"a/\xffb", strings.Repeat("a", maxIdentityBytes+1),
+		"a\u0080b", "a\u0085b", "a\u009fb", "app/x\u0090/page.ts", "a/\xffb", strings.Repeat("a", maxIdentityBytes+1),
 	} {
 		if validTreePath(p) {
 			t.Errorf("tree path %q admitted", p)
