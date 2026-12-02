@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -135,6 +136,10 @@ func (r *serveRun) runCleanups() {
 // DISABLED" gap the file's grounding names. Restart-to-apply: this load
 // happens once, at process start.
 func runServeHTTP(args []string, stdout, stderr io.Writer) int {
+	return runServeHTTPWithSignalNotify(args, stdout, stderr, signal.Notify)
+}
+
+func runServeHTTPWithSignalNotify(args []string, stdout, stderr io.Writer, notify func(chan<- os.Signal, ...os.Signal)) int {
 	r := &serveRun{args: args, stdout: stdout, stderr: stderr}
 	defer r.runCleanups()
 	if code, done := r.configure(); done {
@@ -150,8 +155,10 @@ func runServeHTTP(args []string, stdout, stderr io.Writer) int {
 	if code, done := r.bind(); done {
 		return code
 	}
+	signals := r.subscribeSignals(notify)
+	r.publishRecord()
 	r.serveWaiting()
-	r.handleSignals()
+	r.handleSignals(signals)
 	r.startLifetime()
 	if code, done := r.openStore(); done {
 		return code
