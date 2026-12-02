@@ -27,6 +27,11 @@ func (s *projectionStore) ListSymbolNodes(context.Context, string) ([]core.Symbo
 var clientProjectionSink []client.SymbolNode
 
 func TestListAllSymbolsUsesProjectionAllocationBound(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	s := &projectionStore{MemoryStore: store.NewMemoryStore(), nodes: []core.SymbolNode{{Service: "svc", Name: "Run"}}}
 	c := client.New(connector.NewLocalConnector(), s)
 	t.Cleanup(func() { _ = c.Close() })
