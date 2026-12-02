@@ -48,6 +48,11 @@ func memoCloudFormation(n int, big string) string {
 }
 
 func TestReadMemoizedValuesAreChargedWhenBuilt(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	big := strings.Repeat("x", 900_000)
 	readers := map[string]func(n int) error{
 		"pulumi": func(n int) error {
