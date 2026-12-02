@@ -394,6 +394,20 @@ var helmFuncs = func() map[string]any {
 // helmDefineRe matches {{- define "..." -}} and {{ define "..." }} patterns.
 var helmDefineRe = regexp.MustCompile(`\{\{-?\s*define\s+"([^"]+)"`)
 
+// helmDefineLine is the line of the define action that opens the template
+// whose body starts at byte offset body: parse.Tree keeps the body's offset,
+// and the define action is the last one naming the template before it.
+func helmDefineLine(src []byte, name string, body int) int {
+	body = min(max(body, 0), len(src))
+	at := body
+	for _, m := range helmDefineRe.FindAllSubmatchIndex(src[:body], -1) {
+		if string(src[m[2]:m[3]]) == name {
+			at = m[0]
+		}
+	}
+	return 1 + bytes.Count(src[:at], []byte("\n"))
+}
+
 // Extract parses a Helm .tpl file and returns SymbolNodes for each named template.
 // It never returns a non-nil error.
 func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]core.SymbolNode, error) {
@@ -404,7 +418,7 @@ func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]
 	trees, err := parse.Parse(relPath, string(src), "{{", "}}", helmFuncs)
 	if err == nil {
 		var nodes []core.SymbolNode
-		for name := range trees {
+		for name, tree := range trees {
 			// Skip the root template (same name as relPath, or empty string).
 			if name == relPath || name == "" {
 				continue
@@ -415,7 +429,7 @@ func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]
 				Name:     name,
 				Kind:     core.KindHelmTemplate,
 				FilePath: relPath,
-				Line:     1, // parse.Tree doesn't expose line of define; use 1.
+				Line:     helmDefineLine(src, name, int(tree.Root.Pos)),
 				Tier:     core.TierVerified,
 			})
 		}
