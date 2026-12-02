@@ -93,7 +93,10 @@ type DeltaMove struct {
 	Identity FileIdentity `json:"identity"`
 }
     DeltaMove is a removed path and an added path with the same identity,
-    the only two paths of the compared trees that carry it.
+    the only two paths of the compared trees that carry it. A move is withheld
+    when either root has a skip other than a .git entry directly under the root,
+    or a residual other than an oversize file, since the unread entry could hold
+    the identity.
 
 type DeltaOptions struct {
 	Tree          TreeOptions
