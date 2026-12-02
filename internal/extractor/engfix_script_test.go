@@ -226,3 +226,18 @@ func TestB20PhpConstValueIsNoConstant(t *testing.T) {
 		}
 	}
 }
+
+// TestB21PhpPromotedPropertyOwner (#364 B21): a promoted constructor
+// parameter is a property of the class, Owner.$name as any property is.
+func TestB21PhpPromotedPropertyOwner(t *testing.T) {
+	src := "<?php\nnamespace Acme;\nclass Box {\n    public function __construct(\n        private readonly int $width,\n    ) {}\n    private $depth;\n}\n"
+	defs := scriptDefs(t, "php", "src/l.php", src, false)
+	if hasDef(defs, "PhpProperty $width") {
+		t.Errorf("a promoted property with no owner was stated: %v", defs)
+	}
+	for _, want := range []string{"PhpProperty Box.$width", "PhpProperty Box.$depth", "PhpMethod Box.__construct"} {
+		if !hasDef(defs, want) {
+			t.Errorf("missing %q: %v", want, defs)
+		}
+	}
+}

@@ -1781,6 +1781,11 @@ func qualifyTSDefs(defs []*tsDef, spec *tsDialectRules) {
 		case d.callable:
 			if d.parent >= 0 && defs[d.parent].container {
 				q = resolve(d.parent) + spec.methodSep + d.name
+			} else if p := d.parent; p >= 0 && inParamList(d, defs[p]) && defs[p].parent >= 0 && defs[defs[p].parent].container {
+				// A definition in a method's parameter list, before its body
+				// (PHP's promoted constructor property), is a member of the
+				// method's owner, not a local of the method (#364 B21).
+				q = resolve(defs[p].parent) + spec.methodSep + d.name
 			} else {
 				q = d.name
 			}
@@ -1794,6 +1799,12 @@ func qualifyTSDefs(defs []*tsDef, spec *tsDialectRules) {
 	for i := range defs {
 		resolve(i)
 	}
+}
+
+// inParamList reports whether d lies in callable p's signature, before the
+// start of p's @body: a parameter-level definition, not one of its body.
+func inParamList(d, p *tsDef) bool {
+	return p.callable && p.hasBody && d.start >= p.start && d.end <= p.bodyStart
 }
 
 // attachTSCalls assigns each call site to its smallest enclosing callable
