@@ -195,7 +195,8 @@ func (f *result) finish(state admission, known, trust bool) {
 func compareEdges(a, b Edge) int {
 	return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Raw, b.Raw),
 		cmp.Compare(a.Resolution, b.Resolution), cmp.Compare(a.To, b.To),
-		cmp.Compare(a.Version, b.Version), cmp.Compare(a.Provenance, b.Provenance))
+		cmp.Compare(a.Version, b.Version), cmp.Compare(a.Provenance, b.Provenance),
+		compareBool(a.Implied, b.Implied))
 }
 
 func compareUnknowns(a, b Unknown) int {
@@ -208,7 +209,8 @@ func (f *result) resolveExtension(ctx context.Context, resolver Resolver, req Re
 	resolved := resolver.Resolve(ctx, req)
 	requiresUnknown := len(resolved.Edges) == 0
 	for _, e := range resolved.Edges {
-		e.Line, e.Raw, e.Provenance = req.Line, req.Raw, ProvenanceExtension
+		// Only the reader's own package-membership walk may mark an edge implied.
+		e.Line, e.Raw, e.Provenance, e.Implied = req.Line, req.Raw, ProvenanceExtension, false
 		requiresUnknown = requiresUnknown || e.Resolution == ResolvedUnknown
 		if validEdge(e) && (e.Resolution == ResolvedFile || e.Resolution == ResolvedDirectory) {
 			info, err := fs.Stat(req.Repo, e.To)
@@ -227,4 +229,14 @@ func (f *result) resolveExtension(ctx context.Context, resolver Resolver, req Re
 	} else if requiresUnknown {
 		f.addUnknown(Unknown{Code: UnknownUnresolvedAlias, Raw: req.Raw, Line: req.Line})
 	}
+}
+
+func compareBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case b:
+		return -1
+	}
+	return 1
 }

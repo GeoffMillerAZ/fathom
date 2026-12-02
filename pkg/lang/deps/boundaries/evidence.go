@@ -3,6 +3,7 @@ package boundaries
 import (
 	"cmp"
 	"io/fs"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -55,10 +56,20 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 		}
 		var imports []deps.Edge
 		for _, edge := range file.Edges {
+			if edge.Implied {
+				// An implied edge is no written import: a rule cannot be satisfied by
+				// removing it. Only the membership shape is exempt. A record that
+				// carries a written operand, line or an unrelated target is not
+				// membership evidence, so the file cannot be judged complete.
+				if !validImplied(edge, file.Path, file.Dialect) {
+					file.Complete = false
+				}
+				continue
+			}
 			if edge.Kind != deps.KindImport {
 				continue
 			}
-			if !validImport(edge, file.Path, file.SuppliedResolver) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
+			if !validImport(edge, file.Path) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
 				file.Complete = false
 				continue
 			}
@@ -70,6 +81,18 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 		checked = append(checked, file)
 	}
 	return checked, unknownScope
+}
+
+// validImplied reports the one shape the reader emits for package membership:
+// no operand, line zero, a builtin file edge from a .py file to a canonical
+// (path.Clean(to) == to) ancestor package initializer. validDependencyPath
+// (fs.ValidPath) is the real guard against dot and empty segments; the Clean
+// check is defense in depth and no control can tell it apart.
+func validImplied(edge deps.Edge, file, dialect string) bool {
+	return (dialect == "" || dialect == "python") && path.Ext(file) == ".py" && edge.To != file && edge.From == file && edge.Kind == deps.KindImport && edge.Resolution == deps.ResolvedFile &&
+		edge.Provenance == deps.ProvenanceBuiltin && edge.Raw == "" && edge.Line == 0 && edge.Version == "" &&
+		path.Clean(edge.To) == edge.To && path.Base(edge.To) == "__init__.py" && validDependencyPath(edge.To) &&
+		path.Dir(edge.To) != "." && strings.HasPrefix(file, path.Dir(edge.To)+"/")
 }
 
 func validImport(edge deps.Edge, file string, resolverDisclosed bool) bool {

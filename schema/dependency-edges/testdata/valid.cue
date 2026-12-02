@@ -39,6 +39,15 @@ sample: #Batch & {
 			unknowns: []
 		},
 		{
+			path:     "pkg/m.py"
+			dialect:  "python"
+			measured: true
+			trusted:  false
+			complete: true
+			edges: [{from: "pkg/m.py", kind: "import", raw: "", to: "pkg/__init__.py", resolution: "file", version: "", line: 0, provenance: "builtin", implied: true}]
+			unknowns: []
+		},
+		{
 			path:     "pinned.go"
 			dialect:  "go"
 			measured: false
@@ -107,3 +116,15 @@ exchange: #DeclaredExport & [{
 	from: {ecosystem: "repo", name: "main.go"}
 	to: {ecosystem: "go", name: "fmt"}
 }]
+
+// exportBefore has no mark: every export written before the field stays valid.
+exportBefore: #DeclaredExport & [
+	{from: {ecosystem: "repo", name: "app/m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}},
+	{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "go", name: "example.org/lib"}},
+]
+
+// exportMarked adds the optional mark on a pair no written edge supports.
+exportMarked: #DeclaredExport & [
+	{from: {ecosystem: "repo", name: "app/m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: true},
+	{from: {ecosystem: "repo", name: "app/n.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}},
+]

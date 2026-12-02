@@ -143,6 +143,13 @@ func readPythonDependencies(ctx context.Context, repo repositoryFS, src []byte, 
 		}
 	}
 	paths.finishFromLists(ctx, out, src, invalidSyntax)
+	// Package membership is not a construct a Resolver resolves, so the
+	// reader owns it with or without an override. Only a .py file is a module:
+	// a stub never runs, and a file read as Python without the suffix is no
+	// importable module.
+	if ctx.Err() == nil && strings.HasSuffix(out.Path, ".py") {
+		paths.addOwnInitializers(out)
+	}
 }
 
 func pythonQueryMatches(ctx context.Context, src []byte, key, pattern string, types bool) ([]tsengine.Match, error) {
