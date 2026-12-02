@@ -265,15 +265,50 @@ func TestJSRepositoryPackageIdentity(t *testing.T) {
 	}
 }
 
+// Each refusal names the proof's own code. The symlink and the path the view
+// cannot carry are the two refusals behind the pinned-subject census.
 func TestJSRepositoryInventoryRefusal(t *testing.T) {
-	src := []byte("require('@invented/absent');")
-	view := &tsLocalityFS{MapFS: fstest.MapFS{
-		"main.js":                      {Data: src},
-		"package.json":                 {Data: []byte(`{"dependencies":{"@invented/absent":"1.2.3"}}`)},
-		"packages/member/package.json": {Data: []byte(`{}`)},
-	}, blocked: "packages"}
-	got, err := (&deps.Reader{}).ReadFile(t.Context(), view, deps.Input{Path: "main.js"}, src)
-	if err != nil || got.Complete || len(tsjsTargets(got, deps.KindImport)) != 0 || len(got.Unknowns) == 0 {
-		t.Fatalf("an unprovable absence must not read external: %+v, %v", got, err)
+	const pinned = `{"dependencies":{"@invented/absent":"1.2.3"}}`
+	for _, tc := range []struct {
+		name, src, blocked string
+		extra              fstest.MapFS
+		code               deps.UnknownCode
+	}{
+		{name: "unreadable directory", src: "require('@invented/absent');", blocked: "packages", code: deps.UnknownMissingConfig},
+		{name: "tracked symlink", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{"site/theme": {Mode: fs.ModeSymlink, Data: []byte("../packages")}}},
+		{name: "path the view cannot carry", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{"tests/fixtures/{curly-path}/index.js": {}}},
+		// Under bundler resolution a bare builtin name is a package name, so a
+		// refused inventory leaves it unknown, as it does for TypeScript.
+		{name: "bundler builtin name", src: "require('fs');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{
+				"jsconfig.json": {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}`)},
+				"site/theme":    {Mode: fs.ModeSymlink, Data: []byte("../packages")},
+			}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(tc.src)
+			tree := fstest.MapFS{
+				"main.js":                      {Data: src},
+				"package.json":                 {Data: []byte(pinned)},
+				"packages/member/package.json": {Data: []byte(`{}`)},
+			}
+			for name, file := range tc.extra {
+				tree[name] = file
+			}
+			view := &tsLocalityFS{MapFS: tree, blocked: tc.blocked}
+			got, err := (&deps.Reader{}).ReadFile(t.Context(), view, deps.Input{Path: "main.js"}, src)
+			if err != nil || got.Complete || len(tsjsTargets(got, deps.KindImport)) != 0 {
+				t.Fatalf("an unprovable absence must not read external: %+v, %v", got, err)
+			}
+			var codes []deps.UnknownCode
+			for _, u := range got.Unknowns {
+				codes = append(codes, u.Code)
+			}
+			if !slices.Equal(codes, []deps.UnknownCode{tc.code}) {
+				t.Fatalf("unknowns = %v, want [%s]", codes, tc.code)
+			}
+		})
 	}
 }
