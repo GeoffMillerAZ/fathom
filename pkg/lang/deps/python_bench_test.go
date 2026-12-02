@@ -39,8 +39,8 @@ func TestPythonDependencyReading(t *testing.T) {
 
 	// The adapter obtains truth before a Reader exists. Separate captures
 	// also prove that its trace and coverage are insensitive to location.
-	first := pythonNativeTruth(t, executable, corpus, scratch, "oracle-a")
-	second := pythonNativeTruth(t, executable, relocated, scratch, "oracle-b")
+	first := pythonDeclarativeNativeTruth(t, executable, corpus, scratch, "oracle-a")
+	second := pythonDeclarativeNativeTruth(t, executable, relocated, scratch, "oracle-b")
 	if !bytes.Equal(first, second) {
 		t.Fatal("oracle trace changed between pinned checkout paths")
 	}
@@ -127,10 +127,11 @@ func requiredPythonEnv(t *testing.T, name string) string {
 	return path
 }
 
-func pythonNativeTruth(t *testing.T, executable, corpus, scratch, label string) []byte {
+func pythonDeclarativeNativeTruth(t *testing.T, executable, corpus, scratch, label string) []byte {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), executable, "-I", "-B", "-S",
-		filepath.Join("..", "..", "..", "calibration", "oracles", "deps-python", "modulefinder_oracle.py"), corpus)
+		filepath.Join("..", "..", "..", "calibration", "oracles", "deps-python", "modulefinder_oracle.py"),
+		corpus, "--declarative-fromlist")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	data, err := cmd.Output()
