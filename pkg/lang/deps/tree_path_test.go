@@ -196,3 +196,37 @@ func TestTreePathPropertyGeneratedNames(t *testing.T) {
 		assertLiteralRoundTrip(t, names, readLiteralTree(t, literalTreeRepo(names), names))
 	}
 }
+
+// A workspace manifest inside a literal directory still declares its package:
+// an import of that name is not proven external.
+func TestTreePathAbsenceProofReadsLiteralManifest(t *testing.T) {
+	src := []byte("import \"@invented/bracket\";\n")
+	read := func(manifest string) FileDeps {
+		t.Helper()
+		repo := fstest.MapFS{
+			"main.ts":      {Data: src},
+			"package.json": {Data: []byte(`{"dependencies":{"@invented/bracket":"1.0.0"}}`)},
+		}
+		if manifest != "" {
+			repo[manifest] = &fstest.MapFile{Data: []byte(`{"name":"@invented/bracket"}`)}
+		}
+		r, err := New()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.ReadFile(context.Background(), repo, Input{Path: "main.ts"}, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if absent := read(""); !hasEdge(absent, KindImport, ResolvedExternal, "npm:@invented/bracket") {
+		t.Fatalf("control: no manifest should read external: %+v", absent)
+	}
+	for _, manifest := range []string{"app/x/package.json", "app/[x]/package.json", "app/(group)/package.json"} {
+		got := read(manifest)
+		if got.Complete || slices.ContainsFunc(got.Edges, func(e Edge) bool { return e.Resolution == ResolvedExternal }) {
+			t.Errorf("%s: declared package read as external: %+v", manifest, got)
+		}
+	}
+}
