@@ -48,3 +48,25 @@ func TestDialectInjectionHostSchema(t *testing.T) {
 		}
 	}
 }
+
+// TestDialectHeadRefsSchema (issue #363 B3): head_refs is the closed set
+// {"declaration"}; the documented negative (invalid.cue 16ac) is refused.
+func TestDialectHeadRefsSchema(t *testing.T) {
+	cctx := cuecontext.New()
+	schema := dialectSchema(t, false)
+	base := func(extra string) string {
+		return `{id: "java", display: "Java", kind: "language", engine: "tags", lang_tag: "java",
+		match: {extensions: [".java"]}, grammar: {blob: "java", entry_point: "tree_sitter_java"},
+		kinds: {class: {source_kind: "JavaClass", canonical: "class", container: true}},
+		required_kinds: ["class"], target_level: "L3", queue_id: "java"` + extra + `}`
+	}
+	for name, m := range map[string]string{"declaration": base(`, head_refs: "declaration"`), "omitted": base("")} {
+		if err := cctx.CompileString(schema + "\nok: #Dialect & " + m).Validate(cue.Concrete(true)); err != nil {
+			t.Errorf("%s must validate: %v", name, err)
+		}
+	}
+	bad := cctx.CompileString(schema + "\nbad: #Dialect & " + base(`, head_refs: "name"`))
+	if bad.Err() == nil && bad.Validate(cue.Concrete(true)) == nil {
+		t.Error(`16ac: schema accepted head_refs "name"`)
+	}
+}

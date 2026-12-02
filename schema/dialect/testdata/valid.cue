@@ -486,3 +486,20 @@ namespaceImports: #Dialect & {
 	required_kinds: ["function"], target_level: "L3", queue_id: "example"
 	imports: {strategy: "include-path", whole_bindings: "namespace"}
 }
+
+// A Java-like dialect whose references above a definition's name are the
+// declaration's own (head_refs, issue #363 B3).
+headRefs: #Dialect & {
+	id:       "example-head-refs"
+	display:  "Example"
+	kind:     "language"
+	engine:   "tags"
+	lang_tag: "example"
+	match: {extensions: [".example"]}
+	grammar: {blob: "java", entry_point: "tree_sitter_java"}
+	kinds: {class: {source_kind: "ExampleClass", canonical: "class", container: true}}
+	required_kinds: ["class"]
+	head_refs:    "declaration"
+	target_level: "L3"
+	queue_id:     "example-head-refs"
+}

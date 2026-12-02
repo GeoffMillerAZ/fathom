@@ -103,3 +103,40 @@ class Store {
 		}
 	}
 }
+
+// B3 round 2: the lift of a reference above a declaration's name is Java's
+// (JLS 9.7.4). A Kotlin annotation or a TypeScript decorator above a method
+// keeps its own line in the dialects that do not opt in.
+func TestEngTypedB3LiftIsJavaOnly(t *testing.T) {
+	cases := []struct {
+		dialect, path, src, name string
+		line                     int
+	}{
+		{"java", "p/Outer.java", "package p;\npublic class Outer {\n    @Tracked\n    public void run() {}\n}\n", "Tracked", 4},
+		{"kotlin", "p/Screen.kt", "package p\nclass Screen {\n    @Tracked\n    fun run() {}\n}\n", "Tracked", 3},
+		{"typescript", "src/ctl.ts", "import { UseGuards } from './guards';\nimport { JwtAuthGuard } from './jwt';\nexport class Ctl {\n  @UseGuards(JwtAuthGuard)\n  find() {}\n}\n", "JwtAuthGuard", 4},
+		{"typescript", "src/svc.ts", "import { Injectable } from './di';\n@Injectable()\nclass Svc {\n  find() {}\n}\n", "Injectable", 2},
+	}
+	for _, c := range cases {
+		t.Run(c.dialect+"/"+c.path, func(t *testing.T) {
+			e, err := NewTSExtractor(c.dialect)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer e.Close()
+			fs, err := e.ExtractFileSpecs(c.path, []byte(c.src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range fs.Refs {
+				if r.Name == c.name {
+					if len(r.Lines) != 1 || r.Lines[0] != c.line {
+						t.Errorf("%s lines %v, want [%d] (refs %v)", r.Name, r.Lines, c.line, refStrings(fs.Refs))
+					}
+					return
+				}
+			}
+			t.Errorf("no reference %s among %v", c.name, refStrings(fs.Refs))
+		})
+	}
+}
