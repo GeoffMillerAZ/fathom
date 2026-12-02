@@ -1,6 +1,10 @@
-LX-54 count: PASS (N_all 25766, N_elig 17099, ratio 0.664, floor 0.20)
+LX-54 verdict: MISS (B2 reformat pool 16 of a 300-symbol minimum; B7 sealed move pool absent from the repository)
 
 # LX-54 fingerprint fact for Go symbols
+
+The Go exact core is built and seven of nine bars pass. B2 and B7 cannot
+reach their minimum samples with what is pinned in the repository, so the
+reading is MISS and the plan row stays open. No holdout was run; one is owed.
 
 ## Count before build
 
@@ -60,3 +64,84 @@ commits.
 | urfave/cli | 89ad11673146784b702fb14ce1e29f2b864e51c2 |
 
 If gofmt changes too few of their symbols, B2 reads MISS on its minimum.
+
+## Bars
+
+Every bar was graded through the public door (`lang.New`, `Reader.Extract`)
+at the lane's product commit, by a scratch harness outside the repository
+tree that is not committed. Seeds are fixed (54). Toolchain go1.27.3.
+
+| Bar | Minimum | Sample | Result | Verdict |
+|---|---:|---:|---|---|
+| B1 (a) prefix-free | 200 pairs | 200 pairs | 200/200 differ | PASS |
+| B1 (b) random streams | 2000 pairs | 2000 streams, every pair | 0 collisions | PASS |
+| B1 (c) scanned twice | 500 streams | 500 | 500/500 equal | PASS |
+| B2 reformat (plain gofmt) | 300 symbols | 16 symbols | 16/16 equal | MISS (minimum) |
+| B3 mutation M1 | 300 mutants | 1000 | 1000/1000 change their region's value; stream-equal 0 (0.00%) | PASS |
+| B4 two declarations on one line | 50 fixtures | 50 | 50/50 | PASS |
+| B5 `//line` directives | 200 symbols | 491 in 10 files, 200 insertions | 491/491 equal after insertion and removal | PASS |
+| B6 block comments | 300 symbols | 300 symbols, 48076 insertions | 48076/48076 equal | PASS |
+| B7 positions | 30 symbols | 0 | pool absent | MISS (pool) |
+| B8 scip-go oracle | 300 symbols | 584 | lines 584/584, text 584/584 | PASS |
+| B9 coverage | N_all 200, ratio 0.20 | 25766 | ratio 0.664 | PASS |
+
+- B1 (a) and (b) are `TestGoFingerprintEncodingIsPrefixFree`
+  (`internal/extractor`): 100 lengths, each giving two pairs whose unprefixed
+  concatenations are equal (text split across tokens, and kind against text),
+  and 2000 seeded random streams compared against every other one. B1 (c)
+  takes 500 seeded function bodies from the corpus, writes each twice into
+  one file at different offsets, and requires both values equal to each
+  other and to the corpus value.
+- B2: plain `gofmt` (no `-s`) changes no file of the three corpus pins and one
+  file of the four registered cohorts (16 symbols with values, all equal).
+  The bar's minimum of 300 cannot be reached from what is pinned: Go corpora
+  are kept gofmt-clean. Supplementary, not graded:
+  `TestGoFingerprintNormalization` covers re-indentation, comments and
+  explicit separators.
+- B3: 1000 seeded mutants, one per symbol, in a seeded choice of the
+  signature or body region: 908 identifiers, 68 strings, 24 integers. No
+  mutant failed to parse. Every mutant changes the region's token stream and
+  its value.
+- B4 is `TestGoFingerprintB4TwoDeclarationsOnOneLine`: 10 shapes (funcs,
+  vars, consts, types, structs, methods, func literals, mixed) times five
+  edits, each editing one of the two declarations.
+- B5: 10 seeded files with at least 20 symbols with values, 20
+  `//line generated_N.go:L` lines each at seeded line starts outside any
+  multi-line token. Reported lines moved for 464 of 491 symbols, so the
+  directives took effect; no value moved.
+- B6: 300 seeded symbols; `/*c*/` inserted after every token of the node but
+  the last, one insertion per read. A first run read 48071/48076: the five
+  misses were harness construction errors, an insertion directly after a `/`
+  operator forming `//`, a line comment. Those five insertions are spaced
+  (` /*c*/`) and the rerun reads 48076/48076. No door read passed its
+  deadline.
+- B7 needs the 200-pair move pool sealed under T21-R5. It is not in the
+  repository, and this lane may not open a sealed path, so the sample is 0
+  and the bar fails on its minimum. Position independence is covered,
+  ungraded, by B1 (c) (equal values at different offsets) and B5.
+- B8: scip-go v0.2.7 (`calibration/oracles/scip-go`) over cobra at
+  40b5bc14. A symbol is graded when exactly one scip definition has its bare
+  name on its name line and carries an `enclosing_range`; 584 of cobra's
+  symbols with a node qualify. The node's start and end lines equal the
+  enclosing range's, and the node text begins with `func` for a function or
+  method and with the declared name otherwise. Lines only, as the bar says.
+
+## Decisions applied
+
+D1 to D5 are ruled as their first recommendation:
+
+- D1: the defined name stays in the signature; a rename changes it.
+- D2: a type's body covers its whole type expression; field symbols carry
+  `fingerprint_withheld: field` and no value.
+- D3: LX-54 pairs nothing; a move or rename reads as removed plus added.
+- D4: unkeyed SHA-256; the leakage class is stated on `lang.Symbol`.
+- D5: N_elig is counted from the go/ast shape.
+
+## Trust boundary as built
+
+- Values are computed only on the door (`ExtractFingerprints`), never on
+  `core.SymbolNode`, the store or the index.
+- `node` is a `SourceRange` from `core.NewSourceIndex` over the raw bytes;
+  `Symbol.Line` follows `//line`, `node` lines never do (R3).
+- Only the Go dialect carries values in this bundle. Every other dialect's
+  symbols omit the four fields, which reads unknown, not withheld.
