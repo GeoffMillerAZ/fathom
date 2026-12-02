@@ -12,6 +12,11 @@ import (
 // IAC36: yaml.v3 nodes keep a repeated key, so one entry holds `secret: false` 70,000 times, and every ${name} of it
 // asked isSecretFlag about the whole list: keys times interpolations, 1m52s at 2 MB. The answer is once per entry.
 func TestPulumiSecretFlagIsAskedOncePerEntry(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	program := func(keys int) []byte {
 		var sb strings.Builder
 		sb.WriteString("configuration:\n  pw:\n    default: x\n")
