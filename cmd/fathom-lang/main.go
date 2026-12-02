@@ -105,7 +105,9 @@ nested document, from the same reads, with the same flags and exit codes. The fi
 "rows_version":1,"schema_version":1}. Each file then has a {"row":"file",...} line and, in array order, its
 symbol, reference, unresolved, fact and note lines, each with "path" and "i" (the zero-based position in its
 array) and the fields of the matching extract JSON object. A file that could not be read has a file line with
-its error and "has_result":false. "null_arrays" names the arrays the nested document prints as null. Load the
+its error and "has_result":false. "null_arrays" names the arrays the nested document prints as null. A row is
+keyed by "path", "row" and "i"; a symbol's "key" is not unique in a file (two Go init functions share it), so
+a join of "key" to a reference's "from" can match more than one symbol. Load the
 lines into SQLite or DuckDB, or query them with jq.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.

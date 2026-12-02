@@ -7552,6 +7552,19 @@ and scoped SIGINT. LX-4b annotates witnessed paths and unambiguous line fields a
 The integrator sequences LX-4a and LX-3 by readiness. The first on main owns the single door
 path-position function, which the other adopts.
 
+**Amendments 2026-12-02 (T24, T25).** LX-32a admits Kubernetes YAML block mappings through
+one decoded root decision. Plain `apiVersion` and `kind` select Kubernetes, competing roots
+are refused, and flow-style roots carry an explicit unknown. T25 preserves the incumbent
+route and output for every `.json` input in both modes. The differential covers the six pins,
+CloudFormation goldens and all prior JSON controls. The reading and matrix reason disclose
+the JSON population and scope. LX-32b owns decoding, root ambiguity and decoder-offset spans.
+
+Image fields require an admitted grammar with zero false admissions against the pinned oracle.
+Excluded references are explicitly unknown with all six fields empty. The four earlier corpus
+receipts hold at 516 of 527 file agreements and 731 authored occurrences out of 733 native objects.
+The final review compares the six-pin YAML replay with r4 and verifies the JSON differential.
+Dockerfile output retains its separate byte-parity bar.
+
 ## ADR-119: Bounded standalone views for library use cases (2026-12-02)
 
 **Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
