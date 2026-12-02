@@ -137,7 +137,7 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		views = append(views, v.Name)
 	}
 	slices.Sort(views)
-	if !slices.Equal(views, strings.Fields("annotate at delta find inventory outline rows window")) {
+	if !slices.Equal(views, strings.Fields("annotate at closure cycles delta facts find inventory neighbors occurrences outline pathrefs paths review rollup rows sbom treedelta window")) {
 		t.Fatalf("views %v", views)
 	}
 	rings := []string{

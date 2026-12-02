@@ -7519,3 +7519,66 @@ capability, or a calibration shows a published evidence class overstates coverag
 **Amendment 2026-12-01.** The design's ring 1 applicability table now governs the parity gate.
 The `module` capability is descriptive and creates no debt. LX-10 and LX-12 cover the applicable
 reference-line and unresolved pairs, and LX-28 to LX-32 own the remaining tool gaps.
+
+## ADR-119: Bounded standalone views for library use cases (2026-12-02)
+
+**Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
+Design [library use cases](docs/design/library-use-cases.md).
+Plan [library excellence](docs/plans/library-excellence.md#use-case-wave).
+
+**Context.** Consumers need dependency and impact maps, policy inputs, structural review and SQL
+relationships and cross-format refactoring. ADR-092 and I69 keep the standalone boundary offline and stateless. ADR-114
+requires explicit unknowns. ADR-116's row export can express these relationships. ADR-118
+governs fact capability additions and measured admission.
+
+**Decision.**
+
+1. LU-D1. Ship facts, pure views, versioned exports and executable examples for existing consumers.
+   Prove policy input with pinned OPA and Conftest, SQL with SQLite and DuckDB, bill of materials
+   output with CycloneDX tooling, and graph export with a DOT golden and grammar test
+   for LX-40.
+2. LU-D2. Use bounded graph algorithms over dependency edges, links and written order edges,
+   starting from the existing depgraph package.
+3. LU-D3. Name the files and unknowns that prevent completeness. Reverse closure is stopped
+   by skipped or unread tree files and files outside the set whose unknowns may name a tree
+   file. A checked-in table classifies each unknown code with its reason and defaults to may
+   when uncertain. A directory edge adds only direct regular files, excluding _test.go, and
+   discloses each file reached only that way and a directory-dependency stop. The result can
+   then have both extra and missing entries. Other incomplete closures are lower bounds.
+4. LU-D4. Verdict-shaped answers use yes, no and unknown. Expression and unknown values
+   produce unknown in rule evaluation.
+5. LU-D5. Candidate rows carry their strategy and measured precision for the language.
+   Admission requires that strategy's named bar.
+6. LU-D6. A change takes two trees as directories or fs.FS inputs. The caller supplies each
+   snapshot and the cookbook demonstrates acquisition.
+7. LU-D7. Add fileclass and fingerprint to the approved fact capability list. Register closure,
+   cycles, paths, rollup, treedelta, review, neighbors, facts, sbom, occurrences and pathrefs as
+   views. Add SQL DDL output to rows and DOT output to closure.
+8. LU-D8. Derive each dialect's view state from the registered prerequisites. Mixed trees carry
+   per-file gaps in required facts. The initial matrix records the views as planned.
+9. LU-D9. Plan rename and move edits with file, line, column range, role and strategy for
+   each site. The caller applies the edits. Verify structural preservation as yes, no or
+   unknown for symbol set and dependency edges modulo the rename or move, signatures,
+   syntax validity and external inputs. The library never edits files or asserts behavior
+   preservation. The cookbook routes a typed-language rename to its language server and
+   shows the library's cross-format planning and build-free verification.
+
+**Alternatives considered.** A query engine, policy engine and persisted graph would duplicate
+established consumers and cross the standalone boundary. The row and facts exports let those
+consumers express the approved queries and decisions with their own engines.
+
+**Consequences.** Promote LX-R2, LX-R6 and LX-R10 through the specified candidate and census
+rows. Reserve LX-R18 through LX-R26. The design records the use cases, lane order and admissible
+bars before implementation. Views that compose earlier views deliver when their sources land.
+The approved fileclass and fingerprint facts enter the runtime matrix with LX-44 and LX-54
+respectively. LX-54 adds optional fingerprint fields to lang.Symbol. Token reads are confined
+to the standalone engine route, which uses one output struct and gates engine changes one at a
+time. LX-42 and LX-43 use the hashes for moved-unchanged, renamed-unchanged and changed symbols.
+LX-49 adds a duplicate-body query. LX-55 starts with a census.
+
+**Decision models.** None applies. The views use deterministic source facts and pinned oracle
+grading with provider none. Consumers opt in by invoking the views.
+
+**Revisit when.** An attested consumer cannot express an approved relationship through the
+rows export, or a replay shows that the completeness or precision evidence produced a wrong
+consumer decision.

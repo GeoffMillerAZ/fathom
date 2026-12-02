@@ -75,6 +75,61 @@
       "name": "inventory",
       "needs": ["inputs"],
       "delivery": "shipped"
+    },
+    {
+      "name": "closure",
+      "needs": ["read", "deps", "links"],
+      "delivery": "planned"
+    },
+    {
+      "name": "cycles",
+      "needs": ["read", "deps", "links"],
+      "delivery": "planned"
+    },
+    {
+      "name": "paths",
+      "needs": ["read", "deps", "links"],
+      "delivery": "planned"
+    },
+    {
+      "name": "rollup",
+      "needs": ["read", "deps", "module"],
+      "delivery": "planned"
+    },
+    {
+      "name": "treedelta",
+      "needs": ["read", "span", "signature", "refline", "unresolved", "deps", "links", "inputs", "resources"],
+      "delivery": "planned"
+    },
+    {
+      "name": "review",
+      "needs": ["read", "span", "signature", "refline", "unresolved", "check", "deps", "links", "inputs", "resources"],
+      "delivery": "planned"
+    },
+    {
+      "name": "neighbors",
+      "needs": ["read", "span", "refline", "deps"],
+      "delivery": "planned"
+    },
+    {
+      "name": "facts",
+      "needs": ["read", "check", "resources", "inputs", "deps", "links"],
+      "delivery": "planned"
+    },
+    {
+      "name": "sbom",
+      "needs": ["read", "inputs", "deps"],
+      "delivery": "planned"
+    },
+    {
+      "name": "occurrences",
+      "needs": ["read", "refline"],
+      "delivery": "planned"
+    },
+    {
+      "name": "pathrefs",
+      "needs": ["read", "deps", "links"],
+      "delivery": "planned"
     }
   ],
   "evidence": [

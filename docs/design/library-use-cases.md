@@ -1,0 +1,174 @@
+# Library use cases
+
+Status: Accepted for build on owner direction of 2026-12-02.
+Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
+Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
+Companion: [library excellence](library-excellence.md).
+Reserved IDs: LX-40 to LX-55, LX-R18 to LX-R26, and ADR-119.
+
+## 1. Owner direction
+
+Keep building the standalone library until it carries the features that useful tools built on such a package
+need. Named: dependency mappers including transitive ones, policy-as-code tools, querying code and its
+relationships where that is possible and useful, and code review. Consider further use cases, then build what
+they need in the architect's order.
+
+## 2. Intent that applies
+
+- I69, ADR-092: the door needs no store, daemon, index, git or network. Trigger fired: a consumer asks for
+  another capability (the owner asks, class attested, unseen).
+- ADR-116: helpers and a row export, not a query language, not an MCP server, not an index. It stands. Its revisit
+  condition (a consumer needs matches joined to facts that the row export cannot express) has not fired: every
+  relationship question in section 4 is a join or a recursive query over rows. This wave makes that true in
+  practice instead of adding a language.
+- ADR-114: soundness by disclosure. LX-D5: tree mode is stateless, bounded and discloses what it skipped. LX-D7: a
+  ceiling is a valid outcome.
+- This wave promotes LX-R2, LX-R6 and LX-R10 on owner direction. LX-R2 builds on LX-10 and the
+  delivery of LX-4. LX-R6 uses the LX-5 delta when it lands. LX-R10 builds on the landed source
+  facts and inventory from LX-20, LX-21, LX-26 and LX-27. The candidate views keep their measured bars.
+- Not promoted: data flow (LX-R9), unused-symbol verdicts (LX-R8), a pattern verb (LX-R5). Reasons unchanged.
+
+## 3. Decisions
+
+- LU-D1 The library ships facts and pure views over them. It does not ship a policy engine, a query language, a
+  vulnerability database or a graph database. For each of those it ships the input the existing tools take, in
+  their format, proven by running a pinned copy of the tool in the test. Open Policy Agent and Conftest for
+  policy, SQLite and DuckDB for queries, CycloneDX consumers for package risk, Graphviz for pictures. LX-40 proves DOT with a golden and grammar test.
+- LU-D2 Graph views are generic over edge kinds: dependency edges, links, and declared order edges such as a
+  workflow job's `needs`. They are stateless and bounded like every tree view.
+- LU-D3 Incompleteness travels with the answer. A closure, an impact set or a path is `complete` only when every
+  file it reached was read complete with no unknown. Otherwise the answer names the files that stop it and the
+  unknown codes, and a consumer may treat the set as a lower bound, never as the whole.
+  Amended 2026-12-02 (ruling F17). For a reverse closure the files that stop it are outside the set: every file
+  in the tree with an unknown that may name a tree file, and every file skipped or unread. Unknown codes are
+  classed once, in a checked-in table, as "may name a tree file" or "cannot", with the reason per code. A file
+  reached only by expanding a directory edge (a Go package import) is marked as such: the set may then hold
+  files a build excludes, so it is not exact in either direction and says so.
+- LU-D4 Every verdict-shaped answer has three values: yes, no, unknown. A value class of `expression` or
+  `unknown` never satisfies a rule and never violates one.
+- LU-D5 A candidate names its strategy and carries that strategy's measured precision for the language. A
+  strategy that misses its bar for a language is withheld for that language. It is not shipped as low confidence.
+- LU-D6 The library reads no git. A change is two trees, each an `fs.FS` or a directory. The cookbook shows how
+  to produce the old tree.
+- LU-D7 LX-D1's closed lists grow by ADR-119. New fact capabilities: `fileclass`, `fingerprint`. New views: `occurrences`, `pathrefs`, `closure`, `cycles`,
+  `paths`, `rollup`, `treedelta`, `review`, `neighbors`, `facts`, `sbom`. New output forms on existing verbs:
+  `rows -ddl`, `closure -format dot`.
+- LU-D8 Every new view enters the capability matrix with its needs, and its state per dialect is computed from
+  them, as LX-D2 says. A view runs on a tree that mixes dialects and reports, per file, when a needed capability
+  is not proven for that file's dialect.
+- LU-D9 Refactoring (added 2026-12-02 on the owner's question). The library plans a refactor and verifies it. It
+  never edits a file. A plan is positions: file, line, column range and role of every site, each with its
+  strategy. The caller's editor, language server or rewrite tool applies it. After the edit, the library states
+  which structural properties held: the same symbols modulo the rename or move, the same signatures, the same
+  dependency edges modulo the renamed nodes, no new syntax error, no change in external inputs. It never says
+  that behavior is preserved. For a rename inside one typed language a language server is the better planner,
+  and the cookbook says so. The library's own ground is what no language server covers: all nine languages and
+  the tool formats in one pass, sites outside code (paths and names written in Dockerfiles, Compose files,
+  workflows, manifests), and a check after the edit that needs no build.
+
+## 4. Use cases and what each needs
+
+Certainty: A = the need is established by tools people already run, B = argued from how such tools work, C =
+plausible and unproven. Value and risk on the owner's 1 to 5 scale. Risk is the risk of a wrong or misleading
+answer, not build risk.
+
+| Id | Use case | Value | Risk | Certainty | Needs | Rows |
+|---|---|---|---|---|---|---|
+| U1 | Dependency map of a repository, direct and transitive, with cycles and "why does A reach B" | 5 | 2 | A | dependency edges per language, closure, cycles, paths, module rollup | LX-13 to LX-16, LX-31, LX-40, LX-41 |
+| U2 | Change impact: what a change can reach, which tests to run, which build targets are affected | 5 | 2 | A | reverse closure with incompleteness, file classes, tree delta | LX-40, LX-42, LX-44 |
+| U3 | Code review support: what changed by symbol, what it touches, what got less safe | 5 | 2 | A | delta, check, tree delta, impact, pin-class changes, API surface candidates | LX-3, LX-5, LX-42, LX-43 |
+| U4 | Policy as code over infrastructure and pipelines (pinned images, least privilege, forbidden settings) | 5 | 2 | A | resource reads with value classes for every ring 1 tool, inventory, one policy input document, three-valued helpers | LX-27, LX-32, LX-46 |
+| U5 | Architecture rules over code: layering, forbidden imports, no cycles | 4 | 2 | A | boundaries (exists), cycles, rollup | LX-40, LX-41 |
+| U6 | Supply chain: what external things this repository pulls and how firmly each is pinned, as a standard bill of materials | 5 | 2 | A | inventory, language package pins, CycloneDX export, package graph where a lockfile writes it | LX-27, LX-47, LX-48 |
+| U7 | Querying code and relationships with SQL: who references this name, what imports that package, fan-in, largest symbols | 4 | 2 | A | relationship rows, a load script, tested queries | HLP-15, LX-49 |
+| U8 | Name neighborhood for agents and reviewers: likely callers and callees of a symbol without a typed index | 4 | 3 | B | call-site lines, tree find, dependency edges to scope candidates | LX-4, LX-10, LX-45 |
+| U9 | Infrastructure blast radius: what depends on this resource, variable or module | 4 | 2 | B | resource reference graph, closure | LX-25, LX-50 |
+| U10 | Deployment topology: source directory to Dockerfile to image to the workload that runs it | 4 | 3 | B | cross-family links by image and path | LX-51 |
+| U11 | Agent context: syntax check after an edit, skeleton, windowed read, enriched search hits | 4 | 1 | A (external measurements, unreproduced here) | check, outline, window, annotate, find | LX-3, LX-4, LX-6 |
+| U12 | Upgrade planning: where a package or an API name is used | 4 | 2 | B | external dependency edges by package, rows | HLP-15, LX-49 |
+| U13 | Review routing: who owns what a change touches | 3 | 2 | B | code owners file reader joined to the impact set | LX-R19 |
+| U14 | Configuration keys: an environment variable the code reads against where it is declared | 4 | 3 | C | literal call arguments per language, cross-family join | LX-R20 |
+| U15 | Documentation and onboarding: API skeleton with doc comments | 3 | 1 | B | doc spans, outline | LX-6 |
+| U16 | Complexity and hot-spot reports | 3 | 2 | C | per-function branch counts | LX-R4 |
+| U17 | Licence and marker audit | 2 | 1 | B | header and marker facts | LX-R12 |
+| U18 | Refactoring: find what to refactor, plan a rename or a file move, verify the edit stayed structural | 5 | 3 | A for the need, B for the cross-format plan | symbol fingerprints, identifier and path occurrences with columns, tree delta with move and rename detection, cycles, fan-in | LX-40, LX-42, LX-43, LX-49, LX-54, LX-55 |
+
+## 5. Rows (all selected unless marked census)
+
+Shared bars for every row: determinism at one and at four workers, hard limits disclosed, no file text in any
+output beyond what the Result carries, existing outputs byte-identical, a schema for each new JSON form, a
+matrix entry, a cookbook recipe handed to LX-7.
+
+| Row | What | V / E / R | Bar, fixed now |
+|---|---|---|---|
+| LX-40 | Graph views `closure`, `cycles`, `paths`. Census `pkg/depgraph` first and extend it, do not build a second graph package. `closure PATH... [-reverse] [-depth N] [-kinds deps,links]` gives the reached set with LU-D3 completeness. `cycles` gives strongly connected components. `paths A B` gives one shortest path with the source line of each edge. `-format dot` on closure. | 5 / 2 / 2 | Agreement with a naive reference on 10,000 generated graphs including cycles and unknowns. A closure through a file with an unknown never reads complete. For every file read complete on the pinned Go, Python and TypeScript dependency corpora, the reported forward closure is a subset of the native closure plus residue in preregistered classes. The opt-in reading opens with the complete-closure share per language and ranks stoppers by closures stopped and closures stopped by that code alone. DOT has a golden and a grammar test. |
+| LX-41 | `rollup`: file edges to module edges using each dialect's descriptive `module`, with edge counts and the external packages with their pins. | 4 / 2 / 2 | Per ring 1 language with a dependency reader, module membership agrees with the native module listing on the pinned corpus. A file with no known module is its own unit and says so. |
+| LX-42 | `treedelta OLD NEW`: files added, removed, changed and moved (a move only on identical content), per-file `delta`, and the change in dependency edges, links, inventory entries with their pin class before and after, and resource attributes with their class before and after. | 5 / 3 / 2 | On 200 real commit pairs from the pinned corpora, every changed path agrees with `git diff --name-status` run by the test harness, and the per-file delta equals `delta` on the two blobs. A pin class that weakens (digest to tag, exact to range) is reported as such on fixtures for every inventory family. |
+| LX-43 | `review OLD NEW`: one document for a change. Per changed file: symbols changed, new syntax errors, exported symbols whose signature text changed (candidate, LX-R6 promoted), file class. For the change: the reverse closure with LU-D3 completeness, tests reached through dependency edges, inputs added or weakened, resources changed. No judgement text. | 5 / 3 / 2 | Composed only from LX-3, LX-5, LX-40, LX-42, LX-44 and LX-54, with a test that each section equals its source view. On the 200 commit pairs, the tests listed for a change are a superset of the tests a native dependency query selects where a native tool is pinned, or the answer reads incomplete. |
+| LX-44 | `fileclass` fact: test, generated, vendored, or none, each with the rule that decided it. Census first of the rules per ring 1 language. | 4 / 2 / 2 | Zero wrong on hand-labelled fixtures per rule. On the pinned corpus, agreement with the native signal where one exists (Go's generated-code marker, the test file conventions each language's test runner uses). A file no rule decides reads none, never a guess. |
+| LX-45 | `neighbors NAME\|PATH:LINE`: caller and callee candidates by name, with strategy `same-file`, `imported-file` (the definition is in a file the caller's dependency edges reach) or `tree-name`. Census first. | 4 / 3 / 3 | Precision per strategy and language against resolved edges from the oracle the language program already pins. `same-file` at least 0.95 and `imported-file` at least 0.90, else the strategy is withheld for that language (LU-D5). `tree-name` is published with its precision and is off unless asked for. Recall is published, with no bar. |
+| LX-46 | `facts [-root DIR]`: one JSON document for policy engines: files with dialect and capability states, resources, inventory, dependency edges, links, syntax checks. Plus a Rego helper file for LU-D4 and ten policy recipes run by the test against pinned OPA and Conftest: images pinned by digest, no privileged container, no host path mount, workflow token permissions, unpinned third-party action, public storage bucket, open ingress rule, forbidden import, no dependency cycle, base image from an allowed registry. | 5 / 2 / 2 | The document equals the union of its source views (test). Each recipe has a passing, a failing and an unknown fixture, and the unknown fixture neither passes nor fails. No engine code in the library. |
+| LX-47 | `sbom`: CycloneDX JSON from the inventory and the language package pins the dependency readers already read, each component with its pin class and the count of import sites. | 4 / 2 / 2 | Validates against the pinned CycloneDX schema. Every component traces to a fact with its line. A pinned OSV scanner accepts the file in the test. A package the readers cannot pin is listed with no version and its reason. |
+| LX-48 | Package graph from lockfiles (which package pulls which), census only: which lockfile formats write edges, what share of pinned corpora they cover, and what a native tool reports. | 4 / 3 / 2 | Census and design, then HOLD for a ruling. |
+| LX-49 | Relationship rows and the SQL kit. Rows for call sites, containment, dependency edges (HLP-15), links, resources, inventory and file classes with stable join keys. `rows -ddl sqlite\|duckdb` prints the table definitions and the load statements. Fifteen tested queries: transitive closure, cycles, fan-in and fan-out, who references a name, what imports a package, unused external packages, largest symbols, files with unknowns. | 4 / 2 / 1 | Every query runs in the test on pinned SQLite and DuckDB and its answer equals the matching view where one exists (closure, cycles). Row shapes are additive to rows version 1 or the version changes with a note. |
+| LX-50 | Terraform and OpenTofu reference graph inside a module: resource, variable, local, output and module-call nodes, edges from `reference` value classes. Census first. | 4 / 3 / 2 | Agreement with the pinned OpenTofu graph on offline fixtures. A reference through a dynamic block or an expression the reader cannot follow is an unknown edge. |
+| LX-51 | Cross-family links, candidates: a workflow or Compose build to its Dockerfile, the image name it produces, and the manifests, Compose services and chart values that name that image. Census first. | 4 / 3 / 3 | Census of how often an image name is written literally on both sides in the pinned corpora, then HOLD for a ruling on bars. |
+| LX-54 | `fingerprint` fact: per symbol, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Uses: a symbol moved or renamed with an unchanged body, duplicate bodies, "this large diff is mostly moves". LX-42 and LX-43 report moved-unchanged, renamed-unchanged and changed symbols from it, and LX-49 gets a duplicate-bodies query. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. On the 200 commit pairs, every move the test harness constructs is detected. |
+| LX-55 | `occurrences`: every identifier token with a given name across a tree, with line, column range and syntactic role (definition, call, type use, import, member access), strings and comments excluded and counted apart. And `pathrefs PATH`: every site that names a file or directory, in imports (reverse dependency edges) and in tool files (links, path filters, build contexts). Output form `-plan rename\|move` groups sites by strategy as LX-45 does. Census first. | 5 / 3 / 3 | Token positions agree with each language's native tokenizer where one is pinned, exactly. For rename plans, precision and recall per strategy against the resolved occurrences of the oracle the language program pins. `same-file` and `imported-file` precision at least 0.95, else withheld for that language (LU-D5). Recall is published per language and the plan always states the count of name matches it did not include. `pathrefs` on the 200 commit pairs: for every file a commit moved, every site the commit had to edit is in the plan, or the residue is classified. |
+| LX-52 | Design record, plan rows, ADR-119, matrix entries for the new views as planned and not runnable. Docs only. | 5 / 1 / 1 | Lands first. Strict plan verification passes. |
+
+The accepted LX-40 design extends `pkg/depgraph` with a generic graph, `Closure`, `StronglyConnected`,
+`ShortestPath` and `WriteDOT`. `Dependents` and its callers keep their behavior, covered by the tying test.
+A private adapter in `cmd/fathom-lang` feeds the graph. A directory edge expands to regular files directly
+in that directory, excluding `_test.go`. Files reached only by that expansion carry its provenance, and the
+answer carries `directory-dependency`. Reverse closure applies the checked-in unknown-code table to files
+outside its set. An ambiguous code is classed as able to name a tree file. LX-42 and LX-43 inherit this
+completeness rule.
+
+LX-42 and LX-43 use LX-54 to report moved-unchanged, renamed-unchanged and changed symbols. Their
+structural preservation summary records yes, no or unknown for each of the symbol set (modulo the rename
+or move), signatures, dependency edges (modulo renamed nodes), syntax validity and external inputs. These
+are source properties. The views make no claim that behavior is preserved. LX-49 adds a duplicate-body query
+using the fingerprints.
+
+## 6. Register (rated, not selected)
+
+| Id | Idea | V / E / R | State and trigger |
+|---|---|---|---|
+| LX-R19 | Code owners file reader and an owners join on the impact set | 3 / 2 / 2 | Register. Trigger: LX-43 proven. |
+| LX-R20 | Configuration key links: environment reads in code against declarations in Dockerfile, Compose, manifests and workflows | 4 / 3 / 3 | Register. Needs literal call arguments, which references do not carry. Trigger: a consumer asks, then a census per language. |
+| LX-R21 | Graph export for graph databases (CSV for node and edge import) | 3 / 1 / 1 | Register. Trigger: a consumer asks. The SQL kit covers the queries. |
+| LX-R22 | Affected build targets for Bazel, Gradle and package workspaces | 4 / 4 / 3 | Register. Trigger: LX-41 proven and a consumer with such a build. |
+| LX-R23 | SARIF output for `check` and policy results | 3 / 1 / 1 | Register. Trigger: a consumer runs these in code scanning. |
+| LX-R24 | Kubernetes and Helm contract facts against API schemas | 4 / 4 / 3 | Register, unchanged from HZ-21. |
+| LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
+| LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
+
+## 7. Order and lanes
+
+1. LX-52 lands first (integrator, docs only).
+2. Substrate: LX-40, LX-54, LX-44, HLP-15. Then LX-41, LX-42, LX-49, and the LX-55 census. Then LX-43, LX-46, LX-47. Then LX-45, LX-50.
+   Census rows LX-48 and LX-51 run when a lane waits on review.
+3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
+   Java census (LX-15), the C family census (LX-16), the tool pilot (LX-31).
+4. Lanes. `cap`: LX-6, LX-40, LX-54, HLP-15, LX-44, LX-42, LX-43, LX-7 last. `tools-a`: LX-5, LX-32, LX-46,
+   LX-47, LX-49. `tools-b`: LX-24, LX-25, LX-4, LX-55, LX-31, LX-50, LX-51. `god`: the GOD rows, LX-14, LX-15, LX-16, LX-41,
+   LX-45. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
+
+## 8. Risks
+
+- LU-RK1 The library grows into the product. Guard: LU-D1, LX-D5, and every view composes facts in memory with
+  nothing persisted.
+- LU-RK2 A lower bound is read as the whole. Guard: LU-D3 in every schema, and each recipe shows the incomplete
+  case, including the directory expansion whose result can have both extra and missing entries.
+- LU-RK3 Candidates are read as resolved. Guard: LU-D5, the word candidate in every field name that carries one,
+  and a withheld strategy where the bar is missed.
+- LU-RK4 Reinventing tools that exist. Guard: LU-D1, and each row names the tool it feeds.
+- LU-RK5 Transitive answers are only as good as the readers under them. Guard: section 7 item 3 keeps the readers
+  first, and LX-40's reading states the share of files whose closure is complete per language.
+
+## 9. Decision models
+
+None applies. Reachability, cycles, deltas, classes by rule, and policy inputs are computed from source. The
+candidate rows (LX-45, LX-51) are graded against pinned oracles, not judged by a model. Provider `none` is the
+whole feature, and not calling a verb is the opt-out.

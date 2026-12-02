@@ -276,19 +276,28 @@ execution (X). X is always an unknown with a reason, never a guess.
 | ID | Idea | V / E / R | State and trigger |
 |---|---|---|---|
 | LX-R1 | Ranked repository map under a token budget | 3 / 3 / 3 | Register. No ablation exists. Trigger: the bench measures a gain, or a consumer asks. |
-| LX-R2 | One-hop caller and callee neighborhood by name across a tree | 4 / 3 / 3 | Register. Measured gain in one paper, and name matches mislead. Trigger: LX-10 and LX-4 proven, then a precision reading against the product's resolved edges. |
+| LX-R2 | One-hop caller and callee neighborhood by name across a tree | 4 / 3 / 3 | Promoted to LX-45 as a measured candidate view under ADR-119. |
 | LX-R3 | Syntax-aware chunks for retrieval, as positions with breadcrumbs | 3 / 1 / 1 | Register. Evidence is contested. Trigger: a consumer building retrieval asks. |
 | LX-R4 | Per-function complexity | 3 / 3 / 2 | Register. Size per symbol is already one SQL query over the row export: add that recipe to the cookbook now. |
 | LX-R5 | A tree-query or pattern verb | 3 / 2 / 3 | Refused for now. ast-grep exists. Wins if a consumer needs matches joined to facts. |
-| LX-R6 | Public API surface delta as candidates (ADJ-11) | 4 / 3 / 3 | Register. Verdicts need types. Trigger: LX-5 proven, then "signature text changed on an exported symbol" as a labelled candidate. |
+| LX-R6 | Public API surface delta as candidates (ADJ-11) | 4 / 3 / 3 | Promoted to LX-43 for changed signature text under ADR-119. |
 | LX-R7 | Related tests by name or import, as a ranked hint | 3 / 2 / 3 | Register. |
 | LX-R8 | Unused-symbol candidates | 2 / 2 / 4 | Refused. Wins if entry points are declared by the caller and the output is labelled candidate. |
 | LX-R9 | Data flow or a code property graph | 2 / 5 / 5 | Refused. The product's typed pass owns flow. |
-| LX-R10 | Cross-family links by name: Dockerfile to the workflow that builds it to the manifest that runs it | 4 / 3 / 3 | Register. Trigger: LX-20, LX-21, LX-26 and LX-27 proven. |
+| LX-R10 | Cross-family links by name: Dockerfile to the workflow that builds it to the manifest that runs it | 4 / 3 / 3 | Promoted to the LX-51 census under ADR-119. |
 | LX-R11 | Symbol history | 3 / 1 / 1 | Cookbook recipe only (`git log -L` with a span from `at`). The library reads no git. |
 | LX-R12 | Licence header, TODO and deprecation markers as facts | 2 / 2 / 1 | Register. |
 | LX-R13 | Runtime-provided packages for JavaScript and Python dependency readers (GOD-R1) | 4 / 2 / 3 | Register. Trigger: Go passes admission with the class. |
 | LX-R17 | Malformed recovered call targets in C++ and TypeScript | 3 / 2 / 2 | Register. Trigger: the language program's next regrade of either dialect. See [O1519](../../.fathom/observations/O1519.md). |
+| LX-R18 | Kustomize object targets | Unrated | Register. Trigger: a consumer needs this and native builds on a pinned corpus attest at least 50 object-target sites. Assert links only from plain written facts. Disclose aliases, anchors, merges, repeated or case-folded keys, and tags with an existing unknown reason. |
+| LX-R19 | Code owners file reader and an owners join on the impact set | 3 / 2 / 2 | Register. Trigger: LX-43 proven. |
+| LX-R20 | Configuration key links: environment reads in code against declarations in Dockerfile, Compose, manifests and workflows | 4 / 3 / 3 | Register. Needs literal call arguments, which references do not carry. Trigger: a consumer asks, then a census per language. |
+| LX-R21 | Graph export for graph databases (CSV for node and edge import) | 3 / 1 / 1 | Register. Trigger: a consumer asks. The SQL kit covers the queries. |
+| LX-R22 | Affected build targets for Bazel, Gradle and package workspaces | 4 / 4 / 3 | Register. Trigger: LX-41 proven and a consumer with such a build. |
+| LX-R23 | SARIF output for `check` and policy results | 3 / 1 / 1 | Register. Trigger: a consumer runs these in code scanning. |
+| LX-R24 | Kubernetes and Helm contract facts against API schemas | 4 / 4 / 3 | Register, unchanged from HZ-21. |
+| LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
+| LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
 
 Earlier registers stay where they are: HLP-5 to HLP-16 in `docs/design/library-roadmap.md` section 7, the
 adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4. HLP-9
