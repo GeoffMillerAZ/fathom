@@ -114,7 +114,7 @@ var fileclassFixtures = []fx{
 	{rule: "E3", name: "value yes", tree: withAttrs("*.c linguist-vendored=yes\n", "a.c"), file: "a.c", unknown: true},
 	{rule: "E3", name: "generated is not vendored", tree: withAttrs("*.c linguist-generated\n", "a.c"), file: "a.c", matches: "E2:generated", primary: "generated"},
 
-	// E4: a .go file under vendor/ at the root, with go.mod and vendor/modules.txt.
+	// E4: a file under vendor/ at the root, with go.mod and vendor/modules.txt.
 	{rule: "E4", name: "module path", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/github.com/x/y/y.go": "package y\n"}, file: "vendor/github.com/x/y/y.go", matches: "E4:vendored", primary: "vendored"},
 	{rule: "E4", name: "golang.org path", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/golang.org/x/sys/unix/z.go": "package unix\n"}, file: "vendor/golang.org/x/sys/unix/z.go", matches: "E4:vendored", primary: "vendored"},
 	{rule: "E4", name: "direct child", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/a.go": "package a\n"}, file: "vendor/a.go", matches: "E4:vendored", primary: "vendored"},
@@ -123,7 +123,11 @@ var fileclassFixtures = []fx{
 	{rule: "E4", name: "no modules.txt", tree: memTree{"go.mod": "module m\n", "vendor/a.go": "package a\n"}, file: "vendor/a.go", primary: "undecided"},
 	{rule: "E4", name: "no go.mod", tree: memTree{"vendor.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/a.go": "package a\n"}, file: "vendor/a.go", primary: "undecided"},
 	{rule: "E4", name: "nested module root", tree: memTree{"sub/go.mod": "module m\n", "sub/vendor/modules.txt": "# x\n", "sub/vendor/a.go": "package a\n"}, file: "sub/vendor/a.go", primary: "undecided"},
-	{rule: "E4", name: "non-Go file", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/x/LICENSE": "MIT\n"}, file: "vendor/x/LICENSE", primary: "undecided"},
+	// Round 1 item 5: the label follows the rule text, "a file under
+	// vendor/", so a LICENSE or .s file go mod vendor copied is vendored.
+	{rule: "E4", name: "non-Go file", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/x/LICENSE": "MIT\n"}, file: "vendor/x/LICENSE", matches: "E4:vendored", primary: "vendored"},
+	{rule: "E4", name: "assembly file", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "vendor/golang.org/x/sys/cpu/cpu_x86.s": "TEXT\n"}, file: "vendor/golang.org/x/sys/cpu/cpu_x86.s", matches: "E4:vendored", primary: "vendored"},
+	{rule: "E4", name: "vendor below the root", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "x/vendor/a.go": "package a\n"}, file: "x/vendor/a.go", primary: "undecided"},
 	{rule: "E4", name: "outside vendor", tree: memTree{"go.mod": "module m\n", "vendor/modules.txt": "# x\n", "main.go": "package main\n"}, file: "main.go", primary: "undecided"},
 
 	// E5: _test.go, not starting _ or ., in no testdata directory.
@@ -288,8 +292,21 @@ func TestFileClassRootTreeBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	c := NewFileClasser(RootTree(root), []string{".gitattributes", "a.go", "g.go", "../x.go"})
-	for _, f := range []string{"a.go", "g.go", "../x.go"} {
+	// Round 1 item 5: E4 takes regular files only; a symlink under vendor/
+	// reads unknown.
+	if err := os.MkdirAll(filepath.Join(dir, "vendor"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"go.mod", "vendor/modules.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("x\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(outside, "attrs"), filepath.Join(dir, "vendor", "LICENSE")); err != nil {
+		t.Fatal(err)
+	}
+	c := NewFileClasser(RootTree(root), []string{".gitattributes", "a.go", "g.go", "../x.go", "go.mod", "vendor/modules.txt", "vendor/LICENSE"})
+	for _, f := range []string{"a.go", "g.go", "../x.go", "vendor/LICENSE"} {
 		got := c.Classify(f)
 		if len(got.Matches) != 0 || got.Primary != "" || len(got.Unknown) == 0 {
 			t.Errorf("%s: %+v, want no class and an unknown read", f, got)
