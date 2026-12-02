@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -211,6 +212,27 @@ func TestResourceReadEvidenceForeignAbsolutePaths(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+// A7: an override file read alone declares no resource. OpenTofu refuses an override block with no base
+// ("Missing resource to override"), so a standalone read must not present it as a complete managed resource.
+func TestReadFileOverrideAloneDeclaresNoResource(t *testing.T) {
+	const src = "resource \"aws_s3_bucket\" \"logs\" {\n  force_destroy = true\n}\n"
+	for _, name := range []string{"override.tf", "logs_override.tf", "override.tofu"} {
+		read, err := iac.ReadFile(t.Context(), name, []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(read.Resources) != 0 {
+			t.Errorf("%s: override read alone produced resources %+v", name, read.Resources)
+		}
+		if !slices.Contains(read.Evidence.Unread, name) ||
+			!slices.ContainsFunc(read.Evidence.Unknowns, func(u iac.UnknownReason) bool {
+				return u.Code == iac.UnknownUnsupportedForm && u.Span.File == name
+			}) {
+			t.Errorf("%s: override read alone claims a complete read: %+v", name, read.Evidence)
 		}
 	}
 }

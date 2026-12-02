@@ -26,7 +26,7 @@ func structFieldNodes(service, relPath string, fset *token.FileSet, ts *ast.Type
 			nodes = append(nodes, core.SymbolNode{
 				Service: service, Package: owner, Name: owner + "." + name,
 				Kind: core.KindGoField, FilePath: relPath,
-				Line: fset.Position(at).Line, EndLine: fset.Position(field.End()).Line,
+				Line: fset.PositionFor(at, false).Line, EndLine: fset.PositionFor(field.End(), false).Line,
 				Signature: signature, Tier: core.TierVerified,
 			})
 		}
