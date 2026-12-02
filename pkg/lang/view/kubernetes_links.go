@@ -46,9 +46,12 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 	}
 	owners := k8sLinkObjects(file)
 	var objects []k8sLinkObject
+	// A kubernetes file the reader could not fully read may hold the target.
+	var incomplete bool
 	for _, matches := range byPath {
 		for _, candidate := range matches {
 			if candidate.Result.Dialect == "kubernetes" {
+				incomplete = incomplete || unreadableLinkFile(candidate)
 				for _, object := range k8sLinkObjects(candidate) {
 					objects = append(objects, object)
 				}
@@ -78,7 +81,11 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects)
 		}
 		if len(endpoints) == 0 {
-			if row.Reason == "" {
+			switch {
+			case row.Reason != "":
+			case !isSelector && incomplete:
+				row.Reason = "unreadable"
+			default:
 				row.Reason = "target-not-in-tree"
 			}
 			out = append(out, row)

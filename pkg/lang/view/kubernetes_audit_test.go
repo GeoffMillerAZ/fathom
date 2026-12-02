@@ -96,3 +96,41 @@ spec:
 		t.Fatalf("pod in a namespace selected by the automatic name label: %+v to=%+v", row, row.To)
 	}
 }
+
+func k8sConfigMapConsumer(namespace string) string {
+	return `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: ` + namespace + `
+spec:
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata: {labels: {app: api}}
+    spec:
+      containers:
+      - name: api
+        image: api:1
+        envFrom:
+        - configMapRef: {name: app-config}
+`
+}
+
+// A19: a reference whose target may sit in a kubernetes document the reader
+// dropped (here an unrendered namespace) is unreadable, not absent.
+func TestKubernetesReferenceUnmatchedBesideIncompleteFileIsUnreadable(t *testing.T) {
+	links := k8sReadLinks(t, map[string]string{
+		"deploy/api.yaml": k8sConfigMapConsumer("prod"),
+		"deploy/config.yaml": `apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: ${NAMESPACE}
+data: {a: b}
+`,
+	})
+	row := k8sEdgeRow(t, links, "config_map_ref")
+	if row.Status != "unknown" || row.Reason != "unreadable" || row.To != nil {
+		t.Fatalf("reference beside an incomplete kubernetes file: %+v", row)
+	}
+}
