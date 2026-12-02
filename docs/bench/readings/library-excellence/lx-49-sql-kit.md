@@ -1,4 +1,6 @@
-LX-49 verdict: OPEN (count taken, build in progress)
+LX-49 verdict: MISS
+
+MISS: B3 has no DuckDB run and no SQLite run for Q12 and Q13 with 5 expected rows, B4 is BLOCKED on LX-40, B6 covers rules a and f only, and Q1 to Q7 sit under the floor awaiting a ruling. The plan row stays open; it also needs LX-40, LX-44, LX-54 and HLP-15 (or the D2 amendment). No holdout was run; one is owed.
 
 # LX-49 relationship rows and the SQL kit
 
@@ -61,3 +63,52 @@ C6 over the three languages: 1,787 / 13,501 = 13.2 %.
   Under the floor: not built. They go to the architect for a ruling (ceiling or a per-language
   claim on Python alone). E6 rules b to e serve only Q1 to Q7 and wait with them.
 - C7 and C8 (fileclass, fingerprints) are not countable: LX-44 and LX-54 are not on main.
+
+## 2. What was built (exact core, Q8 to Q13)
+
+- E1, E2: `lang.Result.Joins` (not in the JSON document) holds, per reference, unresolved reference and fact, the
+  position in the sorted symbols it joins to, -1 for none. fill records each element's origin (the node for a call,
+  the entity name for a document entry); `sort` keeps the stable sort's permutation (`stableWithPerm`, the same
+  order `sort.SliceStable` gives); `setJoins` maps them after the sort. `to_i` is the one symbol whose key or name
+  is `to` when `to_key` is set. A code reference's `from_i` is its node's symbol, never null. A document entry's
+  `from_i` and `entity_i` are null unless its name matches one symbol. A native (pack) extractor's elements join
+  the one symbol with their key, null when several share it. The supervised child carries Joins on its wire, so
+  supervised and in-process rows are byte-equal (the rows golden test checks it).
+- D3: rows version 2. Reference rows add `to_i`, `from_i`; unresolved rows `from_i`; fact rows `entity_i`; a new
+  `site` row per entry of a reference's `lines` (or one at its `line`, null when 0). Schema and goldens regenerated.
+- E3, E4, E5, E8, D5: `fathom-lang rows [-engine sqlite|duckdb] [-file PATH]` prints the kit from one Go table
+  definition (`kitTables`): the load, a view per row kind (a zero `line`/`end_line` loads as NULL; `incomplete`
+  loads as `reader_failed`) and the query views. No view joins on a key. `TestSQLKitMatchesRowsSchema` holds the
+  definition to `rows.schema.json` with no engine.
+- E6: `lower_bound` on every answer row. Rule a (reader failure, skip, no result) over the answer's scope; rule f
+  for Q9; Q10 adds a reference with an unknown source in the file; Q11 adds any unknown span in the export. A file
+  absent from the export is outside every scope: the kit cannot see it without E9's skip rows.
+- E7: Q8's column is `match`, the target text as the dialect writes it.
+
+Not built: E9 skip rows (they serve the reverse closure, Q1, under the floor), E6 rules b to e (Q1 to Q7), Q1 to Q7,
+Q14 (fingerprints, LX-54 not on main; the fingerprint fact is owed) and the no-test query (LX-44).
+
+## 3. Bars
+
+| Bar | Minimum | Result |
+|---|---|---|
+| B1 join rule | 10,000 trees, at least 1,000 per category | PASS: 10,000 generated Go trees, 90,050 references (20,484 bound); repeated keys 8,049 trees, cross-file calls 4,613, ambiguous names 5,034, skipped or unread files 6,595; 0 mismatches (`TestRowsJoinRuleGenerated`). Expected values come from the exported rows: `to_i` by the E2 rule, `from_i` as the same-key symbol whose span holds the reference's line (generated functions never nest). Go only. |
+| B2 query labels | 5 positives, 5 negatives, 3 lower-bound cases per query | PARTIAL: `TestSQLKitQueriesLabelled`, `TestSQLKitLowerBounds`, `TestSQLKitZeroIsNull`. The first run disagreed on one label, a label error (Go writes a callee with no definition in the calling file bare, `helper`, not `a.helper`); after the correction, 0 disagreements. Q8: 6 positives, 5 empty negatives, 1 lower-bound case. Q9 and Q10: 7 labelled symbols each, Q9 with 2 lower-bound cases. Q11: 7 spans, 1 lower-bound case. Q12: no positive (Go has no unresolved references), 1 lower-bound check. Q13: 2 positives, 2 negatives. Under the per-query minimum for Q8, Q11, Q12 and Q13. |
+| B3 engine runs | 2 runs per shipped query, expected answer at least 5 rows | MISS: SQLite, opt-in `TestSQLKitCorpusSQLite` on spf13/cobra v1.9.1 (36 files): Q8 176 rows, Q9 775, Q10 775, Q11 775, each equal to the Go answer. Q12 and Q13 have empty expected answers on the pinned Go, Python and TypeScript sets (no unresolved references, every file read), so they have no qualifying run. DuckDB: not run. Installing the pinned CLI in this session was refused, so no DuckDB claim is made. |
+| B4 closure and cycles | equal the LX-40 views | BLOCKED: LX-40 is not on main, and Q1 to Q7 are not built. |
+| B5 same-key symbols | 5 fixtures across dialects | PASS: `TestJoinsSameKeySymbols`, 5 fixtures: two Go `init` pairs, Python `@overload` and one-line redefinitions, TypeScript overload declarations. Each pair is distinct positions, no `to_i` binds either, each call from a same-key caller joins its own caller. |
+| B6 lower bounds | 50 generated cases per rule a to f | MISS: rules a and f only, from fixtures (`TestSQLKitLowerBounds`), not 50 generated cases each; rules b to e serve Q1 to Q7 and are not built. |
+| B7 count proxies | C1 and C2 equal the built values on the full pinned sets | PASS: over the same 13,501 files, read again through the supervised `extract -rows`, built `to_i` counts equal C1 (Go 5,246, Python 3,876, TypeScript 7,374) and built `from_i` counts equal C2 (95,091, 140,855, 217,370). On every reference `to_i` is null exactly when `to_key` is empty, `to_i` names a symbol whose key is `to_key`, and `from_i` names a symbol whose key is `from`: 0 mismatches in 453,316 references. |
+
+The query views are correlated subqueries over JSON-extracting views with no index: Q9 to Q11 on cobra's 3,165
+references took 97 s on SQLite. Speed is not a claim of this row.
+
+## 4. Decisions applied
+
+- D1: post-sort reader positions, null on ambiguity (E2).
+- D2: Q1 to Q7 load the deps document, amending the plan row's HLP-15 need. Not built here: C6 is under the floor.
+- D3: rows version 2 with `to_i`, `from_i`, `entity_i` and one `site` row per site. `skip` rows are not built (E9).
+- D4: DuckDB is an opt-in run with a committed reading; no run exists yet, so no DuckDB claim.
+- D5: a new `rows` verb that prints DDL and loads and reads no files. LU-D7 names `rows -ddl`; the proposed amendment
+  is in the pull request body, not in a decision record.
+- Rulings: every kit join is on positions; key multiplicity never enters a join. The fingerprint query is owed.
