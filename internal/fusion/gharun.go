@@ -652,7 +652,9 @@ func resolveGHABuilds(builds []ghaBuildStep, files []DocFile) []DocXref {
 			if c.Strategy != "image-ref" || templated(c.Raw) {
 				continue
 			}
-			tag, ok := NormalizeImageRef(c.Raw)
+			// A step's uses: docker://IMAGE runs IMAGE; only the key drops
+			// the scheme, the reference's Target keeps it as written.
+			tag, ok := NormalizeImageRef(strings.TrimPrefix(c.Raw, "docker://"))
 			if !ok {
 				continue
 			}
