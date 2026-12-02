@@ -1,1 +1,3 @@
 Lane eng-go (#362, flag for renumbering). B1: a Go parameter or local variable that shares a name with a same-file func or method is no longer recorded as a call or reference to that func; the parser's scope resolution tells the two apart. The bump re-extracts every file once; only Go functions whose locals shadow a same-file func or method name change rows.
+
+B2: a Go call or reference through an explicit alias of a major-version import path (`.../semver/v3`, `gopkg.in/yaml.v3`) is qualified by the package name the path assumes (`semver.NewVersion`, `yaml.Marshal`), not by the version suffix (`v3.NewVersion`, `yaml.v3.Marshal`). Only Go files aliasing such a path change rows.

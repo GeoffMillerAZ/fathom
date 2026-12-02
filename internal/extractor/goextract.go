@@ -41,7 +41,8 @@ func NewGoExtractor() *GoExtractor { return &GoExtractor{} }
 //     identifier in source IS the target's declared package name) or through a
 //     receiver variable ("h.RunOnce")
 //   - "seg.Name"                  — selector through an EXPLICIT import alias,
-//     canonicalized to the import path's last segment (the alias itself is
+//     canonicalized to the import path's last segment, a major-version
+//     suffix ("/v3", gopkg.in ".v3") dropped (the alias itself is
 //     file-local and meaningless to any resolver); e.g. a call written
 //     `sig.PreconditionSatisfied()` under `import sig ".../evidence-signature"`
 //     is recorded as "evidence-signature.PreconditionSatisfied"
@@ -318,6 +319,39 @@ func importIdents(f *ast.File) map[string]string {
 	return idents
 }
 
+// importQualifier is the package qualifier an aliased import's callee is
+// recorded under: the import path's last segment, except that a major-version
+// suffix names no package (B2). A last segment "vN" (".../semver/v3") gives
+// way to the segment before it, and a gopkg.in ".vN" suffix ("yaml.v3") is
+// dropped, as goimports assumes a path's package name
+// (golang.org/x/tools internal/imports ImportPathToAssumedName).
+func importQualifier(importPath string) string {
+	base := path.Base(importPath)
+	if isMajorVersion(base) {
+		if dir := path.Dir(importPath); dir != "." {
+			return path.Base(dir)
+		}
+		return base
+	}
+	if i := strings.LastIndex(base, "."); i > 0 && isMajorVersion(base[i+1:]) {
+		return base[:i]
+	}
+	return base
+}
+
+// isMajorVersion reports whether s is "v" followed by decimal digits only.
+func isMajorVersion(s string) bool {
+	if len(s) < 2 || s[0] != 'v' {
+		return false
+	}
+	for _, r := range s[1:] {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // receiverTypeName extracts the base type name from a receiver type expression,
 // stripping pointer indirection.
 func receiverTypeName(expr ast.Expr) string {
@@ -413,7 +447,8 @@ func cyclomaticComplexity(fn *ast.FuncDecl) int {
 //     bare unresolved key when the selector target is not a local variable (i.e., it
 //     looks like a package-qualified call). When the selector base is an EXPLICIT
 //     import alias from the file's import table, the callee is recorded under the
-//     import path's last segment instead of the file-local alias (see the Extract
+//     import path's last segment (less a version suffix, importQualifier)
+//     instead of the file-local alias (see the Extract
 //     doc comment). A local variable that shadows an import identifier is an
 //     accepted AST-level approximation — scope tracking is out of budget here, and
 //     a wrong "seg.Name" form can only fail to resolve (ambiguity → nothing), never
@@ -603,8 +638,9 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 						add(ident.Name+"."+sel, fun.Sel.Pos())
 					} else if imp, ok := imports[ident.Name]; ok {
 						// Canonical package identity: the import path's last
-						// segment, never the file-local alias.
-						add(path.Base(imp)+"."+sel, fun.Sel.Pos())
+						// segment less any version suffix, never the
+						// file-local alias.
+						add(importQualifier(imp)+"."+sel, fun.Sel.Pos())
 					} else {
 						add(ident.Name+"."+sel, fun.Sel.Pos())
 					}
@@ -646,7 +682,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			if !skip[node] {
 				if ident, ok := node.X.(*ast.Ident); ok {
 					if imp, ok := imports[ident.Name]; ok {
-						add(path.Base(imp)+"."+node.Sel.Name, node.Sel.Pos())
+						add(importQualifier(imp)+"."+node.Sel.Name, node.Sel.Pos())
 					}
 				}
 			}
@@ -708,7 +744,7 @@ func calleeQualifier(e ast.Expr, imports map[string]string) string {
 	switch x := e.(type) {
 	case *ast.Ident:
 		if imp, ok := imports[x.Name]; ok {
-			return path.Base(imp)
+			return importQualifier(imp)
 		}
 		return x.Name
 	case *ast.SelectorExpr:
