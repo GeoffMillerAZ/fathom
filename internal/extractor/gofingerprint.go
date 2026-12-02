@@ -1,0 +1,229 @@
+package extractor
+
+// gofingerprint.go — LX-54's exact core for Go: a body and a signature value
+// per symbol, each a SHA-256 over the normalized token stream of bytes the
+// symbol's own go/ast node spans. Door-only (F15-R2): computed only when the
+// standalone door asks, never stored and never on core.SymbolNode.
+//
+// This is its own v1 scheme on purpose. cluster.NormalizedHash,
+// clone.FuncBodyHash and the integrity normalizer erase identifiers, so none
+// gives exact identity; a local rename must change a v1 value.
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"go/ast"
+	"go/scanner"
+	"go/token"
+
+	"github.com/geoffmilleraz/fathom/internal/core"
+)
+
+// The closed reasons a Go symbol carries no fingerprint values.
+const (
+	// WithheldField: a struct field symbol (D2: its container's body value
+	// covers it).
+	WithheldField = "field"
+	// WithheldSharedSpec: the name shares one var or const spec with another
+	// name, so no node is the symbol's own.
+	WithheldSharedSpec = "shared-spec"
+	// WithheldImplicitRepeat: a const spec with no values of its own repeats
+	// the previous spec's expression implicitly.
+	WithheldImplicitRepeat = "implicit-repeat"
+	// WithheldNoExactNode: the engine has no exact node for the symbol.
+	WithheldNoExactNode = "no-exact-node"
+)
+
+// fingerprintPrefix names the scheme and digest of every value.
+const fingerprintPrefix = "v1:sha256:"
+
+// NodeFingerprint is the door-only exact-node fact for one extracted node,
+// indexed like the nodes (the CallLines pattern), one struct per node
+// (F15-R3). Body and Signature are absent ("") when there is no such region
+// or no token in it; an absent value is never equality. Node is the byte
+// range of the symbol's own syntax node over the raw bytes, so a //line
+// directive does not move it. Withheld is the reason when the symbol has no
+// values at all, "" otherwise.
+type NodeFingerprint struct {
+	Body      string
+	Signature string
+	Node      *core.SourceRange
+	Withheld  string
+}
+
+// FingerprintExtractor is the standalone door's optional exact-node read: the
+// nodes, their call lines and their fingerprints, all indexed by node.
+type FingerprintExtractor interface {
+	ExtractFingerprints(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, []NodeFingerprint, string, error)
+}
+
+// ExtractFingerprints is ExtractCallLines plus each node's fingerprint fact.
+func (g *GoExtractor) ExtractFingerprints(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, []NodeFingerprint, string, error) {
+	var lines []CallLines
+	var facts []NodeFingerprint
+	nodes, err := g.extractSidecars(service, relPath, src, &lines, &facts)
+	return nodes, lines, facts, "", err
+}
+
+// goFingerprinter computes facts from one parse of one file's bytes.
+type goFingerprinter struct {
+	src   []byte
+	file  *token.File
+	index core.SourceIndex
+}
+
+func newGoFingerprinter(fset *token.FileSet, f *ast.File, src []byte) *goFingerprinter {
+	return &goFingerprinter{src: src, file: fset.File(f.Pos()), index: core.NewSourceIndex(src)}
+}
+
+// offset is the raw byte offset of pos; File.Offset ignores //line.
+func (g *goFingerprinter) offset(pos token.Pos) int { return g.file.Offset(pos) }
+
+func (g *goFingerprinter) node(from, to token.Pos) *core.SourceRange {
+	r, ok := g.index.Range(g.offset(from), g.offset(to))
+	if !ok {
+		return nil
+	}
+	return &r
+}
+
+// value is the fingerprint of the bytes between from and to, "" when the span
+// holds no token or does not scan.
+func (g *goFingerprinter) value(from, to token.Pos) string {
+	start, end := g.offset(from), g.offset(to)
+	if start < 0 || end < start || end > len(g.src) {
+		return ""
+	}
+	toks, ok := scanGoTokens(g.src[start:end])
+	if !ok || len(toks) == 0 {
+		return ""
+	}
+	return encodeTokens(toks)
+}
+
+func (g *goFingerprinter) withheld(why string) NodeFingerprint {
+	return NodeFingerprint{Withheld: why}
+}
+
+// funcFact: the signature runs from the func keyword through the end of the
+// function type (receiver and name included); the body is the body block.
+func (g *goFingerprinter) funcFact(fn *ast.FuncDecl) NodeFingerprint {
+	fp := NodeFingerprint{
+		Signature: g.value(fn.Pos(), fn.Type.End()),
+		Node:      g.node(fn.Pos(), fn.End()),
+	}
+	if fn.Body != nil {
+		fp.Body = g.value(fn.Body.Lbrace, fn.Body.End())
+	}
+	return g.complete(fp)
+}
+
+// typeFact: the signature is the name through type parameters and an alias
+// =; the body is the whole type expression, struct fields included (D2).
+func (g *goFingerprinter) typeFact(ts *ast.TypeSpec) NodeFingerprint {
+	sigEnd := ts.Name.End()
+	if ts.TypeParams != nil {
+		sigEnd = ts.TypeParams.End()
+	}
+	if ts.Assign.IsValid() {
+		sigEnd = ts.Assign + 1
+	}
+	return g.complete(NodeFingerprint{
+		Signature: g.value(ts.Pos(), sigEnd),
+		Body:      g.value(ts.Type.Pos(), ts.Type.End()),
+		Node:      g.node(ts.Pos(), ts.End()),
+	})
+}
+
+// valueFact: a var or const spec with one name. With values, the signature
+// runs from the spec start to the first value and the body is the value; a
+// var without values has the whole spec as signature and no body.
+func (g *goFingerprinter) valueFact(tok token.Token, vs *ast.ValueSpec) NodeFingerprint {
+	switch {
+	case len(vs.Names) != 1:
+		return g.withheld(WithheldSharedSpec)
+	case len(vs.Values) == 0 && tok == token.CONST:
+		return g.withheld(WithheldImplicitRepeat)
+	case len(vs.Values) == 0:
+		return g.complete(NodeFingerprint{
+			Signature: g.value(vs.Pos(), vs.End()),
+			Node:      g.node(vs.Pos(), vs.End()),
+		})
+	}
+	first, last := vs.Values[0], vs.Values[len(vs.Values)-1]
+	return g.complete(NodeFingerprint{
+		Signature: g.value(vs.Pos(), first.Pos()),
+		Body:      g.value(first.Pos(), last.End()),
+		Node:      g.node(vs.Pos(), vs.End()),
+	})
+}
+
+// complete withholds a fact whose node or every value is missing: the
+// engine had no exact node for it.
+func (g *goFingerprinter) complete(fp NodeFingerprint) NodeFingerprint {
+	if fp.Node == nil || (fp.Body == "" && fp.Signature == "") {
+		return g.withheld(WithheldNoExactNode)
+	}
+	return fp
+}
+
+// goToken is one normalized token: its kind (token.Token.String()) and its
+// text as the scanner returns it.
+type goToken struct{ kind, text string }
+
+// scanGoTokens scans span with a fresh scanner, comments off. Every
+// separator, explicit or automatic, reads (";", ""), and a separator followed
+// by ), } or the end of the span is dropped. ok is false on a scan error.
+func scanGoTokens(span []byte) ([]goToken, bool) {
+	fset := token.NewFileSet()
+	file := fset.AddFile("", -1, len(span))
+	var s scanner.Scanner
+	failed := false
+	s.Init(file, span, func(token.Position, string) { failed = true }, 0)
+	var toks []goToken
+	pending := 0 // separators read and not yet kept
+	for {
+		_, tok, lit := s.Scan()
+		if tok == token.EOF {
+			break
+		}
+		if tok == token.SEMICOLON {
+			pending++
+			continue
+		}
+		// Only the separator directly before ) or } is dropped; any earlier
+		// one in a run (an empty statement) is followed by a separator.
+		keep := pending
+		if keep > 0 && (tok == token.RPAREN || tok == token.RBRACE) {
+			keep--
+		}
+		for ; keep > 0; keep-- {
+			toks = append(toks, goToken{token.SEMICOLON.String(), ""})
+		}
+		pending = 0
+		toks = append(toks, goToken{tok.String(), lit})
+	}
+	// Separators at the end of the span: the last is dropped, and any before
+	// it is followed by a separator.
+	for ; pending > 1; pending-- {
+		toks = append(toks, goToken{token.SEMICOLON.String(), ""})
+	}
+	return toks, !failed
+}
+
+// encodeTokens is the v1 value of a stream: per token uvarint(len kind),
+// kind, uvarint(len text), text (prefix-free), then SHA-256.
+func encodeTokens(toks []goToken) string {
+	var buf bytes.Buffer
+	var n [binary.MaxVarintLen64]byte
+	for _, t := range toks {
+		buf.Write(n[:binary.PutUvarint(n[:], uint64(len(t.kind)))])
+		buf.WriteString(t.kind)
+		buf.Write(n[:binary.PutUvarint(n[:], uint64(len(t.text)))])
+		buf.WriteString(t.text)
+	}
+	sum := sha256.Sum256(buf.Bytes())
+	return fingerprintPrefix + hex.EncodeToString(sum[:])
+}

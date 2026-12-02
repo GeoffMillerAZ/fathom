@@ -16,7 +16,10 @@ type Extraction struct {
 	Nodes []core.SymbolNode
 	// CallLines is present only on the standalone door, indexed by Nodes.
 	CallLines []extractor.CallLines
-	ToolKind  ToolKind
+	// Fingerprints is present only on the standalone door, indexed by Nodes,
+	// for an extractor with exact nodes (LX-54; Go in this bundle).
+	Fingerprints []extractor.NodeFingerprint
+	ToolKind     ToolKind
 	// Skipped names why no extractor ran: "binary", "oversize", "generated",
 	// "ambiguous", "unclassified" or "no-extractor"; "" when one did.
 	Skipped string
@@ -111,6 +114,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 	}
 	var nodes []core.SymbolNode
 	var callLines []extractor.CallLines
+	var fingerprints []extractor.NodeFingerprint
 	var err error
 	var doc *extractor.DocResult
 	var incomplete string
@@ -124,6 +128,8 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		var res extractor.DocResult
 		res, err = dr.ExtractDoc(serviceID, relPath, content)
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
+	} else if fe, exact := e.(extractor.FingerprintExtractor); wantDoc && exact {
+		nodes, callLines, fingerprints, incomplete, err = fe.ExtractFingerprints(serviceID, relPath, content)
 	} else if re, located := e.(extractor.CallLineExtractor); wantDoc && located {
 		nodes, callLines, incomplete, err = re.ExtractCallLines(serviceID, relPath, content)
 	} else if re, reports := e.(extractor.ReportingExtractor); wantDoc && reports {
@@ -136,7 +142,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 			return Extraction{}, serr
 		}
 	}
-	out := Extraction{Nodes: nodes, CallLines: callLines, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
+	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
 	if counts {
 		out.TypeRefs = int(tr.TypeRefs() - before)
 	}

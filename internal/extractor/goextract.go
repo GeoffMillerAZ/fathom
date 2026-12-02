@@ -68,10 +68,21 @@ func (g *GoExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 func (g *GoExtractor) extract(service, relPath string, src []byte, lines *[]CallLines) ([]core.SymbolNode, error) {
+	return g.extractSidecars(service, relPath, src, lines, nil)
+}
+
+// extractSidecars is extract with the door's optional sidecars, each indexed
+// by the returned nodes: call lines when lines is not nil, and the LX-54
+// fingerprint facts when facts is not nil (computed only then).
+func (g *GoExtractor) extractSidecars(service, relPath string, src []byte, lines *[]CallLines, facts *[]NodeFingerprint) ([]core.SymbolNode, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, relPath, src, 0)
 	if err != nil {
 		return nil, err
+	}
+	var fp *goFingerprinter
+	if facts != nil {
+		fp = newGoFingerprinter(fset, f, src)
 	}
 
 	pkgName := f.Name.Name
@@ -113,9 +124,12 @@ func (g *GoExtractor) extract(service, relPath string, src []byte, lines *[]Call
 			}
 			node := g.funcNode(service, pkgName, relPath, fset, d, localFuncs, imports, record)
 			nodes = append(nodes, node)
+			if facts != nil {
+				*facts = append(*facts, fp.funcFact(d))
+			}
 
 		case *ast.GenDecl:
-			ns := g.genDeclNodes(service, pkgName, relPath, fset, d)
+			ns := g.genDeclNodes(service, pkgName, relPath, fset, d, fp, facts)
 			nodes = append(nodes, ns...)
 			if lines != nil {
 				for range ns {
@@ -134,7 +148,7 @@ func (g *GoExtractor) extract(service, relPath string, src []byte, lines *[]Call
 	}
 
 	// Sort nodes for determinism: by Line, then Name.
-	sortNodesWithCallLines(nodes, lines)
+	sortNodesWithSidecars(nodes, lines, facts)
 
 	return nodes, nil
 }
@@ -187,8 +201,16 @@ func (g *GoExtractor) genDeclNodes(
 	service, pkgName, relPath string,
 	fset *token.FileSet,
 	d *ast.GenDecl,
+	fp *goFingerprinter,
+	facts *[]NodeFingerprint,
 ) []core.SymbolNode {
 	var nodes []core.SymbolNode
+	// fact appends one fingerprint fact per node appended, when asked.
+	fact := func(f func() NodeFingerprint) {
+		if facts != nil {
+			*facts = append(*facts, f())
+		}
+	}
 
 	switch d.Tok {
 	case token.TYPE:
@@ -213,7 +235,12 @@ func (g *GoExtractor) genDeclNodes(
 				EndLine:  endPos.Line,
 				Tier:     core.TierVerified,
 			})
-			nodes = append(nodes, structFieldNodes(service, relPath, fset, ts)...)
+			fact(func() NodeFingerprint { return fp.typeFact(ts) })
+			fields := structFieldNodes(service, relPath, fset, ts)
+			nodes = append(nodes, fields...)
+			for range fields {
+				fact(func() NodeFingerprint { return fp.withheld(WithheldField) })
+			}
 		}
 
 	case token.CONST:
@@ -238,6 +265,7 @@ func (g *GoExtractor) genDeclNodes(
 					EndLine:  endPos.Line,
 					Tier:     core.TierVerified,
 				})
+				fact(func() NodeFingerprint { return fp.valueFact(d.Tok, vs) })
 			}
 		}
 
@@ -263,6 +291,7 @@ func (g *GoExtractor) genDeclNodes(
 					EndLine:  endPos.Line,
 					Tier:     core.TierVerified,
 				})
+				fact(func() NodeFingerprint { return fp.valueFact(d.Tok, vs) })
 			}
 		}
 	}

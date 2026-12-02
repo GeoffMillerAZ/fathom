@@ -341,7 +341,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if _, ok := props[tag]; !ok {
 					t.Errorf("%s schema $defs.%s lacks property %q", which, s.def, tag)
 				}
-				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow")
+				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
+					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow")
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}
@@ -383,6 +384,9 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"File", []string{"path", "error", "outline"}},
 	})
 	notInOutline := map[string]bool{"package": true, "tier": true}
+	for tag := range lx54Optional { // exact-node facts, not outline structure
+		notInOutline[tag] = true
+	}
 	nodeTags := jsonTags(view.OutlineNode{})
 	for _, tag := range jsonTags(lang.Symbol{}) {
 		if !notInOutline[tag] && !contains(nodeTags, tag) {
@@ -390,6 +394,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		}
 	}
 }
+
+// lx54Optional is the LX-54 fingerprint fields of lang.Symbol, present only
+// when the reader has the symbol's exact node.
+var lx54Optional = map[string]bool{"body_fingerprint": true, "signature_fingerprint": true, "node": true, "fingerprint_withheld": true}
 
 func contains(list []string, s string) bool {
 	for _, x := range list {
