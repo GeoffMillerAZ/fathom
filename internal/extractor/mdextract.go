@@ -232,14 +232,14 @@ func mdSectionCalls(heads []core.SymbolNode, links []mdLink) {
 		if !ok {
 			continue
 		}
-		owner := 0
+		owner := -1 // a link above the first heading belongs to no section
 		for i, h := range heads {
 			if h.Line > l.line {
 				break
 			}
 			owner = i
 		}
-		if heads[owner].Name == to {
+		if owner < 0 || heads[owner].Name == to {
 			continue
 		}
 		if calls[owner] == nil {
