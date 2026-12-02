@@ -24,9 +24,9 @@ func TestCOVFinalSynthetic(t *testing.T) {
 		"nested/jsconfig.json": {Data: []byte(`{"compilerOptions":{"resolveJsonModule":true}}`)},
 		"nested/outside.json":  {Data: []byte("{}\n")},
 		"nested/entry.js":      {Data: []byte("import './outside.json'\n")},
-		"bad[name].js":         {Data: []byte("export const bad = 1\n")},
+		"bad\x7fname.js":       {Data: []byte("export const bad = 1\n")},
 	}
-	paths := []string{"bad[name].js", "nested/entry.js", "ok.js"}
+	paths := []string{"bad\x7fname.js", "nested/entry.js", "ok.js"}
 	truth := []depbench.TruthFile{
 		{Path: paths[0]},
 		{Path: paths[1], Edges: []depbench.TruthEdge{
@@ -133,7 +133,7 @@ printf '{"truth":[{"Path":"a.%s"}]}\n' "$ext"
 		git(primary, "init", "-q")
 		file := "a" + ext
 		if name == "later" {
-			file = "bad[name]" + ext
+			file = "bad\x7fname" + ext
 		}
 		write(filepath.Join("primary", name, file), "export const a = 1\n", 0o600)
 		git(primary, "add", ".")
