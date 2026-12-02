@@ -89,7 +89,17 @@
         "line": 3,
         "end_line": 3,
         "signature": "func F()",
-        "tier": "verified"
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:d806ce2b31b21139060d8e28bd008eb12be71c15a5e4c4f2a6a2bd2bf5826532",
+        "signature_fingerprint": "v1:sha256:02ad53aae4141828ac3401722daf14d7a6557bd229d3b9bc91753705adfddb37",
+        "node": {
+          "start_byte": 11,
+          "end_byte": 27,
+          "line": 3,
+          "col": 1,
+          "end_line": 3,
+          "end_col": 17
+        }
       },
       "touched": [
         {
@@ -101,7 +111,17 @@
           "line": 3,
           "end_line": 3,
           "signature": "func F()",
-          "tier": "verified"
+          "tier": "verified",
+          "body_fingerprint": "v1:sha256:d806ce2b31b21139060d8e28bd008eb12be71c15a5e4c4f2a6a2bd2bf5826532",
+          "signature_fingerprint": "v1:sha256:02ad53aae4141828ac3401722daf14d7a6557bd229d3b9bc91753705adfddb37",
+          "node": {
+            "start_byte": 11,
+            "end_byte": 27,
+            "line": 3,
+            "col": 1,
+            "end_line": 3,
+            "end_col": 17
+          }
         }
       ],
       "complete": true,
