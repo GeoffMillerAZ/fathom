@@ -54,6 +54,8 @@ the target file of the ungraded selector. The bounded tree walk disclosed one pa
 read. The replay reconciles the scoring input against the original public command response.
 The omission controls reject a missing endpoint and a missing edge family.
 
+T12 sets Kubernetes file dependencies to not applicable. A manifest has no file loader. Selectors and name references couple cluster objects and remain link evidence. Revisit when a consumer needs file impact from object coupling that the links view cannot serve.
+
 ## Manifest reference lines
 
 The line proof pairs the G3 and incumbent sites to their declared YAML nodes and pairs

@@ -841,6 +841,17 @@
       "count_match": "B4 complete share is \\*\\*(?P<complete>\\d+) / (?P<selected>[\\d,]+) = 0%\\*\\*"
     },
     {
+      "dialects": ["kubernetes"],
+      "name": "deps",
+      "state": "not-applicable",
+      "reason": "A manifest has no file loader. Selectors and name references couple cluster objects and are measured under links (T12).",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+        }
+      ]
+    },
+    {
       "dialects": ["dockerfile"],
       "name": "deps",
       "state": "partial",

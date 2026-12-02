@@ -256,11 +256,6 @@
   },
   {
     "dialect": "kubernetes",
-    "capability": "deps",
-    "row": "LX-31"
-  },
-  {
-    "dialect": "kubernetes",
     "capability": "docspan",
     "row": "LX-29"
   },

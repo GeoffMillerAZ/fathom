@@ -2148,8 +2148,13 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "not-applicable",
+        "reason": "A manifest has no file loader. Selectors and name references couple cluster objects and are measured under links (T12).",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+          }
+        ]
       },
       {
         "name": "docspan",
