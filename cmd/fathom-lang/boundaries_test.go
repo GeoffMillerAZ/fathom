@@ -173,3 +173,24 @@ func TestBoundariesDiscoveryNeverGlobsUnsafeNames(t *testing.T) {
 		})
 	}
 }
+
+// Issue 354: an unsafe-named symlink is kept unread like an unsafe-named
+// regular file. Under a safe name the link would be read and governed, so
+// dropping it would let the rule read clean while the link's target imports a
+// denied file.
+func TestBoundariesDiscoveryKeepsUnsafeNamedSymlinks(t *testing.T) {
+	const rules = `{"schema_version":1,"rules":[{"id":"no-secret","from":["src/**"],"deny":["src/secret/**"],"reason":"Keep secrets out."}]}`
+	root := t.TempDir()
+	write(t, root, "rules.json", rules)
+	write(t, root, "src/secret/key.ts", "")
+	write(t, root, "src/ok.ts", "")
+	write(t, root, "other/bad.ts", "import \"../src/secret/key\";\n")
+	if err := os.Symlink(filepath.Join("..", "other", "bad.ts"), filepath.Join(root, "src", "é.ts")); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, code := runBoundariesTest(t, []string{"boundaries", "--root", root, "--rules", filepath.Join(root, "rules.json")})
+	if code != 0 || !strings.Contains(out, `"verdict": "unverified"`) ||
+		errw != "no-secret: unverified *** (1 file named outside the path grammar, not read)\n" {
+		t.Fatalf("an unsafe-named symlink was dropped: exit %d; stdout=%q stderr=%q", code, out, errw)
+	}
+}

@@ -153,9 +153,10 @@ func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rul
 		switch {
 		case rules.Governs(name):
 			names = append(names, name)
-		case entry.Type().IsRegular() && !pathGrammar.Governs(name):
+		case !pathGrammar.Governs(name):
 			// A name outside the path grammar is never matched against
-			// rule globs: any rule might select it, so it is kept unread.
+			// rule globs: any rule might select it, so it is kept unread,
+			// whatever its type, as a governed safe name would be read.
 			unsafe = append(unsafe, name)
 		}
 		return nil
