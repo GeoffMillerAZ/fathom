@@ -24,6 +24,9 @@
     },
     {
       "$ref": "#/$defs/NoteRow"
+    },
+    {
+      "$ref": "#/$defs/SiteRow"
     }
   ],
   "$defs": {
@@ -35,7 +38,7 @@
           "const": "header"
         },
         "rows_version": {
-          "const": 1
+          "const": 2
         },
         "schema_version": {
           "type": "integer"
@@ -207,6 +210,22 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "to_i": {
+          "description": "The i of the one same-file symbol whose key or name equals to (the symbol to_key names); null when to_key is empty. A name match inside one file, not proof the target lives there.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "from_i": {
+          "description": "The i of the referencing symbol: for a code reference the symbol that makes it; for a reference a document declared by name, the one symbol with that name. Null when no one symbol is known.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       },
       "required": [
@@ -219,7 +238,9 @@
         "edge",
         "raw",
         "strategy",
-        "line"
+        "line",
+        "to_i",
+        "from_i"
       ],
       "additionalProperties": false
     },
@@ -251,6 +272,14 @@
         },
         "line": {
           "type": "integer"
+        },
+        "from_i": {
+          "description": "The i of the one symbol whose name is the entity that makes the reference, null when none or several.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       },
       "required": [
@@ -261,7 +290,8 @@
         "edge",
         "raw",
         "reason",
-        "line"
+        "line",
+        "from_i"
       ],
       "additionalProperties": false
     },
@@ -290,6 +320,14 @@
         },
         "line": {
           "type": "integer"
+        },
+        "entity_i": {
+          "description": "The i of the one symbol whose name is the fact's entity, null when none or several.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       },
       "required": [
@@ -299,7 +337,8 @@
         "entity",
         "key",
         "value",
-        "line"
+        "line",
+        "entity_i"
       ],
       "additionalProperties": false
     },
@@ -326,6 +365,42 @@
         "path",
         "i",
         "note"
+      ],
+      "additionalProperties": false
+    },
+    "SiteRow": {
+      "description": "One recorded site of a reference (rows version 2): one row per entry of the reference's lines, or one row at its line when it has no lines. i is the site's position among the file's sites.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "site"
+        },
+        "path": {
+          "type": "string"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reference_i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "description": "The site's line, null when the reader recorded none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "required": [
+        "row",
+        "path",
+        "i",
+        "reference_i",
+        "line"
       ],
       "additionalProperties": false
     }

@@ -226,7 +226,7 @@ func (r *Reader) extractNative(ctx context.Context, id string, f File, res Resul
 	res.withhold(r.dialectKind(id))
 	res.resolveTargets()
 	res.addSiblingNote(f.Path, f.Siblings)
-	res.sort()
+	res.setJoins(nil, res.sort())
 	return res, nil
 }
 

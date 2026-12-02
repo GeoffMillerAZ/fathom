@@ -270,6 +270,31 @@ type File struct {
     File is one file to read. Path is repository-relative with forward slashes
     and is the only thing the Reader knows about where the file lives.
 
+type Joins struct {
+	// ReferenceTo is the position of the one same-file symbol whose Key or
+	// Name equals the reference's To: the symbol its ToKey names. -1 when
+	// ToKey is empty. It is a name match inside one file, not proof that the
+	// target lives there.
+	ReferenceTo []int
+	// ReferenceFrom is the position of the referencing symbol. For a code
+	// reference it is the symbol of the node that makes it, so it is never
+	// -1. For a reference a document reader declared by an entity's name, it
+	// is the one symbol with that Name, and -1 when none or several have it.
+	ReferenceFrom []int
+	// UnresolvedFrom is, for each unresolved reference, the one symbol whose
+	// Name is the entity that makes it, -1 when none or several.
+	UnresolvedFrom []int
+	// FactEntity is, for each fact, the one symbol whose Name is the fact's
+	// entity, -1 when none or several.
+	FactEntity []int
+}
+    Joins holds, for each reference, unresolved reference and fact of a Result,
+    the position in Result.Symbols it joins to, or -1 when no one symbol is
+    known. Positions index the sorted arrays the Result exports, so they join
+    rows exactly where Keys repeat (two Go init functions in one file share a
+    Key, and one-line overloads share Key and span). Each slice has one entry
+    per element of the array it describes.
+
 type Limits struct {
 	// MaxFileBytes lowers the file size limit (DefaultMaxFileBytes).
 	MaxFileBytes int
@@ -471,6 +496,11 @@ type Result struct {
 	// the result. Empty when nothing did. A note carries a reason and a line,
 	// never the file's text.
 	Notes []string `json:"notes"`
+	// Joins holds the positions that join this Result's arrays exactly, for
+	// the row export (rows version 2). It is not part of the JSON document:
+	// a Result decoded from JSON, or built by hand, has none, and every
+	// position then reads unknown. Nil when the Reader did not compute it.
+	Joins *Joins `json:"-"`
 }
     Result is what one file holds. Every slice is non-nil and sorted, so equal
     inputs give byte-equal JSON.
