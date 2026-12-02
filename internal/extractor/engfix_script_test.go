@@ -192,3 +192,19 @@ func TestB18RubyInterpolatedDefineMethod(t *testing.T) {
 		}
 	}
 }
+
+// TestB19RubyImplicitBlockParamIsNoCall (#364 B19): a bare `it` (Ruby 3.4)
+// or `_1` in a block is the block's implicit parameter, a local read, never a
+// call to a method of that name; the calls around it stay.
+func TestB19RubyImplicitBlockParamIsNoCall(t *testing.T) {
+	src := "class Names\n" +
+		"  def first_names(users)\n    users.map { it.name }\n  end\n" +
+		"  def numbered(users)\n    users.map { _1.name + _2 }\n  end\n" +
+		"end\n"
+	defs := scriptDefs(t, "ruby", "lib/j.rb", src, true)
+	for _, want := range []string{"RubyMethod Names.first_names [map name]", "RubyMethod Names.numbered [map name]"} {
+		if !hasDef(defs, want) {
+			t.Errorf("want %q: %v", want, defs)
+		}
+	}
+}
