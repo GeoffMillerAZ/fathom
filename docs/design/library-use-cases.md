@@ -45,9 +45,19 @@ they need in the architect's order.
   edge that resolves to a directory (a Go package import) ends at the directory node, which carries
   `directory-dependency` classed as able to name a tree file (forward it hides the arcs to its files, reverse it
   may name any file under it), so the answer is incomplete and says so.
-  F18 classes `external-unpinned` as able to name a tree file because JavaScript can emit it for a
-  same-tree workspace package. A code can enter the cannot class only when every emitter proves
-  absence. The synthetic workspace case tests this code's classification.
+  F18 classed `external-unpinned` as able to name a tree file because JavaScript could emit it for a
+  same-tree workspace package. LX-61 now makes the JavaScript package resolver prove package absence, so a
+  same-tree workspace package gets a typed refusal (`unresolved-alias`) and `external-unpinned` keeps class may
+  until every emitter proves absence. A code can enter the cannot class only when every emitter proves
+  absence. The workspace control tests the typed refusal and the incomplete reverse closure. `outside-tree`
+  is public with no graph producer yet: it is classed may, and LX-40d decides its class under its proof contract.
+  Completeness at a bound (rulings F2, K213, K214). Going forward, a stopper at a seed or at the depth limit keeps
+  the answer incomplete. A path answer that found a path is incomplete when a stopper sits on the target or on a node
+  nearer the start than the path is long, and one that found none is incomplete when a stopper sits on any node
+  reachable from the start. A bounded reverse closure also counts a stopper inside the set, when it may name a tree node
+  and an outside node reaches it within the bound minus one arc, because a hidden arc to a seed would bring that
+  node inside the bound. When a reverse answer reads complete, membership is exact and the reported depth is an
+  upper bound.
 - LU-D4 Every verdict-shaped answer has three values: yes, no, unknown. A value class of `expression` or
   `unknown` never satisfies a rule and never violates one.
 - LU-D5 A candidate names its strategy and carries that strategy's measured precision for the language. A
@@ -203,6 +213,16 @@ completeness was 116/1,314 Python, 34/1,224 TypeScript, 130/1,508 JavaScript and
 The `tsconfig-unprovable` refusal stops 1,577 closures. The first LX-57 census found no gains for its
 proposed admissions. LX-R29 precedes LX-R27 in leverage on this reading. `external-unpinned`
 is the sole stopper for 21 closures and 1.9 percent of its unknowns name a tree package.
+
+As built (LX-40, verdict MISS). `closure`, `cycles` and `paths` ship over `pkg/depgraph` with a private adapter in
+`cmd/fathom-lang` (F17 R1 to R6): the checked-in unknown-code table classes every code as able or unable to name a
+tree file, a reverse walk and cycle search apply it to files outside the set and to a stopper inside the set that an outside node reaches within the bound, and a directory edge ends at its
+directory node (no expansion, F21-R7; the expansion is LX-40b). F18, LX-61: the JavaScript package resolver proves package absence, so a same-tree workspace package carries
+`unresolved-alias` (pinned by `TestGraphStopTableExternalUnpinnedWorkspaceControl`) and `external-unpinned` stays
+classed as able to name a tree file until every emitter proves absence. The reading is a MISS and is reported as one (LX-D8).
+Python bar 3 fails: a closure-complete file omits what its parent package initializers import. Recommended reader
+row: the Python deps reader emits edges from a module to each ancestor `__init__.py` present in the tree. Go bar 3
+is unproven because the no-trust setup leaves an empty complete population. The plan box stays open.
 
 LX-42 and LX-43 use LX-54 to report token equality on admitted symbol pairs under LU-D9. Their
 structural preservation summary records yes, no or unknown for each of the symbol set (modulo the rename

@@ -233,18 +233,23 @@ func TestCapabilitiesRingOneApplicability(t *testing.T) {
 	}
 }
 
+// TestCapabilitiesT22KeepsPlannedViewEvidence: a not-applicable deps never
+// lifts a graph view of a link-loaded tool dialect above unmeasured, whether
+// the view is planned or ships. LX-40 ships closure, cycles and paths, so they
+// run (their answer stays incomplete) while LX-40c's view debt caps them; the
+// rest stay planned and do not run.
 func TestCapabilitiesT22KeepsPlannedViewEvidence(t *testing.T) {
 	matrix := newReader(t).CapabilityMatrix()
-	unmeasured := []string{"closure", "cycles", "paths", "neighbors", "pathrefs"}
+	shipped := map[string]bool{"closure": true, "cycles": true, "paths": true, "neighbors": false, "pathrefs": false}
 	for _, id := range []string{"docker-compose", "github-actions", "kustomize"} {
 		row := dialectCapability(t, matrix, id)
 		if got := findCapability(t, row.Capabilities, "deps").State; got != "not-applicable" {
 			t.Errorf("%s/deps = %q, want not-applicable", id, got)
 		}
-		for _, name := range unmeasured {
+		for name, runs := range shipped {
 			i := slices.IndexFunc(row.Views, func(v lang.ViewCapability) bool { return v.Name == name })
-			if i < 0 || row.Views[i].State != "unmeasured" || row.Views[i].Runnable {
-				t.Errorf("%s/%s did not retain planned, unmeasured evidence", id, name)
+			if i < 0 || row.Views[i].State != "unmeasured" || row.Views[i].Runnable != runs {
+				t.Errorf("%s/%s: want unmeasured, runnable %t; got %+v", id, name, runs, row.Views[max(i, 0)])
 			}
 		}
 	}

@@ -654,8 +654,20 @@ func TestViewShippedPartialNeedsEvidence(t *testing.T) {
 		t.Fatal("no closure view in the registry")
 	}
 	const reading = "docs/bench/readings/dependency-edges/dep-m2.md"
+	isPythonClosure := func(e any) bool {
+		m := e.(map[string]any)
+		return m["dialect"] == "python" && m["view"] == "closure"
+	}
+	// cite adds a citation for a cell that has none, so the test holds whether
+	// or not the registry already cites the reading.
 	cite := func(dialect string) {
 		ev, _ := input["view_evidence"].([]any)
+		if slices.ContainsFunc(ev, func(e any) bool {
+			m := e.(map[string]any)
+			return m["dialect"] == dialect && m["view"] == "closure"
+		}) {
+			return
+		}
 		input["view_evidence"] = append(ev, map[string]any{"view": "closure", "dialect": dialect, "reading": reading, "reason": "fixture citation"})
 	}
 	// Cite Python, then every other cell parity asks for, until parity passes.
@@ -675,13 +687,12 @@ func TestViewShippedPartialNeedsEvidence(t *testing.T) {
 	if perr != nil {
 		t.Fatalf("fully cited registry refused: %v", perr)
 	}
-	// Withdraw Python's citation alone: its partial cell is the one refused.
+	// Withdraw Python's citations alone: its partial cell is the one refused.
 	ev := input["view_evidence"].([]any)
-	k := slices.IndexFunc(ev, func(e any) bool {
-		m := e.(map[string]any)
-		return m["dialect"] == "python" && m["view"] == "closure" && m["reading"] == reading
-	})
-	input["view_evidence"] = slices.Delete(slices.Clone(ev), k, k+1)
+	if !slices.ContainsFunc(ev, isPythonClosure) {
+		t.Fatal("no python closure citation to withdraw")
+	}
+	input["view_evidence"] = slices.DeleteFunc(slices.Clone(ev), isPythonClosure)
 	want := "python/closure: a shipped any-of view at partial needs view evidence"
 	if _, err := checkParity(realRead(t, input, nil)); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("error = %v, want %q", err, want)
