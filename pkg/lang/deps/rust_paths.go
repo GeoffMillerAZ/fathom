@@ -4,6 +4,8 @@ import (
 	"context"
 	"path"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/rustruntime"
 )
 
 // Path reading for the Rust exact core (LX-14 E3 to E6).
@@ -343,6 +345,19 @@ func (r *rustRead) candidate(s rsSeg, at *rsNode, glob, macro bool) rsTarget {
 		r.unknown(UnknownUnsupportedConstruct, name, line)
 		return rsTarget{kind: rsUnknownT}
 	}
+	// D1: a sysroot crate reads runtime only when no dependency key, member
+	// or extern crate rename has its name; an in-scope binding never reaches
+	// here.
+	if rustruntime.Contains(name) {
+		_, member := r.ws.members[name]
+		_, dep := r.pkg.deps[name]
+		if member || dep || r.renamed {
+			r.unknown(UnknownUnsupportedConstruct, name, line)
+			return rsTarget{kind: rsUnknownT}
+		}
+		r.edge(Edge{Kind: KindImport, Raw: name, To: "rust:" + name, Resolution: ResolvedRuntime}, line)
+		return rsTarget{kind: rsOther}
+	}
 	// E6 before E5: a workspace member's lib name.
 	if m, ok := r.ws.members[name]; ok {
 		if m == r.pkg && r.cx.isLib {
@@ -368,13 +383,7 @@ func (r *rustRead) candidate(s rsSeg, at *rsNode, glob, macro bool) rsTarget {
 	if d, ok := r.pkg.deps[name]; ok {
 		return r.pin(name, d, line)
 	}
-	switch {
-	case rustSysroot[name]:
-		// D1 needs a Rust runtime class; the result contract admits runtime
-		// edges for Go alone, so a sysroot crate reads unknown here.
-		r.unknown(UnknownUnsupportedConstruct, name, line, DecideToolchain)
-		return rsTarget{kind: rsUnknownT}
-	case rustPrimitives[name], rustPreludeName(r.cx.edition, name):
+	if rustPrimitives[name] || rustPreludeName(r.cx.edition, name) {
 		return rsTarget{kind: rsLocal}
 	}
 	r.unknown(UnknownUnsupportedConstruct, name, line)

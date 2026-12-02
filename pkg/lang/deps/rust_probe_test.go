@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/rustruntime"
 )
 
 // TestRustClosedListProbe (LX-14 O3) probes each closed-list name under the
@@ -88,7 +90,15 @@ func TestRustClosedListProbe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name := range rustSysroot {
+	host, err := exec.CommandContext(ctx, rustc, "--print", "host-tuple").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lib := filepath.Join(strings.TrimSpace(string(sysroot)), "lib", "rustlib", strings.TrimSpace(string(host)), "lib")
+	for _, name := range rustruntime.Crates() {
+		if m, _ := filepath.Glob(filepath.Join(lib, "lib"+name+"-*.rlib")); len(m) == 0 {
+			t.Errorf("sysroot crate %s is not under lib/rustlib (%s)", name, lib)
+		}
 		if !compiles("2021", fmt.Sprintf("extern crate %s;\n", name)) && name != "test" {
 			t.Errorf("sysroot crate %s does not link (sysroot %s)", name, strings.TrimSpace(string(sysroot)))
 		}

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/rustruntime"
 )
 
 type admission uint8
@@ -71,7 +72,7 @@ func validEdge(e Edge) bool {
 		return validExternal(e.To) && len(e.Version) <= maxIdentityBytes &&
 			(e.Version == "" || versionToken.MatchString(e.Version))
 	case ResolvedRuntime:
-		return e.Version == "" && goruntime.ContainsTarget(e.To)
+		return e.Version == "" && (goruntime.ContainsTarget(e.To) || rustruntime.ContainsTarget(e.To))
 	case ResolvedUnknown:
 		return e.To == "" && e.Version == ""
 	}
@@ -109,7 +110,8 @@ func (f *result) addEdge(e Edge) {
 		return
 	}
 	if !validEdge(e) || (e.Resolution == ResolvedRuntime &&
-		(f.Dialect != "go" || (e.Provenance != ProvenanceBuiltin && e.Provenance != ProvenanceDeclared))) {
+		(!(f.Dialect == "go" && goruntime.ContainsTarget(e.To) || f.Dialect == "rust" && rustruntime.ContainsTarget(e.To)) ||
+			(e.Provenance != ProvenanceBuiltin && e.Provenance != ProvenanceDeclared))) {
 		f.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Line: e.Line})
 		return
 	}

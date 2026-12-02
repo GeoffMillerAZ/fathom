@@ -108,3 +108,28 @@ func TestRustSoundnessRound2(t *testing.T) {
 			"a/src/lib.rs", true, []string{"edge L1 import b/src/lib.rs@"}},
 	})
 }
+
+// TestRustRuntimeNames pins ruling D1: a sysroot crate name reads runtime
+// only when no dependency key, member, extern crate rename or in-scope
+// binding has that name.
+func TestRustRuntimeNames(t *testing.T) {
+	runRustShapes(t, []rustShape{
+		{"sysroot crates read runtime (D1)", map[string]string{"Cargo.toml": rustManifest,
+			"src/lib.rs": "use std::fmt;\nfn f() -> core::cell::Cell<u8> {\n    todo!()\n}\nfn g() { alloc::vec::Vec::<u8>::new(); }\n"},
+			"src/lib.rs", true, []string{"edge L1 import rust:std@", "edge L2 import rust:core@", "edge L5 import rust:alloc@"}},
+		{"dependency key named like a sysroot crate (D1)", map[string]string{"Cargo.toml": rustManifest + "[dependencies]\ncore = { package = \"corelib\", version = \"1\" }\n",
+			"src/lib.rs": "use core::cell::Cell;\n"},
+			"src/lib.rs", false, []string{"unknown L1 unsupported-construct"}},
+		{"member named like a sysroot crate (D1)", map[string]string{
+			"Cargo.toml":   "[workspace]\nmembers = [\"a\", \"std\"]\n",
+			"a/Cargo.toml": "[package]\nname = \"a\"\nedition = \"2021\"\n", "a/src/lib.rs": "use std::fmt;\n",
+			"std/Cargo.toml": "[package]\nname = \"std\"\nedition = \"2021\"\n", "std/src/lib.rs": ""},
+			"a/src/lib.rs", false, []string{"unknown L1 unsupported-construct"}},
+		{"extern crate rename to a sysroot name in the package (D1)", map[string]string{"Cargo.toml": rustManifest,
+			"src/lib.rs": "extern crate alloc as std;\nmod m;\n", "src/m.rs": "use std::fmt;\n"},
+			"src/m.rs", false, []string{"unknown L1 unsupported-construct"}},
+		{"in-scope binding of a sysroot name (D1)", map[string]string{"Cargo.toml": rustManifest,
+			"src/lib.rs": "mod x;\nuse x as std;\nfn f() { std::g(); }\n", "src/x.rs": "pub fn g() {}\n"},
+			"src/lib.rs", true, []string{"edge L1 import src/x.rs@", "edge L2 import src/x.rs@", "edge L3 import src/x.rs@"}},
+	})
+}
