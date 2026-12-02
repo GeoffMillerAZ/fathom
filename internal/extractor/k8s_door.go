@@ -43,6 +43,11 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 				reason = "undecodable"
 			}
 			k8sDoorUnknown(&out, "", "k8s.document", reason, chunk.lineStart)
+			// The literal kind and name, each "" when not literal, bound
+			// which references the dropped document could satisfy.
+			if root != nil && (k8sLiteral(kind) || k8sLiteral(name)) {
+				out.Unresolved[len(out.Unresolved)-1].Raw = k8sLiteralOrEmpty(kind) + "/" + k8sLiteralOrEmpty(name)
+			}
 			incomplete = append(incomplete, fmt.Sprintf("%s document at line %d", reason, chunk.lineStart))
 			return false
 		}
@@ -166,4 +171,11 @@ func k8sDoorUnknown(out *DocResult, owner, edge, reason string, line int) {
 
 func k8sDoorExpressionNote(out *DocResult, line int) {
 	out.Notes = append(out.Notes, fmt.Sprintf("expression at line %d", line))
+}
+
+func k8sLiteralOrEmpty(text string) string {
+	if k8sLiteral(text) {
+		return text
+	}
+	return ""
 }

@@ -21,7 +21,7 @@ func TestK8sDoorDisclosesSkippedDocumentsAndValues(t *testing.T) {
 	want := []DocUnresolved{
 		{From: "Deployment/sandbox/plain", Edge: "k8s.value.replicas", Reason: "expression", Line: 7},
 		{From: "Deployment/sandbox/plain", Edge: "k8s.value.containers.api.resources.requests.memory", Reason: "expression", Line: 18},
-		{Edge: "k8s.document", Reason: "templated", Line: 28},
+		{Edge: "k8s.document", Raw: "Service/", Reason: "templated", Line: 28},
 		{Edge: "k8s.document", Reason: "undecodable", Line: 33},
 	}
 	for _, declaration := range want {
