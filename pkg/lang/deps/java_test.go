@@ -1,6 +1,7 @@
 package deps_test
 
 import (
+	"io/fs"
 	"slices"
 	"testing"
 	"testing/fstest"
@@ -236,6 +237,15 @@ func TestJavaRoots(t *testing.T) {
 		{"compiler roots", map[string]string{"app/pom.xml": `<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
 <build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId><configuration><compileSourceRoots/></configuration></plugin></plugins></build></project>`},
 			"app/src/main/java/ex/app/A.java", false},
+		{"compiler excludes", map[string]string{"app/pom.xml": `<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
+<build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId><configuration><excludes><exclude>**/Gen.java</exclude></excludes></configuration></plugin></plugins></build></project>`},
+			"app/src/main/java/ex/app/A.java", false},
+		{"compiler testExcludes", map[string]string{"app/pom.xml": `<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
+<build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId><configuration><testExcludes><testExclude>**/T.java</testExclude></testExcludes></configuration></plugin></plugins></build></project>`},
+			"app/src/main/java/ex/app/A.java", false},
+		{"compiler includes", map[string]string{"app/pom.xml": `<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
+<build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId><configuration><includes><include>ex/**</include></includes></configuration></plugin></plugins></build></project>`},
+			"app/src/main/java/ex/app/A.java", false},
 		{"literal root", map[string]string{"app/pom.xml": `<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
 <build><sourceDirectory>src</sourceDirectory></build></project>`}, "app/src/ex/app/A.java", true},
 		{"property root", map[string]string{"app/pom.xml": `<project><groupId>ex</groupId><artifactId>app</artifactId><version>1</version>
@@ -291,5 +301,110 @@ func TestJavaSymlinkAndDialect(t *testing.T) {
 		return d.ID == "java" && !d.Measured && slices.Equal(d.Kinds, []deps.Kind{deps.KindImport})
 	}) {
 		t.Fatalf("java dialect info: %+v", info)
+	}
+}
+
+// Round 2, part A: each way a file could read complete with a dependency
+// missing.
+func TestJavaVariableDoesNotHideTypeHead(t *testing.T) {
+	files := javaBase()
+	file := "app/src/main/java/ex/app/Svc.java"
+	// JLS 6.5.4.1: in a type position a variable named org is not in
+	// scope, so org.acme.model.Audit names a package-qualified type.
+	files[file] = "package ex.app;\nclass Svc {\n  Object org;\n  org.acme.model.Audit a;\n  void f() { org.toString(); }\n}\n"
+	got := readJava(t, javaRepo(files), file)
+	if got.Complete || !hasJavaUnknown(got, deps.UnknownUnsupportedConstruct, 4) {
+		t.Fatalf("type-position head must stop: %+v", got.Unknowns)
+	}
+	files[file] = "package ex.app;\nclass Svc {\n  Object org;\n  void f() { org.toString(); }\n}\n"
+	if got := readJava(t, javaRepo(files), file); !got.Complete {
+		t.Fatalf("expression-position variable head is declared: %+v", got.Unknowns)
+	}
+}
+
+func TestJavaUnicodeEscapeFileUnknown(t *testing.T) {
+	files := javaBase()
+	file := "app/src/main/java/ex/app/A.java"
+	// The compiler reads the escape as a line break: B b; is a field.
+	files[file] = "package ex.app;\nimport ex.lib.Util;\nclass A {\n  Util u;\n  // \\u000a Twin b;\n}\n"
+	got := readJava(t, javaRepo(files), file)
+	if got.Complete || len(got.Unknowns) == 0 {
+		t.Fatalf("a unicode escape must make the file unknown: %+v", got)
+	}
+	if slices.ContainsFunc(got.Edges, func(e deps.Edge) bool { return e.Resolution == deps.ResolvedFile }) {
+		t.Fatalf("no binding from an unescaped reading: %+v", got.Edges)
+	}
+}
+
+func TestJavaIndexGaps(t *testing.T) {
+	samePkg := "package ex.lib;\nclass A {}\n"
+	importer := "package ex.app;\nimport ex.lib.Util;\nclass A {\n  Util u;\n}\n"
+	other := "package ex.other;\nclass A {}\n"
+	for _, tc := range []struct {
+		name     string
+		extra    map[string]string
+		file     string
+		src      string
+		complete bool
+	}{
+		{"control same package", nil, "app/src/main/java/ex/lib/A.java", samePkg, true},
+		{"control importer", nil, "app/src/main/java/ex/app/A.java", importer, true},
+		{"parse gap stops same package", map[string]string{"app/src/main/java/ex/lib/Bad.java": "package ex.lib;\nclass Bad {\n  Hidden h;\n"},
+			"app/src/main/java/ex/lib/A.java", samePkg, false},
+		{"parse gap stops imports into its package", map[string]string{"app/src/main/java/ex/lib/Bad.java": "package ex.lib;\nclass Bad {\n"},
+			"app/src/main/java/ex/app/A.java", importer, false},
+		{"parse gap leaves another package", map[string]string{"app/src/main/java/ex/lib/Bad.java": "package ex.lib;\nclass Bad {\n"},
+			"app/src/main/java/ex/other/A.java", other, true},
+		{"parse gap without a package stops the tree", map[string]string{"app/src/main/java/ex/lib/Bad.java": "class Bad {\n"},
+			"app/src/main/java/ex/other/A.java", other, false},
+		{"type inside an error node", map[string]string{"app/src/main/java/ex/lib/Bad.java": "package ex.lib;\n)) class Hidden {}\n"},
+			"app/src/main/java/ex/lib/A.java", "package ex.lib;\nclass A { Hidden h; }\n", false},
+		{"escaped package hides a same-package type", map[string]string{"app/src/main/java/ex/lib/Esc.java": "// \\u000a package ex.lib; class Hidden {}\n"},
+			"app/src/main/java/ex/lib/A.java", "package ex.lib;\nclass A { Hidden h; }\n", false},
+		{"escape in a string is read through", map[string]string{"app/src/main/java/ex/lib/Esc.java": "package ex.lib;\nclass Esc { String s = \"\\u00e9\"; }\n"},
+			"app/src/main/java/ex/lib/A.java", samePkg, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := javaBase()
+			for k, v := range tc.extra {
+				files[k] = v
+			}
+			files[tc.file] = tc.src
+			got := readJava(t, javaRepo(files), tc.file)
+			if got.Complete != tc.complete {
+				t.Fatalf("complete=%v, want %v: %+v", got.Complete, tc.complete, got)
+			}
+		})
+	}
+}
+
+// unreadableFS fails to list one directory, as a permission error would.
+type unreadableFS struct {
+	fstest.MapFS
+	dir string
+}
+
+func (u unreadableFS) ReadDir(name string) ([]fs.DirEntry, error) {
+	if name == u.dir {
+		return nil, fs.ErrPermission
+	}
+	return u.MapFS.ReadDir(name)
+}
+
+func TestJavaUnreadableDirectoryStopsTree(t *testing.T) {
+	files := javaBase()
+	file := "app/src/main/java/ex/other/A.java"
+	files[file] = "package ex.other;\nclass A {}\n"
+	files["app/src/main/java/ex/hidden/H.java"] = "package ex.other;\npublic class Hidden {}\n"
+	r, err := deps.New(deps.TrustUnmeasured("java"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.ReadFiles(t.Context(), unreadableFS{javaRepo(files), "app/src/main/java/ex/hidden"}, []deps.Input{{Path: file}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Complete {
+		t.Fatalf("an unreadable directory must stop every file: %+v", got[0])
 	}
 }

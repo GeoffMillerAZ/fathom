@@ -130,3 +130,29 @@ func TestJavaDevelopmentPool(t *testing.T) {
 		}
 	}
 }
+
+func TestJavaUnescape(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+		ok       bool
+	}{
+		{`aAb`, "aAb", true},
+		{`\uuu0041`, "A", true},
+		{`\\u0041`, `\\u0041`, true},
+		{`\\A`, `\\A`, true},
+		{`\u0041`, `A`, true},
+		{`// \u000a x`, "// \n x", true},
+		{`😀`, "\U0001F600", true},
+		{`é`, "é", true},
+		{`\uD83D`, "", false},
+		{`\uD83Dx`, "", false},
+		{`\uDE00`, "", false},
+		{`\u12`, "", false},
+		{`\u12G4`, "", false},
+	} {
+		got, ok := javaUnescape([]byte(tc.in))
+		if ok != tc.ok || (ok && string(got) != tc.want) {
+			t.Errorf("%q: got %q %v, want %q %v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}

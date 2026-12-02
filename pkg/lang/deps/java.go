@@ -1,9 +1,12 @@
 package deps
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
@@ -31,14 +34,15 @@ const javaFileQuery = `
 
 // Heads of qualified names, and the declarations that make a head a
 // variable or type rather than a package (JLS 6.4.2). Any head not proven
-// declared in an enclosing scope may name a package.
+// declared in an enclosing scope may name a package. A head in a type
+// position (@thead) ignores variables (JLS 6.5.4.1): only a type clears it.
 const javaUseQuery = `
 (import_declaration) @import
 (package_declaration) @skip
 (identifier) @token
 (type_identifier) @token
-(scoped_type_identifier . (type_identifier) @head)
-(scoped_identifier . (identifier) @head)
+(scoped_type_identifier . (type_identifier) @thead)
+(scoped_identifier . (identifier) @thead)
 (field_access object: (identifier) @head)
 (method_invocation object: (identifier) @head)
 (class_body (field_declaration declarator: (variable_declarator name: (identifier) @var))) @scope
@@ -59,11 +63,11 @@ const javaUseQuery = `
 (for_statement init: (local_variable_declaration declarator: (variable_declarator name: (identifier) @var))) @scope
 (try_with_resources_statement resources: (resource_specification (resource name: (identifier) @var))) @scope
 (class_body [
-  (class_declaration name: (identifier) @var)
-  (interface_declaration name: (identifier) @var)
-  (enum_declaration name: (identifier) @var)
-  (record_declaration name: (identifier) @var)
-  (annotation_type_declaration name: (identifier) @var)
+  (class_declaration name: (identifier) @type)
+  (interface_declaration name: (identifier) @type)
+  (enum_declaration name: (identifier) @type)
+  (record_declaration name: (identifier) @type)
+  (annotation_type_declaration name: (identifier) @type)
 ]) @scope
 `
 
@@ -82,6 +86,7 @@ type javaImport struct {
 type javaScope struct {
 	name       string
 	start, end uint32
+	isType     bool
 }
 
 func readJavaDependencies(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
@@ -119,6 +124,16 @@ func readJavaDependencies(ctx context.Context, repo repositoryFS, src []byte, re
 		// No declared build compiles this file, so no import of it binds.
 		out.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, DecidableBy: []DecidableBy{DecideConfigFile, DecideToolchain}})
 	}
+	// The compiler translates Unicode escapes before it tokenizes (JLS 3.3)
+	// and the parser does not, so an escape can hide any construct.
+	escaped := bytes.Index(src, []byte(`\u`))
+	if escaped >= 0 {
+		out.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Line: 1 + bytes.Count(src[:escaped], []byte("\n")), DecidableBy: []DecidableBy{DecideToolchain}})
+	}
+	if tree.gapAll || tree.gapPackages[declared.pkg] {
+		// The index misses declarations this file could use or import.
+		out.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, DecidableBy: []DecidableBy{DecideToolchain}})
+	}
 	imported := map[string]bool{}
 	for _, imp := range imports {
 		switch {
@@ -126,6 +141,8 @@ func readJavaDependencies(ctx context.Context, repo repositoryFS, src []byte, re
 			out.resolveExtension(ctx, resolver, ResolveRequest{Repo: repo, From: out.Path, Raw: imp.name, Kind: KindImport, Line: imp.line})
 		case !rooted:
 			javaGap(out, imp, UnknownUnsupportedConstruct, DecideConfigFile, DecideToolchain)
+		case escaped >= 0 || tree.gapAll:
+			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
 		default:
 			tree.resolveImport(out, imp)
 		}
@@ -148,6 +165,13 @@ func (t *javaTree) resolveImport(out *result, imp javaImport) {
 	segments := strings.Split(imp.name, ".")
 	for _, s := range segments {
 		if !javaIdentifier(s) {
+			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+			return
+		}
+	}
+	for i := 1; i <= len(segments); i++ {
+		if t.gapPackages[strings.Join(segments[:i], ".")] {
+			// A file of this package was not read whole.
 			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
 			return
 		}
@@ -224,9 +248,10 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 	var skip [][2]uint32
 	var scopes []javaScope
 	type head struct {
-		name string
-		at   uint32
-		line int
+		name     string
+		at       uint32
+		line     int
+		typeOnly bool
 	}
 	var heads []head
 	stop := 0
@@ -239,15 +264,17 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 			if samePackage[c.Node.Text(src)] && (stop == 0 || c.Node.Line() < stop) {
 				stop = c.Node.Line()
 			}
-		case "head":
-			heads = append(heads, head{c.Node.Text(src), c.Node.StartByte, c.Node.Line()})
+		case "head", "thead":
+			heads = append(heads, head{c.Node.Text(src), c.Node.StartByte, c.Node.Line(), c.Name == "thead"})
 		default:
 			var name string
+			isType := false
 			start, end := uint32(0), uint32(0)
 			for _, capture := range match.Captures {
 				switch capture.Name {
-				case "var":
+				case "var", "type":
 					name = capture.Node.Text(src)
+					isType = capture.Name == "type"
 				case "scope":
 					end = capture.Node.EndByte
 					if start == 0 {
@@ -258,7 +285,7 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 				}
 			}
 			if name != "" && end != 0 {
-				scopes = append(scopes, javaScope{name, start, end})
+				scopes = append(scopes, javaScope{name, start, end, isType})
 			}
 		}
 	}
@@ -279,7 +306,7 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 		}
 		known := false
 		for _, s := range scopes {
-			if s.name == h.name && s.start <= h.at && h.at < s.end {
+			if s.name == h.name && s.start <= h.at && h.at < s.end && (s.isType || !h.typeOnly) {
 				known = true
 				break
 			}
@@ -310,6 +337,9 @@ type javaDeclared struct {
 	types      []string
 	parseError int
 	module     int
+	// Byte offsets of the package name's end (0: no package line) and of
+	// the first error node, so an index gap knows its package.
+	pkgEnd, errorAt uint32
 }
 
 func javaDeclarations(ctx context.Context, src []byte) (javaDeclared, error) {
@@ -322,11 +352,13 @@ func javaDeclarations(ctx context.Context, src []byte) (javaDeclared, error) {
 		c := match.Captures[0]
 		switch c.Name {
 		case "error":
-			if d.parseError == 0 {
+			if d.parseError == 0 || c.Node.StartByte < d.errorAt {
 				d.parseError = c.Node.Line()
+				d.errorAt = c.Node.StartByte
 			}
 		case "package":
 			d.pkg = javaCompact(c.Node.Text(src))
+			d.pkgEnd = c.Node.EndByte
 		case "type":
 			d.types = append(d.types, c.Node.Text(src))
 		case "module":
@@ -459,4 +491,57 @@ func javaParseGap(out *result, err error) {
 		code = UnknownReadLimit
 	}
 	out.addUnknown(Unknown{Code: code, DecidableBy: []DecidableBy{DecideToolchain}})
+}
+
+// javaUnescape translates Unicode escapes as the compiler does before it
+// tokenizes (JLS 3.3): a backslash preceded by an even number of contiguous
+// backslashes, one or more u, then four hex digits. A malformed escape or
+// an unpaired surrogate reports false.
+func javaUnescape(src []byte) ([]byte, bool) {
+	out := make([]byte, 0, len(src))
+	run := 0
+	high := rune(-1)
+	for i := 0; i < len(src); {
+		if src[i] == '\\' && run%2 == 0 && i+1 < len(src) && src[i+1] == 'u' {
+			j := i + 1
+			for j < len(src) && src[j] == 'u' {
+				j++
+			}
+			if j+4 > len(src) {
+				return nil, false
+			}
+			v, err := strconv.ParseUint(string(src[j:j+4]), 16, 32)
+			if err != nil {
+				return nil, false
+			}
+			r := rune(v)
+			switch {
+			case high >= 0:
+				if !utf16.IsSurrogate(r) || r < 0xDC00 {
+					return nil, false
+				}
+				out = utf8.AppendRune(out, utf16.DecodeRune(high, r))
+				high = -1
+			case r >= 0xD800 && r < 0xDC00:
+				high = r
+			case utf16.IsSurrogate(r):
+				return nil, false
+			default:
+				out = utf8.AppendRune(out, r)
+			}
+			i, run = j+4, 0
+			continue
+		}
+		if high >= 0 {
+			return nil, false
+		}
+		if src[i] == '\\' {
+			run++
+		} else {
+			run = 0
+		}
+		out = append(out, src[i])
+		i++
+	}
+	return out, high < 0
 }
