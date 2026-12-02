@@ -224,3 +224,29 @@ func TestLX42TreeDeltaUnreadableRootRefuses(t *testing.T) {
 		})
 	}
 }
+
+// Round 2 item 2: a vcs-metadata skip below the root may hold the moved
+// identity, so a rename beside it is an unenumerated group; a .git entry
+// directly under the root does not block the move.
+func TestLX42TreeDeltaVCSSkipHidesMove(t *testing.T) {
+	one := []byte("one")
+	for _, dir := range []string{".svn", ".hg", ".bzr", ".git"} {
+		t.Run(dir, func(t *testing.T) {
+			r := deltaOf(t, fstest.MapFS{"a": {Data: one}, "x/" + dir + "/k": {Data: one}},
+				fstest.MapFS{"b": {Data: one}, "x/" + dir + "/k": {Data: one}}, DeltaOptions{})
+			if len(r.Moves) != 0 || len(r.Groups) != 1 || !r.Groups[0].Unenumerated {
+				t.Fatalf("move beside a nested %s skip: %+v", dir, r)
+			}
+			if got := statuses(r); !reflect.DeepEqual(got, map[string]string{"a": DeltaRemoved, "b": DeltaAdded}) {
+				t.Fatalf("statuses %v", got)
+			}
+		})
+	}
+	t.Run("root-.git", func(t *testing.T) {
+		r := deltaOf(t, fstest.MapFS{"a": {Data: one}, ".git/k": {Data: one}},
+			fstest.MapFS{"b": {Data: one}, ".git/k": {Data: one}}, DeltaOptions{})
+		if len(r.Moves) != 1 || r.Moves[0].From != "a" || r.Moves[0].To != "b" || len(r.Groups) != 0 {
+			t.Fatalf("rename beside the root .git stays a move: %+v", r)
+		}
+	})
+}
