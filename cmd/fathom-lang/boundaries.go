@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/boundaries"
@@ -64,8 +65,9 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	defer repo.Close()
 
 	names := flags.Args()
+	var unsafe []string
 	if len(names) == 0 {
-		names, err = discoverBoundaryFiles(ctx, repo.FS(), rules)
+		names, unsafe, err = discoverBoundaryFiles(ctx, repo.FS(), rules)
 		if err != nil {
 			return err
 		}
@@ -91,6 +93,11 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 			}
 		}
 	}
+	// A governed file the evidence contract cannot name is not read, but it
+	// stays in the evaluation, which reports its scope unverified.
+	for _, name := range unsafe {
+		files = append(files, deps.FileDeps{Path: name})
+	}
 	results := boundaries.EvaluateBoundaries(rules, files)
 	doc := struct {
 		SchemaVersion int                 `json:"schema_version"`
@@ -101,7 +108,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	}
 	failed := false
 	for _, result := range results {
-		if err := writeBoundaryFindings(errw, result); err != nil {
+		if err := writeBoundaryFindings(errw, result, len(unsafe)); err != nil {
 			return errors.New("cannot write boundary findings")
 		}
 		failed = failed || result.Verdict == boundaries.VerdictViolated ||
@@ -129,9 +136,8 @@ func readBoundaryRules(file string) (boundaries.Rules, error) {
 	return rules, err
 }
 
-func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rules) ([]string, error) {
-	var names []string
-	err := fs.WalkDir(repo, ".", func(name string, entry fs.DirEntry, err error) error {
+func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rules) (names, unsafe []string, err error) {
+	err = fs.WalkDir(repo, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return errors.New("cannot walk boundary root")
 		}
@@ -141,22 +147,49 @@ func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rul
 		if name == ".git" && entry.IsDir() {
 			return fs.SkipDir
 		}
-		if name != ".git" && !entry.IsDir() && rules.Governs(name) {
+		if name == ".git" || entry.IsDir() {
+			return nil
+		}
+		switch {
+		case rules.Governs(name):
 			names = append(names, name)
+		case entry.Type().IsRegular() && !pathGrammar.Governs(name):
+			// A name outside the path grammar is never matched against
+			// rule globs: any rule might select it, so it is kept unread.
+			unsafe = append(unsafe, name)
 		}
 		return nil
 	})
-	return names, err
+	return names, unsafe, err
 }
 
-func writeBoundaryFindings(out io.Writer, result boundaries.Result) error {
+// pathGrammar selects every name inside the dependency path grammar, so its
+// Governs reports grammar membership with the library's own check.
+var pathGrammar = func() boundaries.Rules {
+	rules, err := boundaries.ParseRules(strings.NewReader(
+		`{"schema_version":1,"rules":[{"id":"grammar","from":["**"],"deny":["**"],"reason":"Path grammar."}]}`))
+	if err != nil {
+		panic(err)
+	}
+	return rules
+}()
+
+func writeBoundaryFindings(out io.Writer, result boundaries.Result, unread int) error {
 	for _, edge := range result.Violations {
 		if _, err := fmt.Fprintf(out, "%s: violated %s:%d -> %s\n", result.ID, edge.From, edge.Line, edge.To); err != nil {
 			return err
 		}
 	}
 	for _, file := range result.Unverified {
-		if _, err := fmt.Fprintf(out, "%s: unverified %s\n", result.ID, file.Path); err != nil {
+		note := ""
+		if file.Path == "***" && unread > 0 {
+			noun := "files"
+			if unread == 1 {
+				noun = "file"
+			}
+			note = fmt.Sprintf(" (%d %s named outside the path grammar, not read)", unread, noun)
+		}
+		if _, err := fmt.Fprintf(out, "%s: unverified %s%s\n", result.ID, file.Path, note); err != nil {
 			return err
 		}
 	}

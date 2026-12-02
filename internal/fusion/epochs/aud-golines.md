@@ -1,0 +1,1 @@
+A Go symbol's `Line`/`EndLine` (funcs, methods, types, consts, vars and struct fields) are now the physical lines of its own file, not the numbering a `//line` directive (as goyacc emits by default) assigns; call-site lines already were physical. The bump re-extracts every file once; only Go files carrying a `//line` directive change rows.

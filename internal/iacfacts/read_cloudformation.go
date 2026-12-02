@@ -66,6 +66,8 @@ func ReadCloudFormationFile(filePath string, src []byte, opts ...Option) (result
 			}
 			if t := p.val.get("Type"); t != nil && strings.HasPrefix(t.value, "AWS::SSM::Parameter::Value<") {
 				prm.indirect = true
+			} else if t != nil && (t.value == "CommaDelimitedList" || strings.HasPrefix(t.value, "List<")) {
+				prm.list = true
 			}
 			prm.noEcho = isSecretFlag(p.val, p.val.get("NoEcho"))
 			cr.params[p.key.value] = prm
@@ -144,6 +146,7 @@ type cfnParam struct {
 	def      *node
 	indirect bool // the default is a path the service resolves, not the value
 	noEcho   bool // NoEcho: the value is a secret and is never kept, whatever the caller asks
+	list     bool // CommaDelimitedList or List<...>: a Ref yields a list, never the default's one string
 }
 
 type cfnReader struct {
@@ -302,7 +305,7 @@ func (c *cfnReader) ref(name string) readRes {
 	}
 	if p, ok := c.params[name]; ok && p.def != nil && !p.indirect {
 		v, raw := p.def.scalarRes()
-		return readRes{class: ClassDefaulted, refs: []string{name}, val: v, hasV: c.cfg.values && !p.noEcho, noStr: raw}
+		return readRes{class: ClassDefaulted, refs: []string{name}, val: v, hasV: c.cfg.values && !p.noEcho && !p.list, noStr: raw}
 	}
 	return readRes{class: ClassReference, refs: []string{name}}
 }

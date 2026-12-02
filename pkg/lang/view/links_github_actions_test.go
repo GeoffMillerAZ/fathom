@@ -74,6 +74,7 @@ func TestLX26LocalActionLinkRequiresOneReadableMetadataFile(t *testing.T) {
 			{From: "job", Edge: "uses_action", Raw: "./.github/actions/unit", Line: 4},
 			{From: "job", Edge: "uses_action", Raw: "./.github/actions/missing", Line: 5},
 			{From: "job", Edge: "uses_action", Raw: "./.github/actions/duplicate", Line: 6},
+			{From: "job", Edge: "uses_action", Raw: "./.github/actions/broken", Line: 7},
 		}},
 	}
 	metadata := func(name string) FileResult {
@@ -86,16 +87,25 @@ func TestLX26LocalActionLinkRequiresOneReadableMetadataFile(t *testing.T) {
 	got := Links([]FileResult{workflow, metadata(target),
 		metadata(".github/actions/duplicate/action.yml"),
 		metadata(".github/actions/duplicate/action.yaml"),
+		{Path: ".github/actions/broken/action.yml", Err: "permission denied"},
+		metadata(".github/actions/broken/action.yaml"),
 	})
-	if len(got) != 3 {
+	if len(got) != 4 {
 		t.Fatalf("links: %+v", got)
 	}
 	if got[0].To == nil || got[0].To.Path != target || got[0].To.Key != "action.Action" ||
 		got[0].Status != "linked" || len(got[0].Checks) != 0 {
 		t.Errorf("local action: %+v", got[0])
 	}
-	if got[1].Reason != "target-not-in-tree" || got[1].To != nil ||
-		got[2].Reason != "ambiguous" || got[2].To != nil {
-		t.Errorf("unresolved local action candidates: %+v", got[1:])
+	if got[1].Reason != "target-not-in-tree" || got[1].To != nil {
+		t.Errorf("missing local action: %+v", got[1])
+	}
+	// The runner loads action.yml first and action.yaml only when it is absent.
+	if got[2].To == nil || got[2].To.Path != ".github/actions/duplicate/action.yml" ||
+		got[2].Status != "linked" || got[2].Reason != "" {
+		t.Errorf("action.yml precedence: %+v", got[2])
+	}
+	if got[3].Reason != "unreadable" || got[3].To != nil {
+		t.Errorf("unreadable action.yml: %+v", got[3])
 	}
 }
