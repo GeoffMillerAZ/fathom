@@ -204,6 +204,11 @@ func readDeltaRoot(ctx context.Context, fsys fs.FS, opts TreeOptions) deltaSide 
 	if len(listed.skipped) == 1 && listed.skipped[0].Path == "." {
 		return deltaSide{refused: listed.skipped[0].Reason}
 	}
+	// A root that cannot be opened, or whose listing failed part way, leaves
+	// every path unknown: refuse it rather than decide the other side.
+	if slices.ContainsFunc(listed.residuals, func(s TreeSkip) bool { return s.Path == "." }) {
+		return deltaSide{refused: ResidualUnreadable}
+	}
 	if len(listed.paths)+len(listed.links) > opts.MaxFiles {
 		return deltaSide{refused: "file-limit"}
 	}
