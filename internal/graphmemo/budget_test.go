@@ -51,6 +51,11 @@ func TestByteEstimatesTrackTheHeap(t *testing.T) {
 	if testing.Short() {
 		t.Skip("heap measurement")
 	}
+	// runtime.MemStats.HeapAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	isolateGraphStore(t)
 	ctx := context.Background()
 	const n = 20000
