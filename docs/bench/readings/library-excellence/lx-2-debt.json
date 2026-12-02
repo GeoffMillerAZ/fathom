@@ -196,11 +196,6 @@
   },
   {
     "dialect": "helm",
-    "capability": "links",
-    "row": "LX-24"
-  },
-  {
-    "dialect": "helm",
     "capability": "refline",
     "row": "LX-24"
   },

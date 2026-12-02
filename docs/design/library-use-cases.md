@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-55, LX-R18 to LX-R27, and ADR-119.
+Reserved IDs: LX-40 to LX-55, LX-R18 to LX-R28, and ADR-119.
 
 ## 1. Owner direction
 
@@ -100,12 +100,14 @@ answer, not build risk.
 
 Shared bars for every row: determinism at one and at four workers, hard limits disclosed, no file text in any
 output beyond what the Result carries, existing outputs byte-identical, a schema for each new JSON form, a
-matrix entry, a cookbook recipe handed to LX-7.
+matrix entry, a cookbook recipe handed to LX-7. For LX-50, LX-51 and every other joiner, use the T18
+coverage census before the first build. Count the share of pinned sites decidable by the admitted plain
+forms without writing the joiner. Below 20 percent, escalate before building.
 
 | Row | What | V / E / R | Bar, fixed now |
 |---|---|---|---|
 | LX-40 | Graph views `closure`, `cycles`, `paths`. Census `pkg/depgraph` first and extend it, do not build a second graph package. `closure PATH... [-reverse] [-depth N] [-kinds deps,links]` gives the reached set with LU-D3 completeness. `cycles` gives strongly connected components. `paths A B` gives one shortest path with the source line of each edge. `-format dot` on closure. | 5 / 2 / 2 | Agreement with a naive reference on 10,000 generated graphs including cycles and unknowns. A closure through a file with an unknown never reads complete. For every file read complete on the pinned Go, Python and TypeScript dependency corpora, the reported forward closure is a subset of the native closure plus residue in preregistered classes. The opt-in reading opens with the complete-closure share per language and ranks stoppers by closures stopped and closures stopped by that code alone. DOT has a golden and a grammar test. |
-| LX-41 | `rollup`: file edges to module edges using each dialect's descriptive `module`, with edge counts and the external packages with their pins. | 4 / 2 / 2 | Per ring 1 language with a dependency reader, module membership agrees with the native module listing on the pinned corpus. A file with no known module is its own unit and says so. |
+| LX-41 | `rollup`: file edges to module edges using each dialect's descriptive `module`, with edge counts and the external packages with their pins. | 4 / 2 / 2 | Per ring 1 language with a dependency reader, module membership agrees with the native module listing on the pinned corpus. A file with no known module is its own unit and says so. A Helm chart unit is based on location under a directory with `Chart.yaml`. The output names that basis. Grade pinned Helm-accepted charts. A refused chart still gets a unit outside the graded population. |
 | LX-42 | `treedelta OLD NEW`: files added, removed, changed and moved (a move only on identical content), per-file `delta`, and the change in dependency edges, links, inventory entries with their pin class before and after, and resource attributes with their class before and after. | 5 / 3 / 2 | On 200 real commit pairs from the pinned corpora, every changed path agrees with `git diff --name-status` run by the test harness, and the per-file delta equals `delta` on the two blobs. A pin class that weakens (digest to tag, exact to range) is reported as such on fixtures for every inventory family. |
 | LX-43 | `review OLD NEW`: one document for a change. Per changed file: symbols changed, new syntax errors, exported symbols whose signature text changed (candidate, LX-R6 promoted), file class. For the change: the reverse closure with LU-D3 completeness, tests reached through dependency edges, inputs added or weakened, resources changed. No judgement text. | 5 / 3 / 2 | Composed only from LX-3, LX-5, LX-40, LX-42, LX-44 and LX-54, with a test that each section equals its source view. On the 200 commit pairs, the tests listed for a change are a superset of the tests a native dependency query selects where a native tool is pinned, or the answer reads incomplete. |
 | LX-44 | `fileclass` fact: test, generated, vendored, or none, each with the rule that decided it. Census first of the rules per ring 1 language. | 4 / 2 / 2 | Zero wrong on hand-labelled fixtures per rule. On the pinned corpus, agreement with the native signal where one exists (Go's generated-code marker, the test file conventions each language's test runner uses). A file no rule decides reads none, never a guess. |
@@ -149,6 +151,7 @@ using the fingerprints.
 | LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
 | LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
 | LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. Trigger: LX-40's stoppers table lands. Selected next if it is the top JavaScript stopper. |
+| LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
 
 ## 7. Order and lanes
 
@@ -158,7 +161,7 @@ using the fingerprints.
 3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
    Java census (LX-15), the C family census (LX-16), the tool pilot (LX-31).
 4. Lanes. `cap`: LX-6, LX-40, LX-54, HLP-15, LX-44, LX-42, LX-43, LX-7 last. `tools-a`: LX-5, LX-32, LX-46,
-   LX-47, LX-49. `tools-b`: LX-24, LX-25a, LX-4, LX-25b, LX-55 census, LX-31, LX-50, LX-51, LX-25c.
+   LX-47, LX-49. `tools-b`: LX-25a, LX-4, LX-55 census, LX-31, LX-25b, LX-50, LX-51, LX-25c.
    LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD rows, LX-14, LX-15, LX-16, LX-41,
    LX-45. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
 

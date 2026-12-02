@@ -252,6 +252,9 @@ Each row is census first. Outcome per dialect and capability: proven, partial wi
 
 Reading labels from the research: readable from source (S), needs sibling files (SIB), needs rendering or
 execution (X). X is always an unknown with a reason, never a guess.
+Before a joiner's first build, census its pinned corpus without writing the joiner. Count the share
+of sites the admitted plain forms can decide. Escalate a share below 20 percent before building.
+T18 applies this to every lane.
 
 | Row | What | V / E / R | Bar |
 |---|---|---|---|
@@ -259,7 +262,7 @@ execution (X). X is always an unknown with a reason, never a guess.
 | LX-21 | Kubernetes manifests: object identity, image references, `links` (selector to labels, workload to service account, ConfigMap and Secret references, RBAC bindings) across the files of one tree, resource reads with value classes | 5 / 3 / 2 | Spec owed (LX-K8S). Truth from the pinned `kubectl` dry-run oracle. A missing link target is `unknown: target-not-in-tree`, never "dangling". |
 | LX-22 | Docker Compose: services, images, build context to Dockerfile link, `depends_on`, `include` and `extends` | 3 / 2 / 2 | Agreement with `docker compose config` on single-file fixtures. Merged or interpolated values are unknown. |
 | LX-23 | Kustomize: resource graph, patch targets, transformers, replacements | 3 / 2 / 2 | Agreement with the pinned `kustomize` oracle on the graph. Remote bases and generators are unknown. |
-| LX-24 | Helm without rendering: chart metadata and dependencies, `.Values` read sites against `values.yaml` and the schema file, `include` and `define` links | 4 / 3 / 3 | Census first. A read site is a read site, not a value. Rendered output is a ceiling. |
+| LX-24 | Helm source-link trial and render ceiling under T18 | 4 / 3 / 3 | Record the admitted and whole-capability figures, classified unknowns and the pinned render receipt that could decide them. |
 | LX-25a | Terraform and OpenTofu structured facts, unknown reasons, read set and the plain local module graph, values off | 5 / 3 / 2 | Preserve HZ-3 and HZ-4 structured-block bars. Assert a local module link only after every direct `.tf` and `.tf.json` file in the selected directory reads without error. Overrides, JSON comments and exotic forms carry closed unknowns. |
 | LX-25b | Value-free change set by address with class transitions, on LX-25a | Inherited | HZ-6 and its IF-C4 proof through the port. |
 | LX-25c | Binding resolver and opt-in values, after LX-25a and LX-25b land | Inherited | HZ-4b. Withhold every value with a reason when any file has a syntax error, an override is present, the exact lock is missing or invalid, catalog digest or source differs, or schema import finds conflicting flags on one attribute before pruning. |
@@ -304,6 +307,7 @@ execution (X). X is always an unknown with a reason, never a guess.
 | LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
 | LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
 | LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. Trigger: LX-40's stoppers table lands. Selected next if it is the top JavaScript stopper. |
+| LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
 
 Earlier registers stay where they are: HLP-5 to HLP-16 in `docs/design/library-roadmap.md` section 7, the
 adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4. HLP-9

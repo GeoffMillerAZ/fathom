@@ -7490,7 +7490,9 @@ new dialect facts and bounded tree reads in the design.
    their prerequisites. The matrix is provisional and separate from the dialect level grades.
    Under T17, a proven links cell needs at least 200 native-attested sites. A measured result
    below that floor is partial and leads its reading with the count. The native population
-   and all emitted sites have separate denominators.
+   and all emitted sites have separate denominators. Under T18, before building a joiner, census
+   the pinned corpus without writing it. Count the share its admitted plain forms can decide.
+   Escalate below 20 percent before building.
 3. LX-D3. Gate every applicable ring 1 pair. List any unmeasured pair in a debt file with its
    closing plan row. Require a state for all ring 1 dialects whenever a fact is added. A release
    fails when its debt covers a fact capability that an earlier release already shipped.
@@ -7574,7 +7576,8 @@ established consumers and cross the standalone boundary. The row and facts expor
 consumers express the approved queries and decisions with their own engines.
 
 **Consequences.** Promote LX-R2, LX-R6 and LX-R10 through the specified candidate and census
-rows. Reserve LX-R18 through LX-R27. The design records the use cases, lane order and admissible
+rows. Reserve LX-R18 through LX-R28. Helm chart units in LX-41 use a stated location basis. The pinned
+native grade covers accepted charts. Refused charts get location units outside the grade. The design records the use cases, lane order and admissible
 bars before implementation. Views that compose earlier views deliver when their sources land.
 The approved fileclass and fingerprint facts enter the runtime matrix with LX-44 and LX-54
 respectively. LX-54 adds optional fingerprint fields to lang.Symbol. Token reads are confined

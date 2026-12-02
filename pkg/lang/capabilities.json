@@ -1713,9 +1713,12 @@
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "The default template reader has source-level facts. No source-level link coverage has been established. A rendered link requires the chart's values and a renderer.",
+        "state": "ceiling",
+        "reason": "Helm's loader and a render decide chart eligibility and bindings for written values and template read sites. Deciding input: A render receipt from the pinned Helm.",
         "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-24-helm.md"
+          },
           {
             "path": "pkg/lang/reports_test.go",
             "test": "TestHelmTemplateReportsWhatItDoesNotRead"
