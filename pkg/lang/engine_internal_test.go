@@ -51,6 +51,11 @@ func TestDialectEngineIsWhatReadsIt(t *testing.T) {
 				class = "tags"
 			case *extractor.TagsDocExtractor:
 				class = "tags+doc"
+			case *extractor.ComposeDocExtractor:
+				if e.DocExtractor == nil {
+					t.Fatal("Compose wrapper does not hold the incumbent doc engine")
+				}
+				class = "doc"
 			case *extractor.DocExtractor, *extractor.KustomizeExtractor:
 				class = "doc"
 			}

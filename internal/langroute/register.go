@@ -277,10 +277,11 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("doc-dialect docker-compose: %w", err)
 	}
-	r.exts["docker-compose.yml"] = compose
-	r.exts["docker-compose.yaml"] = compose
-	r.exts["compose.yml"] = compose
-	r.exts["compose.yaml"] = compose
+	composeDoor := &extractor.ComposeDocExtractor{DocExtractor: compose}
+	r.exts["docker-compose.yml"] = composeDoor
+	r.exts["docker-compose.yaml"] = composeDoor
+	r.exts["compose.yml"] = composeDoor
+	r.exts["compose.yaml"] = composeDoor
 
 	// Kustomize (full-basename keys take precedence over .yaml k8s extractor
 	// — ADR-021 §2 / TI-3: kustomization.yaml is valid k8s-shaped YAML but
@@ -306,7 +307,7 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 	// the classifier only tags CRDs distinctly for visibility.
 	r.toolExts[ToolK8sManifest] = k8s
 	r.toolExts[ToolK8sCRD] = k8s
-	r.toolExts[ToolCompose] = compose
+	r.toolExts[ToolCompose] = composeDoor
 	r.toolExts[ToolHelmTemplateYAML] = extractor.NewHelmTemplateYAMLExtractor()
 
 	// OpenAPI / Swagger (LB-Q-openapi): the doc-engine openapi dialect, which

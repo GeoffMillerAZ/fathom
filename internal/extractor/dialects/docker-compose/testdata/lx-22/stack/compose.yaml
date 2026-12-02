@@ -1,0 +1,18 @@
+services:
+  api:
+    image: registry.example.test:5000/team/api:2.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    build:
+      context: ./containers/api
+      dockerfile: defs/Servicefile
+    depends_on:
+      database:
+        condition: service_healthy
+        restart: true
+        required: true
+  database:
+    image: example/database:2
+  worker:
+    build: ./containers/worker
+    depends_on: [api]
+  cache:
+    image: example/cache

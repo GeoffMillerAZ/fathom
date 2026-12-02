@@ -1,0 +1,343 @@
+package extractor
+
+import (
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// ComposeDocExtractor preserves the product's established document result.
+// The standalone document route also reads Compose source declarations.
+type ComposeDocExtractor struct{ *DocExtractor }
+
+func (*ComposeDocExtractor) DispatchLabel() string { return "doc dialect `docker-compose`" }
+
+func (*ComposeDocExtractor) DoorEngine() string { return "doc" }
+
+func (x *ComposeDocExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
+	result, err := x.DocExtractor.ExtractDoc(service, relPath, src)
+	if err == nil && result.Incomplete == "" {
+		addComposeFacts(&result, relPath, src)
+		suppressNonlocalComposeContexts(&result)
+	}
+	return result, err
+}
+
+// The incumbent reference selector accepts any YAML scalar as a path.
+// A standalone repository path requires a local context.
+func suppressNonlocalComposeContexts(result *DocResult) {
+	nonlocal := make(map[string]bool)
+	for _, fact := range result.Facts {
+		switch {
+		case fact.Key == "compose.build.context_class" && (fact.Value == "unknown" || fact.Value == "expression"):
+			nonlocal[fact.Entity] = true
+		case fact.Key == "compose.build.context" && (composeRootedPath(fact.Value) || composeRemoteContext(fact.Value)):
+			nonlocal[fact.Entity] = true
+		}
+	}
+	result.CrossFile = slices.DeleteFunc(result.CrossFile, func(ref DocCrossFileRef) bool {
+		return ref.Edge == "build" && nonlocal[ref.From]
+	})
+}
+
+func addComposeFacts(result *DocResult, relPath string, src []byte) {
+	var document yaml.Node
+	if err := yaml.Unmarshal(src, &document); err != nil || len(document.Content) != 1 {
+		return
+	}
+	root := document.Content[0]
+	result.CrossFile = slices.DeleteFunc(result.CrossFile, func(ref DocCrossFileRef) bool {
+		return ref.Edge == "build_dockerfile"
+	})
+	var owner string
+	for _, n := range result.Nodes {
+		if string(n.Kind) == "ComposeFile" {
+			owner = n.Name
+			break
+		}
+	}
+	if merge := composeField(root, "<<"); merge != nil {
+		composeUnknown(result, owner, "compose.merge", "merged-configuration", merge.Line)
+	}
+	if include := composeField(root, "include"); include != nil {
+		composeUnknown(result, owner, "compose.merge", "merged-configuration", include.Line)
+	}
+	services := composeField(root, "services")
+	if services == nil || services.Kind != yaml.MappingNode {
+		return
+	}
+	if merge := composeField(services, "<<"); merge != nil {
+		composeUnknown(result, owner, "compose.merge", "merged-configuration", merge.Line)
+	}
+	for i := 0; i+1 < len(services.Content); i += 2 {
+		key := services.Content[i]
+		if key.Value == "<<" {
+			continue
+		}
+		name := key.Value
+		c := composeNode(services.Content[i+1], key.Line)
+		if c == nil || c.Kind != yaml.MappingNode {
+			continue
+		}
+		if merge := composeField(c, "<<"); merge != nil {
+			composeUnknown(result, name, "compose.merge", "merged-configuration", merge.Line)
+		}
+		if extends := composeField(c, "extends"); extends != nil {
+			readComposeExtends(result, name, extends)
+		}
+		if image := composeField(c, "image"); image != nil {
+			readComposeImage(result, name, image)
+		}
+		if build := composeField(c, "build"); build != nil {
+			readComposeBuild(result, relPath, name, build)
+		}
+		if depends := composeField(c, "depends_on"); depends != nil {
+			readComposeDepends(result, name, depends)
+		}
+	}
+}
+
+// Compose needs the YAML scalar type and written merge keys. A field's
+// position is its local key, including when its value names an alias.
+func composeField(node *yaml.Node, key string) *yaml.Node {
+	if node == nil || node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		name := node.Content[i]
+		if name.Value == key {
+			return composeNode(node.Content[i+1], name.Line)
+		}
+	}
+	return nil
+}
+
+func composeNode(node *yaml.Node, line int) *yaml.Node {
+	for depth := 0; node != nil && node.Kind == yaml.AliasNode; depth++ {
+		if depth >= 64 {
+			return nil
+		}
+		node = node.Alias
+	}
+	if node == nil || line == 0 || line == node.Line {
+		return node
+	}
+	local := *node
+	local.Line = line
+	return &local
+}
+
+func composeString(node *yaml.Node) bool {
+	return node != nil && node.Kind == yaml.ScalarNode && node.Tag == "!!str" && node.Value != ""
+}
+
+func readComposeExtends(result *DocResult, owner string, extends *yaml.Node) {
+	composeUnknown(result, owner, "compose.merge", "merged-configuration", extends.Line)
+	if extends.Kind != yaml.MappingNode {
+		readComposePath(result, owner, "compose.extends.service", extends, "", 0, nil)
+		return
+	}
+	merge := composeField(extends, "<<")
+	readComposePath(result, owner, "compose.extends.file", composeField(extends, "file"), "", 0, merge)
+	if target := composeField(extends, "service"); target != nil || merge != nil {
+		readComposePath(result, owner, "compose.extends.service", target, "", 0, merge)
+	} else {
+		composeFact(result, owner, "compose.extends.service_class", "unknown", extends.Line)
+		composeUnknown(result, owner, "compose.extends.service", "missing-service", extends.Line)
+	}
+}
+
+func readComposeImage(result *DocResult, owner string, image *yaml.Node) {
+	parts, class := containerImage{pin: "unknown"}, "unknown"
+	switch {
+	case !composeString(image):
+		composeUnknown(result, owner, "runs", "unsupported-image", image.Line)
+	case strings.Contains(image.Value, "$"):
+		class = "expression"
+		composeUnknown(result, owner, "runs", "interpolation", image.Line)
+	default:
+		parts = splitContainerImage(image.Value)
+		if parts.pin == "unknown" {
+			composeUnknown(result, owner, "runs", "invalid-image-reference", image.Line)
+		} else {
+			class = "literal"
+		}
+	}
+	appendContainerImageFacts(result, owner, parts, class, image.Line)
+}
+
+func readComposeBuild(result *DocResult, relPath, owner string, build *yaml.Node) {
+	const contextKey = "compose.build.context"
+	const dockerfileKey = "compose.build.dockerfile"
+	var context, dockerfile string
+	line := build.Line
+	switch {
+	case composeString(build):
+		context = readComposePath(result, owner, contextKey, build, "", 0, nil)
+		dockerfile = readComposePath(result, owner, dockerfileKey, nil, "Dockerfile", build.Line, nil)
+	case build.Kind == yaml.MappingNode:
+		merge := composeField(build, "<<")
+		context = readComposePath(result, owner, contextKey, composeField(build, "context"), ".", build.Line, merge)
+		if inline := composeField(build, "dockerfile_inline"); inline != nil {
+			class := "inline"
+			if inline.Kind != yaml.ScalarNode || inline.Tag != "!!str" {
+				class = "unknown"
+				composeUnknown(result, owner, "compose.build.dockerfile_inline", "unsupported-source-shape", inline.Line)
+			}
+			composeFact(result, owner, dockerfileKey+"_class", class, inline.Line)
+			return
+		}
+		declared := composeField(build, "dockerfile")
+		if declared != nil {
+			line = declared.Line
+		}
+		dockerfile = readComposePath(result, owner, dockerfileKey, declared, "Dockerfile", build.Line, merge)
+	default:
+		composeFact(result, owner, contextKey+"_class", "unknown", build.Line)
+		composeUnknown(result, owner, "compose.build", "unsupported-build-shape", build.Line)
+	}
+	if context == "" || dockerfile == "" || composeRemoteContext(context) ||
+		composeRootedPath(context) || composeRootedPath(dockerfile) {
+		return
+	}
+	target := path.Join(path.Dir(relPath), context, dockerfile)
+	if fs.ValidPath(target) && target != "." {
+		result.CrossFile = append(result.CrossFile, DocCrossFileRef{
+			From: owner, Edge: "build_dockerfile", Raw: dockerfile, Target: target, Strategy: "repo-path", Line: line,
+		})
+	}
+}
+
+func composeRemoteContext(value string) bool {
+	return strings.Contains(value, "://") || strings.HasPrefix(value, "git@")
+}
+
+func composeRootedPath(value string) bool {
+	if strings.HasPrefix(value, "/") || strings.HasPrefix(value, "\\") {
+		return true
+	}
+	if len(value) >= 3 && value[1] == ':' && (value[2] == '/' || value[2] == '\\') {
+		drive := value[0] | 0x20
+		return drive >= 'a' && drive <= 'z'
+	}
+	return false
+}
+
+func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defaultValue string, defaultLine int, merge *yaml.Node) string {
+	switch {
+	case node == nil:
+		if merge != nil {
+			composeFact(result, owner, key+"_class", "unknown", merge.Line)
+			composeUnknown(result, owner, key, "merged-configuration", merge.Line)
+		} else if defaultLine > 0 {
+			composeFact(result, owner, key, defaultValue, defaultLine)
+			composeFact(result, owner, key+"_class", "defaulted", defaultLine)
+			return defaultValue
+		}
+	case !composeString(node):
+		composeFact(result, owner, key+"_class", "unknown", node.Line)
+		composeUnknown(result, owner, key, "unsupported-source-shape", node.Line)
+	case strings.Contains(node.Value, "$"):
+		composeFact(result, owner, key+"_class", "expression", node.Line)
+		composeUnknown(result, owner, key, "interpolation", node.Line)
+	default:
+		composeFact(result, owner, key, node.Value, node.Line)
+		composeFact(result, owner, key+"_class", "literal", node.Line)
+		return node.Value
+	}
+	return ""
+}
+
+func readComposeDepends(result *DocResult, owner string, depends *yaml.Node) {
+	switch depends.Kind {
+	case yaml.SequenceNode:
+		for _, item := range depends.Content {
+			target := composeNode(item, item.Line)
+			if composeString(target) {
+				readComposeDependency(result, owner, target.Value, nil, item.Line)
+			} else {
+				composeUnknown(result, owner, "compose.depends_on", "unsupported-dependency-shape", item.Line)
+			}
+		}
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(depends.Content); i += 2 {
+			key := depends.Content[i]
+			if key.Value == "<<" {
+				composeUnknown(result, owner, "compose.depends_on", "merged-configuration", key.Line)
+				continue
+			}
+			spec := composeNode(depends.Content[i+1], key.Line)
+			readComposeDependency(result, owner, key.Value, spec, key.Line)
+		}
+	default:
+		composeUnknown(result, owner, "compose.depends_on", "unsupported-dependency-shape", depends.Line)
+	}
+}
+
+func readComposeDependency(result *DocResult, owner, target string, spec *yaml.Node, line int) {
+	if target == "" {
+		composeUnknown(result, owner, "compose.depends_on", "missing-service", line)
+		return
+	}
+	if strings.Contains(target, "$") {
+		composeUnknown(result, owner, "compose.depends_on", "interpolation", line)
+		return
+	}
+	key := "compose.depends_on." + target
+	composeFact(result, owner, key, "declared", line)
+	if spec != nil && spec.Kind != yaml.MappingNode {
+		composeUnknown(result, owner, key, "unsupported-dependency-shape", line)
+		return
+	}
+	merge := composeField(spec, "<<")
+	for _, field := range []struct {
+		name, fallback string
+		valid          func(string) bool
+	}{
+		{"condition", "service_started", composeDependencyCondition},
+		{"required", "true", composeDependencyBool},
+		{"restart", "false", composeDependencyBool},
+	} {
+		prop := key + "." + field.name
+		if value := composeField(spec, field.name); value != nil {
+			switch {
+			case composeString(value) && strings.Contains(value.Value, "$"):
+				composeFact(result, owner, prop+"_class", "expression", value.Line)
+				composeUnknown(result, owner, prop, "interpolation", value.Line)
+			case value.Kind == yaml.ScalarNode && field.valid(value.Value):
+				composeFact(result, owner, prop, value.Value, value.Line)
+				composeFact(result, owner, prop+"_class", "literal", value.Line)
+			default:
+				composeFact(result, owner, prop+"_class", "unknown", value.Line)
+				composeUnknown(result, owner, prop, "unsupported-dependency-value", value.Line)
+			}
+		} else if merge != nil {
+			composeFact(result, owner, prop+"_class", "unknown", merge.Line)
+			composeUnknown(result, owner, prop, "merged-configuration", merge.Line)
+		} else {
+			composeFact(result, owner, prop, field.fallback, line)
+			composeFact(result, owner, prop+"_class", "defaulted", line)
+		}
+	}
+}
+
+func composeDependencyCondition(value string) bool {
+	switch value {
+	case "service_started", "service_healthy", "service_completed_successfully":
+		return true
+	}
+	return false
+}
+
+func composeDependencyBool(value string) bool { return value == "true" || value == "false" }
+
+func composeFact(result *DocResult, owner, key, value string, line int) {
+	result.Facts = append(result.Facts, DocFact{Entity: owner, Key: key, Value: value, Line: line})
+}
+
+func composeUnknown(result *DocResult, owner, edge, reason string, line int) {
+	result.Unresolved = append(result.Unresolved, DocUnresolved{From: owner, Edge: edge, Reason: reason, Line: line})
+}

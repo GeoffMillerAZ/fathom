@@ -1,0 +1,4 @@
+services:
+  template:
+    image: example/base:1
+    restart: unless-stopped

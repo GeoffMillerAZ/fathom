@@ -111,16 +111,6 @@
   },
   {
     "dialect": "docker-compose",
-    "capability": "inputs",
-    "row": "LX-22"
-  },
-  {
-    "dialect": "docker-compose",
-    "capability": "links",
-    "row": "LX-22"
-  },
-  {
-    "dialect": "docker-compose",
     "capability": "span",
     "row": "LX-28"
   },

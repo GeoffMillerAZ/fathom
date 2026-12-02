@@ -985,17 +985,43 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "partial",
+        "reason": "Single-file build, image and dependency records agree. The layered fixture discloses effective merge and interpolation uncertainty. Uncompared files (0) include 0 native parser rejections and 0 outside dialect dispatch.",
+        "scope": "Single-file and layered Compose oracle fixtures.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1,
+          "denominator": 2,
+          "share": 0.5
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-22-compose.md"
+          },
+          {
+            "path": "pkg/lang/docker_compose_semantic_test.go",
+            "test": "TestLX22ComposeMatchesPinnedConfig"
+          }
+        ]
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "The synthetic local include control proves the initial join route. LX-22 owns measurement across the broader Compose link forms.",
-        "scope": "One synthetic Compose include control with explicit unknowns and tree limits.",
+        "state": "partial",
+        "reason": "All 74 native endpoints agree. Five build links are outside the native basename selection, with one interpolation and one absent target. Remaining link sites: 2 unknown, 5 ungraded, 0 disagreed.",
+        "scope": "Both pinned Compose corpus trees.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 74,
+          "denominator": 81,
+          "share": 0.9135802469135802
+        },
         "evidence": [
           {
-            "path": "docs/bench/readings/library-excellence/links-skeleton.md"
+            "path": "docs/bench/readings/library-excellence/lx-22-compose.md"
+          },
+          {
+            "path": "pkg/lang/docker_compose_semantic_test.go",
+            "test": "TestLX22ComposeTreeUsesDeclaredBuildAndLayerPaths"
           }
         ]
       },

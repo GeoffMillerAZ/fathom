@@ -1,0 +1,54 @@
+{
+  "name": "stack",
+  "networks": {
+    "default": {
+      "name": "stack_default"
+    }
+  },
+  "services": {
+    "api": {
+      "build": {
+        "context": "./containers/api",
+        "dockerfile": "defs/Servicefile"
+      },
+      "depends_on": {
+        "database": {
+          "condition": "service_healthy",
+          "required": true,
+          "restart": true
+        }
+      },
+      "image": "registry.example.test:5000/team/api:2.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "networks": {
+        "default": null
+      }
+    },
+    "cache": {
+      "image": "example/cache",
+      "networks": {
+        "default": null
+      }
+    },
+    "database": {
+      "image": "example/database:2",
+      "networks": {
+        "default": null
+      }
+    },
+    "worker": {
+      "build": {
+        "context": "./containers/worker",
+        "dockerfile": "Dockerfile"
+      },
+      "depends_on": {
+        "api": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "networks": {
+        "default": null
+      }
+    }
+  }
+}

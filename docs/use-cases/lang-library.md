@@ -214,6 +214,19 @@ Release archives carry `fathom-lang` beside `fathom`, and `task deploy` installs
 
 ---
 
+## Compose declarations and file links
+
+Use `fathom-lang extract compose.yaml` for declared services and their
+image parts, build context, Dockerfile path and service dependencies.
+The result labels build and dependency defaults and records interpolation
+and merge-dependent settings as unknown.
+
+Use `fathom-lang links -family docker-compose -root .` to follow local
+includes, extends declarations and build files. A relative Dockerfile
+path is evaluated from its declared build context. Inline Dockerfiles
+have no separate file endpoint. Links to unreadable or absent files carry
+an unknown reason.
+
 ## Resource reads
 
 `pkg/lang/iac` keeps what extraction discards: a resource's attributes. It never runs `init`, a plan, a provider or a program, and never expands a module.

@@ -1203,16 +1203,24 @@
       "reason": "The dialect has no resource declarations with attributes read through the resource door."
     },
     {
-      "dialects": ["docker-compose"],
+      "dialects": [
+        "docker-compose"
+      ],
       "name": "links",
-      "state": "unmeasured",
-      "reason": "The synthetic local include control proves the initial join route. LX-22 owns measurement across the broader Compose link forms.",
-      "scope": "One synthetic Compose include control with explicit unknowns and tree limits.",
+      "state": "partial",
+      "reason": "All 74 native endpoints agree. Five build links are outside the native basename selection, with one interpolation and one absent target.",
+      "scope": "Both pinned Compose corpus trees.",
       "evidence": [
         {
-          "path": "docs/bench/readings/library-excellence/links-skeleton.md"
+          "path": "docs/bench/readings/library-excellence/lx-22-compose.md"
+        },
+        {
+          "path": "pkg/lang/docker_compose_semantic_test.go",
+          "test": "TestLX22ComposeTreeUsesDeclaredBuildAndLayerPaths"
         }
-      ]
+      ],
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^The `resolved_link_sites` evidence is (?P<resolved>[0-9,]+)/(?P<sites>[0-9,]+) \\((?P<unknown>[0-9,]+) unknown, (?P<ungraded>[0-9,]+) ungraded, (?P<disagreed>[0-9,]+) disagreed\\)\\."
     },
     {
       "dialects": [
@@ -1353,6 +1361,26 @@
           "test": "TestK8sMultilineNamedReferencePointsToWrittenName"
         }
       ]
+    },
+    {
+      "dialects": [
+        "docker-compose"
+      ],
+      "name": "inputs",
+      "state": "partial",
+      "reason": "Single-file build, image and dependency records agree. The layered fixture discloses effective merge and interpolation uncertainty.",
+      "scope": "Single-file and layered Compose oracle fixtures.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-22-compose.md"
+        },
+        {
+          "path": "pkg/lang/docker_compose_semantic_test.go",
+          "test": "TestLX22ComposeMatchesPinnedConfig"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^Controlled source input records agreed on (?P<matched>[0-9]+)/(?P<selected>[0-9]+) files, with (?P<native_rejected>[0-9]+) native rejections and (?P<outside_dispatch>[0-9]+) outside dispatch\\.$"
     }
   ],
   "optional_dialects": ["cue", "timoni"]

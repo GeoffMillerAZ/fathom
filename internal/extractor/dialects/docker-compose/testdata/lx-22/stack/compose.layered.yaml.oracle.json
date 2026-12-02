@@ -1,0 +1,32 @@
+{
+  "name": "stack",
+  "networks": {
+    "default": {
+      "name": "stack_default"
+    }
+  },
+  "services": {
+    "dynamic": {
+      "build": {
+        "context": "${BUILD_CONTEXT}",
+        "dockerfile": "Dockerfile"
+      },
+      "networks": {
+        "default": null
+      }
+    },
+    "queue": {
+      "image": "example/queue:1",
+      "networks": {
+        "default": null
+      }
+    },
+    "worker": {
+      "image": "${WORKER_IMAGE:-example/worker:1}",
+      "networks": {
+        "default": null
+      },
+      "restart": "unless-stopped"
+    }
+  }
+}

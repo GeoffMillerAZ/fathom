@@ -1,0 +1,13 @@
+include:
+  - path:
+      - ./layers/compose.include.yaml
+services:
+  worker:
+    extends:
+      file: ./layers/compose.base.yaml
+      service: template
+    image: "${WORKER_IMAGE:-example/worker:1}"
+  dynamic:
+    build:
+      context: "${BUILD_CONTEXT}"
+      dockerfile: Dockerfile
