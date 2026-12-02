@@ -163,3 +163,38 @@ func TestKustomizeDoesNotGuessAnUnresolvedSelector(t *testing.T) {
 		t.Fatalf("unresolved selector became a guessed edge: %+v", links)
 	}
 }
+
+// A5: each child's namespace transform makes same-named objects distinct, so
+// the root selector must not call them ambiguous.
+func TestKustomizeChildNamespaceTransformIsNotAmbiguous(t *testing.T) {
+	root := lx23Kustomization("kustomization.yaml",
+		lang.Fact{Key: "kustomize.resources.0.path", Value: "team-a", Line: 2},
+		lang.Fact{Key: "kustomize.resources.1.path", Value: "team-b", Line: 3},
+		lang.Fact{Key: "kustomize.patches.0.target.kind", Value: "Deployment", Line: 6},
+		lang.Fact{Key: "kustomize.patches.0.target.name", Value: "web", Line: 7},
+		lang.Fact{Key: "kustomize.patches.0.identity-preserving", Value: "true", Line: 8},
+	)
+	files := []FileResult{root}
+	for _, team := range []string{"a", "b"} {
+		files = append(files,
+			lx23Kustomization("team-"+team+"/kustomization.yaml",
+				lang.Fact{Key: "kustomize.transform.namespace", Value: team, Line: 1},
+				lang.Fact{Key: "kustomize.resources.0.path", Value: "deploy.yaml", Line: 3},
+			),
+			FileResult{Path: "team-" + team + "/deploy.yaml", Result: lang.Result{
+				Dialect: "kubernetes",
+				Symbols: []lang.Symbol{{Kind: "K8sWorkload", Name: "Deployment/web", Key: "web"}},
+			}},
+		)
+	}
+	for _, l := range Links(files) {
+		if l.Strategy != "resource-selector" {
+			continue
+		}
+		if l.Status != "unknown" || l.Reason != "needs-render" || l.To != nil {
+			t.Fatalf("namespaced children selector = %+v, want unknown needs-render", l)
+		}
+		return
+	}
+	t.Fatal("no selector link")
+}
