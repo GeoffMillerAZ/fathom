@@ -189,6 +189,11 @@ func TestIndexAllocationPreservesGraphSemantics(t *testing.T) {
 var indexAllocationSink *Graph
 
 func TestIndexAllocationReducesAllocations(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	nodes := indexAllocationFixture(4096)
 	baseline := testing.AllocsPerRun(3, func() { indexAllocationSink = countMapIndexes(nodes) })
 	candidate := testing.AllocsPerRun(3, func() { indexAllocationSink = buildIndexes(nodes) })
