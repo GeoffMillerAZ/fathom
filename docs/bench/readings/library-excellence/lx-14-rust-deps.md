@@ -1,4 +1,6 @@
-LX-14 count, 2026-12-02: plain forms decide 25.6 percent of 32,771 dependency sites (24.5 percent without D1); 33 of 503 files (6.6 percent) are syntax-clear and non-vacuous. A holdout reading is owed.
+MISS (inconclusive), 2026-12-02: 7 of 503 development-pool files read complete, under the 100 complete graded files B1 and B2 require; 0 wrong module targets in 570 module edges and 0 wrong pins in 330 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
+
+Count: plain forms decide 25.6 percent of 32,771 dependency sites (24.5 percent without D1); 33 of 503 files (6.6 percent) are syntax-clear and non-vacuous.
 
 ## 1. Count before build
 
@@ -90,3 +92,73 @@ over 20 percent, so this lane builds the exact core. The design note's K4 file g
 and per repository) is not met: 6.6 percent pooled, clap 0 percent, itertools under its file minimum. Where the
 two conflict the brief's rules win. The file shares already bound the reading: at most 33 complete files on this
 pool, under the 100-complete-file minimum B1 and B2 carry, so any bar reading on this pool is inconclusive.
+
+## 2. Reader and bars
+
+Built after the gate, in `pkg/lang/deps` (`rust.go`, `rust_cargo.go`, `rust_paths.go`), with no import of
+`internal/fusion` (D5). It reads `.rs`, `Cargo.toml`, `Cargo.lock` and `.cargo/config*` bytes inside the root
+and runs nothing (T1). Rust stays unmeasured: no admission is set, so every file also carries
+`unmeasured-reader` unless the caller passes `TrustUnmeasured("rust")`. The reading below uses that option.
+
+What it reads exactly, and what it leaves unknown:
+
+- E1: the package's own literal edition (2018, 2021, 2024), literal target paths, default targets under the
+  `auto*` switches, and a named target without `path` at its spec default. Anything else makes the package's
+  files unknown.
+- E2: a bodiless `mod` at a file's top level with no attribute but `cfg`, to exactly one of `x.rs` and `x/mod.rs`
+  in the directory the file owns. A file's place in its crate is found by walking those declarations up to a
+  target root. A file in no crate, in two crates, or in a package holding `#[path]` or `include!` reads unknown.
+- E3: `use` paths and code paths through `crate`, `self`, `super`, a `mod` binding or a `use` binding, inline
+  modules included. Scope is lexical up to the module boundary. Each module file entered is a file edge; the
+  final segment adds nothing; a name not declared as a module stops the walk (re-exports add nothing).
+- E4 to E6: an unbound first segment is unknown under a glob or a non-listed macro in scope; else a member's lib
+  name (E6, the package's own lib for its non-lib targets) is a file edge to its root; else a dependency key is
+  read per E5 (path dependency to its lib root, crates.io pin to `cargo:<package>` with the lock's single
+  crates.io version, unpinned otherwise; git, registry, workspace, conflicting and patched keys unknown); else a
+  prelude name for the edition or a primitive gives no edge; else unknown.
+- D1 is not built. The result contract admits `runtime` edges for Go alone (`result.go` `addEdge`, and
+  `validEdge` checks the Go inventory), and this lane may not edit it. `std`, `core`, `alloc`, `proc_macro` and
+  `test` therefore read `unsupported-construct`. The count's "without D1" column is the one this reader can reach.
+- D2: every embed and `include!` reads unknown. E7: a target root of a package with a default `build.rs` has a
+  `build-input` edge to it; `build = false` gives none; any other value is unknown. E8 and E9 as written.
+
+### Bars
+
+| Bar | Result | Sample |
+|---|---|---|
+| B1 zero oracle direct edges missing from complete files | Ungraded. dep-info gives each crate's module file set, not a file's own edges. | 7 complete files (minimum 100, 50 with edges): inconclusive |
+| B2 zero wrong file targets among complete files | 0 wrong of 16 module edges | 7 complete files: inconclusive |
+| B2 module targets, every file (not a bar) | 0 of 570 module-walk edges outside the source file's crate set (ripgrep 333, itertools 237) | |
+| B2 pins against O1 | 0 wrong of 330 pinned external edges (all ripgrep); 0 unmatched keys | 330 of 100: met |
+| B3 byte-identical | Identical over two runs and a second checkout path, all 503 files | met |
+| B4 complete share | 7 of 503 (1.4%): ripgrep 4/98, clap 0/329, itertools 3/76. Sound, low coverage cannot be claimed while B1 is ungraded. | |
+| B5 | Not reached: no B1 or B2 miss was observed. | |
+| Holdout | Not run in this lane (ruling D4). Owed. | |
+
+Unknowns on the pool (code: occurrences, files): `unsupported-construct` 5,003 in 483 files;
+`unbounded-glob` 206 in 29; `parse-error` 13 in 13 (all clap); `external-unpinned` 2 in 2 (itertools has no
+lock). File-level causes: clap's inherited edition 316 files, ripgrep files in no plain crate 5, ripgrep's
+`build = "build.rs"` 2 roots, itertools files in no plain crate 2.
+
+Oracle recall proxy (not a bar): of the non-root module files dep-info lists, a reader file edge reaches 76 of 80
+in ripgrep, 49 of 51 in itertools and 0 of 178 in clap.
+
+### Instruments
+
+- O1 and O2 run under `calibration/oracles/deps-rust/oracle.py` with rustc and cargo 1.98.1 installed by explicit
+  version into a scratch `RUSTUP_HOME`, `RUSTUP_TOOLCHAIN=1.98.1`, an isolated `CARGO_HOME`, on scratch copies of
+  the subjects. O1 ran on ripgrep only: clap's and itertools' readings carry no pinned external edge. The lock's
+  sha256 was the same before and after. Both ripgrep and clap carry a `.cargo/config.toml` (`[target]` rustflags,
+  `[resolver]`); neither changes resolution, and neither subject was excluded.
+- O2 (D3): `rustc --emit=dep-info` per crate root cargo metadata names, no build script, no externs, run plain and
+  with `--cfg test` plus every feature, unioned. Proven first on the reader fixture
+  (`pkg/lang/deps/testdata/rust/ws`): it lists `src/main.rs`, `src/a.rs`, `src/b/mod.rs`, `src/b/inner.rs` and
+  the `cfg(test)` child `src/t.rs`, the set the fixture was written to have. dep-info gives no file-to-file
+  edges, so B1 stays ungraded; the fallback (rust-analyzer with build scripts and proc macros off) was not tried
+  in this session.
+- O3: `TestRustClosedListProbe` (opt-in, `FATHOM_LX14_RUSTC`) imports every prelude name per edition, every
+  primitive and every listed macro unqualified under rustc 1.98.1, with negative controls. It passes. Attribute
+  names are not probed.
+- D5: `internal/fusion` `TestRustDepsDifferential` records 3 disagreements, all on the reader fixture and all
+  reader-only: a member lib edge (E6), an expression path walking two modules (E3), and a `mod` child that
+  defines nothing (the product has no anchor to draw to). The two product fixtures agree.
