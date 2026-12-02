@@ -93,6 +93,11 @@ The reader checks the module context before attributing a written import to
 the toolchain. A supplied declaration can name an inventory member as runtime.
 See the [Go runtime reading](../bench/readings/dependency-edges/god-2a.md).
 
+Ordinary Go source reads omit test companion files from sibling build inputs.
+Imported packages require ordinary source. A direct `_test.go` read still
+discloses its build-context uncertainty.
+[Go ordinary-build reading](../bench/readings/dependency-edges/god-3-runtime.md)
+
 ## Extension and conformance
 
 `Reader.Dialects()` lists the implemented dialect IDs, their construct kinds
