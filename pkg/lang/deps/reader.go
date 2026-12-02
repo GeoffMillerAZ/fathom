@@ -65,7 +65,7 @@ func WithDeclaredEdges(edges ...Edge) Option {
 	edges = slices.Clone(edges)
 	return func(r *readerOptions) error {
 		for _, e := range edges {
-			if !validPath(e.From) || !validEdge(e) || e.Resolution == ResolvedUnknown {
+			if !validTreePath(e.From) || !validEdge(e) || e.Resolution == ResolvedUnknown {
 				return fmt.Errorf("%w: invalid declared edge", ErrInput)
 			}
 			r.declared[e.From] = append(r.declared[e.From], e)
@@ -143,6 +143,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readTSJSDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "dockerfile":
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "c":
+		readCDependencies(ctx, repo, src, &f)
 	default:
 		if pack, ok := r.packs[f.Dialect]; ok {
 			readPackDependencies(ctx, repo, src, pack, r.resolvers[f.Dialect], &f)
@@ -219,7 +221,7 @@ func (r *Reader) applyDeclarations(f *result) {
 }
 
 func validateInput(repo fs.FS, in Input) error {
-	if repo == nil || !validPath(in.Path) || (in.Dialect != "" && !validDialect(in.Dialect)) {
+	if repo == nil || !validTreePath(in.Path) || (in.Dialect != "" && !validDialect(in.Dialect)) {
 		return fmt.Errorf("%w: expected a repository view, relative slash path and valid dialect ID", ErrInput)
 	}
 	return nil
