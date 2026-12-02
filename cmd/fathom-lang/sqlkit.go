@@ -114,7 +114,8 @@ func kitLoad(engine, file string) string {
 	case "duckdb":
 		fmt.Fprintf(&b, "CREATE OR REPLACE TABLE rows_raw AS SELECT CAST(json AS VARCHAR) AS line FROM read_ndjson_objects(%s);\n", sqlString(file))
 	default:
-		b.WriteString("CREATE TABLE IF NOT EXISTS rows_raw (line TEXT NOT NULL);\n")
+		// Replace, never append: a second load into one database would repeat every identity.
+		b.WriteString("DROP TABLE IF EXISTS rows_raw;\nCREATE TABLE rows_raw (line TEXT NOT NULL);\n")
 		b.WriteString("-- Load with the sqlite3 shell (one row per line; 0x1F never occurs unescaped in JSON):\n")
 		b.WriteString(".mode ascii\n.separator \"\\037\" \"\\n\"\n")
 		fmt.Fprintf(&b, ".import %s rows_raw\n.mode list\n", sqlString(file))
@@ -125,7 +126,8 @@ func kitLoad(engine, file string) string {
 
 func sqlString(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
-// kitSchema is the engine's views: one per row kind over rows_raw, then the query views.
+// kitSchema is the engine's views: one per row kind over the distinct lines of rows_raw (a file given twice exports
+// identical lines), the identity check, then the query views.
 func kitSchema(engine string) string {
 	var b strings.Builder
 	for _, t := range kitTables {
@@ -137,19 +139,31 @@ func kitSchema(engine string) string {
 			}
 			fmt.Fprintf(&b, "  %s AS %s%s\n", kitExpr(engine, c), quoteIdent(c.Name), sep)
 		}
-		fmt.Fprintf(&b, "FROM rows_raw WHERE json_extract_string(line, '$.row') = '%s';\n", t.Kind)
+		fmt.Fprintf(&b, "FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract_string(line, '$.row') = '%s';\n", t.Kind)
 	}
+	b.WriteString(kitIdentityDuplicates)
 	if engine == "sqlite" {
 		// SQLite has json_extract only; DuckDB has both.
 		s := b.String()
 		b.Reset()
-		b.WriteString(strings.ReplaceAll(s, "WHERE json_extract_string(line, '$.row')", "WHERE json_extract(line, '$.row')"))
+		b.WriteString(strings.ReplaceAll(s, "json_extract_string(line, ", "json_extract(line, "))
 	}
 	for _, q := range kitQueries {
 		fmt.Fprintf(&b, "-- %s %s\nCREATE VIEW %s AS\n%s;\n", q.ID, q.Title, q.View, strings.TrimSpace(q.SQL))
 	}
 	return b.String()
 }
+
+// kitIdentityDuplicates lists every (path, row, i) that more than one distinct line carries. Every position join is
+// on (path, i), so answers are exact only when this view is empty.
+const kitIdentityDuplicates = `-- (path, row, i) carried by more than one distinct line; answers are exact only when this view is empty
+CREATE VIEW rows_identity_duplicates AS
+SELECT json_extract_string(line, '$.path') AS path, json_extract_string(line, '$.row') AS "row",
+  CAST(json_extract_string(line, '$.i') AS BIGINT) AS i, count(*) AS copies
+FROM (SELECT DISTINCT line FROM rows_raw)
+WHERE json_extract_string(line, '$.row') <> 'header'
+GROUP BY 1, 2, 3 HAVING count(*) > 1;
+`
 
 // kitQuery is one exact-core query, shipped as a view. Every answer row carries lower_bound: 1 when the answer may
 // miss rows because a file in its scope was not fully read (E6).
@@ -207,7 +221,8 @@ WHERE f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0
 
 // kitScript is what `fathom-lang rows` prints: the load, then the views.
 func kitScript(engine, file string) string {
-	return fmt.Sprintf("-- fathom-lang SQL kit, rows version %d, engine %s (provisional)\n%s%s", view.RowsVersion, engine, kitLoad(engine, file), kitSchema(engine))
+	return fmt.Sprintf("-- fathom-lang SQL kit, rows version %d, engine %s (provisional)\n"+
+		"-- Joins are on (path, i). Answers are exact only when rows_identity_duplicates is empty.\n%s%s", view.RowsVersion, engine, kitLoad(engine, file), kitSchema(engine))
 }
 
 const rowsUsage = `usage:

@@ -1,5 +1,7 @@
 -- fathom-lang SQL kit, rows version 2, engine sqlite (provisional)
-CREATE TABLE IF NOT EXISTS rows_raw (line TEXT NOT NULL);
+-- Joins are on (path, i). Answers are exact only when rows_identity_duplicates is empty.
+DROP TABLE IF EXISTS rows_raw;
+CREATE TABLE rows_raw (line TEXT NOT NULL);
 -- Load with the sqlite3 shell (one row per line; 0x1F never occurs unescaped in JSON):
 .mode ascii
 .separator "\037" "\n"
@@ -15,7 +17,7 @@ CREATE VIEW rows_file AS SELECT
   json_extract(line, '$.level') AS "level",
   json_extract(line, '$.incomplete') AS "reader_failed",
   json_extract(line, '$.has_result') AS "has_result"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'file';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'file';
 CREATE VIEW rows_symbol AS SELECT
   json_extract(line, '$.path') AS "path",
   json_extract(line, '$.i') AS "i",
@@ -28,7 +30,7 @@ CREATE VIEW rows_symbol AS SELECT
   NULLIF(json_extract(line, '$.end_line'), 0) AS "end_line",
   json_extract(line, '$.signature') AS "signature",
   json_extract(line, '$.tier') AS "tier"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'symbol';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'symbol';
 CREATE VIEW rows_reference AS SELECT
   json_extract(line, '$.path') AS "path",
   json_extract(line, '$.i') AS "i",
@@ -41,7 +43,7 @@ CREATE VIEW rows_reference AS SELECT
   NULLIF(json_extract(line, '$.line'), 0) AS "line",
   json_extract(line, '$.to_i') AS "to_i",
   json_extract(line, '$.from_i') AS "from_i"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'reference';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'reference';
 CREATE VIEW rows_unresolved AS SELECT
   json_extract(line, '$.path') AS "path",
   json_extract(line, '$.i') AS "i",
@@ -51,7 +53,7 @@ CREATE VIEW rows_unresolved AS SELECT
   json_extract(line, '$.reason') AS "reason",
   NULLIF(json_extract(line, '$.line'), 0) AS "line",
   json_extract(line, '$.from_i') AS "from_i"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'unresolved';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'unresolved';
 CREATE VIEW rows_fact AS SELECT
   json_extract(line, '$.path') AS "path",
   json_extract(line, '$.i') AS "i",
@@ -60,18 +62,25 @@ CREATE VIEW rows_fact AS SELECT
   json_extract(line, '$.value') AS "value",
   NULLIF(json_extract(line, '$.line'), 0) AS "line",
   json_extract(line, '$.entity_i') AS "entity_i"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'fact';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'fact';
 CREATE VIEW rows_note AS SELECT
   json_extract(line, '$.path') AS "path",
   json_extract(line, '$.i') AS "i",
   json_extract(line, '$.note') AS "note"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'note';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'note';
 CREATE VIEW rows_site AS SELECT
   json_extract(line, '$.path') AS "path",
   json_extract(line, '$.i') AS "i",
   json_extract(line, '$.reference_i') AS "reference_i",
   NULLIF(json_extract(line, '$.line'), 0) AS "line"
-FROM rows_raw WHERE json_extract(line, '$.row') = 'site';
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'site';
+-- (path, row, i) carried by more than one distinct line; answers are exact only when this view is empty
+CREATE VIEW rows_identity_duplicates AS
+SELECT json_extract(line, '$.path') AS path, json_extract(line, '$.row') AS "row",
+  CAST(json_extract(line, '$.i') AS BIGINT) AS i, count(*) AS copies
+FROM (SELECT DISTINCT line FROM rows_raw)
+WHERE json_extract(line, '$.row') <> 'header'
+GROUP BY 1, 2, 3 HAVING count(*) > 1;
 -- SCOPE lower_bound for answers whose scope is the whole export
 CREATE VIEW rows_scope AS
 SELECT CASE WHEN EXISTS (SELECT 1 FROM rows_file f WHERE (f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0)) THEN 1 ELSE 0 END AS lower_bound;

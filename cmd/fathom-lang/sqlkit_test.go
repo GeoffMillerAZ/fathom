@@ -435,3 +435,44 @@ func TestSQLKitQ11UnknownSpanLowerBound(t *testing.T) {
 		t.Errorf("Q11 = %q, want x|1|3|1: the 0-line symbol's span is unknown", got)
 	}
 }
+
+// Round 2, item 2: a file given twice exports identical rows twice; the per-kind views read each line once, so the
+// answers equal the single-file answers and no identity repeats. A repeated identity whose lines differ is listed
+// in rows_identity_duplicates.
+func TestSQLKitDuplicateIdentity(t *testing.T) {
+	root := kitTree(t)
+	once, errw, code := runCmd(t, "extract", "-rows", "-root", root, "a.go")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	twice, errw, code := runCmd(t, "extract", "-rows", "-root", root, "a.go", "./a.go")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	const q9 = `SELECT path, i, "references", sites, lower_bound FROM q9_same_file_fan_in ORDER BY path, i`
+	want := queryRows(t, openKit(t, once), q9)
+	db := openKit(t, twice)
+	if got := queryRows(t, db, q9); !reflect.DeepEqual(got, want) {
+		t.Errorf("Q9 with a.go given twice:\n got %q\nwant %q", got, want)
+	}
+	if got := queryRows(t, db, `SELECT path FROM rows_identity_duplicates`); got != nil {
+		t.Errorf("identity duplicates = %q, want none", got)
+	}
+	if _, err := db.Exec(`INSERT INTO rows_raw (line) VALUES (?)`, `{"row":"symbol","path":"a.go","i":2,"key":"a.x","name":"x","package":"a","kind":"function","canonical":"","line":1,"end_line":1,"signature":"","tier":"verified"}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := queryRows(t, db, `SELECT path, "row", i, copies FROM rows_identity_duplicates`); !reflect.DeepEqual(got, []string{"a.go|symbol|2|2"}) {
+		t.Errorf("identity duplicates = %q, want a.go|symbol|2|2", got)
+	}
+}
+
+// Round 2, item 2: the SQLite load replaces rows_raw, so running the kit twice into one database does not append.
+func TestSQLKitSQLiteLoadReplaces(t *testing.T) {
+	load := kitLoad("sqlite", "rows.jsonl")
+	if !strings.Contains(load, "DROP TABLE IF EXISTS rows_raw;") || strings.Contains(load, "IF NOT EXISTS") {
+		t.Errorf("sqlite load does not replace rows_raw:\n%s", load)
+	}
+	if !strings.Contains(kitScript("sqlite", "rows.jsonl"), "rows_identity_duplicates") {
+		t.Error("kit header does not name rows_identity_duplicates")
+	}
+}
