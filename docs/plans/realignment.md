@@ -350,7 +350,7 @@ What this roadmap consumes from the library:
 | HZ-19, the pre-write infrastructure card | HZ-6, CHG-8 | Gated by ADR-091 decision 7 and the IF-M6 trigger |
 | BEN-10, the public hazard benchmark | HZ-9, HZ-10, LIB-7 | Joint 3 |
 | BEN-9 with FCT-8, liveness | catalog digest and version binding on a hazard fact | |
-| UND-1, the named census query | HZ-4 for provider bindings | UND-M3, the file-presence slice, is NOW and waits on nothing |
+| UND-1, the named census query | HZ-4b for provider bindings | UND-M3, the file-presence slice, is NOW and waits on nothing |
 | UND-7, infrastructure question shapes | HZ-9 read | |
 | FCT-11, `referenced` for configuration | a cross-file resolver for config dialects (E16) | Entry: the census |
 | CHG-10, rules compiled once | RL-2 where a rule reads site facts | |

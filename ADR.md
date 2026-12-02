@@ -7488,6 +7488,9 @@ new dialect facts and bounded tree reads in the design.
    `fathom-lang capabilities`. States are proven, partial with measured coverage and a reason,
    ceiling with a reason and missing input, unmeasured, and not applicable. Compute view states from
    their prerequisites. The matrix is provisional and separate from the dialect level grades.
+   Under T17, a proven links cell needs at least 200 native-attested sites. A measured result
+   below that floor is partial and leads its reading with the count. The native population
+   and all emitted sites have separate denominators.
 3. LX-D3. Gate every applicable ring 1 pair. List any unmeasured pair in a debt file with its
    closing plan row. Require a state for all ring 1 dialects whenever a fact is added. A release
    fails when its debt covers a fact capability that an earlier release already shipped.
@@ -7542,7 +7545,10 @@ governs fact capability additions and measured admission.
 3. LU-D3. Name the files and unknowns that prevent completeness. Reverse closure is stopped
    by skipped or unread tree files and files outside the set whose unknowns may name a tree
    file. A checked-in table classifies each unknown code with its reason and defaults to may
-   when uncertain. A directory edge adds only direct regular files, excluding _test.go, and
+   when uncertain. A code enters the cannot class only if every emitter proves absence.
+   F18 puts external-unpinned in the may class because a JavaScript workspace package can
+   name a file within the tree. LX-40's reading reports the matching workspace count and
+   LX-R27 records the follow-up. A directory edge adds only direct regular files, excluding _test.go, and
    discloses each file reached only that way and a directory-dependency stop. The result can
    then have both extra and missing entries. Other incomplete closures are lower bounds.
 4. LU-D4. Verdict-shaped answers use yes, no and unknown. Expression and unknown values
@@ -7568,7 +7574,7 @@ established consumers and cross the standalone boundary. The row and facts expor
 consumers express the approved queries and decisions with their own engines.
 
 **Consequences.** Promote LX-R2, LX-R6 and LX-R10 through the specified candidate and census
-rows. Reserve LX-R18 through LX-R26. The design records the use cases, lane order and admissible
+rows. Reserve LX-R18 through LX-R27. The design records the use cases, lane order and admissible
 bars before implementation. Views that compose earlier views deliver when their sources land.
 The approved fileclass and fingerprint facts enter the runtime matrix with LX-44 and LX-54
 respectively. LX-54 adds optional fingerprint fields to lang.Symbol. Token reads are confined

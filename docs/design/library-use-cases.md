@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-55, LX-R18 to LX-R26, and ADR-119.
+Reserved IDs: LX-40 to LX-55, LX-R18 to LX-R27, and ADR-119.
 
 ## 1. Owner direction
 
@@ -44,6 +44,9 @@ they need in the architect's order.
   classed once, in a checked-in table, as "may name a tree file" or "cannot", with the reason per code. A file
   reached only by expanding a directory edge (a Go package import) is marked as such: the set may then hold
   files a build excludes, so it is not exact in either direction and says so.
+  F18 classes `external-unpinned` as able to name a tree file because JavaScript can emit it for a
+  same-tree workspace package. A code can enter the cannot class only when every emitter proves
+  absence. The synthetic workspace case tests this code's classification.
 - LU-D4 Every verdict-shaped answer has three values: yes, no, unknown. A value class of `expression` or
   `unknown` never satisfies a rule and never violates one.
 - LU-D5 A candidate names its strategy and carries that strategy's measured precision for the language. A
@@ -82,7 +85,7 @@ answer, not build risk.
 | U6 | Supply chain: what external things this repository pulls and how firmly each is pinned, as a standard bill of materials | 5 | 2 | A | inventory, language package pins, CycloneDX export, package graph where a lockfile writes it | LX-27, LX-47, LX-48 |
 | U7 | Querying code and relationships with SQL: who references this name, what imports that package, fan-in, largest symbols | 4 | 2 | A | relationship rows, a load script, tested queries | HLP-15, LX-49 |
 | U8 | Name neighborhood for agents and reviewers: likely callers and callees of a symbol without a typed index | 4 | 3 | B | call-site lines, tree find, dependency edges to scope candidates | LX-4, LX-10, LX-45 |
-| U9 | Infrastructure blast radius: what depends on this resource, variable or module | 4 | 2 | B | resource reference graph, closure | LX-25, LX-50 |
+| U9 | Infrastructure blast radius: what depends on this resource, variable or module | 4 | 2 | B | resource reference graph, closure | LX-25a, LX-50 |
 | U10 | Deployment topology: source directory to Dockerfile to image to the workload that runs it | 4 | 3 | B | cross-family links by image and path | LX-51 |
 | U11 | Agent context: syntax check after an edit, skeleton, windowed read, enriched search hits | 4 | 1 | A (external measurements, unreproduced here) | check, outline, window, annotate, find | LX-3, LX-4, LX-6 |
 | U12 | Upgrade planning: where a package or an API name is used | 4 | 2 | B | external dependency edges by package, rows | HLP-15, LX-49 |
@@ -111,7 +114,7 @@ matrix entry, a cookbook recipe handed to LX-7.
 | LX-47 | `sbom`: CycloneDX JSON from the inventory and the language package pins the dependency readers already read, each component with its pin class and the count of import sites. | 4 / 2 / 2 | Validates against the pinned CycloneDX schema. Every component traces to a fact with its line. A pinned OSV scanner accepts the file in the test. A package the readers cannot pin is listed with no version and its reason. |
 | LX-48 | Package graph from lockfiles (which package pulls which), census only: which lockfile formats write edges, what share of pinned corpora they cover, and what a native tool reports. | 4 / 3 / 2 | Census and design, then HOLD for a ruling. |
 | LX-49 | Relationship rows and the SQL kit. Rows for call sites, containment, dependency edges (HLP-15), links, resources, inventory and file classes with stable join keys. `rows -ddl sqlite\|duckdb` prints the table definitions and the load statements. Fifteen tested queries: transitive closure, cycles, fan-in and fan-out, who references a name, what imports a package, unused external packages, largest symbols, files with unknowns. | 4 / 2 / 1 | Every query runs in the test on pinned SQLite and DuckDB and its answer equals the matching view where one exists (closure, cycles). Row shapes are additive to rows version 1 or the version changes with a note. |
-| LX-50 | Terraform and OpenTofu reference graph inside a module: resource, variable, local, output and module-call nodes, edges from `reference` value classes. Census first. | 4 / 3 / 2 | Agreement with the pinned OpenTofu graph on offline fixtures. A reference through a dynamic block or an expression the reader cannot follow is an unknown edge. |
+| LX-50 | Terraform and OpenTofu reference graph inside a module: resource, variable, local, output and module-call nodes, edges from `reference` value classes. Census first. | 4 / 3 / 2 | Pin at least 200 module call sites in the census before proposing bars. Agreement with the pinned OpenTofu graph on offline fixtures. A reference through a dynamic block or an expression the reader cannot follow is an unknown edge. |
 | LX-51 | Cross-family links, candidates: a workflow or Compose build to its Dockerfile, the image name it produces, and the manifests, Compose services and chart values that name that image. Census first. | 4 / 3 / 3 | Census of how often an image name is written literally on both sides in the pinned corpora, then HOLD for a ruling on bars. |
 | LX-54 | `fingerprint` fact: per symbol, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Uses: a symbol moved or renamed with an unchanged body, duplicate bodies, "this large diff is mostly moves". LX-42 and LX-43 report moved-unchanged, renamed-unchanged and changed symbols from it, and LX-49 gets a duplicate-bodies query. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. On the 200 commit pairs, every move the test harness constructs is detected. |
 | LX-55 | `occurrences`: every identifier token with a given name across a tree, with line, column range and syntactic role (definition, call, type use, import, member access), strings and comments excluded and counted apart. And `pathrefs PATH`: every site that names a file or directory, in imports (reverse dependency edges) and in tool files (links, path filters, build contexts). Output form `-plan rename\|move` groups sites by strategy as LX-45 does. Census first. | 5 / 3 / 3 | Token positions agree with each language's native tokenizer where one is pinned, exactly. For rename plans, precision and recall per strategy against the resolved occurrences of the oracle the language program pins. `same-file` and `imported-file` precision at least 0.95, else withheld for that language (LU-D5). Recall is published per language and the plan always states the count of name matches it did not include. `pathrefs` on the 200 commit pairs: for every file a commit moved, every site the commit had to edit is in the plan, or the residue is classified. |
@@ -123,7 +126,9 @@ A private adapter in `cmd/fathom-lang` feeds the graph. A directory edge expands
 in that directory, excluding `_test.go`. Files reached only by that expansion carry its provenance, and the
 answer carries `directory-dependency`. Reverse closure applies the checked-in unknown-code table to files
 outside its set. An ambiguous code is classed as able to name a tree file. LX-42 and LX-43 inherit this
-completeness rule.
+completeness rule. The stoppers reading lists `external-unpinned` per language. For JavaScript
+it counts the reported specifiers matching a package name declared in a tree `package.json`.
+The count has no bar and informs LX-R27 selection.
 
 LX-42 and LX-43 use LX-54 to report moved-unchanged, renamed-unchanged and changed symbols. Their
 structural preservation summary records yes, no or unknown for each of the symbol set (modulo the rename
@@ -143,6 +148,7 @@ using the fingerprints.
 | LX-R24 | Kubernetes and Helm contract facts against API schemas | 4 / 4 / 3 | Register, unchanged from HZ-21. |
 | LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
 | LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
+| LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. Trigger: LX-40's stoppers table lands. Selected next if it is the top JavaScript stopper. |
 
 ## 7. Order and lanes
 
@@ -152,7 +158,8 @@ using the fingerprints.
 3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
    Java census (LX-15), the C family census (LX-16), the tool pilot (LX-31).
 4. Lanes. `cap`: LX-6, LX-40, LX-54, HLP-15, LX-44, LX-42, LX-43, LX-7 last. `tools-a`: LX-5, LX-32, LX-46,
-   LX-47, LX-49. `tools-b`: LX-24, LX-25, LX-4, LX-55, LX-31, LX-50, LX-51. `god`: the GOD rows, LX-14, LX-15, LX-16, LX-41,
+   LX-47, LX-49. `tools-b`: LX-24, LX-25a, LX-4, LX-25b, LX-55 census, LX-31, LX-50, LX-51, LX-25c.
+   LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD rows, LX-14, LX-15, LX-16, LX-41,
    LX-45. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
 
 ## 8. Risks

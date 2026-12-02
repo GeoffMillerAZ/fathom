@@ -31,13 +31,13 @@ var ringOneLanguages = strings.Fields("c cpp csharp go java javascript python ru
 // F2's tool rows both identify the eight tools and close their links and inputs.
 var ringOneTools = map[string]string{
 	"dockerfile": "LX-20", "docker-compose": "LX-22", "kubernetes": "LX-21",
-	"helm": "LX-24", "kustomize": "LX-23", "terraform": "LX-25",
+	"helm": "LX-24", "kustomize": "LX-23", "terraform": "LX-25a",
 	"cloudformation": "LX-30", "github-actions": "LX-26",
 }
 
 var ringTwo = strings.Fields("ansible bash gitlab-ci jenkinsfile justfile kotlin makefile openapi php protobuf ruby sql swift taskfile")
 
-var planRow = regexp.MustCompile(`(?m)^- \[([ x-])\] (LX-[0-9]+) (.*?)\{id: (LX-[0-9]+)(?:,|\})`)
+var planRow = regexp.MustCompile(`(?m)^- \[([ x-])\] (LX-[0-9]+[a-z]?) (.*?)\{id: (LX-[0-9]+[a-z]?)(?:,|\})`)
 var parityPair = regexp.MustCompile(`\[parity: ([a-z0-9-]+)/([a-z0-9-]+)\]`)
 
 // CheckParity uses source evidence and the actual shipped matrix, then requires

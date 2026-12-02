@@ -24,13 +24,13 @@ Goal: a stranger can fetch, build and run the library from a tag. Done when a ta
 - [x] (op) LL-M1 re-read: the door links 80 packages against a bar of 80 and a consumer links 81, so the reading decides the bar (80 as written, or 81 with the two guard packages named) and states whether ADR-092's revisit on LL-M1 has fired {id: LIB-11, oracle: lexical, path: docs/bench/readings/library-roadmap/lib-11-closure-bar.md, pattern: "^LIB-11 verdict:", needs: "lang-library.md#LL-M1"}
 - [ ] (op) LP-1 done: a tag contains the door (`realignment.md#LIB-1`, which waits on LIB-12, LIB-11 and a green wave on main), LL-M7 passes through the Go proxy, and the API snapshots hold {id: LP-1, oracle: lexical, path: docs/bench/readings/library-roadmap/lp-1-release.md, pattern: "^LP-1 verdict:", needs: "LIB-12,LIB-11,realignment.md#LIB-1,lang-library.md#LL-M7"}
 
-LL-43 (a literal on a contract-sensitive attribute stays withheld) is an existing row in `docs/plans/lang-library.md`. Its trigger fires when HZ-4 binds a contract during a read. LL-40, LL-41 and LL-42 stay deferred with their triggers unchanged. LIB-8 (widen the values scan) is withdrawn because its premise was false: the test that keeps values out of the product already flags a product call that opts in, and has a seeded case.
+LL-43 (a literal on a contract-sensitive attribute stays withheld) is an existing row in `docs/plans/lang-library.md`. Its trigger fires when HZ-4b binds a contract during a read. LL-40, LL-41 and LL-42 stay deferred with their triggers unchanged. LIB-8 (widen the values scan) is withdrawn because its premise was false: the test that keeps values out of the product already flags a product call that opts in, and has a seeded case.
 
 ## LP-2 Facts for hazards
 
-Goal: the reader states everything a hazard needs, and every unknown has a reason and a next step. Done when no unknown in the three infrastructure readers lacks a closed reason and a `decidable_by`, and LL-M6 is re-read under its bar. The fact rows are HZ-3 (unknown reasons, read set and `decidable_by`), HZ-4 (structured blocks and the binding resolver), HZ-6 (the change set) and HZ-5 (class and span per member, entered only when a hazard needs it or M4 ranks it first). HZ-4 and the resolver are also the use U-62.
+Goal: the reader states everything a hazard needs, and every unknown has a reason and a next step. Done when no unknown in the three infrastructure readers lacks a closed reason and a `decidable_by`, and LL-M6 is re-read under its bar. The fact rows are HZ-3 (unknown reasons, read set and `decidable_by`), HZ-4 (structured blocks), HZ-4b (binding resolver and values), HZ-6 (the change set) and HZ-5 (class and span per member, entered only when a hazard needs it or M4 ranks it first). HZ-4b and its resolver are also the use U-62.
 
-- [ ] (op) LP-2 done: HZ-3, HZ-4 and HZ-6 are claimed, no unknown lacks a closed reason and a `decidable_by`, and LL-M6 is re-read under its bar {id: LP-2, oracle: lexical, path: docs/bench/readings/library-roadmap/lp-2-hazard-facts.md, pattern: "^LP-2 verdict:", needs: "change-hazards.md#HZ-3,change-hazards.md#HZ-4,change-hazards.md#HZ-6,lang-library.md#LL-M6"}
+- [ ] (op) LP-2 done: HZ-3, HZ-4, HZ-4b and HZ-6 are claimed, no unknown lacks a closed reason and a `decidable_by`, and LL-M6 is re-read under its bar {id: LP-2, oracle: lexical, path: docs/bench/readings/library-roadmap/lp-2-hazard-facts.md, pattern: "^LP-2 verdict:", needs: "change-hazards.md#HZ-3,change-hazards.md#HZ-4,change-hazards.md#HZ-4b,change-hazards.md#HZ-6,lang-library.md#LL-M6"}
 
 ## LP-3 Contracts and catalogs
 
@@ -73,7 +73,7 @@ Goal: build each primitive once, where a reader exists, so the uses that reduce 
 
 ## LP-7 Kernel and acceptance, on OQ3
 
-Not scheduled. On a yes to OQ3 it starts after HZ-3, HZ-4 and HZ-6, with HZ-13 and HZ-14 (verdict and check schemas, the kernel), HZ-15, HZ-16 and HZ-18 (soundness, mutation operators, agreement on value checks) from the hazard plan.
+Not scheduled. On a yes to OQ3 it starts after HZ-3, HZ-4, HZ-4b and HZ-6, with HZ-13 and HZ-14 (verdict and check schemas, the kernel), HZ-15, HZ-16 and HZ-18 (soundness, mutation operators, agreement on value checks) from the hazard plan.
 
 - [-] (op) The draft acceptance test: fidelity against labels fathom did not derive, strength by derived mutants, a receipt that binds the check, label and catalog digests, and a person still accepts the check. A seeded misread sentence is refused, and a draft with no outside labels is advice only {id: LIB-10, disposition: deferred, reason: "the kernel is not built until OQ3 reads yes, and nothing would consume the acceptance test before then", trigger: "OQ3 answered yes (the owner says yes, the policy tool's first design names evaluation through the library, or an outside adopter asks in writing), and HZ-14 landed"}
 

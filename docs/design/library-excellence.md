@@ -77,6 +77,9 @@ which exclude Makefile, and the Go discrepancy is in the handwritten entry.
   the reason for the rest), `ceiling` (cannot be done soundly from source, with the reason and what would decide
   it), `unmeasured`, `not-applicable`. A view's state for a dialect is computed from its needs.
   `fathom-lang capabilities` prints it, and `DialectInfo` carries it (additive, provisional).
+  T17 requires at least 200 native-attested sites for any proven links cell. Below that floor, the
+  cell reads partial and the reading opens with the attested count. The full emitted-site metric stays
+  separate from the native-attested population.
 - LX-D3 The parity gate. For every dialect in ring 1 and every applicable fact capability, the state is `proven`,
   `partial` with a reading, or `ceiling` with a reason. The descriptive `module` is outside the gate. `unmeasured` fails the gate unless the pair is listed in
   the parity debt file with the plan row that will close it. A new fact capability cannot land without a state
@@ -257,7 +260,9 @@ execution (X). X is always an unknown with a reason, never a guess.
 | LX-22 | Docker Compose: services, images, build context to Dockerfile link, `depends_on`, `include` and `extends` | 3 / 2 / 2 | Agreement with `docker compose config` on single-file fixtures. Merged or interpolated values are unknown. |
 | LX-23 | Kustomize: resource graph, patch targets, transformers, replacements | 3 / 2 / 2 | Agreement with the pinned `kustomize` oracle on the graph. Remote bases and generators are unknown. |
 | LX-24 | Helm without rendering: chart metadata and dependencies, `.Values` read sites against `values.yaml` and the schema file, `include` and `define` links | 4 / 3 / 3 | Census first. A read site is a read site, not a value. Rendered output is a ceiling. |
-| LX-25 | Terraform and OpenTofu: the fact rows the hazard program specified and did not build (HZ-3, HZ-4, HZ-6), local module graph, `moved`, `removed` and `import` blocks | 5 / 3 / 2 | Those rows' own bars in `docs/plans/change-hazards.md`, unchanged. |
+| LX-25a | Terraform and OpenTofu structured facts, unknown reasons, read set and the plain local module graph, values off | 5 / 3 / 2 | Preserve HZ-3 and HZ-4 structured-block bars. Assert a local module link only after every direct `.tf` and `.tf.json` file in the selected directory reads without error. Overrides, JSON comments and exotic forms carry closed unknowns. |
+| LX-25b | Value-free change set by address with class transitions, on LX-25a | Inherited | HZ-6 and its IF-C4 proof through the port. |
+| LX-25c | Binding resolver and opt-in values, after LX-25a and LX-25b land | Inherited | HZ-4b. Withhold every value with a reason when any file has a syntax error, an override is present, the exact lock is missing or invalid, catalog digest or source differs, or schema import finds conflicting flags on one attribute before pruning. |
 | LX-26 | GitHub Actions: reusable-workflow contract (caller inputs and secrets against the callee), permissions, `uses` pin class for every reference kind | 4 / 2 / 2 | Agreement with the pinned workflow parser. A remote callee is unknown. |
 | LX-27 | `inventory`: one typed list of external inputs with a pin class across families (base images, manifest and Compose images, actions, Terraform modules and providers, chart dependencies) | 5 / 2 / 2 | Every entry traces to a fact with its line. Constraints are reported as written, with class `constraint`, never as a resolved version. |
 
@@ -298,6 +303,7 @@ execution (X). X is always an unknown with a reason, never a guess.
 | LX-R24 | Kubernetes and Helm contract facts against API schemas | 4 / 4 / 3 | Register, unchanged from HZ-21. |
 | LX-R25 | A ranked repository map built on closure and fan-in | 3 / 2 / 3 | Replaces LX-R1's blocker: fan-in exists after LX-40. Trigger unchanged. |
 | LX-R26 | Call-site argument counts, to plan a signature change | 4 / 2 / 3 | Register. Trigger: LX-55 proven. |
+| LX-R27 | JavaScript package-absence proof, and imports of a package declared inside the tree resolve to its files or read a distinct unknown code (F18) | 5 / 3 / 3 | Register. Census first. Trigger: LX-40's stoppers table lands. Selected next if it is the top JavaScript stopper. |
 
 Earlier registers stay where they are: HLP-5 to HLP-16 in `docs/design/library-roadmap.md` section 7, the
 adjacent capabilities ADJ-1 to ADJ-12, and the ENG rows. HLP-6 (tree reader) is promoted into LX-4. HLP-9

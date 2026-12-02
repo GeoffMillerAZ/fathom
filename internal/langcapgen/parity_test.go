@@ -58,6 +58,21 @@ func setFact(input registry, id, name string, replacement rule) {
 	panic("missing fixture fact")
 }
 
+func TestParityAcceptsTerraformSliceAsClosingRow(t *testing.T) {
+	input := fixtureRegistry()
+	debt := []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}}
+	for _, capability := range []string{"inputs", "links"} {
+		setFact(input, "terraform", capability, rule{fact: fact{State: "unmeasured", Reason: "synthetic debt"}})
+		debt = append(debt, debtEntry{Dialect: "terraform", Capability: capability, Row: "LX-25a"})
+	}
+	root := fixtureTree(t, input, debt)
+	root[planPath].Data = append(root[planPath].Data,
+		[]byte("- [-] LX-25 Retired {id: LX-25, disposition: refused, reason: split}\n- [ ] LX-25a Facts {id: LX-25a}\n")...)
+	if count, err := CheckParity(root); err != nil || count != len(debt) {
+		t.Fatalf("parity: got %d debt rows, err %v, want %d", count, err, len(debt))
+	}
+}
+
 func fixtureTree(t *testing.T, input registry, rows []debtEntry) fstest.MapFS {
 	t.Helper()
 	root := fstest.MapFS{
