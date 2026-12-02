@@ -124,6 +124,11 @@ func projectionAllocatedBytes(fn func()) uint64 {
 var projectionSink []core.SymbolNode
 
 func TestSymbolProjectionAllocationBound(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	s := projectionStore(t, 4096)
 	read := func(fn func(context.Context, *SQLiteStore, string) ([]core.SymbolNode, error)) func() {
 		return func() {
