@@ -89,6 +89,10 @@ var fileclassFixtures = []fx{
 	{rule: "E2", name: "later line resets", tree: withAttrs("*.go linguist-generated\n*.go !linguist-generated\n", "a.go"), file: "a.go", primary: "undecided"},
 	{rule: "E2", name: "=false", tree: withAttrs("*.go linguist-generated=false\n", "a.go"), file: "a.go", primary: "undecided"},
 	{rule: "E2", name: "literal does not match a longer name", tree: withAttrs("a.go linguist-generated\n", "b/xa.go"), file: "b/xa.go", primary: "undecided"},
+	// Round 1 item 1: git's parse_attr cuts the name at '=', and a leading
+	// '-' unsets (a leading '!' unspecifies) whatever value follows.
+	{rule: "E2", name: "later -name=true unsets", tree: withAttrs("*.go linguist-generated\n*.go -linguist-generated=true\n", "a.go"), file: "a.go", primary: "undecided"},
+	{rule: "E2", name: "later !name=x unspecifies", tree: withAttrs("*.go linguist-generated\n*.go !linguist-generated=x\n", "a.go"), file: "a.go", primary: "undecided"},
 
 	// E3: an in-tree .gitattributes sets linguist-vendored.
 	{rule: "E3", name: "*.c set", tree: withAttrs("*.c linguist-vendored\n", "deps/a.c"), file: "deps/a.c", matches: "E3:vendored", primary: "vendored"},
@@ -100,6 +104,7 @@ var fileclassFixtures = []fx{
 	{rule: "E3", name: "outside the nested dir", tree: memTree{"third/.gitattributes": "*.h linguist-vendored\n", "src/y.h": "x"}, file: "src/y.h", primary: "undecided"},
 	{rule: "E3", name: "later line unsets", tree: withAttrs("*.c linguist-vendored\n*.c -linguist-vendored\n", "a.c"), file: "a.c", primary: "undecided"},
 	{rule: "E3", name: "=false", tree: withAttrs("*.c linguist-vendored=false\n", "a.c"), file: "a.c", primary: "undecided"},
+	{rule: "E3", name: "later -name=false unsets", tree: withAttrs("*.c linguist-vendored\n*.c -linguist-vendored=false\n", "a.c"), file: "a.c", primary: "undecided"},
 	{rule: "E3", name: "generated is not vendored", tree: withAttrs("*.c linguist-generated\n", "a.c"), file: "a.c", matches: "E2:generated", primary: "generated"},
 
 	// E4: a .go file under vendor/ at the root, with go.mod and vendor/modules.txt.

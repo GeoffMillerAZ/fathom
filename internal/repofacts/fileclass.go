@@ -240,8 +240,10 @@ func parseAttributes(data []byte, src *attrSource) (macro bool, ignored int, unk
 }
 
 // linguistAttr parses one attribute token naming linguist-generated or
-// linguist-vendored in git's forms: name (set), -name (unset), !name
-// (unspecified), name=value.
+// linguist-vendored the way git's parse_attr does: the name ends at the
+// first '='; a leading '-' means unset and a leading '!' unspecified,
+// whatever value follows; otherwise name=value carries a value and a bare
+// name means set.
 func linguistAttr(tok string) (attrRule, bool) {
 	state := "set"
 	switch {
@@ -252,10 +254,10 @@ func linguistAttr(tok string) (attrRule, bool) {
 	}
 	name := tok
 	if i := strings.IndexByte(tok, '='); i >= 0 {
-		if state != "set" {
-			return attrRule{}, false
+		name = tok[:i]
+		if state == "set" {
+			state = tok[i+1:]
 		}
-		name, state = tok[:i], tok[i+1:]
 	}
 	if name != "linguist-generated" && name != "linguist-vendored" {
 		return attrRule{}, false
