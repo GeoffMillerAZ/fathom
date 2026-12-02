@@ -63,6 +63,11 @@ func TestSymbolContextNavigationParity(t *testing.T) {
 }
 
 func TestSymbolContextNavigationAllocationBound(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	base := newSlowSnapshotBackend(t)
 	close(base.gate)
 	b := &contextGraphBackend{slowSnapshotBackend: base}
