@@ -303,13 +303,16 @@
 ; app.foo = / exports.foo = ... (a single-level member assignment: the LHS
 ; object is a bare identifier, so this can never also match the prototype
 ; pattern above, which requires the object to itself be a member_expression).
+; `module.exports = function ...` binds no name exports: the module's export
+; is the function itself, so it is none (#364 B10).
 (program
   (expression_statement
     (assignment_expression
       left: (member_expression
         object: (identifier)
-        property: (property_identifier) @name)
-      right: [(function_expression body: (_) @body) (arrow_function body: (_) @body)]) @definition.function))
+        property: (property_identifier) @name) @_lhs
+      right: [(function_expression body: (_) @body) (arrow_function body: (_) @body)]) @definition.function)
+  (#not-eq? @_lhs "module.exports"))
 
 ; app.get = app.head = function head(){} — the function's own assignment is
 ; the inner one of a module-scope chain.
