@@ -208,3 +208,21 @@ func TestB19RubyImplicitBlockParamIsNoCall(t *testing.T) {
 		}
 	}
 }
+
+// TestB20PhpConstValueIsNoConstant (#364 B20): a constant whose value is a
+// bare name (PHP_INT_MAX, SOME_BASE) declares only its own name; the value is
+// a reference, not a second constant.
+func TestB20PhpConstValueIsNoConstant(t *testing.T) {
+	src := "<?php\nnamespace Acme;\nclass Box {\n    const LIMIT = PHP_INT_MAX, ALT = 2;\n}\nconst VERSION = SOME_BASE;\n"
+	defs := scriptDefs(t, "php", "src/k.php", src, false)
+	for _, bad := range []string{"PhpConst PHP_INT_MAX", "PhpConst Box.PHP_INT_MAX", "PhpConst SOME_BASE"} {
+		if hasDef(defs, bad) {
+			t.Errorf("stated %q: %v", bad, defs)
+		}
+	}
+	for _, want := range []string{"PhpConst Box.LIMIT", "PhpConst Box.ALT", "PhpConst VERSION"} {
+		if !hasDef(defs, want) {
+			t.Errorf("missing %q: %v", want, defs)
+		}
+	}
+}
