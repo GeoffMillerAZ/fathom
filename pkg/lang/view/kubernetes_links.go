@@ -314,9 +314,6 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if site.empty() {
 			return nil, "target-not-in-tree"
 		}
-		if namespace == "" {
-			namespace = "default"
-		}
 	}
 	namespaceOnly := strings.HasSuffix(site.edge, "-namespace-selector")
 	peer := sites[k8sSiteKey{id.entity, strings.TrimSuffix(id.field, ".podSelector") + ".namespaceSelector"}]
@@ -360,9 +357,6 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 			continue
 		}
 		candidateNS := candidate.fields["namespace"]
-		if serviceSelector && candidateNS == "" {
-			candidateNS = "default"
-		}
 		if !candidate.coreKind("Pod") && !candidate.pod {
 			continue
 		}

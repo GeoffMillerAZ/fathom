@@ -106,3 +106,25 @@ func TestKubernetesReferenceBesideFailedYAMLIsUnreadable(t *testing.T) {
 		}
 	}
 }
+
+// #353 item 3: an object with no metadata.namespace lands in the namespace of
+// the apply context, which an offline read does not know, so a Service
+// selector over it needs a render as a NetworkPolicy selector does.
+func TestKubernetesServiceSelectorWithoutNamespaceNeedsRender(t *testing.T) {
+	service := func(namespace string) string {
+		return "apiVersion: v1\nkind: Service\nmetadata: {name: web" + namespace + "}\nspec:\n  selector: {app: web}\n"
+	}
+	pod := func(namespace string) string {
+		return "apiVersion: v1\nkind: Pod\nmetadata: {name: web" + namespace + ", labels: {app: web}}\n"
+	}
+	for name, files := range map[string]map[string]string{
+		"service without a namespace": {"svc.yaml": service(""), "pod.yaml": pod(", namespace: default")},
+		"pod without a namespace":     {"svc.yaml": service(", namespace: default"), "pod.yaml": pod("")},
+		"neither with a namespace":    {"svc.yaml": service(""), "pod.yaml": pod("")},
+	} {
+		row := k8sEdgeRow(t, k8sReadLinks(t, files), "selects")
+		if row.Status != "unknown" || row.Reason != "needs-render" || row.To != nil {
+			t.Errorf("%s: %+v to=%+v", name, row, row.To)
+		}
+	}
+}
