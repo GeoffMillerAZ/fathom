@@ -96,14 +96,15 @@ func TestCIncludeReading(t *testing.T) {
 		pool.add(g)
 	}
 	t.Logf("pool %s", pool)
-	if pool.wrong != 0 || pool.missing != 0 {
-		t.Errorf("K1 wrong %d, K2 missing %d", pool.wrong, pool.missing)
+	if pool.wrong != 0 || pool.missing != 0 || pool.missingNoEdge != 0 {
+		t.Errorf("K1 wrong %d, K2 missing %d (files with no edge: %d)", pool.wrong, pool.missing, pool.missingNoEdge)
 	}
 }
 
 type cGrade struct {
 	files, complete, completeWithEdge, edges, graded, wrong, unseen int
 	k2Files, k2Stopped, missing, extra, k2Targets                   int
+	k2NoEdgeFiles, missingNoEdge                                    int
 	unknowns                                                        map[deps.UnknownCode]int
 	wrongSites                                                      []string
 }
@@ -121,6 +122,8 @@ func (g *cGrade) add(o cGrade) {
 	g.missing += o.missing
 	g.extra += o.extra
 	g.k2Targets += o.k2Targets
+	g.k2NoEdgeFiles += o.k2NoEdgeFiles
+	g.missingNoEdge += o.missingNoEdge
 	if g.unknowns == nil {
 		g.unknowns = map[deps.UnknownCode]int{}
 	}
@@ -139,7 +142,8 @@ func (g cGrade) String() string {
 	return "files=" + strconv.Itoa(g.files) + " complete=" + strconv.Itoa(g.complete) + " complete_with_edge=" + strconv.Itoa(g.completeWithEdge) +
 		" edges=" + strconv.Itoa(g.edges) + " K1_graded=" + strconv.Itoa(g.graded) + " K1_wrong=" + strconv.Itoa(g.wrong) + " K1_unseen=" + strconv.Itoa(g.unseen) +
 		" K2_files=" + strconv.Itoa(g.k2Files) + " K2_stopped=" + strconv.Itoa(g.k2Stopped) + " K2_missing=" + strconv.Itoa(g.missing) +
-		" K2_reader_targets=" + strconv.Itoa(g.k2Targets) + " B4_extra=" + strconv.Itoa(g.extra) + " unknowns{" + strings.Join(codes, ",") + "}" +
+		" K2_reader_targets=" + strconv.Itoa(g.k2Targets) + " B4_extra=" + strconv.Itoa(g.extra) +
+		" K2_no_edge_files=" + strconv.Itoa(g.k2NoEdgeFiles) + " K2_no_edge_missing=" + strconv.Itoa(g.missingNoEdge) + " unknowns{" + strings.Join(codes, ",") + "}" +
 		" wrong_sites=" + strings.Join(g.wrongSites, ";")
 }
 
@@ -190,14 +194,26 @@ func gradeC(t *testing.T, root string, got []deps.FileDeps, oracle []cfamilyOrac
 				g.wrongSites = append(g.wrongSites, f.Path+":"+strconv.Itoa(e.Line))
 			}
 		}
-		if !f.Complete || len(f.Edges) == 0 {
+		if !f.Complete {
+			continue
+		}
+		if o.Stopped {
+			g.k2Stopped++
+		}
+		if len(f.Edges) == 0 {
+			// K2 over a complete file with no edge: the oracle must open no
+			// in-subject file from it.
+			g.k2NoEdgeFiles++
+			for _, inc := range o.Includes {
+				if inc.Target != "" {
+					g.missingNoEdge++
+					g.wrongSites = append(g.wrongSites, "missing:"+f.Path+"->"+inc.Target)
+				}
+			}
 			continue
 		}
 		g.completeWithEdge++
 		g.k2Files++
-		if o.Stopped {
-			g.k2Stopped++
-		}
 		reader := map[string]bool{}
 		for _, e := range f.Edges {
 			reader[e.To] = true

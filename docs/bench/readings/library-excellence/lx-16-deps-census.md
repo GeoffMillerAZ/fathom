@@ -1,4 +1,4 @@
-LX-16 reading: C exact core K1 0 wrong of 1,738 graded edges, K2 0 missing over 113 files, K5 identical, graded on clang 18.1.3, not the pinned 21.0.0 vendor build; C++ CEILING 9.9 percent; C# count only; development pool only, a holdout reading is owed; the row stays open.
+LX-16 reading: C exact core K1 0 wrong of 1,738 graded edges, K2 0 missing over 197 complete files (113 with an edge, 84 without; extended 2026-12-02), K5 identical, graded on clang 18.1.3, not the pinned 21.0.0 vendor build; C++ CEILING 9.9 percent; C# count only; development pool only, a holdout reading is owed; the row stays open.
 
 # LX-16 C, C++ and C# dependency census
 
@@ -155,7 +155,7 @@ P4 `#include` text inside a C++ raw string, no edge; P5 the guarded re-include i
 | Bar | Instrument | Minimum | Result | Verdict |
 | --- | --- | --- | --- | --- |
 | K1 soundness (B2) | each core edge whose include line the oracle writes: same target | 200 edges | 1,738 graded, 0 wrong | PASS |
-| K2 completeness (B1) | each complete file with an edge: oracle in-subject targets minus reader targets | 100 files | 113 files, 0 missing | PASS |
+| K2 completeness (B1) | each complete file: oracle in-subject targets minus reader targets | 100 files | 197 files (113 with an edge, 84 without; addendum), 0 missing | PASS |
 | K3 standard identity | L0 only | | not built (D2) | n/a |
 | K4 floor | census, 100-site audit | 1,000 sites | 8,445 sites, 21.5%, audit 0 of 100 | PASS |
 | K5 determinism (B3) | `ReadFiles` JSON across two runs and one relocated checkout | all subjects | byte-identical, 3 of 3 subjects | PASS |
@@ -164,6 +164,10 @@ K1 per subject: curl 1,204 graded of 1,275 edges, libuv 312 of 317, sqlite 222 o
 ungraded edges (curl 71, libuv 5) name a header clang had already opened through another header, so its
 include guard skipped it and no line marker was written (risk R2); `clang -H` shows all 76 targets opened earlier
 in the same translation unit. K2 per subject: curl 25 files, libuv 4, sqlite 84; 0 missing.
+K2 as first graded compared only the 113 complete files that have an edge; the other 84 complete files, which
+have no edge, were not compared until the 2026-12-02 addendum below. K2 cannot see a re-include clang skipped
+because a guard was already set: the oracle writes no line marker for it, so such a target is neither graded
+missing nor matched.
 
 B4 (reported, not gated, D5): complete files 197 of 1,635 (12.0%) under `TrustUnmeasured("c")`; unknowns per
 include site: `unsupported-construct` 41.1%, `missing-config` 37.4%, `computed-path` 0.02%; extra targets 7 of
@@ -178,6 +182,22 @@ Commands (corpus, relocated copy and oracle output outside the repository):
     (cd calibration/oracles/deps-cfamily && go run . -subject <corpus>/<name> -files <list> -stubs <scratch>/stubs/<name>) > <oracle>/<name>.json
     LX16_C_READING=1 LX16_CORPUS=<corpus> LX16_RELOCATED=<copy> LX16_ORACLE=<oracle> go test ./pkg/lang/deps -run TestCIncludeReading -v
     LX16_CLANG_PROPERTY=1 go test ./pkg/lang/deps -run TestCBesideAdmissionIsSubsetOfClang -v
+
+### Addendum 2026-12-02 (round 2, after review; instrument changes after numbers)
+
+Two reader changes and one grading change, each after the first numbers, so this is an addendum and no bar moved.
+
+- Reader: any NUL byte makes the file `unsupported-construct`, incomplete. Clang 18.1.3 and GCC 13.3 drop NUL with
+  a warning (`null character ignored`) and still open `b.h` for both `NUL#include "b.h"` and `#NUL include "b.h"`;
+  the first reader read both complete with no edge.
+- Reader: a non-ASCII byte as the first non-blank byte of a line makes the file `unsupported-construct`,
+  incomplete. Real runs: clang 18.1.3 warns `treating Unicode character as whitespace` for U+00A0, yet
+  neither it nor GCC 13.3 reads `U+00A0 #include "b.h"` as a directive (no dependency on `b.h`); the same holds
+  for U+2003. The rule is conservative across compiler versions rather than a correction for 18.1.3.
+- K2 now grades every complete file. For a complete file with no edge the oracle must open no in-subject file.
+- Re-run on the same pins, oracle regenerated with clang 18.1.3: every number in sections 1 and 2 is unchanged
+  (no pool file has a NUL or a non-ASCII line start). K2: 197 complete files (curl 75, libuv 16, sqlite 106),
+  113 with an edge and 84 without, 0 missing. K1 1,738 graded, 0 wrong. K5 byte-identical, 3 of 3.
 
 ## 3. What stays open
 
