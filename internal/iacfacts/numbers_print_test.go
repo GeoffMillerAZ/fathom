@@ -72,6 +72,11 @@ func TestValueBudgetsChargeANumberAtItsPrintedLength(t *testing.T) {
 // IAC11 rule) and no template makes a value of it. big.ParseFloat of 900 KB allocates 2 GB, and a Pulumi variable
 // that held it ran the parse once for every use.
 func TestALongNumberLiteralReadsAsTextAndIsNoTemplateValue(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	digits := func(n int) string { return "0." + strings.Repeat("1", n-2) }
 	if v, ok := numberValue(digits(1024)).(string); ok {
 		t.Errorf("1,024 bytes of number text reads as text %q", v[:10])
