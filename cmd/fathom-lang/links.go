@@ -39,6 +39,10 @@ type linkLimits struct {
 
 const linksDeadline = 30 * time.Second
 
+func defaultTreeLimits() linkLimits {
+	return linkLimits{entries: 16384, files: 4096, bytes: 64 << 20, fileBytes: lang.DefaultMaxFileBytes}
+}
+
 func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("links", flag.ContinueOnError)
 	root := flags.String("root", ".", "repository root")
@@ -73,17 +77,19 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	defer repo.Close()
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
-	report := readLinks(ctx, repo, *family, linkLimits{
-		entries: 16384, files: 4096, bytes: 64 << 20, fileBytes: lang.DefaultMaxFileBytes,
-	}, memory)
+	report := readLinks(ctx, repo, *family, defaultTreeLimits(), memory)
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	for _, skipped := range report.Skipped {
+	return treeReadExit(report.Skipped, "links tree read incomplete; see skipped paths")
+}
+
+func treeReadExit(skippedPaths []linkSkip, message string) error {
+	for _, skipped := range skippedPaths {
 		switch skipped.Reason {
 		case "vcs-metadata", lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
 		default:
-			return errors.New("links tree read incomplete; see skipped paths")
+			return errors.New(message)
 		}
 	}
 	return nil
@@ -117,11 +123,21 @@ func serveLinksChild(ctx context.Context, memory uint64, in io.Reader, out io.Wr
 }
 
 func readLinks(ctx context.Context, repo *os.Root, family string, limits linkLimits, memory uint64) linksReport {
-	paths, skipped := inventoryLinks(ctx, repo.FS(), limits.entries)
-	report := linksReport{SchemaVersion: schemaVersion, Links: []view.Link{}, Skipped: skipped}
-	if len(paths) == 0 {
-		return report
+	results, skipped, filesRead := readTreeFiles(ctx, repo, limits, memory)
+	links := view.Links(results)
+	if family != "" {
+		links = slices.DeleteFunc(links, func(link view.Link) bool { return link.Family != family })
 	}
+	return linksReport{SchemaVersion: schemaVersion, Links: links, FilesRead: filesRead, Skipped: skipped}
+}
+
+func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
+	paths, skipped := inventoryLinks(ctx, repo.FS(), limits.entries)
+	if len(paths) == 0 {
+		return nil, skipped, 0
+	}
+	filesRead := 0
+	skippedPaths := skipped
 	sup := supervisor[*lang.Result]{
 		deadline: linksDeadline, memory: memory, sibs: paths,
 		task: task[*lang.Result]{
@@ -152,10 +168,10 @@ func readLinks(ctx context.Context, repo *os.Root, family string, limits linkLim
 			file.Err = reason
 		} else {
 			file.Result = *result
-			report.FilesRead++
+			filesRead++
 		}
 		if reason != "" {
-			report.Skipped = append(report.Skipped, linkSkip{Path: name, Reason: reason})
+			skippedPaths = append(skippedPaths, linkSkip{Path: name, Reason: reason})
 		}
 		results = append(results, file)
 	}
@@ -163,14 +179,10 @@ func readLinks(ctx context.Context, repo *os.Root, family string, limits linkLim
 		results = append(results, view.FileResult{Path: skip.Path, Err: skip.Reason})
 	}
 	slices.SortFunc(results, func(a, b view.FileResult) int { return cmp.Compare(a.Path, b.Path) })
-	report.Links = view.Links(results)
-	if family != "" {
-		report.Links = slices.DeleteFunc(report.Links, func(link view.Link) bool { return link.Family != family })
-	}
-	slices.SortFunc(report.Skipped, func(a, b linkSkip) int {
+	slices.SortFunc(skippedPaths, func(a, b linkSkip) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
 	})
-	return report
+	return results, skippedPaths, filesRead
 }
 
 func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*lang.Result]) (*lang.Result, string) {

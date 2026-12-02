@@ -112,6 +112,40 @@ func (ix *Index) Touched(start, end int) (syms []lang.Symbol, complete bool)
     (it may have reached into the range). start below 1 and end below start give
     an empty set and false.
 
+type InputKind string
+    InputKind identifies the declaration recorded by an inventory entry.
+
+const (
+	InputImage             InputKind = "image"
+	InputGitHubActionsUse  InputKind = "github-actions-use"
+	InputTerraformModule   InputKind = "terraform-module"
+	InputTerraformProvider InputKind = "terraform-provider"
+	InputHelmChart         InputKind = "helm-chart"
+)
+type InputSite struct {
+	Path   string `json:"path"`
+	Entity string `json:"entity"`
+	Fact   string `json:"fact"`
+	Line   int    `json:"line"`
+}
+    InputSite identifies the fact that anchors one written input occurrence.
+
+type InventoryEntry struct {
+	Kind       InputKind `json:"kind"`
+	Reference  string    `json:"reference"`
+	PinClass   string    `json:"pin_class"`
+	ValueClass string    `json:"value_class,omitempty"`
+	Constraint string    `json:"constraint,omitempty"`
+	Source     InputSite `json:"source"`
+}
+    InventoryEntry is one declared external input. PinClass describes the
+    written evidence. An empty Reference means the reference was withheld.
+
+func Inventory(files []FileResult) []InventoryEntry
+    Inventory projects written external inputs from standalone file results.
+    It preserves occurrence multiplicity and the source of every entry. When
+    facts on the same source line cannot be paired, each entry reads unknown.
+
 type Link struct {
 	Family   string      `json:"family"`
 	Edge     string      `json:"edge"`

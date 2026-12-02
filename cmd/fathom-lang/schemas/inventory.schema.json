@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/inventory.schema.json",
+  "title": "fathom-lang inventory (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "inputs": { "type": "array", "items": { "$ref": "#/$defs/Input" } },
+    "files_read": { "type": "integer", "minimum": 0 },
+    "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } }
+  },
+  "required": ["schema_version", "inputs", "files_read", "skipped"],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart"] },
+        "reference": { "type": "string" },
+        "pin_class": { "enum": ["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"] },
+        "value_class": { "enum": ["literal", "defaulted", "expression", "unknown"] },
+        "constraint": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/InputSite" }
+      },
+      "required": ["kind", "reference", "pin_class", "source"],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": ["constraint"],
+          "properties": { "pin_class": { "const": "constraint" } }
+        },
+        {
+          "properties": { "pin_class": { "not": { "const": "constraint" } }, "constraint": false }
+        }
+      ]
+    },
+    "InputSite": {
+      "description": "A fact emitted by extract at the written source line.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "entity": { "type": "string" },
+        "fact": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["path", "entity", "fact", "line"],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "subtree": { "type": "boolean" }
+      },
+      "required": ["path", "reason"],
+      "additionalProperties": false
+    }
+  }
+}

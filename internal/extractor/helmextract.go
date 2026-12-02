@@ -5,6 +5,7 @@ import (
 	"io"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"text/template/parse"
 
@@ -38,6 +39,17 @@ func (h *HelmChartExtractor) Extract(service, relPath string, src []byte) ([]cor
 // ExtractReport is Extract and, when the file could not be decoded, the reason
 // (ReportingExtractor).
 func (h *HelmChartExtractor) ExtractReport(service, relPath string, src []byte) ([]core.SymbolNode, string, error) {
+	return h.extractReport(service, relPath, src, nil)
+}
+
+// ExtractDoorDoc includes the written inputs alongside the incumbent chart symbols.
+func (h *HelmChartExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
+	var facts []DocFact
+	nodes, incomplete, err := h.extractReport(service, relPath, src, &facts)
+	return DocResult{Nodes: nodes, Incomplete: incomplete, Facts: facts}, err
+}
+
+func (h *HelmChartExtractor) extractReport(service, relPath string, src []byte, facts *[]DocFact) ([]core.SymbolNode, string, error) {
 	pkg := pkgFromPath(relPath)
 
 	// Parse into a yaml.Node so we can obtain line numbers.
@@ -76,6 +88,19 @@ func (h *HelmChartExtractor) ExtractReport(service, relPath string, src []byte) 
 	}
 	if chart.Name == "" {
 		return nil, "", nil
+	}
+	var incomplete string
+	if facts != nil {
+		_, dependencies := yamlLookup(root, "dependencies", false, 0)
+		if list := yamlResolve(dependencies); list != nil && list.Kind == yaml.SequenceNode {
+			for i, dep := range list.Content {
+				if node := yamlResolve(dep); node == nil || node.Kind != yaml.MappingNode {
+					incomplete = "chart dependency entry is not a mapping"
+					continue
+				}
+				*facts = appendHelmDependencyInputs(*facts, dep, i)
+			}
+		}
 	}
 
 	// Line of the document root (fallback to 1).
@@ -169,7 +194,7 @@ func (h *HelmChartExtractor) ExtractReport(service, relPath string, src []byte) 
 		}
 		return nodes[i].Name < nodes[j].Name
 	})
-	return nodes, "", nil
+	return nodes, incomplete, nil
 }
 
 // helmFieldsDecodeSafe reports whether the values the chart struct reads can be
@@ -435,4 +460,33 @@ func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]
 		return nodes[i].Name < nodes[j].Name
 	})
 	return nodes, nil
+}
+
+func appendHelmDependencyInputs(facts []DocFact, dependency *yaml.Node, index int) []DocFact {
+	_, rawRepository := yamlLookup(dependency, "repository", false, 0)
+	repository := yamlResolve(rawRepository)
+	if repository == nil || repository.Kind != yaml.ScalarNode || repository.Tag == "!!null" ||
+		strings.TrimSpace(repository.Value) == "" || strings.HasPrefix(repository.Value, "file://") {
+		return facts
+	}
+	_, rawName := yamlLookup(dependency, "name", false, 0)
+	name := yamlResolve(rawName)
+	if name == nil || name.Kind != yaml.ScalarNode || name.Tag == "!!null" || name.Value == "" {
+		return facts
+	}
+	owner := "dependencies[" + strconv.Itoa(index) + "]"
+	facts = append(facts, DocFact{Entity: owner, Key: "helm.dependency.input", Value: name.Value, Line: name.Line})
+	_, rawVersion := yamlLookup(dependency, "version", false, 0)
+	version := yamlResolve(rawVersion)
+	if version == nil {
+		return facts
+	}
+	value := ""
+	if version.Kind == yaml.ScalarNode && strings.TrimSpace(version.Value) != "" {
+		switch version.Tag {
+		case "!!str", "!!int", "!!float":
+			value = version.Value
+		}
+	}
+	return append(facts, DocFact{Entity: owner, Key: "input.constraint", Value: value, Line: version.Line})
 }

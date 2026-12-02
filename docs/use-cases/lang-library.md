@@ -69,7 +69,8 @@ fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process]
 fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
                     [-in-process] PATH...
 fathom-lang links [-root DIR] [-family ID]
-fathom-lang schema [extract|rows|at|outline|links]
+fathom-lang inventory [-root DIR]
+fathom-lang schema [extract|rows|at|outline|links|inventory]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -169,7 +170,7 @@ when omitted. Other scoped references require a declared namespace. A dropped
 expression can carry a note without making an otherwise readable document incomplete.
 
 
-`schema [extract|rows|at|outline|links]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|outline|links|inventory]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -242,6 +243,30 @@ or `unknown`. Expression values and inherited secrets can leave a check
 unknown. Remote callees and remote actions have an unknown link with a
 reason. A check reports names and declaration properties. It leaves the
 policy decision to its consumer.
+
+## External input inventory
+
+```sh
+fathom-lang inventory -root .
+```
+
+The provisional JSON report lists Dockerfile base images, Kubernetes and Compose
+images, external GitHub Actions uses, Terraform modules and provider requirements,
+and Helm chart dependencies. `source` identifies the fact, entity, path and line.
+The Go view `view.Inventory` takes the same standalone file results and can run
+without opening the tree. Use `fathom-lang schema inventory` for the wire contract.
+
+Pins describe written evidence. Digest and tag parts retain their written spelling.
+A Dockerfile ARG default carries the `defaulted` value class. A Terraform version
+range or a Helm dependency version carries `pin_class: constraint` and its written
+text. The command evaluates no chart, action, provider or module. Local-only uses
+and internal Docker stages stay outside the external inventory. A same-line site
+whose fact cannot be paired uniquely keeps an `unknown` entry and its anchor.
+Terraform module URL credentials, queries and fragments stay withheld. A module
+locator with a query or fragment keeps an unknown pin.
+
+The supervised tree read reports skipped paths in the JSON. A read blocked by a
+limit or an unreadable file exits 1 with the partial report. Usage errors exit 2.
 
 ## Resource reads
 
@@ -327,4 +352,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), schema, outline, at, links, inventory, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

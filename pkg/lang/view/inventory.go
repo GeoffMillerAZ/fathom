@@ -1,0 +1,224 @@
+package view
+
+import (
+	"cmp"
+	"io/fs"
+	"slices"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+)
+
+// InputKind identifies the declaration recorded by an inventory entry.
+type InputKind string
+
+const (
+	InputImage             InputKind = "image"
+	InputGitHubActionsUse  InputKind = "github-actions-use"
+	InputTerraformModule   InputKind = "terraform-module"
+	InputTerraformProvider InputKind = "terraform-provider"
+	InputHelmChart         InputKind = "helm-chart"
+)
+
+// InputSite identifies the fact that anchors one written input occurrence.
+type InputSite struct {
+	Path   string `json:"path"`
+	Entity string `json:"entity"`
+	Fact   string `json:"fact"`
+	Line   int    `json:"line"`
+}
+
+// InventoryEntry is one declared external input. PinClass describes the
+// written evidence. An empty Reference means the reference was withheld.
+type InventoryEntry struct {
+	Kind       InputKind `json:"kind"`
+	Reference  string    `json:"reference"`
+	PinClass   string    `json:"pin_class"`
+	ValueClass string    `json:"value_class,omitempty"`
+	Constraint string    `json:"constraint,omitempty"`
+	Source     InputSite `json:"source"`
+}
+
+const (
+	imagePinFact         = "image.pin_class"
+	actionsPinFact       = "gha.uses.pin_class"
+	actionsReferenceFact = "gha.uses.reference"
+)
+
+type inputPoint struct {
+	entity string
+	line   int
+}
+
+type inputFacts map[string][]string
+
+func (facts inputFacts) one(key string) string {
+	if values := facts[key]; len(values) == 1 {
+		return values[0]
+	}
+	return ""
+}
+
+// Inventory projects written external inputs from standalone file results.
+// It preserves occurrence multiplicity and the source of every entry. When
+// facts on the same source line cannot be paired, each entry reads unknown.
+func Inventory(files []FileResult) []InventoryEntry {
+	out := []InventoryEntry{}
+	for _, file := range files {
+		if fs.ValidPath(file.Path) && file.Path != "." {
+			out = appendInventory(out, file)
+		}
+	}
+	slices.SortFunc(out, func(a, b InventoryEntry) int {
+		return cmp.Or(cmp.Compare(a.Source.Path, b.Source.Path), cmp.Compare(a.Source.Line, b.Source.Line),
+			cmp.Compare(a.Source.Entity, b.Source.Entity), cmp.Compare(a.Kind, b.Kind),
+			cmp.Compare(a.Reference, b.Reference), cmp.Compare(a.PinClass, b.PinClass),
+			cmp.Compare(a.ValueClass, b.ValueClass), cmp.Compare(a.Constraint, b.Constraint),
+			cmp.Compare(a.Source.Fact, b.Source.Fact))
+	})
+	return out
+}
+
+func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
+	switch file.Result.Dialect {
+	case "dockerfile", "docker-compose", "kubernetes", "github-actions":
+	case "terraform", "helm":
+		return appendConstraintInventory(out, file)
+	default:
+		return out
+	}
+	points := map[inputPoint]inputFacts{}
+	for _, fact := range file.Result.Facts {
+		if fact.Line <= 0 || !inventoryImageOrActionFact(fact.Key) {
+			continue
+		}
+		point := inputPoint{entity: fact.Entity, line: fact.Line}
+		facts := points[point]
+		if facts == nil {
+			facts = inputFacts{}
+			points[point] = facts
+		}
+		facts[fact.Key] = append(facts[fact.Key], fact.Value)
+	}
+	for point, facts := range points {
+		for _, pin := range facts[imagePinFact] {
+			if pin != "none" {
+				site := InputSite{Path: file.Path, Entity: point.entity, Fact: imagePinFact, Line: point.line}
+				out = append(out, inventoryImage(site, facts))
+			}
+		}
+		if file.Result.Dialect == "github-actions" {
+			for _, pin := range facts[actionsPinFact] {
+				if pin != "local" && pin != "container" {
+					site := InputSite{Path: file.Path, Entity: point.entity, Fact: actionsPinFact, Line: point.line}
+					out = append(out, inventoryAction(site, facts))
+				}
+			}
+		}
+	}
+	return out
+}
+
+func inventoryImageOrActionFact(key string) bool {
+	switch key {
+	case imagePinFact, actionsPinFact, actionsReferenceFact, "image.registry", "image.repository", "image.tag", "image.digest", "image.value_class":
+		return true
+	default:
+		return false
+	}
+}
+
+func inventoryImage(site InputSite, facts inputFacts) InventoryEntry {
+	out := InventoryEntry{Kind: InputImage, Source: site, PinClass: "unknown", ValueClass: facts.one("image.value_class")}
+	for _, key := range []string{"image.registry", "image.repository", "image.tag", "image.digest", "image.value_class"} {
+		if len(facts[key]) > 1 {
+			out.ValueClass = "unknown"
+			return out
+		}
+	}
+	registry, name := facts.one("image.registry"), facts.one("image.repository")
+	tag, digest := facts.one("image.tag"), facts.one("image.digest")
+	if name == "" {
+		return out
+	}
+	switch pin := facts.one(imagePinFact); {
+	case pin == "digest" && digest != "", pin == "tag" && tag != "" && digest == "", pin == "untagged" && tag == "" && digest == "":
+		out.PinClass = pin
+	default:
+		return out
+	}
+	out.Reference = name
+	if registry != "" {
+		out.Reference = registry + "/" + out.Reference
+	}
+	if tag != "" {
+		out.Reference += ":" + tag
+	}
+	if digest != "" {
+		out.Reference += "@" + digest
+	}
+	return out
+}
+
+func inventoryAction(site InputSite, facts inputFacts) InventoryEntry {
+	out := InventoryEntry{Kind: InputGitHubActionsUse, PinClass: "unknown", Source: site}
+	if reference := facts.one(actionsReferenceFact); reference != "" {
+		switch pin := facts.one(actionsPinFact); pin {
+		case "commit", "tag", "branch", "unknown":
+			out.PinClass, out.Reference = pin, reference
+		}
+	}
+	return out
+}
+
+func appendConstraintInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
+	const constraintKey = "input.constraint"
+	constraints := map[string][]lang.Fact{}
+	declarations := map[string]int{}
+	selectors := map[string]bool{}
+	for _, fact := range file.Result.Facts {
+		if fact.Line <= 0 {
+			continue
+		}
+		if fact.Key == constraintKey {
+			constraints[fact.Entity] = append(constraints[fact.Entity], fact)
+		}
+		if fact.Key == "terraform.module.source_selector" {
+			selectors[fact.Entity] = true
+		}
+		if constrainedInputKind(file.Result.Dialect, fact.Key) != "" {
+			declarations[fact.Entity]++
+		}
+	}
+	for _, fact := range file.Result.Facts {
+		kind := constrainedInputKind(file.Result.Dialect, fact.Key)
+		if kind == "" || fact.Line <= 0 {
+			continue
+		}
+		entry := InventoryEntry{Kind: kind, Reference: fact.Value, PinClass: "unknown",
+			Source: InputSite{Path: file.Path, Entity: fact.Entity, Fact: fact.Key, Line: fact.Line}}
+		if ranges := constraints[fact.Entity]; declarations[fact.Entity] == 1 && fact.Value != "" {
+			switch {
+			case len(ranges) == 0 && kind != InputHelmChart && !selectors[fact.Entity]:
+				entry.PinClass = "unpinned"
+			case len(ranges) == 1 && ranges[0].Value != "":
+				entry.PinClass, entry.Constraint = "constraint", ranges[0].Value
+				entry.Source.Fact, entry.Source.Line = constraintKey, ranges[0].Line
+			}
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
+func constrainedInputKind(dialect, key string) InputKind {
+	switch {
+	case dialect == "helm" && key == "helm.dependency.input":
+		return InputHelmChart
+	case dialect == "terraform" && key == "terraform.module.source":
+		return InputTerraformModule
+	case dialect == "terraform" && key == "terraform.provider.source":
+		return InputTerraformProvider
+	default:
+		return ""
+	}
+}

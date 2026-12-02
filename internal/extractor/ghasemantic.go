@@ -474,6 +474,9 @@ func readGHAUse(result *DocResult, owner string, ref *yaml.Node, keyLine int, wo
 		readGHAImage(result, owner, ref, len("docker://"))
 	}
 	addGHAFact(result, owner, key, class, ref.Line)
+	if kind == ghaRemote {
+		addGHAFact(result, owner, "gha.uses.reference", raw, ref.Line)
+	}
 	if reason != "" {
 		ghaUnknown(result, owner, key, reason, ref.Line)
 	}

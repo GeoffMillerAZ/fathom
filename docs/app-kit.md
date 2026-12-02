@@ -20,6 +20,14 @@ tables and NDJSON. This command follows the existing versioned JSON envelope and
 standard-library flags for the standalone binary. The tree walk and its
 disclosures are domain policy. No reusable kit change identified.
 
+CLI contribution review (LX-27): `cli output` with profile `cli` selected
+`cli.output` at catalog `3ee2c1f`. It supplies terminal tables and NDJSON. The
+quality-work catalog had no applicable record. The inventory uses the standalone
+versioned JSON envelope, usage exits and bounded tree read already exercised by
+`links`. `TestInventoryCommandTracesStandaloneFacts` and
+`TestInventorySchemaRequiresSourceAndConstraint` cover the consumer contract.
+Contribution disposition is no candidate.
+
 CLI contribution review (BX-20, BX-21, BX-36): no candidate. Offline control
 identity and three-trial discrimination are benchmark domain policy. The
 `cli flags help` capability search (profile `cli`, catalog `3ee2c1f`)

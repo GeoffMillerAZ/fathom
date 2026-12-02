@@ -74,7 +74,7 @@
     {
       "name": "inventory",
       "needs": ["inputs"],
-      "delivery": "planned"
+      "delivery": "shipped"
     }
   ],
   "evidence": [

@@ -40,7 +40,7 @@ func NewHCLExtractor() *HCLExtractor { return &HCLExtractor{} }
 // diagnostics), those results are still processed. Only a nil file pointer
 // causes a nil return.
 func (h *HCLExtractor) Extract(service, relPath string, src []byte) ([]core.SymbolNode, error) {
-	nodes, _, _, err := h.extract(service, relPath, src)
+	nodes, _, _, err := h.extract(service, relPath, src, nil)
 	return nodes, err
 }
 
@@ -93,7 +93,7 @@ func hclIncomplete(diags hcl.Diagnostics) string {
 
 // extract is Extract plus each node's hclDef (defs[i] is nodes[i]'s; a
 // node with nothing to add has a nil one).
-func (h *HCLExtractor) extract(service, relPath string, src []byte) ([]core.SymbolNode, []*hclDef, string, error) {
+func (h *HCLExtractor) extract(service, relPath string, src []byte, facts *[]DocFact) ([]core.SymbolNode, []*hclDef, string, error) {
 	if why := hclRefusal(src); why != "" {
 		return nil, nil, why, nil
 	}
@@ -122,6 +122,9 @@ func (h *HCLExtractor) extract(service, relPath string, src []byte) ([]core.Symb
 		return extractTFVars(service, pkg, relPath, body), nil, incomplete, nil
 	}
 
+	if facts != nil {
+		*facts = terraformInputFacts(body)
+	}
 	var nodes []core.SymbolNode
 	var defs []*hclDef
 	// add appends a node and its def, setting the node's Calls from the
@@ -614,11 +617,24 @@ const (
 // A registry or remote module source names nothing in the repository, and
 // An invalid or nonlocal source leaves that output intent unresolved.
 func (h *HCLExtractor) ExtractDoc(service, relPath string, src []byte) (DocResult, error) {
-	nodes, defs, incomplete, err := h.extract(service, relPath, src)
+	return h.extractDocWithInputs(service, relPath, src, nil)
+}
+
+// ExtractDoorDoc includes written module and provider inputs for the standalone reader.
+func (h *HCLExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
+	var facts []DocFact
+	return h.extractDocWithInputs(service, relPath, src, &facts)
+}
+
+func (h *HCLExtractor) extractDocWithInputs(service, relPath string, src []byte, facts *[]DocFact) (DocResult, error) {
+	nodes, defs, incomplete, err := h.extract(service, relPath, src, facts)
 	if err != nil {
 		return DocResult{}, err
 	}
 	res := DocResult{Nodes: nodes, Incomplete: incomplete}
+	if facts != nil {
+		res.Facts = *facts
+	}
 	if strings.HasSuffix(relPath, ".tfvars") {
 		return res, nil
 	}
