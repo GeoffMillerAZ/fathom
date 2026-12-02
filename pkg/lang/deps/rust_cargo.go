@@ -27,16 +27,17 @@ type cargoDep struct {
 }
 
 type cargoPackage struct {
-	dir       string // repository-relative directory ("." for the root)
-	name      string
-	libName   string
-	libRoot   string // repository path of the lib root, "" when the package has none
-	edition   string
-	editionOK bool
-	build     string // "", "default", "none" or "gap"
-	roots     map[string]bool
-	deps      map[string]*cargoDep
-	gap       bool // the manifest has a shape the core does not read
+	dir        string // repository-relative directory ("." for the root)
+	name       string
+	libName    string
+	libRoot    string // repository path of the lib root, "" when the package has none
+	edition    string
+	editionOK  bool
+	build      string // "", "default", "none" or "gap"
+	roots      map[string]bool
+	ownEdition map[string]bool // target roots whose table sets its own edition (round 2 A4)
+	deps       map[string]*cargoDep
+	gap        bool // the manifest has a shape the core does not read
 }
 
 type cargoWorkspace struct {
@@ -115,7 +116,7 @@ func rustFindPackage(repo repositoryFS, dir string) (string, map[string]any, Unk
 }
 
 func rustLoadPackage(repo repositoryFS, dir string, m map[string]any) *cargoPackage {
-	p := &cargoPackage{dir: dir, roots: map[string]bool{}, deps: map[string]*cargoDep{}}
+	p := &cargoPackage{dir: dir, roots: map[string]bool{}, ownEdition: map[string]bool{}, deps: map[string]*cargoDep{}}
 	pt := m["package"].(map[string]any)
 	p.name, _ = pt["name"].(string)
 	if p.name == "" {
@@ -144,18 +145,25 @@ func rustLoadPackage(repo repositoryFS, dir string, m map[string]any) *cargoPack
 		}
 		return b
 	}
-	targetPath := func(t map[string]any) {
+	targetPath := func(t map[string]any) string {
 		v, ok := t["path"]
 		if !ok {
-			return
+			return ""
 		}
 		s, isString := v.(string)
 		root, inside := rustJoin(dir, s)
 		if !isString || !inside || !strings.HasSuffix(root, ".rs") {
 			p.gap = true
-			return
+			return ""
 		}
 		p.roots[root] = true
+		return root
+	}
+	// A target table's own `edition` key: its files read unknown.
+	ownEdition := func(t map[string]any, root string) {
+		if _, ok := t["edition"]; ok && root != "" {
+			p.ownEdition[root] = true
+		}
 	}
 	// [lib]
 	p.libRoot = ""
@@ -185,6 +193,12 @@ func rustLoadPackage(repo repositoryFS, dir string, m map[string]any) *cargoPack
 			p.roots[def] = true
 		}
 	}
+	if lt, ok := m["lib"].(map[string]any); ok {
+		if _, has := lt["edition"]; has && p.libRoot == "" {
+			p.gap = true
+		}
+		ownEdition(lt, p.libRoot)
+	}
 	if def := path.Join(dir, "src/main.rs"); auto("autobins") && rustExists(repo, def) {
 		p.roots[def] = true
 	}
@@ -205,7 +219,8 @@ func rustLoadPackage(repo repositoryFS, dir string, m map[string]any) *cargoPack
 				continue
 			}
 			if _, ok := tt["path"]; ok {
-				targetPath(tt)
+				root := targetPath(tt)
+				ownEdition(tt, root)
 				continue
 			}
 			// A table without `path` names a default location (rule h).
@@ -219,11 +234,15 @@ func rustLoadPackage(repo repositoryFS, dir string, m map[string]any) *cargoPack
 			switch fe, ne := rustExists(repo, flat), rustExists(repo, nested); {
 			case fe && !ne:
 				p.roots[flat] = true
+				ownEdition(tt, flat)
 			case ne && !fe:
 				p.roots[nested] = true
+				ownEdition(tt, nested)
 			default:
 				if !(kind == "bin" && (name == p.name) && rustExists(repo, path.Join(dir, "src/main.rs"))) {
 					p.gap = true
+				} else {
+					ownEdition(tt, path.Join(dir, "src/main.rs"))
 				}
 			}
 		}
