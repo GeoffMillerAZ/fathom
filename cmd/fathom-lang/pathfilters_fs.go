@@ -47,8 +47,11 @@ func (dir pathFilterDir) ReadDir(n int) ([]fs.DirEntry, error) {
 	}
 }
 
-func inventoryPathFilterFiles(ctx context.Context, view fs.FS) ([]string, error) {
-	var inventory []string
+// inventoryPathFilterFiles lists the regular files, and apart from them the
+// symlinks: a symlink is a git path a path filter can match, but never a
+// dependency the checker reads.
+func inventoryPathFilterFiles(ctx context.Context, view fs.FS) ([]string, []string, error) {
+	var inventory, links []string
 	var readErr error
 	visited := 0
 	err := fs.WalkDir(view, ".", func(name string, entry fs.DirEntry, err error) error {
@@ -65,11 +68,13 @@ func inventoryPathFilterFiles(ctx context.Context, view fs.FS) ([]string, error)
 		}
 		if entry.Type().IsRegular() {
 			inventory = append(inventory, name)
+		} else if entry.Type()&fs.ModeSymlink != 0 {
+			links = append(links, name)
 		}
 		return nil
 	})
 	slices.Sort(inventory)
-	return inventory, errors.Join(readErr, err)
+	return inventory, links, errors.Join(readErr, err)
 }
 
 func pathFilterInventoryHas(inventory []string, name string) bool {

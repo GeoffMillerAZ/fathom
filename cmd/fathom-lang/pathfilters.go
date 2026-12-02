@@ -126,7 +126,7 @@ func cmdPathFilters(ctx context.Context, args []string, out io.Writer) error {
 
 func checkPathFilterCoverage(ctx context.Context, repo *os.Root, reader *deps.Reader, scopes []pathFilterScope) (pathFilterReport, error) {
 	view := pathFilterFS{repo}
-	inventory, inventoryErr := inventoryPathFilterFiles(ctx, view)
+	inventory, links, inventoryErr := inventoryPathFilterFiles(ctx, view)
 	graph, err := readPathFilterDependencies(ctx, view, reader, inventory)
 	if err != nil {
 		return pathFilterReport{}, err
@@ -137,7 +137,7 @@ func checkPathFilterCoverage(ctx context.Context, repo *os.Root, reader *deps.Re
 		for end < len(scopes) && scopes[end].Workflow == scopes[i].Workflow {
 			end++
 		}
-		evaluatePathFilterWorkflow(repo, scopes[i:end], inventory, inventoryErr, graph, &report)
+		evaluatePathFilterWorkflow(repo, scopes[i:end], inventory, links, inventoryErr, graph, &report)
 		i = end
 	}
 	// A cancellation during dependency analysis or workflow checks invalidates
@@ -152,7 +152,7 @@ func checkPathFilterCoverage(ctx context.Context, repo *os.Root, reader *deps.Re
 	return report, nil
 }
 
-func evaluatePathFilterWorkflow(repo *os.Root, scopes []pathFilterScope, inventory []string, inventoryErr error, graph *pathFilterGraph, report *pathFilterReport) {
+func evaluatePathFilterWorkflow(repo *os.Root, scopes []pathFilterScope, inventory, links []string, inventoryErr error, graph *pathFilterGraph, report *pathFilterReport) {
 	workflow := scopes[0].Workflow
 	var filters extractor.GitHubPathFilters
 	var workflowUnknown pathFilterUnknown
@@ -172,7 +172,7 @@ func evaluatePathFilterWorkflow(repo *os.Root, scopes []pathFilterScope, invento
 		}
 	}
 	if inventoryErr == nil {
-		report.UnusedPatterns = append(report.UnusedPatterns, unusedPathFilterPatterns(workflow, filters.Events, inventory)...)
+		report.UnusedPatterns = append(report.UnusedPatterns, unusedPathFilterPatterns(workflow, filters.Events, slices.Concat(inventory, links))...)
 	}
 
 	for _, scope := range scopes {

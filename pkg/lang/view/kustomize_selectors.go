@@ -330,6 +330,9 @@ func kustomizeRename(file FileResult, objects []kustomizeResource) bool {
 			prefix = fact.Value
 		case "kustomize.transform.nameSuffix":
 			suffix = fact.Value
+		case "kustomize.transform.namespace":
+			// Namespace transforms are not modeled; they can separate objects.
+			return false
 		}
 	}
 	for _, unknown := range file.Result.Unresolved {
