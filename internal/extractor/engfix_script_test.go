@@ -123,3 +123,25 @@ func TestB13EscapedTitleTypeScript(t *testing.T) {
 		"it('doesn\\'t crash', () => { expect(1).toBe(1) })\nit('works', () => {})\n",
 		[]string{"doesn", "t crash"}, []string{`JSTest "works"`})
 }
+
+// TestB14RustAttributeArgumentsAreNoCalls (#364 B14): an attribute's arguments
+// (cfg(not(test)), cfg(all(..)), cfg_attr(.., derive(..)), serde(rename(..)))
+// are no calls of the enclosing function; a call inside a macro's arguments,
+// nested or not, stays one.
+func TestB14RustAttributeArgumentsAreNoCalls(t *testing.T) {
+	src := "fn build() -> u32 {\n" +
+		"    #[cfg(not(test))]\n" +
+		"    fn helper() -> u32 { 1 }\n" +
+		"    #[cfg(all(unix, any(a, b)))]\n" +
+		"    #[cfg_attr(feature = \"x\", derive(Debug))]\n" +
+		"    #[serde(rename(serialize = \"n\"))]\n" +
+		"    struct S;\n" +
+		"    assert_eq!(compute(wrap(inner(1))), helper());\n" +
+		"    helper()\n" +
+		"}\n"
+	defs := scriptDefs(t, "rust", "src/g.rs", src, true)
+	want := "RustFn build [assert_eq compute helper inner wrap]"
+	if !hasDef(defs, want) {
+		t.Errorf("want %q: %v", want, defs)
+	}
+}
