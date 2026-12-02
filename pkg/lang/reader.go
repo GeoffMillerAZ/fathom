@@ -512,16 +512,22 @@ func callsAreCalls(e extractor.Extractor) bool {
 // fill converts the router's extraction into the public types.
 func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (string, bool)) {
 	keyOf := map[string]string{} // an entity's name -> its symbol key
-	for _, n := range ex.Nodes {
+	for i, n := range ex.Nodes {
 		key := symbolKey(n.Package, n.Name)
 		if _, seen := keyOf[n.Name]; !seen {
 			keyOf[n.Name] = key
 		}
 		canonical, _ := canonicalKind(string(n.Kind))
-		res.Symbols = append(res.Symbols, Symbol{
+		sym := Symbol{
 			Key: key, Name: n.Name, Package: n.Package, Kind: string(n.Kind), Canonical: canonical,
 			Line: n.Line, EndLine: n.EndLine, Signature: n.Signature, Tier: string(n.Tier),
-		})
+		}
+		if i < len(ex.Fingerprints) {
+			fp := ex.Fingerprints[i]
+			sym.BodyFingerprint, sym.SignatureFingerprint = fp.Body, fp.Signature
+			sym.Node, sym.FingerprintWithheld = fp.Node, fp.Withheld
+		}
+		res.Symbols = append(res.Symbols, sym)
 	}
 	// A document dialect's same-file references carry the edge it declared and
 	// the line they are written on (DocResult.Refs). Anything else in a node's

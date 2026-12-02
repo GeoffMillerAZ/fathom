@@ -146,6 +146,65 @@
         },
         "tier": {
           "type": "string"
+        },
+        "body_fingerprint": {
+          "description": "LX-54: v1 SHA-256 of the body's normalized token stream inside the symbol's own syntax node. Absent when unknown or when there is no body; absence is never equality.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
+        "signature_fingerprint": {
+          "description": "LX-54: v1 SHA-256 of the signature's normalized token stream inside the symbol's own syntax node. Absent when unknown.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
+        "node": {
+          "description": "LX-54: the byte range of the symbol's own syntax node, lines raw (a //line directive does not move it). Absent when no exact node is known.",
+          "type": "object",
+          "required": [
+            "start_byte",
+            "end_byte",
+            "line",
+            "col",
+            "end_line",
+            "end_col"
+          ],
+          "properties": {
+            "start_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "col": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_col": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "fingerprint_withheld": {
+          "description": "LX-54: why a Go symbol carries no fingerprint.",
+          "type": "string",
+          "enum": [
+            "field",
+            "shared-spec",
+            "implicit-repeat",
+            "no-exact-node"
+          ]
         }
       },
       "required": [

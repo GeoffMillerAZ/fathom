@@ -1,0 +1,3 @@
+### Added
+
+- `fathom-lang` and `pkg/lang` report exact fingerprints for Go symbols (LX-54): `body_fingerprint` and `signature_fingerprint` (`v1:sha256:` over the normalized token stream inside the symbol's own syntax node; whitespace and comments dropped, separators normalized), `node` (the node's byte range, raw lines, unmoved by `//line`) and `fingerprint_withheld` (`field`, `shared-spec`, `implicit-repeat` or `no-exact-node`). The fields are omitted when empty, so other dialects and existing output are unchanged. Equal values mean equal token streams, never equal behavior, and the unkeyed digest is no confidentiality control. Values are computed only through the door and never stored.

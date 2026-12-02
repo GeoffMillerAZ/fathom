@@ -381,6 +381,13 @@ func TestRowsCarryNothingTheNestedWithholds(t *testing.T) {
 // the row it becomes. The schema side of the guard is in cmd/fathom-lang.
 func TestRowsCoverEveryJSONTag(t *testing.T) {
 	r := sampleResult()
+	// The LX-54 fields are omitted when empty; set them so every symbol row carries every tag.
+	for i := range r.Symbols {
+		r.Symbols[i].BodyFingerprint = "v1:sha256:" + strings.Repeat("a", 64)
+		r.Symbols[i].SignatureFingerprint = "v1:sha256:" + strings.Repeat("b", 64)
+		r.Symbols[i].Node = &lang.SourceRange{StartByte: 0, EndByte: 1, Line: 1, Col: 1, EndLine: 1, EndCol: 2}
+		r.Symbols[i].FingerprintWithheld = "field"
+	}
 	rows := linesOf(t, view.Rows("a.go", "", r))
 	keysByKind := map[string]map[string]bool{}
 	for _, line := range rows {
