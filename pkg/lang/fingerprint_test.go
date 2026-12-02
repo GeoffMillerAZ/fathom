@@ -34,8 +34,8 @@ func TestGoFingerprintsThroughTheDoor(t *testing.T) {
 	if f.Node == nil || f.Node.Line != 4 || f.Node.StartByte != strings.Index(src, "func F") || f.Node.EndByte != strings.Index(src, "\n\ntype") {
 		t.Fatalf("F node %+v, want raw line 4 over the func's bytes", f.Node)
 	}
-	if f.Line != 500 {
-		t.Fatalf("F line %d, want the //line-adjusted 500", f.Line)
+	if uint64(f.Line) != f.Node.Line {
+		t.Fatalf("F line %d, node line %d: both are physical", f.Line, f.Node.Line)
 	}
 	for key, why := range map[string]string{"S.S.A": "field", "p.X": "shared-spec", "p.Y": "shared-spec"} {
 		s := by[key]
