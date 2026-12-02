@@ -122,7 +122,7 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 | `check` | All | LX-3. |
 | `docspan` | All | LX-6 for languages and LX-29 for tools. |
 | `links` | Tools | LX-20 to LX-26 for their dialects and LX-30 for CloudFormation. Code cross-file relations are dependency edges. |
-| `deps` | All | LX-13 to LX-16 for the language gaps. Existing measured shares and readings for Python, JavaScript and TypeScript. Dockerfile retains measured detect-only until admission. LX-31 covers the remaining tools. |
+| `deps` | Languages and Dockerfile build inputs. T12 and T22 fix the named tool dispositions. | LX-13 to LX-16 close the language gaps. Existing measured shares cover Python, JavaScript and TypeScript. Dockerfile remains detect-only until admission. Compose, GitHub Actions and Kustomize file loads belong to links and their deps cells read not-applicable. Kubernetes keeps T12-R4. Helm, Terraform and CloudFormation keep T12-R5 debt under LX-31. |
 | `resources` | Terraform, CloudFormation and Kubernetes | Resource-door readings for Terraform and CloudFormation. LX-32 covers Kubernetes. The other dialects have no resource declarations with attributes read through the resource door. |
 | `inputs` | Tools | The tool rows for their dialects, LX-27 for the inventory view and LX-30 for CloudFormation. Language external inputs are dependency edges with a version. |
 
@@ -269,7 +269,7 @@ T18 applies this to every lane.
 | LX-28 | Span grading for Docker Compose, Kubernetes, Helm, Kustomize, CloudFormation and GitHub Actions. Each tool lane grades its own dialect inside its existing work. | 4 / 2 / 2 | Compare symbol line ranges with the oracle's node ranges. Require 100 percent agreement or classify the residue. |
 | LX-29 | Tool doc spans for comment blocks bound to declarations. Schedule after wave C. | 3 / 2 / 1 | LX-6's doc-span bar. |
 | LX-30 | CloudFormation links for nested stacks and applications, plus template-location inputs with a pin class | 3 / 2 / 2 | Read the links through the tree joiner, with explicit unknowns and template locations as input facts. |
-| LX-31 | Dependency edges for all ring 1 tools except Dockerfile | 4 / 3 / 2 | Census and design first under ADR-114. Derive file edges from proven links with their unknowns. Hold for the architect's ruling at the end of the census and design. |
+| LX-31 | Outstanding T12-R5 dependency evidence only | 4 / 3 / 2 | T22 stops the Compose, GitHub Actions and Kustomize pilot. LX-40c measures their shipped links. Remaining evidence is exact chart and render context for Helm, a selected module file set with override and shadow rules for Terraform, and LX-30 with a pinned local package loader for CloudFormation. |
 | LX-32 | Kubernetes resource reads with value classes through the resource door. Promoted from LX-R14. | 4 / 3 / 2 | Census and design first. Hold for the architect's ruling at the end of the census and design. |
 
 ## 9. The idea register (rated, not selected now)

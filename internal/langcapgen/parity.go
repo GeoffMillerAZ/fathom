@@ -297,6 +297,9 @@ func f2(key pair) (applicable, known bool, closer string) {
 		case "kubernetes":
 			// T12 keeps cluster object coupling in links.
 			return false, true, ""
+		case "docker-compose", "github-actions", "kustomize":
+			// T22 keeps tool file loads in links.
+			return false, true, ""
 		case "go":
 			row = "LX-13"
 		case "rust":

@@ -1090,8 +1090,8 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "not-applicable",
+        "reason": "Tool-format cross-file relations, including file loads, are measured by the links capability (T22)."
       },
       {
         "name": "docspan",
@@ -1368,8 +1368,8 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "not-applicable",
+        "reason": "Tool-format cross-file relations, including file loads, are measured by the links capability (T22)."
       },
       {
         "name": "docspan",
@@ -2375,8 +2375,8 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "not-applicable",
+        "reason": "Tool-format cross-file relations, including file loads, are measured by the links capability (T22)."
       },
       {
         "name": "docspan",

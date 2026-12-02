@@ -7535,6 +7535,14 @@ establish symbol ownership of an edit on a shared line. The rebuild depends on L
 fingerprints and a native-node grader. LX-42 starts with exact file changes, then adds per-file delta
 when that dependency is ready. LX-5a stays open and LX-5b remains after LX-43.
 
+**Amendment 2026-12-02 (T22).** For a tool format, cross-file relations including file loads belong
+to the links capability. Deps applies where a dependency reader reports relations outside links,
+including language dependencies and Dockerfile build inputs. Compose, GitHub Actions and Kustomize
+therefore read not-applicable for deps and keep their native link evidence. Kubernetes retains the
+T12-R4 disposition. Helm, Terraform and CloudFormation retain the outstanding T12-R5 evidence.
+LX-40c grades closures over the three pilot families' existing link arcs. A specification-fixed
+default independent of other input is plain. Inherited and merged choices remain outside that scope.
+
 ## ADR-119: Bounded standalone views for library use cases (2026-12-02)
 
 **Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
@@ -7602,6 +7610,18 @@ and declared edges, preserving written-import boundaries and existing pair bytes
 all-kind closure default and schedules closed JSON and tsconfig admissions and the Python root census. The initial LX-40 views ship with partial evidence and LX-56 debt
 while the native closure claim remains open. Re-read after the Python initializer correction and
 Go admission.
+
+**Amendment 2026-12-02 (F31).** A filtered closure may use a reached file's optional scoped
+edge-kind completeness. The scalar all-kind attestation keeps its meaning. LX-58 admits only
+the sorted JSON embed and import scope. LX-40b consumes it after LX-40 and LX-58 land.
+Tree completeness awaits its own census ruling.
+
+**Amendment 2026-12-02 (T21).** Later position-bearing views share one authored byte range.
+Zero-based start and end offsets identify the range. One-based lines and UTF-8 byte columns
+carry the same exclusive end. Existing line fields hold and the schema states the units.
+LX-55a ships lexical occurrence ranges and separate comment and string counts. LX-55b
+adds measured written local path operands. LU-D5 retains roles, identity and planning until the
+resolved precision and sealed move-pool evidence are available.
 
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.

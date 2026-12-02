@@ -126,9 +126,26 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 	}
 	add := func(id string, readable bool, facts []FactCapability) {
 		row := DialectCapabilities{ID: id, Readable: readable, Capabilities: cloneCapabilities(facts)}
+		plannedFacts := facts
+		switch id {
+		case "docker-compose", "github-actions", "kustomize":
+			// T22 routes tool file loads through links. Keep pending view
+			// evidence unmeasured while their prerequisite records are
+			// still expressed in terms of the old deps slot.
+			if i := slices.IndexFunc(facts, func(f FactCapability) bool {
+				return f.Name == "deps" && f.State == "not-applicable"
+			}); i >= 0 {
+				plannedFacts = slices.Clone(facts)
+				plannedFacts[i].State = "unmeasured"
+			}
+		}
 		for _, view := range table.Views {
+			viewFacts := facts
+			if view.Delivery == "planned" {
+				viewFacts = plannedFacts
+			}
 			row.Views = append(row.Views, ViewCapability{
-				Name: view.Name, State: viewState(view.Needs, facts), Runnable: readable && view.Delivery == "shipped",
+				Name: view.Name, State: viewState(view.Needs, viewFacts), Runnable: readable && view.Delivery == "shipped",
 			})
 		}
 		out.Dialects = append(out.Dialects, row)

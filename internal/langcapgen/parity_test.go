@@ -79,6 +79,29 @@ func TestParityUsesDistinctTerraformClosingRows(t *testing.T) {
 	expectParityError(t, root, "terraform/links: closing row LX-25a, want LX-50")
 }
 
+func TestParityT22ToolDeps(t *testing.T) {
+	input := fixtureRegistry()
+	stopped := []string{"docker-compose", "github-actions", "kustomize"}
+	for _, id := range stopped {
+		setFact(input, id, "deps", rule{fact: fact{State: "not-applicable", Reason: "tool file loads use links"}})
+	}
+	debt := []debtEntry{{"c", "check", "LX-3"}}
+	for _, id := range []string{"helm", "terraform", "cloudformation"} {
+		setFact(input, id, "deps", rule{fact: fact{State: "unmeasured", Reason: "T12-R5 closing evidence is pending"}})
+		debt = append(debt, debtEntry{id, "deps", "LX-31"})
+	}
+	root := fixtureTree(t, input, debt)
+	root[planPath].Data = append(root[planPath].Data, []byte("- [ ] LX-31 Remaining tool evidence {id: LX-31}\n")...)
+	if got, err := CheckParity(root); err != nil || got != len(debt) {
+		t.Fatalf("T22 parity count = %d, err = %v, want %d", got, err, len(debt))
+	}
+	for _, id := range stopped {
+		rows := append(slices.Clone(debt), debtEntry{id, "deps", "LX-31"})
+		root[debtPath] = fixtureJSON(t, rows)
+		expectParityError(t, root, id+"/deps: debt does not name an applicable unmeasured pair")
+	}
+}
+
 func fixtureTree(t *testing.T, input registry, rows []debtEntry) fstest.MapFS {
 	t.Helper()
 	root := fstest.MapFS{

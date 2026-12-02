@@ -900,6 +900,12 @@
       "count_match": "B4 complete share is \\*\\*(?P<complete>\\d+) / (?P<selected>[\\d,]+) = 0%\\*\\*"
     },
     {
+      "dialects": ["docker-compose", "github-actions", "kustomize"],
+      "name": "deps",
+      "state": "not-applicable",
+      "reason": "Tool-format cross-file relations, including file loads, are measured by the links capability (T22)."
+    },
+    {
       "dialects": ["kubernetes"],
       "name": "deps",
       "state": "not-applicable",

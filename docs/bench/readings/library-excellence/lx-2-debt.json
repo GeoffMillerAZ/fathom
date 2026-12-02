@@ -101,11 +101,6 @@
   },
   {
     "dialect": "docker-compose",
-    "capability": "deps",
-    "row": "LX-31"
-  },
-  {
-    "dialect": "docker-compose",
     "capability": "docspan",
     "row": "LX-29"
   },
@@ -133,11 +128,6 @@
     "dialect": "github-actions",
     "capability": "check",
     "row": "LX-3"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "deps",
-    "row": "LX-31"
   },
   {
     "dialect": "github-actions",
@@ -278,11 +268,6 @@
     "dialect": "kustomize",
     "capability": "check",
     "row": "LX-3"
-  },
-  {
-    "dialect": "kustomize",
-    "capability": "deps",
-    "row": "LX-31"
   },
   {
     "dialect": "kustomize",

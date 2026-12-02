@@ -221,6 +221,23 @@ func TestCapabilitiesRingOneApplicability(t *testing.T) {
 	}
 }
 
+func TestCapabilitiesT22KeepsPlannedViewEvidence(t *testing.T) {
+	matrix := newReader(t).CapabilityMatrix()
+	unmeasured := []string{"closure", "cycles", "paths", "neighbors", "sbom", "pathrefs"}
+	for _, id := range []string{"docker-compose", "github-actions", "kustomize"} {
+		row := dialectCapability(t, matrix, id)
+		if got := findCapability(t, row.Capabilities, "deps").State; got != "not-applicable" {
+			t.Errorf("%s/deps = %q, want not-applicable", id, got)
+		}
+		for _, name := range unmeasured {
+			i := slices.IndexFunc(row.Views, func(v lang.ViewCapability) bool { return v.Name == name })
+			if i < 0 || row.Views[i].State != "unmeasured" || row.Views[i].Runnable {
+				t.Errorf("%s/%s did not retain planned, unmeasured evidence", id, name)
+			}
+		}
+	}
+}
+
 func TestCapabilitiesTerraformStructuralSignature(t *testing.T) {
 	r := newReader(t)
 	got := extract(t, r, "main.tf", "locals { name = \"unpublished-value\" }\n")
