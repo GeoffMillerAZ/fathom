@@ -26,8 +26,13 @@ type Counts struct {
 	NSame int `json:"n_same"`
 	// N_imp: pairs whose callee, outside the caller's file, is the one
 	// definition of the written name in the files (Go: the packages) the
-	// caller's file imports directly, import truth from the index.
+	// caller's file imports directly: the modules its import statements
+	// name, as the index resolves them (import truth from the oracle).
 	NImp int `json:"n_imp"`
+	// NImpReexport is N_imp with an imported name's own defining file
+	// counted as imported too (the index follows a re-export to the
+	// definition): reported beside the floor, never instead of it.
+	NImpReexport int `json:"n_imp_through_reexports"`
 
 	Sites     int `json:"sites"`
 	SitesSame int `json:"sites_same"`
@@ -47,6 +52,7 @@ type Counts struct {
 	SitesExternal   int `json:"sites_callee_outside_index"`
 	SitesBlind      int `json:"sites_oracle_blind"`
 	ImportEdges     int `json:"import_edges"`
+	ReexportEdges   int `json:"import_edges_through_reexports"`
 	FilesImporting  int `json:"files_with_import_edges"`
 	DefsWithoutSpan int `json:"definitions_without_enclosing_range"`
 }
@@ -60,7 +66,7 @@ type Lang struct {
 	ByPackage bool // Go: imports name packages (directories), not files
 	importRE  *regexp.Regexp
 	generics  byte // '<' TypeScript, '[' Go, 0 none
-	nonNull   bool // TypeScript `f!(`, `f?.(`
+	nonNull   bool // TypeScript `f!(`, `f?.(`; Rust's macro `m!(`
 	hashLine  bool // `#` starts a comment (Python)
 	keywords  map[string]bool
 }
@@ -86,10 +92,12 @@ func LangFor(name string) (Lang, bool) {
 			keywords: words("if elif while for return def class and or not in is lambda with assert yield await print except raise del global nonlocal")}, true
 	case "typescript", "javascript":
 		return Lang{Name: name, generics: '<', nonNull: true,
-			importRE: regexp.MustCompile(`^\s*(import\b|export\s+(\*|\{|type\s*\{)[^;]*\bfrom\b)`),
+			importRE: regexp.MustCompile(`^\s*(import\b|export\s+(\*|\{|type\s*\{)[^;]*\bfrom\b)|\brequire\s*\(\s*['"]`),
 			keywords: words("if for while switch return function catch typeof new delete void await yield super import export class extends in of instanceof")}, true
 	case "rust":
-		return Lang{Name: name, generics: 0,
+		// `name!(` is a macro invocation, which the Rust dialect records as a
+		// call; rust-analyzer references the macro by its name there.
+		return Lang{Name: name, generics: 0, nonNull: true,
 			importRE: regexp.MustCompile(`^\s*(pub(\([^)]*\))?\s+)?(use\b|mod\s+\w+\s*;)`),
 			keywords: words("if for while match return fn loop in as move unsafe impl where let mut ref")}, true
 	}
@@ -249,7 +257,7 @@ func (l Lang) importLines(lines [][]byte) map[int]bool {
 type pairKey struct{ caller, callee string }
 
 type pairInfo struct {
-	calleeInFile, bare, same, imp, sameAmbiguous, impAmbiguous, nameDiffers bool
+	calleeInFile, bare, same, imp, impRe, sameAmbiguous, impAmbiguous, nameDiffers bool
 }
 
 // Census counts one index against its subject's source. src reads a
@@ -306,7 +314,8 @@ func Census(idx *scippb.Index, src func(string) []byte, l Lang) Counts {
 	for _, dd := range docs {
 		occs := byPath[dd.path].GetOccurrences()
 		impLines := l.importLines(dd.lines)
-		imported := map[string]bool{} // documents, or Go packages
+		imported := map[string]bool{} // documents, or Go packages, an import statement names
+		reexp := map[string]bool{}    // and the documents defining the names it imports
 		at := map[[2]int32]bool{}
 		for _, o := range occs {
 			r, ok := rangeOf(o.GetRange())
@@ -328,8 +337,13 @@ func Census(idx *scippb.Index, src func(string) []byte, l Lang) Counts {
 				}
 				continue
 			}
+			_, named := defName(sym)
 			for g := range allDefDocs[sym] {
-				if g != dd.path {
+				if g == dd.path {
+					continue
+				}
+				reexp[g] = true
+				if !named { // a module symbol: the file the statement names
 					imported[g] = true
 				}
 			}
@@ -340,8 +354,13 @@ func Census(idx *scippb.Index, src func(string) []byte, l Lang) Counts {
 				delete(imported, packageOf(df.sym))
 				break
 			}
+			reexp = imported
+		}
+		for g := range imported {
+			reexp[g] = true
 		}
 		c.ImportEdges += len(imported)
+		c.ReexportEdges += len(reexp)
 		if len(imported) > 0 {
 			c.FilesImporting++
 		}
@@ -396,27 +415,24 @@ func Census(idx *scippb.Index, src func(string) []byte, l Lang) Counts {
 				}
 				continue
 			}
-			cands := map[string]bool{}
-			for g := range imported {
-				src := byDocName[g]
-				if l.ByPackage {
-					src = byPkgName[g]
-				}
-				for s := range src[text] {
-					cands[s] = true
-				}
-			}
+			cands, candsRe := named(imported, byDocName, byPkgName, l.ByPackage, text), named(reexp, byDocName, byPkgName, l.ByPackage, text)
 			if len(cands) == 1 && cands[sym] {
 				p.imp = true
 				c.SitesImp++
 			} else if cands[sym] {
 				p.impAmbiguous = true
 			}
+			if len(candsRe) == 1 && candsRe[sym] {
+				p.impRe = true
+			}
 		}
 		c.SitesBlind += l.blind(dd.lines, at)
 	}
 	for _, p := range pairs {
 		c.NNative++
+		if p.impRe && !p.same {
+			c.NImpReexport++
+		}
 		switch {
 		case p.same:
 			c.NSame++
@@ -437,6 +453,22 @@ func Census(idx *scippb.Index, src func(string) []byte, l Lang) Counts {
 		}
 	}
 	return c
+}
+
+// named is the set of definitions with the written name across the
+// imported documents (or Go packages).
+func named(from map[string]bool, byDoc, byPkg map[string]map[string]map[string]bool, byPackage bool, text string) map[string]bool {
+	out := map[string]bool{}
+	for g := range from {
+		src := byDoc[g]
+		if byPackage {
+			src = byPkg[g]
+		}
+		for s := range src[text] {
+			out[s] = true
+		}
+	}
+	return out
 }
 
 func add3(m map[string]map[string]map[string]bool, a, b, s string) {

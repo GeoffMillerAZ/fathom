@@ -71,7 +71,7 @@ func TestCensusGo(t *testing.T) {
 	}}
 	l, _ := LangFor("go")
 	c := Census(idx, fixture(files), l)
-	want := Counts{Documents: 2, Defs: 5, NNative: 4, NSame: 1, NImp: 2, Sites: 4, SitesSame: 1, SitesImp: 2, SitesBare: 1,
+	want := Counts{Documents: 2, Defs: 5, NNative: 4, NSame: 1, NImp: 2, NImpReexport: 2, ReexportEdges: 1, Sites: 4, SitesSame: 1, SitesImp: 2, SitesBare: 1,
 		PairsSameFileQualified: 1, SitesTopLevel: 1, SitesExternal: 1, SitesBlind: 1, ImportEdges: 1, FilesImporting: 1}
 	if c != want {
 		t.Fatalf("census:\n got %+v\nwant %+v", c, want)
@@ -102,7 +102,9 @@ func TestCensusPython(t *testing.T) {
 	}
 	idx := &scippb.Index{Documents: []*scippb.Document{
 		{RelativePath: "m.py", Occurrences: []*scippb.Occurrence{
+			occ(pk+"b/__init__:", 0, []int32{0, 5, 6}, nil),
 			occ(pk+"b/run().", 0, []int32{1, 4, 7}, nil),
+			occ(pk+"c/__init__:", 0, []int32{3, 5, 6}, nil),
 			occ(pk+"c/go().", 0, []int32{3, 14, 16}, nil),
 			occ(pk+"m/f().", def, []int32{4, 4, 5}, []int32{4, 0, 7, 7}),
 			occ(pk+"b/run().", 0, []int32{5, 4, 7}, nil),
@@ -113,16 +115,52 @@ func TestCensusPython(t *testing.T) {
 			occ(pk+"m/K#g().", def, []int32{10, 8, 9}, []int32{10, 4, 10, 21}),
 		}},
 		{RelativePath: "b.py", Occurrences: []*scippb.Occurrence{
+			occ(pk+"b/__init__:", def, []int32{0, 0, 0}, nil),
 			occ(pk+"b/run().", def, []int32{0, 4, 7}, []int32{0, 0, 0, 15}),
 			occ(pk+"b/go().", def, []int32{1, 4, 6}, []int32{1, 0, 1, 14}),
 		}},
 		{RelativePath: "c.py", Occurrences: []*scippb.Occurrence{
+			occ(pk+"c/__init__:", def, []int32{0, 0, 0}, nil),
 			occ(pk+"c/go().", def, []int32{0, 4, 6}, []int32{0, 0, 0, 14}),
 		}},
 	}}
 	l, _ := LangFor("python")
 	c := Census(idx, fixture(files), l)
-	if c.NNative != 3 || c.NSame != 0 || c.NImp != 1 || c.PairsSameFileAmbiguous != 1 || c.PairsImportedAmbiguous != 1 || c.ImportEdges != 2 {
+	if c.NNative != 3 || c.NSame != 0 || c.NImp != 1 || c.PairsSameFileAmbiguous != 1 || c.PairsImportedAmbiguous != 1 || c.ImportEdges != 2 || c.NImpReexport != 1 {
+		t.Fatalf("census: %+v", c)
+	}
+}
+
+// TypeScript: the index resolves an imported name to its defining file
+// through a barrel; the direct edge is the barrel, so the call counts only
+// through re-exports.
+func TestCensusReexport(t *testing.T) {
+	const pk = "scip-typescript npm p 1 "
+	files := map[string]string{
+		"a.ts":     "import { f } from './index'\nexport function g() {\n  f()\n}\n",
+		"index.ts": "export * from './impl'\n",
+		"impl.ts":  "export function f() {}\n",
+	}
+	idx := &scippb.Index{Documents: []*scippb.Document{
+		{RelativePath: "a.ts", Occurrences: []*scippb.Occurrence{
+			occ(pk+"`a.ts`/", def, []int32{0, 0, 0}, nil),
+			occ(pk+"`impl.ts`/f().", 0, []int32{0, 9, 10}, nil),
+			occ(pk+"`index.ts`/", 0, []int32{0, 18, 27}, nil),
+			occ(pk+"`a.ts`/g().", def, []int32{1, 16, 17}, []int32{1, 0, 3, 1}),
+			occ(pk+"`impl.ts`/f().", 0, []int32{2, 2, 3}, nil),
+		}},
+		{RelativePath: "index.ts", Occurrences: []*scippb.Occurrence{
+			occ(pk+"`index.ts`/", def, []int32{0, 0, 0}, nil),
+			occ(pk+"`impl.ts`/", 0, []int32{0, 14, 22}, nil),
+		}},
+		{RelativePath: "impl.ts", Occurrences: []*scippb.Occurrence{
+			occ(pk+"`impl.ts`/", def, []int32{0, 0, 0}, nil),
+			occ(pk+"`impl.ts`/f().", def, []int32{0, 16, 17}, []int32{0, 0, 0, 22}),
+		}},
+	}}
+	l, _ := LangFor("typescript")
+	c := Census(idx, fixture(files), l)
+	if c.NNative != 1 || c.NImp != 0 || c.NImpReexport != 1 || c.PairsNotImported != 1 || c.ImportEdges != 2 {
 		t.Fatalf("census: %+v", c)
 	}
 }
