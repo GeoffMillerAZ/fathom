@@ -298,6 +298,11 @@ func TestUnityReviewNoOpDoesNotRewriteObservations(t *testing.T) {
 }
 
 func TestUnityReviewNonUnityAllocationBound(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	spy := &unityReviewStore{MemoryStore: store.NewMemoryStore()}
 	p := New(connector.NewLocalConnector(), spy, Config{})
 	defer p.Close()
