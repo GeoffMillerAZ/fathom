@@ -107,6 +107,10 @@ is not used.
   naming a sibling's path, or two `go.mod` files with one module path) share its id: that
   package and test unit carry `duplicate-import-path` naming the later directory, and every
   module holding either directory lists the unit and reads incomplete.
+- A unit with an `unresolved` edge (an edge rule 7 places on no unit, for example an
+  in-module import of a `testdata` or underscore directory) reads incomplete with cause
+  `unresolved-edge` naming the directory or file the edge pointed at: one of its
+  dependencies is unknown. Its module follows through `member-incomplete`.
 - Rule 6 reads each Go file's header (package clause, build lines, cgo import) and the file name's
   target suffix; a hit marks the directory's `go-package` and `go-test` incomplete and keeps the members.
 - Rule 8: a skipped member, a skipped subtree holding a unit's directory or module root, or a
@@ -118,9 +122,10 @@ is not used.
 - Rules 11 and 13: units are `pkg/depgraph` units; `-dependents` is `depgraph.Dependents` over unit
   edges, so a directory is never expanded and no unit depends on a `go-test` unit. The answer
   carries `complete` and, when false, `incomplete_units`: it is complete only when every Go unit
-  of the rollup reads complete (external units and non-Go file targets have no edge out and are
-  not counted). That is wider than the exact reverse rule and sound: an incomplete unit anywhere
-  may hide an edge into the closure.
+  reads complete and no edge is unresolved (external units and non-Go file targets have no edge
+  out and are not counted). That is wider than the exact reverse rule and sound: an incomplete
+  unit anywhere may hide an edge into the closure, and an unresolved edge may be one. A unit
+  with an unresolved edge reads incomplete (`unresolved-edge`), so `incomplete_units` counts it.
 - D1: the `unit` fact in the capability table (generator, own commit); `rollup` needs `read`,
   `deps`, `unit` and is shipped. `unit` is unmeasured debt for every ring 1 dialect.
 
@@ -131,10 +136,11 @@ is not used.
 | K1 Go packages and tests: members equal `go list -e -json ./...` GoFiles (with CgoFiles), test members equal TestGoFiles plus XTestGoFiles, `documentation-package` files equal IgnoredGoFiles, key equals ImportPath | 347 directories with a buildable file and no rule 6 condition (minimum 300): cli 254, prometheus 93, cobra 0 | 347/347 = 100.0% PASS |
 | K2 Go modules: each `go.mod` module path equals `go list -e -m -json` Path | 45 `go.mod` files (minimum 10): cobra 1, cli 1, prometheus 4, kubernetes 39 | 45/45 = 100.0% PASS |
 | K3 Go closures, trusted stress only | 0 unit-complete closures untrusted | no population; not run with the trust option as a pass |
-| K4 arithmetic and completeness | 10,000 generated trees, seed (41, 2026), with cycles, unknowns, skipped files, subtrees, `go.work` and `package documentation` files; package, test and module completeness recomputed | 10,000/10,000 = 100.0% PASS |
+| K4 arithmetic and completeness | 10,000 generated trees, seed (41, 2026), with cycles, unknowns, skipped files, subtrees, `go.work`, `package documentation` files and directory edges into excluded directories; package, test and module completeness recomputed, `unresolved-edge` included | 10,000/10,000 = 100.0% PASS |
 
 K1 and K2 ran in `TestRollupNativeGoList` (opt-in) with go1.26.3, re-run unchanged on main after
-`ea515cd8e` with the round 2 fixes, each subject copied to a
+`ea515cd8e` with the round 2 fixes (not re-run in round 3: `unresolved-edge` changes no
+membership, key or module path), each subject copied to a
 scratch directory, `GOWORK=off GOFLAGS=-mod=mod GOENV=off GOPROXY=off GOTOOLCHAIN=local
 GOSUMDB=off` and an empty module cache. Not graded, and reported apart:
 
@@ -148,7 +154,9 @@ GOSUMDB=off` and an empty module cache. Not graded, and reported apart:
 ## 4. Unit reading on the three subjects (sizes, no bar)
 
 Re-run on this branch after merging main at `ea515cd8e` (ordinary Go builds omit test
-companions) and the round 2 fixes.
+companions) and the round 2 fixes, and again in round 3 after merging main at `02f47aaa` with
+`unresolved-edge`: no number moved. The subjects carry 0 unresolved file edges, so
+`unresolved-edge` occurs 0 times and no unit changed state.
 
 | | go-package | go-test | go-module | file | ext |
 |---|---|---|---|---|---|
@@ -160,7 +168,8 @@ Before `ea515cd8e` the trusted reading was 11 packages (2.9%). Trusted causes: `
 on 342 packages, 292 test units and all 6 modules; `build-constraint` on 21 packages and 16 test
 units; `target-suffix` on 9 and 7; a second package clause on 1 package. The round 2 causes and
 reasons (`no-members` on a module, `excluded-directory` on a module, `duplicate-import-path`,
-`no-module-path`, `documentation-package`) occur 0 times here. The 19 file units are `go.mod` and
+`no-module-path`, `documentation-package`) and the round 3 cause `unresolved-edge` occur 0
+times here. The 19 file units are `go.mod` and
 `go.sum` targets (`not-go-source`, not read). File edges: 17,929 across units, 3,315 internal,
 0 unresolved.
 
