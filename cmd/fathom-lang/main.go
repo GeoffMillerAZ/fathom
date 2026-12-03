@@ -393,20 +393,28 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	if err != nil {
 		return err
 	}
-	var sibs []string
+	var stop context.CancelFunc
+	if !*inProcess {
+		ctx, stop = supervisedInterrupt(ctx)
+		defer stop()
+	}
+	var readSiblings func() ([]string, error)
 	switch {
 	case *siblings != "":
-		list, err := readList(*siblings, in)
-		if err != nil {
-			return err
-		}
-		sibs = list
+		readSiblings = func() ([]string, error) { return readList(*siblings, in) }
 	case *walk:
-		list, err := walkRoot(*root)
+		readSiblings = func() ([]string, error) { return walkRoot(*root) }
+	}
+	var sibs []string
+	if readSiblings != nil {
+		if *inProcess {
+			sibs, err = readSiblings()
+		} else {
+			sibs, err = readCommandInput(ctx, readSiblings)
+		}
 		if err != nil {
 			return err
 		}
-		sibs = list
 	}
 	var files []fileResult
 	var unreadable bool
@@ -419,6 +427,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		files, unreadable, err = extractInProcess(ctx, cfg, rootAbs, sibs, fs.Args())
 	} else {
 		files, unreadable, err = extractSupervised(ctx, cfg, rootAbs, *cache, memory, sibs, fs.Args())
+		stop()
 	}
 	if err != nil {
 		return err

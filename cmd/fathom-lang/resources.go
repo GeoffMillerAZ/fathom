@@ -89,7 +89,9 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	if *inProcess {
 		files, unreadable, err = resourcesInProcess(ctx, cfg, rootAbs, items)
 	} else {
+		ctx, stop := supervisedInterrupt(ctx)
 		files, unreadable, err = resourcesSupervised(ctx, cfg, rootAbs, memory, items)
+		stop()
 	}
 	if err != nil {
 		return err

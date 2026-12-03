@@ -65,7 +65,9 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	if *inProcess {
 		files, unreadable, err = extractInProcess(ctx, cfg, rootAbs, nil, fs.Args())
 	} else {
+		ctx, stop := supervisedInterrupt(ctx)
 		files, unreadable, err = extractSupervised(ctx, cfg, rootAbs, "", memory, nil, fs.Args())
+		stop()
 	}
 	if err != nil {
 		return err

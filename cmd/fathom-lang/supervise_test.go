@@ -25,6 +25,12 @@ func TestMain(m *testing.M) {
 	// Set once in both processes and never reset: abandoned goroutines outlive a run and read the seams.
 	windowAcquire = injectAcquireStall
 	windowReaderOptions = slowReaderOptions
+	if os.Getenv("FATHOM_LANG_TEST_MAIN") != "" {
+		main()
+	}
+	if mode := os.Getenv(cancelChildEnv); mode != "" {
+		os.Exit(runCancellationChild(mode))
+	}
 	if os.Getenv(childEnv) != "" {
 		beforeRead = injectFault
 		os.Exit(run(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))

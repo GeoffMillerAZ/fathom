@@ -89,7 +89,7 @@ func TestLinksWalkLimitsAreDisclosed(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
 	if paths, skipped = inventoryLinks(cancelled, tree, 5); len(paths) != 0 || len(skipped) != 1 ||
-		skipped[0].Reason != "time-limit" || !skipped[0].Subtree {
+		skipped[0].Reason != "canceled" || !skipped[0].Subtree {
 		t.Fatalf("cancelled: paths %v, skipped %+v", paths, skipped)
 	}
 
@@ -106,15 +106,13 @@ func TestLinksWalkLimitsAreDisclosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer repo.Close()
-	report := readLinks(context.Background(), repo, "", linkLimits{entries: 5, files: 2, bytes: 5, fileBytes: 4}, 4<<30)
-	if report.FilesRead != 2 || len(report.Skipped) != 3 || report.Skipped[2].Path != "z.yaml" ||
-		report.Skipped[2].Reason != "file-limit" {
-		t.Fatalf("file limit: %+v", report)
+	_, skips, filesRead := readTreeFiles(context.Background(), repo, linkLimits{entries: 5, files: 2, bytes: 5, fileBytes: 4}, 4<<30)
+	if filesRead != 2 || len(skips) != 3 || skips[2].Path != "z.yaml" || skips[2].Reason != "file-limit" {
+		t.Fatalf("file limit: read %d, skipped %+v", filesRead, skips)
 	}
-	report = readLinks(context.Background(), repo, "", linkLimits{entries: 5, files: 5, bytes: 4, fileBytes: 4}, 4<<30)
-	if report.FilesRead != 1 || len(report.Skipped) != 3 || report.Skipped[1].Reason != "byte-limit" ||
-		report.Skipped[2].Reason != "byte-limit" {
-		t.Fatalf("byte limit: %+v", report)
+	_, skips, filesRead = readTreeFiles(context.Background(), repo, linkLimits{entries: 5, files: 5, bytes: 4, fileBytes: 4}, 4<<30)
+	if filesRead != 1 || len(skips) != 3 || skips[1].Reason != "byte-limit" || skips[2].Reason != "byte-limit" {
+		t.Fatalf("byte limit: read %d, skipped %+v", filesRead, skips)
 	}
 }
 

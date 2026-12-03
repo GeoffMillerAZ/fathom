@@ -505,6 +505,12 @@ A file the supervisor killed does not stop the batch. Its entry has no error and
 
 Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as for any `Incomplete` result: read the JSON. `-deadline` lowers the per-file deadline, `-max-memory 512MiB` lowers the memory limit, and `-in-process` turns the supervisor off. A library caller reads in process, so to get the same protection run `Reader.Extract` in a process of your own that you can kill. Output is byte-equal in both modes for a batch that faults nowhere.
 
+During supervised reads, Ctrl-C ends the active child exchange and the command exits 1. `extract`,
+`at`, `outline` and `resources` retain completed results and report the active item with
+`context canceled`. `links` and `inventory` retain completed reads and mark canceled paths in
+`skipped`. An interrupt while preparing an `extract` sibling list ends the run before source
+file reading starts. The usual Ctrl-C behavior resumes before the command writes its report.
+
 ## Maintained
 
 This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, closure, cycles, paths, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

@@ -71,9 +71,16 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return fmt.Errorf("opening links root: %w", err)
 	}
 	defer repo.Close()
+	ctx, stop := supervisedInterrupt(ctx)
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
-	report := readLinks(ctx, repo, *family, defaultTreeLimits(), memory)
+	results, skipped, filesRead := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
+	stop()
+	links := view.Links(results)
+	if *family != "" {
+		links = slices.DeleteFunc(links, func(link view.Link) bool { return link.Family != *family })
+	}
+	report := linksReport{SchemaVersion: schemaVersion, Links: links, FilesRead: filesRead, Skipped: skipped}
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
@@ -89,6 +96,13 @@ func treeReadExit(skippedPaths []linkSkip, message string) error {
 		}
 	}
 	return nil
+}
+
+func treeContextReason(ctx context.Context) string {
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return "canceled"
+	}
+	return "time-limit"
 }
 
 type linkSource struct {
@@ -116,15 +130,6 @@ func serveLinksChild(ctx context.Context, memory uint64, in io.Reader, out io.Wr
 		}
 		return read, func() { reader.Close() }, nil
 	})
-}
-
-func readLinks(ctx context.Context, repo *os.Root, family string, limits linkLimits, memory uint64) linksReport {
-	results, skipped, filesRead := readTreeFiles(ctx, repo, limits, memory)
-	links := view.Links(results)
-	if family != "" {
-		links = slices.DeleteFunc(links, func(link view.Link) bool { return link.Family != family })
-	}
-	return linksReport{SchemaVersion: schemaVersion, Links: links, FilesRead: filesRead, Skipped: skipped}
 }
 
 func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
@@ -157,7 +162,7 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 		file := view.FileResult{Path: name}
 		switch {
 		case ctx.Err() != nil:
-			reason = "time-limit"
+			reason = treeContextReason(ctx)
 		case i >= limits.files:
 			reason = "file-limit"
 		case budget.remaining == 0:
@@ -190,7 +195,7 @@ func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *lin
 	src, err := budget.readFile(repo, name)
 	switch {
 	case ctx.Err() != nil:
-		return nil, "time-limit"
+		return nil, treeContextReason(ctx)
 	case errors.Is(err, errLinksByteLimit):
 		return nil, "byte-limit"
 	case errors.Is(err, errPathFilterSize):
@@ -203,8 +208,8 @@ func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *lin
 		return nil, "unreadable"
 	}
 	entry, err := sup.readInput(ctx, string(request), name)
-	if ctx.Err() != nil {
-		return nil, "time-limit"
+	if err != nil && ctx.Err() != nil {
+		return nil, treeContextReason(ctx)
 	}
 	return linkReadReason(entry, err)
 }
@@ -284,7 +289,7 @@ func inventoryLinks(ctx context.Context, tree fs.FS, maxEntries int) ([]string, 
 	visited := 0
 	for len(dirs) > 0 {
 		if ctx.Err() != nil {
-			return nil, []linkSkip{{Path: ".", Reason: "time-limit", Subtree: true}}
+			return nil, []linkSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
 		}
 		dir := dirs[len(dirs)-1]
 		dirs = dirs[:len(dirs)-1]
@@ -302,7 +307,7 @@ func inventoryLinks(ctx context.Context, tree fs.FS, maxEntries int) ([]string, 
 		for {
 			if ctx.Err() != nil {
 				file.Close()
-				return nil, []linkSkip{{Path: ".", Reason: "time-limit", Subtree: true}}
+				return nil, []linkSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
 			}
 			batch, err := entries.ReadDir(min(128, maxEntries-visited+1))
 			visited += len(batch)

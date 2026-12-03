@@ -42,9 +42,11 @@ func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 		return fmt.Errorf("opening inventory root: %w", err)
 	}
 	defer repo.Close()
+	ctx, stop := supervisedInterrupt(ctx)
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
 	results, skipped, filesRead := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
+	stop()
 	report := inventoryReport{SchemaVersion: schemaVersion, Inputs: view.Inventory(results), FilesRead: filesRead, Skipped: skipped}
 	if err := writeJSON(out, report); err != nil {
 		return err

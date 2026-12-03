@@ -117,7 +117,9 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 	if *inProcess {
 		files, unreadable, err = extractInProcess(ctx, cfg, rootAbs, nil, paths)
 	} else {
+		ctx, stop := supervisedInterrupt(ctx)
 		files, unreadable, err = extractSupervised(ctx, cfg, rootAbs, "", memory, nil, paths)
+		stop()
 	}
 	if err != nil {
 		return err
