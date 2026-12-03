@@ -93,11 +93,11 @@ SELECT s.path, s.i, s.key, s.name,
     OR EXISTS (SELECT 1 FROM rows_reference r WHERE r.path = s.path AND r.from_i IS NULL AND r."from" <> '')
   THEN 1 ELSE 0 END AS lower_bound
 FROM rows_symbol s;
--- Q11 symbols by known span, largest first; unknown spans are counted in rows_scope_unknown_span
+-- Q11 symbols by known span, largest first; unknown spans are counted per file in q11_unknown_span
 CREATE VIEW q11_symbol_span AS
 SELECT s.path, s.i, s.key, s.name, s.end_line - s.line + 1 AS span,
   CASE WHEN (SELECT lower_bound FROM rows_scope) = 1
-    OR EXISTS (SELECT 1 FROM rows_symbol u WHERE NOT (u.line > 0 AND u.end_line >= u.line))
+    OR EXISTS (SELECT 1 FROM rows_symbol u WHERE u.line IS NULL OR u.end_line IS NULL OR u.end_line < u.line)
   THEN 1 ELSE 0 END AS lower_bound
 FROM rows_symbol s WHERE s.line > 0 AND s.end_line >= s.line;
 -- Q11u per file, symbols whose span is unknown
