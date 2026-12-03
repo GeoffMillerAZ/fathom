@@ -15,6 +15,11 @@ import (
 // extractors that decode into a struct read a mapping that repeats a key, or is
 // wide, from the nodes instead.
 func TestRepeatedAndWideYAMLMappingsAreLinear(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	r := newReader(t)
 	const k8sHead = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\n"
 	for _, tc := range []struct {
