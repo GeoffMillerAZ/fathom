@@ -1,4 +1,6 @@
-LX-62 count: C2 decides 2,317 of 3,081 `missing-config` records (floor 617, met); C3 decides 55 of 550 from-list records (floor 110, missed). Build E1 to E6; E7 is a CEILING at 55 of 550.
+LX-62 verdict: MISS. B4 measured 4 of its minimum 8 all_suffixes() lists (darwin not measured); B2 and B3 pass; E7 is a CEILING at 55 of 550 (floor 110); B1, the holdout half of B6 and B7 are owed.
+
+Count first: C2 decides 2,317 of 3,081 `missing-config` records (floor 617, met); C3 decides 55 of 550 from-list records (floor 110, missed). Built E1 to E6 only.
 
 ## Count (C2, C3, C4, R3, R9, R10)
 
@@ -102,10 +104,80 @@ reader's own compaction). `dep-m2.md` reports 1,490 over 10,905 evidence units, 
 C2 at its floor and C3 under its floor: build E1 to E6. E7 is a ceiling at 55 of 550 decided records
 (floor 110).
 
+## Build (E1 to E6)
+
+`pkg/lang/deps/python_absence.go` holds the predicate; `python_paths.go` calls it for an absolute
+operand before any lookup. One inventory per `ReadFile` or `ReadFiles` call (beside the existing
+TypeScript package inventory on the same per-call view, in memory, never retained) walks the whole
+view once with the existing bounds: 4,096 entries per directory, 131,072 in all.
+
+- E1: the first segment of an absolute operand, `pythonIdentifier`, not `pythonReservedDeclaration`.
+- E2: a directory, or an entry whose last suffix (ASCII-folded) is in L, blocks its folded stem.
+  L = `.py`, `.pyc`, `.so` (the last suffix of every measured `all_suffixes()` entry) plus `.pyd`,
+  `.fwork`, `.zip`, `.egg`, `.whl`.
+- E2c, E3, E4: any non-ASCII stem, symlink, `.git` entry below the root, `.pth` entry, path the view
+  cannot carry, unlisted directory, entry whose info fails, cancellation or limit refuses every name.
+- E6: `Unknown{Code: outside-tree, Raw: N, Line, DecidableBy: [lockfile, toolchain]}`, no edge,
+  `complete` stays false. A blocked name keeps `missing-config` and its unresolved edge.
+
+After the build the census reads 2,317 `outside-tree` and 764 `missing-config` records on the three
+pins. Every `outside-tree` record is decided by the census's independent reference predicate
+(asserted). `complete` is unchanged at 116 closures; the +60 tree-complete closures arrive only when
+LX-40d classes `outside-tree` as unable to name a tree file. Census wall time is unchanged within
+noise (12.3 s before, 11.8 s after, all three subjects).
+
+## Bars
+
+| Bar | Minimum | Measured | Result |
+|---|---|---|---|
+| B1 holdout | 2 subjects, 300 records each | not run | OWED |
+| B2 blockers | 3 fixtures per form | 66 fixtures over 22 forms (directory, 11 suffix forms, symlink, Git link, `.pth`, zip container, case variant, non-ASCII stem, unreadable directory, unreadable entry, skipped path, read limit), 66 blocked | PASS |
+| B3 property | 10,000 views, 1,000 claims | 10,000 views (seed PCG 62/396, depth up to 4, case variants), 4,412 claim `Outside(N)`, 0 contradicted by `PathFinder.find_spec(N, [dir])` over every view directory, on linux 3.11.18, 3.12.13, 3.13.18 and 3.14.6 | PASS (linux) |
+| B4 suffix superset | 8 lists (2 platforms x 4 versions) | linux 3.11.18, 3.12.13, 3.13.18, 3.14.6: 4 lists, 100% in L. darwin: not measured | MISS (4 of 8) |
+| B5 stdlib S | L1 only | not in this lane | n/a |
+| B6 E7 | 100 holdout sites; 3 fixtures per refusal | E7 not built. Fixture half: 25 refusal fixtures (namespace, `__path__` token, case variant, incomplete directory, multiple roots, 3 each; child of each of 10 forms) keep their gap, including `__path__.append("vendor")` with `vendor/name.py`. Holdout half not run | fixture half PASS (vacuous while E7 is unbuilt); holdout OWED |
+| B7 closure | 30 holdout closures | not run | OWED |
+
+A mutation that stops directories blocking their stem makes B3 report 359 contradicted claims on
+3.13.18, so the property grades the reader.
+
+Interpreters (local builds, not the 3.13.17 pin; sha256 of the executable):
+
+| Version | Source | sha256 |
+|---|---|---|
+| 3.11.18 | distribution package | `ca969be9adfbddc0a593745da84da0348a4c2baf849daae18806a344708934c4` |
+| 3.12.13 | python-build-standalone via uv, scratch | `7d43f6e86a6c6dd12005ec77eb2055f1be3f1bb3adedf8afe0a87973fa7371ce` |
+| 3.13.18 | distribution package | `dc9c6efba6e3583b8a2570140928b5278d8d39858dfcfe3792ca39daba7e045f` |
+| 3.14.6 | python-build-standalone via uv, scratch | `f14781fc2d1dc0906fde82448c806981a6d978aa71591ed70fca0880225b174c` |
+
+## Decisions applied
+
+- D1: `outside-tree` (already a closed code since LX-64); no code added. Its place in the stopper
+  class table is LX-40d's.
+- D2: the whole view. The view root's own `.git` directory (or worktree `.git` file) is VCS metadata:
+  not walked and not covered as a search root. Any other `.git` entry is a Git link and refuses
+  every name.
+- D3: met (LX-61 and LX-63 on main); counted first, then built.
+- D4: moot; E7 is not built.
+- D5: no holdout named or fetched. B1, B6's holdout half and B7 are owed.
+- Raw is N, the top-level name, as E6 states, not the whole operand.
+
+## Owed and not done
+
+- B1, B6 holdout half, B7: need two holdout subjects pinned before grading (D5).
+- B4 darwin: four lists on a darwin host. Formal `pins.json` entries with source digests for
+  3.11, 3.12 and 3.14 are not written; this reading records the executables used.
+- E7: ceiling at 55 of 550 records (95 sites). 581 sites are declared-site attribution gaps and 106
+  have two roots (`src` layouts); those, not E7, hold the from-list population.
+- L1 (stdlib `runtime`) and L2: not in this lane. C4 estimate above.
+- `hasImportCandidate` stays; its retirement needs the property test the note names.
+
 ## Commands
 
     FATHOM_DEP_PYTHON_ABSENCE=<scratch>/subjects \
     FATHOM_DEP_PYTHON_ABSENCE_PYTHON=<cpython 3.13 interpreter> \
       go test ./pkg/lang/deps -run TestPythonAbsenceCensus -v -count=1
+    FATHOM_DEP_PYTHON_ABSENCE_ORACLES=<py3.11>:<py3.12>:<py3.13>:<py3.14> \
+      go test ./pkg/lang/deps -run 'TestPythonAbsence' -v -count=1
 
 Subjects are cloned at their pins into a scratch directory outside the repository tree.
