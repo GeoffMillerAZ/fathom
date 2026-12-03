@@ -665,7 +665,7 @@ off-surface demand before anything returns to the default.
 
 ## ADR-019 — In-tree mirror of agentic-kit for kit-free distribution
 
-**Status.** Accepted, amended 2026-09-01; amended 2026-10-16 by ADR-070 (the mirrors are packages of fathom's module by import-path rewrite: no kit require or replace in `go.mod`, `.vendor-commit` is the pin, vendor-check compares after reversing the rewrite).
+**Status.** Accepted, amended 2026-09-01; amended 2026-10-16 by ADR-070 (the mirrors are packages of fathom's module by import-path rewrite: no kit require or replace in `go.mod`, `.vendor-commit` is the pin, vendor-check compares after reversing the rewrite); amended 2026-12-03 by ADR-120 (the agentic-kit mirror holds only fathom's closure, not a full copy).
 
 **Context.** fathom's only private dependency is
 `github.com/geoffmilleraz/agentic-kit` (ADR-009); a cold clone of fathom by
@@ -5082,6 +5082,8 @@ and its observability coverage. Design `docs/design/platform-engineering.md` (de
 
 **Status.** Accepted 2026-10-16 (owner decision Q1, delegated to the owner-architect: "do what you recommend, as
 long as you are not deleting any valuable work"). Amends ADR-019. Plan: `docs/plans/distribution.md` (DS-).
+Decision 8's "agentic-kit's mirror stays a full copy" amended 2026-12-03 by ADR-120: both mirrors hold only fathom's
+closure.
 
 **Context.** fathom's `go.mod` required `github.com/geoffmilleraz/agentic-kit` and
 `github.com/geoffmilleraz/app-kit`, both private, and replaced them with `./third_party/agentic-kit` and
@@ -7663,3 +7665,49 @@ grading with provider none. Consumers opt in by invoking the views.
 **Revisit when.** An attested consumer cannot express an approved relationship through the
 rows export, or a replay shows that the completeness or precision evidence produced a wrong
 consumer decision.
+
+## ADR-120: The agentic-kit mirror holds only fathom's closure (2026-12-03)
+
+**Status.** Accepted 2026-12-03 (owner decision, issue #413). **Type.** dependency / distribution.
+Amends ADR-019 ("full mirror") and ADR-070 decision 8 ("agentic-kit's mirror stays a full copy").
+Plan: `docs/plans/distribution.md` (DS-5). Reading:
+`docs/bench/readings/ds-5-agentic-kit-closure-count-2026-12-03.md`.
+
+**Context.** This repository is public, and since ADR-070 each kit mirror is packages of fathom's module, so
+whatever a mirror holds ships in every module zip the Go proxy caches. ADR-070 decision 8 reduced the app-kit mirror
+to fathom's build closure; the agentic-kit mirror stayed a whole copy, 2,454 files, of which fathom's Go code reaches
+about 30 of some 230 package directories.
+
+**Decision.**
+
+1. The agentic-kit mirror holds only fathom's closure, computed by the same script as app-kit's
+   (`scripts/kit-closure.sh`, now taking `--kit`), from the tree as it stands, never a hand list: (a) the kit packages
+   in `go list -deps -test` of fathom's own packages; (b) the dependencies of every command fathom runs out of the
+   mirror (`cmd/release-notes`, which the changelog check runs), (a) and (b) over five fixed GOOS/GOARCH pairs with
+   each package's non-test files and `go:embed` targets; (c) every mirror path a non-Go file outside `third_party/`
+   names, a name the mirror lacks failing, except a per-kit list of cited names that are not mirror files (`LICENSE`
+   as ADR-019 quotes it, an elided path in a config comment, the renamed `go.mod`, `go.work`, `go.work.sum`) and the
+   fixture names in `scripts/vendor-check_test.sh` and `testdata/`; a glob over the mirror root is a scope and keeps
+   nothing; (d) the provenance and identity files and `fathom-pack/`; (e) the kit files a test of fathom reads by path
+   (the decision tests `internal/decide/hexagonal_test.go` parses, two schemas `internal/semantic/producers_test.go`
+   and `schema/labs/schema_test.go` compile) and the kit packages a kept test file imports, so `go mod tidy` still
+   resolves the module. The `.agents/skills` symlink stays while its target keeps a file.
+2. One committed include list, `third_party/agentic-kit.include` (a path or glob inside the mirror, a tab, a
+   reason), keeps directories this repository's agents and readers are sent to by name, which (c) does not keep. A
+   line that matches nothing or more than 50 files fails, and so does one over the mirror root. It is seeded with
+   `docs/project-intent/` only.
+3. The list is committed as `third_party/agentic-kit.keep`; `task sync-kit` reduces a fresh copy to it whenever a
+   kit has a keep list, `task vendor-check` compares only its paths, and `task scripts-check` runs `--check` for both
+   kits. First run: 2,454 files to 222. app-kit's keep list is unchanged byte for byte.
+
+**Consequences.** A mirror path this repository starts to cite must be in the mirror: the check fails on a name the
+mirror does not hold, and a new import or test reading a pruned file widens the computed closure (`task sync-kit`
+restores anything, from the pinned commit). Docs inside the kept files may name pruned kit files; the reading lists
+them and none is acted on. A file already pushed stays in the history of a public repository; history is not
+rewritten, for ADR-070 decision 8's reasons. I15 compares both mirrors on their keep lists.
+
+**Decision models.** None applies: the closure is computed from `go list`, the repository's own text and a committed
+list, with nothing to judge; provider `none` is the only path.
+
+**Revisit when.** agentic-kit is published publicly (require its tagged module; the mirror goes), or the include list
+grows past a handful of lines (the directory references it serves need a rule of their own).
