@@ -593,40 +593,43 @@ func (r *rustRead) readFile() {
 }
 
 func (r *rustRead) attribute(n *rsNode) {
-	src := r.self.src
+	if !rustAttrListed(n, r.self.src) {
+		r.unknown(UnknownUnsupportedConstruct, "", n.line)
+	}
+}
+
+// rustAttrListed reports whether the attribute item n is one the closed lists
+// decide: a single identifier head with no `::` and no macro in its value,
+// naming a listed attribute or deriving only listed derives. Anything else
+// may be a procedural macro that writes items, so it is not listed.
+func rustAttrListed(n *rsNode, src []byte) bool {
 	a := n.kid("attribute")
 	if a == nil {
-		r.unknown(UnknownUnsupportedConstruct, "", n.line)
-		return
+		return false
 	}
 	code := rustCodeText(a, src)
 	// A macro in an attribute value (`#![doc = include_str!(..)]`) can pull in
 	// a file or expand to anything: unknown (round 2 A1).
 	if strings.Contains(code, "::") || rustHasKind(a, "macro_invocation") || rustNestedMacro.MatchString(code) ||
 		len(a.kids) == 0 || a.kids[0].typ != "identifier" {
-		r.unknown(UnknownUnsupportedConstruct, "", n.line)
-		return
+		return false
 	}
 	name := rustAttrName(a, src)
 	if name == "derive" {
 		args := a.kid("token_tree")
 		if args == nil {
-			r.unknown(UnknownUnsupportedConstruct, "", n.line)
-			return
+			return false
 		}
 		inner := strings.TrimSpace(rustCodeText(args, src))
 		inner = strings.TrimSuffix(strings.TrimPrefix(inner, "("), ")")
 		for _, d := range strings.Split(inner, ",") {
 			if d = strings.TrimSpace(d); d != "" && !rustListedDerives[d] {
-				r.unknown(UnknownUnsupportedConstruct, "", n.line)
-				return
+				return false
 			}
 		}
-		return
+		return true
 	}
-	if !rustListedAttributes[name] {
-		r.unknown(UnknownUnsupportedConstruct, "", n.line)
-	}
+	return rustListedAttributes[name]
 }
 
 // rustHasKind reports whether n or a node under it has type typ.
