@@ -462,21 +462,20 @@ func (r *rustRead) childAt(m rsModule, name string, line int, final bool) rsTarg
 		r.unknown(UnknownUnsupportedConstruct, name, line)
 		return rsTarget{kind: rsUnknownT}
 	}
-	decls := scopeMods(scope, f.src)[name]
-	switch {
-	case len(decls) == 0:
-		// Not a module declared in m. A macro in item position could write
-		// one, a `use` of that name or any glob could re-export one whose
-		// file the walk would miss (round 2 A3), and an `extern crate`
-		// binds a crate there (round 3 item 2).
-		for _, k := range scope.kids {
-			if k.typ == "macro_invocation" || k.typ == "extern_crate_declaration" {
-				r.unknown(UnknownUnsupportedConstruct, name, line)
-				return rsTarget{kind: rsUnknownT}
-			}
-			if k.typ != "use_declaration" {
-				continue
-			}
+	// Whatever m declares under name, a macro in item position could write a
+	// binding of it, a `use` of that name or any glob could re-export one
+	// whose file the walk would miss (round 2 A3), and an `extern crate`
+	// binds a crate there (round 3 item 2). A cfg-gated `mod` can sit beside
+	// any of them (round 4 item 1), so the scan runs before the declaration
+	// count is read. tree-sitter-rust parses an item-level `m!(...);` as an
+	// expression_statement, the only statement an item scope holds, so every
+	// expression_statement counts as a macro invocation (round 4 item 2).
+	for _, k := range scope.kids {
+		switch k.typ {
+		case "macro_invocation", "expression_statement", "extern_crate_declaration":
+			r.unknown(UnknownUnsupportedConstruct, name, line)
+			return rsTarget{kind: rsUnknownT}
+		case "use_declaration":
 			for _, leaf := range useLeaves(k, f.src) {
 				if !leaf.ok || leaf.glob || leaf.binding == name {
 					r.unknown(UnknownUnsupportedConstruct, name, line)
@@ -484,6 +483,10 @@ func (r *rustRead) childAt(m rsModule, name string, line int, final bool) rsTarg
 				}
 			}
 		}
+	}
+	decls := scopeMods(scope, f.src)[name]
+	switch {
+	case len(decls) == 0:
 		return rsTarget{kind: rsLocal} // an item of m (adds nothing)
 	case len(decls) != 1 || !decls[0].plain:
 		r.unknown(UnknownUnsupportedConstruct, name, line)
