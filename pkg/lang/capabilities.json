@@ -3318,8 +3318,24 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "partial",
+        "reason": "LX-14 missed the development grading floor. The final replay found zero outside-crate module edges among 113 and zero wrong pins among 146. Per-file soundness and the holdout remain ungraded.",
+        "scope": "LX-14 F51 round 4b development-pool complete files and pinned edge checks.",
+        "coverage": {
+          "measure": "complete_files",
+          "numerator": 9,
+          "denominator": 503,
+          "share": 0.017892644135188866
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-14-rust-deps.md"
+          },
+          {
+            "path": "pkg/lang/deps/rust_soundness_test.go",
+            "test": "TestRustSoundnessRound4"
+          }
+        ]
       },
       {
         "name": "docspan",
