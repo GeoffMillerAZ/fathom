@@ -114,3 +114,13 @@ the separate race test run supplies the runtime evidence stated here. LIB-11
 is claimed only after that pre-claim proof. The consolidated final commit is
 subject to a fresh scratch ingest and strict verification, recorded in the
 lane handback rather than predicted by this reading.
+
+## 2026-12-02 · T19 standard-library leaf
+
+| Leaf | Reason | Bundle | Door | Consumer | Stripped consumer |
+|---|---|---|---:|---:|---:|
+| `internal/imagepin` | Share written image classification between Dockerfile and Kubernetes resource reads | LX-32, T19 prerequisite | 81 | 82 | 24750770 bytes (23.604 MiB) |
+
+The same offline outside consumer built with `-ldflags='-s -w'` and ran successfully on
+Darwin arm64. Its own package is the only difference from the door population.
+The leaf's standalone test requires an exclusively standard-library closure.

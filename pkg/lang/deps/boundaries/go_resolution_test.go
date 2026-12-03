@@ -1,6 +1,7 @@
 package boundaries_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -99,7 +100,7 @@ func TestRuntimeRequiresGoFileAndTargetInBoundaryEvidence(t *testing.T) {
 	}
 }
 
-func TestBoundaryRuntimeRequiresBuiltinOrDeclaredEvidence(t *testing.T) {
+func TestBoundaryRuntimeRequiresAdmittedProvenance(t *testing.T) {
 	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[
 	  {"id":"read","from":["app.go"],"deny":["go:fmt"],"reason":"Exercise runtime source evidence."}
 	]}`))
@@ -107,14 +108,79 @@ func TestBoundaryRuntimeRequiresBuiltinOrDeclaredEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	const file = "app.go"
-	for _, source := range []deps.Provenance{deps.ProvenancePack, deps.ProvenanceExtension} {
+	for _, tc := range []struct {
+		source    deps.Provenance
+		disclosed bool
+		verdict   boundaries.Verdict
+	}{
+		{deps.ProvenancePack, false, boundaries.VerdictUnverified},
+		{deps.ProvenancePack, true, boundaries.VerdictUnverified},
+		{deps.ProvenanceExtension, false, boundaries.VerdictUnverified},
+		{deps.ProvenanceExtension, true, boundaries.VerdictViolated},
+	} {
 		edge := deps.Edge{From: file, Kind: deps.KindImport, Raw: "fmt", To: "go:fmt", Resolution: deps.ResolvedRuntime,
-			Line: 1, Provenance: source}
+			Line: 1, Provenance: tc.source}
 		got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{{
-			Path: file, Dialect: "go", Trusted: true, Complete: true, Edges: []deps.Edge{edge},
+			Path: file, Dialect: "go", Trusted: true, Complete: true, Edges: []deps.Edge{edge}, SuppliedResolver: tc.disclosed,
 		}})
-		if len(got) != 1 || got[0].Verdict != boundaries.VerdictUnverified || len(got[0].Violations) != 0 {
-			t.Fatalf("runtime evidence from %q was accepted: %+v", source, got)
+		if len(got) != 1 || got[0].Verdict != tc.verdict {
+			t.Fatalf("runtime evidence from %q with disclosure %v: got %+v, want %s", tc.source, tc.disclosed, got, tc.verdict)
 		}
+		if tc.verdict == boundaries.VerdictViolated {
+			if len(got[0].Violations) != 1 || got[0].Violations[0] != edge || len(got[0].Unverified) != 0 {
+				t.Fatalf("disclosed runtime violation lost exact evidence: %+v", got)
+			}
+		} else if len(got[0].Violations) != 0 || len(got[0].Unverified) != 1 {
+			t.Fatalf("inadmissible runtime evidence was retained: %+v", got)
+		}
+	}
+}
+
+func TestBoundaryGoArchiveEvidenceRequiresAdmission(t *testing.T) {
+	const file = "app.go"
+	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[
+		{"id":"archive","from":["app.go"],"deny":["go:lib.test/m+lib.test/m/p","go:lib.test/m+lib.test/m/-p"],"reason":"Exercise archive evidence."}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		target    string
+		disclosed bool
+		want      boundaries.Verdict
+	}{
+		{"legacy omission", "go:lib.test/m+lib.test/m/p", false, boundaries.VerdictUnverified},
+		{"refused path", "go:lib.test/m+lib.test/m/-p", true, boundaries.VerdictUnverified},
+		{"admitted archive", "go:lib.test/m+lib.test/m/p", true, boundaries.VerdictViolated},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			edge := deps.Edge{From: file, Kind: deps.KindImport, Raw: "lib.test/m/p",
+				To: tc.target, Resolution: deps.ResolvedExternal, Version: "v1.0.0", Line: 1, Provenance: deps.ProvenanceExtension}
+			record := deps.FileDeps{Path: file, Dialect: "go", Trusted: true, Complete: true,
+				Edges: []deps.Edge{edge}, SuppliedResolver: tc.disclosed}
+			wire, err := json.Marshal(record)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(wire), `"supplied_resolver"`) != tc.disclosed {
+				t.Fatalf("disclosure presence does not match the record: %s", wire)
+			}
+			var decoded deps.FileDeps
+			if err := json.Unmarshal(wire, &decoded); err != nil {
+				t.Fatal(err)
+			}
+			got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{decoded})
+			if len(got) != 1 || got[0].Verdict != tc.want {
+				t.Fatalf("got %+v, want %s", got, tc.want)
+			}
+			if tc.want == boundaries.VerdictUnverified {
+				if len(got[0].Violations) != 0 || len(got[0].Unverified) != 1 {
+					t.Fatalf("inadmissible archive was counted: %+v", got)
+				}
+			} else if len(got[0].Violations) != 1 || got[0].Violations[0] != edge || len(got[0].Unverified) != 0 {
+				t.Fatalf("admitted archive lost exact evidence: %+v", got)
+			}
+		})
 	}
 }

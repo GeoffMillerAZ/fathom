@@ -22,7 +22,15 @@ package dependencyedges
 // case: {schema_version: 1, files: [{path: "main.go", dialect: "go", measured: false, trusted: true, complete: true, edges: [{from: "main.go", kind: "import", raw: "std", to: "rust:std", resolution: "runtime", version: "", line: 2, provenance: "builtin"}], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "src/lib.rs", dialect: "rust", measured: true, trusted: false, complete: true, edges: [{from: "src/lib.rs", kind: "import", raw: "serde", to: "rust:serde", resolution: "runtime", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "src/lib.rs", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "src/lib.rs", kind: "import", raw: "std", to: "rust:std", resolution: "runtime", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.go", dialect: "go", measured: false, trusted: true, complete: true, supplied_resolver: true, edges: [{from: "main.go", kind: "import", raw: "fmt", to: "go:encoding/json/v2", resolution: "runtime", version: "", line: 2, provenance: "extension"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.go", dialect: "go", measured: false, trusted: true, complete: true, supplied_resolver: false, edges: [{from: "main.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "runtime", version: "", line: 2, provenance: "extension"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "src/lib.rs", dialect: "rust", measured: true, trusted: false, complete: true, supplied_resolver: true, edges: [{from: "src/lib.rs", kind: "import", raw: "std", to: "rust:std", resolution: "runtime", version: "", line: 1, provenance: "extension"}], unknowns: []}]}
 // export: {declared_edges: []}
 // export: [{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "go", name: "https://example.org"}}]
 // export: [{from: {ecosystem: "repo", name: "../main.go"}, to: {ecosystem: "repo", name: "input.txt"}}]
 // export: [{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "repo", name: "input.txt", version: "1"}}]
+
+// An archive attested by a resolver needs file-level disclosure.
+// case: {schema_version:1, files:[{path:"app.go", dialect:"go", measured:false, trusted:true, complete:true, edges:[{from:"app.go", kind:"import", raw:"lib.test/m/p", to:"go:lib.test/m+lib.test/m/p", resolution:"external", version:"v1.0.0", line:1, provenance:"extension"}], unknowns:[]}]}
+// A disclosure does not admit a package outside the Go archive grammar.
+// case: {schema_version:1, files:[{path:"app.go", dialect:"go", measured:false, trusted:true, complete:true, supplied_resolver:true, edges:[{from:"app.go", kind:"import", raw:"lib.test/m/-p", to:"go:lib.test/m+lib.test/m/-p", resolution:"external", version:"v1.0.0", line:1, provenance:"extension"}], unknowns:[]}]}

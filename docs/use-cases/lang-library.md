@@ -20,7 +20,7 @@ It is not a query engine. Nothing is stored, nothing is joined across files, and
 |---|---|---|
 | `pkg/lang` | Go package | `lang.New`, `Reader.Extract` (one `Result` per file: dialect, symbols, references, unresolved references, facts, level, notes), `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits`, `EnableCompilationCache` |
 | `pkg/lang/cue` | Go package | `cue.Option()` links CUE and Timoni extraction. Without it `pkg/lang` links no `cuelang.org/go` and a `.cue` file reads `Skipped: not-linked` |
-| `pkg/lang/iac` | Go package | `iac.ReadFile` and `iac.ReadModule`: the resources, data sources and module calls of Terraform, OpenTofu, CloudFormation and Pulumi YAML, each attribute with a path, a class, its references and a span (see Resource reads) |
+| `pkg/lang/iac` | Go package | `iac.ReadFile` and `iac.ReadModule`: the resources, data sources and module calls of Terraform, OpenTofu, CloudFormation, Pulumi YAML and Kubernetes YAML, each attribute with a path, a class, its references and a span (see Resource reads) |
 | `pkg/lang/deps` | Go package | Direct file dependencies and typed unknowns from a repository `fs.FS` |
 | `pkg/lang/langtest` | Go package | `CheckPack`: a pack's validation, required kinds and goldens, for pack authors |
 | `pkg/lang/view` | Go package (provisional) | `NewIndex`, `Enclosing`, `EnclosingRange`, `Touched`, `Slice`: span lookups over one `lang.Result` |
@@ -97,6 +97,10 @@ proven prerequisites while its verb is still pending. Shipped views can
 report incomplete results. The same fact entries are additive on
 `lang.DialectInfo.Capabilities` and on each entry from `fathom-lang dialects`.
 A view lists `needs` (every fact must hold) and may list `any_of` groups (each needs one applicable member and takes the lowest state among them). A dialect's view row may carry `evidence` (reading, reason, optional `cap` of `partial` or `unmeasured`), and a cap only lowers the derived state. Every capped cell names the open plan row that would lift its cap, and once an `any_of` view ships, each cell that reads `proven` or `partial` cites its reading.
+A view fallback applies to reader dialects outside the generated dialect
+table. When it lowers a view state, that state's evidence gives a reason
+and the open plan `row` that would lift the cap. The audit of `rows` assigns
+its unregistered built-in dialects to LX-49.
 Custom dialects report unmeasured facts. Capability metadata can change in
 a minor release. The states are `proven`, `partial`, `ceiling`,
 `unmeasured` and `not-applicable`.
@@ -312,6 +316,31 @@ read evidence. Declaration reads are value-free and reject a combined
 value request.
 
 `fathom-lang resources` prints the reads as JSON (see From a shell): `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, where `result` has the field names of `iac.ResourceSet`. It reads in the supervised child `extract` uses, with `-deadline`, `-max-memory` and `-in-process`. `-module DIR` reads a Terraform directory as a module and is the first entry. A resource read has no `Incomplete` form, so a file whose child was killed has an `error` that starts `read-killed:` and a null `result`, and the run exits 1. A file no reader reads (a `.go` file) has an `error` too.
+
+
+### Kubernetes YAML manifests
+
+The resource door admits plain identifying fields on a block mapping.
+Competing CloudFormation and Kubernetes root identities are refused.
+A flow-style Kubernetes YAML root reports `unsupported-form`. Kubernetes
+JSON manifests await a later reader. CloudFormation JSON uses its
+established decoder.
+
+Use `fathom-lang resources manifest.yaml` for written resource identities
+and attribute evidence. Documents and items in flat `List` or typed List wrappers are separate
+occurrences. The type is `apiVersion/kind`. The name is `metadata.name`,
+and an omitted namespace stays absent. A missing name, YAML ambiguity or
+an unreadable document carries a plain-input reason and source span.
+
+Use `resources -values manifest.yaml` to disclose the checked-in
+[Kubernetes value paths](../../internal/iacfacts/kubernetes_values.go).
+They include typed policy settings and selected identity and wiring values.
+Secret and ConfigMap data, environment values, command arguments and
+annotations stay withheld. An image uses the shared registry, repository,
+tag, digest, pin class and value class keys with the written slot's span.
+Check the source image attribute's class before using its derived parts.
+The result describes the authored sources. It performs no schema
+validation, admission, rendering or target resolution.
 
 ### Contracts
 

@@ -149,6 +149,12 @@ func checkParity(read readSource) ([]debtEntry, error) {
 // limit goes unowned. A shipped any-of view that reads proven or partial cites
 // a reading for every such cell.
 func checkViewDebt(matrix table, rows []debtFileEntry, planRows map[string]string) error {
+	for _, name := range slices.Sorted(maps.Keys(matrix.ViewFallback)) {
+		fallback := matrix.ViewFallback[name]
+		if planRows[fallback.Row] != " " {
+			return fmt.Errorf("%s: view fallback row %s is not an open closing row", name, fallback.Row)
+		}
+	}
 	owed := map[pair]bool{}
 	for _, row := range rows {
 		key := pair{row.Dialect, row.View}
@@ -401,6 +407,20 @@ func f2(key pair) (applicable, known bool, closer string) {
 			row = "LX-31"
 		}
 		return true, true, row
+	case "unit":
+		// LX-41 D4: membership for each ring 1 language with a dependency
+		// reader, and Helm charts by location (T18-R4). Languages without a
+		// reader close with that reader's row. The other tools are matrix
+		// debt on LX-41 itself, since several tool rows are already closed.
+		switch key.dialect {
+		case "rust":
+			return true, true, "LX-14"
+		case "java":
+			return true, true, "LX-15"
+		case "c", "cpp", "csharp":
+			return true, true, "LX-16"
+		}
+		return true, true, "LX-41"
 	case "resources":
 		if key.dialect == "kubernetes" {
 			return true, true, "LX-32"

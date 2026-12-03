@@ -150,9 +150,11 @@ func cmdConserve(args []string, stdout, stderr io.Writer) int {
 // lost pin, of three kinds: a silent loss (it blocks), a retirement with no
 // decision cite in the range (it blocks, PR-12), or a cited retirement
 // (printed for review, naming the cite), then a summary line counting all
-// three. It returns the blocking count.
+// three. A lost test under a vendored path is not a pin (HK-11): it is printed
+// in a fourth, non-blocking class with its path, and counted on the summary
+// line when there is one. It returns the blocking count.
 func printPinLosses(w io.Writer, pins []conserve.PinLoss) int {
-	silent, uncited, cited := 0, 0, 0
+	silent, uncited, cited, vendored := 0, 0, 0, 0
 	for _, p := range pins {
 		cites := make([]string, len(p.Sources))
 		for i, s := range p.Sources {
@@ -168,6 +170,10 @@ func printPinLosses(w io.Writer, pins []conserve.PinLoss) int {
 			where = fmt.Sprintf(" (%s:%d)", p.HeadFile, p.HeadLine)
 		}
 		switch {
+		case p.Vendored:
+			vendored++
+			fmt.Fprintf(w, "vendored test, not a pin (review): %s %s at %s:%d, named by %s; the gate does not run a vendored path%s\n",
+				p.Kind, p.Test, p.BaseFile, p.BaseLine, strings.Join(cites, "; "), where)
 		case p.Silent():
 			silent++
 			fmt.Fprintf(w, "pin lost (silent, blocks): %s %s, named by %s and still named there at head%s\n",
@@ -182,7 +188,11 @@ func printPinLosses(w io.Writer, pins []conserve.PinLoss) int {
 				p.Kind, p.Test, strings.Join(cites, "; "), p.DecisionCite, where)
 		}
 	}
-	fmt.Fprintf(w, "integrity pins: %d silent loss(es), %d uncited retirement(s), %d cited retirement(s)\n", silent, uncited, cited)
+	summary := fmt.Sprintf("integrity pins: %d silent loss(es), %d uncited retirement(s), %d cited retirement(s)", silent, uncited, cited)
+	if vendored > 0 {
+		summary += fmt.Sprintf(", %d vendored (not pins)", vendored)
+	}
+	fmt.Fprintln(w, summary)
 	return silent + uncited
 }
 

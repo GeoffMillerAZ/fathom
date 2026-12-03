@@ -44,7 +44,7 @@ sample: #Batch & {
 			measured: false
 			trusted:  true
 			complete: true
-			edges: [{from: "pinned.go", kind: "import", raw: "example.org/lib", to: "go:example.org/lib", resolution: "external", version: "v1.0.0", line: 2, provenance: "extension"}]
+			edges: [{from: "pinned.go", kind: "import", raw: "example.org/lib", to: "go:example.org/lib", resolution: "external", version: "v1.0.0", line: 2, provenance: "builtin"}]
 			unknowns: []
 		},
 		{
@@ -66,6 +66,19 @@ sample: #Batch & {
 			trusted:  false
 			complete: true
 			edges: [{from: "src/lib.rs", kind: "import", raw: "std", to: "rust:std", resolution: "runtime", version: "", line: 1, provenance: "builtin"}]
+			unknowns: []
+		},
+		{
+			path:              "resolver.go"
+			dialect:           "go"
+			measured:          false
+			trusted:           true
+			complete:          true
+			supplied_resolver: true
+			edges: [
+				{from: "resolver.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "runtime", version: "", line: 2, provenance: "extension"},
+				{from: "resolver.go", kind: "import", raw: "example.org/lib/pkg", to: "go:example.org/lib+example.org/lib/pkg", resolution: "external", version: "v1.0.0", line: 3, provenance: "extension"},
+			]
 			unknowns: []
 		},
 	]

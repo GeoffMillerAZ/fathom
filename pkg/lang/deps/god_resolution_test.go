@@ -76,16 +76,19 @@ func TestGoRuntimeEdgesRequireGoTarget(t *testing.T) {
 	}
 }
 
-func TestGoRuntimeKeepsExistingResolverProtocol(t *testing.T) {
+func TestGoResolverRequiresAdmittedIdentity(t *testing.T) {
 	const file = "app.go"
 	repo := fstest.MapFS{"go.mod": {Data: []byte("module example.org/control\n")}}
 	for _, tc := range []struct {
-		name     string
-		edge     Edge
-		complete bool
+		name string
+		edge Edge
+		gap  UnknownCode
 	}{
-		{"runtime", Edge{Kind: KindImport, To: "go:fmt", Resolution: ResolvedRuntime}, false},
-		{"external", Edge{Kind: KindImport, To: "go:fmt", Resolution: ResolvedExternal, Version: "v1.0.0"}, true},
+		{"portable runtime", Edge{Kind: KindImport, To: "go:fmt", Resolution: ResolvedRuntime}, ""},
+		{"unadmitted runtime", Edge{Kind: KindImport, To: "go:encoding/json/v2", Resolution: ResolvedRuntime}, UnknownUnsupportedConstruct},
+		{"versioned runtime", Edge{Kind: KindImport, To: "go:fmt", Resolution: ResolvedRuntime, Version: "v1.0.0"}, UnknownUnsupportedConstruct},
+		{"single path external", Edge{Kind: KindImport, To: "go:example.org/lib", Resolution: ResolvedExternal, Version: "v1.0.0"}, ""},
+		{"unadmitted external", Edge{Kind: KindImport, To: "go:fmt", Resolution: ResolvedExternal, Version: "v1.0.0"}, UnknownUnresolvedAlias},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, err := New(TrustUnmeasured("go"), WithResolver("go", resolverFunc(func(fs.FS, string, string) ([]Edge, *Unknown) {
@@ -97,8 +100,9 @@ func TestGoRuntimeKeepsExistingResolverProtocol(t *testing.T) {
 			got, err := r.ReadFile(t.Context(), repo, Input{Path: file}, []byte("package app\nimport _ \"fmt\"\n"))
 			want := tc.edge
 			want.From, want.Raw, want.Line, want.Provenance = file, "fmt", 2, ProvenanceExtension
-			if err != nil || got.Complete != tc.complete || slices.Contains(got.Edges, want) != tc.complete ||
-				hasUnknown(got, UnknownUnsupportedConstruct) == tc.complete {
+			complete := tc.gap == ""
+			if err != nil || !got.SuppliedResolver || got.Complete != complete || slices.Contains(got.Edges, want) != complete ||
+				(!complete && !hasUnknown(got, tc.gap)) {
 				t.Fatalf("unexpected resolver evidence: %+v, %v", got, err)
 			}
 		})

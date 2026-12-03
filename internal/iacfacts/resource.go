@@ -43,6 +43,7 @@ const (
 	ToolTerraform      = "terraform"
 	ToolCloudFormation = "cloudformation"
 	ToolPulumi         = "pulumi"
+	ToolKubernetes     = "kubernetes"
 )
 
 // Mode says what a read block is. Terraform and OpenTofu have managed resources, data

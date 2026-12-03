@@ -12,6 +12,7 @@
     "resources",
     "signature",
     "span",
+    "unit",
     "unresolved"
   ],
   "rings": [
@@ -171,9 +172,9 @@
       "needs": [
         "read",
         "deps",
-        "module"
+        "unit"
       ],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "treedelta",
@@ -319,6 +320,11 @@
       "reason": "No public symbol range proof is recorded for this dialect."
     },
     {
+      "name": "unit",
+      "state": "unmeasured",
+      "reason": "No unit membership is proven against a native listing for this dialect."
+    },
+    {
       "name": "unresolved",
       "state": "unmeasured",
       "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -391,6 +397,11 @@
       "name": "span",
       "state": "unmeasured",
       "reason": "No public symbol range proof is recorded for this dialect."
+    },
+    {
+      "name": "unit",
+      "state": "unmeasured",
+      "reason": "No unit membership is proven against a native listing for this dialect."
     },
     {
       "name": "unresolved",
@@ -466,6 +477,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -564,6 +580,11 @@
             "path": "docs/bench/readings/lang/bash.json"
           }
         ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -696,6 +717,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -797,6 +823,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -930,6 +961,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -1059,6 +1095,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -1136,6 +1177,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -1255,6 +1301,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -1410,6 +1461,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "partial",
         "reason": "The disclosed source-local unknown reasons and lines agree in the native projection on compared files. Other matching and build shapes remain outside the scope. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
@@ -1545,6 +1601,11 @@
         "reason": "No public symbol range proof is recorded for this dialect."
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -1617,6 +1678,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -1789,6 +1855,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -1880,6 +1951,11 @@
         "reason": "No public symbol range proof is recorded for this dialect."
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -1894,15 +1970,22 @@
       {
         "name": "deps",
         "state": "unmeasured",
-        "reason": "LX-15 missed the development floor at 0 of 12,152 import sites decided. All 36 build files in the three subjects read unknown without build roots.",
-        "scope": "LX-15 K5 development import sites. The unique-declaration rule remains an LX-R35 comparison against build-aware truth.",
+        "reason": "LX-65 binds an import by unique declaration: 2,801 of 12,152 development import sites are file edges, and scip-java agrees on all 2,798 it grades (3 are template copies; retrofit not measured). No file reads complete, because all 36 build files read unknown without build roots. The holdout is owed.",
+        "scope": "LX-65 development import sites on guava and gson against scip-java 0.12.3; LX-15 K5 is unchanged. Trust stays opt-in for the unmeasured dialect.",
         "evidence": [
           {
             "path": "docs/bench/readings/library-excellence/lx-15-java-census.md"
           },
           {
+            "path": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md"
+          },
+          {
             "path": "pkg/lang/deps/java_test.go",
             "test": "TestJavaInheritedMemberTypesStop"
+          },
+          {
+            "path": "pkg/lang/deps/java_unique_decl_test.go",
+            "test": "TestJavaUniqueDeclarationBinds"
           }
         ]
       },
@@ -2009,6 +2092,11 @@
             "path": "docs/bench/readings/lang/java.json"
           }
         ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -2157,6 +2245,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -2243,6 +2336,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -2313,6 +2411,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "The accepted ring ID has no default standalone dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -2400,6 +2503,11 @@
             "path": "docs/bench/readings/lang/kotlin.json"
           }
         ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -2502,8 +2610,31 @@
       },
       {
         "name": "resources",
-        "state": "unmeasured",
-        "reason": "No standalone resource attribute read is proven for this dialect."
+        "state": "partial",
+        "reason": "The resource door reads plain Kubernetes YAML block mappings only. Kubernetes JSON manifests are outside this cut. The 527-file YAML census includes zero JSON files, and two files have unusable written identities. The separate main differential covers all 143 tracked JSON files across the six pins. The JSON census found 14 candidates among 143 JSON files, below the 50-candidate floor and the 20-file native minimum. Files without exact agreement (11): 8 native parser rejections, 1 outside dialect dispatch, 2 compared with a mismatch.",
+        "scope": "All 527 selected YAML files from the six scoped pinned LX-21 public Kubernetes corpora.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 516,
+          "denominator": 527,
+          "share": 0.9791271347248577
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-32-kubernetes-resources.md"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-32b-kubernetes-json.md"
+          },
+          {
+            "path": "internal/iacfacts/kubernetes_values_test.go",
+            "test": "TestKubernetesValueDisclosureTable"
+          },
+          {
+            "path": "pkg/lang/iac/kubernetes_test.go",
+            "test": "TestKubernetesResourceOccurrencesAndValueDisclosure"
+          }
+        ]
       },
       {
         "name": "signature",
@@ -2514,6 +2645,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -2619,6 +2755,11 @@
         "reason": "No public symbol range proof is recorded for this dialect."
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -2693,6 +2834,11 @@
         "reason": "No public symbol range proof is recorded for this dialect."
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -2765,6 +2911,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -2860,6 +3011,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -2932,6 +3088,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -3078,6 +3239,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -3174,6 +3340,11 @@
             "path": "docs/bench/readings/lang/ruby.json"
           }
         ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -3319,6 +3490,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
@@ -3411,6 +3587,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -3487,6 +3668,11 @@
         "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
@@ -3559,6 +3745,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -3691,6 +3882,11 @@
         ]
       },
       {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
         "name": "unresolved",
         "state": "unmeasured",
         "reason": "No coverage proof for references that the reader saw and could not bind."
@@ -3763,6 +3959,11 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -3907,6 +4108,11 @@
             "path": "docs/bench/readings/library-excellence/lx-11-span.md"
           }
         ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
       },
       {
         "name": "unresolved",
@@ -4081,5 +4287,27 @@
         "cap": "unmeasured"
       }
     ]
+  },
+  "view_fallback": {
+    "closure": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "cycles": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "paths": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "rows": {
+      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
+      "cap": "unmeasured",
+      "row": "LX-49"
+    }
   }
 }

@@ -44,6 +44,7 @@ const (
 	ToolTerraform      = "terraform"
 	ToolCloudFormation = "cloudformation"
 	ToolPulumi         = "pulumi"
+	ToolKubernetes     = "kubernetes"
 )
     Tool values of Resource.Tool.
 
@@ -407,7 +408,8 @@ func WithTerraformDeclarations() Option
 func WithValues() Option
     WithValues keeps Attr.Value, which is empty without it. It is the only way a
     value is returned. The reader still withholds what its source marks secret,
-    and refuses an input whose values pass its bounds.
+    and refuses an input whose values pass its bounds. In Kubernetes it
+    discloses only the listed structural paths and always withholds payloads.
 
 type ReadEvidence struct {
 	Read     []string        `json:"read"`
@@ -434,7 +436,7 @@ type Resource struct {
 	// Tool is a Tool* value, and Mode a Mode* value.
 	Tool string `json:"tool"`
 	Mode string `json:"mode"`
-	// Type is aws_s3_bucket, AWS::S3::Bucket or aws:s3/bucket:Bucket.
+	// Type is aws_s3_bucket, AWS::S3::Bucket, aws:s3/bucket:Bucket or a written Kubernetes apiVersion/kind.
 	Type string `json:"type"`
 	Name string `json:"name"`
 	// Provider is the provider selection a Terraform resource states (aws.west), and "" for the rest.
@@ -464,9 +466,10 @@ func ReadFile(ctx context.Context, filePath string, src []byte, opts ...Option) 
     for a YAML or JSON template, by the content: .tf and .tofu read as Terraform
     or OpenTofu, .tf.json and .tofu.json as its JSON syntax (which is not read:
     the result holds no resource and one syntax error), Pulumi.yaml as Pulumi
-    YAML, and any other .yaml, .yml, .json or .template file that reads as
-    a CloudFormation template as CloudFormation. Any other file returns a
-    *NoReaderError.
+    YAML, and any other .yaml, .yml, .json or .template file that reads as a
+    CloudFormation template as CloudFormation. Other YAML files with typed
+    Kubernetes block mappings read as Kubernetes. Flow-style Kubernetes roots
+    are disclosed as unsupported-form. Any other file returns a *NoReaderError.
 
     Path is only a name and a classifier: nothing is read from disk.
     Spans outside Evidence retain that name. src is not modified.

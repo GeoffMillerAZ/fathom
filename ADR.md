@@ -6554,6 +6554,8 @@ reads below its threshold with its oracle available for two releases; the consum
 
 **Amendment 2026-11-15 (architect ruling, LIB-11).** LL-M1's package bar is 80 for the door and 81 for a consumer that adds its own main package. The consumer bar rose by one from the 80 first written, for the two leaf packages the read guarantee added, `internal/readlimit` and `internal/hclbound`, each importing only the standard library and hcl. The revisit trigger on LL-M1 fired on the 2026-11-15 reading and this amendment answers it. The door now has no package headroom, so a change that adds a package to the door removes one or returns for a ruling.
 
+**Amendment 2026-12-02 (architect ruling, T19).** The `internal/imagepin` leaf raises LL-M1 to 81 packages for the door and 82 for a consumer including its own main package. A first-party package that imports only the standard library raises both budgets by one in the bundle that adds it when its standalone leaf import test proves that closure. Any third-party package or first-party package with a non-standard import still needs a ruling. The counting population, forbidden families and 30 MiB stripped consumer bar remain as recorded. The package count is a proxy for weight. The zero-headroom bar has twice fired on small leaves. Append each raise and its measured stripped consumer size to [the closure reading](docs/bench/readings/library-roadmap/lib-11-closure-bar.md).
+
 ## ADR-093: The proof layer, sharpened: a four-case rule for where determinism wins, four planes, one answer contract, one registry of named queries (2026-11-12)
 
 **Status.** Proposed 2026-11-12 (architect ruling, owner review pending). **Type.** product / architecture. Vision: `docs/vision/46-proof-at-the-moment-of-change.md`. Plan: `docs/plans/realignment.md` (ENG, CHG, RLN, WIR, CUT, LIB, FCT, UND, INB, TUN). Proposes goals G51 and G52, invariant I71 and principle P25 (ADR-096 proposes G53). Sharpens vision 38. Supersedes ADR-069 decision 13 (answer basis) by I71. Amends ADR-086. Adds one line to ADR-001. Its win paths are ADR-105 (the win ladder), ADR-106 (the acceptance rule for drafts) and ADR-107 (whole-program resource evidence).
@@ -7607,7 +7609,7 @@ governs fact capability additions and measured admission.
    admissions in the first bundle. Candidate, hint and inferred attribution layers follow separately.
 6. LU-D6. A change takes two trees as directories or fs.FS inputs. The caller supplies each
    snapshot and the cookbook demonstrates acquisition.
-7. LU-D7. Add fileclass and fingerprint to the approved fact capability list. Register closure,
+7. LU-D7. Add fileclass, fingerprint and unit to the approved fact capability list. Register closure,
    cycles, paths, rollup, treedelta, review, neighbors, facts, sbom, occurrences and pathrefs as
    views. Add SQL DDL output to rows and DOT output to closure.
 8. LU-D8. Derive each dialect's view state from the registered prerequisites. Mixed trees carry
@@ -7659,8 +7661,26 @@ paths without control characters. LX-61 supplies the JavaScript absence proof be
 `external-unpinned` changes class. LX-57 and LX-62 remain reserved pending those rows and the two
 F33 notes. LX-40b and LX-41 keep Go at package granularity.
 
+**Amendment 2026-12-03 (T36).** A view can cap the evidence state inherited
+by reader dialects outside the generated dialect table. A fallback cap needs
+a reason and an open debt row. It lowers the derived state and retains the
+view's existing runnable contract. A per-dialect evidence cap requires a
+fallback cap for its view. The LAND-84 audit found generic read evidence
+gave `rows` a proven state for 85 unregistered built-in dialects. Their
+fallback records LX-49 as the row-export reading. Existing graph views
+already derive an unmeasured fallback state.
+
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.
+
+**Amendment 2026-12-03 (F57 D1).** Unit membership is a per-dialect fact capability named `unit`.
+Its state records how the library partitions files into units against the ecosystem's native listing
+on a pinned corpus. Bundle 1 covers Go packages, Go test units and Go modules. The `rollup` view
+needs `read`, `deps` and `unit`. The `module` fact describes a file-level symbol.
+Every ring 1 dialect carries `unit` as unmeasured debt. Rust, Java and the C-family dialects close
+that debt with LX-14, LX-15 and LX-16 respectively. The remaining ring 1 debt closes with LX-41.
+**Decision models.** None applies. Membership is a rule over the tree graded against native
+listings. Provider `none` is the whole feature.
 
 **Revisit when.** An attested consumer cannot express an approved relationship through the
 rows export, or a replay shows that the completeness or precision evidence produced a wrong

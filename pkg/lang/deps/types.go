@@ -106,6 +106,8 @@ type FileDeps struct {
 	Complete bool      `json:"complete"`
 	Edges    []Edge    `json:"edges"`
 	Unknowns []Unknown `json:"unknowns"`
+	// SuppliedResolver reports that the read invoked a consumer resolver.
+	SuppliedResolver bool `json:"supplied_resolver,omitempty"`
 }
 
 // Input names a repository-relative file. A blank Dialect infers the reader

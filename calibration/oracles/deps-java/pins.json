@@ -3,6 +3,14 @@
   "jdk": "21.0.13.1",
   "javaparser": "3.28.2",
   "javaparserCoreSHA256": "b5499a3b1c40b16c0671fabe478c9aafeab38160c6fde74a6c13f42d86716ecd",
+  "scipJava": {
+    "row": "LX-65",
+    "jdkBuild": "21.0.13.1+2-1-24.04.1-Ubuntu",
+    "scipJava": "com.sourcegraph:scip-java_2.13:0.12.3",
+    "coursier": "io.get-coursier:coursier-cli_2.13:2.1.9, run from its Maven Central jars (the launcher download host is refused)",
+    "maven": {"guava": "3.9.12 (the subject's wrapper)", "gson": "3.9.11 (preinstalled)"},
+    "gradle": {"retrofit": "8.14 (the subject's wrapper; configuration failed, not measured)"}
+  },
   "selection": "All tracked regular .java files under each subject's scope at the pinned commit. Absence evidence reads every tracked file in that scope. No exclusions based on oracle or reader output.",
   "pool": "development",
   "subjects": [

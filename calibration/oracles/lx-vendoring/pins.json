@@ -1,0 +1,11 @@
+{
+  "row": "LX-66",
+  "registered": "2026-12-03, before the first run",
+  "rule": "the newest release tag is the highest vMAJOR.MINOR.PATCH tag with no prerelease suffix in git ls-remote --tags, peeled to its commit",
+  "truth": "the package lines of vendor/modules.txt (lines not starting with #), used only if go mod vendor -o SCRATCH at the pin reproduces the file byte for byte (the reading records the check)",
+  "subjects": [
+    {"name": "runc", "repository": "https://github.com/opencontainers/runc", "tag": "v1.6.0", "commit": "8445dfbfd07c1253fbe1264277655037e62bb1d6", "module": "github.com/opencontainers/runc"},
+    {"name": "containerd", "repository": "https://github.com/containerd/containerd", "tag": "v2.4.3", "commit": "4c315d1b6e22360ebab31214e9e4302f503988df", "module": "github.com/containerd/containerd/v2"},
+    {"name": "buildkit", "repository": "https://github.com/moby/buildkit", "tag": "v0.35.1", "commit": "412cc86ad3c4252b82e929f9b1b1ad167376ded8", "module": "github.com/moby/buildkit"}
+  ]
+}

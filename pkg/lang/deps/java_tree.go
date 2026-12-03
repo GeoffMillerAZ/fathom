@@ -87,7 +87,10 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 			javaFiles = append(javaFiles, name)
 		case strings.HasSuffix(base, ".kt") || strings.HasSuffix(base, ".kts") ||
 			strings.HasSuffix(base, ".groovy") || strings.HasSuffix(base, ".scala") ||
-			strings.HasSuffix(base, ".aj") || strings.HasSuffix(base, ".clj"):
+			strings.HasSuffix(base, ".aj") || strings.HasSuffix(base, ".clj") ||
+			strings.HasSuffix(base, ".cljc") || strings.HasSuffix(base, ".gvy") ||
+			strings.HasSuffix(base, ".gy") || strings.HasSuffix(base, ".gsh") ||
+			strings.HasSuffix(base, ".sc"):
 			t.gapAll = true
 		}
 		switch base {
@@ -206,6 +209,19 @@ func (t *javaTree) inRoot(file string) bool {
 				}
 			}
 			return false
+		}
+		if dir == "." {
+			return false
+		}
+	}
+}
+
+// outsideReadRoots reports whether file's nearest build file is a Maven
+// module whose roots D3 reads and file lies outside them (LX-65 cut 1).
+func (t *javaTree) outsideReadRoots(file string) bool {
+	for dir := path.Dir(file); ; dir = path.Dir(dir) {
+		if system := t.buildDirs[dir]; system != "" {
+			return system == "maven" && t.roots[dir] != nil && !t.inRoot(file)
 		}
 		if dir == "." {
 			return false

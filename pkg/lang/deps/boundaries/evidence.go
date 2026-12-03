@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goarchive"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 )
 
@@ -57,7 +58,7 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 			if edge.Kind != deps.KindImport {
 				continue
 			}
-			if !validImport(edge, file.Path) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
+			if !validImport(edge, file.Path, file.SuppliedResolver) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
 				file.Complete = false
 				continue
 			}
@@ -71,7 +72,7 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 	return checked, unknownScope
 }
 
-func validImport(edge deps.Edge, file string) bool {
+func validImport(edge deps.Edge, file string, resolverDisclosed bool) bool {
 	if edge.From != file || edge.Line < 0 {
 		return false
 	}
@@ -87,10 +88,16 @@ func validImport(edge deps.Edge, file string) bool {
 		return edge.Version == "" && (edge.To == "." || validDependencyPath(edge.To))
 	case deps.ResolvedRuntime:
 		return edge.Version == "" && goruntime.ContainsTarget(edge.To) &&
-			(edge.Provenance == deps.ProvenanceBuiltin || edge.Provenance == deps.ProvenanceDeclared)
+			(edge.Provenance == deps.ProvenanceBuiltin || edge.Provenance == deps.ProvenanceDeclared ||
+				(edge.Provenance == deps.ProvenanceExtension && resolverDisclosed))
 	case deps.ResolvedExternal:
-		return len(edge.To) <= 512 && dependencyExternal.MatchString(edge.To) && !invalidExternalPart.MatchString(edge.To) &&
-			(edge.Version == "" || len(edge.Version) <= 512 && dependencyVersion.MatchString(edge.Version))
+		if len(edge.To) > 512 || len(edge.Version) > 512 ||
+			!dependencyExternal.MatchString(edge.To) || invalidExternalPart.MatchString(edge.To) ||
+			(edge.Version != "" && !dependencyVersion.MatchString(edge.Version)) {
+			return false
+		}
+		return !goarchive.IsPinnedTarget(edge.To, edge.Version) ||
+			(goarchive.AdmitsTarget(edge.To, edge.Version) && (edge.Provenance != deps.ProvenanceExtension || resolverDisclosed))
 	default:
 		return false
 	}
