@@ -29,11 +29,14 @@ import (
 // call the reader's absence code. It counts records and closures; it grades
 // nothing natively.
 
-// pythonAbsenceSuffixes is L as last suffixes: every all_suffixes() entry of
-// the pinned linux and darwin interpreters ends in .py, .pyc or .so, plus the
-// note's additions.
+// censusAbsenceSuffixes is L as last suffixes: every all_suffixes() entry of
+// the measured linux interpreters ends in .py, .pyc or .so, plus .pyd, .pyw
+// and .fwork. censusAbsenceArchives are the archive files that refuse every
+// name whatever their stem (Round 2).
 var censusAbsenceSuffixes = map[string]bool{".py": true, ".pyc": true, ".so": true,
-	".pyd": true, ".fwork": true, ".zip": true, ".egg": true, ".whl": true}
+	".pyd": true, ".pyw": true, ".fwork": true}
+
+var censusAbsenceArchives = map[string]bool{".zip": true, ".egg": true, ".whl": true, ".pyz": true, ".pyzw": true}
 
 type censusAbsenceView struct {
 	global       map[string]int                 // form -> entries
@@ -89,6 +92,13 @@ func censusAbsenceWalk(t *testing.T, view fs.FS) censusAbsenceView {
 			if strings.EqualFold(path.Ext(name), ".pth") {
 				v.global["pth"]++
 			}
+			ext := strings.ToLower(path.Ext(name))
+			if !typ.IsDir() && typ&fs.ModeSymlink == 0 && censusAbsenceArchives[ext] {
+				v.global["archive"+ext]++
+			}
+			if dir == "." && !typ.IsDir() && strings.EqualFold(stem, "__init__") && censusAbsenceSuffixes[ext] {
+				v.global["root-init"]++
+			}
 			form := ""
 			switch {
 			case typ&fs.ModeSymlink != 0:
@@ -143,7 +153,7 @@ func censusAbsenceE1(raw string) (string, bool) {
 		return "", false
 	}
 	n, _, _ := strings.Cut(raw, ".")
-	return n, pythonIdentifier(n) && !pythonReservedDeclaration(n)
+	return n, pythonIdentifier(n) && !pythonReservedDeclaration(n) && n != "__main__" && n != "__mp_main__"
 }
 
 type censusSite struct {
