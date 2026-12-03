@@ -62,7 +62,7 @@
   {
     "dialect": "cloudformation",
     "capability": "unit",
-    "row": "LX-30"
+    "row": "LX-41"
   },
   {
     "dialect": "cloudformation",
@@ -147,7 +147,7 @@
   {
     "dialect": "docker-compose",
     "capability": "unit",
-    "row": "LX-22"
+    "row": "LX-41"
   },
   {
     "dialect": "docker-compose",
@@ -167,7 +167,7 @@
   {
     "dialect": "dockerfile",
     "capability": "unit",
-    "row": "LX-20"
+    "row": "LX-41"
   },
   {
     "dialect": "github-actions",
@@ -187,7 +187,7 @@
   {
     "dialect": "github-actions",
     "capability": "unit",
-    "row": "LX-26"
+    "row": "LX-41"
   },
   {
     "dialect": "github-actions",
@@ -342,7 +342,7 @@
   {
     "dialect": "kubernetes",
     "capability": "unit",
-    "row": "LX-21"
+    "row": "LX-41"
   },
   {
     "dialect": "kubernetes",
@@ -372,7 +372,7 @@
   {
     "dialect": "kustomize",
     "capability": "unit",
-    "row": "LX-23"
+    "row": "LX-41"
   },
   {
     "dialect": "kustomize",
@@ -452,7 +452,7 @@
   {
     "dialect": "terraform",
     "capability": "unit",
-    "row": "LX-25a"
+    "row": "LX-41"
   },
   {
     "dialect": "terraform",
