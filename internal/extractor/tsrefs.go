@@ -59,7 +59,9 @@ import (
 )
 
 // RefSpec is one name a file references outside a call's own text, and the
-// lines (1-based, ascending, distinct) it is written on.
+// lines (1-based, ascending, distinct) it is written on. In a dialect that
+// opts in (manifest head_refs "declaration", Java), a reference written on a
+// definition's own lines above its name is recorded at the name's line.
 type RefSpec struct {
 	Name  string `json:"n"`
 	Lines []int  `json:"l"`
@@ -160,12 +162,9 @@ func (e *TSExtractor) fileSpecsLocked(l *tsengine.Lease, tree *tsengine.Tree, ru
 	}
 	keep := refKeeper(out.Imports, rules)
 	out.Refs = refSpecsFromCaptures(rmatches, src, definitionNames(matches), importRanges(matches), keep)
-	if rules.preprocess == nil {
-		// A dialect with a pre-parse step reads macros (C, C++, CUDA, HLSL,
-		// Objective-C) or conditionals (C#): an unexpanded macro on the line
-		// above a definition parses as the head of it (`NS_BEGIN` before a
-		// function reads as its return type), so there a reference above a
-		// name keeps the definition enclosing it.
+	if rules.headRefs {
+		// Opt-in per dialect (manifest head_refs, Java): elsewhere a reference
+		// above a name keeps its own line and so the definition enclosing it.
 		liftDeclarationRefs(out.Refs, definitionHeads(matches, src))
 	}
 	out.Exports = exportSpecsFromCaptures(rmatches, src)

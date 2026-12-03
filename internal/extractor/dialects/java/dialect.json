@@ -34,6 +34,7 @@
   "qualify": { "chain_containers": true, "container_sep": ".", "method_sep": "." },
   "package": { "strategy": "capture" },
   "imports": { "strategy": "namespace-dir", "suffixes": [".java"] },
+  "head_refs": "declaration",
   "signature": { "max_chars": 200 },
   "target_level": "L4",
   "queue_id": "java"
