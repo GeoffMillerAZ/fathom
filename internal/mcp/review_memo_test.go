@@ -35,6 +35,11 @@ func reviewGraphMisses() int64 {
 }
 
 func TestReviewDiffReusesMemoGraphAndTypedEdges(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	ctx := context.Background()
 	b := &reviewMemoBackend{}
 	for i := range 512 {
