@@ -15,13 +15,7 @@
         {
           "code": "unmeasured-reader",
           "line": 0,
-          "reason": "",
-          "inward": true
-        },
-        {
-          "code": "unsupported-construct",
-          "line": 0,
-          "reason": "",
+          "reason": "the dependency read is incomplete (complete false) and no unknown says why, so any construct in the file may name a tree file",
           "inward": true
         }
       ]
@@ -32,13 +26,7 @@
         {
           "code": "unmeasured-reader",
           "line": 0,
-          "reason": "",
-          "inward": true
-        },
-        {
-          "code": "unsupported-construct",
-          "line": 0,
-          "reason": "",
+          "reason": "the dependency read is incomplete (complete false) and no unknown says why, so any construct in the file may name a tree file",
           "inward": true
         }
       ]

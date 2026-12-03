@@ -303,6 +303,15 @@ func (b *graphBuild) addDeps(files []deps.FileDeps) {
 		for _, u := range fd.Unknowns {
 			b.stop(from, string(u.Code), u.Line, "")
 		}
+		// LX-58: a dependency read can be incomplete with no unknown (a JSON
+		// data file). Such a file needs an inward stop of its own: a file
+		// already stopped inward by one of its unknowns needs nothing more,
+		// and an incomplete file whose unknowns all stop only outward (a code
+		// classed cannot) still stops here (K381). complete_kinds is not read:
+		// certifying kinds through it is LX-40d's (F31-R4, F33-R2).
+		if !fd.Complete && !slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return stopInward(string(u.Code)) }) {
+			b.stop(from, "unmeasured-reader", 0, "the dependency read is incomplete (complete false) and no unknown says why, so any construct in the file may name a tree file")
+		}
 		for _, e := range fd.Edges {
 			// An arc of an unfollowed kind is not in this graph: its target is
 			// not reached, and a directory it names is not expanded.
