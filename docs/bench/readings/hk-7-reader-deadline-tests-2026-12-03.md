@@ -310,6 +310,62 @@ The question for the maintainer: should an abandoned read be distinguishable by 
 (a skip reason, or a field of its own) rather than by its note text? The `deps` row above shows
 a caller already classifying it as a parse error. This lane proposes nothing in code.
 
+## Repairs
+
+Seam: `WithoutReadDeadline` (and `ReadDeadlineOf`, `Abandoned`) in `pkg/lang/export_test.go`.
+The option sets the unexported config's deadline to 0, which `readlimit.Run` reads as no limit,
+and a later `WithLimits` sets a bound again. No product file changed. The deadline (30 s,
+lower-only), the abandoned-read answer and the public API are as they were.
+`TestReadDeadlineValueAndAbandonedShapeArePinned` (`deadline_test.go`) pins the value and
+the exact JSON of a read that blocks until released and passes a 5 ms deadline.
+
+| Test | Before | After |
+|---|---|---|
+| `TestFixturesHoldTheResultContract` | `newReader(t)`; a result with `Skipped == ""` and an empty dialect or level fails as "was read … and is missing one" | `newReader(t, lang.WithoutReadDeadline())`; that sentence exempts an abandoned result (`Incomplete` with a `read-deadline:` note), a new assertion fails if any read is abandoned under the seam, and the slowest read is logged |
+| `TestEveryListedDialectReadsASampleOfItsOwn` | `newReader(t)` | `newReader(t, lang.WithoutReadDeadline())`, assertions unchanged |
+| `TestStructuralKindsHoldNoValue` | `newReader(t)` | `newReader(t, lang.WithoutReadDeadline())`, assertions unchanged |
+| `TestCallEdgesComeFromCallEngines` | `newReader(t)` | `newReader(t, lang.WithoutReadDeadline())`, assertions unchanged |
+
 ## Proof
 
-Filled in by the lane's last commit (bite and load results).
+**Bite.** In a scratch tree, each repaired test's `WithoutReadDeadline()` was replaced by
+`WithLimits(Limits{ReadDeadline: 1ms})`, and every one failed (no race detector):
+
+```
+dialects_test.go:106: Dialects lists ada (level L1) but Extract reads none of its samples: [broken.adb -> / … workers.adb -> /busy workers.ads -> /busy]
+dialects_test.go:239: a Reader with no read deadline abandoned 4 reads: [broken.adb generic_stack.ads shapes.adb shapes.ads]
+literals_test.go:113: JenkinsParameters is on the list and no fixture of a dialect that is no code produces it
+references_test.go:161: go reads no call edge, so the list above was checked against nothing for it
+```
+
+`TestFixturesHoldTheResultContract` with its base body (seam and exemption removed) and the
+1 ms deadline fails with the original message, as CI did:
+
+```
+dialects_test.go:172: broken.adb was read (dialect "", level "") and is missing one
+```
+
+(After GOMAXPROCS reads are abandoned the Reader answers `busy` and starts nothing, so only
+four reads are abandoned.) The change was removed.
+
+**Load.** Two `-race` test binaries were built, one at this lane's head and one at the base
+`ea515cd8`. Each ran `TestFixturesHoldTheResultContract` 20 times, one process per run, with a
+busy loop on each of the VM's 4 cores. The two sets ran side by side under the same load.
+
+| | Runs | Failures | Wall time per run (mean / max) | Slowest single read |
+|---|---:|---:|---:|---|
+| repaired (head) | 20 | **0** | 132 s / 150 s | `Shape.h` 31.6 s; per run 20.5 s to 31.6 s, median 27.6 s |
+| unrepaired (base) | 20 | **2** | 131 s / 146 s | not logged by the base test; the 2 failures abandoned `Shape.h` at 30 s |
+
+Both base failures are the CI failure, word for word: `dialects_test.go:172: Shape.h was read
+(dialect "", level "") and is missing one`. Under the same load the repaired test's slowest
+read passed 30 s (31.6 s) and the test passed. Without the seam that read would have been
+abandoned. The load script was interrupted by a session restart after 17 runs of each set, and
+runs 18 to 20 of each were completed under the same burner.
+
+**Not repaired: the 174 "left" rows.** Their slowest cold read is at most 2.2 s without the
+race detector. The cold Objective-C read is about 17 s without the detector and about 28 s
+with it under the burner, so a 2.2 s read would need more than 13 times its unloaded time to
+pass the deadline. 58 of them are outside the seam's reach. If one turns red, the same seam
+repairs a `pkg/lang` row in one line. A row outside `pkg/lang` needs a seam reachable from its
+package, which this lane's rules do not allow.
