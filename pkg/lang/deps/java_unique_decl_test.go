@@ -221,3 +221,25 @@ func TestJavaUniqueDeclarationRootedImporterOutsideRoots(t *testing.T) {
 		})
 	}
 }
+
+// Round 2 of issue 403, item 5: a tracked source of another JVM language
+// stops the whole tree, for every suffix the build tools compile.
+func TestJavaUniqueDeclarationOtherJVMSuffixesStop(t *testing.T) {
+	const file = "x/Y.java"
+	for _, suffix := range []string{".cljc", ".gvy", ".gy", ".gsh", ".sc"} {
+		t.Run(suffix, func(t *testing.T) {
+			files := map[string]string{
+				"a/b/C.java": "package a.b;\npublic class C {}\n",
+				file:         "package x;\nimport a.b.C;\nclass Y {}\n",
+			}
+			if got := javaBound(readJava(t, javaRepo(files), file)); !slices.Equal(got, []string{"a/b/C.java"}) {
+				t.Fatalf("control: bindings %v", got)
+			}
+			files["tools/build"+suffix] = "println 'x'\n"
+			got := readJava(t, javaRepo(files), file)
+			if bound := javaBound(got); len(bound) != 0 {
+				t.Fatalf("bindings %v, want none", bound)
+			}
+		})
+	}
+}
