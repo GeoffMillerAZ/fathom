@@ -52,6 +52,11 @@ func TestHelmTemplateReportsWhatItDoesNotRead(t *testing.T) {
 // as the Kubernetes reader does (maxDecodeMapKeys): 4,000 repeats of a key held
 // 2.2 GB in yaml.v3's decode, and 100,000 distinct keys took 35 s.
 func TestHelmTemplateRepeatedAndWideMappingsAreLinear(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	r := newReader(t)
 	const head = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\n"
 	var before, after runtime.MemStats
