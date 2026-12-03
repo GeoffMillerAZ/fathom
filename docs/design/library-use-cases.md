@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, LX-R35, LX-R37, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, LX-R35, LX-R37, LX-66 to LX-70, U19, LX-R38, LX-R39, and ADR-119.
 
 ## 1. Owner direction
 
@@ -106,6 +106,7 @@ answer, not build risk.
 | U16 | Complexity and hot-spot reports | 3 | 2 | C | per-function branch counts | LX-R4 |
 | U17 | Licence and marker audit | 2 | 1 | B | header and marker facts | LX-R12 |
 | U18 | Refactoring: find what to refactor, plan a rename or a file move, verify the edit stayed structural | 5 | 3 | A for the need, B for the cross-format plan | symbol fingerprints, identifier and path occurrences with columns, tree delta with move and rename detection, cycles, fan-in | LX-40, LX-42, LX-43, LX-49, LX-54, LX-55 |
+| U19 | Minimal vendoring | 4 | 2 | B | deps, closure, units, path references | LX-66, LX-67, LX-68, LX-69, LX-70 |
 
 ## 5. Rows (all selected unless marked census)
 
@@ -226,6 +227,8 @@ using the fingerprints.
 | LX-R34 | Fingerprints for Python, TypeScript and JavaScript (F46) | Unrated | Register. Trigger: the Go holdout and a separate census for each language. |
 | LX-R35 | Java dependency resolution by unique declaration (F50) | Unrated | Register. Trigger: a comparison with a build-aware tool on at least 1,000 imports. |
 | LX-R37 | Image provenance from consumer-supplied build and deployment receipts that identify the digest and the Dockerfile (T34) | Unrated | Register. Trigger: a consumer supplies these receipts for at least two projects. |
+| LX-R38 | Minimal vendoring for web packages, graded against a bundler's own module graph | Unrated | Register. Trigger: a consumer vendors a JavaScript or CSS package by copy. |
+| LX-R39 | Minimal vendoring for Python | Unrated | Register. Trigger: a consumer vendors a Python package by copy. |
 
 T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
 parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.
