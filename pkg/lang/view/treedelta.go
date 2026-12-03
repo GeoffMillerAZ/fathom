@@ -29,7 +29,6 @@ const (
 	ResidualNotRegular  = "not-regular"
 	ResidualUnreadable  = "unreadable"
 	ResidualUnderSkip   = "under-skip"
-	ResidualNoIdentity  = "no-identity"
 )
 
 // FileIdentity is what the delta compares: the entry kind, the executable
@@ -59,13 +58,15 @@ type DeltaMove struct {
 }
 
 // DeltaGroup is an identity carried by removed and added paths that do not
-// form a move: more than one on a side, or an unchanged path also holds it.
+// form a move: more than one on a side, an unchanged path also holds it, or
+// Unenumerated, a root left a subtree or entry unread that could hold it.
 // Its paths stay listed as added and removed.
 type DeltaGroup struct {
-	Identity  FileIdentity `json:"identity"`
-	Removed   []string     `json:"removed"`
-	Added     []string     `json:"added"`
-	Unchanged int          `json:"unchanged"`
+	Identity     FileIdentity `json:"identity"`
+	Removed      []string     `json:"removed"`
+	Added        []string     `json:"added"`
+	Unchanged    int          `json:"unchanged"`
+	Unenumerated bool         `json:"unenumerated,omitempty"`
 }
 
 // DeltaResidual is a path the delta could not decide, naming the side that
@@ -403,16 +404,25 @@ func compareDelta(out *DeltaResult, oldSide, newSide deltaSide, listUnchanged bo
 			added[b] = append(added[b], name)
 		}
 	}
+	// A move needs both roots fully enumerated. Version control metadata is
+	// not tree content; any other residual but an oversize file may hide a
+	// holder of the identity.
+	hidden := false
+	for _, s := range []deltaSide{oldSide, newSide} {
+		for _, r := range s.residuals {
+			hidden = hidden || r.Reason != ResidualOversize
+		}
+	}
 	moved := map[string]bool{}
 	for id, from := range removed {
 		to := added[id]
 		switch {
 		case len(to) == 0:
-		case len(from) == 1 && len(to) == 1 && held[id] == 0:
+		case len(from) == 1 && len(to) == 1 && held[id] == 0 && !hidden:
 			out.Moves = append(out.Moves, DeltaMove{From: from[0], To: to[0], Identity: id})
 			moved[from[0]], moved[to[0]] = true, true
 		default:
-			out.Groups = append(out.Groups, DeltaGroup{Identity: id, Removed: from, Added: to, Unchanged: held[id]})
+			out.Groups = append(out.Groups, DeltaGroup{Identity: id, Removed: from, Added: to, Unchanged: held[id], Unenumerated: hidden})
 		}
 	}
 	for id, names := range removed {

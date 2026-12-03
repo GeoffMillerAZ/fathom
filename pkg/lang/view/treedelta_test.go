@@ -136,6 +136,12 @@ func TestLX42TreeDeltaResidualsAndRefusals(t *testing.T) {
 	if r.Complete {
 		t.Fatal("residuals leave the delta incomplete")
 	}
+	// A nested repository could hold a copy: a rename beside it is a group.
+	moved := deltaOf(t, fstest.MapFS{"sub/.git": {Data: []byte("x")}, "a": {Data: []byte("one")}},
+		fstest.MapFS{"sub/.git": {Data: []byte("x")}, "b": {Data: []byte("one")}}, DeltaOptions{})
+	if len(moved.Moves) != 0 || len(moved.Groups) != 1 || !moved.Groups[0].Unenumerated {
+		t.Fatalf("move beside an unenumerated subtree: %+v", moved)
+	}
 	for _, tc := range []struct {
 		name string
 		opts TreeOptions
