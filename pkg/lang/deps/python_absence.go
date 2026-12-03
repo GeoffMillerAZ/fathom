@@ -9,11 +9,20 @@ import (
 
 // pythonAbsenceSuffixes is L by last suffix. Every entry of
 // importlib.machinery.all_suffixes() on the pinned linux and darwin CPython
-// releases ends in .py, .pyc or .so. LX-62 adds .pyd, .fwork, .zip, .egg and
-// .whl. Matching is by the entry's last suffix under ASCII case folding.
+// releases ends in .py, .pyc or .so. LX-62 adds .pyd and .fwork. Matching is
+// by the entry's last suffix under ASCII case folding.
 var pythonAbsenceSuffixes = map[string]bool{
 	".py": true, ".pyc": true, ".so": true,
-	".pyd": true, ".fwork": true, ".zip": true, ".egg": true, ".whl": true,
+	".pyd": true, ".fwork": true,
+}
+
+// pythonAbsenceArchives are the last suffixes of the archive files a
+// sys.path entry, PYTHONPATH or the interpreter's own argument can name.
+// zipimport serves any name from one, whatever the archive's stem, so any
+// such non-directory entry refuses every name. An archive under another
+// suffix is not covered.
+var pythonAbsenceArchives = map[string]bool{
+	".zip": true, ".egg": true, ".whl": true, ".pyz": true, ".pyzw": true,
 }
 
 // pythonAbsenceInventory is the LX-62 whole-view inventory. It belongs to
@@ -40,9 +49,10 @@ func (i *pythonAbsenceInventory) outside(ctx context.Context, repo repositoryFS,
 }
 
 // load walks the whole view under the inventory bounds. It returns false
-// when a global blocker applies: any symlink, Git link or .pth entry (E3),
-// any non-ASCII stem (E2c), and any unlisted directory, unreadable entry,
-// path the view cannot carry or reached limit (E4). It records each folded
+// when a global blocker applies: any symlink, Git link, .pth entry or
+// archive file (E3), any non-ASCII stem (E2c), and any unlisted directory,
+// unreadable entry, path the view cannot carry or reached limit (E4). It
+// records each folded
 // stem that blocks a name (E2a, E2b). The view root's own .git entry is VCS
 // metadata, not walked and not a search root.
 func (i *pythonAbsenceInventory) load(ctx context.Context, repo repositoryFS) bool {
@@ -81,6 +91,8 @@ func (i *pythonAbsenceInventory) load(ctx context.Context, repo repositoryFS) bo
 			}
 			if info.IsDir() {
 				dirs = append(dirs, full)
+			} else if pythonAbsenceArchives[suffix] {
+				return false
 			} else if !pythonAbsenceSuffixes[suffix] {
 				continue
 			}
