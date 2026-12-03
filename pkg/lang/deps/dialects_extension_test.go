@@ -37,8 +37,11 @@ func TestDependencyDialects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want[3].Measured = false
-	want[5].Measured = false
+	for i := range want {
+		if want[i].ID == "javascript" || want[i].ID == "typescript" {
+			want[i].Measured = false
+		}
+	}
 	if got := replaced.Dialects(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("override metadata: %+v", got)
 	}
