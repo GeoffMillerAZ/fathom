@@ -71,6 +71,7 @@ fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DU
 fathom-lang links [-root DIR] [-family ID]
 fathom-lang inventory [-root DIR]
 fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
+fathom-lang treedelta OLD NEW
 fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 fathom-lang schema [extract|rows|at|outline|links|inventory|find]
 fathom-lang dialects [-pack DIR]
@@ -161,6 +162,8 @@ From Go, `pkg/lang/view` gives the same answers over one `lang.Result` (`view.Ne
 A file read error produces a `file` row with `error` and `has_result: false`. `null_arrays` preserves the nested document's distinction between null and empty arrays. In Go, `view.Header(schemaVersion)`, `view.Rows(path, errText, result)` and `view.WriteJSONLines` produce the same format. The row shape can change in a minor release while provisional.
 
 `fathom-lang rows [-engine sqlite|duckdb] [-file PATH]` prints a SQL load script and views for a rows v2 export. The default engine is SQLite and the default input name is `rows.jsonl`. Run the script in your SQL engine. Check `rows_identity_duplicates` for repeated row positions before relying on the query views, and check each answer's `lower_bound` for incomplete evidence.
+
+`treedelta OLD NEW` (provisional) compares two directory trees by path, content digest, executable bit and symlink target. It reports added, removed and changed paths, exact moves and groups of identical files. The command exits 1 for an incomplete comparison. Read `refused`, `skipped` and `residuals` before using the result to rule out changes. An unreadable or partly listed root refuses the comparison. A skip other than a root `.git` entry, or a residual other than an oversize file, withholds every move.
 
 `links` walks `-root` and emits versioned JSON with source-based cross-file candidates. Use `-family docker-compose` for Compose includes or `-family kustomize` for Kustomize file endpoints. Every link names its strategy and source line. A linked row can carry checks with the subject, name and outcome of each declaration comparison. An unknown link carries a reason and a null target. The CLI parses the bounded source in a supervised child. The walk lists skipped paths and identifies a wholly skipped directory with `subtree: true`. The default limits are 16,384 directory entries, 4,096 files, 64 MiB total, 2 MiB per file and 30 seconds. Exit 1 signals an incomplete tree read. An ordinary unknown link can appear in a successful report.
 
@@ -374,4 +377,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline, at, links, inventory, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline, at, links, inventory, treedelta, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
