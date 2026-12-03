@@ -359,6 +359,8 @@ func readTreeJobs(ctx context.Context, fsys fs.FS, opts TreeOptions, paths []str
 					return
 				case err != nil || result == nil:
 					say(treeReply{index: job.index, reason: "unreadable"})
+				case result.Skipped == lang.SkipDeadline:
+					say(treeReply{index: job.index, result: result, reason: lang.SkipDeadline})
 				case result.Incomplete:
 					say(treeReply{index: job.index, result: result, reason: "unreadable"})
 				default:

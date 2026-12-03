@@ -62,10 +62,10 @@ func TestReadTreeAccountsForAnAbandonedReadWithItsReason(t *testing.T) {
 		res, err := r.Extract(ctx, f)
 		return &res, err
 	}})
-	if len(got.Skipped) != 1 || got.Skipped[0] != (TreeSkip{Path: "a.row", Reason: "read-deadline"}) {
+	if len(got.Skipped) != 1 || got.Skipped[0] != (TreeSkip{Path: "a.row", Reason: lang.SkipDeadline}) {
 		t.Fatalf("the abandoned file is not skipped with its reason: %+v", got.Skipped)
 	}
-	if got.FilesRead != 2 || len(got.Files) != 2 || got.Files[0].Result.Skipped != "read-deadline" || !got.Files[0].Result.Incomplete {
+	if got.FilesRead != 2 || len(got.Files) != 2 || got.Files[0].Result.Skipped != lang.SkipDeadline || !got.Files[0].Result.Incomplete {
 		t.Fatalf("the abandoned file's result: %+v", got)
 	}
 }
@@ -97,14 +97,14 @@ func TestComposeIncludeOfAnAbandonedFileReadsUnreadable(t *testing.T) {
 func TestOutlineAndRowsCarryTheAbandonedReason(t *testing.T) {
 	res := abandonedResult(t)
 	doc := Outline("a.row", res, OutlineOptions{})
-	if doc.Skipped != "read-deadline" || !doc.Incomplete {
+	if doc.Skipped != lang.SkipDeadline || !doc.Incomplete {
 		t.Fatalf("outline of an abandoned read: %+v", doc)
 	}
 	if text := doc.Text(); !strings.Contains(text, " incomplete skipped=read-deadline") {
 		t.Fatalf("outline text of an abandoned read: %q", text)
 	}
 	rows := Rows("a.row", "", res)
-	if len(rows) == 0 || rows[0].File.Skipped != "read-deadline" || !rows[0].File.Incomplete {
+	if len(rows) == 0 || rows[0].File.Skipped != lang.SkipDeadline || !rows[0].File.Incomplete {
 		t.Fatalf("file row of an abandoned read: %+v", rows)
 	}
 }

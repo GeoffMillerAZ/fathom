@@ -56,7 +56,7 @@ func TestExtractReturnsByTheDeadlineAndSaysSo(t *testing.T) {
 	if !res.Incomplete || len(res.Symbols) != 0 || len(res.Facts) != 0 || len(res.Notes) != 1 || !strings.HasPrefix(res.Notes[0], "read-deadline:") || !strings.Contains(res.Notes[0], "100ms") {
 		t.Fatalf("an overrun reads Incomplete with one note naming the deadline and no facts: %+v", res)
 	}
-	if res.Dialect != "" || res.Level != "" || res.Skipped != "read-deadline" {
+	if res.Dialect != "" || res.Level != "" || res.Skipped != lang.SkipDeadline {
 		t.Fatalf("an overrun names no dialect and no level (none answered), and is skipped read-deadline: %+v", res)
 	}
 	// The next file still reads: one overrun does not end the Reader.
@@ -87,7 +87,7 @@ func TestAbandonedReadsPastTheCapStartNothingAndRecover(t *testing.T) {
 	r, e := hangingReader(t, 30*time.Millisecond)
 	for i := 0; i < 2; i++ {
 		res, err := r.Extract(context.Background(), lang.File{Path: "a.row", Src: []byte("block\n")})
-		if err != nil || !res.Incomplete || res.Skipped != "read-deadline" {
+		if err != nil || !res.Incomplete || res.Skipped != lang.SkipDeadline {
 			t.Fatalf("overrun %d: %+v %v", i, res, err)
 		}
 	}

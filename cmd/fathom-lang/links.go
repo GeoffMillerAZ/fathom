@@ -210,6 +210,8 @@ func linkReadReason(entry fileResult, err error) (*lang.Result, string) {
 	switch {
 	case err != nil || entry.Error != "" || entry.Result == nil:
 		return nil, "unreadable"
+	case entry.Result.Skipped == lang.SkipDeadline:
+		return entry.Result, lang.SkipDeadline
 	case entry.Result.Incomplete:
 		return entry.Result, "unreadable"
 	default:

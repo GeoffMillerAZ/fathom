@@ -34,6 +34,7 @@ func TestPublicConstantValues(t *testing.T) {
 		{"SkipUnclassified", lang.SkipUnclassified, "unclassified", "unclassified"},
 		{"SkipNotLinked", lang.SkipNotLinked, "not-linked", "not-linked"},
 		{"SkipBusy", lang.SkipBusy, "busy", "busy"},
+		{"SkipDeadline", lang.SkipDeadline, "read-deadline", "read-deadline"},
 		{"LevelUnmeasured", lang.LevelUnmeasured, "unmeasured", "unmeasured"},
 		{"LevelNone", lang.LevelNone, "none", "none"},
 	} {

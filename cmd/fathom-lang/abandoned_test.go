@@ -42,7 +42,7 @@ func TestTreeReadListsAnAbandonedFileWithItsReason(t *testing.T) {
 		t.Fatalf("the read was not abandoned: %+v %v", res, err)
 	}
 	got, reason := linkReadReason(fileResult{Path: "a.row", Result: &res}, nil)
-	if got == nil || reason != "read-deadline" {
+	if got == nil || reason != lang.SkipDeadline {
 		t.Fatalf("an abandoned file is listed as %q (result %v), want read-deadline", reason, got)
 	}
 	if err := treeReadExit([]linkSkip{{Path: "a.row", Reason: reason}}, "tree read incomplete"); err == nil {

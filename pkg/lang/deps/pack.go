@@ -53,7 +53,7 @@ func readPackDependencies(ctx context.Context, repo repositoryFS, src []byte, pa
 	case err != nil || got.Skipped == lang.SkipBinary:
 		out.addUnknown(Unknown{Code: UnknownParseError})
 		return
-	case got.Skipped == lang.SkipOversize || got.Skipped == lang.SkipBusy:
+	case got.Skipped == lang.SkipOversize || got.Skipped == lang.SkipBusy || got.Skipped == lang.SkipDeadline:
 		out.addUnknown(Unknown{Code: UnknownReadLimit, DecidableBy: []DecidableBy{DecideObservation}})
 		return
 	case got.Incomplete:

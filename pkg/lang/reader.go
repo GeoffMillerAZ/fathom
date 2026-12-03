@@ -254,8 +254,8 @@ func (r *Reader) Dialects() []DialectInfo {
 // returns what it did read, and Notes says what failed.
 //
 // Extract returns by a deadline (DefaultReadDeadline, lowerable by WithLimits).
-// A read that overruns it returns Incomplete with one note naming the deadline
-// and none of the facts it was reading. Go cannot interrupt a goroutine, so the
+// A read that overruns it returns Skipped SkipDeadline and Incomplete, with one
+// note naming the deadline and none of the facts it was reading. Go cannot interrupt a goroutine, so the
 // parser is abandoned, not stopped: it keeps its CPU, and what it allocates,
 // until it returns on its own, and its result is discarded. Once GOMAXPROCS
 // abandoned reads are still running the Reader starts no more: Extract returns
@@ -308,6 +308,7 @@ func (r *Reader) Extract(ctx context.Context, f File) (Result, error) {
 	})
 	switch out {
 	case readlimit.DeadlineExceeded:
+		res.Skipped = SkipDeadline
 		res.Incomplete = true
 		res.Notes = append(res.Notes, fmt.Sprintf("read-deadline: the read passed its %v deadline and was abandoned, so none of its facts are returned", r.deadline))
 		return res, nil

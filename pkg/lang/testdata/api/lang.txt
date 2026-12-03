@@ -46,17 +46,17 @@ is available in Reference.To.
 
 Reading hostile input. Two boundaries, and each promises only what it can keep.
 In process, Extract returns by a deadline (DefaultReadDeadline, lowered by
-WithLimits): a read that overruns it is Incomplete, with one note naming the
-deadline and none of its facts. Go cannot interrupt a goroutine, so the parser
-is abandoned and keeps its CPU, and what it allocates, until it returns on its
-own. Once GOMAXPROCS abandoned reads are running, Extract starts nothing more
-and says SkipBusy. A fatal stack overflow, a parser that never returns and a
-parser that allocates without bound end or starve the calling process whatever
-the deadline says. The process boundary keeps those: cmd/fathom-lang reads in a
-supervised child by default, kills it on an overrun, a death or a memory limit,
-and the file in hand reads Incomplete while the batch continues. This package
-starts no process, so a consumer that reads input it does not trust uses that
-boundary.
+WithLimits): a read that overruns it is skipped SkipDeadline and Incomplete,
+with one note naming the deadline and none of its facts. Go cannot interrupt a
+goroutine, so the parser is abandoned and keeps its CPU, and what it allocates,
+until it returns on its own. Once GOMAXPROCS abandoned reads are running,
+Extract starts nothing more and says SkipBusy. A fatal stack overflow, a parser
+that never returns and a parser that allocates without bound end or starve the
+calling process whatever the deadline says. The process boundary keeps those:
+cmd/fathom-lang reads in a supervised child by default, kills it on an overrun,
+a death or a memory limit, and the file in hand reads Incomplete while the batch
+continues. This package starts no process, so a consumer that reads input it
+does not trust uses that boundary.
 
 Guards stay where nothing in process survives a failure: a parser that recurses
 on nesting is handed no file nested past 10,000 levels, because a stack
@@ -91,13 +91,14 @@ const (
     edit here. TestPublicConstantValues holds them to the internal ones.
 
 const (
-	SkipBinary       = "binary"       // the bytes are not source text
-	SkipOversize     = "oversize"     // over the file limit (2 MiB, lowerable by WithLimits)
-	SkipGenerated    = "generated"    // a generated file the dialect excludes
-	SkipAmbiguous    = "ambiguous"    // the file could belong to two dialects and the content does not settle it
-	SkipUnclassified = "unclassified" // no dialect reads this path and content
-	SkipNotLinked    = "not-linked"   // a dialect owns the file but its extractor is not linked into this Reader
-	SkipBusy         = "busy"         // GOMAXPROCS reads past their deadline are still running, so this file was not started
+	SkipBinary       = "binary"        // the bytes are not source text
+	SkipOversize     = "oversize"      // over the file limit (2 MiB, lowerable by WithLimits)
+	SkipGenerated    = "generated"     // a generated file the dialect excludes
+	SkipAmbiguous    = "ambiguous"     // the file could belong to two dialects and the content does not settle it
+	SkipUnclassified = "unclassified"  // no dialect reads this path and content
+	SkipNotLinked    = "not-linked"    // a dialect owns the file but its extractor is not linked into this Reader
+	SkipBusy         = "busy"          // GOMAXPROCS reads past their deadline are still running, so this file was not started
+	SkipDeadline     = "read-deadline" // the read passed its deadline and was abandoned, so nothing it read is returned
 )
     Skip reasons: the closed set Result.Skipped holds. A skipped file has no
     symbols; the reason says why.
@@ -420,15 +421,16 @@ func (r *Reader) Extract(ctx context.Context, f File) (Result, error)
     returns what it did read, and Notes says what failed.
 
     Extract returns by a deadline (DefaultReadDeadline, lowerable by
-    WithLimits). A read that overruns it returns Incomplete with one note naming
-    the deadline and none of the facts it was reading. Go cannot interrupt a
-    goroutine, so the parser is abandoned, not stopped: it keeps its CPU, and
-    what it allocates, until it returns on its own, and its result is discarded.
-    Once GOMAXPROCS abandoned reads are still running the Reader starts no more:
-    Extract returns Skipped SkipBusy until some of them finish. A caller reading
-    input it does not trust, where a parser may never return, reads through a
-    process it can kill (cmd/fathom-lang does, by default). A context that ends
-    first returns its error, and abandons the read the same way.
+    WithLimits). A read that overruns it returns Skipped SkipDeadline and
+    Incomplete, with one note naming the deadline and none of the facts it
+    was reading. Go cannot interrupt a goroutine, so the parser is abandoned,
+    not stopped: it keeps its CPU, and what it allocates, until it returns on
+    its own, and its result is discarded. Once GOMAXPROCS abandoned reads are
+    still running the Reader starts no more: Extract returns Skipped SkipBusy
+    until some of them finish. A caller reading input it does not trust,
+    where a parser may never return, reads through a process it can kill
+    (cmd/fathom-lang does, by default). A context that ends first returns its
+    error, and abandons the read the same way.
 
 type Reference struct {
 	// From is the Key of the referencing symbol, or "" for a reference the
@@ -469,9 +471,10 @@ type Reference struct {
 type Result struct {
 	// Dialect is the id of the dialect or generic reader (generic-json,
 	// generic-toml) that read the file, and "" only when nothing answered: a
-	// skipped file, or a read that passed its deadline (or whose process was
-	// killed), which names no dialect because none returned. SkipNotLinked
-	// names the dialect that owns the file but is not linked into this Reader.
+	// skipped file (a read that passed its deadline is skipped SkipDeadline),
+	// or a read whose process was killed, which names no dialect because none
+	// returned. SkipNotLinked names the dialect that owns the file but is not
+	// linked into this Reader.
 	Dialect string `json:"dialect"`
 	// Language is the file's language class from its path.
 	Language string `json:"language"`
@@ -483,9 +486,9 @@ type Result struct {
 	Facts      []Fact       `json:"facts"`
 	// Level is the dialect's measured level: L1 to L4, LevelNone or
 	// LevelUnmeasured. It is what readings proved about the dialect, not a
-	// promise about this file. It is "" when Skipped is set, and when a read
-	// passed its deadline or was killed: no dialect answered, so no level
-	// applies.
+	// promise about this file. It is "" when Skipped is set (a read that
+	// passed its deadline is skipped SkipDeadline), and when a read was
+	// killed: no dialect answered, so no level applies.
 	Level string `json:"level"`
 	// Incomplete is true when an engine could not fully read the file: the
 	// symbols, references and facts above are what it did read, and Notes says

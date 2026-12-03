@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
 const (
@@ -200,7 +202,7 @@ func k8sDroppedDocuments(file FileResult) []k8sDropped {
 	case "kubernetes":
 	case "":
 		switch file.Result.Skipped {
-		case "", "oversize", "busy":
+		case "", lang.SkipOversize, lang.SkipBusy, lang.SkipDeadline:
 		default:
 			return nil
 		}
