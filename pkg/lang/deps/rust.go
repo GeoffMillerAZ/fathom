@@ -46,7 +46,7 @@ var (
 
 	rustMacroUse    = regexp.MustCompile(`#\s*!?\s*\[\s*macro_use\b`)
 	rustPathAttr    = regexp.MustCompile(`#\s*!?\s*\[\s*path\b`)
-	rustInclude     = regexp.MustCompile(`\binclude\s*!`)
+	rustInclude     = regexp.MustCompile(`\binclude(?:_str|_bytes)?\s*!`)
 	rustMacroRules  = regexp.MustCompile(`macro_rules\s*!\s*(?:r#)?([A-Za-z_][A-Za-z0-9_]*)`)
 	rustUseOfListed = regexp.MustCompile(`\b(?:use|extern\s+crate)\b[^;]*\b(?:` + strings.Join(rustSortedKeys(rustListedMacros), "|") + `)\b`)
 	rustNestedMacro = regexp.MustCompile(`(?:r#)?([A-Za-z_][A-Za-z0-9_]*)\s*!\s*[\(\[\{]`)
@@ -207,7 +207,7 @@ type rustRead struct {
 	pkg      *cargoPackage
 	ws       *cargoWorkspace
 	rebound  bool // E8: a listed macro name is rebound in the package
-	pathAttr bool // the package has #[path] or include!: module ownership is open
+	pathAttr bool // the package has #[path], include!, include_str! or include_bytes!: module ownership is open
 	cx       *rsContext
 	self     *rsFile
 	resolved map[*rsNode]rsTarget
@@ -305,6 +305,11 @@ func (r *rustRead) setup() bool {
 	contexts, ok := r.contexts(r.out.Path, 0)
 	if !ok || len(contexts) != 1 {
 		r.unknown(UnknownUnsupportedConstruct, "", 0)
+		return false
+	}
+	if r.pkg.ownEdition[contexts[0].root] {
+		// The target sets its own edition (round 2 A4): not read.
+		r.unknown(UnknownUnsupportedConstruct, "Cargo.toml", 0, DecideConfigFile)
 		return false
 	}
 	r.cx = &contexts[0]
@@ -580,7 +585,11 @@ func (r *rustRead) attribute(n *rsNode) {
 		r.unknown(UnknownUnsupportedConstruct, "", n.line)
 		return
 	}
-	if strings.Contains(rustCodeText(a, src), "::") || len(a.kids) == 0 || a.kids[0].typ != "identifier" {
+	code := rustCodeText(a, src)
+	// A macro in an attribute value (`#![doc = include_str!(..)]`) can pull in
+	// a file or expand to anything: unknown (round 2 A1).
+	if strings.Contains(code, "::") || rustHasKind(a, "macro_invocation") || rustNestedMacro.MatchString(code) ||
+		len(a.kids) == 0 || a.kids[0].typ != "identifier" {
 		r.unknown(UnknownUnsupportedConstruct, "", n.line)
 		return
 	}
@@ -604,6 +613,19 @@ func (r *rustRead) attribute(n *rsNode) {
 	if !rustListedAttributes[name] {
 		r.unknown(UnknownUnsupportedConstruct, "", n.line)
 	}
+}
+
+// rustHasKind reports whether n or a node under it has type typ.
+func rustHasKind(n *rsNode, typ string) bool {
+	if n.typ == typ {
+		return true
+	}
+	for _, k := range n.kids {
+		if rustHasKind(k, typ) {
+			return true
+		}
+	}
+	return false
 }
 
 // rustCodeText is n's text with string, character and comment bytes blanked.

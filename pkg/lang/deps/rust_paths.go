@@ -353,6 +353,15 @@ func (r *rustRead) candidate(s rsSeg, at *rsNode, glob, macro bool) rsTarget {
 			r.unknown(UnknownUnsupportedConstruct, name, line)
 			return rsTarget{kind: rsUnknownT}
 		}
+		// Another member's lib binds the name only through a dependency the
+		// importing package lists (round 2 A4); its own lib binds it for its
+		// non-lib targets.
+		if m != r.pkg {
+			if d, ok := r.pkg.deps[name]; !ok || d.gap || d.missing || d.path != m.dir || d.pkg != m.name {
+				r.unknown(UnknownUnsupportedConstruct, name, line)
+				return rsTarget{kind: rsUnknownT}
+			}
+		}
 		r.fileEdge(m.libRoot, name, line)
 		return rsTarget{kind: rsOther}
 	}
@@ -447,14 +456,25 @@ func (r *rustRead) childAt(m rsModule, name string, line int, final bool) rsTarg
 	decls := scopeMods(scope, f.src)[name]
 	switch {
 	case len(decls) == 0:
-		// Not a module of m. A macro in item position could write one.
+		// Not a module declared in m. A macro in item position could write
+		// one, and a `use` of that name or any glob could re-export one whose
+		// file the walk would miss (round 2 A3).
 		for _, k := range scope.kids {
 			if k.typ == "macro_invocation" {
 				r.unknown(UnknownUnsupportedConstruct, name, line)
 				return rsTarget{kind: rsUnknownT}
 			}
+			if k.typ != "use_declaration" {
+				continue
+			}
+			for _, leaf := range useLeaves(k, f.src) {
+				if !leaf.ok || leaf.glob || leaf.binding == name {
+					r.unknown(UnknownUnsupportedConstruct, name, line)
+					return rsTarget{kind: rsUnknownT}
+				}
+			}
 		}
-		return rsTarget{kind: rsLocal} // an item, or a re-export (adds nothing)
+		return rsTarget{kind: rsLocal} // an item of m (adds nothing)
 	case len(decls) != 1 || !decls[0].plain:
 		r.unknown(UnknownUnsupportedConstruct, name, line)
 		return rsTarget{kind: rsUnknownT}
@@ -512,8 +532,11 @@ type rsBinding struct {
 	macro      bool // a non-listed macro in a scope passed on the way
 }
 
+// rustItemTypes are the type-namespace items that bind a path head. A path
+// prefix resolves in the type namespace, so a function, const or static of a
+// crate's name leaves the crate visible (rustc 1.98.1, LX-14 round 2 A2).
 var rustItemTypes = map[string]bool{"struct_item": true, "enum_item": true, "union_item": true, "trait_item": true,
-	"type_item": true, "function_item": true, "const_item": true, "static_item": true, "function_signature_item": true}
+	"type_item": true}
 
 // lookup finds name from node at, scope by scope, up to its module scope.
 func (r *rustRead) lookup(name string, at *rsNode) rsBinding {

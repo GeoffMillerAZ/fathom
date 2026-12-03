@@ -55,7 +55,7 @@ func TestRustShapes(t *testing.T) {
 		{"sysroot crate without a runtime class (D1)", map[string]string{"Cargo.toml": rustManifest, "src/lib.rs": "use std::fmt;\n"},
 			"src/lib.rs", false, []string{"unknown L1 unsupported-construct"}},
 		{"embed (D2)", map[string]string{"Cargo.toml": rustManifest, "src/lib.rs": "const S: &str = include_str!(\"x.txt\");\n"},
-			"src/lib.rs", false, []string{"unknown L1 unsupported-construct"}},
+			"src/lib.rs", false, []string{"unknown L0 unsupported-construct"}},
 		{"path attribute in the package", map[string]string{"Cargo.toml": rustManifest, "src/lib.rs": "mod x;\n", "src/x.rs": "#[path = \"y.rs\"]\nmod y;\n", "src/x/y.rs": ""},
 			"src/lib.rs", false, []string{"unknown L0 unsupported-construct"}},
 		{"prelude and primitive heads (E4a)", map[string]string{"Cargo.toml": rustManifest, "src/lib.rs": "fn f() -> Option<u8> { let _ = Vec::<u8>::new(); let _ = u8::MAX; Option::None }\n"},
