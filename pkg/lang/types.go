@@ -107,6 +107,14 @@ type Symbol struct {
 	Line      int    `json:"line"`
 	// EndLine is the last line, 0 when the extractor does not compute it.
 	EndLine int `json:"end_line"`
+	// DocLine is the first line of the comment block (or docstring) bound to
+	// the symbol by its dialect's rule, DocEndLine its last. Both are 0 when
+	// the symbol has none or when the reader cannot decide (an incomplete read,
+	// an ambiguous match, a dialect without a rule): 0 means none or not
+	// known, so never read 0 as a statement of none. The library prints
+	// positions only, never the comment text.
+	DocLine    int `json:"doc_line,omitempty"`
+	DocEndLine int `json:"doc_end_line,omitempty"`
 	// Signature is the declaration's text, under the rule in the package
 	// documentation: a code dialect on the quote-led list reads *** from its
 	// first quote on, any other code dialect reads empty, and a dialect that is

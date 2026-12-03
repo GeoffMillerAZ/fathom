@@ -61,7 +61,7 @@
     {
       "name": "window",
       "needs": ["read", "span"],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "annotate",
@@ -578,6 +578,28 @@
           "test": "TestUnclassifiedCodeDialectsWithholdTheirSignature"
         }
       ]
+    },
+    {
+      "dialects": ["go"],
+      "name": "docspan",
+      "state": "proven",
+      "reason": "Every Go symbol of the shapes fixture reads the doc span go/ast reports, or 0 where go/ast reports none: 36/36 symbols, in 1/1 files. The coverage figure is the file unit; the grammar has no symbol unit for docspan, so symbol agreement is stated here and asserted by TestLX6GoDocSpans. The binder is the library's own go/parser pass; the truth is go/ast through a separate oracle program.",
+      "scope": "One Go fixture of the required doc shapes (plain block, gap, license header, block comment, directive, trailing comment, method, field, grouped and ungrouped specs, shared value spec, banner), each symbol labelled by go/ast. An incomplete read, an ambiguous match and a //line directive read 0.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+        },
+        {
+          "path": "pkg/lang/lx6_docspan_test.go",
+          "test": "TestLX6GoDocSpans"
+        },
+        {
+          "path": "pkg/lang/lx6_docspan_test.go",
+          "test": "TestLX6DocSpansZeroWhenIncomplete"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Go files \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
     },
     {
       "dialects": [

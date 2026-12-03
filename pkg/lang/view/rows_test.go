@@ -394,6 +394,7 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 		r.Symbols[i].Node = &lang.SourceRange{StartByte: 0, EndByte: 1, Line: 1, Col: 1, EndLine: 1, EndCol: 2}
 		r.Symbols[i].FingerprintWithheld = "field"
 	}
+	r.Symbols[1].DocLine, r.Symbols[1].DocEndLine = 5, 6 // omitempty: the last symbol row must show the keys
 	rows := linesOf(t, view.Rows("a.go", "", r))
 	keysByKind := map[string]map[string]bool{}
 	for _, line := range rows {

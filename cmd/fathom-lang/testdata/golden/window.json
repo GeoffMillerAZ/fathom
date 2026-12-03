@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "queries": [
+    {
+      "path": "doc.go",
+      "line": 14,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 14,
+        "size": 5,
+        "start": 13,
+        "end": 14,
+        "snap": "symbol",
+        "snapped": {
+          "key": "Greeter.Greeter.Hello",
+          "name": "Greeter.Hello",
+          "package": "Greeter",
+          "kind": "GoMethod",
+          "canonical": "method",
+          "line": 14,
+          "end_line": 14,
+          "doc_line": 13,
+          "doc_end_line": 13,
+          "signature": "",
+          "tier": "verified"
+        },
+        "status": "found",
+        "breadcrumb": [
+          {
+            "key": "Greeter.Greeter.Hello",
+            "name": "Greeter.Hello",
+            "package": "Greeter",
+            "kind": "GoMethod",
+            "canonical": "method",
+            "line": 14,
+            "end_line": 14,
+            "doc_line": 13,
+            "doc_end_line": 13,
+            "signature": "",
+            "tier": "verified"
+          }
+        ]
+      },
+      "error": ""
+    },
+    {
+      "path": "doc.go",
+      "line": 5,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 5,
+        "size": 5,
+        "start": 3,
+        "end": 7,
+        "snap": "centered",
+        "snapped": null,
+        "status": "none",
+        "breadcrumb": []
+      },
+      "error": ""
+    },
+    {
+      "path": "doc.go",
+      "line": 8,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 8,
+        "size": 5,
+        "start": 7,
+        "end": 8,
+        "snap": "symbol",
+        "snapped": {
+          "key": "Greeter.Greeter.Name",
+          "name": "Greeter.Name",
+          "package": "Greeter",
+          "kind": "GoField",
+          "canonical": "field",
+          "line": 8,
+          "end_line": 8,
+          "doc_line": 7,
+          "doc_end_line": 7,
+          "signature": "",
+          "tier": "verified"
+        },
+        "status": "found",
+        "breadcrumb": [
+          {
+            "key": "docs.Greeter",
+            "name": "Greeter",
+            "package": "docs",
+            "kind": "GoType",
+            "canonical": "struct",
+            "line": 6,
+            "end_line": 11,
+            "doc_line": 4,
+            "doc_end_line": 5,
+            "signature": "",
+            "tier": "verified"
+          },
+          {
+            "key": "Greeter.Greeter.Name",
+            "name": "Greeter.Name",
+            "package": "Greeter",
+            "kind": "GoField",
+            "canonical": "field",
+            "line": 8,
+            "end_line": 8,
+            "doc_line": 7,
+            "doc_end_line": 7,
+            "signature": "",
+            "tier": "verified"
+          }
+        ]
+      },
+      "error": ""
+    },
+    {
+      "path": "doc.go",
+      "line": 17,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 17,
+        "size": 5,
+        "start": 15,
+        "end": 19,
+        "snap": "centered",
+        "snapped": null,
+        "status": "none",
+        "breadcrumb": []
+      },
+      "error": ""
+    },
+    {
+      "path": "doc.go",
+      "line": 20,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 20,
+        "size": 5,
+        "start": 20,
+        "end": 20,
+        "snap": "symbol",
+        "snapped": {
+          "key": "docs.Bare",
+          "name": "Bare",
+          "package": "docs",
+          "kind": "GoFunc",
+          "canonical": "function",
+          "line": 20,
+          "end_line": 20,
+          "signature": "",
+          "tier": "verified"
+        },
+        "status": "found",
+        "breadcrumb": [
+          {
+            "key": "docs.Bare",
+            "name": "Bare",
+            "package": "docs",
+            "kind": "GoFunc",
+            "canonical": "function",
+            "line": 20,
+            "end_line": 20,
+            "signature": "",
+            "tier": "verified"
+          }
+        ]
+      },
+      "error": ""
+    },
+    {
+      "path": "doc.go",
+      "line": 19,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 19,
+        "size": 5,
+        "start": 16,
+        "end": 20,
+        "snap": "centered",
+        "snapped": null,
+        "status": "none",
+        "breadcrumb": []
+      },
+      "error": ""
+    },
+    {
+      "path": "doc.go",
+      "line": 1,
+      "size": 5,
+      "lines": 20,
+      "plan": {
+        "line": 1,
+        "size": 5,
+        "start": 1,
+        "end": 5,
+        "snap": "centered",
+        "snapped": null,
+        "status": "none",
+        "breadcrumb": []
+      },
+      "error": ""
+    }
+  ]
+}

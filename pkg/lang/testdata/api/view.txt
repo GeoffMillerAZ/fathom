@@ -34,6 +34,14 @@ const (
     Delta statuses and residual reasons. A residual is a path the delta read but
     could not decide; a skip is a path it deliberately did not walk.
 
+const (
+	// SnapSymbol: the window is the extent of one symbol, its doc block included.
+	SnapSymbol = "symbol"
+	// SnapCentered: no symbol extent that holds the line fits the size, so the window is centered on the line.
+	SnapCentered = "centered"
+)
+    The Snap values of a WindowPlan.
+
 const RowsVersion = 2
     RowsVersion is the version of the row shape. Provisional (CH-D6).
 
@@ -301,12 +309,14 @@ type OutlineDoc struct {
 	Skipped    string        `json:"skipped"`
 	Incomplete bool          `json:"incomplete"`
 	Nodes      []OutlineNode `json:"nodes"`
-	Symbols    int           `json:"symbols"`
-	References int           `json:"references"`
-	Unresolved int           `json:"unresolved"`
-	Facts      int           `json:"facts"`
-	Notes      int           `json:"notes"`
-	Omitted    int           `json:"omitted"`
+
+	Symbols    int `json:"symbols"`
+	References int `json:"references"`
+	Unresolved int `json:"unresolved"`
+	Facts      int `json:"facts"`
+	Notes      int `json:"notes"`
+	Omitted    int `json:"omitted"`
+	// Has unexported fields.
 }
     OutlineDoc is the shape of one file: its symbols nested by span containment.
     Every string is a field of the Result it came from, or the path the caller
@@ -321,6 +331,20 @@ func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc
     top-level node with SpanKnown false. The input order of r.Symbols does not
     matter and r is not changed. An Incomplete or Skipped read still produces a
     document that says so.
+
+func (d OutlineDoc) SkeletonText() string
+    SkeletonText is Text with each node's doc span: the node line reads
+
+        <indent><line>-<end or ?> doc=<doc line>-<doc end line>|doc=- <canonical or kind> <name>[  <signature>]
+
+    doc=- means the symbol has no doc span or it is not known. The header ends
+    with " docspan=<state>", and " docspan=unknown" when the caller gave no
+    DocSpan state, so a doc=- is never read as "no doc" by default. The header
+    and footer are Text's, so it has one line per node plus two. The doc span is
+    positions only, never the text of a comment. A signature the reader cannot
+    separate from an embedded comment is withheld: that is a signature of any
+    dialect but Go holding "//", "/*", "#" or "--", except a Markdown heading
+    chunk's level; every other signature is printed as read.
 
 func (d OutlineDoc) Text() string
     Text is the line-oriented form: a header, one line per node, two spaces of
@@ -341,15 +365,18 @@ func (d OutlineDoc) Text() string
     nodes, so a truncated outline always says so on its last line.
 
 type OutlineNode struct {
-	Key       string        `json:"key"`
-	Name      string        `json:"name"`
-	Kind      string        `json:"kind"`
-	Canonical string        `json:"canonical"`
-	Signature string        `json:"signature"`
-	Line      int           `json:"line"`
-	EndLine   int           `json:"end_line"`
-	SpanKnown bool          `json:"span_known"`
-	Children  []OutlineNode `json:"children"`
+	Key       string `json:"key"`
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	Canonical string `json:"canonical"`
+	Signature string `json:"signature"`
+	Line      int    `json:"line"`
+	EndLine   int    `json:"end_line"`
+	// DocLine and DocEndLine are the symbol's doc span, omitted when none or unknown.
+	DocLine    int           `json:"doc_line,omitempty"`
+	DocEndLine int           `json:"doc_end_line,omitempty"`
+	SpanKnown  bool          `json:"span_known"`
+	Children   []OutlineNode `json:"children"`
 }
     OutlineNode is one symbol. SpanKnown is false when the symbol has no
     known span (EndLine is then not an end). Children are the symbols its span
@@ -358,6 +385,10 @@ type OutlineNode struct {
 type OutlineOptions struct {
 	// MaxNodes is the most nodes the outline holds. 0 (or below) means no limit.
 	MaxNodes int
+	// DocSpan is the docspan fact state of the file's dialect in the capability matrix (proven, partial,
+	// ceiling, unmeasured or not-applicable), or "" when the caller has none. Only SkeletonText prints it, so
+	// a doc=- on an unmeasured dialect reads as "not known" and not as "no doc".
+	DocSpan string
 }
     OutlineOptions bounds an outline.
 
@@ -484,4 +515,50 @@ type TreeSkip struct {
 }
     TreeSkip identifies a path the tree read could not finish. Subtree means the
     inventory could not or deliberately did not enumerate that directory.
+
+type WindowPlan struct {
+	// Line and Size are the request.
+	Line int `json:"line"`
+	Size int `json:"size"`
+	// Start and End are the first and last line of the window, inclusive, with 1 <= Start <= Line <= End and
+	// End-Start+1 <= Size. The library does not know the length of the file, so End may lie past it; Clamp
+	// fits the plan to a file.
+	Start int `json:"start"`
+	End   int `json:"end"`
+	// Snap is "symbol" or "centered", and "" when there is no plan.
+	Snap string `json:"snap"`
+	// Snapped is the symbol whose extent the window is. It is nil unless Snap is "symbol".
+	Snapped *lang.Symbol `json:"snapped"`
+	// Status is the status of Enclosing(Line). A plan is always valid, whatever the status.
+	Status Status `json:"status"`
+	// Breadcrumb is every symbol with a known span that holds Line, outermost first, in listing order. It is
+	// never nil.
+	Breadcrumb []lang.Symbol `json:"breadcrumb"`
+}
+    WindowPlan is the line range to show around one line: positions only, never
+    text. A plan with no window (invalid input) has Snap "" and Start and End 0.
+
+func Window(ix *Index, line, size int) WindowPlan
+    Window plans the lines to show around line, at most size of them.
+
+    The extent of a symbol with a known span is its lines Line to EndLine,
+    widened to start at DocLine when the symbol has a doc span above it.
+    Among the symbols whose extent holds line and is at most size lines long,
+    the plan takes the largest extent (the first in listing order on a tie):
+    it grows outward through the enclosing boundaries while the budget lasts.
+    When no extent fits, or none holds the line, the window is size lines
+    centered on line (the extra line of an even size comes last), starting no
+    earlier than line 1.
+
+    A nil Index, line below 1 and size below 1 give the plan with no window:
+    Snap "", Start and End 0, status unknown and an empty breadcrumb.
+    An incomplete or skipped read, or a symbol with an unknown span, still gives
+    a valid plan, and the status says it is unknown.
+
+func (p WindowPlan) Clamp(lines int) (WindowPlan, bool)
+    Clamp fits the plan to a file of lines lines. It returns false, and the plan
+    unchanged, when the plan has no window or Line is past the end of the file.
+    Otherwise End is at most lines. A centered plan whose End was cut moves
+    Start up so the window keeps its size where the file allows; a symbol plan
+    keeps its Start.
 

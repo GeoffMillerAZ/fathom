@@ -12,6 +12,10 @@ import (
 type OutlineOptions struct {
 	// MaxNodes is the most nodes the outline holds. 0 (or below) means no limit.
 	MaxNodes int
+	// DocSpan is the docspan fact state of the file's dialect in the capability matrix (proven, partial,
+	// ceiling, unmeasured or not-applicable), or "" when the caller has none. Only SkeletonText prints it, so
+	// a doc=- on an unmeasured dialect reads as "not known" and not as "no doc".
+	DocSpan string
 }
 
 // OutlineDoc is the shape of one file: its symbols nested by span containment. Every string is a field of the
@@ -25,26 +29,30 @@ type OutlineDoc struct {
 	Skipped    string        `json:"skipped"`
 	Incomplete bool          `json:"incomplete"`
 	Nodes      []OutlineNode `json:"nodes"`
-	Symbols    int           `json:"symbols"`
-	References int           `json:"references"`
-	Unresolved int           `json:"unresolved"`
-	Facts      int           `json:"facts"`
-	Notes      int           `json:"notes"`
-	Omitted    int           `json:"omitted"`
+	docSpan    string
+	Symbols    int `json:"symbols"`
+	References int `json:"references"`
+	Unresolved int `json:"unresolved"`
+	Facts      int `json:"facts"`
+	Notes      int `json:"notes"`
+	Omitted    int `json:"omitted"`
 }
 
 // OutlineNode is one symbol. SpanKnown is false when the symbol has no known span (EndLine is then not an end).
 // Children are the symbols its span strictly holds, never null.
 type OutlineNode struct {
-	Key       string        `json:"key"`
-	Name      string        `json:"name"`
-	Kind      string        `json:"kind"`
-	Canonical string        `json:"canonical"`
-	Signature string        `json:"signature"`
-	Line      int           `json:"line"`
-	EndLine   int           `json:"end_line"`
-	SpanKnown bool          `json:"span_known"`
-	Children  []OutlineNode `json:"children"`
+	Key       string `json:"key"`
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	Canonical string `json:"canonical"`
+	Signature string `json:"signature"`
+	Line      int    `json:"line"`
+	EndLine   int    `json:"end_line"`
+	// DocLine and DocEndLine are the symbol's doc span, omitted when none or unknown.
+	DocLine    int           `json:"doc_line,omitempty"`
+	DocEndLine int           `json:"doc_end_line,omitempty"`
+	SpanKnown  bool          `json:"span_known"`
+	Children   []OutlineNode `json:"children"`
 }
 
 // Outline nests the Result's symbols by span containment, the rule of contain.go: a node is a child of the
@@ -56,6 +64,7 @@ func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc {
 	d := OutlineDoc{
 		Path: path, Dialect: r.Dialect, Language: r.Language, Level: r.Level, Skipped: r.Skipped, Incomplete: r.Incomplete,
 		Symbols: len(r.Symbols), References: len(r.References), Unresolved: len(r.Unresolved), Facts: len(r.Facts), Notes: len(r.Notes),
+		docSpan: o.DocSpan,
 	}
 	syms := slices.Clone(r.Symbols)
 	slices.SortFunc(syms, order)
@@ -91,7 +100,7 @@ func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc {
 		for _, i := range idx {
 			s := syms[i]
 			out = append(out, OutlineNode{Key: s.Key, Name: s.Name, Kind: s.Kind, Canonical: s.Canonical, Signature: s.Signature,
-				Line: s.Line, EndLine: s.EndLine, SpanKnown: known(s), Children: build(kids[i])})
+				Line: s.Line, EndLine: s.EndLine, DocLine: s.DocLine, DocEndLine: s.DocEndLine, SpanKnown: known(s), Children: build(kids[i])})
 		}
 		return out
 	}
@@ -167,7 +176,20 @@ func limit(ns []OutlineNode, max int) ([]OutlineNode, int) {
 // the JSON form keep every string unchanged, so a node is always exactly one line and the outline holds one more
 // line per node than it has nodes besides the header and the footer. The footer counts are those of the whole Result and omitted appears only when
 // MaxNodes dropped nodes, so a truncated outline always says so on its last line.
-func (d OutlineDoc) Text() string {
+func (d OutlineDoc) Text() string { return d.write(false) }
+
+// SkeletonText is Text with each node's doc span: the node line reads
+//
+//	<indent><line>-<end or ?> doc=<doc line>-<doc end line>|doc=- <canonical or kind> <name>[  <signature>]
+//
+// doc=- means the symbol has no doc span or it is not known. The header ends with " docspan=<state>", and
+// " docspan=unknown" when the caller gave no DocSpan state, so a doc=- is never read as "no doc" by default. The header and footer are Text's, so it has one line per node plus two.
+// The doc span is positions only, never the text of a comment. A signature the reader cannot separate from an
+// embedded comment is withheld: that is a signature of any dialect but Go holding "//", "/*", "#" or "--", except a
+// Markdown heading chunk's level; every other signature is printed as read.
+func (d OutlineDoc) SkeletonText() string { return d.write(true) }
+
+func (d OutlineDoc) write(skeleton bool) string {
 	var b strings.Builder
 	b.WriteString("# " + oneLine(d.Path) + " dialect=" + oneLine(d.Dialect) + " level=" + oneLine(d.Level))
 	if d.Incomplete {
@@ -175,6 +197,13 @@ func (d OutlineDoc) Text() string {
 	}
 	if d.Skipped != "" {
 		b.WriteString(" skipped=" + oneLine(d.Skipped))
+	}
+	if skeleton {
+		st := d.docSpan
+		if st == "" {
+			st = "unknown"
+		}
+		b.WriteString(" docspan=" + oneLine(st))
 	}
 	b.WriteByte('\n')
 	var write func(ns []OutlineNode, depth int)
@@ -187,12 +216,27 @@ func (d OutlineDoc) Text() string {
 			} else {
 				b.WriteByte('?')
 			}
+			if skeleton {
+				if n.DocLine > 0 && n.DocEndLine >= n.DocLine {
+					b.WriteString(" doc=" + strconv.Itoa(n.DocLine) + "-" + strconv.Itoa(n.DocEndLine))
+				} else {
+					b.WriteString(" doc=-")
+				}
+			}
 			label := n.Canonical
 			if label == "" {
 				label = n.Kind
 			}
-			b.WriteString(" " + oneLine(label) + " " + oneLine(n.Name))
-			if sig := oneLine(n.Signature); sig != "" {
+			name := n.Name
+			if skeleton && nameHasComment(d.Dialect, n.Kind, name) {
+				name = "" // positions only: a comment inside the name cannot be separated from it
+			}
+			b.WriteString(" " + oneLine(label) + " " + oneLine(name))
+			sig := oneLine(n.Signature)
+			if skeleton && signatureHasComment(d.Dialect, n.Kind, n.Signature) {
+				sig = "" // positions only: a comment inside the signature cannot be separated from it
+			}
+			if sig != "" {
 				b.WriteString("  " + sig)
 			}
 			b.WriteByte('\n')
@@ -207,6 +251,30 @@ func (d OutlineDoc) Text() string {
 	}
 	b.WriteByte('\n')
 	return b.String()
+}
+
+// nameHasComment reports whether a symbol name of dialect may carry comment text the reader cannot separate from
+// it. A Markdown heading is read as written, so an inline HTML comment ("## Title <!-- note -->") or an MDX one
+// ("## Title {/* note */}") is part of the DocChunk's name. No other dialect's name is source text with a comment in it.
+func nameHasComment(dialect, kind, name string) bool {
+	return dialect == "markdown" && kind == "DocChunk" && (strings.Contains(name, "<!--") || strings.Contains(name, "/*"))
+}
+
+// signatureHasComment reports whether a signature of dialect may carry comment text the reader cannot separate
+// from it. The Go reader rebuilds a signature from the syntax tree, so it never does. Every other dialect keeps the
+// source text of the signature, so a comment between parameters comes with it: a signature holding a comment marker
+// ("//", "/*", "#" or "--") is taken to carry one, and a marker inside a string literal is withheld too. A Markdown
+// DocChunk is exempt: its signature is the heading level (h1..h6), not source text that can hold a comment.
+func signatureHasComment(dialect, kind, sig string) bool {
+	if dialect == "go" || (dialect == "markdown" && kind == "DocChunk") {
+		return false
+	}
+	for _, m := range []string{"//", "/*", "#", "--"} {
+		if strings.Contains(sig, m) {
+			return true
+		}
+	}
+	return false
 }
 
 // oneLine returns s with every run of whitespace that holds a newline or CR written as one space, and such a run

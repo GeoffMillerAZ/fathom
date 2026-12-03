@@ -5,12 +5,13 @@
 //	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
 //	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
 //	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
-//	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
-//	    [-in-process] PATH...
+//	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
+//	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
+//	    [-max-memory SIZE] [-in-process] PATH...
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
-//	fathom-lang schema [extract|rows|at|outline|links|inventory|find]
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -62,13 +63,14 @@ const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
-  fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
-                      [-in-process] PATH...
+  fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
+  fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
+                      [-max-memory SIZE] [-in-process] PATH...
   fathom-lang links [-root DIR] [-family ID]
   fathom-lang inventory [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
-  fathom-lang schema [extract|rows|at|outline|links|inventory|find]
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -94,6 +96,27 @@ line, an incomplete or skipped read), and then enclosing is a hint or null. encl
 symbol holding the whole range, touched every symbol the range reaches, complete false when a symbol
 without an end line may reach into it. LINE and END are at least 1 and END is not below LINE, else exit 2.
 No source text is printed. Exit codes as extract.
+fathom-lang window (provisional: its JSON shape may change in a minor release) reads each distinct PATH once,
+in one bounded read (the deadline, the 2 MiB read limit), and plans the lines to show around each PATH:LINE (a
+range is exit 2) with {"path", "line","size","lines","plan","error"} in {"schema_version":1,"queries":[...]},
+in argument order. -size N (default 100, at least 1) is the most lines of a window. The plan is the extent of
+the largest symbol, its doc block included, that holds the line and fits N lines ("snap":"symbol", "snapped"
+that symbol), else N lines centered on the line ("snap":"centered"). plan holds
+"line","size","start","end","snap","snapped","status" (as at) and "breadcrumb", every symbol with a known span
+holding the line, outermost first. status and breadcrumb describe the line itself: on a complete read, a
+doc-block line outside every symbol body snaps to the symbol but status is none and breadcrumb empty, since
+the line is no symbol's body; a doc line inside an enclosing symbol's body (a field's doc in a struct) has
+that symbol's status and breadcrumb. lines is the line count of the very bytes that were read, so a plan never
+runs past them. A plan carries positions only: every symbol in "snapped" and "breadcrumb" has an empty
+signature, and a Markdown heading with an HTML or MDX comment an empty name. An extraction that passes the
+deadline makes the file unreadable (a read-deadline entry, exit 1),
+and while GOMAXPROCS abandoned acquisitions are running no new file is acquired (read-busy); while
+GOMAXPROCS abandoned extractions are running a file is still acquired and then not parsed (read-busy), so
+a file that cannot be acquired, a missing path, keeps its filesystem error.
+Flags may follow PATH:LINE (window PATH:LINE -size N); "--" ends the flags, so a PATH starting with "-"
+follows it. Unlike extract, window refuses a nonregular input (a FIFO, a device) and a file over the read
+limit as unreadable, not as a skipped result. A line past the end of the file, or an unreadable file, has a
+null plan and an error, and exits 1. No source text is printed. Other exit codes as extract.
 fathom-lang outline (provisional: its text and JSON forms may change in a minor release) reads each PATH as
 extract does and prints the shape of the file: its symbols nested by span containment, with only strings the
 read carries. Text form: a header "# PATH dialect=D level=L[ incomplete][ skipped=REASON]", one line per
@@ -103,7 +126,13 @@ facts=N notes=N[ omitted=N]". -max-nodes N drops the deepest level first, then t
 nodes remain (a top level alone over N keeps its first N), and the footer then ends with omitted=. -format
 json prints {"schema_version":1,"files":[{"path","error","outline"}]} with outline null for a file that could
 not be read (text prints "# PATH error=..." for it). An incomplete or skipped read still prints an outline,
-flagged in its header. -max-nodes below 0, an unknown -format and no PATH exit 2. Exit codes as extract.
+flagged in its header. -skeleton (text only) adds each node's doc span, "LINE-END doc=FIRST-LAST KIND NAME"
+(NAME empty for a Markdown heading with a comment) or
+doc=- when the symbol has none or it is not known, and ends the header with " docspan=STATE", the dialect's
+docspan state in the capability matrix, so a doc=- of an unmeasured dialect reads as unknown, not as no doc;
+the doc span is positions only, never comment text. JSON always carries doc_line and doc_end_line (omitted
+when 0), so -skeleton with -format json exits 2. -max-nodes below 0, an unknown -format and no PATH exit 2. Exit codes as
+extract.
 extract -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the
 nested document, from the same reads, with the same flags and exit codes. The first line is {"row":"header",
 "rows_version":2,"schema_version":1}. Each file then has a {"row":"file",...} line and its symbol, reference,
@@ -121,15 +150,16 @@ prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reaso
 is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's
 target text. A symlink is never followed. A removed and an added path form a move only when they alone carry an
 identity, no unchanged path does and no skip other than a .git entry directly under the root, and no residual
-other than an oversize file, leaves a root partly unread; other shared identities are listed as groups. A path it cannot decide is a
-residual naming its side and reason (oversize, nested-repo, name-invalid quoted, not-regular, unreadable,
+other than an oversize file, leaves a root partly unread; other shared identities are listed as groups.
+A path it cannot decide is a residual naming its side and reason (oversize, nested-repo, name-invalid quoted,
+not-regular, unreadable,
 under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
 refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
 fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and
 skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
 unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, outline (the JSON form), links, inventory, or find, embedded in the binary. The same files are under
+-rows), at, window, outline (the JSON form), links, inventory, or find, embedded in the binary. The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
@@ -209,6 +239,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdAt(ctx, args[1:], out)
 	case "find":
 		err = cmdFind(ctx, args[1:], out)
+	case "window":
+		err = cmdWindow(ctx, args[1:], in, out)
 	case "outline":
 		err = cmdOutline(ctx, args[1:], out)
 	case "links":

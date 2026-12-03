@@ -1,0 +1,1 @@
+{"schema_version":1,"queries":[{"path":"a.go","line":3,"size":5,"lines":5,"plan":{"line":3,"size":5,"start":2,"end":4,"snap":"centered","snapped":null,"status":"none"},"error":""}]}

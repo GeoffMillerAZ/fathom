@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,6 +22,9 @@ import (
 const childEnv = "FATHOM_LANG_TEST_CHILD"
 
 func TestMain(m *testing.M) {
+	// Set once in both processes and never reset: abandoned goroutines outlive a run and read the seams.
+	windowAcquire = injectAcquireStall
+	windowReaderOptions = slowReaderOptions
 	if os.Getenv(childEnv) != "" {
 		beforeRead = injectFault
 		os.Exit(run(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
@@ -251,4 +255,41 @@ func TestAbandonedAnswersEndTheChild(t *testing.T) {
 			t.Errorf("%s: a child that abandoned nothing is ended", name)
 		}
 	}
+}
+
+// stallGate is what a stalled acquisition waits on: the supervised child always blocks until it is killed, and an in-process
+// test installs a channel with stallAcquisitions and closes it at cleanup (the closed gate stays).
+var stallGate atomic.Pointer[chan struct{}]
+
+// injectAcquireStall makes the acquisition of a file named stall-acquire.txt wait on stallGate, inside the bounded read.
+func injectAcquireStall(path string) {
+	switch filepath.Base(path) {
+	case "stall-acquire.txt":
+		if os.Getenv(childEnv) != "" {
+			select {} // the supervised child blocks until it is killed
+		}
+		if g := stallGate.Load(); g != nil {
+			<-*g
+		}
+	case "slow-acquire.slowx":
+		time.Sleep(slowAcquire)
+	}
+}
+
+// stallAcquisitions lets an in-process test stall acquisitions and ends them at its cleanup: the gate closes, and the
+// process-wide abandoned count must return to its baseline before the test is over, so no stall outlives its test.
+func stallAcquisitions(t *testing.T) {
+	t.Helper()
+	before := acquireAbandoned.Abandoned()
+	gate := make(chan struct{})
+	stallGate.Store(&gate)
+	t.Cleanup(func() {
+		close(gate)
+		for i := 0; i < 500 && acquireAbandoned.Abandoned() > before; i++ {
+			time.Sleep(10 * time.Millisecond)
+		}
+		if got := acquireAbandoned.Abandoned(); got > before {
+			t.Errorf("abandoned acquisitions %d after the gate closed, want %d", got, before)
+		}
+	})
 }

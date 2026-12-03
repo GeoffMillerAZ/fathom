@@ -207,3 +207,35 @@ func TestOutlineMultiLineSignatureGolden(t *testing.T) {
 		t.Errorf("%d text lines for %d nodes, want nodes+2:\n%s", lines, nodes, out)
 	}
 }
+
+var docspanText = regexp.MustCompile(`docspan=[a-z-]+`)
+
+// LX-6: -skeleton prints each node's doc span (positions only) and the dialect's docspan state in the header.
+// Regenerate deliberately: go test ./cmd/fathom-lang -run TestOutlineSkeleton -args -update-golden
+func TestOutlineSkeletonGolden(t *testing.T) {
+	args := []string{"-skeleton", "-root", filepath.Join("testdata", "outline", "src"), "doc.go"}
+	out, errw, code := runOutline(t, args...)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	if !strings.Contains(out, " docspan=proven\n") {
+		t.Errorf("the Go skeleton header does not carry docspan=proven:\n%s", out)
+	}
+	checkGolden(t, "outline-skeleton.txt", normalize(t, docspanText.ReplaceAllString(out, "docspan=<state>"), levelText, "level=<level>"))
+	inProc, _, code := runOutline(t, append([]string{"-in-process"}, args...)...)
+	if code != 0 || inProc != out {
+		t.Errorf("supervised and -in-process skeleton differ (exit %d)\n--- supervised\n%s\n--- in process\n%s", code, out, inProc)
+	}
+	plain, _, _ := runOutline(t, "-root", filepath.Join("testdata", "outline", "src"), "doc.go")
+	if strings.Contains(plain, "doc=") || strings.Contains(plain, "docspan") {
+		t.Errorf("the plain text form changed:\n%s", plain)
+	}
+}
+
+// LX-6: JSON always carries the doc fields, so -skeleton with -format json is misuse.
+func TestOutlineSkeletonRejectsJSON(t *testing.T) {
+	out, errw, code := runOutline(t, "-skeleton", "-format", "json", "-root", filepath.Join("testdata", "outline", "src"), "doc.go")
+	if code != 2 || out != "" || !strings.Contains(errw, "-skeleton") {
+		t.Errorf("exit %d, stdout %q, stderr %q: want exit 2, no output, a message naming -skeleton", code, out, errw)
+	}
+}

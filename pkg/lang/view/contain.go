@@ -19,7 +19,7 @@ func known(s lang.Symbol) bool { return s.Line > 0 && s.EndLine >= s.Line }
 // before is the order of listings: Line, then EndLine descending (the
 // wider span first), then Key. Keys are not unique in real reads (one-line
 // TypeScript overloads share Key and span), so the order is made total by the
-// remaining fields: Kind, Canonical, Name, Signature, Package, Tier. Under it a
+// remaining fields: Kind, Canonical, Name, Signature, Package, Tier, DocLine, DocEndLine. Under it a
 // container sorts before what it holds, and no input order changes a listing.
 func before(a, b lang.Symbol) bool { return order(a, b) < 0 }
 
@@ -35,6 +35,8 @@ func order(a, b lang.Symbol) int {
 		cmp.Compare(a.Signature, b.Signature),
 		cmp.Compare(a.Package, b.Package),
 		cmp.Compare(a.Tier, b.Tier),
+		cmp.Compare(a.DocLine, b.DocLine),
+		cmp.Compare(a.DocEndLine, b.DocEndLine),
 	)
 }
 

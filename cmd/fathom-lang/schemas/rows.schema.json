@@ -144,6 +144,16 @@
         "end_line": {
           "type": "integer"
         },
+        "doc_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First line of the comment block or docstring bound to the symbol; omitted when none or unknown."
+        },
+        "doc_end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Last line of the bound comment block or docstring; omitted when none or unknown."
+        },
         "signature": {
           "type": "string"
         },

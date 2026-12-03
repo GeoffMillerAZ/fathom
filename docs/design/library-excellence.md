@@ -221,6 +221,13 @@ leaves LX-5a open. Tree delta supplies the file-level change report.
   program pins a tool that reports doc comments, otherwise hand-labelled fixtures marked as such. Bar: zero wrong
   bindings on the fixtures. Window: property tests, never exceeds `size`, always contains the line.
 
+As built (Phase 1): Go only. `docspan` binds as go/ast binds `Doc` (a func or method, a type or value spec, a
+struct field, never a trailing comment), reads 0 when undecidable, and `window` snaps to the largest enclosing
+extent that fits `size`. F15-R4, binding rules for the dialects still to come: native doc forms only for java,
+csharp, javascript, typescript and rust; any own-line comment run for go, c and cpp; the docstring for python;
+a blank line breaks binding. F15-R5: Phase 1 ships as its own bundle. The tree-sitter engine side channel and
+the eight dialects are Phase 2. Reading: `docs/bench/readings/library-excellence/lx-6-docspan-window.md`.
+
 ### 6.5 HLP-15 dependency rows
 
 - `fathom-lang deps -rows` prints JSON Lines in place of the nested document. The reads, flags and

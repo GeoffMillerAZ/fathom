@@ -206,11 +206,6 @@
   },
   {
     "dialect": "go",
-    "capability": "docspan",
-    "row": "LX-6"
-  },
-  {
-    "dialect": "go",
     "capability": "unit",
     "row": "LX-41"
   },

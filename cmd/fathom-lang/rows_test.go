@@ -124,7 +124,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"extract", "rows", "at", "outline", "links", "inventory", "find"}
+var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -182,7 +182,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|outline|links|inventory|find]"} {
+	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
@@ -349,6 +349,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				}
 				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
 					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow")
+				// LX-6: the doc span is additive and omitted when 0 (none or unknown).
+				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
+					optional = true
+				}
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}
@@ -382,6 +386,18 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.
 	check("at", loadSchemaDoc(t, "at"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})
 	check("find", loadSchemaDoc(t, "find"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})
+	// Window projects the symbol to its line positions and omits the exact-node fingerprint fields.
+	var windowSymbolTags []string
+	for _, tag := range jsonTags(lang.Symbol{}) {
+		if !lx54Optional[tag] {
+			windowSymbolTags = append(windowSymbolTags, tag)
+		}
+	}
+	check("window", loadSchemaDoc(t, "window"), []shape{
+		{"Plan", jsonTags(view.WindowPlan{})},
+		{"Query", jsonTags(windowAnswer{})},
+		{"Symbol", windowSymbolTags},
+	})
 	// The outline schema carries view.OutlineDoc and view.OutlineNode, and every lang.Symbol tag is either a node
 	// field or named here as one an outline does not carry (CH-D4: an outline adds no text and drops what is not
 	// structure).

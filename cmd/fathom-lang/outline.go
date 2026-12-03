@@ -32,11 +32,15 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
+	skeleton := fs.Bool("skeleton", false, "text form with each node's doc span (doc=FIRST-LAST, doc=- when none or unknown) and the dialect's docspan state; the doc span is positions only, never comment text")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
 	}
 	if *format != "text" && *format != "json" {
 		return usageError{fmt.Errorf("-format %q: want text or json", *format)}
+	}
+	if *skeleton && *format == "json" {
+		return usageError{errors.New("-skeleton prints text: the JSON form always carries doc_line and doc_end_line")}
 	}
 	if *maxNodes < 0 {
 		return usageError{fmt.Errorf("-max-nodes %d must be 0 or more", *maxNodes)}
@@ -67,11 +71,19 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	opts := view.OutlineOptions{MaxNodes: *maxNodes}
+	var states map[string]string // dialect -> docspan state, for -skeleton
+	if *skeleton {
+		if states, err = docSpanStates(); err != nil {
+			return err
+		}
+	}
 	entries := make([]outlineFile, 0, len(files))
 	for _, f := range files {
 		e := outlineFile{Path: f.Path, Error: f.Error}
 		if f.Result != nil {
-			d := view.Outline(f.Path, *f.Result, opts)
+			o := opts
+			o.DocSpan = states[f.Result.Dialect]
+			d := view.Outline(f.Path, *f.Result, o)
 			e.Outline = &d
 		} else if e.Error == "" {
 			e.Error = "no result"
@@ -84,7 +96,7 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 			Files         []outlineFile `json:"files"`
 		}{outlineVersion, entries})
 	} else {
-		err = writeOutlineText(out, entries)
+		err = writeOutlineText(out, entries, *skeleton)
 	}
 	if err != nil {
 		return err
@@ -97,11 +109,15 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 
 // writeOutlineText prints each file's text form in order. A file that could not be read prints one line with its
 // error and no nodes.
-func writeOutlineText(out io.Writer, entries []outlineFile) error {
+func writeOutlineText(out io.Writer, entries []outlineFile, skeleton bool) error {
 	for _, e := range entries {
 		var err error
 		if e.Outline != nil {
-			_, err = io.WriteString(out, e.Outline.Text())
+			text := e.Outline.Text()
+			if skeleton {
+				text = e.Outline.SkeletonText()
+			}
+			_, err = io.WriteString(out, text)
 		} else {
 			_, err = fmt.Fprintf(out, "# %s error=%s\n", e.Path, e.Error)
 		}
@@ -110,4 +126,23 @@ func writeOutlineText(out io.Writer, entries []outlineFile) error {
 		}
 	}
 	return nil
+}
+
+// docSpanStates is the docspan fact state of every dialect of the embedded capability matrix, so a doc=- of a
+// skeleton says whether the dialect is measured.
+func docSpanStates() (map[string]string, error) {
+	r, err := lang.New()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	states := map[string]string{}
+	for _, d := range r.CapabilityMatrix().Dialects {
+		for _, c := range d.Capabilities {
+			if c.Name == "docspan" {
+				states[d.ID] = c.State
+			}
+		}
+	}
+	return states, nil
 }

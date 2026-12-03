@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/window.schema.json",
+  "title": "fathom-lang window (provisional)",
+  "description": "The document fathom-lang window prints. Provisional: the shape may change in a minor release.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Query"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "queries"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Query": {
+      "description": "The plan for one PATH:LINE. plan is null, with an error, for an unreadable file or a line past the end of the file; lines is 0 when the file could not be counted.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Plan"
+            }
+          ]
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "line",
+        "size",
+        "lines",
+        "plan",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "Plan": {
+      "description": "The lines to show around line: start to end inclusive, at most size of them, with 1 <= start <= line <= end <= lines. snap is symbol when the window is the extent of snapped (its doc block included), else centered. breadcrumb is every symbol with a known span holding the line, outermost first. status is that of at for the line, so, on a complete read, a line in the doc block of the snapped symbol that lies outside every symbol body reads none with an empty breadcrumb, while a doc line inside an enclosing symbol's body (the doc of a field of a struct) has that symbol's status (found on a complete read) and that symbol in the breadcrumb. Signatures are never carried, and a name that may carry comment text (a Markdown heading with an HTML or MDX comment) is empty with a key of its package alone: a window is positions only.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "snap": {
+          "enum": [
+            "symbol",
+            "centered"
+          ]
+        },
+        "snapped": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Symbol"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "found",
+            "none",
+            "unknown"
+          ]
+        },
+        "breadcrumb": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          }
+        }
+      },
+      "required": [
+        "line",
+        "size",
+        "start",
+        "end",
+        "snap",
+        "snapped",
+        "status",
+        "breadcrumb"
+      ],
+      "additionalProperties": false
+    },
+    "Symbol": {
+      "description": "One definition. end_line is 0 when the extractor does not compute it.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "canonical": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "end_line": {
+          "type": "integer"
+        },
+        "doc_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First line of the comment block or docstring bound to the symbol; omitted when none or unknown."
+        },
+        "doc_end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Last line of the bound comment block or docstring; omitted when none or unknown."
+        },
+        "signature": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "package",
+        "kind",
+        "canonical",
+        "line",
+        "end_line",
+        "signature",
+        "tier"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

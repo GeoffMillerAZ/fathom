@@ -454,7 +454,7 @@ func TestAgentCookbook(t *testing.T) {
 
 	// The binary's own schemas.
 	schemas := map[string]func([]byte) error{}
-	for _, name := range []string{"extract", "rows", "at", "outline", "find"} {
+	for _, name := range []string{"extract", "rows", "at", "window", "outline", "find"} {
 		out, errw, code := runIn(root, "fathom-lang", "schema", name)
 		if code != 0 {
 			t.Fatalf("fathom-lang schema %s: exit %d: %s", name, code, errw)

@@ -28,6 +28,7 @@ type Index struct {
 	unknown    []lang.Symbol // symbols without a known span, in listing order
 	incomplete bool          // the read was Incomplete or Skipped
 	built      bool
+	dialect    string // the dialect of the read, for the projections that withhold text
 }
 
 // NewIndex builds the lookup once. It keeps copies of what it needs, so a
@@ -35,7 +36,7 @@ type Index struct {
 // symbols with the same Key and span are ordered by their other fields, so no
 // input order changes an answer.
 func NewIndex(r lang.Result) *Index {
-	ix := &Index{built: true, incomplete: r.Incomplete || r.Skipped != ""}
+	ix := &Index{built: true, incomplete: r.Incomplete || r.Skipped != "", dialect: r.Dialect}
 	if r.Skipped != "" {
 		return ix
 	}

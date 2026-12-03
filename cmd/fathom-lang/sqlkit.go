@@ -64,6 +64,8 @@ var kitTables = []kitTable{
 		"row",
 		// LX-54 facts stay in rows_raw until the LX-49 fingerprint query has its own proof.
 		"body_fingerprint", "signature_fingerprint", "node", "fingerprint_withheld",
+		// LX-6 doc spans remain available in rows_raw.
+		"doc_line", "doc_end_line",
 	}},
 	{Name: "rows_reference", Kind: view.KindReference, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("from", kitText), col("to", kitText), col("to_key", kitText),

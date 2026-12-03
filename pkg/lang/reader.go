@@ -297,7 +297,7 @@ func (r *Reader) Extract(ctx context.Context, f File) (Result, error) {
 	}
 	if limit := runtime.GOMAXPROCS(0); r.abandon.Saturated(limit) {
 		res.Skipped = SkipBusy
-		res.Notes = append(res.Notes, fmt.Sprintf("busy: %d reads past the %v deadline are still running, the most a reader allows is %d, and this file was not started", r.abandon.Abandoned(), r.deadline, limit))
+		res.Notes = append(res.Notes, fmt.Sprintf("busy: %d reads past the %v deadline are still running, the most a reader allows is %d, and this file was read but not parsed", r.abandon.Abandoned(), r.deadline, limit))
 		return res, nil
 	}
 	// The goroutine owns its own copy of the Result: an abandoned read keeps
@@ -360,6 +360,7 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	res.withhold(r.dialectKind(res.Dialect))
 	if _, isGo := ex.Extractor.(*extractor.GoExtractor); isGo {
 		res.refineGoTypes(f.Src)
+		res.bindGoDocs(f.Src)
 	}
 	res.resolveTargets()
 	res.addSiblingNote(path, f.Siblings)

@@ -266,7 +266,8 @@ func TestOutlineStringsComeFromTheResult(t *testing.T) {
 			}
 		}
 		want := map[string][]string{
-			"OutlineDoc":  {"Path", "Dialect", "Language", "Level", "Skipped"},
+			// docSpan is a capability-matrix state (proven, unmeasured, ...) the caller passes, never file text.
+			"OutlineDoc":  {"Path", "Dialect", "Language", "Level", "Skipped", "docSpan"},
 			"OutlineNode": {"Key", "Name", "Kind", "Canonical", "Signature"},
 		}[typ.Name()]
 		if !reflect.DeepEqual(names, want) {
@@ -528,4 +529,70 @@ func TestDuplicateKeysShuffleStableAllVerbs(t *testing.T) {
 			t.Fatalf("shuffle %d changed Outline", i)
 		}
 	}
+}
+
+// LX-6: the listing order stays total when two symbols differ only in their doc span.
+func TestOrderTieBreaksOnDocSpan(t *testing.T) {
+	a := osym("k", "n", "K", "c", "", 5, 6)
+	b := a
+	a.DocLine, a.DocEndLine = 2, 3
+	b.DocLine, b.DocEndLine = 1, 3
+	one := view.Outline("x.go", lang.Result{Symbols: []lang.Symbol{a, b}}, view.OutlineOptions{})
+	two := view.Outline("x.go", lang.Result{Symbols: []lang.Symbol{b, a}}, view.OutlineOptions{})
+	if !reflect.DeepEqual(one.Nodes, two.Nodes) {
+		t.Errorf("input order changes the outline of symbols that differ only in their doc span:\n%+v\n%+v", one.Nodes, two.Nodes)
+	}
+}
+
+// LX-6: a node carries the doc span of its symbol, and a symbol without one prints no doc fields.
+func TestOutlineNodeCarriesDocSpan(t *testing.T) {
+	s := osym("p.A", "A", "Struct", "type", "", 4, 9)
+	s.DocLine, s.DocEndLine = 2, 3
+	d := view.Outline("a.go", lang.Result{Symbols: []lang.Symbol{s, osym("p.B", "B", "Func", "func", "", 11, 12)}}, view.OutlineOptions{})
+	if n := d.Nodes[0]; n.DocLine != 2 || n.DocEndLine != 3 {
+		t.Errorf("node doc span = %d-%d, want 2-3", n.DocLine, n.DocEndLine)
+	}
+	b, _ := json.Marshal(d.Nodes[1])
+	if strings.Contains(string(b), "doc_") {
+		t.Errorf("a node without a doc span prints doc fields: %s", b)
+	}
+}
+
+// LX-6: the skeleton text has one line per node plus the header and the footer, Text is unchanged by the doc span,
+// and the header names the docspan state it was given.
+func TestSkeletonTextLinesAreNodesPlusTwo(t *testing.T) {
+	r := fixtureResult()
+	r.Symbols[0].DocLine, r.Symbols[0].DocEndLine = 1, 1
+	plain := fixtureResult()
+	if view.Outline("a.go", r, view.OutlineOptions{}).Text() != view.Outline("a.go", plain, view.OutlineOptions{}).Text() {
+		t.Error("Text changed when a symbol gained a doc span")
+	}
+	d := view.Outline("a.go", r, view.OutlineOptions{DocSpan: "proven"})
+	lines := strings.Split(strings.TrimSuffix(d.SkeletonText(), "\n"), "\n")
+	if want := countAll(d.Nodes) + 2; len(lines) != want {
+		t.Fatalf("skeleton has %d lines, want %d:\n%s", len(lines), want, d.SkeletonText())
+	}
+	if lines[0] != "# a.go dialect=go level=L3 docspan=proven" {
+		t.Errorf("header = %q", lines[0])
+	}
+	if lines[1] != "1-10 doc=1-1 type A" {
+		t.Errorf("first node line = %q", lines[1])
+	}
+	if lines[2] != "  2-5 doc=- method B  func (a A) B()" {
+		t.Errorf("second node line = %q", lines[2])
+	}
+	if lines[len(lines)-2] != "13-? doc=- func F" {
+		t.Errorf("unknown-span line = %q", lines[len(lines)-2])
+	}
+	if h := strings.SplitN(view.Outline("a.go", r, view.OutlineOptions{}).SkeletonText(), "\n", 2)[0]; !strings.HasSuffix(h, " docspan=unknown") {
+		t.Errorf("a skeleton without a state must say docspan=unknown: %q", h)
+	}
+}
+
+func countAll(ns []view.OutlineNode) int {
+	n := len(ns)
+	for _, c := range ns {
+		n += countAll(c.Children)
+	}
+	return n
 }

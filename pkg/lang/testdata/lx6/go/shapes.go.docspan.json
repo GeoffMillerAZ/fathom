@@ -1,0 +1,290 @@
+[
+ {
+  "key": "shapes.Plain",
+  "line": 6,
+  "doc_line": 5,
+  "doc_end_line": 5,
+  "shape": "plain-block-above",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Gap",
+  "line": 10,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "blank-line-gap",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.NoGapAfterLicense",
+  "line": 17,
+  "doc_line": 16,
+  "doc_end_line": 16,
+  "shape": "license-header-gap-then-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Block",
+  "line": 23,
+  "doc_line": 19,
+  "doc_end_line": 22,
+  "shape": "multi-line-block-comment",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Directive",
+  "line": 28,
+  "doc_line": 25,
+  "doc_end_line": 27,
+  "shape": "go-directive-line",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Trailing",
+  "line": 31,
+  "doc_line": 30,
+  "doc_end_line": 30,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Below",
+  "line": 33,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc-after-trailing",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.WithDoc",
+  "line": 36,
+  "doc_line": 35,
+  "doc_end_line": 35,
+  "shape": "plain-block-above",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.SameLine",
+  "line": 38,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-no-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.OneLine",
+  "line": 41,
+  "doc_line": 40,
+  "doc_end_line": 40,
+  "shape": "two-fields-on-adjacent-lines",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "OneLine.OneLine.P",
+  "line": 42,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "field-without-doc-adjacent",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "OneLine.OneLine.Q",
+  "line": 43,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "field-without-doc-adjacent",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.BeforeOnLine",
+  "line": 47,
+  "doc_line": 46,
+  "doc_end_line": 46,
+  "shape": "plain-block-above",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "Recv.Recv.Method",
+  "line": 50,
+  "doc_line": 49,
+  "doc_end_line": 49,
+  "shape": "method-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Recv",
+  "line": 53,
+  "doc_line": 52,
+  "doc_end_line": 52,
+  "shape": "plain-block-above",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "Recv.Recv.Field",
+  "line": 55,
+  "doc_line": 54,
+  "doc_end_line": 54,
+  "shape": "field-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "Recv.Recv.Plain2",
+  "line": 57,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "field-trailing-comment-not-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "Recv.Recv.A",
+  "line": 60,
+  "doc_line": 59,
+  "doc_end_line": 59,
+  "shape": "field-shared-spec-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "Recv.Recv.B",
+  "line": 60,
+  "doc_line": 59,
+  "doc_end_line": 59,
+  "shape": "field-shared-spec-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "Recv.Recv.Embedded",
+  "line": 63,
+  "doc_line": 62,
+  "doc_end_line": 62,
+  "shape": "embedded-field-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Embedded",
+  "line": 66,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Single",
+  "line": 69,
+  "doc_line": 68,
+  "doc_end_line": 68,
+  "shape": "single-spec-without-parens",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.InGroup",
+  "line": 73,
+  "doc_line": 72,
+  "doc_end_line": 72,
+  "shape": "spec-doc-in-group",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.AlsoInGroup",
+  "line": 76,
+  "doc_line": 75,
+  "doc_end_line": 75,
+  "shape": "spec-doc-in-group",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.NoDocInGroup",
+  "line": 78,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "spec-without-doc-in-group",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.GroupDocOnly",
+  "line": 83,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "group-doc-not-spec-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.One",
+  "line": 89,
+  "doc_line": 88,
+  "doc_end_line": 88,
+  "shape": "spec-doc-in-const-group",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Two",
+  "line": 90,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "const-trailing-comment-not-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Solo",
+  "line": 94,
+  "doc_line": 93,
+  "doc_end_line": 93,
+  "shape": "single-spec-without-parens",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Other",
+  "line": 97,
+  "doc_line": 96,
+  "doc_end_line": 96,
+  "shape": "var-names-share-spec-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Pair",
+  "line": 97,
+  "doc_line": 96,
+  "doc_end_line": 96,
+  "shape": "var-names-share-spec-doc",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Iface",
+  "line": 100,
+  "doc_line": 99,
+  "doc_end_line": 99,
+  "shape": "plain-block-above",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Alias",
+  "line": 108,
+  "doc_line": 107,
+  "doc_end_line": 107,
+  "shape": "plain-block-above",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Decor",
+  "line": 112,
+  "doc_line": 110,
+  "doc_end_line": 111,
+  "shape": "banner-of-slashes",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.EmptyFirst",
+  "line": 115,
+  "doc_line": 114,
+  "doc_end_line": 114,
+  "shape": "empty-comment-line-first",
+  "truth": "native:go/ast@go1.27.4"
+ },
+ {
+  "key": "shapes.Last",
+  "line": 117,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "dangling-comment-after",
+  "truth": "native:go/ast@go1.27.4"
+ }
+]

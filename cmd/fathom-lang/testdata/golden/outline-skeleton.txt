@@ -1,0 +1,8 @@
+# doc.go dialect=go level=<level> docspan=<state>
+6-11 doc=4-5 struct Greeter
+  8-8 doc=7-7 field Greeter.Name  Name string
+  10-10 doc=- field Greeter.Count  Count int
+14-14 doc=13-13 method Greeter.Hello  func Hello() string
+18-18 doc=- function Detached  func Detached()
+20-20 doc=- function Bare  func Bare()
+# symbols=6 references=0 unresolved=0 facts=0 notes=0

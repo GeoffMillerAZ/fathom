@@ -66,14 +66,15 @@ The runnable versions are the godoc examples on `Reader.Extract`, `Reader.Dialec
 fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
                     [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
 fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
-fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline DURATION] [-max-memory SIZE]
-                    [-in-process] PATH...
+fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
+fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
+                    [-max-memory SIZE] [-in-process] PATH...
 fathom-lang links [-root DIR] [-family ID]
 fathom-lang inventory [-root DIR]
 fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
 fathom-lang treedelta OLD NEW
 fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
-fathom-lang schema [extract|rows|at|outline|links|inventory|find]
+fathom-lang schema [extract|rows|at|window|outline|links|inventory|find]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
@@ -192,7 +193,7 @@ Go clients can call `view.ReadTree(ctx, fsys, options)`. The reader returns resu
 
 The tree's names and bytes are untrusted. The filesystem is assumed unchanged during one read.
 
-`schema [extract|rows|at|outline|links|inventory|find]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|find]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -265,6 +266,26 @@ or `unknown`. Expression values and inherited secrets can leave a check
 unknown. Remote callees and remote actions have an unknown link with a
 reason. A check reports names and declaration properties. It leaves the
 policy decision to its consumer.
+
+## Doc spans and windows
+
+`Symbol.DocLine` and `DocEndLine` give the lines of the comment block bound to a
+symbol (0 when none or unknown). Go symbols carry them, bound as go/ast binds a
+Doc. The spans are available in raw extract rows and in `rows_raw` when loaded
+through the SQL kit. Other dialects read 0 until their rules ship.
+`fathom-lang outline -skeleton`
+prints each node's span and `doc=FIRST-LAST` (`doc=-` when none or unknown), with no
+comment text.
+
+```
+fathom-lang window -size 60 pkg/lang/reader.go:360
+```
+
+`window` plans the lines to read around a position: the largest symbol extent,
+doc block included, that holds the line and fits `-size` lines (default 100), else
+`-size` lines centered on the line, with the breadcrumb of enclosing symbols. It
+prints positions only. The Go view is `view.Window(ix, line, size)`. Use
+`fathom-lang schema window` for the wire contract.
 
 ## External input inventory
 
@@ -407,4 +428,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline, at, links, inventory, treedelta, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, treedelta, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
