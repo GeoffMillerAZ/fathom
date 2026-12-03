@@ -156,6 +156,8 @@ again="$(bash "$GT" report "$rec")"
 [ "$got" = "$again" ] || fail "report: the same records printed two summaries"
 grep -q '^gate-time: steps, slowest first (wall 100.0s from the first step' <<<"$got" || fail "report: no wall line
 $got"
+grep -Eq '^gate-time: host: [A-Za-z]+ [0-9?]+ CPUs, .+$' <<<"$got" || fail "report: no host line
+$got"
 steps="$(sed -n '/^gate-time: steps, slowest/,/slowest test packages/p' <<<"$got" | sed '1,2d;$d')"
 want="$(printf '%s\n' \
   'gate-time:      100.0       0.0    1    1  test' \
@@ -183,10 +185,10 @@ $got"
 tests="$(sed -n '/^gate-time: tests that took 30s or more/,$p' <<<"$got")"
 want="$(printf '%s\n' \
   'gate-time: tests that took 30s or more (3; subtests listed too, inside their parent'"'"'s time)' \
-  'gate-time:    seconds result step           package test' \
-  'gate-time:       45.5 fail   test           x/slow TestSlow' \
-  'gate-time:       31.0 pass   test           x/slow TestSlow/case' \
-  'gate-time:       30.0 pass   test           example/cmd/fathom TestBig')"
+  'gate-time:    seconds result step                  package test' \
+  'gate-time:       45.5 fail   test                  x/slow TestSlow' \
+  'gate-time:       31.0 pass   test                  x/slow TestSlow/case' \
+  'gate-time:       30.0 pass   test                  example/cmd/fathom TestBig')"
 [ "$tests" = "$want" ] || fail "report: test table
 $tests
 want

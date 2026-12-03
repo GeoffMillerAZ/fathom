@@ -230,6 +230,24 @@ json_rows() {
   done
 }
 
+# host_line — the CPU count and model: the same tree measured 35 and 58
+# minutes on two CI runners of one label, and a reading needs to tell them
+# apart (docs/bench/readings/hk-5-gate-time-2026-12-03.md).
+host_line() {
+  local n model
+  case "$(uname -s)" in
+    Darwin)
+      n="$(sysctl -n hw.ncpu 2>/dev/null || echo '?')"
+      model="$(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)"
+      ;;
+    *)
+      n="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo '?')"
+      model="$(awk -F': *' '/^model name/ { print $2; exit }' /proc/cpuinfo 2>/dev/null)"
+      ;;
+  esac
+  echo "$(uname -s) ${n} CPUs, ${model:-unknown}"
+}
+
 report() {
   local dir="$1" tab steps rows total n s
   tab="$(printf '\t')"
@@ -239,6 +257,7 @@ report() {
   }
   echo
   echo "gate-time: where the gate's time went (steps run concurrently, so their times overlap)"
+  echo "gate-time: host: $(host_line)"
   steps="$(steps_table "$dir")"
   total="$(awk -F'\t' '{ e = $1 + $2; if (e > m) m = e } END { printf "%.1f", m }' <<<"$steps")"
   echo "gate-time: steps, slowest first (wall ${total}s from the first step's start)"
@@ -261,8 +280,8 @@ report() {
   n=0
   [ -z "$rows" ] || n="$(wc -l <<<"$rows" | tr -d ' ')"
   echo "gate-time: tests that took ${SLOW_TEST_SECONDS}s or more ($n; subtests listed too, inside their parent's time)"
-  printf 'gate-time: %10s %-6s %-14s %s\n' seconds result step 'package test'
-  [ -z "$rows" ] || awk -F'\t' '{ printf "gate-time: %10.1f %-6s %-14s %s %s\n", $1, $2, $3, $4, $5 }' <<<"$rows"
+  printf 'gate-time: %10s %-6s %-21s %s\n' seconds result step 'package test'
+  [ -z "$rows" ] || awk -F'\t' '{ printf "gate-time: %10.1f %-6s %-21s %s %s\n", $1, $2, $3, $4, $5 }' <<<"$rows"
 }
 
 # failed_and_settled DIR — "yes" when a step other than test failed and
