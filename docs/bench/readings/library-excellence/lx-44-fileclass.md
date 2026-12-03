@@ -1,9 +1,11 @@
 LX-44 verdict: PASS
 
 E1 and E5 clear B2 on Go with zero disagreement (725 and 1,585 oracle positives), re-read after
-round 1 with an E1 check that can now fail. B1 holds with 89 fixtures, zero wrong, every label
+round 1 with an E1 check that can now fail. B1 holds with 100 fixtures, zero wrong, every label
 matched by a cold relabel. E2, E3 and E4 are claimed on
-fixtures and git conformance only: the pinned corpus has fewer than 35 positives for each. No
+fixtures and git conformance only: the pinned corpus has fewer than 35 positives for each. The
+generated git conformance set (round 2) holds 1,600 cases, 3,200 verdicts: 2,048 agree, 1,152
+read unknown on a stated unread form, 0 diverge. No
 holdout was run; one is owed.
 
 Count (first section, committed before build): the Go `test` and Go `generated` cells clear the floor; every other ring 1 cell reads unmeasured.
@@ -103,15 +105,17 @@ network; the oracles below run only in opt-in tests.
 
 | Bar | Rule | Sample | Result |
 |---|---|---|---|
-| B1 | E1 to E6 | 89 fixtures after round 1 (77 before); at least 5 positive and 5 negative per rule (`TestFileClassFixtures`), plus E7 conflicts and E8 values | zero wrong; a cold reviewer given only the rule text (round 1 included) relabelled all 89 and agreed on all 89 |
+| B1 | E1 to E6 | 100 fixtures after round 2 (89 after round 1, 77 before); at least 5 positive and 5 negative per rule (`TestFileClassFixtures`), plus E7 conflicts and E8 values | zero wrong; a cold reviewer given only the rule text relabelled all 89 after round 1 and agreed on all 89, and relabelled the 11 round 2 fixtures from round 2's rule text and agreed on all 11 |
 | B2 | E1 generated, Go | 725 oracle positive, 7,363 oracle negative, 8,088 files | zero disagreement, 0 unknown, 0 block-only files (counted only when the comments that make `go/ast.IsGenerated` true are all `/*` comments; any other oracle-only file fails the check, `TestFileClassE1GradeCatchesALineMiss`); coverage 1.000; Wilson 95 lower bound 0.9947 (positives), 0.9995 (negatives): PASS |
 | B2 | E5 test, Go | 1,585 oracle positive, 3,556 oracle negative; 2,947 without a verdict (outside a module, `testdata`) | zero disagreement; coverage 1.000; Wilson 95 lower bound 0.9976 and 0.9989: PASS. Name agreement with `go list` holds by construction; the informative splits are small: 2 `_test.go` files under `testdata` (no oracle verdict, E5 says not test), 0 `_` or `.` prefixed `_test.go` names, 14 test files under `_`-prefixed directories (both say test) |
-| B2 | E2 generated, E3 vendored | corpus N under 35 for every ring 1 language | fixtures only; git conformance (`git check-attr -z`, git 2.43.0, isolated config) on every admitted fixture: 78 verdicts after round 1 (60 before), zero disagreement |
+| B2 | E2 generated, E3 vendored | corpus N under 35 for every ring 1 language | fixtures only; git conformance (`git check-attr -z`, isolated config) on every admitted fixture: 98 verdicts on git 2.54.0 after round 2 (78 on git 2.43.0 after round 1, 60 before), zero disagreement; generated set (round 2): 1,600 two-line cases, 3,200 verdicts on git 2.54.0, 2,048 agree, 1,152 unread, 0 diverge |
 | B2 | E4 vendored, Go | corpus N = 0 | fixtures only |
 | B4 | floor | Go test, Go generated | coverage 1.000 at N 1,585 and 725 |
 
 Reproduce: `FATHOM_FILECLASS_CORPUS=<checkouts> go test ./internal/repofacts -run TestFileClassCorpusOracle -v`
-(module cache filled first, `GOPROXY=off`) and `FATHOM_FILECLASS_GIT=1 go test ./internal/repofacts -run TestFileClassGitConformance -v`.
+(module cache filled first, `GOPROXY=off`) and `FATHOM_FILECLASS_GIT=1 go test ./internal/repofacts -run 'TestFileClassGitConformance' -v`
+(the generated set's checked-in answers are compared with the reader on every run, and with the
+git on PATH under `FATHOM_FILECLASS_GIT=1`).
 
 ## Round 1 (review of pull request 380)
 
@@ -128,6 +132,45 @@ cells are unchanged (725 / 7,363 and 1,585 / 3,556, zero disagreement, 0 block-o
 changed. E4 still has no pool positive. The `primary` change is visible: 681 of the 2,597 pool
 files with a match now withhold `primary` (372 in gqlgen, 309 in cli/cli), because their root
 `.gitattributes` uses a pattern outside E6, so E2 and E3 read unknown ahead of E1 and E5.
+
+## Round 2 (review of pull request 380)
+
+Item 1, failing test first: git's `parse_attr_line` drops a whole line when any token's name
+(after one leading `-` or `!`, before the first `=`) is empty, starts with `-`, holds a character
+outside `A-Z a-z 0-9 - . _`, or starts with `builtin_`; the reader skipped only the bad token. It
+now drops the line and counts it ignored. The line split follows `read_attr_from_file` and
+`parse_attr_line` exactly where it was found short: a quoted pattern is C-unquoted and its tokens
+start after the closing quote, a first-line BOM is dropped, a line ends at a NUL byte, a line of
+2,048 bytes or more is ignored. Eleven fixtures (100 in all), each checked against git 2.54.0.
+
+Item 2, convergence (F21-R8). The generated set takes 40 line forms: for each of
+`linguist-generated` and `linguist-vendored`, the token forms `attr`, `-attr`, `!attr`,
+`attr=true`, `attr=false`, `attr=x`, `-attr=x`, `!attr=x`, an invalid name (`foo@bar`), a
+`builtin_` name, a second valid attribute (`text`), a trailing comment, `--attr` and a bare `-`,
+on `*.go`, and the pattern forms quoted (`"*.go"`), leading `!`, trailing `/`, a literal base name
+and an `[attr]` macro line; plus a line naming both attributes and a line using the macro. Every
+ordered pair is a root `.gitattributes` over `a.go`: 1,600 cases, 3,200 verdicts, git's answers
+checked in at `internal/repofacts/testdata/fileclass_gitconf.golden` (git 2.54.0, isolated
+config). Every case either states git's answer or reads unknown with a reason.
+
+| Reader | Agree | Unread | Diverge |
+|---|---|---|---|
+| before round 2 (round 1 head) | 1,684 | 1,152 | 364 |
+| after item 1 | 2,048 | 1,152 | 0 |
+
+The 364 divergences before round 2 are one mechanism, item 1's line drop, across five forms: an
+invalid name (109), a `builtin_` name (109), a trailing comment (109), `--attr` and a bare `-`
+(37). After item 1 none remains, so (c) did not trigger and no form joined the unread list for a
+divergence. The unread forms stand as E6 states them: a pattern outside the admitted grammar
+(quoted, a leading `!`, a trailing `/`, any other `/`, any glob but `*.ext`), an `[attr]` macro
+line anywhere in the tree, and a value other than `true` or `false`; the 1,152 unread verdicts
+all come from these. By git's answer: `set` 371 agree / 245 unread, `unset` 265 / 75,
+`unspecified` 1,094 / 742, `true`, `false` and `x` 106 / 30 each.
+
+The answers are pinned to git 2.54.0: git 2.43.0 does not reserve `builtin_` names, so it keeps
+a line the newer git drops. The corpus oracle was not re-run in round 2; E1 and E5 read no
+attribute line and are unchanged, and whether item 1 moves any pool file's `primary` is not
+measured.
 
 ## Matrix states (D5, proposed)
 

@@ -18,6 +18,15 @@ package repofacts
 //	              testdata directory
 //	E6 admission  of attribute lines (see parseAttributes)
 //
+// E6 splits attribute lines the way git does and is closed: a line form it
+// does not read exactly is an unread form, and a file whose class could
+// depend on one reads unknown with the form named, never a class. The
+// unread forms are a pattern outside the admitted grammar (quoted, a
+// leading !, a trailing /, any other /, any glob but *.ext), an [attr]
+// macro line anywhere in the tree, and a value other than true or false.
+// The generated git conformance set (testdata/fileclass_gitconf.golden,
+// every pair of lines from a fixed form list) holds the evidence.
+//
 // Only in-tree .gitattributes files are read. .git/info/attributes,
 // core.attributesFile and the user's global attributes file are never read,
 // so undecided does not cover them (FileClassUnreadSources). Nor is
