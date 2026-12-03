@@ -1,6 +1,9 @@
-MISS (inconclusive), 2026-12-02: 7 of 503 development-pool files read complete, under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 570 and 0 wrong pins in 330 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
+MISS (inconclusive), 2026-12-02, round 2: 12 of 503 development-pool files read complete (round 1: 7), under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 217 and 0 wrong pins in 146 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
 
 Count: plain forms decide 25.6 percent of 32,771 dependency sites (24.5 percent without D1); 33 of 503 files (6.6 percent) are syntax-clear and non-vacuous.
+
+Sections 1 and 2 are round 1 as committed; its first line read: "MISS (inconclusive), 2026-12-02: 7 of 503 development-pool files read complete, under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 570 and 0 wrong pins in 330 external edges; B1 per-file soundness ungraded; a holdout reading is owed." Section 3 is the round 2
+addendum, dated 2026-12-02, after an independent review of the round 1 reader.
 
 ## 1. Count before build
 
@@ -116,7 +119,7 @@ What it reads exactly, and what it leaves unknown:
   read per E5 (path dependency to its lib root, crates.io pin to `cargo:<package>` with the lock's single
   crates.io version, unpinned otherwise; git, registry, workspace, conflicting and patched keys unknown); else a
   prelude name for the edition or a primitive gives no edge; else unknown.
-- D1 is not built. The result contract admits `runtime` edges for Go alone (`result.go` `addEdge`, and
+- D1 is not built in round 1 (round 2 builds it, section 3). The result contract admits `runtime` edges for Go alone (`result.go` `addEdge`, and
   `validEdge` checks the Go inventory), and this lane may not edit it. `std`, `core`, `alloc`, `proc_macro` and
   `test` therefore read `unsupported-construct`. The count's "without D1" column is the one this reader can reach.
 - D2: an embed or `include!` in expression or item position reads unknown. Round 1 missed one place: an
@@ -165,3 +168,84 @@ in ripgrep, 49 of 51 in itertools and 0 of 178 in clap.
 - D5: `internal/fusion` `TestRustDepsDifferential` records 3 disagreements, all on the reader fixture and all
   reader-only: a member lib edge (E6), an expression path walking two modules (E3), and a `mod` child that
   defines nothing (the product has no anchor to draw to). The two product fixtures agree.
+
+## 3. Round 2 addendum (2026-12-02)
+
+The review found false-complete shapes in the round 1 reader. Round 2 fixes them (part A), then adds two rules the
+count ranked (part B): ruling D1 and the inherited edition. The pool, its pins, the oracles and the bars are
+unchanged; the reader is re-run on the same 503 files. The bars were fixed before round 1 and do not move.
+
+### What changed
+
+| Item | Change | Test |
+|---|---|---|
+| A1 | A macro inside an attribute value (`#![doc = include_str!(..)]`) reads unknown; the package scan matches `include!`, `include_str!` and `include_bytes!` | `TestRustSoundnessRound2` (three include and attribute cases) |
+| A2 | Only type-namespace items (struct, enum, union, trait, type) bind a path head. rustc 1.98.1 resolves `hex::encode` to the crate past a `fn`, `const` or `static` named `hex`, and fails past a struct, enum, trait, type or union of that name. The item lookup also took a `fn`'s return type for its name, which round 1 hid | `TestRustSoundnessRound2` (A2 cases) |
+| A3 | A `use` of the walked name, or any glob, in the walked module scope reads unknown | `TestRustSoundnessRound2` (A3 cases) |
+| A4 | A `[lib]` or target table with its own `edition` reads its files unknown; another member's lib name binds only through a path dependency the importing package lists | `TestRustSoundnessRound2` (A4 cases) |
+| A5 | This reading: the round 1 first line and the bars table now say the module check grades crate membership | — |
+| (found in B) | A one-segment use leaf (`use x as y;`) resolved its head twice and lost the edge at `y::` paths | `TestRustOneSegmentUseLeaf` |
+| B6 | D1: `std`, `core`, `alloc`, `proc_macro`, `test` read `runtime` (`rust:<name>`) against `pkg/lang/deps/internal/rustruntime` (pinned to rustc 1.98.1, checked against `lib/rustlib`), unless a dependency key, member, `extern crate` rename in the package or binding in scope has the name | `TestRustRuntimeNames`, `TestRustRuntimeEdgeAdmission`, opt-in `TestRustClosedListProbe` |
+| B7 | `edition.workspace = true` reads the literal `[workspace.package]` edition of the root whose literal members list names the package | `TestRustInheritedEdition`; opt-in `TestRustEditionMatchesCargoMetadata` |
+
+### Before and after
+
+Round 1 is the committed round 1 reader; round 2 is the head of this round. Clear and non-vacuous here is the
+reader's own: complete with at least one edge.
+
+| Pool | Files | Complete, round 1 | Complete, round 2 | Complete with an edge, round 1 | Complete with an edge, round 2 |
+|---|---:|---:|---:|---:|---:|
+| ripgrep | 98 | 4 | 12 | 3 | 12 |
+| clap | 329 | 0 | 0 | 0 | 0 |
+| itertools | 76 (under minimum) | 3 | 0 | 1 | 0 |
+| Pooled | 503 | 7 (1.4%) | 12 (2.4%) | 4 | 12 |
+
+| Unknown code | Round 1 (occurrences, files) | Round 2 (occurrences, files) |
+|---|---|---|
+| `unsupported-construct` | 5,003 in 483 | 2,365 in 476 |
+| `unbounded-glob` | 206 in 29 | 175 in 23 |
+| `parse-error` | 13 in 13 (clap) | 13 in 13 (clap) |
+| `external-unpinned` | 2 in 2 (itertools) | 0 |
+
+Steps on the way, complete files pooled: round 1 7; after part A 3; after D1 12; after the inherited edition 12.
+
+- Part A cost 4 files: ripgrep `tests/hay.rs` and three itertools files read unknown once the package scan matches
+  `include_str!` and `include_bytes!` (itertools `examples/iris.rs`, ripgrep's `tests` and `crates/core`).
+- D1 unlocked 9 ripgrep files and gives 220 `rust:std` edges (ripgrep 218, clap 2).
+- The inherited edition decides clap's 8 packages, but the same include scan then holds 310 of clap's 329 files
+  unknown (`src/lib.rs` carries `#![doc = include_str!("../examples/demo.rs")]`, and its tutorial and cookbook modules
+  include example sources). No clap file reads complete.
+- File-level unknowns after round 2: clap 310 plus 13 parse errors, itertools 76, ripgrep 33. Of these, the
+  include scan accounts for clap 174, itertools 74 and ripgrep 28; the rest are files in no plain crate and the
+  round 1 causes.
+
+### Bars, round 2
+
+| Bar | Result | Sample |
+|---|---|---|
+| B1 zero oracle direct edges missing from complete files | Ungraded, as in round 1: dep-info gives each crate's module file set, not a file's own edges. | 12 complete files (minimum 100, 50 with edges): inconclusive |
+| B2 zero wrong file targets among complete files | 0 outside the crate file set of 29 module edges (all ripgrep). The oracle grades crate membership only: a wrong file inside the same crate would pass. | 12 complete files: inconclusive |
+| B2 module targets, every file (not a bar) | 0 of 217 module-walk edges outside the source file's crate set (all ripgrep), same caveat | |
+| B2 pins against O1 | 0 wrong of 146 pinned external edges (ripgrep 137, clap 9); 0 unmatched keys. O1 ran on clap this round. | 146 of 100: met |
+| B3 byte-identical | Identical over two runs and a second checkout path, all 503 files | met |
+| B4 complete share | 12 of 503 (2.4%): ripgrep 12/98, clap 0/329, itertools 0/76. "Sound, low coverage" cannot be claimed while B1 is ungraded. | |
+| B5 | Not reached: no B1 or B2 miss was observed. | |
+| Runtime edges (D1, not a bar) | 220 `rust:std` edges, no oracle grades them; the O3 probe checks every pinned name is under the 1.98.1 `lib/rustlib` and links as `extern crate` (except `test`) | |
+| Inherited edition (item 7) | 0 of 19 packages differ from `cargo metadata --no-deps` (ripgrep 10, clap 8 inherited, itertools 1) | every package of the three subjects |
+| Holdout | Not run (ruling D4). Owed. | |
+
+### A counterfactual, not a claim
+
+Taken after the numbers above, with the committed reader changed in a scratch tree only: if the package scan
+matched `include!` alone (the attribute rule of A1 already reads a file's own `include_str!` and `include_bytes!`
+unknown, and E8 reads them unknown elsewhere), the pool reads 45 complete files (ripgrep 13, clap 29, itertools
+3), with 0 module edges outside the crate file set in 1,139 and 0 wrong pins in 460. The committed reader keeps the
+scan the round 2 brief rules.
+
+### Instruments, round 2
+
+- Reader: a scratch harness (not committed) reads every `.rs` file of the three pinned subjects with
+  `TrustUnmeasured("rust")` and writes the `oracle.py grade` JSONL.
+- O1 and O2 as in round 1, rustc and cargo 1.98.1 by explicit version in a scratch `RUSTUP_HOME`. O1 ran on
+  ripgrep and clap; each `Cargo.lock` sha256 was the same before and after.
+- A2's rule was checked first against rustc 1.98.1 on a scratch crate named `hex` with each item kind.
