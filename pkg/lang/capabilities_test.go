@@ -133,10 +133,13 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		t.Fatalf("facts %v, want %v", m.Facts, facts)
 	}
 	goFingerprint := findCapability(t, dialectCapability(t, m, "go").Capabilities, "fingerprint")
-	if goFingerprint.State != "partial" || goFingerprint.Coverage == nil ||
+	holdout := slices.ContainsFunc(goFingerprint.Evidence, func(evidence lang.CapabilityEvidence) bool {
+		return evidence.Path == "docs/bench/readings/library-excellence/lx-54-go-holdout2.md"
+	})
+	if goFingerprint.State != "proven" || !holdout || goFingerprint.Coverage == nil ||
 		goFingerprint.Coverage.Measure != "fingerprint_eligible_symbols" ||
 		goFingerprint.Coverage.Numerator != 17099 || goFingerprint.Coverage.Denominator != 25766 {
-		t.Fatalf("Go fingerprint lacks its partial eligibility evidence: %+v", goFingerprint)
+		t.Fatalf("Go fingerprint lacks its proven eligibility or holdout evidence: %+v", goFingerprint)
 	}
 	var views []string
 	for _, v := range m.Views {
