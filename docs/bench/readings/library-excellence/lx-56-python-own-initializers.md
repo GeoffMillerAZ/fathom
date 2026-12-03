@@ -1,4 +1,4 @@
-# LX-56 reading: Python closure-complete fell from 116 to 110 of 1,314. DEP-M2 remains 223 of 1,314 before and after. LX-60 restored the 102 previously incomparable FastAPI files and the reviewed Pyright digest. The F27 rerun counted three allowed membership transitions.
+# LX-56 Python closure-complete fell from 116 to 110 of 1,314. DEP-M2 stays at 223 complete with oracle truth and zero incomparable. F64 confirms the three allowed membership transitions on the installed LX-62 base.
 
 Date: 2026-12-02. Reading only. LX-40 instrument unchanged; DEP-M2 scorer changed (Method 5).
 
@@ -87,7 +87,7 @@ Findings:
 Artifacts (scratch, ignored): `workspace/lx56/main`, `workspace/lx56/m5` (compare and results), `workspace/lx56/dep-m2/reading.log` (before the scorer rule), `reading-fix.log` (after) and `reading-base.log`, `workspace/lx56/cov2` (COV run), `workspace/lx56r2/main` (the LX-40 replay of the final code, run by the fix writer).
 
 
-## Independent F27 rerun after LX-60 reached main
+## Earlier independent F27 rerun before LX-62
 
 The public LX-60 commit was `ea515cd8ea8954c1902034f3d81394231e5975a2`. The integrator ran the public
 development instruments under race on `14daad03e1a6de862c509c9363d3968d30147da3` before and
@@ -111,4 +111,11 @@ summary digests are `e5f887d6bba91a623988c61d6fcc3d38af48f38c4648a283ecdb8a5556b
 `86877a6e922cbabdfc882194902eb1997b063579c173141181d3aad8e4aa5027`. The LX-40 Python view debt
 stays on its separate reread.
 
-LX-56 verdict: PASS (M3 misses 0, M4 unclassified 0, four native witness closures match, and the independent F27 rerun passes)
+## Integrated F64 comparison after LX-62
+
+The before-side moved because LX-62 replaces unresolved import placeholders with `outside-tree` facts. The current reference is the exact parent `a1d6ca59cbffc210c88cb38f134d0704f80c68bb`. The LX-56 implementation read is `a18fd7315625a0049079339589780f74b0f4d5b2`. The original frozen observations and the archived pre-LX-62 F27 observations remain intact. The three corpus pins, reviewed Pyright driver, native truth and F27 evidence checks remain in force. The [source-bound reference and receipt digests](lx-56-f64-reference.json) name both comparisons.
+
+1. The archived F27 before-side at `14daad03e1a6de862c509c9363d3968d30147da3` already includes the LX-60 correction. It is the frozen pre-LX-62 evidence for the first comparison. The primary, repeat and relocated views each contain 1,314 files. Each has exactly 2,317 builtin unresolved placeholders in 909 files replaced by same-file, same-line `outside-tree` records for the same top-level name. Every remaining edge and unknown, the complete-file identities and the pinned truth agree. An omitted replacement fails the reconciliation. The older historical baseline in the preceding section still records the original 102 graded gains.
+2. The exact LX-62 parent and LX-56 implementation have the same 223 complete files and the same written edges in every view. LX-56 adds 1,104 ancestor initializer edges in 628 files. The unchanged F27 comparison counts only the three native-confirmed Flask cases in `flask/src/flask/sansio/app.py`, `blueprints.py` and `scaffold.py`, all incomplete on both sides. Its two existing controls reject a formerly complete file with a new membership unknown and a changed written edge. Closure-complete reads 116 to 110. DEP-M2 B1 to B3 pass on both sides with identical primary and relocated oracle data.
+
+LX-56 verdict: PASS on the earlier M3 and M4 reading and four native witnesses, with the integrated COV comparison independently verified under F64.
