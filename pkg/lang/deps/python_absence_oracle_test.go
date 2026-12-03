@@ -1,6 +1,8 @@
 package deps
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -88,7 +90,9 @@ type pythonAbsenceProbe struct {
 
 // B3: at least 10,000 generated views (fixed seed, depth up to 4, case
 // variants) and at least 1,000 where Outside(N) holds. In none of those does
-// PathFinder.find_spec(N, [dir]) find a spec for any directory of the view.
+// PathFinder.find_spec(N, [entry]) find a spec for any directory or archive
+// file of the view. Archives hold a module under a name the archive's stem
+// does not carry, as a sys.path entry would serve it.
 func TestPythonAbsenceProperty(t *testing.T) {
 	oracles := pythonAbsenceOracles(t)
 	if len(oracles) == 0 {
@@ -133,10 +137,18 @@ func TestPythonAbsenceProperty(t *testing.T) {
 			if _, err := os.Lstat(full); err == nil {
 				return
 			}
-			switch mode {
-			case "dir":
+			switch {
+			case strings.HasPrefix(mode, "zip:"):
+				var buf bytes.Buffer
+				zw := zip.NewWriter(&buf)
+				if w, err := zw.Create(strings.TrimPrefix(mode, "zip:")); err == nil {
+					_, _ = w.Write([]byte("x = 1\n"))
+				}
+				_ = zw.Close()
+				_ = os.WriteFile(full, buf.Bytes(), 0o644)
+			case mode == "dir":
 				_ = os.MkdirAll(full, 0o755)
-			case "link":
+			case mode == "link":
 				_ = os.Symlink("elsewhere", full)
 			default:
 				_ = os.WriteFile(full, nil, 0o644)
@@ -166,6 +178,13 @@ func TestPythonAbsenceProperty(t *testing.T) {
 				write(path.Join(parent, "café.txt"), "file")
 			case r < 7:
 				write(path.Join(parent, ".git"), "file")
+			case r < 9:
+				archives := []string{"lib.zip", "vendor.whl", "dist.egg", "app.pyz", "app.pyzw", "LIB.ZIP"}
+				member := leaf + ".py"
+				if rng.IntN(2) == 0 {
+					member = leaf + "/__init__.py"
+				}
+				write(path.Join(parent, archives[rng.IntN(len(archives))]), "zip:"+member)
 			case r < 22:
 				write(path.Join(parent, leaf), "dir")
 			case r < 27:
@@ -189,7 +208,7 @@ func TestPythonAbsenceProperty(t *testing.T) {
 		}
 		probe := pythonAbsenceProbe{View: v, Name: n, Claim: claim}
 		_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-			if err == nil && d.IsDir() {
+			if err == nil && (d.IsDir() || d.Type().IsRegular() && pythonAbsenceArchives[strings.ToLower(path.Ext(p))]) {
 				probe.Dirs = append(probe.Dirs, p)
 			}
 			return nil
@@ -271,7 +290,7 @@ func TestPythonAbsenceFromListRefusals(t *testing.T) {
 		{"multiple roots", fstest.MapFS{"main.py": {}, "pkg/__init__.py": {}, "src/pkg.py": {}}},
 		{"multiple roots", fstest.MapFS{"main.py": {}, "pkg/__init__.py": {}, "src/pkg/__init__.py": {}, "src/pkg/name.py": {}}},
 	}
-	for _, suffix := range []string{".py", ".pyc", ".so", ".pyd", ".fwork", ".zip", ".egg", ".whl"} {
+	for _, suffix := range []string{".py", ".pyc", ".so", ".pyd", ".pyw", ".fwork", ".zip", ".egg", ".whl"} {
 		fixtures = append(fixtures, struct {
 			form string
 			view fstest.MapFS
