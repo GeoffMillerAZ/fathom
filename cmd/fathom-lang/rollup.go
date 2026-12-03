@@ -33,7 +33,9 @@ go-test its _test.go files, and a file outside a go.mod, or in a testdata,
 vendor, dot or underscore directory, is its own file unit with a reason. Ids
 are KIND:KEY. A unit is complete only when every member reads complete and no
 build constraint, target suffix, cgo import, second package clause or skipped
-path could change it. Edges count file edges and distinct member files per
+path could change it. A go-module is complete only when it holds a package or
+test unit and every one of them is complete; a module in an excluded directory
+never is. Edges count file edges and distinct member files per
 (from, to, kind); edges inside one unit are internal. Symlinks are listed as
 skipped and never followed. -dependents prints the transitive dependents of
 one unit. Output is JSON sorted by id.
@@ -657,6 +659,15 @@ func (t *rollupTree) roll(files []deps.FileDeps) rollupReport {
 	}
 	for _, u := range t.units {
 		if u.Kind == rollupGoModule {
+			// A module whose directory rule 2 excludes holds no unit here,
+			// though the Go tool lists its packages from inside it; one with
+			// no package or test unit has nothing to be complete about.
+			if rollupExcluded(path.Join(u.Dir, "x.go")) == rollupExcludedDir {
+				t.cause(u.ID, rollupCause{Code: rollupExcludedDir, Path: u.Dir})
+			}
+			if len(u.Packages) == 0 {
+				t.cause(u.ID, rollupCause{Code: rollupNoMembers})
+			}
 			for _, id := range u.Packages {
 				if p := t.units[id]; len(p.Incomplete) != 0 {
 					t.cause(u.ID, rollupCause{Code: rollupMemberIncomplete, Path: id})

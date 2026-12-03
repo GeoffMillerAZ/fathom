@@ -203,15 +203,43 @@ func TestRollupUntrustedGoIsNeverComplete(t *testing.T) {
 	root := writeRollupTree(t, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.24\n",
 		"m.go":   "package m\n",
+		// A module whose directory rule 2 excludes holds no package unit,
+		// though the Go tool lists its package from inside it.
+		"testdata/fix/go.mod": "module example.com/fix\n",
+		"testdata/fix/a.go":   "package fix\n",
+		"_tools/go.mod":       "module example.com/tools\n",
+		"_tools/t.go":         "package tools\n",
+		// A module with no Go file at all.
+		"empty/go.mod": "module example.com/empty\n",
 	})
-	doc := runRollupTest(t, root)
-	for _, u := range doc.Units {
-		if u.Complete {
-			t.Errorf("%s reads complete without admission or trust", u.ID)
+	for _, extra := range [][]string{nil, {"-trust-unmeasured", "go"}} {
+		doc := runRollupTest(t, root, extra...)
+		for _, u := range doc.Units {
+			if u.Complete && extra == nil {
+				t.Errorf("%s reads complete without admission or trust: %+v", u.ID, u)
+			}
 		}
-	}
-	if u := rollupUnitByID(t, doc, "go-package:example.com/m"); !rollupHasCause(u, rollupMemberIncomplete) {
-		t.Errorf("untrusted package lacks its member cause: %+v", u)
+		if u := rollupUnitByID(t, doc, "go-package:example.com/m"); extra == nil && !rollupHasCause(u, rollupMemberIncomplete) {
+			t.Errorf("untrusted package lacks its member cause: %+v", u)
+		}
+		for id, codes := range map[string][]string{
+			"go-module:example.com/fix":   {rollupNoMembers, rollupExcludedDir},
+			"go-module:example.com/tools": {rollupNoMembers, rollupExcludedDir},
+			"go-module:example.com/empty": {rollupNoMembers},
+		} {
+			u := rollupUnitByID(t, doc, id)
+			if u.Complete {
+				t.Errorf("%v: %s reads complete with no package: %+v", extra, id, u)
+			}
+			for _, code := range codes {
+				if !rollupHasCause(u, code) {
+					t.Errorf("%v: %s lacks %s: %+v", extra, id, code, u)
+				}
+			}
+			if id == "go-module:example.com/empty" && rollupHasCause(u, rollupExcludedDir) {
+				t.Errorf("%s: a module outside any excluded directory reads excluded: %+v", id, u)
+			}
+		}
 	}
 }
 
@@ -535,6 +563,53 @@ func checkRollupArithmetic(t *testing.T, tree int, inv rollupInventory, skipped 
 		}
 		if got, ok := complete[id]; !ok || got != want {
 			t.Fatalf("tree %d: %s complete=%v (listed %v), rule 9 says %v; report %+v", tree, id, got, ok, want, report.Units)
+		}
+	}
+	// Module completeness, recomputed: a module is complete only when it
+	// holds a package or test unit, every one of them is complete, and no
+	// skipped subtree or skipped go.work touches it.
+	modPkgs := map[string]map[string]bool{}
+	place := func(id, mod string) {
+		if mod == "" {
+			return
+		}
+		if modPkgs[mod] == nil {
+			modPkgs[mod] = map[string]bool{}
+		}
+		modPkgs[mod][id] = true
+	}
+	for id, mod := range unitMod {
+		place(id, mod)
+	}
+	for _, s := range skipped {
+		id, _, mod := expectedRollupUnit(inv, s)
+		place(id, mod)
+	}
+	for _, f := range files {
+		for _, e := range f.Edges {
+			if e.Resolution == deps.ResolvedDirectory {
+				if id, _, mod := expectedRollupUnit(inv, path.Join(e.To, "x.go")); !strings.HasPrefix(id, "file:") {
+					place(id, mod)
+				}
+			}
+		}
+	}
+	for modDir, module := range inv.Modules {
+		id := "go-module:" + module
+		want := len(modPkgs[id]) != 0
+		for pkg := range modPkgs[id] {
+			want = want && complete[pkg]
+		}
+		for _, s := range inv.Skipped {
+			switch {
+			case s.Subtree && (modDir == "." || s.Path == "." || s.Path == modDir || strings.HasPrefix(s.Path, modDir+"/") || strings.HasPrefix(modDir, s.Path+"/")):
+				want = false
+			case !s.Subtree && path.Base(s.Path) == "go.work" && (modDir == "." || strings.HasPrefix(s.Path, modDir+"/")):
+				want = false
+			}
+		}
+		if got, ok := complete[id]; !ok || got != want {
+			t.Fatalf("tree %d: %s complete=%v (listed %v), want %v from packages %v", tree, id, got, ok, want, modPkgs[id])
 		}
 	}
 }
