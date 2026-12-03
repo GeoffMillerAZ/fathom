@@ -361,7 +361,7 @@ func dockerVariableWords(in DockerInstruction) ([]string, bool) {
 // wordValue resolves only simple substitutions. Both the word size and the
 // file's total expanded bytes are capped before any result is materialized.
 func (d *dockerFacts) wordValue(raw string, escape byte, args map[string]string, env map[string]dockerBinding) (text, class, reason string) {
-	if strings.Contains(raw, "$") {
+	if dockerLiveDollar(raw, escape) {
 		if strings.ContainsAny(raw, "'\"") || strings.ContainsRune(raw, rune(escape)) {
 			return "", "expression", "value-unavailable"
 		}
@@ -377,11 +377,35 @@ func (d *dockerFacts) wordValue(raw string, escape byte, args map[string]string,
 	if !strings.ContainsAny(raw, "'\"") && !strings.ContainsRune(raw, rune(escape)) {
 		return raw, "literal", ""
 	}
-	word, rest, ok := takeDockerWord(raw, escape, false)
+	word, rest, ok := takeDockerQuotedWord(raw, escape, false, true)
 	if !ok || strings.TrimSpace(rest) != "" {
 		return "", "expression", "value-unavailable"
 	}
 	return word, "literal", ""
+}
+
+// dockerLiveDollar reports a $ the BuildKit shell lexer would expand: one
+// outside single quotes and not escaped. Single-quoted text and an escaped $
+// are literal.
+func dockerLiveDollar(raw string, escape byte) bool {
+	var quote byte
+	for i := 0; i < len(raw); i++ {
+		switch ch := raw[i]; {
+		case quote == '\'':
+			if ch == '\'' {
+				quote = 0
+			}
+		case ch == escape:
+			i++
+		case ch == '$':
+			return true
+		case ch == quote:
+			quote = 0
+		case quote == 0 && (ch == '\'' || ch == '"'):
+			quote = ch
+		}
+	}
+	return false
 }
 
 func dockerSubstitute(raw string, args map[string]string, env map[string]dockerBinding, budget int) (string, string) {

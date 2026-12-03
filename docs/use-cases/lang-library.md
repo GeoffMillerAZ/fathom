@@ -96,6 +96,7 @@ dispatch and `runnable` before invoking a view. A planned view can have
 proven prerequisites while its verb is still pending. Shipped views can
 report incomplete results. The same fact entries are additive on
 `lang.DialectInfo.Capabilities` and on each entry from `fathom-lang dialects`.
+A view lists `needs` (every fact must hold) and may list `any_of` groups (each needs one applicable member and takes the lowest state among them). A dialect's view row may carry `evidence` (reading, reason, optional `cap` of `partial` or `unmeasured`), and a cap only lowers the derived state. Every capped cell names the open plan row that would lift its cap, and once an `any_of` view ships, each cell that reads `proven` or `partial` cites its reading.
 Custom dialects report unmeasured facts. Capability metadata can change in
 a minor release. The states are `proven`, `partial`, `ceiling`,
 `unmeasured` and `not-applicable`.

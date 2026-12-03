@@ -41,9 +41,10 @@ type fact struct {
 }
 
 type view struct {
-	Name     string   `json:"name"`
-	Needs    []string `json:"needs"`
-	Delivery string   `json:"delivery"`
+	Name     string     `json:"name"`
+	Needs    []string   `json:"needs"`
+	AnyOf    [][]string `json:"any_of,omitempty"`
+	Delivery string     `json:"delivery"`
 }
 
 type ring struct {
@@ -66,6 +67,7 @@ type registry struct {
 	OptionalDialects []string          `json:"optional_dialects"`
 	Views            []view            `json:"views"`
 	Evidence         []rule            `json:"evidence"`
+	ViewEvidence     []viewEvidence    `json:"view_evidence,omitempty"`
 }
 
 type table struct {
@@ -75,6 +77,8 @@ type table struct {
 	Defaults []fact            `json:"defaults"`
 	Builtin  []fact            `json:"builtin"`
 	Dialects map[string][]fact `json:"dialects"`
+
+	ViewEvidence map[string][]viewEvidence `json:"view_evidence,omitempty"`
 }
 
 // Generate reads named inputs relative to the repository root, with no
@@ -153,17 +157,11 @@ func build(read readSource, input registry) (table, error) {
 			out.Dialects[id][idx] = f
 		}
 	}
-	views := map[string]bool{}
-	for _, v := range out.Views {
-		if v.Name == "" || views[v.Name] || len(v.Needs) == 0 || (v.Delivery != "shipped" && v.Delivery != "planned") {
-			return out, fmt.Errorf("invalid view %q", v.Name)
-		}
-		views[v.Name] = true
-		for _, name := range v.Needs {
-			if !slices.Contains(out.Facts, name) {
-				return out, fmt.Errorf("%s needs unknown fact %q", v.Name, name)
-			}
-		}
+	if err := validateViews(out.Views, out.Facts); err != nil {
+		return out, err
+	}
+	if out.ViewEvidence, err = resolveViewEvidence(read, out.Views, out.Dialects, input.ViewEvidence); err != nil {
+		return out, err
 	}
 	return out, nil
 }

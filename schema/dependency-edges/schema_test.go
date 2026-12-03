@@ -49,34 +49,48 @@ func TestDependencyEdgeSchema(t *testing.T) {
 }
 
 func TestGoRuntimeTargetSchemaMatchesPinnedInventory(t *testing.T) {
+	assertRuntimeSchemaMatchesPin(t, "#GoRuntime", "../../pkg/lang/deps/internal/goruntime/packages.txt", "go:")
+}
+
+// assertRuntimeSchemaMatchesPin checks that a runtime definition is a closed
+// disjunction of exactly the pinned names, each with the dialect's prefix.
+func assertRuntimeSchemaMatchesPin(t *testing.T, path, pinFile, prefix string) {
+	t.Helper()
 	data, err := os.ReadFile("schema.cue")
 	if err != nil {
 		t.Fatal(err)
 	}
-	pin, err := os.ReadFile("../../pkg/lang/deps/internal/goruntime/packages.txt")
+	pin, err := os.ReadFile(pinFile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := strings.Split(strings.TrimSuffix(string(pin), "\n"), "\n")
-	for i, path := range want {
-		want[i] = "go:" + path
+	for i, name := range want {
+		want[i] = prefix + name
 	}
 	ctx := cuecontext.New()
-	definition := ctx.CompileBytes(data).LookupPath(cue.ParsePath("#GoRuntime"))
+	definition := ctx.CompileBytes(data).LookupPath(cue.ParsePath(path))
+	if err := definition.Err(); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
 	op, choices := definition.Expr()
 	if op != cue.OrOp {
-		t.Fatalf("runtime schema is not a closed disjunction: %v", op)
+		t.Fatalf("%s is not a closed disjunction: %v", path, op)
 	}
 	got := make([]string, 0, len(choices))
 	for _, choice := range choices {
 		literal, err := choice.String()
 		if err != nil {
-			t.Fatalf("runtime schema has a nonliteral choice: %v", err)
+			t.Fatalf("%s has a nonliteral choice: %v", path, err)
 		}
 		got = append(got, literal)
 	}
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
-		t.Fatalf("runtime schema differs from the pin: got %v, want %v", got, want)
+		t.Fatalf("%s differs from the pin: got %v, want %v", path, got, want)
 	}
+}
+
+func TestRustRuntimeTargetSchemaMatchesPinnedInventory(t *testing.T) {
+	assertRuntimeSchemaMatchesPin(t, "#RustRuntime", "../../pkg/lang/deps/internal/rustruntime/crates.txt", "rust:")
 }

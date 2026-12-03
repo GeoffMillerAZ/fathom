@@ -147,6 +147,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "c":
 		readCDependencies(ctx, repo, src, &f)
+	case "rust":
+		readRustDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	default:
 		if pack, ok := r.packs[f.Dialect]; ok {
 			readPackDependencies(ctx, repo, src, pack, r.resolvers[f.Dialect], &f)
@@ -241,6 +243,8 @@ func inferDialect(file, dialect string) string {
 		return "python"
 	case ".java":
 		return "java"
+	case ".rs":
+		return "rust"
 	}
 	if dockerfileName.MatchString(path.Base(file)) {
 		return "dockerfile"

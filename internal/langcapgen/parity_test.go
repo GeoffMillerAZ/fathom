@@ -102,7 +102,7 @@ func TestParityT22ToolDeps(t *testing.T) {
 	}
 }
 
-func fixtureTree(t *testing.T, input registry, rows []debtEntry) fstest.MapFS {
+func fixtureTree(t *testing.T, input registry, rows any) fstest.MapFS {
 	t.Helper()
 	root := fstest.MapFS{
 		planPath:        {Data: []byte("- [ ] LX-3 Syntax {id: LX-3}\n- [ ] LX-4 Tree {id: LX-4}\n")},
