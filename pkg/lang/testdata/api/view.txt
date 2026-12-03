@@ -19,7 +19,7 @@ bytes to the caller.
 
 CONSTANTS
 
-const RowsVersion = 1
+const RowsVersion = 2
     RowsVersion is the version of the row shape. Provisional (CH-D6).
 
 
@@ -258,11 +258,23 @@ type Row struct {
 	Unresolved lang.Unresolved
 	Fact       lang.Fact
 	Note       string
+	Site       SiteRow
+	ToI        *int
+	FromI      *int
+	EntityI    *int
 }
     Row is one line of the row export. Kind says which of the other fields
-    it holds: Header for KindHeader; Path and File for KindFile; Path, I and
-    one of Symbol, Reference, Unresolved, Fact or Note for the rest. I is the
-    zero-based position in the Result's array. Its JSON form is MarshalJSON's.
+    it holds: Header for KindHeader; Path and File for KindFile; Path,
+    I and one of Symbol, Reference, Unresolved, Fact, Note or Site for the rest.
+    I is the zero-based position in the Result's array (for a site, its position
+    among the file's sites). Its JSON form is MarshalJSON's.
+
+    ToI, FromI and EntityI are the join positions of rows version 2, from
+    lang.Result.Joins: the position in the same file's symbols of a reference's
+    target (ToI) and source (FromI), of an unresolved reference's source (FromI)
+    and of a fact's entity (EntityI). Nil is unknown, and loads as NULL:
+    no one symbol is known, or the Result carries no Joins. Join rows on (path,
+    i), never on a key: keys repeat within a file.
 
 func Header(schemaVersion int) Row
     Header returns the first row of an export. schemaVersion is the
@@ -292,8 +304,18 @@ const (
 	KindUnresolved RowKind = "unresolved"
 	KindFact       RowKind = "fact"
 	KindNote       RowKind = "note"
+	// KindSite is one recorded site of a reference: one row per entry of its Lines, or one row at its Line
+	// (NULL when 0) when it has no Lines. Rows version 2.
+	KindSite RowKind = "site"
 )
     The closed set of row kinds.
+
+type SiteRow struct {
+	Reference int
+	Line      int
+}
+    SiteRow is one recorded site of a reference: Reference is the reference's i,
+    Line the site's line, 0 when the reader recorded none.
 
 type Status string
     Status is the answer class of Enclosing and EnclosingRange.

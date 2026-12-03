@@ -158,7 +158,7 @@ func serveChild[T any](ctx context.Context, memory uint64, in io.Reader, out io.
 			if rerr != nil {
 				return rerr
 			}
-			if err := enc.Encode(fr); err != nil {
+			if err := enc.Encode(toWire(fr)); err != nil {
 				return err
 			}
 			if err := bw.Flush(); err != nil {
@@ -341,11 +341,12 @@ func (s *supervisor[T]) readInput(ctx context.Context, input, shown string) (ent
 	case err != nil:
 		return s.task.killed(shown, "the reader process ended while it read this file ("+s.reap()+")"), nil
 	}
-	var fr entry[T]
-	if err := json.Unmarshal(b, &fr); err != nil {
+	var w wireEntry[T]
+	if err := json.Unmarshal(b, &w); err != nil {
 		s.kill()
 		return s.task.killed(shown, "the reader process answered with something other than a result"), nil
 	}
+	fr := w.fromWire()
 	if s.task.abandoned(fr) {
 		s.kill() // the child gave up on a parser that is still running: end it rather than let it burn a core
 	}
@@ -465,4 +466,27 @@ func (t *headBuffer) fatalLine() string {
 		}
 	}
 	return ""
+}
+
+// wireEntry is one answer on the supervised child's wire: the entry and, for an extract result, the Joins its JSON
+// form leaves out (lang.Result.Joins is not part of the document), so a supervised read exports the same row
+// positions as an in-process one.
+type wireEntry[T any] struct {
+	entry[T]
+	Joins *lang.Joins `json:"joins,omitempty"`
+}
+
+func toWire[T any](fr entry[T]) wireEntry[T] {
+	w := wireEntry[T]{entry: fr}
+	if r, ok := any(fr.Result).(*lang.Result); ok && r != nil {
+		w.Joins = r.Joins
+	}
+	return w
+}
+
+func (w wireEntry[T]) fromWire() entry[T] {
+	if r, ok := any(w.Result).(*lang.Result); ok && r != nil {
+		r.Joins = w.Joins
+	}
+	return w.entry
 }

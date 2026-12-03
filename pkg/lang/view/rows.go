@@ -10,7 +10,7 @@ import (
 )
 
 // RowsVersion is the version of the row shape. Provisional (CH-D6).
-const RowsVersion = 1
+const RowsVersion = 2
 
 // RowKind names a kind of row. It is the value of a row's "row" field.
 type RowKind string
@@ -24,6 +24,9 @@ const (
 	KindUnresolved RowKind = "unresolved"
 	KindFact       RowKind = "fact"
 	KindNote       RowKind = "note"
+	// KindSite is one recorded site of a reference: one row per entry of its Lines, or one row at its Line
+	// (NULL when 0) when it has no Lines. Rows version 2.
+	KindSite RowKind = "site"
 )
 
 // FileRow is the per-file row: what the nested document holds for a file apart from its arrays, and what is
@@ -48,8 +51,14 @@ type HeaderRow struct {
 }
 
 // Row is one line of the row export. Kind says which of the other fields it holds: Header for KindHeader;
-// Path and File for KindFile; Path, I and one of Symbol, Reference, Unresolved, Fact or Note for the rest. I is
-// the zero-based position in the Result's array. Its JSON form is MarshalJSON's.
+// Path and File for KindFile; Path, I and one of Symbol, Reference, Unresolved, Fact, Note or Site for the rest. I
+// is the zero-based position in the Result's array (for a site, its position among the file's sites). Its JSON
+// form is MarshalJSON's.
+//
+// ToI, FromI and EntityI are the join positions of rows version 2, from lang.Result.Joins: the position in the
+// same file's symbols of a reference's target (ToI) and source (FromI), of an unresolved reference's source
+// (FromI) and of a fact's entity (EntityI). Nil is unknown, and loads as NULL: no one symbol is known, or the
+// Result carries no Joins. Join rows on (path, i), never on a key: keys repeat within a file.
 type Row struct {
 	Kind       RowKind
 	Path       string
@@ -61,6 +70,17 @@ type Row struct {
 	Unresolved lang.Unresolved
 	Fact       lang.Fact
 	Note       string
+	Site       SiteRow
+	ToI        *int
+	FromI      *int
+	EntityI    *int
+}
+
+// SiteRow is one recorded site of a reference: Reference is the reference's i, Line the site's line, 0 when the
+// reader recorded none.
+type SiteRow struct {
+	Reference int
+	Line      int
 }
 
 // Header returns the first row of an export. schemaVersion is the schema_version of the nested extract document
@@ -94,20 +114,53 @@ func Rows(path string, errText string, r lang.Result) []Row {
 	for i, s := range r.Symbols {
 		rows = append(rows, Row{Kind: KindSymbol, Path: path, I: i, Symbol: s})
 	}
+	j := r.Joins
 	for i, s := range r.References {
 		s.Lines = slices.Clone(s.Lines)
-		rows = append(rows, Row{Kind: KindReference, Path: path, I: i, Reference: s})
+		row := Row{Kind: KindReference, Path: path, I: i, Reference: s}
+		if j != nil {
+			row.ToI, row.FromI = position(j.ReferenceTo, i), position(j.ReferenceFrom, i)
+		}
+		rows = append(rows, row)
 	}
 	for i, s := range r.Unresolved {
-		rows = append(rows, Row{Kind: KindUnresolved, Path: path, I: i, Unresolved: s})
+		row := Row{Kind: KindUnresolved, Path: path, I: i, Unresolved: s}
+		if j != nil {
+			row.FromI = position(j.UnresolvedFrom, i)
+		}
+		rows = append(rows, row)
 	}
 	for i, s := range r.Facts {
-		rows = append(rows, Row{Kind: KindFact, Path: path, I: i, Fact: s})
+		row := Row{Kind: KindFact, Path: path, I: i, Fact: s}
+		if j != nil {
+			row.EntityI = position(j.FactEntity, i)
+		}
+		rows = append(rows, row)
 	}
 	for i, s := range r.Notes {
 		rows = append(rows, Row{Kind: KindNote, Path: path, I: i, Note: s})
 	}
+	site := 0
+	for i, s := range r.References {
+		lines := s.Lines
+		if len(lines) == 0 {
+			lines = []int{s.Line}
+		}
+		for _, l := range lines {
+			rows = append(rows, Row{Kind: KindSite, Path: path, I: site, Site: SiteRow{Reference: i, Line: l}})
+			site++
+		}
+	}
 	return rows
+}
+
+// position is xs[i] when it names a symbol, nil when it is -1 or xs has no entry i.
+func position(xs []int, i int) *int {
+	if i >= len(xs) || xs[i] < 0 {
+		return nil
+	}
+	p := xs[i]
+	return &p
 }
 
 // The wire forms. A row's struct fields are the matching lang struct, embedded, so a field added to lang.Symbol
@@ -141,18 +194,29 @@ type (
 		Path string  `json:"path"`
 		I    int     `json:"i"`
 		lang.Reference
+		ToI   *int `json:"to_i"`
+		FromI *int `json:"from_i"`
 	}
 	unresolvedLine struct {
 		Row  RowKind `json:"row"`
 		Path string  `json:"path"`
 		I    int     `json:"i"`
 		lang.Unresolved
+		FromI *int `json:"from_i"`
 	}
 	factLine struct {
 		Row  RowKind `json:"row"`
 		Path string  `json:"path"`
 		I    int     `json:"i"`
 		lang.Fact
+		EntityI *int `json:"entity_i"`
+	}
+	siteLine struct {
+		Row        RowKind `json:"row"`
+		Path       string  `json:"path"`
+		I          int     `json:"i"`
+		ReferenceI int     `json:"reference_i"`
+		Line       *int    `json:"line"`
 	}
 	noteLine struct {
 		Row  RowKind `json:"row"`
@@ -178,11 +242,18 @@ func (r Row) MarshalJSON() ([]byte, error) {
 	case KindSymbol:
 		return json.Marshal(symbolLine{r.Kind, r.Path, r.I, r.Symbol})
 	case KindReference:
-		return json.Marshal(referenceLine{r.Kind, r.Path, r.I, r.Reference})
+		return json.Marshal(referenceLine{r.Kind, r.Path, r.I, r.Reference, r.ToI, r.FromI})
 	case KindUnresolved:
-		return json.Marshal(unresolvedLine{r.Kind, r.Path, r.I, r.Unresolved})
+		return json.Marshal(unresolvedLine{r.Kind, r.Path, r.I, r.Unresolved, r.FromI})
 	case KindFact:
-		return json.Marshal(factLine{r.Kind, r.Path, r.I, r.Fact})
+		return json.Marshal(factLine{r.Kind, r.Path, r.I, r.Fact, r.EntityI})
+	case KindSite:
+		var line *int
+		if r.Site.Line > 0 {
+			l := r.Site.Line
+			line = &l
+		}
+		return json.Marshal(siteLine{r.Kind, r.Path, r.I, r.Site.Reference, line})
 	case KindNote:
 		return json.Marshal(noteLine{r.Kind, r.Path, r.I, r.Note})
 	}

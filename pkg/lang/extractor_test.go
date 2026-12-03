@@ -3,8 +3,8 @@ package lang_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -172,7 +172,7 @@ func TestWithExtractorConcurrentDeterministic(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			got, err := r.Extract(context.Background(), lang.File{Path: "p/x.row", Src: []byte(src)})
-			if err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
+			if err != nil || !reflect.DeepEqual(got, want) {
 				t.Errorf("concurrent read: %v %v", err, got)
 			}
 		}()

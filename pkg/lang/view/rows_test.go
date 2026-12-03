@@ -177,6 +177,8 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 			json.Unmarshal([]byte(line), &s)
 			cur.Notes = append(cur.Notes, s.Note)
 			wantI(len(cur.Notes) - 1)
+		case "site":
+			// A site re-states its reference's lines (rows version 2): it adds nothing to rebuild.
 		default:
 			t.Fatalf("line %d: unknown row kind %q", n, head.Row)
 		}
@@ -208,6 +210,7 @@ func sampleResult() lang.Result {
 		Unresolved: []lang.Unresolved{{From: "a.F", Edge: "calls", Raw: "x.Y()", Reason: "no-target", Line: 5}},
 		Facts:      []lang.Fact{{Entity: "a.F", Key: "exported", Value: "true", Line: 3}},
 		Notes:      []string{"a note"},
+		Joins:      &lang.Joins{ReferenceTo: []int{1}, ReferenceFrom: []int{0}, UnresolvedFrom: []int{0}, FactEntity: []int{-1}},
 	}
 }
 
@@ -216,14 +219,17 @@ func TestRowsShape(t *testing.T) {
 	r := sampleResult()
 	got := linesOf(t, append([]view.Row{view.Header(1)}, view.Rows("a.go", "", r)...))
 	want := []string{
-		`{"row":"header","rows_version":1,"schema_version":1}`,
+		`{"row":"header","rows_version":2,"schema_version":1}`,
 		`{"row":"file","path":"a.go","error":"","dialect":"go","language":"go","skipped":"","level":"L3","incomplete":false,"has_result":true,"null_arrays":[]}`,
 		`{"row":"symbol","path":"a.go","i":0,"key":"a.F","name":"F","package":"a","kind":"func","canonical":"function","line":3,"end_line":5,"signature":"func F()","tier":"verified"}`,
 		`{"row":"symbol","path":"a.go","i":1,"key":"a.G","name":"G","package":"a","kind":"func","canonical":"function","line":7,"end_line":0,"signature":"","tier":""}`,
-		`{"row":"reference","path":"a.go","i":0,"from":"a.F","to":"G","to_key":"a.G","edge":"calls","raw":"G()","strategy":"local","line":4,"lines":[4,4,5]}`,
-		`{"row":"unresolved","path":"a.go","i":0,"from":"a.F","edge":"calls","raw":"x.Y()","reason":"no-target","line":5}`,
-		`{"row":"fact","path":"a.go","i":0,"entity":"a.F","key":"exported","value":"true","line":3}`,
+		`{"row":"reference","path":"a.go","i":0,"from":"a.F","to":"G","to_key":"a.G","edge":"calls","raw":"G()","strategy":"local","line":4,"lines":[4,4,5],"to_i":1,"from_i":0}`,
+		`{"row":"unresolved","path":"a.go","i":0,"from":"a.F","edge":"calls","raw":"x.Y()","reason":"no-target","line":5,"from_i":0}`,
+		`{"row":"fact","path":"a.go","i":0,"entity":"a.F","key":"exported","value":"true","line":3,"entity_i":null}`,
 		`{"row":"note","path":"a.go","i":0,"note":"a note"}`,
+		`{"row":"site","path":"a.go","i":0,"reference_i":0,"line":4}`,
+		`{"row":"site","path":"a.go","i":1,"reference_i":0,"line":4}`,
+		`{"row":"site","path":"a.go","i":2,"reference_i":0,"line":5}`,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("rows differ\n got: %s\nwant: %s", strings.Join(got, "\n      "), strings.Join(want, "\n      "))
@@ -362,7 +368,7 @@ func TestRowsCarryNothingTheNestedWithholds(t *testing.T) {
 		walk(reflect.ValueOf(v))
 	}
 	collect(r)
-	fixed := map[string]bool{"row": true, "header": true, "file": true, "symbol": true, "reference": true, "unresolved": true, "fact": true, "note": true,
+	fixed := map[string]bool{"row": true, "header": true, "file": true, "symbol": true, "reference": true, "unresolved": true, "fact": true, "note": true, "site": true,
 		"symbols": true, "references": true, "facts": true, "notes": true}
 	for _, line := range linesOf(t, view.Rows("a.go", "", r)) {
 		var m map[string]any
@@ -438,11 +444,11 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 }
 
 func TestRowsHeader(t *testing.T) {
-	if view.RowsVersion != 1 {
-		t.Errorf("RowsVersion = %d, want 1", view.RowsVersion)
+	if view.RowsVersion != 2 {
+		t.Errorf("RowsVersion = %d, want 2", view.RowsVersion)
 	}
 	h := linesOf(t, []view.Row{view.Header(7)})
-	if h[0] != `{"row":"header","rows_version":1,"schema_version":7}` {
+	if h[0] != `{"row":"header","rows_version":2,"schema_version":7}` {
 		t.Errorf("header = %s", h[0])
 	}
 	_ = fmt.Sprint

@@ -53,7 +53,12 @@ func TestRowsJSONGolden(t *testing.T) {
 	}
 }
 
-// -rows re-shapes the nested output of the same run: the lines are the header and view.Rows of each file in order.
+// joinFields matches the rows-version-2 join positions, which come from lang.Result.Joins: the nested document
+// does not carry them, so view.Rows of a decoded document reads every one unknown.
+var joinFields = regexp.MustCompile(`,"(to_i|from_i|entity_i)":(null|[0-9]+)`)
+
+// -rows re-shapes the nested output of the same run: the lines are the header and view.Rows of each file in order,
+// apart from the join positions the nested document does not carry.
 func TestRowsEqualViewRowsOfNested(t *testing.T) {
 	nested, _, code := runCmd(t, append([]string{"extract", "-root", goldenSrc}, goldenFiles...)...)
 	if code != 0 {
@@ -83,7 +88,8 @@ func TestRowsEqualViewRowsOfNested(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _, code := runCmd(t, append([]string{"extract", "-rows", "-root", goldenSrc}, goldenFiles...)...)
-	if code != 0 || got != want.String() {
+	got = joinFields.ReplaceAllString(got, "")
+	if code != 0 || got != joinFields.ReplaceAllString(want.String(), "") {
 		t.Errorf("-rows output is not the header and view.Rows of the nested document (exit %d)\n--- want\n%s\n--- got\n%s", code, want.String(), got)
 	}
 }
@@ -365,10 +371,11 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	rowKey := []string{"row", "path", "i"}
 	check("rows", loadSchemaDoc(t, "rows"), []shape{
 		{"SymbolRow", append(append([]string{}, rowKey...), jsonTags(lang.Symbol{})...)},
-		{"ReferenceRow", append(append([]string{}, rowKey...), jsonTags(lang.Reference{})...)},
-		{"UnresolvedRow", append(append([]string{}, rowKey...), jsonTags(lang.Unresolved{})...)},
-		{"FactRow", append(append([]string{}, rowKey...), jsonTags(lang.Fact{})...)},
+		{"ReferenceRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Reference{})...), "to_i", "from_i")},
+		{"UnresolvedRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Unresolved{})...), "from_i")},
+		{"FactRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Fact{})...), "entity_i")},
 		{"NoteRow", []string{"row", "path", "i", "note"}},
+		{"SiteRow", []string{"row", "path", "i", "reference_i", "line"}},
 		{"HeaderRow", []string{"row", "rows_version", "schema_version"}},
 		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays")},
 	})

@@ -356,14 +356,14 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		res.Notes = append(res.Notes, "incomplete: "+scrubNote(ex.Incomplete))
 		res.Incomplete = true
 	}
-	res.fill(ex, r.canonicalKind(ex.PackDialect != ""))
+	seed := res.fill(ex, r.canonicalKind(ex.PackDialect != ""))
 	res.withhold(r.dialectKind(res.Dialect))
 	if _, isGo := ex.Extractor.(*extractor.GoExtractor); isGo {
 		res.refineGoTypes(f.Src)
 	}
 	res.resolveTargets()
 	res.addSiblingNote(path, f.Siblings)
-	res.sort()
+	res.setJoins(seed, res.sort())
 	return res, nil
 }
 
@@ -509,8 +509,11 @@ func callsAreCalls(e extractor.Extractor) bool {
 	return false
 }
 
-// fill converts the router's extraction into the public types.
-func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (string, bool)) {
+// fill converts the router's extraction into the public types. It returns
+// where each reference, unresolved reference and fact came from, for the
+// positions setJoins computes after the sort.
+func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (string, bool)) *joinSeed {
+	seed := newJoinSeed(res)
 	keyOf := map[string]string{} // an entity's name -> its symbol key
 	for i, n := range ex.Nodes {
 		key := symbolKey(n.Package, n.Name)
@@ -550,6 +553,7 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			if ds := detail[[2]string{n.Name, c}]; len(ds) > 0 {
 				for _, d := range ds {
 					res.References = append(res.References, Reference{From: key, To: to, Edge: d.edge, Line: d.line})
+					seed.refs = append(seed.refs, origin{node: i})
 				}
 				continue
 			}
@@ -566,11 +570,12 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 				}
 			}
 			res.References = append(res.References, ref)
+			seed.refs = append(seed.refs, origin{node: i})
 		}
 	}
 	d := ex.Doc
 	if d == nil {
-		return
+		return seed
 	}
 	for _, note := range d.Notes {
 		res.Notes = append(res.Notes, scrubNote(note))
@@ -584,6 +589,7 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 	for _, c := range d.CrossFile {
 		if c.Target == "" {
 			res.Unresolved = append(res.Unresolved, Unresolved{From: from(c.From), Edge: c.Edge, Raw: c.Raw, Reason: "no-target", Line: c.Line})
+			seed.unresolved = append(seed.unresolved, origin{node: -1, name: c.From})
 			continue
 		}
 		raw := c.Raw
@@ -591,13 +597,17 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			raw = ""
 		}
 		res.References = append(res.References, Reference{From: from(c.From), To: c.Target, Edge: c.Edge, Raw: raw, Strategy: c.Strategy, Line: c.Line})
+		seed.refs = append(seed.refs, origin{node: -1, name: c.From})
 	}
 	for _, u := range d.Unresolved {
 		res.Unresolved = append(res.Unresolved, Unresolved{From: from(u.From), Edge: u.Edge, Raw: u.Raw, Reason: u.Reason, Line: u.Line})
+		seed.unresolved = append(seed.unresolved, origin{node: -1, name: u.From})
 	}
 	for _, f := range d.Facts {
 		res.Facts = append(res.Facts, Fact{Entity: from(f.Entity), Key: f.Key, Value: f.Value, Line: f.Line})
+		seed.facts = append(seed.facts, origin{node: -1, name: f.Entity})
 	}
+	return seed
 }
 
 // resolveTargets sets each same-file reference's ToKey: the Key of the one
@@ -631,10 +641,12 @@ func (res *Result) resolveTargets() {
 }
 
 // sort orders every slice, so equal inputs give equal output whatever order
-// an extractor walked in.
-func (res *Result) sort() {
-	sort.SliceStable(res.Symbols, func(i, j int) bool {
-		a, b := res.Symbols[i], res.Symbols[j]
+// an extractor walked in. It returns, for each sorted array, where each
+// element came from: perm[i] is the position before the sort of the element
+// now at i.
+func (res *Result) sort() sortPerms {
+	var p sortPerms
+	p.symbols = stableWithPerm(res.Symbols, func(a, b Symbol) bool {
 		switch {
 		case a.Line != b.Line:
 			return a.Line < b.Line
@@ -645,8 +657,7 @@ func (res *Result) sort() {
 		}
 		return a.EndLine < b.EndLine
 	})
-	sort.SliceStable(res.References, func(i, j int) bool {
-		a, b := res.References[i], res.References[j]
+	p.references = stableWithPerm(res.References, func(a, b Reference) bool {
 		// A code occurrence does not change the existing edge order.
 		if len(a.Lines) != 0 {
 			a.Line = 0
@@ -666,8 +677,7 @@ func (res *Result) sort() {
 		}
 		return a.Raw < b.Raw
 	})
-	sort.SliceStable(res.Unresolved, func(i, j int) bool {
-		a, b := res.Unresolved[i], res.Unresolved[j]
+	p.unresolved = stableWithPerm(res.Unresolved, func(a, b Unresolved) bool {
 		switch {
 		case a.Line != b.Line:
 			return a.Line < b.Line
@@ -678,8 +688,7 @@ func (res *Result) sort() {
 		}
 		return a.Raw < b.Raw
 	})
-	sort.SliceStable(res.Facts, func(i, j int) bool {
-		a, b := res.Facts[i], res.Facts[j]
+	p.facts = stableWithPerm(res.Facts, func(a, b Fact) bool {
 		switch {
 		case a.Line != b.Line:
 			return a.Line < b.Line
@@ -691,6 +700,7 @@ func (res *Result) sort() {
 		return a.Value < b.Value
 	})
 	sort.Strings(res.Notes)
+	return p
 }
 
 // siblingIndex is the classification index for path and its siblings: the
