@@ -65,6 +65,11 @@ func forBomb(levels int) string {
 // Binding evaluated repository expressions to read a string: a 265-byte file allocated 835 MB, and `1+1+...` at
 // 500,000 terms overflowed the stack. Only literal syntax names a source, a version or a constraint.
 func TestBindingNeverEvaluatesRepositoryExpressions(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	bomb := forBomb(6)
 	plus := strings.Repeat("1+", 500_000) + "1"
 	bad := map[string]string{
