@@ -135,6 +135,7 @@ func listTree(t *testing.T, root string) []string {
 
 type cellCount struct {
 	OPos, ONeg, Agree, FalsePos, FalseNeg, Unknown, NoVerdict, BlockOnly int
+	BlockOnlyFiles                                                       []string
 }
 
 func (c cellCount) String() string {
@@ -193,23 +194,10 @@ func TestFileClassCorpusOracle(t *testing.T) {
 				}
 				return false
 			}
-			e1Unknown := false
-			for _, u := range fc.Unknown {
-				if strings.HasPrefix(u, "E1:") {
-					e1Unknown = true
-				}
-			}
-			src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
-			if err != nil {
-				gen.NoVerdict++
-			} else if f, err := parser.ParseFile(token.NewFileSet(), "", src, parser.PackageClauseOnly|parser.ParseComments); err != nil {
+			if src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p))); err != nil {
 				gen.NoVerdict++
 			} else {
-				o := ast.IsGenerated(f)
-				grade(&gen, o, has("E1"), e1Unknown, fmt.Sprintf("%s/%s", e.Name(), p), t)
-				if o && !has("E1") && !e1Unknown {
-					gen.BlockOnly++
-				}
+				gradeE1(&gen, src, fc, fmt.Sprintf("%s/%s", e.Name(), p), t)
 			}
 			switch v := otest[p]; v {
 			case "pos", "neg":
@@ -224,11 +212,86 @@ func TestFileClassCorpusOracle(t *testing.T) {
 		r.Close()
 	}
 	t.Logf("E1 generated: %s", gen)
+	t.Logf("E1 block-only files (%d): %v", len(gen.BlockOnlyFiles), gen.BlockOnlyFiles)
 	t.Logf("E5 test: %s", test)
 	t.Logf("E4 vendored: rule positives %d (no pool module vendors under go.mod)", vend.Agree)
 	t.Logf("go list failed: %d modules %v", len(listFailed), listFailed)
-	if gen.FalsePos != 0 || test.FalsePos != 0 || test.FalseNeg != 0 || gen.FalseNeg != gen.BlockOnly {
+	if gen.e1Disagrees() || test.FalsePos != 0 || test.FalseNeg != 0 {
 		t.Errorf("disagreement: E1 %s; E5 %s", gen, test)
+	}
+}
+
+// gradeE1 grades one .go file's E1 verdict in fc against go/ast.IsGenerated
+// on src. The note's named divergence, a file the oracle calls generated
+// only through a `/*` comment before the package clause, is counted and
+// listed by name outside the disagreement count; every other oracle-only
+// file is a disagreement.
+func gradeE1(c *cellCount, src []byte, fc FileClass, name string, t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "", src, parser.PackageClauseOnly|parser.ParseComments)
+	if err != nil {
+		c.NoVerdict++
+		return
+	}
+	o := ast.IsGenerated(f)
+	e1, unknown := false, false
+	for _, m := range fc.Matches {
+		e1 = e1 || m.Rule == "E1"
+	}
+	for _, u := range fc.Unknown {
+		unknown = unknown || strings.HasPrefix(u, "E1:")
+	}
+	if o && !e1 && !unknown && blockOnlyGenerated(f) {
+		c.BlockOnly++
+		c.BlockOnlyFiles = append(c.BlockOnlyFiles, name)
+		t.Logf("block-only: %s", name)
+		return
+	}
+	grade(c, o, e1, unknown, name, t)
+}
+
+// blockOnlyGenerated reports whether the comments that make
+// go/ast.IsGenerated true on f are all `/*` comments: some `/*` comment
+// before the package clause carries a line in the generated form, and no
+// `//` comment there does.
+func blockOnlyGenerated(f *ast.File) bool {
+	block, line := false, false
+	for _, g := range f.Comments {
+		for _, cm := range g.List {
+			if cm.Pos() > f.Package {
+				return block && !line
+			}
+			for _, l := range strings.Split(cm.Text, "\n") {
+				rest, ok := strings.CutPrefix(l, "// Code generated ")
+				if !ok || !strings.HasSuffix(rest, " DO NOT EDIT.") {
+					continue
+				}
+				if strings.HasPrefix(cm.Text, "/*") {
+					block = true
+				} else {
+					line = true
+				}
+			}
+		}
+	}
+	return block && !line
+}
+
+// e1Disagrees is the B2 disagreement check for E1: block-only files are
+// outside it.
+func (c cellCount) e1Disagrees() bool { return c.FalsePos != 0 || c.FalseNeg != 0 }
+
+// TestFileClassE1GradeCatchesALineMiss is round 1 item 4: a file whose
+// `//` marker the product misses is a disagreement, and only a file the
+// oracle calls generated through a `/*` comment alone is block-only.
+func TestFileClassE1GradeCatchesALineMiss(t *testing.T) {
+	var line, block cellCount
+	gradeE1(&line, []byte(gen+"package p\n"), FileClass{Primary: ClassUndecided}, "line.go", t)
+	if !line.e1Disagrees() || line.BlockOnly != 0 {
+		t.Errorf("a missed // marker: %s, want a disagreement and no block-only file", line)
+	}
+	gradeE1(&block, []byte("/*\n"+gen+"*/\npackage p\n"), FileClass{Primary: ClassUndecided}, "block.go", t)
+	if block.e1Disagrees() || block.BlockOnly != 1 || len(block.BlockOnlyFiles) != 1 || block.BlockOnlyFiles[0] != "block.go" {
+		t.Errorf("a /* marker: %s %v, want one block-only file and no disagreement", block, block.BlockOnlyFiles)
 	}
 }
 
