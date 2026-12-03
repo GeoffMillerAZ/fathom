@@ -418,3 +418,84 @@ func TestTSJSTrailingSlashThroughPathsAlias(t *testing.T) {
 		t.Fatalf("a slash-terminated paths substitution binds the directory index, got %v: %+v", targets, got)
 	}
 }
+
+// tsjsNeverBindsSibling asserts a directory request on line 1 never binds
+// the sibling file: it binds want, or, when want is empty, reads unknown.
+func tsjsNeverBindsSibling(t *testing.T, repo fstest.MapFS, src string, want ...string) {
+	t.Helper()
+	got := readTSJSFixture(t, repo, "main.ts", "typescript", src, deps.TrustUnmeasured("typescript"))
+	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, want) {
+		t.Fatalf("targets %v, want %v: %+v", targets, want, got)
+	}
+	if len(want) == 0 && (got.Complete || !slices.ContainsFunc(got.Unknowns, func(u deps.Unknown) bool { return u.Line == 1 })) {
+		t.Fatalf("an unresolved directory request must read unknown: %+v", got)
+	}
+}
+
+// #352: a non-relative specifier ending in "/" is refused before the
+// paths, baseUrl and package-subpath joins (it is not a valid path), so it
+// reads unknown instead of binding the sibling file tsc would skip
+// (tsc 5.6.3 resolves each to the directory index).
+func TestTSJSTrailingSlashSpecifierNeverReachesJoins(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	t.Run("paths", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"tsconfig.json":      {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10","paths":{"@app/*":["./src/*"]}}}`)},
+			"src/utils.ts":       {},
+			"src/utils/index.ts": {},
+		}, `import { x } from "@app/utils/";`)
+	})
+	t.Run("baseUrl", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"tsconfig.json":  {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10","baseUrl":"."}}`)},
+			"utils.ts":       {},
+			"utils/index.ts": {},
+		}, `import { y } from "utils/";`)
+	})
+	t.Run("package-subpath", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"tsconfig.json":                     {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10"}}`)},
+			"node_modules/lib/package.json":     {Data: []byte(`{"name":"lib"}`)},
+			"node_modules/lib/utils.d.ts":       {},
+			"node_modules/lib/utils/index.d.ts": {},
+		}, `import { x } from "lib/utils/";`)
+	})
+}
+
+// #352 modes: directory requests under the modes no test covered, each
+// checked against tsc 5.6.3 --traceResolution.
+func TestTSJSDirectoryRequestModes(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	const src = `import { x } from "./utils/";`
+	t.Run("node16-esm-is-an-error", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"package.json":   {Data: []byte(`{"type":"module"}`)},
+			"tsconfig.json":  {Data: []byte(`{"compilerOptions":{"module":"node16","moduleResolution":"node16"}}`)},
+			"utils.ts":       {},
+			"utils/index.ts": {},
+		}, src)
+	})
+	t.Run("bundler-binds-index", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"tsconfig.json":  {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}`)},
+			"utils.ts":       {},
+			"utils/index.ts": {},
+		}, src, "utils/index.ts")
+	})
+	t.Run("main-entry-wins-over-index", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"tsconfig.json":      {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10"}}`)},
+			"utils.ts":           {},
+			"utils/package.json": {Data: []byte(`{"main":"entry.js"}`)},
+			"utils/entry.ts":     {},
+			"utils/index.ts":     {},
+		}, src, "utils/entry.ts")
+	})
+	t.Run("no-index-never-binds-sibling", func(t *testing.T) {
+		tsjsNeverBindsSibling(t, fstest.MapFS{
+			"tsconfig.json":  {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10"}}`)},
+			"utils.ts":       {},
+			"utils/other.ts": {},
+		}, src)
+	})
+}
