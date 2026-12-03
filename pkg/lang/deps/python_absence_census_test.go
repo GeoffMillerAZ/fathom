@@ -356,6 +356,9 @@ func TestPythonAbsenceCensus(t *testing.T) {
 						s.missing++
 					}
 					n, ok := censusAbsenceE1(u.Raw)
+					if u.Code == UnknownOutsideTree && (!ok || len(absence.blockers(n)) != 0) {
+						t.Errorf("%s: %s:%d reads outside-tree but the reference predicate blocks %q", subject.Name, f.Path, u.Line, u.Raw)
+					}
 					if !ok {
 						st.c2Left++
 						continue
