@@ -976,6 +976,22 @@
       ]
     },
     {
+      "dialects": ["java"],
+      "name": "deps",
+      "state": "unmeasured",
+      "reason": "LX-15 missed the development floor at 0 of 12,152 import sites decided. All 36 build files in the three subjects read unknown without build roots.",
+      "scope": "LX-15 K5 development import sites. The unique-declaration rule remains an LX-R35 comparison against build-aware truth.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-15-java-census.md"
+        },
+        {
+          "path": "pkg/lang/deps/java_test.go",
+          "test": "TestJavaInheritedMemberTypesStop"
+        }
+      ]
+    },
+    {
       "dialects": ["dockerfile"],
       "name": "deps",
       "state": "partial",
