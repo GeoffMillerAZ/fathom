@@ -93,6 +93,16 @@ type lx66SubjectTwo struct {
 	UnsupportedDistinct map[string]int `json:"unsupported_construct_distinct_by_class"`
 	SiteUnknownRaws     []string       `json:"import_site_unknowns,omitempty"`
 	ClosuresStoppedBy   map[string]int `json:"closure_stopped_by_class"`
+	// Why extra cannot exceed this: the harness resolver maps an import only
+	// to an existing vendor/<path> directory, and only vendor/ directories
+	// are counted. Part two only.
+	VendorGoDirsNotTruth *int `json:"vendor_go_directories_not_truth,omitempty"`
+	// Why part two is a ceiling by construction: config() emits the vendor
+	// directory unknown on every file whatever resolver is passed, and every
+	// _test.go root carries its own conditional-name unknown. Part two only.
+	ClosureFilesWithoutVendorUnknown *int `json:"closure_files_without_the_vendor_directory_unknown,omitempty"`
+	RootTestFilesWithoutOwnName      *int `json:"root_test_files_without_their_own_name_unknown,omitempty"`
+	RootTestFiles                    int  `json:"root_test_files,omitempty"`
 }
 
 type lx66Missing struct {
@@ -610,6 +620,34 @@ func TestLX66VendoredSubjects(t *testing.T) {
 		}
 		slices.SortFunc(grade.Missing, func(a, b lx66Missing) int { return cmp.Compare(a.Package, b.Package) })
 		grade.MissingCount = len(grade.Missing)
+		vendorGoDirs := map[string]bool{}
+		for _, f := range all {
+			if p, ok := strings.CutPrefix(path.Dir(f), "vendor/"); ok && strings.HasPrefix(f, "vendor/") && !truth[p] {
+				vendorGoDirs[p] = true
+			}
+		}
+		noVendor, noOwnName := 0, 0
+		for _, name := range closure {
+			unknowns := two[name].Unknowns
+			if !slices.ContainsFunc(unknowns, func(u deps.Unknown) bool {
+				return u.Code == deps.UnknownUnsupportedConstruct && u.Raw == "vendor" && u.Line == 0
+			}) {
+				noVendor++
+			}
+			if lx66IsTest(name) && rootSet[path.Dir(name)] {
+				grade.RootTestFiles++
+				if !slices.ContainsFunc(unknowns, func(u deps.Unknown) bool {
+					return u.Code == deps.UnknownUnsupportedConstruct && u.Raw == "" && u.Line == 0
+				}) {
+					noOwnName++
+				}
+			}
+		}
+		vendorNotTruth := len(vendorGoDirs)
+		grade.VendorGoDirsNotTruth = &vendorNotTruth
+		grade.ClosureFilesWithoutVendorUnknown = &noVendor
+		grade.RootTestFilesWithoutOwnName = &noOwnName
+		lx66ByConstruction(t, pin.Name, &grade)
 		subject.PartTwo = grade
 		census.Subjects = append(census.Subjects, subject)
 
@@ -1099,4 +1137,28 @@ func lx66TrackedDirs(tracked []string) map[string]bool {
 		}
 	}
 	return dirs
+}
+
+// lx66ByConstruction checks the two by-construction facts the reading cites
+// for part two: extra cannot exceed the vendor/ directories holding Go files
+// outside truth, and no closure file escapes the vendor directory unknown nor
+// any root _test.go file its own conditional-name unknown.
+func lx66ByConstruction(t *testing.T, name string, grade *lx66SubjectTwo) {
+	t.Helper()
+	switch {
+	case grade.VendorGoDirsNotTruth == nil:
+		t.Errorf("%s: vendor/ Go directories outside truth not recorded", name)
+	case grade.ExtraCount > *grade.VendorGoDirsNotTruth:
+		t.Errorf("%s: extra %d exceeds the %d vendor/ Go directories outside truth", name, grade.ExtraCount, *grade.VendorGoDirsNotTruth)
+	}
+	if grade.ClosureFilesWithoutVendorUnknown == nil || grade.RootTestFilesWithoutOwnName == nil {
+		t.Errorf("%s: by-construction ceiling counts not recorded", name)
+		return
+	}
+	if n := *grade.ClosureFilesWithoutVendorUnknown; n != 0 {
+		t.Errorf("%s: %d part two closure files carry no vendor directory unknown, want 0", name, n)
+	}
+	if n := *grade.RootTestFilesWithoutOwnName; n != 0 {
+		t.Errorf("%s: %d root _test.go files carry no own-name unknown, want 0", name, n)
+	}
 }
