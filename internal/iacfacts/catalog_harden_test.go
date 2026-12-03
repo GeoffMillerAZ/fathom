@@ -73,6 +73,11 @@ func TestAddRefusesDeepManifestAndIndexWholesale(t *testing.T) {
 
 // N1: a lookup against a manifest at the bound allocates under I48's 8 MiB, and one byte more refuses.
 func TestLookupAtTheManifestBoundStaysUnderTheCeiling(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	blob := addrOf(hardenBlob)
 	var b strings.Builder
 	for b.Len() < int(MaxManifestBytes)-400 {
