@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -73,9 +74,11 @@ var ownSamples = map[string]struct{ path, src string }{
 
 // F3: Dialects lists what Extract can read. Each listed dialect reads a sample
 // of its own (a fixture, or a sample under the path that claims it) and the
-// file is not skipped.
+// file is not skipped. The test is about what a read says, so its Reader has no
+// read deadline (the test-only seam): a cold read that compiles a grammar can
+// pass the product's 30 seconds under a loaded race-detector run.
 func TestEveryListedDialectReadsASampleOfItsOwn(t *testing.T) {
-	r := newReader(t)
+	r := newReader(t, lang.WithoutReadDeadline())
 	fixtures := dialectFixtures(t)
 	for _, d := range r.Dialects() {
 		var read bool
@@ -157,18 +160,36 @@ func TestGenericReadersAreNamedDialects(t *testing.T) {
 // F4 and F5: every symbol of every dialect fixture carries a Canonical value,
 // but for the kinds extractor.HasNoCanonical lists with a reason, and every
 // reference names an edge and a ToKey that is a symbol of the file or empty.
+//
+// The test is about what a read says, not how long it takes, so its Reader has
+// no read deadline (the test-only seam): under a loaded race-detector run a read
+// can pass the product's 30 seconds, and the answer it then gets says nothing
+// about the dialect. A read that passed its deadline names no dialect and no
+// level and is no skip, so the "was read" sentence exempts it, and the test
+// asserts that under the seam no read is abandoned.
 func TestFixturesHoldTheResultContract(t *testing.T) {
-	r := newReader(t)
+	r := newReader(t, lang.WithoutReadDeadline())
 	empty := map[string]bool{}
 	factsKeyed := 0
+	var abandoned []string
+	var slowest time.Duration
+	var slowestPath string
 	scan := func(path string, src []byte) {
+		start := time.Now()
 		got, err := r.Extract(context.Background(), lang.File{Path: path, Src: src})
+		if took := time.Since(start); took > slowest {
+			slowest, slowestPath = took, path
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
+		if lang.Abandoned(got) {
+			abandoned = append(abandoned, path)
+		}
 		// Dialect and Level agree with Skipped: a file something read names it and
-		// has a level, and a skipped file has no level.
-		if got.Skipped == "" && (got.Dialect == "" || got.Level == "") {
+		// has a level, and a skipped file has no level. A read that passed its
+		// deadline was not read.
+		if got.Skipped == "" && !lang.Abandoned(got) && (got.Dialect == "" || got.Level == "") {
 			t.Errorf("%s was read (dialect %q, level %q) and is missing one", path, got.Dialect, got.Level)
 		}
 		if got.Skipped != "" && got.Level != "" {
@@ -213,6 +234,10 @@ func TestFixturesHoldTheResultContract(t *testing.T) {
 	scan("data.json", []byte(`{"a": 1}`))
 	scan("data.toml", []byte("a = 1\n[t]\nb = 2\n"))
 	scan("a/a.go", []byte("package a\n\ntype T struct{ F int }\ntype I interface{ M() }\nconst C = 1\nvar V = 2\nfunc (T) M() {}\nfunc F() {}\n"))
+	t.Logf("slowest read: %s in %v", slowestPath, slowest)
+	if len(abandoned) > 0 {
+		t.Errorf("a Reader with no read deadline abandoned %d reads: %v", len(abandoned), abandoned)
+	}
 	if factsKeyed == 0 {
 		t.Error("no dialect fixture holds a fact keyed by an entity's Key, so the Fact.Entity check saw nothing")
 	}
