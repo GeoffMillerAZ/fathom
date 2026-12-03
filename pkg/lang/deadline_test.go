@@ -56,8 +56,8 @@ func TestExtractReturnsByTheDeadlineAndSaysSo(t *testing.T) {
 	if !res.Incomplete || len(res.Symbols) != 0 || len(res.Facts) != 0 || len(res.Notes) != 1 || !strings.HasPrefix(res.Notes[0], "read-deadline:") || !strings.Contains(res.Notes[0], "100ms") {
 		t.Fatalf("an overrun reads Incomplete with one note naming the deadline and no facts: %+v", res)
 	}
-	if res.Dialect != "" || res.Level != "" || res.Skipped != "" {
-		t.Fatalf("an overrun names no dialect and no level (none answered), and is not a skip: %+v", res)
+	if res.Dialect != "" || res.Level != "" || res.Skipped != "read-deadline" {
+		t.Fatalf("an overrun names no dialect and no level (none answered), and is skipped read-deadline: %+v", res)
 	}
 	// The next file still reads: one overrun does not end the Reader.
 	e.unblock()
@@ -87,7 +87,7 @@ func TestAbandonedReadsPastTheCapStartNothingAndRecover(t *testing.T) {
 	r, e := hangingReader(t, 30*time.Millisecond)
 	for i := 0; i < 2; i++ {
 		res, err := r.Extract(context.Background(), lang.File{Path: "a.row", Src: []byte("block\n")})
-		if err != nil || !res.Incomplete || res.Skipped != "" {
+		if err != nil || !res.Incomplete || res.Skipped != "read-deadline" {
 			t.Fatalf("overrun %d: %+v %v", i, res, err)
 		}
 	}
@@ -178,7 +178,8 @@ func TestCloseDoesNotWaitForAnAbandonedTreeSitterRead(t *testing.T) {
 // exactly that long, and the test-only seam (WithoutReadDeadline) is the one
 // way to a Reader with none. A read that passes a deadline of a few
 // milliseconds answers this exact shape: Incomplete, one read-deadline note
-// naming the deadline, no dialect, no level, no skip and nothing read.
+// naming the deadline, skipped read-deadline, no dialect, no level and nothing
+// read.
 func TestReadDeadlineValueAndAbandonedShapeArePinned(t *testing.T) {
 	if lang.DefaultReadDeadline != 30*time.Second {
 		t.Fatalf("DefaultReadDeadline is %v, want 30s", lang.DefaultReadDeadline)
@@ -198,7 +199,7 @@ func TestReadDeadlineValueAndAbandonedShapeArePinned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"dialect":"","language":"unclassified","skipped":"","symbols":[],"references":[],"unresolved":[],"facts":[],"level":"","incomplete":true,"notes":["read-deadline: the read passed its 5ms deadline and was abandoned, so none of its facts are returned"]}`
+	want := `{"dialect":"","language":"unclassified","skipped":"read-deadline","symbols":[],"references":[],"unresolved":[],"facts":[],"level":"","incomplete":true,"notes":["read-deadline: the read passed its 5ms deadline and was abandoned, so none of its facts are returned"]}`
 	got, err := json.Marshal(res)
 	if err != nil {
 		t.Fatal(err)
