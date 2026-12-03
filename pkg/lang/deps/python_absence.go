@@ -9,11 +9,11 @@ import (
 
 // pythonAbsenceSuffixes is L by last suffix. Every entry of
 // importlib.machinery.all_suffixes() on the pinned linux and darwin CPython
-// releases ends in .py, .pyc or .so. LX-62 adds .pyd and .fwork. Matching is
+// releases ends in .py, .pyc or .so. LX-62 adds .pyd, .pyw and .fwork. Matching is
 // by the entry's last suffix under ASCII case folding.
 var pythonAbsenceSuffixes = map[string]bool{
 	".py": true, ".pyc": true, ".so": true,
-	".pyd": true, ".fwork": true,
+	".pyd": true, ".pyw": true, ".fwork": true,
 }
 
 // pythonAbsenceArchives are the last suffixes of the archive files a
