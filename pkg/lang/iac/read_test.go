@@ -115,7 +115,7 @@ func TestReadFileNoReader(t *testing.T) {
 	for _, c := range []struct{ path, src string }{
 		{"README.md", "# hi\n"},
 		{"main.go", "package main\n"},
-		{"deploy.yaml", "apiVersion: v1\nkind: ConfigMap\n"},      // YAML that is no template
+		{"config.yaml", "enabled: true\nentries: []\n"},           // YAML with no resource identity
 		{"Pulumi.dev.yaml", "config:\n  aws:region: us-east-1\n"}, // stack configuration is not a program
 		{"data.json", `{"Resources": {"a": "b"}}`},                // Resources without a resource type
 		{"main.tf.bak", tfSrc},

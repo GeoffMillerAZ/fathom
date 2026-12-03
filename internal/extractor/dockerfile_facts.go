@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
+	"github.com/geoffmilleraz/fathom/internal/imagepin"
 )
 
 // DockerfileExtractor keeps the calibrated tags path for ingestion and adds
@@ -447,65 +448,20 @@ func dockerSubstitute(raw string, args map[string]string, env map[string]dockerB
 	return strings.Join(parts, ""), ""
 }
 
-// Verify the shape here before any image part is emitted. The splitter keeps
-// the written name and separates a registry port from a final tag.
 type containerImage struct {
 	registry, repository, tag, digest, pin string
 }
 
-var (
-	imageRegistry = regexp.MustCompile(`^(?:[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*|\[[0-9A-Fa-f:]+\])(?::[0-9]+)?$`)
-	imageRepo     = regexp.MustCompile(`^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)*$`)
-	imageTag      = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$`)
-	imageDigest   = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9]*(?:[+._-][a-zA-Z][a-zA-Z0-9]*)*:[a-f0-9]{32,}$`)
-)
-
 func splitContainerImage(raw string) containerImage {
-	unknown := containerImage{pin: "unknown"}
-	name, digest, hasDigest := strings.Cut(raw, "@")
-	if hasDigest {
-		if !imageDigest.MatchString(digest) {
-			return unknown
-		}
-		algorithm, encoded, _ := strings.Cut(digest, ":")
-		expectedLength := map[string]int{"sha256": 64, "sha384": 96, "sha512": 128}[algorithm]
-		if expectedLength != 0 && len(encoded) != expectedLength {
-			return unknown
-		}
-	}
-	tag := ""
-	if colon := strings.LastIndexByte(name, ':'); colon > strings.LastIndexByte(name, '/') {
-		tag, name = name[colon+1:], name[:colon]
-		if !imageTag.MatchString(tag) {
-			return unknown
-		}
-	}
-	registry := ""
-	if first, rest, slash := strings.Cut(name, "/"); slash &&
-		(first == "localhost" || strings.ContainsAny(first, ".:") || strings.ToLower(first) != first) {
-		if !imageRegistry.MatchString(first) {
-			return unknown
-		}
-		registry, name = first, rest
-	}
-	if !imageRepo.MatchString(name) {
-		return unknown
-	}
-	pin := "untagged"
-	switch {
-	case hasDigest:
-		pin = "digest"
-	case tag != "":
-		pin = "tag"
-	}
-	return containerImage{registry, name, tag, digest, pin}
+	parts := imagepin.SplitImageReference(raw)
+	return containerImage{parts.Registry, parts.Repository, parts.Tag, parts.Digest, parts.Pin}
 }
 
 func appendContainerImageFacts(out *DocResult, owner string, image containerImage, class string, line int) {
-	for _, field := range []struct{ key, value string }{
-		{"registry", image.registry}, {"repository", image.repository}, {"tag", image.tag},
-		{"digest", image.digest}, {"pin_class", image.pin}, {"value_class", class},
-	} {
-		out.Facts = append(out.Facts, DocFact{Entity: owner, Key: "image." + field.key, Value: field.value, Line: line})
+	parts := imagepin.ImageParts{
+		Registry: image.registry, Repository: image.repository, Tag: image.tag, Digest: image.digest, Pin: image.pin,
+	}
+	for _, field := range parts.Fields(class) {
+		out.Facts = append(out.Facts, DocFact{Entity: owner, Key: "image." + field.Key, Value: field.Value, Line: line})
 	}
 }

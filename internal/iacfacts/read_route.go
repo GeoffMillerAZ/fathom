@@ -2,6 +2,9 @@ package iacfacts
 
 import (
 	"regexp"
+	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // ReadTerraformJSONFile reads one Terraform or OpenTofu JSON-syntax file (.tf.json, .tofu.json). The JSON syntax is
@@ -30,4 +33,26 @@ func LooksLikeCloudFormation(src []byte) bool {
 		return true
 	}
 	return cfnResources.Match(src) && cfnTypeValue.Match(src)
+}
+
+func cloudFormationRoot(root *yaml.Node) bool {
+	version, _ := kubeField(root, "AWSTemplateFormatVersion")
+	if version != nil && version.Kind == yaml.ScalarNode && version.Value == "2010-09-09" {
+		return true
+	}
+	resources, _ := kubeField(root, "Resources")
+	if !plainKubeMapping(resources) {
+		return false
+	}
+	for i := 1; i < len(resources.Content); i += 2 {
+		kind := kubeScalar(resources.Content[i], "Type")
+		if cloudFormationType(kind) {
+			return true
+		}
+	}
+	return false
+}
+
+func cloudFormationType(kind string) bool {
+	return strings.HasPrefix(kind, "AWS::") || strings.HasPrefix(kind, "Custom::") || strings.HasPrefix(kind, "Alexa::")
 }

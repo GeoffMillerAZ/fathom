@@ -75,6 +75,7 @@ const usage = `usage:
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
                         [-in-process] PATH...
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
+  fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
   fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
   fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
   fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
@@ -228,6 +229,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdResources(ctx, args[1:], in, out)
 	case "deps":
 		err = cmdDeps(ctx, args[1:], out)
+	case "rollup":
+		err = cmdRollup(ctx, args[1:], out)
 	case "pathfilters":
 		err = cmdPathFilters(ctx, args[1:], out)
 		if errors.Is(err, errPathFilterFindings) {

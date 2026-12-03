@@ -24,6 +24,14 @@ package conserve
 // pinned. Output is sorted and deterministic. A retirement (no naming source
 // still names the lost test at head) carries its decision cite, if the range
 // has one (PR-12, pinloss_cite.go); PinLoss.Blocks is the pre-push verdict.
+//
+// HK-11: a test in a file under a vendored path (vendored.Path, the one
+// repofacts convention: a third_party, vendor or node_modules segment) is
+// never a pin. The gate neither vets nor runs a vendored mirror, so a test
+// there enforces nothing in this repository, even when a governing source
+// names its bare name (or its vendored package path). Its loss is still
+// returned, flagged Vendored with its base path, and never blocks; a test
+// outside vendored paths is judged exactly as before.
 
 import (
 	"context"
@@ -39,6 +47,7 @@ import (
 	"github.com/geoffmilleraz/fathom/internal/analysis/integrity"
 	"github.com/geoffmilleraz/fathom/internal/intent"
 	"github.com/geoffmilleraz/fathom/internal/testevidence"
+	"github.com/geoffmilleraz/fathom/internal/vendored"
 )
 
 const (
@@ -118,16 +127,24 @@ type PinLoss struct {
 	// dated decision line; never a docs/plans line. Looked for only on a
 	// retirement (StillNamedAtHead false); "" when there is none.
 	DecisionCite string `json:"decision_cite,omitempty"`
+	// Vendored: BaseFile lies under a vendored path (vendored.Path), so the
+	// test is not a pin (HK-11): reported in a class of its own, never a
+	// block, whatever source names its bare name.
+	Vendored bool `json:"vendored,omitempty"`
 }
 
 // Silent reports whether l is a silent loss (ADR-057's PR-8 decision): the
-// test is lost while its naming source still names it at head.
-func (l PinLoss) Silent() bool { return l.StillNamedAtHead }
+// test is lost while its naming source still names it at head. A vendored
+// test is never a pin, so its loss is never silent (HK-11).
+func (l PinLoss) Silent() bool { return l.StillNamedAtHead && !l.Vendored }
 
 // Blocks reports whether l blocks at pre-push: a silent loss, or a retirement
 // with no decision cite in the range (PR-12, ADR-057's K4 revisit clause,
-// O161). Only a cited retirement is printed for review and passes.
-func (l PinLoss) Blocks() bool { return l.StillNamedAtHead || l.DecisionCite == "" }
+// O161). Only a cited retirement is printed for review and passes, and a
+// vendored test, which is never a pin, never blocks (HK-11).
+func (l PinLoss) Blocks() bool {
+	return !l.Vendored && (l.StillNamedAtHead || l.DecisionCite == "")
+}
 
 // PinLosses returns every lost pin over in's range, sorted by test, kind and
 // base location. A read error is returned, never swallowed: a check that
@@ -187,6 +204,7 @@ func PinLosses(ctx context.Context, in PinLossInput) ([]PinLoss, error) {
 			BaseFile: f.BaseFile, BaseLine: f.BaseLine,
 			HeadFile: f.HeadFile, HeadLine: f.HeadLine,
 			RenamedTo: f.RenamedTo,
+			Vendored:  vendored.Path(f.BaseFile),
 		}
 		if f.Kind == integrity.KindDeleted {
 			l.HeadFile, l.HeadLine, l.ReplacedBy = n.deletedHeadLocation(f.BaseFile)
@@ -217,7 +235,7 @@ func PinLosses(ctx context.Context, in PinLossInput) ([]PinLoss, error) {
 	}
 	var retired []string
 	for _, l := range out {
-		if !l.StillNamedAtHead {
+		if !l.StillNamedAtHead && !l.Vendored {
 			retired = append(retired, l.Test)
 		}
 	}
@@ -227,7 +245,7 @@ func PinLosses(ctx context.Context, in PinLossInput) ([]PinLoss, error) {
 			return nil, readErr
 		}
 		for i := range out {
-			if !out[i].StillNamedAtHead {
+			if !out[i].StillNamedAtHead && !out[i].Vendored {
 				out[i].DecisionCite = cites[out[i].Test]
 			}
 		}

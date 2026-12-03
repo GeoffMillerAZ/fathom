@@ -191,3 +191,25 @@ func checkGolden(t *testing.T, name string, got []byte) {
 		t.Errorf("fathom-lang's JSON changed against %s. It is compatibility surface: review the change, then update the golden with -args -update-golden.\n--- want\n%s\n--- got\n%s", path, want, got)
 	}
 }
+
+func TestKubernetesResourcesJSONGolden(t *testing.T) {
+	root := t.TempDir()
+	const manifest = `apiVersion: v1
+kind: Pod
+metadata: {name: sample}
+spec:
+  containers:
+  - name: runner
+    image: registry.example/tools/runner:1
+    securityContext: {privileged: false}
+    env: [{name: TOKEN, value: golden-secret-canary}]
+`
+	if err := os.WriteFile(filepath.Join(root, "pod.yaml"), []byte(manifest), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, code := runCmd(t, "resources", "-root", root, "-values", "pod.yaml")
+	if code != 0 || stderr != "" || strings.Contains(out, "golden-secret-canary") {
+		t.Fatalf("resource output or withholding failed, exit %d: %s", code, stderr)
+	}
+	checkGolden(t, "resources-kubernetes.json", []byte(out))
+}

@@ -2,16 +2,23 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/geoffmilleraz/fathom/internal/testrun"
 )
 
 func TestCloneHookReachAndFreshness(t *testing.T) {
+	// The test is about what the hook answers for a clone, not how fast:
+	// clone identity forks real git inside the line's budget, so the
+	// budget is widened here and pinned by
+	// TestCloneHookReachDeadlineIsTheNamedMiss (HK-6).
+	widenTestsToRunWait(t)
 	repo := testRunRepo(t, false)
 	writeRepoFile(t, repo, ".fathom/config.toml", "[hooks]\ntests_to_run = true\ntest_run = true\n")
 	writeRepoFile(t, repo, "money/money.go", "package money\nfunc Round(n int) int {return n}\n")
@@ -53,6 +60,59 @@ func TestCloneHookReachAndFreshness(t *testing.T) {
 	line, row = testsToRunLine(url, filepath.Join(clone, "money/money.go"), "unknown-session")
 	if line != "" || row["missed"] != daemonJoinMissNotIndexed {
 		t.Fatalf("unresolved tests-to-run: %q %v", line, row)
+	}
+}
+
+// TestCloneHookReachDeadlineIsTheNamedMiss pins the budget apart from how
+// fast a clone's git subprocesses run (HK-6): the line's default budget is
+// 300 ms, and a reach that has not answered when a few-millisecond budget
+// ends reads as the named miss. The daemon side blocks until the test
+// releases it, so the miss holds however fast or slow git runs.
+func TestCloneHookReachDeadlineIsTheNamedMiss(t *testing.T) {
+	if testsToRunWait != 300*time.Millisecond {
+		t.Fatalf("testsToRunWait = %v, want the 300 ms default", testsToRunWait)
+	}
+	repo := testRunRepo(t, false)
+	writeRepoFile(t, repo, ".fathom/config.toml", "[hooks]\ntests_to_run = true\n")
+	writeRepoFile(t, repo, "money/money.go", "package money\nfunc Round(n int) int {return n}\n")
+	commitAll(t, repo)
+	gitT(t, repo, "remote", "add", "origin", "https://forge.example/team/project")
+	base := t.TempDir()
+	clone := filepath.Join(base, "clone")
+	gitT(t, base, "clone", "-q", repo, clone)
+	const url = "http://127.0.0.1:1"
+	// Both daemon calls, the identity registry and the reach request,
+	// block until the test releases them or the budget ends.
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	prev := inProcessReg.Load()
+	inProcessReg.Store(&inProcessRegistry{self: url, services: func(ctx context.Context) (map[string]svcInfo, error) {
+		select {
+		case <-release:
+			return map[string]svcInfo{"svc": {path: repo}}, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}})
+	t.Cleanup(func() { inProcessReg.Store(prev) })
+	old := testRunHTTPClient
+	t.Cleanup(func() { testRunHTTPClient = old })
+	testRunHTTPClient = func() *http.Client {
+		return &http.Client{Transport: testRunRoundTrip(func(r *http.Request) (*http.Response, error) {
+			select {
+			case <-release:
+				return nil, errors.New("released after the test ended")
+			case <-r.Context().Done():
+				return nil, r.Context().Err()
+			}
+		})}
+	}
+	orig := testsToRunWait
+	testsToRunWait = 5 * time.Millisecond
+	t.Cleanup(func() { testsToRunWait = orig })
+	line, row := testsToRunLine(url, filepath.Join(clone, "money/money.go"), "clone-session")
+	if line != testsToRunMissLine(daemonJoinMissDeadline) || row["kind"] != "missed" || row["missed"] != daemonJoinMissDeadline {
+		t.Fatalf("a reach past the budget: line %q, row %v; want the deadline miss", line, row)
 	}
 }
 

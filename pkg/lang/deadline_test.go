@@ -2,6 +2,7 @@ package lang_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"runtime"
 	"strings"
@@ -170,5 +171,46 @@ func TestCloseDoesNotWaitForAnAbandonedTreeSitterRead(t *testing.T) {
 	case <-closed:
 	case <-time.After(2 * time.Second):
 		t.Fatal("Close waited for the abandoned tree-sitter read")
+	}
+}
+
+// The product deadline is 30 seconds, a Reader built without options waits
+// exactly that long, and the test-only seam (WithoutReadDeadline) is the one
+// way to a Reader with none. A read that passes a deadline of a few
+// milliseconds answers this exact shape: Incomplete, one read-deadline note
+// naming the deadline, no dialect, no level, no skip and nothing read.
+func TestReadDeadlineValueAndAbandonedShapeArePinned(t *testing.T) {
+	if lang.DefaultReadDeadline != 30*time.Second {
+		t.Fatalf("DefaultReadDeadline is %v, want 30s", lang.DefaultReadDeadline)
+	}
+	if got := lang.ReadDeadlineOf(newReader(t)); got != 30*time.Second {
+		t.Fatalf("a Reader built without options waits %v, want 30s", got)
+	}
+	if got := lang.ReadDeadlineOf(newReader(t, lang.WithoutReadDeadline())); got != 0 {
+		t.Fatalf("the seam left a deadline of %v", got)
+	}
+	if got := lang.ReadDeadlineOf(newReader(t, lang.WithoutReadDeadline(), lang.WithLimits(lang.Limits{ReadDeadline: 5 * time.Millisecond}))); got != 5*time.Millisecond {
+		t.Fatalf("WithLimits after the seam set %v, want 5ms", got)
+	}
+
+	r, e := hangingReader(t, 5*time.Millisecond)
+	res, err := r.Extract(context.Background(), lang.File{Path: "a.row", Src: []byte("block\n")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"dialect":"","language":"unclassified","skipped":"","symbols":[],"references":[],"unresolved":[],"facts":[],"level":"","incomplete":true,"notes":["read-deadline: the read passed its 5ms deadline and was abandoned, so none of its facts are returned"]}`
+	got, err := json.Marshal(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want || res.Joins != nil {
+		t.Fatalf("an abandoned read answers\n%s\nwant\n%s", got, want)
+	}
+	if !lang.Abandoned(res) {
+		t.Fatal("Abandoned does not recognize an abandoned read")
+	}
+	e.unblock()
+	if ok := extract(t, r, "b.row", "ok\n"); lang.Abandoned(ok) || ok.Dialect == "" {
+		t.Fatalf("a read that returned in time reads as abandoned: %+v", ok)
 	}
 }

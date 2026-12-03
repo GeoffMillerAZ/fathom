@@ -12,7 +12,8 @@
     "resources": "No standalone resource attribute read is proven for this dialect.",
     "inputs": "No typed external-input and pin-class inventory is proven for this dialect.",
     "fingerprint": "No exact-node fingerprint proof is recorded for this dialect.",
-    "module": "No file-level module symbol is established for this dialect."
+    "module": "No file-level module symbol is established for this dialect.",
+    "unit": "No unit membership is proven against a native listing for this dialect."
   },
   "builtin_read": {
     "name": "read",
@@ -97,8 +98,8 @@
     },
     {
       "name": "rollup",
-      "needs": ["read", "deps", "module"],
-      "delivery": "planned"
+      "needs": ["read", "deps", "unit"],
+      "delivery": "shipped"
     },
     {
       "name": "treedelta",
@@ -833,6 +834,33 @@
       "reason": "The descriptive module fact is the synthetic code file-level symbol. A tool document or Terraform directory is a different unit."
     },
     {
+      "dialects": [
+        "kubernetes"
+      ],
+      "name": "resources",
+      "state": "partial",
+      "reason": "The resource door reads plain Kubernetes YAML block mappings only. Kubernetes JSON manifests are outside this cut. The 527-file YAML census includes zero JSON files, and two files have unusable written identities. The separate main differential covers all 143 tracked JSON files across the six pins. The JSON census found 14 candidates among 143 JSON files, below the 50-candidate floor and the 20-file native minimum.",
+      "scope": "All 527 selected YAML files from the six scoped pinned LX-21 public Kubernetes corpora.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-32-kubernetes-resources.md"
+        },
+        {
+          "path": "pkg/lang/iac/kubernetes_test.go",
+          "test": "TestKubernetesResourceOccurrencesAndValueDisclosure"
+        },
+        {
+          "path": "internal/iacfacts/kubernetes_values_test.go",
+          "test": "TestKubernetesValueDisclosureTable"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-32b-kubernetes-json.md"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Kubernetes \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
       "dialects": ["terraform", "cloudformation"],
       "name": "resources",
       "state": "proven",
@@ -981,15 +1009,22 @@
       "dialects": ["java"],
       "name": "deps",
       "state": "unmeasured",
-      "reason": "LX-15 missed the development floor at 0 of 12,152 import sites decided. All 36 build files in the three subjects read unknown without build roots.",
-      "scope": "LX-15 K5 development import sites. The unique-declaration rule remains an LX-R35 comparison against build-aware truth.",
+      "reason": "LX-65 binds an import by unique declaration: 2,801 of 12,152 development import sites are file edges, and scip-java agrees on all 2,798 it grades (3 are template copies; retrofit not measured). No file reads complete, because all 36 build files read unknown without build roots. The holdout is owed.",
+      "scope": "LX-65 development import sites on guava and gson against scip-java 0.12.3; LX-15 K5 is unchanged. Trust stays opt-in for the unmeasured dialect.",
       "evidence": [
         {
           "path": "docs/bench/readings/library-excellence/lx-15-java-census.md"
         },
         {
+          "path": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md"
+        },
+        {
           "path": "pkg/lang/deps/java_test.go",
           "test": "TestJavaInheritedMemberTypesStop"
+        },
+        {
+          "path": "pkg/lang/deps/java_unique_decl_test.go",
+          "test": "TestJavaUniqueDeclarationBinds"
         }
       ]
     },
@@ -1613,6 +1648,32 @@
     }
   ],
   "optional_dialects": ["cue", "timoni"],
+  "view_fallback": [
+    {
+      "view": "rows",
+      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
+      "cap": "unmeasured",
+      "row": "LX-49"
+    },
+    {
+      "view": "closure",
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    {
+      "view": "cycles",
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    {
+      "view": "paths",
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    }
+  ],
   "view_evidence": [
     {
       "view": "closure",

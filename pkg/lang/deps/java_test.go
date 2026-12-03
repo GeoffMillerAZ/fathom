@@ -144,6 +144,8 @@ func TestJavaUnknowns(t *testing.T) {
 		edge  string
 	}{
 		{"ambiguous key", "package ex.app;\nimport ex.lib.Twin;\nclass A {}\n", nil, deps.UnknownUnresolvedAlias, 2, ""},
+		// Issue 403 (LX-65): still no binding, now by rule S's first cut (the
+		// declarer's Maven module has read roots and the declarer is outside them).
 		{"declared outside roots", "package ex.app;\nimport ex.sample.Sample;\nclass A {}\n", nil, deps.UnknownUnsupportedConstruct, 2, ""},
 		{"tree-absent", "package ex.app;\nimport org.other.Thing;\nclass A {}\n", nil, deps.UnknownMissingConfig, 2, ""},
 		{"kotlin source stops the tree", "package ex.app;\nimport org.other.Thing;\nclass A {}\n",
@@ -219,6 +221,10 @@ class V {
 	}
 }
 
+// TestJavaRoots: D3 decides whether a file reads complete. Since LX-65
+// (issue 403) it no longer gates the binding: the import binds by unique
+// declaration in every case, because the declarer lies inside its module's
+// read roots or its module's roots are not read (rule S's first cut).
 func TestJavaRoots(t *testing.T) {
 	src := "package ex.app;\nimport ex.lib.Util;\nclass A {}\n"
 	for _, tc := range []struct {
@@ -282,8 +288,8 @@ func TestJavaRoots(t *testing.T) {
 			files[tc.file] = src
 			got := readJava(t, javaRepo(files), tc.file)
 			bound := slices.ContainsFunc(got.Edges, func(e deps.Edge) bool { return e.Resolution == deps.ResolvedFile })
-			if bound != tc.ok || got.Complete != tc.ok {
-				t.Fatalf("bound=%v complete=%v, want %v: %+v", bound, got.Complete, tc.ok, got)
+			if !bound || got.Complete != tc.ok {
+				t.Fatalf("bound=%v complete=%v, want bound, complete %v: %+v", bound, got.Complete, tc.ok, got)
 			}
 		})
 	}

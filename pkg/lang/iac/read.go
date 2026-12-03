@@ -57,7 +57,8 @@ type config struct {
 }
 
 // WithValues keeps Attr.Value, which is empty without it. It is the only way a value is returned. The reader still
-// withholds what its source marks secret, and refuses an input whose values pass its bounds.
+// withholds what its source marks secret, and refuses an input whose values pass its bounds. In Kubernetes
+// it discloses only the listed structural paths and always withholds payloads.
 func WithValues() Option {
 	return func(c *config) error { c.values = true; return nil }
 }
@@ -146,8 +147,9 @@ func guarded(ctx context.Context, c config, fn func() (*iacfacts.ResourceSet, er
 // ReadFile reads one file's resources. The reader is chosen by the path and, for a YAML or JSON template, by the
 // content: .tf and .tofu read as Terraform or OpenTofu, .tf.json and .tofu.json as its JSON syntax (which is not
 // read: the result holds no resource and one syntax error), Pulumi.yaml as Pulumi YAML, and any other .yaml, .yml,
-// .json or .template file that reads as a CloudFormation template as CloudFormation. Any other file returns a
-// *NoReaderError.
+// .json or .template file that reads as a CloudFormation template as CloudFormation. Other YAML
+// files with typed Kubernetes block mappings read as Kubernetes. Flow-style Kubernetes roots are disclosed
+// as unsupported-form. Any other file returns a *NoReaderError.
 //
 // Path is only a name and a classifier: nothing is read from disk. Spans outside Evidence retain that name.
 // src is not modified. A file past MaxFileBytes is refused with ErrLimit. The read returns by DefaultReadDeadline (lowered by
@@ -175,7 +177,11 @@ func ReadFile(ctx context.Context, filePath string, src []byte, opts ...Option) 
 		return nil, fmt.Errorf("%w: %s: file is %d bytes, over %d", ErrLimit, p, len(src), MaxFileBytes)
 	}
 	iopts := c.factOptions()
-	return guarded(ctx, c, func() (*iacfacts.ResourceSet, error) { return read(p, src, iopts...) })
+	set, err := guarded(ctx, c, func() (*iacfacts.ResourceSet, error) { return read(p, src, iopts...) })
+	if errors.Is(err, iacfacts.ErrNotKubernetesManifest) {
+		return nil, &NoReaderError{Path: filePath}
+	}
+	return set, err
 }
 
 type reader func(path string, src []byte, opts ...iacfacts.Option) (*iacfacts.ResourceSet, error)
@@ -192,11 +198,20 @@ func route(p string, src []byte) (reader, bool) {
 	case base == "Pulumi.yaml", base == "Pulumi.yml":
 		return iacfacts.ReadPulumiYAMLFile, true
 	}
-	for _, ext := range []string{".yaml", ".yml", ".json", ".template"} {
-		if strings.HasSuffix(lower, ext) && iacfacts.LooksLikeCloudFormation(src) {
-			return iacfacts.ReadCloudFormationFile, true
+	yamlPath := strings.HasSuffix(lower, ".yaml") || strings.HasSuffix(lower, ".yml")
+	if yamlPath {
+		kube := iacfacts.LooksLikeKubernetes(src)
+		cfn := iacfacts.LooksLikeCloudFormation(src)
+		if kube || cfn || len(src) <= MaxFileBytes {
+			return func(path string, raw []byte, opts ...iacfacts.Option) (*iacfacts.ResourceSet, error) {
+				return iacfacts.ReadResourceYAML(path, raw, kube, cfn, opts...)
+			}, true
 		}
 	}
+	if (strings.HasSuffix(lower, ".json") || strings.HasSuffix(lower, ".template")) && iacfacts.LooksLikeCloudFormation(src) {
+		return iacfacts.ReadCloudFormationFile, true
+	}
+
 	return nil, false
 }
 

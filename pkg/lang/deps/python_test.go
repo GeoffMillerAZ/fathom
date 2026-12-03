@@ -81,7 +81,7 @@ func TestPythonDependencyGaps(t *testing.T) {
 		{"beyond root", "entry.py", "from .. import side", fstest.MapFS{"side.py": {}}, deps.UnknownMissingConfig, ""},
 		{"built-in collision", "entry.py", "import sys", fstest.MapFS{"sys.py": {}}, deps.UnknownMissingConfig, "sys.py"},
 		{"src root", "entry.py", "import group.part", fstest.MapFS{"src/group/__init__.py": {}, "src/group/part.py": {}}, deps.UnknownMissingConfig, "src/group/part.py"},
-		{"unavailable", "entry.py", "import from_environment", fstest.MapFS{}, deps.UnknownMissingConfig, ""},
+		{"unavailable", "entry.py", "import from_environment", fstest.MapFS{}, deps.UnknownOutsideTree, ""},
 		{"malformed", "entry.py", "from broken import (", fstest.MapFS{}, deps.UnknownParseError, ""},
 		{"hook", "entry.py", "sys.meta_path.append(hook)", fstest.MapFS{}, deps.UnknownDynamicImport, ""},
 		{"import inside interpolation", "entry.py", "f'{__import__(key)}'", fstest.MapFS{}, deps.UnknownDynamicImport, ""},

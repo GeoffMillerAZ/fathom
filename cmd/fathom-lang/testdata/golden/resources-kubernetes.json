@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "path": "pod.yaml",
+      "error": "",
+      "result": {
+        "evidence": {
+          "read": [
+            "pod.yaml"
+          ],
+          "unread": [],
+          "unknowns": []
+        },
+        "resources": [
+          {
+            "tool": "kubernetes",
+            "mode": "managed",
+            "type": "v1/Pod",
+            "name": "sample",
+            "provider": "",
+            "span": {
+              "file": "pod.yaml",
+              "start_line": 1,
+              "start_col": 1,
+              "end_line": 9,
+              "end_col": 54
+            },
+            "attrs": [
+              {
+                "path": "apiVersion",
+                "class": "literal",
+                "value": "v1",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 1,
+                  "start_col": 1,
+                  "end_line": 1,
+                  "end_col": 15
+                }
+              },
+              {
+                "path": "kind",
+                "class": "literal",
+                "value": "Pod",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 2,
+                  "start_col": 1,
+                  "end_line": 2,
+                  "end_col": 10
+                }
+              },
+              {
+                "path": "metadata.name",
+                "class": "literal",
+                "value": "sample",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 3,
+                  "start_col": 12,
+                  "end_line": 3,
+                  "end_col": 24
+                }
+              },
+              {
+                "path": "spec.containers[*].env[*].name",
+                "class": "literal",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 9,
+                  "start_col": 12,
+                  "end_line": 9,
+                  "end_col": 23
+                }
+              },
+              {
+                "path": "spec.containers[*].env[*].value",
+                "class": "literal",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 9,
+                  "start_col": 25,
+                  "end_line": 9,
+                  "end_col": 52
+                }
+              },
+              {
+                "path": "spec.containers[*].image",
+                "class": "literal",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].image.digest",
+                "class": "literal",
+                "value": "",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].image.pin_class",
+                "class": "literal",
+                "value": "tag",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].image.registry",
+                "class": "literal",
+                "value": "registry.example",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].image.repository",
+                "class": "literal",
+                "value": "tools/runner",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].image.tag",
+                "class": "literal",
+                "value": "1",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].image.value_class",
+                "class": "literal",
+                "value": "literal",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 7,
+                  "start_col": 5,
+                  "end_line": 7,
+                  "end_col": 43
+                }
+              },
+              {
+                "path": "spec.containers[*].name",
+                "class": "literal",
+                "value": "runner",
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 6,
+                  "start_col": 5,
+                  "end_line": 6,
+                  "end_col": 17
+                }
+              },
+              {
+                "path": "spec.containers[*].securityContext.privileged",
+                "class": "literal",
+                "value": false,
+                "refs": [],
+                "span": {
+                  "file": "pod.yaml",
+                  "start_line": 8,
+                  "start_col": 23,
+                  "end_line": 8,
+                  "end_col": 40
+                }
+              }
+            ],
+            "multiplicity": {
+              "kind": "single",
+              "class": "",
+              "refs": [],
+              "span": {
+                "file": "",
+                "start_line": 0,
+                "start_col": 0,
+                "end_line": 0,
+                "end_col": 0
+              }
+            }
+          }
+        ],
+        "syntax_errors": 0,
+        "dropped": []
+      }
+    }
+  ]
+}

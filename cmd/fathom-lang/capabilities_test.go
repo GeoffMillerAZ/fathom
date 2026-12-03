@@ -43,7 +43,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 	if err := json.Unmarshal([]byte(first), &report); err != nil {
 		t.Fatal(err)
 	}
-	if report.Version != 1 || len(report.Facts) != 13 || !slices.Contains(report.Facts, "fingerprint") || strings.Contains(first, "unused source") {
+	if report.Version != 1 || len(report.Facts) != 14 || !slices.Contains(report.Facts, "fingerprint") || strings.Contains(first, "unused source") {
 		t.Fatalf("unexpected capability document header: %+v", report.Facts)
 	}
 	ts := slices.IndexFunc(report.Dialects, func(d dialect) bool { return d.ID == "typescript" })

@@ -1,10 +1,53 @@
 package dependencyedges
 
+import "strings"
+
 #Path:      string & =~"^[A-Za-z0-9._@+~ -]+(/[A-Za-z0-9._@+~ -]+)*$" & !~"(^|/)\\.\\.?(/|$)" & =~"^.{1,512}$"
 #Directory: "." | #Path
 #Dialect:   "" | string & =~"^[a-z][a-z0-9-]{0,63}$"
 #Ecosystem: string & =~"^[a-z][a-z0-9-]{0,63}$"
 #External:  string & =~"^[a-z][a-z0-9-]{0,63}:@?[A-Za-z0-9._+~-]+(:[0-9]+/|/)?[A-Za-z0-9._+~/\\-]*$" & !~"^repo:|//|/$|[:/]\\.\\.?(/|$)" & =~"^.{1,512}$"
+
+// BEGIN generated Go archive patterns
+#GoArchivePath:         string & =~"^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+(/[A-Za-z0-9]+([._-][A-Za-z0-9]+)*)*$" & !~"(^|/)vendor/|(?i:(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])([.]|/|$))"
+_goArchiveVersion:      "^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-((0|[1-9][0-9]*)|[0-9]*[A-Za-z-][0-9A-Za-z-]*)([.]((0|[1-9][0-9]*)|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?([+]incompatible)?$"
+_goArchiveSlashVersion: "/v[0-9.]+$"
+_goArchiveSlashMajor:   "/v([2-9]|[1-9][0-9]+)$"
+_goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
+// END generated Go archive patterns
+
+#GoArchive: {
+	target:  string
+	version: #Version & !=""
+
+	// A single operand is the legacy identity. A pair includes its module.
+	_parts: strings.Split(strings.TrimPrefix(target, "go:"), "+") & ([_] | [_, _])
+	_parts: [...#GoArchivePath]
+	if len(_parts) == 2 {
+		_module:  _parts[0]
+		_package: _parts[1]
+		_within:  true & (_package == _module || strings.HasPrefix(_package, "\(_module)/"))
+
+		version: =~_goArchiveVersion
+		_major:  strings.Split(version, ".")[0]
+		if strings.HasPrefix(_module, "gopkg.in/") {
+			_module:  =~_goArchiveGopkgMajor
+			_matches: true & (strings.HasSuffix(_module, ".\(_major)") ||
+				strings.HasSuffix(_module, ".\(_major)-unstable") ||
+				(strings.HasPrefix(version, "v0.0.0-") &&
+				(strings.HasSuffix(_module, ".v1") || strings.HasSuffix(_module, ".v1-unstable"))))
+		}
+		if !strings.HasPrefix(_module, "gopkg.in/") {
+			if _module =~ _goArchiveSlashVersion {
+				_module:  =~_goArchiveSlashMajor
+				_matches: true & strings.HasSuffix(_module, "/\(_major)")
+			}
+			if _module !~ _goArchiveSlashVersion {
+				_matches: true & (_major == "v0" || _major == "v1" || strings.HasSuffix(version, "+incompatible"))
+			}
+		}
+	}
+}
 
 // BEGIN generated Go runtime targets
 #GoRuntime: "go:archive/tar" |
@@ -210,9 +253,9 @@ package dependencyedges
 	from:       #Path
 	kind:       #Kind
 	raw:        #Raw
-	to:         string
+	T=to:       string
 	resolution: #Resolution
-	version:    #Version
+	V=version:  #Version
 	line:       int & >=0
 	provenance: #Provenance
 
@@ -226,11 +269,17 @@ package dependencyedges
 	}
 	if resolution == "external" {
 		to: #External
+		if version != "" && to =~ "^go:" {
+			_goArchive: #GoArchive & {target: T, version: V}
+		}
 	}
 	if resolution == "runtime" {
 		to:         #GoRuntime | #RustRuntime
 		version:    ""
-		provenance: "builtin" | "declared"
+		provenance: "builtin" | "declared" | "extension"
+		if provenance == "extension" {
+			to: #GoRuntime
+		}
 	}
 	if resolution == "unknown" {
 		to:      ""
@@ -254,6 +303,12 @@ package dependencyedges
 	complete: bool
 	edges: [...(#Edge & {from: P})]
 	unknowns: [...(#Unknown & {from: P})]
+	supplied_resolver?: true
+	for e in edges if e.provenance == "extension" {
+		if e.resolution == "runtime" || (e.resolution == "external" && e.version != "" && e.to =~ "^go:") {
+			supplied_resolver!: true
+		}
+	}
 
 	// A runtime edge names the file's own dialect's pinned inventory, and
 	// only Go and Rust have one.

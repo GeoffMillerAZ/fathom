@@ -339,7 +339,7 @@ func TestDependencyB2WithheldOperands(t *testing.T) {
 type fixtureEmbedResolver struct{}
 
 func (fixtureEmbedResolver) Resolve(context.Context, deps.ResolveRequest) deps.ResolveResult {
-	return deps.ResolveResult{Edges: []deps.Edge{{Kind: deps.KindImport, To: "go:embed", Resolution: deps.ResolvedExternal, Version: "v1"}}}
+	return deps.ResolveResult{Edges: []deps.Edge{{Kind: deps.KindImport, To: "go:embed", Resolution: deps.ResolvedRuntime}}}
 }
 
 func TestDependencyB2BindingIdentity(t *testing.T) {
