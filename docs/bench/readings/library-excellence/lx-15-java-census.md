@@ -1,6 +1,9 @@
-# LX-15 Java dependency reader
+MISS: K5 reads 0 of 12,152 development import sites decided (floor 0.20 per subject), because D3 reads every module unknown on all three subjects (36 of 36 build files); K1 to K4 inconclusive or ungraded; development pool only, holdout reading owed.
 
-Count first: the plain forms decide 74.5% of 12,152 import sites on the development pool (lowest subject 46.9%); gate passed, exact core built. Holdout reading owed.
+LX-15 Java dependency reader. The count before build cleared the gate (plain forms decide 74.5% of
+sites, lowest subject 46.9%), so the exact core is built (`pkg/lang/deps/java.go`, `java_tree.go`).
+The rule that then decides is D3: no pinned module declares its roots in the closed form the reader
+admits, so no import binds. The rule is not switched (ruling D3).
 
 ## 1. Count before build (C1)
 
@@ -53,3 +56,56 @@ and uses core plugins only.
 
 More than half of the modules (all of them) read unknown under D3 on every development subject.
 The rule is not switched.
+
+## 4. The reader on the development pool
+
+`FATHOM_LX15_CORPUS=<checkouts> go test ./pkg/lang/deps -run TestJavaDevelopmentPool -v` reads every
+pinned file with `TrustUnmeasured("java")`. Import detection agrees with JavaParser site for site
+(6,522, 2,952 and 2,678 import declarations).
+
+| Subject | Files | Import sites | File edges | Unknown edges | Complete files | `unsupported-construct` | `parse-error` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| guava | 611 | 6,522 | 0 | 6,522 | 0 | 7,613 | 5 |
+| retrofit | 306 | 2,952 | 0 | 2,952 | 0 | 3,451 | 0 |
+| gson | 264 | 2,678 | 0 | 2,678 | 0 | 3,091 | 0 |
+| Total | 1,181 | 12,152 | 0 | 12,152 | 0 | 14,155 | 5 |
+
+Every file is outside an admitted root (section 3), so each carries one file-level
+`unsupported-construct` and each of its import sites is an unknown edge with `unsupported-construct`;
+the remainder are stoppers (same-package tokens, undeclared qualified-name heads). The five guava
+`parse-error` unknowns are files where the pinned tree-sitter Java grammar reports an ERROR or
+MISSING node that JavaParser parses. No other existing code occurs on the pool: `unresolved-alias`
+and `external-unpinned` are reachable only from a rooted file.
+
+The JDK classification (E5) is computed from the pinned inventory, but the wire contract admits
+`runtime` targets for Go only (`result.go`, `schema/dependency-edges/schema.cue`), so a JDK import
+is an unknown `unsupported-construct` (decidable by toolchain) in this lane.
+
+## 5. Bars
+
+| Bar | Minimum | Reading | Verdict |
+|---|---|---|---|
+| K1 bindings (E2, E3), zero wrong against scip-java | 1,000 bound sites | 0 bound sites | inconclusive (no claim to grade; scip-java not run) |
+| K2 externals (E4), zero wrong | 300 external sites | 0 external claims | inconclusive |
+| K3 runtime (E5), zero unconfirmed | 200 runtime sites | 0 runtime claims (not expressible for Java) | inconclusive |
+| K4 stoppers, recall 1.0 | 300 boundary files | every one of 1,181 files carries an unknown; the stopper rules themselves are ungraded without scip-java | ungraded |
+| K5 site floor, E2+E3+E5 decide at least 0.20 per subject | 3 subjects | 0.000 on guava, retrofit and gson | **MISS** |
+| K6, K7 | later bundles | not built | n/a |
+
+Fixture evidence (`go test -race ./pkg/lang/deps -run TestJava`): exact single, nested and static
+bindings; ambiguous keys (`unresolved-alias`); declarations outside admitted roots; absence proof
+voided by Kotlin source or a parse failure; tree-package and JDK wildcards; static and type-member
+wildcards (edge plus unknown); same-package and inline qualified-name stoppers, including a local of
+another scope; POM chains (tracked parent, mismatched or untracked parent, profile, non-core plugin,
+compiler root parameters, property roots); symlinks skipped. The admitted identifier grammar is a
+subset of the pinned JDK's (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test ./pkg/lang/deps -run
+TestJavaIdentifierSubsetOfNative`, 1,373 of 4,000 sampled names admitted, all native identifiers);
+the inventory matches the pinned JDK (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test
+./pkg/lang/deps/internal/javaruntime`).
+
+## 6. What would decide the rest
+
+- Roots (D3): a reading of inherited plugin configuration that proves a non-core plugin adds no
+  compile source root, a parent outside the read scope, and a Gradle model. Each is a build-tool
+  question; the native `maven` and `gradle` oracles are its truth.
+- Runtime targets for Java on the wire, so E5 can state what the inventory already proves.
