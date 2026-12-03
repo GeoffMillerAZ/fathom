@@ -613,3 +613,57 @@ func checkRollupArithmetic(t *testing.T, tree int, inv rollupInventory, skipped 
 		}
 	}
 }
+
+// TestRollupDuplicateImportPath: two directories that derive one import path
+// are one id, so neither the unit, its test unit nor any module holding one of
+// the directories can read complete, even under the trust option.
+func TestRollupDuplicateImportPath(t *testing.T) {
+	for name, tree := range map[string]map[string]string{
+		"nested-module": {
+			"go.mod":      "module example.com/m\n\ngo 1.24\n",
+			"x/x.go":      "package x\n",
+			"x/x_test.go": "package x\n",
+			"y/go.mod":    "module example.com/m/x\n\ngo 1.24\n",
+			"y/a.go":      "package x\n",
+		},
+		// One directory holds only the test unit, the other only the package.
+		"split-kinds": {
+			"go.mod":      "module example.com/m\n\ngo 1.24\n",
+			"x/x_test.go": "package x\n",
+			"y/go.mod":    "module example.com/m/x\n\ngo 1.24\n",
+			"y/a.go":      "package x\n",
+		},
+		"one-module-path": {
+			"a/go.mod":  "module example\n\ngo 1.24\n",
+			"b/go.mod":  "module example\n\ngo 1.24\n",
+			"a/main.go": "package main\n",
+			"b/main.go": "package main\n",
+		},
+	} {
+		doc := runRollupTest(t, writeRollupTree(t, tree), "-trust-unmeasured", "go")
+		for _, u := range doc.Units {
+			if u.Complete {
+				t.Errorf("%s: %s reads complete: %+v", name, u.ID, u)
+			}
+		}
+		switch name {
+		case "nested-module":
+			for _, id := range []string{"go-package:example.com/m/x", "go-test:example.com/m/x[test]"} {
+				u := rollupUnitByID(t, doc, id)
+				if !slices.Contains(u.Incomplete, rollupCause{Code: rollupDuplicateImport, Path: "y"}) {
+					t.Errorf("%s: %s lacks duplicate-import-path y: %+v", name, id, u)
+				}
+			}
+			for _, id := range []string{"go-module:example.com/m", "go-module:example.com/m/x"} {
+				if u := rollupUnitByID(t, doc, id); !slices.Contains(u.Packages, "go-package:example.com/m/x") {
+					t.Errorf("%s: %s does not list the shared unit: %+v", name, id, u)
+				}
+			}
+		case "one-module-path":
+			u := rollupUnitByID(t, doc, "go-package:example")
+			if !slices.Contains(u.Incomplete, rollupCause{Code: rollupDuplicateImport, Path: "b"}) {
+				t.Errorf("%s: shared unit lacks duplicate-import-path b: %+v", name, u)
+			}
+		}
+	}
+}

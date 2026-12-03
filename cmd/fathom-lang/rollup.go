@@ -35,7 +35,9 @@ are KIND:KEY. A unit is complete only when every member reads complete and no
 build constraint, target suffix, cgo import, second package clause or skipped
 path could change it. A go-module is complete only when it holds a package or
 test unit and every one of them is complete; a module in an excluded directory
-never is. Edges count file edges and distinct member files per
+never is. Two directories that derive one import path share its id, so that
+package, its test unit and every module holding either directory read
+incomplete (duplicate-import-path). Edges count file edges and distinct member files per
 (from, to, kind); edges inside one unit are internal. Symlinks are listed as
 skipped and never followed. -dependents prints the transitive dependents of
 one unit. Output is JSON sorted by id.
@@ -67,6 +69,7 @@ const (
 	rollupNoMembers        = "no-members"
 	rollupNotRead          = "not-read"
 	rollupDuplicateModule  = "duplicate-module"
+	rollupDuplicateImport  = "duplicate-import-path"
 )
 
 type rollupCause struct {
@@ -145,6 +148,10 @@ type rollupTree struct {
 	inv    rollupInventory
 	units  map[string]*rollupUnit
 	unitOf map[string]string
+	// keyDir is the first directory to derive each import path; dups lists
+	// the causes for every later directory that derives it again.
+	keyDir map[string]string
+	dups   map[string][]rollupCause
 }
 
 func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
@@ -383,7 +390,7 @@ func (inv rollupInventory) goUnitOf(name string) (rollupUnit, string) {
 }
 
 func planRollup(inv rollupInventory) *rollupTree {
-	t := &rollupTree{inv: inv, units: map[string]*rollupUnit{}, unitOf: map[string]string{}}
+	t := &rollupTree{inv: inv, units: map[string]*rollupUnit{}, unitOf: map[string]string{}, keyDir: map[string]string{}, dups: map[string][]rollupCause{}}
 	dirs := make([]string, 0, len(inv.Modules))
 	for dir := range inv.Modules {
 		dirs = append(dirs, dir)
@@ -417,16 +424,40 @@ func planRollup(inv rollupInventory) *rollupTree {
 }
 
 func (t *rollupTree) add(name string) *rollupUnit {
-	u, modID := t.inv.goUnitOf(name)
-	if got := t.units[u.ID]; got != nil {
+	return t.place(t.inv.goUnitOf(name))
+}
+
+// place records u under its id, or returns the unit already there. Two
+// directories that derive one import path share an id (R3): the import path
+// is then recorded as duplicated, naming the later directory, and the module
+// holding the later directory lists the shared unit too.
+func (t *rollupTree) place(u rollupUnit, modID string) *rollupUnit {
+	got := t.units[u.ID]
+	if got == nil {
+		got = &u
+		t.units[u.ID] = got
+		if modID != "" {
+			m := t.units[modID]
+			m.Packages = append(m.Packages, u.ID)
+		}
+	} else if modID != "" && got.Dir != u.Dir {
+		if m := t.units[modID]; !slices.Contains(m.Packages, u.ID) {
+			m.Packages = append(m.Packages, u.ID)
+		}
+	}
+	if u.Dir == "" {
 		return got
 	}
-	t.units[u.ID] = &u
-	if modID != "" {
-		m := t.units[modID]
-		m.Packages = append(m.Packages, u.ID)
+	key := strings.TrimSuffix(u.Key, "[test]")
+	if first, ok := t.keyDir[key]; !ok {
+		t.keyDir[key] = u.Dir
+	} else if first != u.Dir {
+		c := rollupCause{Code: rollupDuplicateImport, Path: u.Dir}
+		if !slices.Contains(t.dups[key], c) {
+			t.dups[key] = append(t.dups[key], c)
+		}
 	}
-	return &u
+	return got
 }
 
 func (t *rollupTree) cause(id string, c rollupCause) {
@@ -558,13 +589,9 @@ func (t *rollupTree) target(e deps.Edge) (string, bool) {
 			return "", false
 		}
 		key := rollupImportPath(t.inv.Modules[modDir], modDir, dir)
-		id := rollupGoPackage + ":" + key
-		if t.units[id] == nil {
-			modID := rollupGoModule + ":" + t.inv.Modules[modDir]
-			t.units[id] = &rollupUnit{ID: id, Kind: rollupGoPackage, Key: key, Dir: dir, Module: modID}
-			t.units[modID].Packages = append(t.units[modID].Packages, id)
-		}
-		return id, true
+		modID := rollupGoModule + ":" + t.inv.Modules[modDir]
+		u := t.place(rollupUnit{ID: rollupGoPackage + ":" + key, Kind: rollupGoPackage, Key: key, Dir: dir, Module: modID}, modID)
+		return u.ID, true
 	case deps.ResolvedFile:
 		if id, ok := t.unitOf[e.To]; ok {
 			return id, true
@@ -638,6 +665,14 @@ func (t *rollupTree) roll(files []deps.FileDeps) rollupReport {
 			report.WithinUnit = append(report.WithinUnit, rollupCount{Unit: k.from, Kind: k.kind, FileEdges: n, Files: len(members[k])})
 		default:
 			report.Edges = append(report.Edges, rollupEdge{From: k.from, To: k.to, Kind: k.kind, FileEdges: n, Files: len(members[k])})
+		}
+	}
+	// Each directory deriving a shared import path marks the package and the
+	// test unit of that path.
+	for key, causes := range t.dups {
+		for _, c := range causes {
+			t.cause(rollupGoPackage+":"+key, c)
+			t.cause(rollupGoTest+":"+key+"[test]", c)
 		}
 	}
 	for _, u := range t.units {
