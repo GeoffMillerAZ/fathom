@@ -1,0 +1,16 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+members = ["crates/util"]
+
+[dependencies]
+serde = "1"
+util = { path = "crates/util" }
+remote = { git = "https://example.invalid/remote" }
+unlocked = "2"
+
+[dev-dependencies]
+fixture-kit = "0.3"

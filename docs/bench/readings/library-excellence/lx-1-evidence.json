@@ -975,6 +975,40 @@
       ]
     },
     {
+      "dialects": ["java"],
+      "name": "deps",
+      "state": "unmeasured",
+      "reason": "LX-15 missed the development floor at 0 of 12,152 import sites decided. All 36 build files in the three subjects read unknown without build roots.",
+      "scope": "LX-15 K5 development import sites. The unique-declaration rule remains an LX-R35 comparison against build-aware truth.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-15-java-census.md"
+        },
+        {
+          "path": "pkg/lang/deps/java_test.go",
+          "test": "TestJavaInheritedMemberTypesStop"
+        }
+      ]
+    },
+    {
+      "dialects": ["rust"],
+      "name": "deps",
+      "state": "partial",
+      "reason": "LX-14 missed the development grading floor. The final replay found zero outside-crate module edges among 113 and zero wrong pins among 146. Per-file soundness and the holdout remain ungraded.",
+      "scope": "LX-14 F51 round 4b development-pool complete files and pinned edge checks.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-14-rust-deps.md"
+        },
+        {
+          "path": "pkg/lang/deps/rust_soundness_test.go",
+          "test": "TestRustSoundnessRound4"
+        }
+      ],
+      "reading": "complete_files",
+      "count_match": "(?m)^MISS \\(inconclusive\\), 2026-12-03, round 4b: (?P<complete>\\d+) of (?P<selected>[\\d,]+) development-pool files read complete"
+    },
+    {
       "dialects": ["dockerfile"],
       "name": "deps",
       "state": "partial",

@@ -121,7 +121,7 @@ func (r *Reader) ReadFile(ctx context.Context, repo fs.FS, in Input, src []byte)
 	if err := validateInput(repo, in); err != nil {
 		return FileDeps{}, err
 	}
-	return r.readFile(ctx, repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, pyAbsence: &pythonAbsenceInventory{}}, in, src)
+	return r.readFile(ctx, repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, pyAbsence: &pythonAbsenceInventory{}, java: &javaTree{}}, in, src)
 }
 
 func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src []byte) (FileDeps, error) {
@@ -139,12 +139,16 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readGo(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "python":
 		readPythonDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "java":
+		readJavaDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "typescript", "javascript":
 		readTSJSDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "dockerfile":
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "c":
 		readCDependencies(ctx, repo, src, &f)
+	case "rust":
+		readRustDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	default:
 		if pack, ok := r.packs[f.Dialect]; ok {
 			readPackDependencies(ctx, repo, src, pack, r.resolvers[f.Dialect], &f)
@@ -177,7 +181,7 @@ func (r *Reader) ReadFiles(ctx context.Context, repo fs.FS, inputs []Input) ([]F
 		}
 	}
 
-	view := repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, pyAbsence: &pythonAbsenceInventory{}}
+	view := repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, pyAbsence: &pythonAbsenceInventory{}, java: &javaTree{}}
 	var readErr error
 	for _, input := range inputs {
 		if err := ctx.Err(); err != nil {
@@ -237,6 +241,10 @@ func inferDialect(file, dialect string) string {
 		return "go"
 	case ".py":
 		return "python"
+	case ".java":
+		return "java"
+	case ".rs":
+		return "rust"
 	}
 	if dockerfileName.MatchString(path.Base(file)) {
 		return "dockerfile"
