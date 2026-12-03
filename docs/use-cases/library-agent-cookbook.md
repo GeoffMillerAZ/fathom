@@ -150,15 +150,14 @@ fathom-lang deps app.py web/index.ts pkg/a.go
 ```json sample-elided=deps
 {"schema_version":1,"files":[
   {"path":"app.py","dialect":"python","measured":true,"trusted":false,"complete":false,
-   "edges":[{"from":"app.py","kind":"import","raw":"os","to":"","resolution":"unknown",...,"line":1,...},
-            {"from":"app.py","kind":"import","raw":"util","to":"util.py","resolution":"file",...,"line":2,...}],
-   "unknowns":[{"from":"app.py","code":"missing-config","raw":"os","line":1,...}, ...]},
+   "edges":[{"from":"app.py","kind":"import","raw":"util","to":"util.py","resolution":"file",...,"line":2,...}],
+   "unknowns":[{"from":"app.py","code":"outside-tree","raw":"os","line":1,...}, ...]},
   ...]}
 ```
 
 Paths are repository-relative with forward slashes, and each is read once. An edge has a `resolution` of `file`, `directory`, `external` or `unknown`, and `to` names the target when there is one.
 
-**Unknown here.** A file with any unknown is `complete: false`, and an unmeasured reader (Go today) is always incomplete: the edge list is then a floor, not the whole set. An import with `resolution` `unknown` or a `dynamic-import` unknown is a dependency the reader saw and could not place, not an absent one. `decidable_by` names what would settle it (a config file, a lockfile, a declaration, the toolchain). Read `complete` before skipping work on the strength of an edge list. The full rules are in [dependency-edges](../contracts/dependency-edges.md).
+**Unknown here.** A file with any unknown is `complete: false`, and an unmeasured reader (Go today) is always incomplete: the edge list is then a floor, not the whole set. An import with `resolution` `unknown` or a `dynamic-import` unknown is a dependency the reader saw and could not place, not an absent one. An `outside-tree` unknown says no file in the repository view can supply that name, and nothing about what does. `decidable_by` names what would settle it (a config file, a lockfile, a declaration, the toolchain). Read `complete` before skipping work on the strength of an edge list. The full rules are in [dependency-edges](../contracts/dependency-edges.md).
 
 ## 5. Does a change break a declared boundary
 
