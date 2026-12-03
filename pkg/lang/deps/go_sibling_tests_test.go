@@ -38,10 +38,10 @@ func TestGoTestCompanionsDoNotBlockAnOrdinaryPackage(t *testing.T) {
 	}) {
 		t.Fatalf("ordinary package gained a test build input: %+v", ordinary.Edges)
 	}
-	if test.Complete || !slices.ContainsFunc(test.Unknowns, func(u deps.Unknown) bool {
-		return u.Code == deps.UnknownUnsupportedConstruct && u.Raw == ""
+	if !test.Complete || len(test.Unknowns) != 0 || !slices.ContainsFunc(test.Edges, func(edge deps.Edge) bool {
+		return edge.Kind == deps.KindBuildInput && edge.Resolution == deps.ResolvedFile && edge.To == "app/app.go"
 	}) {
-		t.Fatalf("test variant should still disclose its context: %+v", test)
+		t.Fatalf("same-package test lost its ordinary companion: %+v", test)
 	}
 
 	delete(repo, "lib/lib.go")
