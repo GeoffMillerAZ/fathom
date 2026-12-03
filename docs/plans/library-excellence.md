@@ -131,6 +131,11 @@ rows to exact contracts as they land. LX-59 is bound to its census reading. Bind
 - [x] LX-63 Admit every tracked valid UTF-8 path without control characters as literal data. Read all qualifying skipped paths across the seven pins, round-trip their names in rows, DOT and JSON, and preserve incumbent output bytes. 5 / 2 / 2 [LX-63] {id: LX-63, oracle: lexical, path: docs/bench/readings/library-excellence/lx-63-paths.md, pattern: "^LX-63 verdict: PASS$", needs: "LX-4a,LX-52"}
 - [x] LX-64 Add the closed `outside-tree` reason for a proved absence of any tracked source for a name. Preserve the evidence contract and require the file to read incomplete. Register the reason without an emitter. LX-40d owns stopper classification. [LX-64] {id: LX-64, oracle: lexical, path: schema/dependency-edges/schema.cue, pattern: "outside-tree", needs: LX-52}
 - [ ] LX-5b Census delta rename and attribution candidates after LX-43. Name each strategy and fix its per-dialect precision bar before the reading. Withhold below the bar. A rename needs positive body evidence on both sides. 4 / 3 / 4 [LX-5b] {id: LX-5b, needs: "LX-5a,LX-43"}
+- [ ] LX-66 Minimal vendoring (U19): count before build, on the two mirrors here and on public Go repositories that commit `vendor/`, where `vendor/modules.txt` is the native truth. 4 / 1 / 1 [LX-66] {id: LX-66, oracle: lexical, path: docs/bench/readings/library-excellence/lx-66-minimal-vendoring-census.md, pattern: "^LX-66 verdict: (GO|CEILING)$"}
+- [ ] LX-67 Minimal vendoring (U19): `needs` for Go packages and embeds, graded against `go list`. 4 / 3 / 3 [LX-67] {id: LX-67, needs: "LX-66,LX-40"}
+- [ ] LX-68 Minimal vendoring (U19): `needs -check`, and its adoption here as a second reading beside `kit-closure.sh`. 4 / 2 / 2 [LX-68] {id: LX-68, needs: LX-67}
+- [ ] LX-69 Minimal vendoring (U19): references that are not Go imports: paths written in documents, scripts and configuration, CUE imports, stylesheet imports. 3 / 3 / 3 [LX-69] {id: LX-69, needs: "LX-67,LX-55"}
+- [ ] LX-70 Minimal vendoring (U19): the exposure report. 3 / 3 / 2 [LX-70] {id: LX-70, needs: "LX-67,LX-41"}
 
 ## Landed reader audit
 
