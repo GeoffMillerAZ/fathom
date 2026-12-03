@@ -29,5 +29,30 @@
       "cargo_lock_sha256": "",
       "files": 76
     }
-  ]
+  ],
+  "holdout": {
+    "pool": "holdout",
+    "ruling": "Issue 404: casey/just and zellij-org/zellij, named by the maintainer before any run (sharkdp/bat only if one cannot be read), each at the peeled commit of its newest release tag (highest version tag, the development pool's itertools rule). Read once by a lane that did not build the reader; pinned and pushed before the reader or an oracle ran on either subject. Both subjects are spent as holdouts once read.",
+    "selection": "All regular .rs files at the pinned commit, case-sensitive, excluding .git; no submodule traversal, no untracked files, no symlinks (no .rs file in either subject is a symlink).",
+    "subjects": [
+      {
+        "name": "casey/just",
+        "url": "https://github.com/casey/just",
+        "ref": "1.59.0",
+        "tag_object": "86955cf7350674082802c8e886f36769537e0d22",
+        "commit": "2638e9c0941edb1f409da7426fa7842887656973",
+        "cargo_lock_sha256": "ab90e4248cee0dfa8555b3e127a9c4c494216c7e7b7b2a5ff5c784d8d3119a1b",
+        "files": 270
+      },
+      {
+        "name": "zellij-org/zellij",
+        "url": "https://github.com/zellij-org/zellij",
+        "ref": "v0.46.1",
+        "tag_object": "bf1c4e9672afdc999ff440c9132188d77c99e779",
+        "commit": "af1cb35679f933382fd846325babe1a080508c5c",
+        "cargo_lock_sha256": "5b8d4c539ce26e1b88b90bc8818937fbc5eb44b024d20bf795d88b7a00a4f9bb",
+        "files": 794
+      }
+    ]
+  }
 }
