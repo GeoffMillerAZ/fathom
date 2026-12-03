@@ -106,12 +106,17 @@ here: its families are Compose, GitHub Actions, Kubernetes and Kustomize, and no
 | (d) identity files and `fathom-pack/` | 12 | 0 | 0 | 12 |
 | All kept files | 317 | 242 | 0 | 75 |
 
-| agentic-kit source | Kept | Reached by `deps` | Reached by path references | Only the script |
-|---|---:|---:|---:|---:|
-| (a) `go list -deps -test` packages and embeds | 152 | 152 | 0 | 0 |
-| (c) text search | 45 | 13 | 1 | 31 (14 `.md`, 4 `.sh`, 2 `.go`, 2 `.yml`, 3 `*.upstream`, 6 others) |
-| (d) identity files and `fathom-pack/` | 14 | 0 | 0 | 14 |
-| All kept files | 189 | 153 | 1 | 36 |
+| agentic-kit source | Kept | Reached by `deps` | Reached by path references | Library reach | Only the script |
+|---|---:|---:|---:|---:|---:|
+| (a) `go list -deps -test` packages and embeds | 152 | 152 | 0 | 152 | 0 |
+| (c) text search | 45 | 13 | 1 | 14 | 31 (14 `.md`, 4 `.sh`, 2 `.go`, 2 `.yml`, 3 `*.upstream`, 6 others) |
+| (d) identity files and `fathom-pack/` | 14 | 0 | 0 | 0 | 14 |
+| All kept files | 189 | 152 | 1 | 153 | 36 |
+
+The one file reached only by a path reference is `third_party/agentic-kit/docs/plans/2026-07-fathom-asks.md`,
+and it is why the library's reach (153, `deps` or a reference) is one higher than `go list`'s 152. The harness
+asserts that the `deps` total, the kept files reached only by a reference and the script-only total add up to the
+kept total, for both mirrors.
 
 For agentic-kit, "kept" is the script's rule applied to that mirror (there is no keep file): 189 of 2,454 files.
 `deps` reaches 30 agentic-kit and 51 app-kit package directories, and no mirror file outside the kept set.
