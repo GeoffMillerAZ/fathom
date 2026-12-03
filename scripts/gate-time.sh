@@ -230,9 +230,11 @@ json_rows() {
   done
 }
 
-# host_line — the CPU count and model: the same tree measured 35 and 58
-# minutes on two CI runners of one label, and a reading needs to tell them
-# apart (docs/bench/readings/hk-5-gate-time-2026-12-03.md).
+# host_line — the CPU count and model: two trees three commits and 99 lines
+# apart measured 57.7 min (107911f6b, the older) and 35.3 min (25ff9e6e0) in
+# overlapping runs on two CI runners of one label, and a reading needs to
+# tell the runner from the code
+# (docs/bench/readings/hk-5-gate-time-2026-12-03.md).
 host_line() {
   local n model
   case "$(uname -s)" in
