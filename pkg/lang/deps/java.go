@@ -248,6 +248,13 @@ func (t *javaTree) resolveImport(out *result, imp javaImport, rooted bool) {
 			if files[0] != out.Path {
 				out.addEdge(Edge{Kind: KindImport, Raw: imp.name, Line: imp.line, Resolution: ResolvedFile, To: files[0], Provenance: ProvenanceBuiltin})
 			}
+			if rooted && !t.inRoot(files[0]) {
+				// The importer's build compiles only its admitted roots and
+				// may take the type from a jar (issue 403, round 2): the
+				// edge stays and the file stays incomplete. An unrooted
+				// importer already carries D3's unknown.
+				out.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Raw: imp.name, Line: imp.line, DecidableBy: []DecidableBy{DecideConfigFile, DecideToolchain}})
+			}
 			if imp.static || imp.wildcard {
 				// E7, and for a single member too: an inherited member
 				// can come from another file (L3).

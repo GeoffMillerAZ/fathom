@@ -162,3 +162,62 @@ func TestJavaUniqueDeclarationNoSelfEdge(t *testing.T) {
 		t.Fatalf("an unrooted file stays incomplete: %+v", got)
 	}
 }
+
+// Round 2 of issue 403, item 1: a rooted importer whose binding's declarer
+// lies in no admitted root keeps the edge but reads incomplete, because the
+// importer's build compiles only its own roots and may take the type from a
+// jar. A declarer inside the module's roots still reads complete.
+func TestJavaUniqueDeclarationRootedImporterOutsideRoots(t *testing.T) {
+	const file = "app/src/main/java/ex/app/A.java"
+	const src = "package ex.app;\nimport org.lib.Thing;\nclass A { Thing t; }\n"
+	const thing = "package org.lib;\npublic class Thing {}\n"
+	const pomPackaging = `<?xml version="1.0"?>
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ex</groupId>
+  <artifactId>fixture</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+</project>
+`
+	for _, tc := range []struct {
+		name     string
+		files    map[string]string
+		declarer string
+		complete bool
+	}{
+		{"declarer in a vendor directory with no build file",
+			map[string]string{"vendor/org/lib/Thing.java": thing},
+			"vendor/org/lib/Thing.java", false},
+		{"declarer under test resources next to a pom-packaging POM",
+			map[string]string{
+				"app/src/test/resources/fixture/pom.xml":                          pomPackaging,
+				"app/src/test/resources/fixture/src/main/java/org/lib/Thing.java": thing,
+			},
+			"app/src/test/resources/fixture/src/main/java/org/lib/Thing.java", false},
+		{"control: declarer inside the module's roots",
+			map[string]string{"app/src/main/java/org/lib/Thing.java": thing},
+			"app/src/main/java/org/lib/Thing.java", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{"app/pom.xml": javaPlainPOM, file: src}
+			for k, v := range tc.files {
+				files[k] = v
+			}
+			got := readJava(t, javaRepo(files), file)
+			if !slices.Equal(javaBound(got), []string{tc.declarer}) {
+				t.Fatalf("bindings %v, want %v: %+v", javaBound(got), tc.declarer, got)
+			}
+			if got.Complete != tc.complete {
+				t.Fatalf("complete %v, want %v: %+v", got.Complete, tc.complete, got)
+			}
+			atLine := slices.ContainsFunc(got.Unknowns, func(u deps.Unknown) bool {
+				return u.Code == deps.UnknownUnsupportedConstruct && u.Line == 2 &&
+					slices.Equal(u.DecidableBy, []deps.DecidableBy{deps.DecideConfigFile, deps.DecideToolchain})
+			})
+			if atLine == tc.complete {
+				t.Fatalf("unknown at the import line %v, want %v: %+v", atLine, !tc.complete, got.Unknowns)
+			}
+		})
+	}
+}
