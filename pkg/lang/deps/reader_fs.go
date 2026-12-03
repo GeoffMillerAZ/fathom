@@ -12,8 +12,8 @@ import (
 type repositoryFS struct {
 	view       fs.FS
 	tsPackages *tsjsPackageInventory
-	pyAbsence  *pythonAbsenceInventory
 	java       *javaTree
+	pyAbsence  *pythonAbsenceInventory
 }
 
 func (r repositoryFS) Open(name string) (fs.File, error) {
