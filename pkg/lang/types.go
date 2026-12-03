@@ -3,13 +3,14 @@ package lang
 // Skip reasons: the closed set Result.Skipped holds. A skipped file has no
 // symbols; the reason says why.
 const (
-	SkipBinary       = "binary"       // the bytes are not source text
-	SkipOversize     = "oversize"     // over the file limit (2 MiB, lowerable by WithLimits)
-	SkipGenerated    = "generated"    // a generated file the dialect excludes
-	SkipAmbiguous    = "ambiguous"    // the file could belong to two dialects and the content does not settle it
-	SkipUnclassified = "unclassified" // no dialect reads this path and content
-	SkipNotLinked    = "not-linked"   // a dialect owns the file but its extractor is not linked into this Reader
-	SkipBusy         = "busy"         // GOMAXPROCS reads past their deadline are still running, so this file was not started
+	SkipBinary       = "binary"        // the bytes are not source text
+	SkipOversize     = "oversize"      // over the file limit (2 MiB, lowerable by WithLimits)
+	SkipGenerated    = "generated"     // a generated file the dialect excludes
+	SkipAmbiguous    = "ambiguous"     // the file could belong to two dialects and the content does not settle it
+	SkipUnclassified = "unclassified"  // no dialect reads this path and content
+	SkipNotLinked    = "not-linked"    // a dialect owns the file but its extractor is not linked into this Reader
+	SkipBusy         = "busy"          // GOMAXPROCS reads past their deadline are still running, so this file was not started
+	SkipDeadline     = "read-deadline" // the read passed its deadline and was abandoned, so nothing it read is returned
 )
 
 // Level values Result.Level and DialectInfo.Level hold besides L1 to L4.
@@ -36,9 +37,10 @@ type File struct {
 type Result struct {
 	// Dialect is the id of the dialect or generic reader (generic-json,
 	// generic-toml) that read the file, and "" only when nothing answered: a
-	// skipped file, or a read that passed its deadline (or whose process was
-	// killed), which names no dialect because none returned. SkipNotLinked
-	// names the dialect that owns the file but is not linked into this Reader.
+	// skipped file (a read that passed its deadline is skipped SkipDeadline),
+	// or a read whose process was killed, which names no dialect because none
+	// returned. SkipNotLinked names the dialect that owns the file but is not
+	// linked into this Reader.
 	Dialect string `json:"dialect"`
 	// Language is the file's language class from its path.
 	Language string `json:"language"`
@@ -50,9 +52,9 @@ type Result struct {
 	Facts      []Fact       `json:"facts"`
 	// Level is the dialect's measured level: L1 to L4, LevelNone or
 	// LevelUnmeasured. It is what readings proved about the dialect, not a
-	// promise about this file. It is "" when Skipped is set, and when a read
-	// passed its deadline or was killed: no dialect answered, so no level
-	// applies.
+	// promise about this file. It is "" when Skipped is set (a read that
+	// passed its deadline is skipped SkipDeadline), and when a read was
+	// killed: no dialect answered, so no level applies.
 	Level string `json:"level"`
 	// Incomplete is true when an engine could not fully read the file: the
 	// symbols, references and facts above are what it did read, and Notes says

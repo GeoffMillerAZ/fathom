@@ -358,7 +358,7 @@ func abandoned(fr fileResult) bool {
 	if fr.Result == nil {
 		return false
 	}
-	if fr.Result.Skipped == lang.SkipBusy {
+	if fr.Result.Skipped == lang.SkipBusy || fr.Result.Skipped == lang.SkipDeadline {
 		return true
 	}
 	for _, n := range fr.Result.Notes {

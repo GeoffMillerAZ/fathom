@@ -44,8 +44,8 @@
 //
 // Reading hostile input. Two boundaries, and each promises only what it can
 // keep. In process, Extract returns by a deadline (DefaultReadDeadline, lowered
-// by WithLimits): a read that overruns it is Incomplete, with one note naming
-// the deadline and none of its facts. Go cannot interrupt a goroutine, so the
+// by WithLimits): a read that overruns it is skipped SkipDeadline and
+// Incomplete, with one note naming the deadline and none of its facts. Go cannot interrupt a goroutine, so the
 // parser is abandoned and keeps its CPU, and what it allocates, until it
 // returns on its own. Once GOMAXPROCS abandoned reads are running, Extract
 // starts nothing more and says SkipBusy. A fatal stack overflow, a parser that

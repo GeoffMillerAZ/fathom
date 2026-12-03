@@ -38,5 +38,5 @@ const ReadDeadlineNotePrefix = "read-deadline:"
 // Abandoned reports whether res is the answer Extract gives a read that passed
 // its deadline: Incomplete and skipped read-deadline.
 func Abandoned(res Result) bool {
-	return res.Incomplete && res.Skipped == "read-deadline"
+	return res.Incomplete && res.Skipped == SkipDeadline
 }
