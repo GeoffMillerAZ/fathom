@@ -36,9 +36,17 @@ const javaFileQuery = `
 // variable or type rather than a package (JLS 6.4.2). Any head not proven
 // declared in an enclosing scope may name a package. A head in a type
 // position (@thead) ignores variables (JLS 6.5.4.1): only a type clears it.
+// Only the package name is skipped: package annotations sit inside the
+// declaration and go through the same rules. Supertype clauses and
+// anonymous bodies (@super, @anon) bound where an inherited member type
+// can arrive with no token naming its file (L3).
 const javaUseQuery = `
 (import_declaration) @import
-(package_declaration) @skip
+(package_declaration [(identifier) (scoped_identifier)] @skip)
+(superclass) @super
+(super_interfaces) @super
+(extends_interfaces) @super
+(object_creation_expression type: (_) @anontype (class_body)) @anon
 (identifier) @token
 (type_identifier) @token
 (scoped_type_identifier . (type_identifier) @thead)
@@ -202,8 +210,9 @@ func (t *javaTree) resolveImport(out *result, imp javaImport) {
 			if files[0] != out.Path {
 				out.addEdge(Edge{Kind: KindImport, Raw: imp.name, Line: imp.line, Resolution: ResolvedFile, To: files[0], Provenance: ProvenanceBuiltin})
 			}
-			if imp.wildcard {
-				// E7: inherited members can come from other files.
+			if imp.static || imp.wildcard {
+				// E7, and for a single member too: an inherited member
+				// can come from another file (L3).
 				out.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Raw: imp.name, Line: imp.line, DecidableBy: []DecidableBy{DecideToolchain}})
 			}
 		}
@@ -243,7 +252,7 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 	for _, name := range declared.types {
 		topLevel[name] = true
 	}
-	var skip [][2]uint32
+	var skip, supers [][2]uint32
 	var scopes []javaScope
 	type head struct {
 		name     string
@@ -252,15 +261,39 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 		typeOnly bool
 	}
 	var heads []head
-	stop := 0
+	stop, sameUse := 0, false
+	at := func(line int) {
+		if stop == 0 || line < stop {
+			stop = line
+		}
+	}
 	for _, match := range matches {
 		c := match.Captures[0]
+		switch c.Name {
+		case "super":
+			supers = append(supers, [2]uint32{c.Node.StartByte, c.Node.EndByte})
+			continue
+		case "anon":
+			anon, typ := c.Node, c.Node
+			for _, capture := range match.Captures {
+				if capture.Name == "anontype" {
+					typ = capture.Node
+				}
+			}
+			supers = append(supers, [2]uint32{anon.StartByte, typ.EndByte})
+			if typ.StartByte < anon.StartByte || javaCompact(string(src[anon.StartByte:typ.StartByte])) != "new" {
+				// A qualified creation (outer.new T() {...}) names a member
+				// type of an expression's type: no token names its file.
+				at(anon.Line())
+			}
+			continue
+		}
 		switch c.Name {
 		case "import", "skip":
 			skip = append(skip, [2]uint32{c.Node.StartByte, c.Node.EndByte})
 		case "token":
-			if samePackage[c.Node.Text(src)] && (stop == 0 || c.Node.Line() < stop) {
-				stop = c.Node.Line()
+			if samePackage[c.Node.Text(src)] {
+				sameUse = true
 			}
 		case "head", "thead":
 			heads = append(heads, head{c.Node.Text(src), c.Node.StartByte, c.Node.Line(), c.Name == "thead"})
@@ -287,15 +320,22 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 			}
 		}
 	}
-	// Same-package tokens inside import or package declarations name no
-	// same-package use; recheck them against the skipped ranges.
-	if stop > 0 {
-		stop = 0
-		for _, match := range matches {
-			c := match.Captures[0]
-			if c.Name == "token" && samePackage[c.Node.Text(src)] && !javaWithin(skip, c.Node.StartByte) && (stop == 0 || c.Node.Line() < stop) {
-				stop = c.Node.Line()
-			}
+	// Same-package tokens inside import declarations or the package name
+	// name no same-package use, so they are checked against the skipped
+	// ranges. L3 cut: a supertype or anonymous body naming an imported
+	// type may inherit member types from files no token names. Any import
+	// counts: one that binds no tree file already leaves the file unknown.
+	for _, match := range matches {
+		c := match.Captures[0]
+		if c.Name != "token" {
+			continue
+		}
+		name := c.Node.Text(src)
+		if sameUse && samePackage[name] && !javaWithin(skip, c.Node.StartByte) {
+			at(c.Node.Line())
+		}
+		if imported[name] && javaWithin(supers, c.Node.StartByte) {
+			at(c.Node.Line())
 		}
 	}
 	for _, h := range heads {

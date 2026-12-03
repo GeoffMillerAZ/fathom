@@ -112,7 +112,8 @@ public class Main {
 	}
 	// The JDK import is recognized from the pinned inventory, but the wire
 	// contract carries runtime targets for Go only: it stays an unknown.
-	if !hasJavaUnknown(got, deps.UnknownUnsupportedConstruct, 6) || len(got.Unknowns) != 1 {
+	// The static single member may be inherited from another file (L3).
+	if !hasJavaUnknown(got, deps.UnknownUnsupportedConstruct, 5) || !hasJavaUnknown(got, deps.UnknownUnsupportedConstruct, 6) || len(got.Unknowns) != 2 {
 		t.Fatalf("unknowns: %+v", got.Unknowns)
 	}
 }
@@ -520,6 +521,73 @@ func TestJavaSymlinkHidesDeclaration(t *testing.T) {
 			}
 			if got[0].Complete {
 				t.Fatalf("a %s stops every file: %+v", tc.name, got[0])
+			}
+		})
+	}
+}
+
+// Round 4 item 1: package annotations sit inside package_declaration, so
+// skipping the whole node hid their tokens and heads.
+func TestJavaPackageAnnotationsAreRead(t *testing.T) {
+	for _, tc := range []struct {
+		name, src string
+		line      int
+	}{
+		{"same-package annotation", "@Marker\npackage ex.app;\n", 1},
+		{"qualified annotation head", "@ex.lib.Ann\npackage ex.app;\n", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := javaBase()
+			files["app/src/main/java/ex/app/Marker.java"] = "package ex.app;\npublic @interface Marker {}\n"
+			files["app/src/main/java/ex/app/package-info.java"] = tc.src
+			got := readJava(t, javaRepo(files), "app/src/main/java/ex/app/package-info.java")
+			if got.Complete || !hasJavaUnknown(got, deps.UnknownUnsupportedConstruct, tc.line) {
+				t.Fatalf("a package annotation must go through the use rules: %+v", got)
+			}
+		})
+	}
+	// Control: a package line with no annotation still reads complete.
+	files := javaBase()
+	files["app/src/main/java/ex/app/Marker.java"] = "package ex.app;\npublic @interface Marker {}\n"
+	files["app/src/main/java/ex/app/package-info.java"] = "package ex.app;\n"
+	if got := readJava(t, javaRepo(files), "app/src/main/java/ex/app/package-info.java"); !got.Complete {
+		t.Fatalf("control must read complete: %+v", got)
+	}
+}
+
+// Round 4 item 2: a member type inherited from a tree supertype arrives with
+// no token naming its file, so a tree supertype, an anonymous body of one,
+// and a static single-member import of a tree type stop the file until L3.
+func TestJavaInheritedMemberTypesStop(t *testing.T) {
+	for _, tc := range []struct {
+		name, src string
+		line      int
+		complete  bool
+	}{
+		{"extends tree type", "package ex.app;\nimport ex.lib.Base;\nclass A extends Base { Inner i; }\n", 3, false},
+		{"implements tree type", "package ex.app;\nimport ex.lib.Face;\nclass A implements Face { Inner i; }\n", 3, false},
+		{"interface extends tree type", "package ex.app;\nimport ex.lib.Face;\ninterface A extends Face { Inner i = null; }\n", 3, false},
+		{"anonymous body", "package ex.app;\nimport ex.lib.Base;\nclass A {\n  Object o = new Base() { Inner i; };\n}\n", 4, false},
+		{"qualified anonymous body", "package ex.app;\nclass A {\n  Object f(A a) { return a.new N() {}; }\n  class N {}\n}\n", 3, false},
+		{"static single-member import", "package ex.app;\nimport static ex.lib.Base.Inner;\nclass A { Inner i; }\n", 2, false},
+		{"jdk supertype control", "package ex.app;\nclass A extends Exception {\n  Object o = new Object() { int x; };\n}\n", 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := javaBase()
+			files["app/src/main/java/ex/lib/Root.java"] = "package ex.lib;\npublic class Root { public static class Inner {} }\n"
+			files["app/src/main/java/ex/lib/Base.java"] = "package ex.lib;\npublic class Base extends Root {}\n"
+			files["app/src/main/java/ex/lib/Face.java"] = "package ex.lib;\npublic interface Face extends Other {}\n"
+			files["app/src/main/java/ex/lib/Other.java"] = "package ex.lib;\npublic interface Other { class Inner {} }\n"
+			files["app/src/main/java/ex/app/A.java"] = tc.src
+			got := readJava(t, javaRepo(files), "app/src/main/java/ex/app/A.java")
+			if tc.complete {
+				if !got.Complete {
+					t.Fatalf("control must read complete: %+v", got)
+				}
+				return
+			}
+			if got.Complete || !hasJavaUnknown(got, deps.UnknownUnsupportedConstruct, tc.line) {
+				t.Fatalf("want unsupported-construct at %d: %+v", tc.line, got)
 			}
 		})
 	}
