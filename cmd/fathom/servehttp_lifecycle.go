@@ -144,8 +144,8 @@ func (r *serveRun) limitMemory() {
 	applyMemoryLimit(r.budget, r.stdout, debug.SetMemoryLimit, runtime.GOMAXPROCS, os.Getenv)
 }
 
-// bind listens (bind BEFORE the store), names the port holder on failure,
-// opens the unmanaged per-process ledger and records the daemon.
+// bind listens before the store opens, names the port holder on failure,
+// and opens the unmanaged per-process ledger.
 func (r *serveRun) bind() (int, bool) {
 	flog, outLog := r.flog, r.outLog
 	managed, managedLabel, addr := r.managed, r.managedLabel, r.addr
@@ -183,25 +183,27 @@ func (r *serveRun) bind() (int, bool) {
 		}
 	}
 	setCrashOutput(r.lcIn.ledger, func(m string) { flog.Warn(m) })
+	return 0, false
+}
 
+func (r *serveRun) publishRecord() {
 	// OC-2: record this daemon (its absolute --call-log, store, pid,
 	// commit) only now that the listener is bound, so a verb run from any
 	// directory reads the log this daemon writes and a serve-http that
 	// failed to start never leaves a record behind — and before the store,
 	// so `fathom daemon stop` finds a daemon waiting for its store.
-	r.prevRecord, r.hadPrev = readDaemonRecordFor("http://" + addr)
-	meta := daemonMeta{Managed: managed, Label: managedLabel, PPID: r.startPPID, LifecycleID: r.lcID, Supervised: r.supervised}
-	if !managed {
+	r.prevRecord, r.hadPrev = readDaemonRecordFor("http://" + r.addr)
+	meta := daemonMeta{Managed: r.managed, Label: r.managedLabel, PPID: r.startPPID, LifecycleID: r.lcID, Supervised: r.supervised}
+	if !r.managed {
 		meta.IdleExit, meta.TTL = r.idleExit, r.ttl
 	}
-	rec, recordPath, recErr := recordServingDaemonAs(meta, listener.Addr().String(), r.callLogPath, r.storePath, r.commit, time.Now())
+	rec, recordPath, recErr := recordServingDaemonAs(meta, r.listener.Addr().String(), r.callLogPath, r.storePath, r.commit, time.Now())
 	r.recordPath = recordPath
 	if recErr != nil {
-		flog.Warn(fmt.Sprintf("serve-http: daemon record not written (%v) — verbs fall back to config and the legacy call-log path", recErr))
+		r.flog.Warn(fmt.Sprintf("serve-http: daemon record not written (%v) — verbs fall back to config and the legacy call-log path", recErr))
 	} else {
-		outLog.Info(fmt.Sprintf("serve-http: daemon record: %s (call log %s)", recordPath, rec.CallLog))
+		r.outLog.Info(fmt.Sprintf("serve-http: daemon record: %s (call log %s)", recordPath, rec.CallLog))
 	}
-	return 0, false
 }
 
 // serveWaiting starts serving: the waiting handler until the store opens,
@@ -238,14 +240,28 @@ func (r *serveRun) removeRecord() {
 	removeDaemonRecord(r.recordPath)
 }
 
-// handleSignals installs the signal handler and the drainer.
-func (r *serveRun) handleSignals() {
+// subscribeSignals buffers a signal after bind and before the record makes
+// this process discoverable. The handler starts once the record and server
+// state exist, so a signal during publication reaches the usual cleanup.
+func (r *serveRun) subscribeSignals(notify func(chan<- os.Signal, ...os.Signal)) <-chan os.Signal {
+	sigs := make(chan os.Signal, 1)
+	if r.managed {
+		notify(sigs, syscall.SIGTERM, syscall.SIGINT)
+	} else {
+		notify(sigs, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	}
+	r.deferred(func() {
+		signal.Stop(sigs)
+		close(sigs)
+	})
+	return sigs
+}
+
+// handleSignals starts the drainer. Until the lifetime exists the handler
+// removes the record itself, including when the store is still opening.
+func (r *serveRun) handleSignals(sigs <-chan os.Signal) {
 	flog, outLog := r.flog, r.outLog
 	managed := r.managed
-	// Signals are handled from the bind on (RT-42 moved the bind and the
-	// record ahead of the store, so a SIGTERM during a store wait must not
-	// take the default action and leave the record behind). Until the
-	// lifetime exists the handler removes the record itself.
 	r.perProcessLedger = !managed && r.lcID == "" && r.lcIn.ledger != ""
 	// RT-97 (§7.1): the refresh queue's worker lives until the drain (or
 	// return) stops it; it is started once the backend exists below.
@@ -261,16 +277,6 @@ func (r *serveRun) handleSignals() {
 		removeRecord: r.removeRecord,
 		exit:         os.Exit,
 	}
-	sigs := make(chan os.Signal, 1)
-	if managed {
-		signal.Notify(sigs, syscall.SIGTERM, syscall.SIGINT)
-	} else {
-		signal.Notify(sigs, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
-	}
-	r.deferred(func() {
-		signal.Stop(sigs)
-		close(sigs) // the handler below returns (an in-process caller)
-	})
 	//fathom:tenancy-allow bare-go daemon lifetime goroutine started once at serve-http startup and stopped by the drain
 	go func() {
 		sig, ok := <-sigs

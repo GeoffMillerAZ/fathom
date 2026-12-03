@@ -191,6 +191,12 @@ const (
 	UnknownUnsupportedConstruct UnknownCode = "unsupported-construct"
 	UnknownParseError           UnknownCode = "parse-error"
 	UnknownUnmeasuredReader     UnknownCode = "unmeasured-reader"
-	UnknownExternalUnpinned     UnknownCode = "external-unpinned"
-	UnknownReadLimit            UnknownCode = "read-limit"
+	// UnknownExternalUnpinned asserts an external package and needs the proof
+	// that the package is absent from the tree.
+	UnknownExternalUnpinned UnknownCode = "external-unpinned"
+	UnknownReadLimit        UnknownCode = "read-limit"
+	// UnknownOutsideTree means the reader proved that no tracked file in the
+	// tree can supply the name, and makes no claim about what does. A build
+	// (DecideToolchain) or a lockfile (DecideLockfile) decides it.
+	UnknownOutsideTree UnknownCode = "outside-tree"
 )

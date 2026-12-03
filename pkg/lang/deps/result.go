@@ -105,7 +105,8 @@ func validEdge(e Edge) bool {
 func validUnknownCode(c UnknownCode) bool {
 	switch c {
 	case UnknownDynamicImport, UnknownComputedPath, UnknownUnresolvedAlias, UnknownMissingConfig, UnknownUnboundedGlob,
-		UnknownUnsupportedConstruct, UnknownParseError, UnknownUnmeasuredReader, UnknownExternalUnpinned, UnknownReadLimit:
+		UnknownUnsupportedConstruct, UnknownParseError, UnknownUnmeasuredReader, UnknownExternalUnpinned, UnknownReadLimit,
+		UnknownOutsideTree:
 		return true
 	}
 	return false

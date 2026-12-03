@@ -7363,6 +7363,8 @@ of that boundary, without establishing that a second contributor already has mai
 6. DEP-D6. ADR-090 continues to own observed test reads. The consumer fires TQ-38. DEP-8 owns the audit that joins declarations, static edges and observed reads after the readings and a consumer integration.
 7. DEP-D7. Admit dialects at preregistered bars. A B1 or B2 miss leaves that dialect detect-only and its files incomplete.
 
+**DEP-D2 amendment (2026-12-02, LX-64).** The closed unknown-code set includes `outside-tree` for a proof that no tracked file in the tree supplies the name. A build or a lockfile can identify its provider. `external-unpinned` asserts an external package and requires evidence of its absence from the tree. LX-64 registers the reason. Readers gain admission in their own rows.
+
 **Conformance.** ADR-011 and ADR-066 apply. The product runs no toolchain, serializes no absolute path and produces byte-identical output across runs and checkout paths. ADR-092 holds the `pkg/lang` closure at 80. ADR-112 supplies the builder precedent. The door meets Vision 46 §7: held facts, a set and verdict, existing library and binary, independent oracles, and a named consumer.
 
 **Decision models.** None applies. Repository bytes and resolution inputs determine the facts, and independent runs grade them. Provider `none` supports the whole path. Consumers opt in by invoking the door.
