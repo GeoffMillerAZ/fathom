@@ -13,6 +13,7 @@ func TestDependencyDialects(t *testing.T) {
 		{ID: "c", Kinds: []Kind{KindInclude}},
 		{ID: "dockerfile", Kinds: []Kind{KindBuildInput, KindConfigRef}},
 		{ID: "go", Kinds: []Kind{KindBuildInput, KindConfigRef, KindEmbed, KindImport}},
+		{ID: "java", Kinds: []Kind{KindImport}},
 		{ID: "javascript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
 		{ID: "python", Measured: true, Kinds: []Kind{KindImport}},
 		{ID: "typescript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
