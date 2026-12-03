@@ -213,6 +213,9 @@ func TestPythonAbsenceBlockers(t *testing.T) {
 		{"pyzw archive", file("app.pyzw")},
 		{"pyzw archive", file("bin/tool.pyzw")},
 		{"pyzw archive", file("a/b/RUN.PYZW")},
+		{"root __init__", file("__init__.py")},
+		{"root __init__", file("__init__.pyc")},
+		{"root __init__", file("__INIT__.cpython-313-x86_64-linux-gnu.so")},
 		{"case variant", file("Fixture.py")},
 		{"case variant", dir("a/FIXTURE")},
 		{"case variant", file("a/b/fIxTuRe.so")},
@@ -305,6 +308,24 @@ func TestPythonAbsenceMainModule(t *testing.T) {
 		}
 		if codes := pythonAbsenceCodes(got, name); slices.Contains(codes, deps.UnknownOutsideTree) {
 			t.Errorf("%s: the entry script may be a tree file, got %v", name, codes)
+		}
+	}
+}
+
+// Round 2: a root __init__ with a suffix in L makes the tree a package
+// importable under its directory's name, which the reader cannot know.
+func TestPythonAbsenceRootInitRefusesEveryName(t *testing.T) {
+	for _, init := range []string{"__init__.py", "__init__.pyc", "__init__.cpython-313-x86_64-linux-gnu.so", "__INIT__.PY", "__init__.pyw"} {
+		view := pythonAbsenceView(fstest.MapFS{init: {}, "x.py": {}})
+		codes := pythonAbsenceCodes(pythonAbsenceRead(t, view, "import fixture\n"), "fixture")
+		if slices.Contains(codes, deps.UnknownOutsideTree) || !slices.Contains(codes, deps.UnknownMissingConfig) {
+			t.Errorf("root %s: the tree's own name may be imported, got %v", init, codes)
+		}
+	}
+	for _, other := range []string{"__init__.txt", "pkg/__init__.py"} {
+		view := pythonAbsenceView(fstest.MapFS{other: {}})
+		if codes := pythonAbsenceCodes(pythonAbsenceRead(t, view, "import fixture\n"), "fixture"); !slices.Equal(codes, []deps.UnknownCode{deps.UnknownOutsideTree}) {
+			t.Errorf("%s does not make the root a package: got %v", other, codes)
 		}
 	}
 }
