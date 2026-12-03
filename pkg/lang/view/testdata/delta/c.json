@@ -1,0 +1,13 @@
+{
+  "path": "a.c",
+  "partial": false,
+  "entries": [],
+  "residuals": [
+    {
+      "record": "symbol",
+      "reason": "no-fingerprint",
+      "before": 1,
+      "after": 1
+    }
+  ]
+}

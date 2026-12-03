@@ -1,24 +1,50 @@
-LX-5a verdict: MISS
+LX-5a verdict: PASS (Go exact core over 1,027 file revisions; other dialects remain unmeasured)
 
-F26 stops the line-based delta trial after five rounds. LX-5a remains open for a rebuild on
-LX-54 exact syntax node fingerprints. The document-scope alternative is superseded by LX-42's
-file-level view.
+The rebuilt delta uses the LX-54 signature and body fingerprints of Go
+syntax nodes. It compares dialect, kind, written name, recorded owner and
+occurrence index. Repeated identities use disjoint node offsets to establish
+one-based source order. Equal normalized tokens produce no change entry.
+An unmatched admitted occurrence is added or removed. A rename therefore
+produces one of each.
 
-The fifth trial reproduced the pinned 200-commit Go history over 1,027 revisions. The grader
-counted 4,836 entries, 5,470 hunk-intersecting occurrences credited to entries and 3,311 to
-residuals. The registered stream digest is
-`1482c5f194a04a64769fc4277ad916a46bdd1d35379b1df4ce64737bdb160962`.
-This reports the trial's line-based instrument outcomes.
+## Native-node replay
 
-The independent Go control edits a blank import on the same line as a function. Native Go AST
-returns identical bytes for the function node on both sides. Delta reports that function changed,
-and the line-based grader credits it. A second control reads a C++ file and a C file distinctly,
-then delta classifies both as C and emits a changed C identity. These are exact-claim failures even
-though the pinned history count stream reproduces.
+The 200 Go-touching commits and first-parent file snapshots are unchanged
+from the earlier LX-5a population pinned at
+`df1d8001b244ef02dac3e0475ee2917c40529de0`. The grader enumerates native Go
+nodes independently and compares normalized token sequences over their
+physical byte spans. It grades identity, ordinal, position and change class
+in both directions, and reconciles all source observations against native
+populations and per-side residual counts.
 
-The rebuild uses the exact dialect, kind, name, known owner and occurrence index. An identity
-present only on one side of a same-dialect comparison is added or removed. A matched identity
-changes when its two fingerprints differ. A missing needed fingerprint contributes a counted
-residual. A dialect mismatch emits only a counted document residual. The grader will compare
-against native node spans on the same pinned history in both directions. LX-5b's measured candidate work
-follows LX-43.
+| Measure | Result |
+| --- | ---: |
+| File revisions / complete file revisions | 1,027 / 1,027 |
+| Added / removed / changed entries | 4,348 / 140 / 926 |
+| Pairs with equal tokens | 9,787 |
+| Native occurrences, before / after | 18,816 / 25,351 |
+| Residual symbol occurrences, before / after | 7,963 / 10,290 |
+| Missing entries / invalid entries | 0 / 0 |
+| Population, residual or partial mismatches | 0 |
+
+The reading stream SHA-256 is
+`b2854e15eef6aca6d2704da31353749107d3045fbbf4ef3358aee7634a6dc811`.
+The input stream SHA-256 is
+`eb9b9f529c51f7b9bc233bea61f0efa37d4fe64ab42c03717c630f0f2295967f`.
+
+## Scope
+
+The remaining observations stay at document scope. Missing fingerprints,
+unknown identity, different kinds or dialects, and syntax needing F46's
+const-group, directive, explicit build or cgo context have refusal reasons.
+A supported declaration with a syntactically absent body can still use its
+signature. Facts, references and unresolved references have per-side counts.
+Seventeen ring-one goldens exercise the wire. The negative grader controls
+cover an omitted change, false identity, index, span and change class,
+duplicate entries and an invented residual count.
+
+The Go fingerprint remains partial under LX-54. The exact scope proves
+only the reported token changes. Follow-on matching and context are gated
+by their own rows.
+
+[Replay procedure](../../../../calibration/oracles/lang-library/lx5-delta/README.md).

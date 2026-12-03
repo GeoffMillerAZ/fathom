@@ -87,13 +87,9 @@
       "name": "delta",
       "needs": [
         "read",
-        "span",
-        "signature",
-        "refline",
-        "unresolved",
         "fingerprint"
       ],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "window",

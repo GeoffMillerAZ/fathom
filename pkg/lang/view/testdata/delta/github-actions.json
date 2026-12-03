@@ -1,0 +1,13 @@
+{
+  "path": ".github/workflows/a.yml",
+  "partial": false,
+  "entries": [],
+  "residuals": [
+    {
+      "record": "symbol",
+      "reason": "no-fingerprint",
+      "before": 3,
+      "after": 3
+    }
+  ]
+}

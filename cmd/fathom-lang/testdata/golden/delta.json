@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "path": "new.go",
+  "partial": false,
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "go",
+        "kind": "GoFunc",
+        "name": "F",
+        "owner": "p",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "p.F",
+        "name": "F",
+        "package": "p",
+        "kind": "GoFunc",
+        "canonical": "function",
+        "line": 2,
+        "end_line": 2,
+        "signature": "func F() string",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:feb72abf89fd7d00e44225f38bab208d29a17ebc73076f1ec9219fd8eb2f5615",
+        "signature_fingerprint": "v1:sha256:4e6b49984589a6622709c7e34e6ce7fdaa2542f686e4988dbd85bd0ad2c06a2b",
+        "node": {
+          "start_byte": 10,
+          "end_byte": 59,
+          "line": 2,
+          "col": 1,
+          "end_line": 2,
+          "end_col": 50
+        }
+      },
+      "after": {
+        "key": "p.F",
+        "name": "F",
+        "package": "p",
+        "kind": "GoFunc",
+        "canonical": "function",
+        "line": 2,
+        "end_line": 2,
+        "signature": "func F() string",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:364ee3e0c5a82d0da57fa4bca999de5afcade8002479ea2f6b9cc28d57990adf",
+        "signature_fingerprint": "v1:sha256:4e6b49984589a6622709c7e34e6ce7fdaa2542f686e4988dbd85bd0ad2c06a2b",
+        "node": {
+          "start_byte": 10,
+          "end_byte": 58,
+          "line": 2,
+          "col": 1,
+          "end_line": 2,
+          "end_col": 49
+        }
+      }
+    }
+  ],
+  "residuals": []
+}

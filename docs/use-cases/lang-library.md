@@ -229,6 +229,29 @@ paths to restrict the scope or omit them to discover governed files. JSON goes t
 stdout and findings go to stderr. A violation exits 1. Use `--strict` to also
 fail on unverified rule verdicts.
 
+## Exact file deltas
+
+```sh
+fathom-lang delta before.go after.go
+git show HEAD^:app.go | fathom-lang delta -path app.go - app.go
+```
+
+The Go helper `view.Delta` takes two door results and their original bytes
+as `view.Sources`. Use an empty snapshot for a file known to be absent.
+The provisional JSON reports `added`, `removed` and `changed` for admitted
+Go symbol occurrences. An occurrence uses dialect, kind, name, recorded
+owner and its one-based order among identical identities. Repeated
+identities need disjoint native nodes in source order. Renaming a symbol
+produces a removal and an addition.
+
+For paired occurrences, the door's exact-node fingerprints determine
+whether the lexical signature or body tokens changed. Equal tokens
+produce no change entry. A kind change, a changed dialect, a symbol
+without a fingerprint, or a comparison needing build, cgo, directive or
+const-group context becomes a document residual. Facts, references and
+unresolved references carry separate document counts. Incomplete or
+skipped reads mark the document partial.
+
 Release archives carry `fathom-lang` beside `fathom`, and `task deploy` installs it next to the daemon binary.
 
 ---

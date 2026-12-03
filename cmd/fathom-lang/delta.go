@@ -1,0 +1,169 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+type deltaInput struct {
+	Paths   [2]string
+	Logical string
+	Stdin   []byte
+}
+
+type deltaReport struct {
+	SchemaVersion int `json:"schema_version"`
+	view.DeltaDoc
+	BeforeError string `json:"before_error,omitempty"`
+	AfterError  string `json:"after_error,omitempty"`
+	Error       string `json:"error,omitempty"`
+}
+
+type deltaChildResult struct {
+	Report    deltaReport `json:"report"`
+	Abandoned bool        `json:"abandoned"`
+}
+
+func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	fs := flag.NewFlagSet("delta", flag.ContinueOnError)
+	root := fs.String("root", ".", "directory the paths are relative to")
+	logical := fs.String("path", "", "logical path for stdin")
+	child := fs.Bool("supervised-child", false, "run as the supervised child (internal)")
+	if err := fs.Parse(args); err != nil {
+		return parseError(err)
+	}
+	rootAbs, err := filepath.Abs(*root)
+	if err != nil {
+		return err
+	}
+	memory, err := parseSize(defaultMaxMemory)
+	if err != nil {
+		return err
+	}
+	if *child {
+		return runDeltaChild(ctx, rootAbs, memory, in, out)
+	}
+	if fs.NArg() != 2 {
+		return usageError{errors.New("delta needs OLD and NEW")}
+	}
+	old, new := fs.Arg(0), fs.Arg(1)
+	fromStdin := old == "-" || new == "-"
+	if (old == "-" && new == "-") || fromStdin != (*logical != "") {
+		return usageError{errors.New("use -path with exactly one stdin snapshot")}
+	}
+	input := deltaInput{Paths: [2]string{old, new}, Logical: new}
+	if fromStdin {
+		input.Logical = *logical
+		input.Stdin, err = io.ReadAll(io.LimitReader(in, lang.DefaultMaxFileBytes+1))
+		if err != nil {
+			return fmt.Errorf("reading stdin: %w", err)
+		}
+	}
+	_, shown, _ := resolvePath(rootAbs, input.Logical)
+	payload, err := json.Marshal(input)
+	if err != nil {
+		return err
+	}
+	sup := &supervisor[*deltaChildResult]{
+		root: rootAbs, deadline: lang.DefaultReadDeadline, memory: memory,
+		task: task[*deltaChildResult]{
+			childArgs: func(root string, _ uint64) []string {
+				return []string{"delta", "-supervised-child", "-root", root}
+			},
+			killed: func(path, reason string) entry[*deltaChildResult] {
+				report := deltaReport{SchemaVersion: schemaVersion, Error: reason,
+					DeltaDoc: view.DeltaDoc{Path: path, Partial: true, Entries: []view.DeltaDocEntry{}, Residuals: []view.DeltaDocResidual{}}}
+				return entry[*deltaChildResult]{Path: path, Result: &deltaChildResult{Report: report}}
+			},
+			abandoned: func(result entry[*deltaChildResult]) bool {
+				return result.Result != nil && result.Result.Abandoned
+			},
+		},
+	}
+	defer sup.stop()
+	result, err := sup.readInput(ctx, string(payload), shown)
+	if err != nil {
+		return err
+	}
+	if result.Result == nil {
+		return errors.New("the delta reader answered without a result")
+	}
+	report := result.Result.Report
+	if err := writeJSON(out, report); err != nil {
+		return err
+	}
+	if report.BeforeError != "" || report.AfterError != "" || report.Error != "" {
+		return errUnreadable
+	}
+	return nil
+}
+
+func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader, out io.Writer) error {
+	return serveChild(ctx, memory, in, out, func(_ childHeader) (
+		func(context.Context, string) (entry[*deltaChildResult], error), func(), error,
+	) {
+		reader, err := lang.New()
+		if err != nil {
+			return nil, nil, err
+		}
+		read := func(ctx context.Context, payload string) (entry[*deltaChildResult], error) {
+			var input deltaInput
+			if err := json.Unmarshal([]byte(payload), &input); err != nil {
+				return entry[*deltaChildResult]{}, errors.New("invalid delta request")
+			}
+			_, shown, classified := resolvePath(root, input.Logical)
+			before, oldSrc, oldError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[0], input.Stdin)
+			after, newSrc, newError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[1], input.Stdin)
+			if ctx.Err() != nil {
+				return entry[*deltaChildResult]{}, ctx.Err()
+			}
+			report := deltaReport{SchemaVersion: schemaVersion, BeforeError: oldError, AfterError: newError,
+				DeltaDoc: view.Delta(shown, before, after, view.Sources{Before: oldSrc, After: newSrc})}
+			result := &deltaChildResult{Report: report,
+				Abandoned: abandoned(fileResult{Result: &before}) || abandoned(fileResult{Result: &after})}
+			return entry[*deltaChildResult]{Path: shown, Result: result}, nil
+		}
+		return read, func() { reader.Close() }, nil
+	})
+}
+
+func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, path string, stdin []byte) (lang.Result, []byte, string) {
+	src := stdin
+	if path != "-" {
+		file, shown, classified := resolvePath(root, path)
+		logical = classified
+		if beforeRead != nil {
+			beforeRead(shown)
+		}
+		f, err := os.Open(file)
+		if err != nil {
+			return lang.Result{Incomplete: true}, nil, err.Error()
+		}
+		defer f.Close()
+		src, err = io.ReadAll(io.LimitReader(f, lang.DefaultMaxFileBytes+1))
+		if err != nil {
+			return lang.Result{Incomplete: true}, nil, err.Error()
+		}
+	}
+	// A deliberately supplied zero-byte snapshot is a boundary with no symbols.
+	if len(src) == 0 {
+		return lang.Result{}, []byte{}, ""
+	}
+	got, err := reader.Extract(ctx, lang.File{Path: logical, Src: src})
+	if err != nil {
+		return lang.Result{Incomplete: true}, nil, err.Error()
+	}
+	if got.Skipped != "" {
+		src = nil
+	}
+	return got, src, ""
+}

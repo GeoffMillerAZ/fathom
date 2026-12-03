@@ -70,6 +70,7 @@ const usage = `usage:
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR]
+  fathom-lang delta [-root DIR] [-path PATH] OLD NEW
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
@@ -85,6 +86,9 @@ const usage = `usage:
   fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
   fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
   fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
+
+delta compares exact Go symbol tokens in OLD and NEW. Use -path PATH with one
+snapshot on stdin (-). Unavailable comparisons are counted on the document.
 
 extract reads each PATH (absolute, or relative to -root, default the working
 directory) and prints {"schema_version":1,"files":[{"path":...,"error":...,
@@ -258,6 +262,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdSBOM(ctx, args[1:], out)
 	case "treedelta":
 		err = cmdTreeDelta(ctx, args[1:], out)
+	case "delta":
+		err = cmdDelta(ctx, args[1:], in, out)
 	case "schema":
 		err = cmdSchema(args[1:], out)
 	case "rows":

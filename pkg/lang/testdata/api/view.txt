@@ -74,6 +74,19 @@ type DeltaCounts struct {
 }
     DeltaCounts counts decided paths by status and undecided ones by reason.
 
+type DeltaDoc struct {
+	Path      string              `json:"path"`
+	Partial   bool                `json:"partial"`
+	Entries   []FileDeltaEntry    `json:"entries"`
+	Residuals []FileDeltaResidual `json:"residuals"`
+}
+    DeltaDoc is the provisional exact comparison of two file snapshots.
+
+func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
+    Delta compares the exact Go fingerprints supplied by the door. It uses
+    source bytes only to attest the snapshots and refuse comparisons that need
+    context outside the landed fingerprint. Equal tokens produce no entry.
+
 type DeltaEntry struct {
 	Path   string        `json:"path"`
 	Status string        `json:"status"`
@@ -94,6 +107,16 @@ type DeltaGroup struct {
     form a move: more than one on a side, an unchanged path also holds it,
     or Unenumerated, a root left a subtree or entry unread that could hold it.
     Its paths stay listed as added and removed.
+
+type DeltaIdentity struct {
+	Dialect    string `json:"dialect"`
+	Kind       string `json:"kind"`
+	Name       string `json:"name"`
+	Owner      string `json:"owner"`
+	Occurrence int    `json:"occurrence"`
+}
+    DeltaIdentity identifies an occurrence by dialect, kind, written name,
+    known owner and one-based exact-node order among identical identities.
 
 type DeltaMove struct {
 	From     string       `json:"from"`
@@ -152,6 +175,23 @@ type DeltaRoot struct {
 }
     DeltaRoot is the read evidence of one root: a refusal, the named skips and
     residuals as read, and, on request, the unchanged paths.
+
+type FileDeltaEntry struct {
+	Kind     string        `json:"kind"`
+	Identity DeltaIdentity `json:"identity"`
+	Before   *lang.Symbol  `json:"before,omitempty"`
+	After    *lang.Symbol  `json:"after,omitempty"`
+}
+    FileDeltaEntry records one added, removed or token-changed occurrence.
+
+type FileDeltaResidual struct {
+	Record string `json:"record"`
+	Reason string `json:"reason"`
+	Before int    `json:"before"`
+	After  int    `json:"after"`
+}
+    FileDeltaResidual counts records lacking evidence for exact comparison.
+    Counts on either side are observations and do not assert a change.
 
 type FileIdentity struct {
 	Kind       string `json:"kind"`
@@ -463,6 +503,12 @@ type SiteRow struct {
 }
     SiteRow is one recorded site of a reference: Reference is the reference's i,
     Line the site's line, 0 when the reader recorded none.
+
+type Sources struct {
+	Before, After []byte
+}
+    Sources supplies the bytes for the two corresponding door results. A non-nil
+    empty slice attests an empty snapshot. Delta uses the first pair.
 
 type Status string
     Status is the answer class of Enclosing and EnclosingRange.

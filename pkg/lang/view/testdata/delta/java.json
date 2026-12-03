@@ -1,0 +1,13 @@
+{
+  "path": "A.java",
+  "partial": false,
+  "entries": [],
+  "residuals": [
+    {
+      "record": "symbol",
+      "reason": "no-fingerprint",
+      "before": 2,
+      "after": 2
+    }
+  ]
+}

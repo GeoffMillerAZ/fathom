@@ -55,8 +55,8 @@
     },
     {
       "name": "delta",
-      "needs": ["read", "span", "signature", "refline", "unresolved", "fingerprint"],
-      "delivery": "planned"
+      "needs": ["read", "fingerprint"],
+      "delivery": "shipped"
     },
     {
       "name": "window",
