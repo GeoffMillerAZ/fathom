@@ -29,7 +29,9 @@
 # Env: FATHOM_TEST_SHARDS (N, default 4); FATHOM_TEST_SHARDS_WEIGHTS (default
 # scripts/test-shards.weights.tsv); FATHOM_TEST_SHARDS_TIMEOUT (per shard,
 # default 10m0s, go test's own default); FATHOM_TEST_SHARDS_BIN (a prebuilt
-# test binary — skips the build; scripts/test-shards_test.sh passes a fake).
+# test binary — skips the build; scripts/test-shards_test.sh passes a fake);
+# FATHOM_TEST_SHARDS_JSON_DIR (HK-5: keep each shard's test2json events in
+# that directory for scripts/gate-time.sh's summary).
 # Bash 3.2-compatible (macOS /bin/bash); perl (already the gate lease's
 # dependency) reads the clock.
 
@@ -201,13 +203,37 @@ if ! cmp -s "${scratch}/selected.sorted" "${scratch}/list.sorted"; then
 fi
 t_listed=$(now)
 
+# HK-5: FATHOM_TEST_SHARDS_JSON_DIR (set by `task test` inside the gate)
+# keeps each shard's test events there as test.shard-<i>.json, when jq and
+# go tool test2json are at hand; otherwise the shards run exactly as before.
+jsondir="${FATHOM_TEST_SHARDS_JSON_DIR:-}"
+if [ -n "$jsondir" ]; then
+  if command -v jq >/dev/null 2>&1 && mkdir -p "$jsondir" &&
+    (cd "$ROOT" && bash "${SCRIPT_DIR}/fathom-go.sh" build -o "${scratch}/test2json" cmd/test2json) >/dev/null 2>&1; then
+    :
+  else
+    jsondir=""
+  fi
+fi
+
 for i in $shards; do
   (
     cd "${ROOT}/${PKG_DIR}"
     t0=$(now)
     set +e
-    "$bin" -test.paniconexit0 "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" >"${scratch}/shard.$i.log" 2>&1
-    rc=$?
+    if [ -n "$jsondir" ]; then
+      # HK-5 (scripts/gate-time.sh): the same run, its events through
+      # test2json for the gate's per-test times; the log a failing shard
+      # shows is that JSON rendered back to go test's output.
+      "$bin" -test.paniconexit0 -test.v=test2json "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" 2>&1 |
+        "${scratch}/test2json" -t -p "$import" >"${scratch}/shard.$i.json"
+      rc=${PIPESTATUS[0]}
+      cp "${scratch}/shard.$i.json" "${jsondir}/test.shard-$i.json"
+      bash "${SCRIPT_DIR}/gate-time.sh" render -1 <"${scratch}/shard.$i.json" >"${scratch}/shard.$i.log" 2>&1
+    else
+      "$bin" -test.paniconexit0 "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" >"${scratch}/shard.$i.log" 2>&1
+      rc=$?
+    fi
     set -e
     echo "$rc $t0 $(now)" >"${scratch}/shard.$i.rc"
   ) &
