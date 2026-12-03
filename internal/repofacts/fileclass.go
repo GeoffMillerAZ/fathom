@@ -207,7 +207,8 @@ func NewFileClasser(tree FileClassTree, paths []string) *FileClasser {
 }
 
 // IgnoredAttributeLines is the number of attribute lines E6 ignored: lines
-// that name neither linguist-generated nor linguist-vendored.
+// that name neither linguist-generated nor linguist-vendored, and lines git
+// drops for a token with an invalid attribute name.
 func (c *FileClasser) IgnoredAttributeLines() int { return c.ignored }
 
 // MacroLine reports whether any in-tree .gitattributes file holds an
@@ -216,40 +217,88 @@ func (c *FileClasser) MacroLine() bool { return c.macro }
 
 var admittedExt = regexp.MustCompile(`^\*\.[A-Za-z0-9_-]+$`)
 
-// parseAttributes reads one .gitattributes body under E6. Only lines naming
+// parseAttributes reads one .gitattributes body under E6, splitting it the
+// way git's read_attr_from_file and parse_attr_line do: a UTF-8 BOM on the
+// first line is dropped, a line ends at its first NUL byte, a line of
+// attrLineLimit bytes or more is dropped, and a pattern opening with '"' is
+// C-unquoted with the attribute tokens starting right after the closing
+// quote. A line holding a token with an invalid attribute name is dropped
+// whole, as git drops it, and counted ignored. Only lines naming
 // linguist-generated or linguist-vendored (set, unset, negated or valued)
-// are read. Such a line is admitted when its pattern has no / and is a
-// literal base name or *.ext; any other pattern makes the source unknown.
+// are read. Such a line is admitted when its pattern is unquoted, has no /
+// and is a literal base name or *.ext; any other pattern makes the source
+// unknown.
 func parseAttributes(data []byte, src *attrSource) (macro bool, ignored int, unknown string) {
-	for _, raw := range bytes.Split(data, []byte("\n")) {
-		fields := strings.FieldsFunc(string(raw), func(r rune) bool { return r == ' ' || r == '\t' || r == '\r' })
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+	lines := bytes.Split(data, []byte("\n"))
+	for n, raw := range lines {
+		line := string(raw)
+		if n == 0 {
+			line = strings.TrimPrefix(line, "\ufeff")
+		}
+		if i := strings.IndexByte(line, 0); i >= 0 {
+			line = line[:i]
+		} else if n < len(lines)-1 {
+			// strbuf_getline drops the CR of a CRLF line ending.
+			line = strings.TrimSuffix(line, "\r")
+		}
+		cp := strings.TrimLeft(line, attrBlank)
+		if cp == "" || cp[0] == '#' {
 			continue
 		}
-		if strings.HasPrefix(fields[0], "[attr]") {
+		if len(line) >= attrLineLimit {
+			ignored++
+			continue
+		}
+		pat, states, quoted := cp, "", false
+		if cp[0] == '"' {
+			if u, rest, ok := unquoteC(cp); ok {
+				pat, states, quoted = u, rest, true
+			}
+		}
+		if !quoted {
+			i := strings.IndexAny(cp, attrBlank)
+			if i < 0 {
+				i = len(cp)
+			}
+			pat, states = cp[:i], cp[i:]
+		}
+		if len(pat) > len("[attr]") && strings.HasPrefix(pat, "[attr]") {
 			macro = true
 			continue
 		}
 		var lings []attrRule
-		for _, f := range fields[1:] {
+		valid := true
+		for _, f := range strings.FieldsFunc(states, func(r rune) bool { return strings.ContainsRune(attrBlank, r) }) {
+			if !attrTokenValid(f) {
+				valid = false
+				break
+			}
 			if r, ok := linguistAttr(f); ok {
 				lings = append(lings, r)
 			}
 		}
-		if len(lings) == 0 {
+		if !valid || len(lings) == 0 {
+			// git's parse_attr_line drops the whole line when any token
+			// names an invalid attribute: its linguist tokens never apply,
+			// and its pattern is never read.
 			ignored++
 			continue
 		}
-		pat := fields[0]
 		var lit, ext string
 		switch {
+		case quoted:
 		case admittedExt.MatchString(pat):
 			ext = pat[1:]
 		case !strings.ContainsAny(pat, `/*?[\"!`):
 			lit = pat
-		default:
+		}
+		if lit == "" && ext == "" {
 			if unknown == "" {
-				unknown = fmt.Sprintf("pattern %q is outside the admitted grammar", pat)
+				form := "pattern"
+				if quoted {
+					form = "quoted pattern"
+				}
+				unknown = fmt.Sprintf("%s %q is outside the admitted grammar", form, pat)
 			}
 			continue
 		}
@@ -261,11 +310,92 @@ func parseAttributes(data []byte, src *attrSource) (macro bool, ignored int, unk
 	return macro, ignored, unknown
 }
 
+// attrBlank is git's attribute-line separator set; attrLineLimit is its
+// ATTR_MAX_LINE_LENGTH: a line that long or longer is ignored.
+const (
+	attrBlank     = " \t\r\n"
+	attrLineLimit = 2048
+)
+
+// unquoteC is git's unquote_c_style: s opens with '"'; it returns the
+// unquoted text and what follows the closing quote, or ok false when the
+// quoting is malformed (git then reads the pattern unquoted).
+func unquoteC(s string) (text, rest string, ok bool) {
+	var b strings.Builder
+	for i := 1; i < len(s); {
+		switch c := s[i]; c {
+		case '"':
+			return b.String(), s[i+1:], true
+		case '\\':
+			if i+1 >= len(s) {
+				return "", "", false
+			}
+			e := s[i+1]
+			i += 2
+			switch e {
+			case 'a':
+				b.WriteByte('\a')
+			case 'b':
+				b.WriteByte('\b')
+			case 'f':
+				b.WriteByte('\f')
+			case 'n':
+				b.WriteByte('\n')
+			case 'r':
+				b.WriteByte('\r')
+			case 't':
+				b.WriteByte('\t')
+			case 'v':
+				b.WriteByte('\v')
+			case '\\', '"':
+				b.WriteByte(e)
+			case '0', '1', '2', '3':
+				if i+1 >= len(s) || s[i] < '0' || s[i] > '7' || s[i+1] < '0' || s[i+1] > '7' {
+					return "", "", false
+				}
+				b.WriteByte((e-'0')<<6 | (s[i]-'0')<<3 | (s[i+1] - '0'))
+				i += 2
+			default:
+				return "", "", false
+			}
+		default:
+			b.WriteByte(c)
+			i++
+		}
+	}
+	return "", "", false
+}
+
+// attrTokenValid reports whether git's parse_attr accepts tok's attribute
+// name: the text after one leading '-' or '!' and before the first '='.
+// The name is invalid when it is empty, starts with '-', holds a character
+// outside A-Z a-z 0-9 - . _, or starts with builtin_ (attr_name_valid and
+// attr_name_reserved).
+func attrTokenValid(tok string) bool {
+	if strings.HasPrefix(tok, "-") || strings.HasPrefix(tok, "!") {
+		tok = tok[1:]
+	}
+	if i := strings.IndexByte(tok, '='); i >= 0 {
+		tok = tok[:i]
+	}
+	if tok == "" || tok[0] == '-' || strings.HasPrefix(tok, "builtin_") {
+		return false
+	}
+	for i := 0; i < len(tok); i++ {
+		ch := tok[i]
+		if !(ch == '-' || ch == '.' || ch == '_' || ('0' <= ch && ch <= '9') || ('a' <= ch && ch <= 'z') || ('A' <= ch && ch <= 'Z')) {
+			return false
+		}
+	}
+	return true
+}
+
 // linguistAttr parses one attribute token naming linguist-generated or
 // linguist-vendored the way git's parse_attr does: the name ends at the
 // first '='; a leading '-' means unset and a leading '!' unspecified,
 // whatever value follows; otherwise name=value carries a value and a bare
-// name means set.
+// name means set. The caller has already dropped any line holding a token
+// attrTokenValid refuses, as git's parse_attr_line does.
 func linguistAttr(tok string) (attrRule, bool) {
 	state, value := attrSet, ""
 	switch {
