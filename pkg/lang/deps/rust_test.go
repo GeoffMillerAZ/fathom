@@ -69,9 +69,9 @@ func TestRustExactCore(t *testing.T) {
 		"src/b/mod.rs":   {true, []string{"edge L1 import src/b/inner.rs@"}},
 		"src/b/inner.rs": {true, []string{"edge L2 import crates/util/src/lib.rs@"}},
 		"src/t.rs": {false, []string{
+			"edge L1 import rust:std@",
 			"edge L2 import cargo:fixture-kit@0.3.1",
 			"edge L4 import cargo:unlocked@",
-			"unknown L1 unsupported-construct",
 			"unknown L3 unsupported-construct",
 			"unknown L4 external-unpinned",
 		}},

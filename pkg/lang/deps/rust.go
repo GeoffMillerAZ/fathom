@@ -31,8 +31,6 @@ var (
 	rustListedAttributes = rustSet("allow", "warn", "deny", "forbid", "doc", "cfg", "inline", "must_use", "repr", "test",
 		"non_exhaustive", "deprecated", "cold", "track_caller", "no_mangle", "expect")
 	rustListedDerives = rustSet("Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash", "Default")
-	// The sysroot crates (D1). Without a Rust runtime class they read unknown.
-	rustSysroot = rustSet("std", "core", "alloc", "proc_macro", "test")
 	// The primitive types: a first segment naming one, unbound, is the type.
 	rustPrimitives = rustSet("bool", "char", "str", "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32",
 		"i64", "i128", "isize", "f32", "f64")
@@ -44,13 +42,15 @@ var (
 	rustPrelude2021 = rustSet("TryFrom", "TryInto", "FromIterator")
 	rustPrelude2024 = rustSet("Future", "IntoFuture")
 
-	rustMacroUse    = regexp.MustCompile(`#\s*!?\s*\[\s*macro_use\b`)
-	rustPathAttr    = regexp.MustCompile(`#\s*!?\s*\[\s*path\b`)
-	rustInclude     = regexp.MustCompile(`\binclude(?:_str|_bytes)?\s*!`)
-	rustMacroRules  = regexp.MustCompile(`macro_rules\s*!\s*(?:r#)?([A-Za-z_][A-Za-z0-9_]*)`)
-	rustUseOfListed = regexp.MustCompile(`\b(?:use|extern\s+crate)\b[^;]*\b(?:` + strings.Join(rustSortedKeys(rustListedMacros), "|") + `)\b`)
-	rustNestedMacro = regexp.MustCompile(`(?:r#)?([A-Za-z_][A-Za-z0-9_]*)\s*!\s*[\(\[\{]`)
-	errRustTooLarge = errors.New("rust module tree over its bound")
+	rustMacroUse = regexp.MustCompile(`#\s*!?\s*\[\s*macro_use\b`)
+	rustPathAttr = regexp.MustCompile(`#\s*!?\s*\[\s*path\b`)
+	rustInclude  = regexp.MustCompile(`\binclude(?:_str|_bytes)?\s*!`)
+	// An `extern crate` renamed to a sysroot crate's name (D1).
+	rustSysrootRename = regexp.MustCompile(`\bextern\s+crate\s+(?:r#)?[A-Za-z_][A-Za-z0-9_]*\s+as\s+(?:r#)?(?:std|core|alloc|proc_macro|test)\b`)
+	rustMacroRules    = regexp.MustCompile(`macro_rules\s*!\s*(?:r#)?([A-Za-z_][A-Za-z0-9_]*)`)
+	rustUseOfListed   = regexp.MustCompile(`\b(?:use|extern\s+crate)\b[^;]*\b(?:` + strings.Join(rustSortedKeys(rustListedMacros), "|") + `)\b`)
+	rustNestedMacro   = regexp.MustCompile(`(?:r#)?([A-Za-z_][A-Za-z0-9_]*)\s*!\s*[\(\[\{]`)
+	errRustTooLarge   = errors.New("rust module tree over its bound")
 )
 
 const rustQuery = `
@@ -207,6 +207,7 @@ type rustRead struct {
 	pkg      *cargoPackage
 	ws       *cargoWorkspace
 	rebound  bool // E8: a listed macro name is rebound in the package
+	renamed  bool // D1: the package renames an extern crate to a sysroot crate's name
 	pathAttr bool // the package has #[path], include!, include_str! or include_bytes!: module ownership is open
 	cx       *rsContext
 	self     *rsFile
@@ -363,6 +364,9 @@ func (r *rustRead) scanPackage() bool {
 					if rustListedMacros[string(m[1])] {
 						r.rebound = true
 					}
+				}
+				if rustSysrootRename.Match(src) {
+					r.renamed = true
 				}
 				if rustPathAttr.Match(src) || rustInclude.Match(src) {
 					r.pathAttr = true
