@@ -11,6 +11,11 @@ import "testing"
 // new process (its counter below the old one) counts from zero again. No
 // allocation: it runs on the sampler's path.
 func TestChildWriteTrackerCountsSampledChildren(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	var tr ChildWriteTracker
 	steps := []struct {
 		pids    []int32
