@@ -259,6 +259,17 @@ func TestFileClassConflicts(t *testing.T) {
 	}
 }
 
+// TestFileClassUnreadSourcesNameCaseFolding is round 1 item 6: the fact
+// never reads core.ignorecase, so the unread list names it.
+func TestFileClassUnreadSourcesNameCaseFolding(t *testing.T) {
+	for _, s := range FileClassUnreadSources {
+		if s == "core.ignorecase" {
+			return
+		}
+	}
+	t.Fatalf("FileClassUnreadSources %q does not name core.ignorecase", FileClassUnreadSources)
+}
+
 // TestFileClassIgnoredLines: E6 reports how many attribute lines it ignored.
 func TestFileClassIgnoredLines(t *testing.T) {
 	tree := memTree{".gitattributes": "* text=auto\n*.png binary\n# c\n*.go linguist-generated\n", "x/.gitattributes": "*.sh eol=lf\n"}
