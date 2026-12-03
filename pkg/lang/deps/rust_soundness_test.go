@@ -133,3 +133,29 @@ func TestRustRuntimeNames(t *testing.T) {
 			"src/lib.rs", true, []string{"edge L1 import src/x.rs@", "edge L2 import src/x.rs@", "edge L3 import src/x.rs@"}},
 	})
 }
+
+const (
+	regexManifest = rustManifest + "\n[dependencies]\nregex = \"1\"\n"
+	rustLockRegex = "version = 4\n\n[[package]]\nname = \"regex\"\nversion = \"1.11.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+)
+
+// TestRustSoundnessRound3 pins round 3 item 2: an `extern crate` in the
+// walked scope binds a name in the type namespace, so a path through that
+// scope can reach a crate the walk would read as a local item.
+func TestRustSoundnessRound3(t *testing.T) {
+	runRustShapes(t, []rustShape{
+		{"renamed extern crate in the walked scope (R3-2)", map[string]string{"Cargo.toml": regexManifest, "Cargo.lock": rustLockRegex,
+			"src/lib.rs":     "mod prelude;\nfn g() { crate::prelude::foo::Regex::new(); }\n",
+			"src/prelude.rs": "pub extern crate regex as foo;\n"},
+			"src/lib.rs", false, []string{"edge L1 import src/prelude.rs@", "edge L2 import src/prelude.rs@",
+				"unknown L2 unsupported-construct"}},
+		{"sysroot extern crate in an inline module reached by path (R3-2)", map[string]string{"Cargo.toml": rustManifest,
+			"src/lib.rs":  "pub mod __private {\n    pub extern crate core;\n}\nmod user;\n",
+			"src/user.rs": "fn g() { crate::__private::core::mem::drop(1); }\n"},
+			"src/user.rs", false, []string{"edge L1 import src/lib.rs@", "unknown L1 unsupported-construct"}},
+		{"inline module without an extern crate stays complete (R3-2)", map[string]string{"Cargo.toml": rustManifest,
+			"src/lib.rs":  "pub mod __private {\n    pub fn drop(_: u8) {}\n}\nmod user;\n",
+			"src/user.rs": "fn g() { crate::__private::drop(1); }\n"},
+			"src/user.rs", true, []string{"edge L1 import src/lib.rs@"}},
+	})
+}
