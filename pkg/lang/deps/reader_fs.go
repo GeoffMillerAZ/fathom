@@ -26,7 +26,7 @@ func (r repositoryFS) Stat(name string) (fs.FileInfo, error) {
 	if name == "." {
 		return fs.Stat(r.view, name)
 	}
-	if !validPath(name) {
+	if !validTreePath(name) {
 		return nil, fs.ErrInvalid
 	}
 	parent := "."

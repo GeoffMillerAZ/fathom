@@ -278,7 +278,7 @@ func TestJSRepositoryInventoryRefusal(t *testing.T) {
 		{name: "tracked symlink", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
 			extra: fstest.MapFS{"site/theme": {Mode: fs.ModeSymlink, Data: []byte("../packages")}}},
 		{name: "path the view cannot carry", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
-			extra: fstest.MapFS{"tests/fixtures/{curly-path}/index.js": {}}},
+			extra: fstest.MapFS{"tests/fixtures/control\u0085path/index.js": {}}},
 		// Under bundler resolution a bare builtin name is a package name, so a
 		// refused inventory leaves it unknown, as it does for TypeScript.
 		{name: "bundler builtin name", src: "require('fs');", code: deps.UnknownUnsupportedConstruct,
