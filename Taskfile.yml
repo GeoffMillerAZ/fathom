@@ -30,6 +30,14 @@ vars:
   # When configured, every Taskfile Go invocation uses that dedicated root
   # and enforces FATHOM_CACHE_MAX_MIB (default 8192) on the build cache.
   GO: bash scripts/fathom-go.sh
+  # HK-5: each validate:unleased step records its start and end, and the go
+  # test steps run with -json rendered back to go test's own output, so the
+  # gate prints where its time went at its end (log only; scripts/gate-time.sh).
+  # Outside validate:unleased every call is a no-op and the steps run as before.
+  GATE_TIME: bash scripts/gate-time.sh
+  # The records are no-ops in a copy of this Taskfile without the script (the
+  # script tests that run a task in a scratch repository).
+  GATE_REC: test ! -f scripts/gate-time.sh || bash scripts/gate-time.sh
   # Go files we own — exclude tmp/ scans, ref/ external clones, workspace/ (build
   # artifacts + calibration clones), _reference/ copies, testdata/ fixtures, and
   # third_party/ (the kit mirrors — upstream's code, upstream's formatting;
@@ -60,7 +68,7 @@ tasks:
 
   merge-debris-check:
     desc: Reject conflict markers and tracked backup or reject files
-    cmds: [bash scripts/check-merge-debris.sh]
+    cmds: [{cmd: "{{.GATE_REC}} begin merge-debris-check", silent: true}, {defer: "{{.GATE_REC}} end merge-debris-check {{.EXIT_CODE}}", silent: true}, bash scripts/check-merge-debris.sh]
 
   fmt:
     desc: Format all Go code
@@ -69,6 +77,8 @@ tasks:
   fmt-check:
     desc: Fail if any Go file (excluding tmp/ and _reference/) is not gofmt-clean
     cmds:
+      - {cmd: "{{.GATE_REC}} begin fmt-check", silent: true}
+      - {defer: "{{.GATE_REC}} end fmt-check {{.EXIT_CODE}}", silent: true}
       - |
         files="{{.GOFILES}}"
         [ -z "$files" ] && exit 0
@@ -77,11 +87,13 @@ tasks:
 
   vet:
     desc: go vet across fathom's own packages (third_party/ excluded, ADR-070)
-    cmds: ["{{.GO}} vet $({{.GO}} list ./... | grep -v /third_party/)"]
+    cmds: [{cmd: "{{.GATE_REC}} begin vet", silent: true}, {defer: "{{.GATE_REC}} end vet {{.EXIT_CODE}}", silent: true}, "{{.GO}} vet $({{.GO}} list ./... | grep -v /third_party/)"]
 
   cue-vet:
     desc: Validate every CUE schema package (+ positive testdata)
     cmds:
+      - {cmd: "{{.GATE_REC}} begin cue-vet", silent: true}
+      - {defer: "{{.GATE_REC}} end cue-vet {{.EXIT_CODE}}", silent: true}
       - |
         command -v cue >/dev/null 2>&1 || { echo "cue not installed — skipping"; exit 0; }
         found=0
@@ -180,6 +192,8 @@ tasks:
     # (cmd/fathom/testrunhook_declared.go) reads the declared test commands
     # from this Taskfile.
     cmds:
+      - {cmd: "{{.GATE_REC}} begin test", silent: true}
+      - {defer: "{{.GATE_REC}} end test {{.EXIT_CODE}}", silent: true}
       - "{{.GO}} vet -tags=fathom_grammar_audit ./internal/extractor/tsengine ./calibration/oracles/scip-clang/cpp-screen"
       - |
         export CGO_ENABLED=1
@@ -187,10 +201,10 @@ tasks:
         pkgs=$({{.GO}} list ./... | grep -v '/cmd/fathom$' | grep -v '/internal/fusion/perfgate$' | grep -v /third_party/) || exit 1
         mkdir -p workspace/tmp
         shardout=$(mktemp workspace/tmp/test-shards-out.XXXXXX)
-        bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh >"$shardout" 2>&1 & shards=$!
+        FATHOM_TEST_SHARDS_JSON_DIR=$({{.GATE_TIME}} dir) bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh >"$shardout" 2>&1 & shards=$!
         pkgout=$(mktemp workspace/tmp/test-pkgs-out.XXXXXX)
         rcfile=$(mktemp workspace/tmp/test-pkgs-rc.XXXXXX)
-        { bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh {{.GO}} test -race -p 4 $pkgs 2>&1; echo $? >"$rcfile"; } | tee "$pkgout"
+        { {{.GATE_TIME}} gotest test -- bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh {{.GO}} test -race -p 4 $pkgs 2>&1; echo $? >"$rcfile"; } | tee "$pkgout"
         [ "$(cat "$rcfile")" = 0 ] || rc=1
         wait $shards || rc=1
         cat "$shardout"
@@ -202,11 +216,11 @@ tasks:
 
   perfgate:
     desc: The typed-edges performance gate (internal/fusion/perfgate) WITHOUT -race - it times the typed pass against a syntax-only baseline, and under -race it would time the race detector. Every other package, internal/fusion included, stays under -race in `task test`; this package is excluded from that line and runs here, in validate:unleased
-    cmds: ["bash scripts/scratch-home.sh {{.GO}} test -count=1 ./internal/fusion/perfgate/..."]
+    cmds: [{cmd: "{{.GATE_REC}} begin perfgate", silent: true}, {defer: "{{.GATE_REC}} end perfgate {{.EXIT_CODE}}", silent: true}, "{{.GATE_TIME}} gotest perfgate -- bash scripts/scratch-home.sh {{.GO}} test -count=1 ./internal/fusion/perfgate/..."]
 
   simulink-gate:
     desc: The Simulink reader's memory and CPU bounds (internal/extractor TestReadSimulinkModelHeapBound, TestSimulinkHashburnCPU, TestSimulinkResolveHashWork) WITHOUT -race - they measure a child's peak resident set and CPU time, which under -race are the race detector's, so they skip there; this step, in validate:unleased, is where they run (S5-R4)
-    cmds: ["bash scripts/scratch-home.sh {{.GO}} test -count=1 -run '^(TestReadSimulinkModelHeapBound|TestSimulinkHashburnCPU|TestSimulinkResolveHashWork)$' ./internal/extractor"]
+    cmds: [{cmd: "{{.GATE_REC}} begin simulink-gate", silent: true}, {defer: "{{.GATE_REC}} end simulink-gate {{.EXIT_CODE}}", silent: true}, "{{.GATE_TIME}} gotest simulink-gate -- bash scripts/scratch-home.sh {{.GO}} test -count=1 -run '^(TestReadSimulinkModelHeapBound|TestSimulinkHashburnCPU|TestSimulinkResolveHashWork)$' ./internal/extractor"]
 
   test:affected:
     desc: "Run the tests the diff since the merge-base with origin/main can reach or read (TQ-35, ADR-090): `fathom tests select --safe` over the call graph, the observed test inputs (task test:inputs) and new tests in changed test files, with task t's isolation; fails open to task test. Advisory: the pre-push gate still runs everything (SINCE=<ref> overrides the base)"
@@ -346,6 +360,8 @@ tasks:
   scripts-check:
     desc: bash -n every scripts/*.sh (syntax gate — A2-2's skip note depends on this running in CI via task validate), the script tests, and the app-kit mirror's closure manifest (DS-4)
     cmds:
+      - {cmd: "{{.GATE_REC}} begin scripts-check", silent: true}
+      - {defer: "{{.GATE_REC}} end scripts-check {{.EXIT_CODE}}", silent: true}
       - |
         rc=0
         for f in scripts/*.sh scripts/gdev/*.sh; do
@@ -366,6 +382,7 @@ tasks:
         bash scripts/lx-parity_test.sh
         bash scripts/prepush-receipts_test.sh
         bash scripts/test-shards_test.sh
+        bash scripts/gate-time_test.sh
         bash scripts/scratch-home_test.sh
         bash scripts/fleet-services_test.sh
         bash scripts/gdev/cold-arm_test.sh
@@ -407,17 +424,19 @@ tasks:
     # ./internal/scenariobench (race, under the test task's CGO_ENABLED=1), and
     # the dep ran it a second time (77–102 s each, measured 2026-09-30).
     deps: [merge-debris-check, fmt-check, vet, cue-vet, vendor-check, testkit-schema-check, clean-clone-check, stranger-check, store-purego, scripts-check, config-audit, intent-index-check, intent-guard-check, bench-l0-gate, tenancy-lint, changelog-check, perfgate, simulink-gate, record-ids-check, dependency-boundaries, lx-parity]
-    cmds: [{ task: test }]
+    # HK-5: the deferred summary prints where the time went, pass or fail
+    # (a failing dependency prints it from its own end record instead).
+    cmds: [{defer: "{{.GATE_REC}} summary", silent: true}, { task: test }]
 
   lx-parity:
     desc: Check standalone capability evidence and exact parity debt
-    cmds: ["{{.GO}} run ./internal/langcapgen/check check"]
+    cmds: [{cmd: "{{.GATE_REC}} begin lx-parity", silent: true}, {defer: "{{.GATE_REC}} end lx-parity {{.EXIT_CODE}}", silent: true}, "{{.GO}} run ./internal/langcapgen/check check"]
 
   dependency-boundaries:
     desc: Evaluate the standalone family's direct import rules over native Go production scope
     # The tagged live evaluation runs here once. The regular test suite runs
     # its smaller native parity fixtures without repeating the repository scan.
-    cmds: ["CGO_ENABLED=1 bash scripts/temp-path-canary.sh {{.GO}} test -tags=boundarygate -race -count=1 -v -run '^TestFamilyDependencyBoundaryGate$' ./cmd/fathom-lang"]
+    cmds: [{cmd: "{{.GATE_REC}} begin dependency-boundaries", silent: true}, {defer: "{{.GATE_REC}} end dependency-boundaries {{.EXIT_CODE}}", silent: true}, "CGO_ENABLED=1 {{.GATE_TIME}} gotest dependency-boundaries -- bash scripts/temp-path-canary.sh {{.GO}} test -tags=boundarygate -race -count=1 -v -run '^TestFamilyDependencyBoundaryGate$' ./cmd/fathom-lang"]
 
   push:
     desc: "Gated push (I40/I41, agentic-kit fathom-pack push gates — docs/project-intent/operating.md §5 in the vendored kit): refuses without the lefthook pre-push hook, then pushes HEAD:main over smart HTTP derived from origin"
@@ -431,38 +450,46 @@ tasks:
 
   bench-l0-gate:
     desc: "Free, every commit (ADR-035 decision 5; docs/plans/verbs.md VB-6/VB-7/VB-17): the L0 index oracle (TestIndexOracleGoldens, internal/indexbench/testdata/l0-goldens.json), L1 payload replay (TestPayloadReplay, internal/indexbench/testdata/l1-replay.json), and the L0 freshness probe (TestFreshnessProbe, internal/indexbench/testdata/freshness-probe.json — vision 29 §3 wave D, M7) over the fauxtown fixture fleet, named as its own validate dependency rather than left to be swept in by the package-wide `go test ./...`. Fauxtown is three tiny services — measured well under a second — so no subset is pinned; if a future fixture fleet makes this slow, pin a subset here and say so in the golden's comment instead of dropping the gate."
-    cmds: ["CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=14.0 {{.GO}} test -race -run 'TestIndexOracleGoldens|TestPayloadReplay|TestFreshnessProbe' ./internal/indexbench/..."]
+    cmds: [{cmd: "{{.GATE_REC}} begin bench-l0-gate", silent: true}, {defer: "{{.GATE_REC}} end bench-l0-gate {{.EXIT_CODE}}", silent: true}, "CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=14.0 {{.GATE_TIME}} gotest bench-l0-gate -- {{.GO}} test -race -run 'TestIndexOracleGoldens|TestPayloadReplay|TestFreshnessProbe' ./internal/indexbench/..."]
 
   tenancy-lint:
     desc: "Free, every commit (design §4.7, RT-91/RT-92): the tenancy lint's syntactic rules over cmd/, internal/ and pkg/ (whole reads and walks in handler packages, whole-table loads, uncontexted exec, Background contexts in request-path files, bare goroutines, package-level maps, raw http.Serve, :7575 in tests, a test cmd.Env without os.Environ()), the allowlist in step with the tree's //fathom:tenancy-allow excuses, and the allowlist ratchet. Named as its own validate dependency, like bench-l0-gate, rather than left to the package-wide go test ./..."
-    cmds: ["{{.GO}} test -count=1 ./internal/lint/tenancy/..."]
+    cmds: [{cmd: "{{.GATE_REC}} begin tenancy-lint", silent: true}, {defer: "{{.GATE_REC}} end tenancy-lint {{.EXIT_CODE}}", silent: true}, "{{.GATE_TIME}} gotest tenancy-lint -- {{.GO}} test -count=1 ./internal/lint/tenancy/..."]
 
   record-ids-check:
     desc: Record-id uniqueness (ADR-081 d5); active plans only, cross-plan checks opt in
     deps: [build]
-    cmds: ["bin/fathom gate record-ids"]
+    cmds: [{cmd: "{{.GATE_REC}} begin record-ids-check", silent: true}, {defer: "{{.GATE_REC}} end record-ids-check {{.EXIT_CODE}}", silent: true}, "bin/fathom gate record-ids"]
 
   changelog-check:
     desc: Change-note fragments lint - every file under docs/changelog/unreleased/ holds one known heading and at least one line, and CHANGELOG.md's [Unreleased] holds only the pointer line
     cmds:
+      - {cmd: "{{.GATE_REC}} begin changelog-check", silent: true}
+      - {defer: "{{.GATE_REC}} end changelog-check {{.EXIT_CODE}}", silent: true}
       - "{{.GO}} run ./third_party/agentic-kit/cmd/release-notes -check"
 
   config-audit:
     desc: Custodian gate (invariants I16/I34/I37, PC-14) — this repo's own agent config holds every concern in .fathom/concerns.cue; a down daemon reads unable-to-check, never a violation
     deps: [build]
     cmds:
+      - {cmd: "{{.GATE_REC}} begin config-audit", silent: true}
+      - {defer: "{{.GATE_REC}} end config-audit {{.EXIT_CODE}}", silent: true}
       - bin/fathom config audit --repo .
 
   intent-guard-check:
     desc: Edit-time intent gate (IV-3a, ADR-074 decision 6) — .fathom/guard.cue's generated intent entries match the router's sensitive-surface table (one map, not two); drift exits 1 naming the first entry. Fix with bin/fathom intent export --guard --write, in the same commit as the router change
     deps: [build]
     cmds:
+      - {cmd: "{{.GATE_REC}} begin intent-guard-check", silent: true}
+      - {defer: "{{.GATE_REC}} end intent-guard-check {{.EXIT_CODE}}", silent: true}
       - bin/fathom intent export --guard --check
 
   intent-index-check:
     desc: Decisions-index parity gate (IV-2, ADR-074) — every ADR-NNN heading of ADR.md has exactly one row in docs/intent/decisions/README.md and every row names a heading; drift exits 1 naming each id and the side that lacks it
     deps: [build]
     cmds:
+      - {cmd: "{{.GATE_REC}} begin intent-index-check", silent: true}
+      - {defer: "{{.GATE_REC}} end intent-index-check {{.EXIT_CODE}}", silent: true}
       - bin/fathom intent index --check
 
   sync-kit:
@@ -478,19 +505,19 @@ tasks:
 
   clean-clone-check:
     desc: Adopter guard — the committed tree must build with no sibling checkouts and no go.work
-    cmds: ["bash scripts/clean-clone-check.sh"]
+    cmds: [{cmd: "{{.GATE_REC}} begin clean-clone-check", silent: true}, {defer: "{{.GATE_REC}} end clean-clone-check {{.EXIT_CODE}}", silent: true}, "bash scripts/clean-clone-check.sh"]
 
   vendor-check:
     desc: Drift guard — assert each kit mirror, reverse-rewritten (cmd/kitrewrite -reverse), matches the commit its .vendor-commit pins, app-kit's on only the paths third_party/app-kit.keep lists (skips gracefully without the sibling checkouts)
-    cmds: ["bash scripts/vendor-check.sh"]
+    cmds: [{cmd: "{{.GATE_REC}} begin vendor-check", silent: true}, {defer: "{{.GATE_REC}} end vendor-check {{.EXIT_CODE}}", silent: true}, "bash scripts/vendor-check.sh"]
 
   testkit-schema-check:
     desc: "Drift guard (vision 33 / ADR-043 stage 0, TC-1) — assert schema/testkit/{manifest,result}.cue match the commit schema/testkit/.vendor-commit pins from the test kit's own schema/ directory (skips gracefully without a test kit checkout)"
-    cmds: ["bash scripts/testkit-schema-check.sh"]
+    cmds: [{cmd: "{{.GATE_REC}} begin testkit-schema-check", silent: true}, {defer: "{{.GATE_REC}} end testkit-schema-check {{.EXIT_CODE}}", silent: true}, "bash scripts/testkit-schema-check.sh"]
 
   stranger-check:
     desc: "Adopter guard (RP-23) — copy the tracked tree to $TMPDIR (outside the module, so a parallel `go vet ./...` never walks it), build with GOWORK=off, run `fathom init --harness=none --skills` on a stranger's repository (the fauxtown fleet as its own git repo, a fixed first index: O1339) and `fathom doctor` against a throwaway daemon + temp store with a temp HOME; fail on any FAIL row or a binary_fresh against the copy that is not PASS. Its stubbed test runs first. Prints its elapsed seconds."
-    cmds: ["bash scripts/stranger-check_test.sh", "bash scripts/stranger-check.sh"]
+    cmds: [{cmd: "{{.GATE_REC}} begin stranger-check", silent: true}, {defer: "{{.GATE_REC}} end stranger-check {{.EXIT_CODE}}", silent: true}, "bash scripts/stranger-check_test.sh", "bash scripts/stranger-check.sh"]
 
   store-purego:
     desc: Purity guard (invariant I2, ADR-025) — internal/store must build and pass -race under CGO_ENABLED=0
@@ -504,6 +531,8 @@ tasks:
     # without -race and `task test` races internal/store under cgo. macOS is
     # unchanged.
     cmds:
+      - {cmd: "{{.GATE_REC}} begin store-purego", silent: true}
+      - {defer: "{{.GATE_REC}} end store-purego {{.EXIT_CODE}}", silent: true}
       - |
         if [ "$(uname -s)" = Darwin ]; then
           CGO_ENABLED=0 {{.GO}} test -race ./internal/store/
@@ -527,6 +556,8 @@ tasks:
     # Pure Go off darwin, whatever the shell exports (ADR-066); darwin follows
     # CGO_ENABLED (default 1, for the two proc readers).
     cmds:
+      - {cmd: "{{.GATE_REC}} begin build", silent: true}
+      - {defer: "{{.GATE_REC}} end build {{.EXIT_CODE}}", silent: true}
       - "{{if ne OS \"darwin\"}}CGO_ENABLED=0 {{end}}{{.GO}} build -o bin/fathom ./cmd/fathom"
       # fathom-lang (ADR-092) is the language library as a standalone binary:
       # pure Go on every OS, so no cgo whatever the shell exports.
