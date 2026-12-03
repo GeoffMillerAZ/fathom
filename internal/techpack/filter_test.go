@@ -152,6 +152,11 @@ func TestEveryDiscoverCallRoutesThroughServed(t *testing.T) {
 // never writes `exclude_packs` is not evaluated as CUE, while a file that
 // does still yields the list.
 func TestPolicyForLoadsProjectOnlyWhenExcludePacksIsWritten(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	repo := pinnedRepo(t)
 	writeFile(t, repo, ".fathom/guard.cue", `guards: [{scopes: ["**"], note: "n", max_rules: 1}]`+"\n")
 	PolicyFor(repo) // warm package-level state
