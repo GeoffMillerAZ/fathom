@@ -39,7 +39,12 @@ const javaFileQuery = `
 // Only the package name is skipped: package annotations sit inside the
 // declaration and go through the same rules. Supertype clauses and
 // anonymous bodies (@super, @anon) bound where an inherited member type
-// can arrive with no token naming its file (L3).
+// can arrive with no token naming its file (L3). A type or field selected
+// through an imported type (@thead, field_access @head: Base.Inner,
+// GSub<String>.Member, Base.FIELD) and a qualified creation (@new:
+// s.new Member()) may name a member inherited from a file no token names,
+// so they stop the file too. A method call on an imported type (@callhead)
+// names no type and keeps its pass.
 const javaUseQuery = `
 (import_declaration) @import
 (package_declaration [(identifier) (scoped_identifier)] @skip)
@@ -47,12 +52,14 @@ const javaUseQuery = `
 (super_interfaces) @super
 (extends_interfaces) @super
 (object_creation_expression type: (_) @anontype (class_body)) @anon
+(object_creation_expression type: (_) @newtype) @new
 (identifier) @token
 (type_identifier) @token
 (scoped_type_identifier . (type_identifier) @thead)
+(scoped_type_identifier . (generic_type . (type_identifier) @thead))
 (scoped_identifier . (identifier) @thead)
 (field_access object: (identifier) @head)
-(method_invocation object: (identifier) @head)
+(method_invocation object: (identifier) @callhead)
 (class_body (field_declaration declarator: (variable_declarator name: (identifier) @var))) @scope
 (interface_body (constant_declaration declarator: (variable_declarator name: (identifier) @var))) @scope
 (enum_body (enum_constant name: (identifier) @var)) @scope
@@ -259,6 +266,9 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 		at       uint32
 		line     int
 		typeOnly bool
+		// A type head or a field access selects a member of an imported
+		// type, which may be inherited from a file no token names.
+		member bool
 	}
 	var heads []head
 	stop, sameUse := 0, false
@@ -287,6 +297,22 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 				at(anon.Line())
 			}
 			continue
+		case "new", "newtype":
+			var creation, typ *tsengine.Node
+			for i := range match.Captures {
+				switch match.Captures[i].Name {
+				case "new":
+					creation = &match.Captures[i].Node
+				case "newtype":
+					typ = &match.Captures[i].Node
+				}
+			}
+			if creation == nil || typ == nil || typ.StartByte < creation.StartByte || javaCompact(string(src[creation.StartByte:typ.StartByte])) != "new" {
+				// A qualified creation (s.new Member()) names a member
+				// type of an expression's type: no token names its file.
+				at(c.Node.Line())
+			}
+			continue
 		}
 		switch c.Name {
 		case "import", "skip":
@@ -295,8 +321,8 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 			if samePackage[c.Node.Text(src)] {
 				sameUse = true
 			}
-		case "head", "thead":
-			heads = append(heads, head{c.Node.Text(src), c.Node.StartByte, c.Node.Line(), c.Name == "thead"})
+		case "head", "thead", "callhead":
+			heads = append(heads, head{c.Node.Text(src), c.Node.StartByte, c.Node.Line(), c.Name == "thead", c.Name != "callhead"})
 		default:
 			var name string
 			isType := false
@@ -339,7 +365,16 @@ func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared java
 		}
 	}
 	for _, h := range heads {
-		if javaWithin(skip, h.at) || imported[h.name] || topLevel[h.name] {
+		if javaWithin(skip, h.at) {
+			continue
+		}
+		if imported[h.name] {
+			if h.member {
+				at(h.line)
+			}
+			continue
+		}
+		if topLevel[h.name] {
 			continue
 		}
 		known := false
