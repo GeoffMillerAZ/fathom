@@ -214,6 +214,13 @@ import "struct"
 	// frontmatter. So a host needs the injections query, the module symbol
 	// and the import strategy. Omitted: a range's imports and top-level calls
 	// are dropped (HTML's <script>).
+	// head_refs "declaration": a reference written on a definition's own
+	// lines above its @name (a Java annotation, a return type on the line
+	// before the name: modifiers of that declaration, JLS 9.7.4) is recorded
+	// at the name's line, so it originates from that declaration. Omitted: a
+	// reference keeps the line it is written on.
+	head_refs?: "declaration"
+
 	injection_host?: bool
 	if injection_host != _|_ if injection_host {
 		_hostNeedsInjections:   true & (queries.injections != _|_)

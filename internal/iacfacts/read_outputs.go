@@ -146,6 +146,17 @@ func (w *outputWalker) Enter(n hclsyntax.Node) hcl.Diagnostics {
 		if w.depth == 0 {
 			w.reads = append(w.reads, renderReadPath(x.Traversal))
 		}
+	case *hclsyntax.SplatExpr:
+		// x[*].password and x.*.password read password of each element; the
+		// attribute sits in a traversal relative to the splat's anonymous
+		// symbol, which is no scope traversal of its own.
+		src, okSrc := x.Source.(*hclsyntax.ScopeTraversalExpr)
+		each, okEach := x.Each.(*hclsyntax.RelativeTraversalExpr)
+		if w.depth == 0 && okSrc && okEach {
+			if _, anon := each.Source.(*hclsyntax.AnonSymbolExpr); anon {
+				w.reads = append(w.reads, renderReadPath(src.Traversal)+renderReadPath(each.Traversal))
+			}
+		}
 	}
 	return nil
 }
