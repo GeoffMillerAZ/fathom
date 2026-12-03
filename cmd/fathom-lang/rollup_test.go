@@ -293,8 +293,8 @@ func TestRollupDependentsUseUnitEdges(t *testing.T) {
 }
 
 // TestRollupDependentsCompleteness: the reverse closure states whether it is
-// the whole answer. It is complete only when every unit the rollup partitions
-// reads complete, which is wider than the exact reverse rule and sound.
+// the whole answer. It is complete only when every Go unit reads complete and
+// no edge is unresolved, which is wider than the exact reverse rule and sound.
 func TestRollupDependentsCompleteness(t *testing.T) {
 	base := map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.24\n",
@@ -304,22 +304,36 @@ func TestRollupDependentsCompleteness(t *testing.T) {
 	withOutside := maps.Clone(base)
 	// An incomplete unit outside the closure of b.
 	withOutside["z/z.go"] = "//go:build linux\n\npackage z\n"
+	// a reaches b through an excluded directory: the in-module import of it
+	// resolves to no unit, so a is a dependent the closure cannot see.
+	through := func(dir string) map[string]string {
+		return map[string]string{
+			"go.mod":      "module example.com/m\n\ngo 1.24\n",
+			"a/a.go":      "package a\n\nimport _ \"example.com/m/" + dir + "\"\n",
+			dir + "/x.go": "package x\n\nimport _ \"example.com/m/b\"\n",
+			"b/b.go":      "package b\n",
+		}
+	}
 	for _, tc := range []struct {
 		name       string
 		tree       map[string]string
 		extra      []string
+		units      []string
 		complete   bool
 		incomplete int
 	}{
-		{"untrusted", base, nil, false, 3},
-		{"trusted", base, []string{"-trust-unmeasured", "go"}, true, 0},
-		{"trusted-outside", withOutside, []string{"-trust-unmeasured", "go"}, false, 2},
+		{"untrusted", base, nil, []string{"go-package:example.com/m/a"}, false, 3},
+		{"trusted", base, []string{"-trust-unmeasured", "go"}, []string{"go-package:example.com/m/a"}, true, 0},
+		{"trusted-outside", withOutside, []string{"-trust-unmeasured", "go"}, []string{"go-package:example.com/m/a"}, false, 2},
+		// a reads incomplete (unresolved-edge) and so does its module.
+		{"underscore-dir", through("_x"), []string{"-trust-unmeasured", "go"}, []string{"file:_x/x.go"}, false, 2},
+		{"testdata-dir", through("testdata/x"), []string{"-trust-unmeasured", "go"}, []string{"file:testdata/x/x.go"}, false, 2},
 	} {
 		args := append(slices.Clone(tc.extra), "-dependents", "go-package:example.com/m/b")
 		doc := runRollupTest(t, writeRollupTree(t, tc.tree), args...)
 		d := doc.Dependents
-		if d == nil || !slices.Equal(d.Units, []string{"go-package:example.com/m/a"}) {
-			t.Fatalf("%s: dependents %+v", tc.name, d)
+		if d == nil || !slices.Equal(d.Units, tc.units) {
+			t.Fatalf("%s: dependents %+v, want units %v", tc.name, d, tc.units)
 		}
 		if d.Complete != tc.complete || d.IncompleteUnits != tc.incomplete {
 			t.Errorf("%s: complete=%v incomplete_units=%d, want %v and %d; units %+v", tc.name, d.Complete, d.IncompleteUnits, tc.complete, tc.incomplete, doc.Units)
