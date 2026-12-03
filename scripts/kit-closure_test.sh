@@ -170,13 +170,31 @@ printf 'module github.com/geoffmilleraz/agentic-kit\n' > "${AK}/go.mod.upstream"
 printf 'go 1.26\n\nuse .\n' > "${AK}/go.work.upstream"
 printf '\n' > "${AK}/go.work.sum.upstream"
 printf '0123456789abcdef0123456789abcdef01234567\n' > "${AK}/.vendor-commit"
+# Round 2, a kept test builds: the decision tests and an adapter's tests read
+# testdata/; a test kept by a reference alone (kits/assign) needs its
+# package's own files and what they import (foundations/helper).
+mkdir -p "${AK}/foundations/decision/testdata" "${AK}/foundations/decision/llm/testdata" \
+  "${AK}/kits/assign/testdata" "${AK}/foundations/helper" "${AK}/foundations/decision/tagged"
+printf '{}\n' > "${AK}/foundations/decision/testdata/case.json"
+printf 'golden\n' > "${AK}/foundations/decision/llm/testdata/x.golden"
+printf 'package assign\n\nimport _ "%s/%s/foundations/helper"\n' "${AM}" "${AKP}" > "${AK}/kits/assign/assign.go"
+printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) {}\n' > "${AK}/kits/assign/assign_test.go"
+printf 'in\n' > "${AK}/kits/assign/testdata/in.txt"
+printf 'package helper\n' > "${AK}/foundations/helper/h.go"
+# Round 2, imports under a build tag: internal/decide imports an adapter
+# only from a file a constraint excludes; hexagonal_test.go parses it anyway.
+printf '//go:build never\n\npackage decide\n\nimport _ "%s/%s/foundations/decision/tagged"\n' "${AM}" "${AKP}" > "${A}/internal/decide/tagged.go"
+printf 'package tagged\n' > "${AK}/foundations/decision/tagged/tagged.go"
+printf 'package tagged\n' > "${AK}/foundations/decision/tagged/tagged_test.go"
+# Round 2, a symlink to a file: kept while its target file is kept.
+ln -s AGENTS.md "${AK}/CLAUDE.md"
 # Examples nobody names: the closure drops them (and so keeps under half).
 mkdir -p "${AK}/examples"
-for i in $(seq 1 15); do printf '%s\n' "${i}" > "${AK}/examples/e${i}.md"; done
-# The repository's prose: a skill by name, the license by its old name, a
-# renamed root file, a scope over the mirror root; fixtures name paths the
-# mirror never holds.
-printf 'Release: %s/.claude/skills/rel/SKILL.md. License: %s/LICENSE. Pin: %s/go.mod. Scope: %s/**.\n' "${AKP}" "${AKP}" "${AKP}" "${AKP}" > "${A}/docs/notes.md"
+for i in $(seq 1 30); do printf '%s\n' "${i}" > "${AK}/examples/e${i}.md"; done
+# The repository's prose: a skill by name through the .agents/skills symlink,
+# a test file by name, the license by its old name, a renamed root file, a
+# scope over the mirror root; fixtures name paths the mirror never holds.
+printf 'Release: %s/.agents/skills/rel/SKILL.md. Assign: %s/kits/assign/assign_test.go. License: %s/LICENSE. Pin: %s/go.mod. Scope: %s/**.\n' "${AKP}" "${AKP}" "${AKP}" "${AKP}" "${AKP}" > "${A}/docs/notes.md"
 printf '%s/not-in-the-mirror.txt\n' "${AKP}" > "${A}/testdata/names.txt"
 printf '# %s/fixture-only.go\n' "${AKP}" > "${A}/scripts/vendor-check_test.sh"
 printf 'docs/project-intent/\tthe practice the router sends readers to\n' > "${A}/third_party/agentic-kit.include"
@@ -189,17 +207,24 @@ arun || fail "agentic-kit print mode failed: $(cat "${TMP}/err")"
 for f in .claude/skills/rel/SKILL.md .vendor-commit AGENTS.md LICENSE.md README.md cmd/release-notes/main.go \
   docs/project-intent/changes.md docs/project-intent/operating.md fathom-pack/scripts/push-check.sh \
   foundations/decision/decision.go foundations/decision/decision_test.go foundations/decision/decisiontest/dt.go \
-  foundations/decision/llm/llm.go foundations/decision/llm/llm_test.go \
+  foundations/decision/llm/llm.go foundations/decision/llm/llm_test.go foundations/decision/llm/testdata/x.golden \
+  foundations/decision/tagged/tagged.go foundations/decision/tagged/tagged_test.go \
+  foundations/decision/testdata/case.json foundations/helper/h.go \
+  kits/assign/assign.go kits/assign/assign_test.go kits/assign/testdata/in.txt \
   foundations/evidence/evidence-producer/schema.cue foundations/quality/scenario-bank/schema.cue \
   go.mod.upstream go.work.sum.upstream go.work.upstream; do
   printf '%s/%s\n' "${AKP}" "${f}"
 done | LC_ALL=C sort > "${TMP}/want"
 diff "${TMP}/want" "${TMP}/out" > "${TMP}/d" || fail "agentic-kit closure differs (< want, > got): $(cat "${TMP}/d")"
-ok "agentic-kit: fathom's packages, cmd/release-notes, a named skill, the renamed root files, the read-by-path tests and schemas, a package a kept test imports, the include list; a scope, a cited old name and fixture names keep nothing"
+ok "agentic-kit: fathom's packages, cmd/release-notes, a skill named through the .agents/skills symlink (its regular file kept), the renamed root files, the read-by-path tests and schemas, a package a kept test imports, the include list; a scope, a cited old name and fixture names keep nothing"
+ok "a kept _test.go keeps its package's non-test files, their imports and its testdata/ (kits/assign, the decision tests, an adapter's tests)"
+ok "imported-tests reads internal/decide's imports from every .go file, a file a build constraint excludes too (foundations/decision/tagged)"
 
 arun --count || fail "agentic-kit --count failed: $(cat "${TMP}/err")"
-grep -q 'closure keeps: 19' "${TMP}/out" && grep -q 'keep .agents/skills -> .claude/skills' "${TMP}/out" && grep -q 'verdict: under half' "${TMP}/out" \
+grep -q 'closure keeps: 27' "${TMP}/out" && grep -q 'keep .agents/skills -> .claude/skills' "${TMP}/out" \
+  && grep -q 'keep CLAUDE.md -> AGENTS.md' "${TMP}/out" && grep -q 'verdict: under half' "${TMP}/out" \
   || fail "agentic-kit --count reading is wrong: $(cat "${TMP}/out")"
+grep -qE '^  \.agents/ +1 of +1$' "${TMP}/out" || fail "--count's directory table should count the kept symlink: $(cat "${TMP}/out")"
 [ ! -e "${A}/third_party/agentic-kit.keep" ] && [ -e "${AK}/TRACKING.md" ] || fail "--count wrote or pruned"
 ok "--count reports the closure, the kept symlink and the verdict, and writes and prunes nothing"
 
@@ -209,11 +234,32 @@ arun --prune || fail "agentic-kit --prune failed: $(cat "${TMP}/err")"
   && [ ! -e "${AK}/foundations/decision/unused" ] && [ ! -e "${AK}/foundations/decision/decisiontest/dt_test.go" ] \
   || fail "agentic-kit --prune left an unlisted path"
 [ -L "${AK}/.agents/skills" ] || fail "--prune removed the symlink whose target keeps a file"
+[ -L "${AK}/CLAUDE.md" ] || fail "--prune removed the symlink whose target file is kept"
+grep -q '\.agents/' "${A}/third_party/agentic-kit.keep" && fail "the keep list holds a path through a symlink"
 arun --check || fail "agentic-kit --check failed after --write and --prune: $(cat "${TMP}/err")"
 ( cd "${A}" && GOWORK=off bash scripts/kit-closure.sh --check ) > /dev/null 2>&1 && fail "the default kit is not app-kit"
-ok "agentic-kit --write, --prune and --check agree; the symlink stays; the default kit is still app-kit"
+ok "agentic-kit --write, --prune and --check agree; both symlinks stay; the default kit is still app-kit"
 
-printf 'Release: see the changelog. License: %s/LICENSE.\n' "${AKP}" > "${A}/docs/notes.md"
+# The reduced mirror builds and vets on its own: --check fails when it does not.
+cp "${AK}/kits/assign/assign_test.go" "${TMP}/assign_test.go"
+printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) { t.Errorf("%%d") }\n' > "${AK}/kits/assign/assign_test.go"
+arun --check && fail "--check passed while the reduced mirror fails go vet"
+grep -q 'go vet' "${TMP}/err" || fail "a vet failure should name go vet: $(cat "${TMP}/err")"
+cp "${TMP}/assign_test.go" "${AK}/kits/assign/assign_test.go"
+printf 'package helper\n\nfunc (\n' > "${AK}/foundations/helper/h.go"
+arun --check && fail "--check passed while the reduced mirror fails go build"
+grep -q 'go build' "${TMP}/err" || fail "a build failure should name go build: $(cat "${TMP}/err")"
+printf 'package helper\n' > "${AK}/foundations/helper/h.go"
+arun --check || fail "agentic-kit --check failed after restoring the mirror: $(cat "${TMP}/err")"
+ok "--check builds and vets the reduced mirror and fails when either fails"
+
+# A reference through a symlink whose target the mirror lacks names the cause.
+printf 'Gone: %s/.agents/skills/gone/SKILL.md.\n' "${AKP}" >> "${A}/docs/notes.md"
+arun && fail "a reference through a symlink to a missing file passed"
+grep -q 'symlink' "${TMP}/err" || fail "a reference through a symlink should name the symlink: $(cat "${TMP}/err")"
+ok "a reference through a symlink resolves to the regular file, and fails naming the symlink when that file is missing"
+
+printf 'Release: see the changelog. Assign: %s/kits/assign/assign_test.go. License: %s/LICENSE.\n' "${AKP}" "${AKP}" > "${A}/docs/notes.md"
 arun --write || fail "agentic-kit --write failed: $(cat "${TMP}/err")"
 arun --check && fail "--check passed with a symlink whose target keeps no file"
 grep -q '.agents/skills' "${TMP}/err" || fail "a dangling symlink should be named"
@@ -229,14 +275,24 @@ grep -q 'matches nothing' "${TMP}/err" || fail "an empty include line should say
 printf 'docs/project-intent/\tthe practice\n*\tthe root\n' > "${INC}"
 arun && fail "an include line over the mirror root passed"
 grep -q 'mirror root' "${TMP}/err" || fail "a root include line should be named"
+for pat in 'd*' 'do?s/project-intent' '[d]ocs/project-intent' 'd*/project-intent'; do
+  printf '%s\tthe practice\n' "${pat}" > "${INC}"
+  arun && fail "an include line with a glob in its first segment passed: ${pat}"
+  grep -q 'mirror root' "${TMP}/err" || fail "a first-segment glob should be named as one over the mirror root: ${pat}"
+done
+printf 'docs/project-*\tthe practice\n' > "${INC}"
+arun || fail "an include line with a glob below the first segment failed: $(cat "${TMP}/err")"
 mkdir -p "${AK}/docs/big"
-for i in $(seq 1 51); do printf '%s\n' "${i}" > "${AK}/docs/big/f${i}.md"; done
+for i in $(seq 1 50); do printf '%s\n' "${i}" > "${AK}/docs/big/f${i}.md"; done
+printf 'docs/big\texactly the cap\n' > "${INC}"
+arun || fail "an include line matching exactly 50 files failed: $(cat "${TMP}/err")"
+printf '51\n' > "${AK}/docs/big/f51.md"
 printf 'docs/big\ttoo many\n' > "${INC}"
 arun && fail "an include line matching 51 files passed"
-grep -q 'more than 50' "${TMP}/err" || fail "a wide include line should say it matches more than 50"
+grep -q 'matches 51 files, more than 50' "${TMP}/err" || fail "a wide include line should say it matches 51, more than 50"
 printf 'docs/big\n' > "${INC}"
 arun && fail "an include line with no reason passed"
-ok "an include line fails when it matches nothing, covers the mirror root, matches more than 50 files or carries no reason"
+ok "an include line fails when it matches nothing, has a glob in its first segment, matches 51 files (50 pass) or carries no reason"
 
 echo ""
 echo "kit-closure_test.sh: ${pass}/${pass} checks passed"

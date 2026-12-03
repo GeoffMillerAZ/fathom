@@ -26,15 +26,24 @@
 #       nothing;
 #   (d) the copy's provenance and identity files and fathom-pack/;
 #   (e) the kit files a test of fathom reads by path (the test files
-#       internal/decide/hexagonal_test.go parses, the schemas two tests
-#       compile), which (a) never keeps, and the kit packages (with their
-#       dependencies) every kept _test.go imports, so `go mod tidy` still
+#       internal/decide/hexagonal_test.go parses, the adapters read from
+#       every non-test .go file of internal/decide whatever its build
+#       constraints; the schemas two tests compile), which (a) never keeps;
+#       and, to a fixed point, for every kept _test.go (from any source): the
+#       non-test files of its own package, that package's testdata/ and the
+#       kit packages (with their dependencies) it imports, so the reduced
+#       mirror builds, vets and runs its kept tests and `go mod tidy` still
 #       resolves the module;
 #   and the committed include list third_party/<kit>.include, when the kit
 #   has one: each line a path or glob inside the mirror, a tab, the reason;
-#   a line matching nothing or more than 50 files fails.
-# A symlink in the mirror is kept only while its target directory keeps a
-# file; --prune removes it otherwise and --check fails on it.
+#   a line matching nothing or more than 50 files fails, and so does a glob
+#   character in its first segment.
+# A reference that passes through a symlink keeps the regular file it
+# reaches, never the symlinked path, and fails naming the symlink when the
+# mirror lacks that file. A symlink in the mirror is kept only while its
+# target is a kept file or a directory that keeps one; --prune removes it
+# otherwise and --check fails on it. --check also runs go build and go vet
+# over the reduced mirror.
 #
 # Usage:
 #   bash scripts/kit-closure.sh [--kit app-kit|agentic-kit] MODE
@@ -44,8 +53,9 @@
 #               directory and extension), CEILING when the closure keeps more
 #               than half of the mirror; writes and prunes nothing
 #   --write     write third_party/<kit>.keep
-#   --check     exit 1 when the manifest differs from the closure, or the
-#               mirror holds a file outside it / lacks one
+#   --check     exit 1 when the manifest differs from the closure, the
+#               mirror holds a file outside it / lacks one, or the reduced
+#               mirror fails go build or go vet
 #   --prune     delete mirror files outside the manifest (sync-kit)
 # The kit defaults to app-kit.
 
@@ -219,11 +229,37 @@ is_scope() {
   [[ "${rest}" =~ ^[*/]+$ ]]
 }
 
+# is_file: a regular file, not a symlink to one.
+is_file() { [ -f "$1" ] && [ ! -L "$1" ]; }
+
+# first_link <path> prints the first symlink on <path> (the path itself counts).
+first_link() {
+  local IFS=/ seg cur=""
+  for seg in $1; do
+    cur="${cur:+${cur}/}${seg}"
+    [ -L "${cur}" ] && { printf '%s\n' "${cur}"; return 0; }
+  done
+  printf '%s\n' "$1"
+}
+
+# resolve_links <path> prints <path> with every symlink on it (a directory on
+# the way or the path itself) replaced by the path it reaches, normalized and
+# repository-relative; at most 8 hops.
+resolve_links() {
+  local p="$1" hops=0 link rest
+  while link="$(first_link "${p}")" && [ -L "${link}" ] && [ "${hops}" -lt 8 ]; do
+    rest="${p#"${link}"}"
+    p="$(normalize "$(dirname "${link}")/$(readlink "${link}")")${rest}"
+    hops=$((hops + 1))
+  done
+  printf '%s\n' "${p}"
+}
+
 # Resolve the references against the mirror into ${WORK}/tagged (files) and
 # ${WORK}/dirs, ${WORK}/scopes, ${WORK}/cited; directories are checked last,
 # against the finished closure.
 resolve_references() {
-  local src ref match found names=() c
+  local src ref match found real names=() c
   for c in ${CITED[@]+"${CITED[@]}"}; do names+=("${MIRROR}/${c%%|*}"); done
   : > "${WORK}/dirs"
   : > "${WORK}/scopes"
@@ -234,10 +270,21 @@ resolve_references() {
     elif [[ "${ref}" == *'*'* ]] && ! in_list "${ref}" ${names[@]+"${names[@]}"}; then
       found=0
       while IFS= read -r match; do
-        [ -f "${match}" ] && { printf 'c\t%s\t%s\n' "${match}" "${src}" >> "${WORK}/tagged"; found=1; }
+        match="$(resolve_links "${match}")"
+        is_file "${match}" && { printf 'c\t%s\t%s\n' "${match}" "${src}" >> "${WORK}/tagged"; found=1; }
       done < <(compgen -G "${ref}" || true)
       [ "${found}" -eq 1 ] || fail "${ref} (named in ${src}) matches nothing in the mirror — run: task sync-kit, or fix the reference"
-    elif [ -f "${ref}" ]; then
+    elif real="$(resolve_links "${ref}")" && [ "${real}" != "${ref}" ]; then
+      # A path through a symlink keeps the regular file it reaches, never the
+      # symlinked path (the keep list holds regular files only).
+      if is_file "${real}"; then
+        printf 'c\t%s\t%s\n' "${real}" "${src}" >> "${WORK}/tagged"
+      elif [ -d "${real}" ] && [ ! -L "${real}" ]; then
+        printf '%s\t%s\n' "${real}" "${src}" >> "${WORK}/dirs"
+      else
+        fail "${ref} is named in ${src} and passes through the symlink $(first_link "${ref}") to ${real}, which the mirror does not hold as a regular file — run: task sync-kit, or name the path the symlink reaches"
+      fi
+    elif is_file "${ref}"; then
       printf 'c\t%s\t%s\n' "${ref}" "${src}" >> "${WORK}/tagged"
     elif [ -d "${ref}" ]; then
       printf '%s\t%s\n' "${ref}" "${src}" >> "${WORK}/dirs"
@@ -247,6 +294,19 @@ resolve_references() {
       fail "${ref} is named in ${src} but the mirror does not hold it — run: task sync-kit, or fix the reference"
     fi
   done < <(references)
+}
+
+# go_imports reads Go file paths on stdin and prints the import paths their
+# import declarations name (an awk over the declarations, so a file a build
+# constraint excludes is read too).
+go_imports() {
+  local f
+  while IFS= read -r f; do
+    awk '/^(func|type|var|const)[ (]/ { exit }
+      /^import[ \t]*\(/ { block = 1; next }
+      block && /^\)/ { block = 0; next }
+      block || /^import[ \t]/ { if (match($0, /"[^"]+"/)) print substr($0, RSTART + 1, RLENGTH - 2) }' "${f}"
+  done
 }
 
 # test_reads tags source (e).
@@ -273,11 +333,12 @@ test_reads() {
       imported-tests)
         local mod
         mod="$(GOWORK=off go list -m -f '{{.Path}}')" || fail "go list -m failed"
-        : > "${WORK}/imports"
-        for platform in "${PLATFORMS[@]}"; do
-          golist "${platform}" "${WORK}/i" -f '{{join .Imports "\n"}}' "./$(dirname "${reader}")"
-          cat "${WORK}/i" >> "${WORK}/imports"
-        done
+        # The reader parses every non-test .go file of its package's
+        # directory, whatever its build constraints, so the imports are read
+        # from those files and not from go list (which skips a file a
+        # constraint excludes).
+        find "$(dirname "${reader}")" -maxdepth 1 -type f -name '*.go' ! -name '*_test.go' | LC_ALL=C sort \
+          | go_imports > "${WORK}/imports"
         n=0
         while IFS= read -r p; do
           sub="${p#"${mod}/${dir}/"}"
@@ -295,33 +356,45 @@ test_reads() {
   done
 }
 
-# test_imports tags the files of every kit package a kept _test.go imports,
-# with their dependencies: the mirror is packages of fathom's module, so
-# `go mod tidy` loads every kept test file and fails on an import the mirror
-# no longer holds. The imports are read from the kept files themselves (an
-# awk over their import declarations), so a full copy and a pruned one give
-# the same answer.
+# test_imports closes the closure over its kept test files, to a fixed point.
+# A kept _test.go keeps the non-test files of its own package and that
+# package's testdata/ directory, so the reduced mirror builds, vets and runs
+# its kept tests; and the kit packages it imports, with their dependencies,
+# because the mirror is packages of fathom's module and `go mod tidy` loads
+# every kept test file. The imports are read from the kept files themselves
+# (go_imports), so a full copy and a pruned one give the same answer.
 test_imports() {
-  local mod kitpath platform pkgs=()
+  local mod kitpath platform d n prev=-1 pkgs=()
   mod="$(GOWORK=off go list -m -f '{{.Path}}')" || fail "go list -m failed"
   kitpath="${mod}/${MIRROR}"
-  cut -f2 "${WORK}/tagged" | { grep '_test\.go$' || true; } | LC_ALL=C sort -u > "${WORK}/kept-tests"
-  [ -s "${WORK}/kept-tests" ] || return 0
-  while IFS= read -r f; do
-    awk '/^(func|type|var|const)[ (]/ { exit }
-      /^import[ \t]*\(/ { block = 1; next }
-      block && /^\)/ { block = 0; next }
-      block || /^import[ \t]/ { if (match($0, /"[^"]+"/)) print substr($0, RSTART + 1, RLENGTH - 2) }' "${f}"
-  done < "${WORK}/kept-tests" | { grep "^${kitpath}/" || true; } | LC_ALL=C sort -u > "${WORK}/test-imports"
-  [ -s "${WORK}/test-imports" ] || return 0
-  while IFS= read -r p; do pkgs+=("${p}"); done < "${WORK}/test-imports"
-  : > "${WORK}/deps-t"
-  for platform in "${PLATFORMS[@]}"; do
-    golist "${platform}" "${WORK}/d" -deps -f '{{.ImportPath}}' "${pkgs[@]}"
-    cat "${WORK}/d" >> "${WORK}/deps-t"
+  while :; do
+    cut -f2 "${WORK}/tagged" | { grep '_test\.go$' || true; } | { grep -v '/testdata/' || true; } \
+      | LC_ALL=C sort -u > "${WORK}/kept-tests"
+    n="$(wc -l < "${WORK}/kept-tests" | tr -d ' ')"
+    [ "${n}" -gt 0 ] && [ "${n}" -ne "${prev}" ] || return 0
+    prev="${n}"
+    : > "${WORK}/test-pkgs"
+    while IFS= read -r d; do
+      if [ -d "${d}/testdata" ]; then
+        find "${d}/testdata" -type f | LC_ALL=C sort \
+          | sed "s|^|e	|; s|\$|	testdata/ of a kept _test.go|" >> "${WORK}/tagged"
+      fi
+      find "${d}" -maxdepth 1 -type f -name '*.go' ! -name '*_test.go' | grep -q . \
+        && printf '%s/%s\n' "${mod}" "${d}" >> "${WORK}/test-pkgs"
+    done < <(sed 's|/[^/]*$||' "${WORK}/kept-tests" | LC_ALL=C sort -u)
+    go_imports < "${WORK}/kept-tests" | { grep "^${kitpath}/" || true; } >> "${WORK}/test-pkgs"
+    LC_ALL=C sort -u -o "${WORK}/test-pkgs" "${WORK}/test-pkgs"
+    [ -s "${WORK}/test-pkgs" ] || return 0
+    pkgs=()
+    while IFS= read -r p; do pkgs+=("${p}"); done < "${WORK}/test-pkgs"
+    : > "${WORK}/deps-t"
+    for platform in "${PLATFORMS[@]}"; do
+      golist "${platform}" "${WORK}/d" -e -deps -f '{{.ImportPath}}' "${pkgs[@]}"
+      cat "${WORK}/d" >> "${WORK}/deps-t"
+    done
+    { grep "^${kitpath}/" "${WORK}/deps-t" || true; } | LC_ALL=C sort -u > "${WORK}/pkgs-t"
+    kit_files e "a kept _test.go's own package or import (build, vet, go mod tidy)" "${WORK}/pkgs-t"
   done
-  { grep "^${kitpath}/" "${WORK}/deps-t" || true; } | LC_ALL=C sort -u > "${WORK}/pkgs-t"
-  kit_files e "imported by a kept _test.go (go mod tidy)" "${WORK}/pkgs-t"
 }
 
 # include_list tags the committed include list's files.
@@ -336,7 +409,10 @@ include_list() {
     pat="${pat%/}"
     [ -n "${pat}" ] && [ -n "${reason}" ] || fail "${INCLUDE}: '${line}' needs a path and a reason"
     case "${pat}" in
-      .|/*|*..*|'*'*|'?'*|'['*) fail "${INCLUDE}: ${pat} is the mirror root or a glob over it" ;;
+      .|/*|*..*) fail "${INCLUDE}: ${pat} is the mirror root or a glob over it" ;;
+    esac
+    case "${pat%%/*}" in
+      *[][*?]*) fail "${INCLUDE}: ${pat} is the mirror root or a glob over it (a glob character in its first segment)" ;;
     esac
     : > "${WORK}/inc"
     while IFS= read -r m; do
@@ -389,13 +465,13 @@ normalize() {
 }
 
 # symlinks prints "<keep|drop>\t<link>\t<target>" for every symlink in the
-# mirror against the closure in <closure-file>: kept while its target
-# directory holds a closure file.
+# mirror against the closure in <closure-file>: kept while its target is a
+# closure file or a directory that holds one.
 symlinks() {
   local closure="$1" l t
   while IFS= read -r l; do
-    t="$(normalize "$(dirname "${l}")/$(readlink "${l}")")"
-    if grep -q "^${t}/" "${closure}"; then printf 'keep\t%s\t%s\n' "${l}" "${t}"; else printf 'drop\t%s\t%s\n' "${l}" "${t}"; fi
+    t="$(resolve_links "${l}")"
+    if awk -v t="${t}" '$0 == t || index($0, t "/") == 1 { f = 1; exit } END { exit !f }' "${closure}"; then printf 'keep\t%s\t%s\n' "${l}" "${t}"; else printf 'drop\t%s\t%s\n' "${l}" "${t}"; fi
   done < <(find "${MIRROR}" -type l | LC_ALL=C sort)
 }
 
@@ -425,10 +501,10 @@ count() {
     printf '  %-8s %s\n' "${rank}" "$(awk -F'\t' -v r="${rank}" '$1==r' "${WORK}/tagged" | cut -f2 | LC_ALL=C sort -u | wc -l | tr -d ' ')"
   done
   echo ""
-  echo "kept by top-level directory (mirror-relative), kept of before:"
+  echo "kept by top-level directory (mirror-relative), kept (kept symlinks included) of before:"
   LC_ALL=C join -t$'\t' -a1 -e 0 -o 0,1.2,2.2 \
     <(find "${MIRROR}" -type f -o -type l | sed "s|^${MIRROR}/||" | awk -F/ '{print (NF>1?$1"/":$1)}' | LC_ALL=C sort | uniq -c | awk '{print $2"\t"$1}' | LC_ALL=C sort) \
-    <(sed "s|^${MIRROR}/||" "${WORK}/closure" | awk -F/ '{print (NF>1?$1"/":$1)}' | LC_ALL=C sort | uniq -c | awk '{print $2"\t"$1}' | LC_ALL=C sort) \
+    <({ cat "${WORK}/closure"; symlinks "${WORK}/closure" | { grep '^keep' || true; } | cut -f2; } | sed "s|^${MIRROR}/||" | awk -F/ '{print (NF>1?$1"/":$1)}' | LC_ALL=C sort | uniq -c | awk '{print $2"\t"$1}' | LC_ALL=C sort) \
     | awk -F'\t' '{printf "  %-28s %5d of %5d\n", $1, $3, $2}'
   echo ""
   echo "kept by extension:"
@@ -493,6 +569,16 @@ case "${mode}" in
       echo "kit-closure: ${MIRROR} lacks $(printf '%s\n' "${missing}" | wc -l | tr -d ' ') manifest file(s), first: $(printf '%s\n' "${missing}" | head -n 1) — run: task sync-kit" >&2
       rc=1
     fi
+    # The reduced mirror builds and vets on its own (ADR-120): a kept file
+    # whose package or import the closure dropped fails here, not at a
+    # stranger's go build.
+    for step in build vet; do
+      if ! GOWORK=off GOFLAGS=-mod=readonly go "${step}" "./${MIRROR}/..." > "${WORK}/${step}.log" 2>&1; then
+        echo "kit-closure: go ${step} ./${MIRROR}/... fails on the reduced mirror:" >&2
+        head -n 20 "${WORK}/${step}.log" >&2
+        rc=1
+      fi
+    done
     [ "${rc}" -eq 0 ] && echo "kit-closure: ${MANIFEST} is the computed closure ($(wc -l < "${MANIFEST}" | tr -d ' ') paths) and the mirror holds exactly it"
     exit "${rc}"
     ;;
