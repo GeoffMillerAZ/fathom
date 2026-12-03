@@ -1,3 +1,4 @@
 ### Fixed
 
 - Java: an annotation or a return type written above a declaration's name is a reference made by that declaration, not by the enclosing class, and a top-level class's annotation is no longer dropped (B3).
+- Java: a package annotation (`@NonNullApi` in package-info.java) is no longer read as the package of the file's symbols (B4).
