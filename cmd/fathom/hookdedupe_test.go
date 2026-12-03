@@ -560,13 +560,22 @@ func cbEdit(t *testing.T, url, root, file, session, id string, output io.Writer)
 	return ""
 }
 
-type cbFailedWriter struct{}
+type cbFailedWriter struct{ observe func([]byte) }
 
-func (cbFailedWriter) Write([]byte) (int, error) { return 0, errors.New("injected write failure") }
+func (w cbFailedWriter) Write(p []byte) (int, error) {
+	if w.observe != nil {
+		w.observe(p)
+	}
+	return 0, errors.New("injected write failure")
+}
 
-type cbEncodeFailure struct{ harness.Codec }
+type cbEncodeFailure struct {
+	harness.Codec
+	observe func(harness.HookOutput)
+}
 
-func (cbEncodeFailure) EncodeOutput(harness.Event, harness.HookOutput) ([]byte, error) {
+func (c cbEncodeFailure) EncodeOutput(_ harness.Event, out harness.HookOutput) ([]byte, error) {
+	c.observe(out)
 	return nil, errors.New("injected encode failure")
 }
 
@@ -620,21 +629,71 @@ func TestCwdDedupeCommitsAfterDelivery(t *testing.T) {
 	for _, failure := range []string{"encode", "stdout"} {
 		t.Run(failure, func(t *testing.T) {
 			root := cbHookEnv(t)
-			fake := &specRefsFakeDaemon{t: t, obligationsOut: map[string]any{}}
-			srv := fake.start()
-			defer srv.Close()
+			t.Setenv("FATHOM_IDENT_NO_CACHE", "1")
+			const daemon = "http://cwd-hook.invalid"
+			const service = "cwd-delivery-fixture"
+			calls := make(map[string]int)
+			previous := http.DefaultTransport
+			http.DefaultTransport = testRunRoundTrip(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host != "cwd-hook.invalid" {
+					return nil, fmt.Errorf("unexpected fake daemon host %q", r.URL.Host)
+				}
+				calls[r.URL.Path]++
+				status, body := http.StatusOK, "ok"
+				switch r.URL.Path {
+				case "/healthz":
+				case "/identity":
+					status, body = http.StatusNotFound, ""
+				case "/rpc":
+					body = `{"jsonrpc":"2.0","id":1,"result":{"services":[{"service":"` + service + `"}]}}`
+				default:
+					return nil, fmt.Errorf("unexpected fake daemon path %q", r.URL.Path)
+				}
+				return &http.Response{StatusCode: status, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
+			})
+			t.Cleanup(func() { http.DefaultTransport = previous })
+
+			assertDaemon := func(phase string, want int) {
+				t.Helper()
+				for _, route := range []string{"/healthz", "/identity", "/rpc"} {
+					if calls[route] != want {
+						t.Fatalf("%s did not complete the fake daemon path: %s visits=%d, want %d", phase, route, calls[route], want)
+					}
+				}
+			}
 			raw := fmt.Sprintf(`{"session_id":"session-a","cwd":%q}`, root)
 			codec := harness.ClaudeCodec()
 			var output io.Writer = &bytes.Buffer{}
+			var attempted string
 			if failure == "encode" {
-				codec = cbEncodeFailure{codec}
+				codec = cbEncodeFailure{Codec: codec, observe: func(out harness.HookOutput) { attempted = out.Context }}
 			} else {
-				output = cbFailedWriter{}
+				output = cbFailedWriter{observe: func(p []byte) { attempted = string(p) }}
 			}
-			runCwdChangedEvent(codec, srv.URL, strings.NewReader(raw), output, func(harness.HookInput) string { return root })
-			if got := cbCwd(t, srv.URL, root, "session-a"); got == "" {
-				t.Fatal("failed delivery recorded cwd emit")
+			runCwdChangedEvent(codec, daemon, strings.NewReader(raw), output, func(harness.HookInput) string { return root })
+			assertDaemon("failed delivery", 1)
+			if !strings.Contains(attempted, service) {
+				t.Fatalf("%s failure was not exercised with the fake daemon's payload: %q", failure, attempted)
 			}
+			state, err := os.ReadFile(cbDedupePath("session-a"))
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+			if len(state) != 0 {
+				t.Fatalf("failed %s persisted %d cwd dedupe bytes", failure, len(state))
+			}
+
+			got := cbCwdPayload(t, daemon, root, "session-a")
+			assertDaemon("retry", 2)
+			if !strings.Contains(got, service) {
+				t.Fatalf("retry did not deliver the fake daemon's payload: %q", got)
+			}
+			repeated := cbCwd(t, daemon, root, "session-a")
+			assertDaemon("suppressed repeat", 3)
+			if repeated != "" {
+				t.Fatalf("successful delivery was not suppressed on the next event: %q", repeated)
+			}
+			t.Logf("%s seam reached, retry delivered, repeat suppressed after three complete fake daemon visits", failure)
 		})
 	}
 }
