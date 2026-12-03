@@ -30,7 +30,8 @@ Roll the dependency reader's file edges up to unit edges (LX-41, bundle 1:
 Go packages, Go test units, Go modules and files). Every regular .go file
 under -root is read; a go-package holds a directory's non-test .go files, a
 go-test its _test.go files, and a file outside a go.mod, or in a testdata,
-vendor, dot or underscore directory, is its own file unit with a reason. Ids
+vendor, dot or underscore directory, or in package documentation (which the
+Go tool ignores), is its own file unit with a reason. Ids
 are KIND:KEY. A unit is complete only when every member reads complete and no
 build constraint, target suffix, cgo import, second package clause or skipped
 path could change it. A go-module is complete only when it holds a package or
@@ -62,6 +63,7 @@ const (
 	rollupExcludedDir      = "excluded-directory"
 	rollupExcludedName     = "excluded-name"
 	rollupNotGoSource      = "not-go-source"
+	rollupDocumentation    = "documentation-package"
 	rollupMemberIncomplete = "member-incomplete"
 	rollupBuildConstraint  = "build-constraint"
 	rollupTargetSuffix     = "target-suffix"
@@ -395,6 +397,10 @@ func rollupImportPath(module, moduleDir, dir string) string {
 func (inv rollupInventory) goUnitOf(name string) (rollupUnit, string) {
 	if reason := rollupExcluded(name); reason != "" {
 		return rollupUnit{ID: rollupFile + ":" + name, Kind: rollupFile, Key: name, Reason: reason}, ""
+	}
+	// The Go tool lists a file in package documentation as ignored.
+	if inv.Headers[name].Package == "documentation" {
+		return rollupUnit{ID: rollupFile + ":" + name, Kind: rollupFile, Key: name, Reason: rollupDocumentation}, ""
 	}
 	dir := path.Dir(name)
 	modDir, ok := inv.moduleOf(dir)
