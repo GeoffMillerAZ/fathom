@@ -50,7 +50,15 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 	if path.Ext(out.Path) != ".go" || goConditionalName(path.Base(out.Path)) {
 		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
 	}
-	g.packageSources(dir, parsed.Name.Name, out.Path)
+	packageName := parsed.Name.Name
+	readingTest := strings.HasSuffix(out.Path, "_test.go")
+	if readingTest && (strings.HasSuffix(packageName, "_test") || packageName == "documentation") {
+		// Go can interpret a _test clause as external and ignores documentation files.
+		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
+	} else if ordinary := g.packageSources(dir, packageName, out.Path); readingTest && !ordinary {
+		// An ordinary same-package file proves this is an internal test.
+		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
+	}
 	if parsed.Name.Name == "main" {
 		// Native PGO auto mode selects the profile next to the main package.
 		g.optionalInput(KindBuildInput, path.Join(dir, "default.pgo"), ResolvedFile)
@@ -501,7 +509,7 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 		g.unknown(code, dir, 0, DecideObservation)
 		return false
 	}
-	found := false
+	foundOrdinary := false
 	readingTest := strings.HasSuffix(current, "_test.go")
 	for _, e := range entries {
 		if g.ctx.Err() != nil {
@@ -509,8 +517,9 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 		}
 		name := e.Name()
 		// Ordinary builds and imports do not compile test companion files.
+		testCompanion := strings.HasSuffix(name, "_test.go")
 		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
-			(!readingTest && strings.HasSuffix(name, "_test.go")) {
+			(!readingTest && testCompanion) {
 			continue
 		}
 		full := path.Join(dir, name)
@@ -540,16 +549,19 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 		if wantPackage == "" {
 			wantPackage = f.Name.Name
 		}
+		if readingTest && testCompanion && f.Name.Name == wantPackage+"_test" {
+			continue
+		}
 		if hasBuildConstraint(f) || hasCgoImport(f) || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
 			continue
 		}
-		found = true
+		foundOrdinary = foundOrdinary || !testCompanion
 		if current != "" {
 			g.edge(KindBuildInput, full, full, ResolvedFile, "", 0)
 		}
 	}
-	return found
+	return foundOrdinary
 }
 
 func packageEntries(repo repositoryFS, name string) ([]fs.DirEntry, UnknownCode) {
@@ -609,15 +621,13 @@ var goTargets = strings.Fields("aix android darwin dragonfly freebsd hurd illumo
 	"386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm")
 
 func goConditionalName(name string) bool {
-	base := strings.TrimSuffix(name, ".go")
-	i := strings.LastIndexByte(base, '_')
 	// go/build (goodOSArchFile) matches _GOOS/_GOARCH on the name cut at
 	// its first dot, after dropping a trailing _test element.
 	stem, _, _ := strings.Cut(name, ".")
 	stem = strings.TrimSuffix(stem, "_test")
 	j := strings.LastIndexByte(stem, '_')
 	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
-		(i >= 0 && base[i+1:] == "test") || (j >= 0 && slices.Contains(goTargets, stem[j+1:]))
+		(j >= 0 && slices.Contains(goTargets, stem[j+1:]))
 }
 
 func nativeCompanion(name string) bool {
