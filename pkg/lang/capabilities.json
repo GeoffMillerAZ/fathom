@@ -4041,6 +4041,26 @@
         "cap": "unmeasured"
       }
     ],
+    "rust": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+        "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+        "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+        "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      }
+    ],
     "terraform": [
       {
         "view": "closure",

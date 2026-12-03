@@ -400,6 +400,21 @@
     "row": "LX-12"
   },
   {
+    "dialect": "rust",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "rust",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "rust",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
     "dialect": "cloudformation",
     "view": "closure",
     "row": "LX-40"

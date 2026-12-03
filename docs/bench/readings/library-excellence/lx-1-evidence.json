@@ -1616,6 +1616,27 @@
   "view_evidence": [
     {
       "view": "closure",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+      "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "cycles",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+      "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "paths",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+      "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "closure",
       "dialect": "cloudformation",
       "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
       "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
