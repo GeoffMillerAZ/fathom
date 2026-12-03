@@ -178,8 +178,18 @@ mkdir -p "${AK}/foundations/decision/testdata" "${AK}/foundations/decision/llm/t
 printf '{}\n' > "${AK}/foundations/decision/testdata/case.json"
 printf 'golden\n' > "${AK}/foundations/decision/llm/testdata/x.golden"
 printf 'package assign\n\nimport _ "%s/%s/foundations/helper"\n' "${AM}" "${AKP}" > "${AK}/kits/assign/assign.go"
-printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) {}\n' > "${AK}/kits/assign/assign_test.go"
+printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) { _ = "schema.cue" }\n' > "${AK}/kits/assign/assign_test.go"
 printf 'in\n' > "${AK}/kits/assign/testdata/in.txt"
+# The test names a file of its directory by a string literal (it runs cue vet
+# on it): kept; a README beside it is not.
+# The schema imports a CUE package of the kit's own CUE module: kept, with
+# the module file, so cue resolves it; a non-CUE file beside it is not.
+mkdir -p "${AK}/cue.mod" "${AK}/foundations/reg"
+printf 'module: "example.com/akit"\n' > "${AK}/cue.mod/module.cue"
+printf 'package assign\n\nimport (\n\t"list"\n\t"example.com/akit/foundations/reg:reg"\n)\n\nx: reg.#R & list.MinItems(0)\n' > "${AK}/kits/assign/schema.cue"
+printf 'package reg\n\n#R: _\n' > "${AK}/foundations/reg/reg.cue"
+printf 'notes\n' > "${AK}/foundations/reg/notes.txt"
+printf '# assign\n' > "${AK}/kits/assign/README.md"
 printf 'package helper\n' > "${AK}/foundations/helper/h.go"
 # Round 2, imports under a build tag: internal/decide imports an adapter
 # only from a file a constraint excludes; hexagonal_test.go parses it anyway.
@@ -210,18 +220,19 @@ for f in .claude/skills/rel/SKILL.md .vendor-commit AGENTS.md LICENSE.md README.
   foundations/decision/llm/llm.go foundations/decision/llm/llm_test.go foundations/decision/llm/testdata/x.golden \
   foundations/decision/tagged/tagged.go foundations/decision/tagged/tagged_test.go \
   foundations/decision/testdata/case.json foundations/helper/h.go \
-  kits/assign/assign.go kits/assign/assign_test.go kits/assign/testdata/in.txt \
+  kits/assign/assign.go kits/assign/assign_test.go kits/assign/schema.cue kits/assign/testdata/in.txt \
+  cue.mod/module.cue foundations/reg/reg.cue \
   foundations/evidence/evidence-producer/schema.cue foundations/quality/scenario-bank/schema.cue \
   go.mod.upstream go.work.sum.upstream go.work.upstream; do
   printf '%s/%s\n' "${AKP}" "${f}"
 done | LC_ALL=C sort > "${TMP}/want"
 diff "${TMP}/want" "${TMP}/out" > "${TMP}/d" || fail "agentic-kit closure differs (< want, > got): $(cat "${TMP}/d")"
 ok "agentic-kit: fathom's packages, cmd/release-notes, a skill named through the .agents/skills symlink (its regular file kept), the renamed root files, the read-by-path tests and schemas, a package a kept test imports, the include list; a scope, a cited old name and fixture names keep nothing"
-ok "a kept _test.go keeps its package's non-test files, their imports and its testdata/ (kits/assign, the decision tests, an adapter's tests)"
+ok "a kept _test.go keeps its package's non-test files, their imports, its testdata/, the files of its directory it names by a literal and the kit CUE packages those import (kits/assign, the decision tests, an adapter's tests)"
 ok "imported-tests reads internal/decide's imports from every .go file, a file a build constraint excludes too (foundations/decision/tagged)"
 
 arun --count || fail "agentic-kit --count failed: $(cat "${TMP}/err")"
-grep -q 'closure keeps: 27' "${TMP}/out" && grep -q 'keep .agents/skills -> .claude/skills' "${TMP}/out" \
+grep -q 'closure keeps: 30' "${TMP}/out" && grep -q 'keep .agents/skills -> .claude/skills' "${TMP}/out" \
   && grep -q 'keep CLAUDE.md -> AGENTS.md' "${TMP}/out" && grep -q 'verdict: under half' "${TMP}/out" \
   || fail "agentic-kit --count reading is wrong: $(cat "${TMP}/out")"
 grep -qE '^  \.agents/ +1 of +1$' "${TMP}/out" || fail "--count's directory table should count the kept symlink: $(cat "${TMP}/out")"
@@ -242,7 +253,7 @@ ok "agentic-kit --write, --prune and --check agree; both symlinks stay; the defa
 
 # The reduced mirror builds and vets on its own: --check fails when it does not.
 cp "${AK}/kits/assign/assign_test.go" "${TMP}/assign_test.go"
-printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) { t.Errorf("%%d") }\n' > "${AK}/kits/assign/assign_test.go"
+printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) { _ = "schema.cue"; t.Errorf("%%d") }\n' > "${AK}/kits/assign/assign_test.go"
 arun --check && fail "--check passed while the reduced mirror fails go vet"
 grep -q 'go vet' "${TMP}/err" || fail "a vet failure should name go vet: $(cat "${TMP}/err")"
 cp "${TMP}/assign_test.go" "${AK}/kits/assign/assign_test.go"

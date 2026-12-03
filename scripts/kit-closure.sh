@@ -30,8 +30,11 @@
 #       every non-test .go file of internal/decide whatever its build
 #       constraints; the schemas two tests compile), which (a) never keeps;
 #       and, to a fixed point, for every kept _test.go (from any source): the
-#       non-test files of its own package, that package's testdata/ and the
-#       kit packages (with their dependencies) it imports, so the reduced
+#       non-test files of its own package, that package's testdata/, the
+#       files of its directory it names by a string literal, and the kit
+#       packages (with their dependencies) it imports; and the .cue files
+#       of every package of the kit's own CUE module a kept .cue file
+#       imports, with cue.mod/module.cue, so the reduced
 #       mirror builds, vets and runs its kept tests and `go mod tidy` still
 #       resolves the module;
 #   and the committed include list third_party/<kit>.include, when the kit
@@ -356,7 +359,8 @@ test_reads() {
   done
 }
 
-# test_imports closes the closure over its kept test files, to a fixed point.
+# test_imports closes the closure over its kept test and CUE files, to a
+# fixed point.
 # A kept _test.go keeps the non-test files of its own package and that
 # package's testdata/ directory, so the reduced mirror builds, vets and runs
 # its kept tests; and the kit packages it imports, with their dependencies,
@@ -364,27 +368,50 @@ test_reads() {
 # every kept test file. The imports are read from the kept files themselves
 # (go_imports), so a full copy and a pruned one give the same answer.
 test_imports() {
-  local mod kitpath platform d n prev=-1 pkgs=()
+  local mod kitpath cuemod="" platform d n prev=-1 pkgs=()
   mod="$(GOWORK=off go list -m -f '{{.Path}}')" || fail "go list -m failed"
   kitpath="${mod}/${MIRROR}"
+  if [ -f "${MIRROR}/cue.mod/module.cue" ]; then
+    cuemod="$(sed -n 's/^module:[[:space:]]*"\([^"@]*\).*/\1/p' "${MIRROR}/cue.mod/module.cue" | head -n 1)"
+  fi
   while :; do
+    n="$(cut -f2 "${WORK}/tagged" | LC_ALL=C sort -u | wc -l | tr -d ' ')"
+    [ "${n}" -ne "${prev}" ] || return 0
+    prev="${n}"
     cut -f2 "${WORK}/tagged" | { grep '_test\.go$' || true; } | { grep -v '/testdata/' || true; } \
       | LC_ALL=C sort -u > "${WORK}/kept-tests"
-    n="$(wc -l < "${WORK}/kept-tests" | tr -d ' ')"
-    [ "${n}" -gt 0 ] && [ "${n}" -ne "${prev}" ] || return 0
-    prev="${n}"
     : > "${WORK}/test-pkgs"
     while IFS= read -r d; do
       if [ -d "${d}/testdata" ]; then
         find "${d}/testdata" -type f | LC_ALL=C sort \
           | sed "s|^|e	|; s|\$|	testdata/ of a kept _test.go|" >> "${WORK}/tagged"
       fi
-      find "${d}" -maxdepth 1 -type f -name '*.go' ! -name '*_test.go' | grep -q . \
-        && printf '%s/%s\n' "${mod}" "${d}" >> "${WORK}/test-pkgs"
+      # A file of the directory the test names by a string literal (a
+      # schema it runs cue vet on, say) is read by path when it runs.
+      sed -n "s|^\(${d}/[^/]*_test\.go\)\$|\1|p" "${WORK}/kept-tests" | while IFS= read -r t; do
+        { grep -oE '"[^"/][^"]*"' "${t}" || true; } | tr -d '"' | LC_ALL=C sort -u | while IFS= read -r lit; do
+          [[ "${lit}" == *..* ]] || ! is_file "${d}/${lit}" || printf 'e\t%s\t%s\n' "$(normalize "${d}/${lit}")" "${t}"
+        done
+      done >> "${WORK}/tagged"
+      if find "${d}" -maxdepth 1 -type f -name '*.go' ! -name '*_test.go' | grep -q .; then
+        printf '%s/%s\n' "${mod}" "${d}" >> "${WORK}/test-pkgs"
+      fi
     done < <(sed 's|/[^/]*$||' "${WORK}/kept-tests" | LC_ALL=C sort -u)
+    # A kept .cue file that imports a package of the kit's own CUE module
+    # keeps that package's .cue files and the module file, so cue resolves it.
+    if [ -n "${cuemod}" ]; then
+      cut -f2 "${WORK}/tagged" | { grep '\.cue$' || true; } | LC_ALL=C sort -u | go_imports \
+        | sed 's/:.*$//' | { grep "^${cuemod}/" || true; } | LC_ALL=C sort -u | while IFS= read -r p; do
+          d="${MIRROR}/${p#"${cuemod}/"}"
+          [ -d "${d}" ] || fail "${d} (a CUE package a kept .cue file imports) is missing — run: task sync-kit"
+          find "${d}" -maxdepth 1 -type f -name '*.cue' | LC_ALL=C sort \
+            | sed "s|^|e	|; s|\$|	imported by a kept .cue file (${p})|"
+          printf 'e\t%s\t%s\n' "${MIRROR}/cue.mod/module.cue" "the CUE module a kept .cue file imports from"
+        done >> "${WORK}/tagged"
+    fi
     go_imports < "${WORK}/kept-tests" | { grep "^${kitpath}/" || true; } >> "${WORK}/test-pkgs"
     LC_ALL=C sort -u -o "${WORK}/test-pkgs" "${WORK}/test-pkgs"
-    [ -s "${WORK}/test-pkgs" ] || return 0
+    [ -s "${WORK}/test-pkgs" ] || continue
     pkgs=()
     while IFS= read -r p; do pkgs+=("${p}"); done < "${WORK}/test-pkgs"
     : > "${WORK}/deps-t"
