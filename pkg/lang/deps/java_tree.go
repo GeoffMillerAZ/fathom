@@ -27,11 +27,16 @@ type javaTree struct {
 	limit        bool
 	otherJVM     bool
 	parseFailure bool
-	keys         map[string][]string            // package.Type -> declaring files
-	packages     map[string]bool                // declared packages
-	byPackage    map[string]map[string][]string // package -> type name -> files
-	roots        map[string][]string            // module directory -> admitted roots ("" entries: none)
-	buildDirs    map[string]string              // directory -> build system ("maven", "other")
+	// gapAll: some declaration may be unread anywhere (an unreadable
+	// directory or file, or a parse gap of unknown package). gapPackages:
+	// packages with a file whose parse failed.
+	gapAll      bool
+	gapPackages map[string]bool
+	keys        map[string][]string            // package.Type -> declaring files
+	packages    map[string]bool                // declared packages
+	byPackage   map[string]map[string][]string // package -> type name -> files
+	roots       map[string][]string            // module directory -> admitted roots ("" entries: none)
+	buildDirs   map[string]string              // directory -> build system ("maven", "other")
 }
 
 func (r repositoryFS) javaTree(ctx context.Context) *javaTree {
@@ -49,10 +54,13 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 	t.byPackage = map[string]map[string][]string{}
 	t.roots = map[string][]string{}
 	t.buildDirs = map[string]string{}
+	t.gapPackages = map[string]bool{}
 	var javaFiles []string
 	entries := 0
 	err := fs.WalkDir(repo.view, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
+			// A directory the walk cannot list may hold any declaration.
+			t.gapAll = true
 			return fs.SkipDir
 		}
 		if entries++; entries > javaMaxEntries || ctx.Err() != nil {
@@ -100,14 +108,28 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 			return
 		}
 		if code != "" {
-			t.parseFailure = true
+			t.parseFailure, t.gapAll = true, true
 			continue
 		}
-		declared, err := javaDeclarations(ctx, src)
-		if err != nil || declared.parseError > 0 {
-			t.parseFailure = true
-			if err != nil {
+		if bytes.Contains(src, []byte(`\u`)) {
+			// Read the file as the compiler does (JLS 3.3).
+			var ok bool
+			if src, ok = javaUnescape(src); !ok {
+				t.parseFailure, t.gapAll = true, true
 				continue
+			}
+		}
+		declared, err := javaDeclarations(ctx, src)
+		if err != nil {
+			t.parseFailure, t.gapAll = true, true
+			continue
+		}
+		if declared.parseError > 0 {
+			t.parseFailure = true
+			if declared.pkgEnd > 0 && declared.pkgEnd <= declared.errorAt {
+				t.gapPackages[declared.pkg] = true
+			} else {
+				t.gapAll = true
 			}
 		}
 		if ctx.Err() != nil {
@@ -201,6 +223,15 @@ func (n *javaXML) child(name string) *javaXML {
 	return nil
 }
 
+func (n *javaXML) has(names map[string]bool) bool {
+	for i := range n.Children {
+		if names[n.Children[i].XMLName.Local] || n.Children[i].has(names) {
+			return true
+		}
+	}
+	return false
+}
+
 func (n *javaXML) text(name string) (string, bool) {
 	if c := n.child(name); c != nil {
 		return strings.TrimSpace(c.Text), true
@@ -225,6 +256,11 @@ var javaMavenRefused = map[string]bool{
 	"testCompileSourceRoots": true,
 }
 
+// Compiler settings that change which files of a root compile.
+var javaCompilerRefused = map[string]bool{
+	"excludes": true, "testExcludes": true, "includes": true, "testIncludes": true,
+}
+
 func javaMavenAdmits(n *javaXML) bool {
 	if javaMavenRefused[n.XMLName.Local] {
 		return false
@@ -233,6 +269,9 @@ func javaMavenAdmits(n *javaXML) bool {
 		group, ok := n.text("groupId")
 		artifact, _ := n.text("artifactId")
 		if (ok && group != "org.apache.maven.plugins") || !javaMavenPlugins[artifact] {
+			return false
+		}
+		if artifact == "maven-compiler-plugin" && n.has(javaCompilerRefused) {
 			return false
 		}
 	}
