@@ -11,7 +11,7 @@
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find]
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -68,9 +68,10 @@ const usage = `usage:
                       [-max-memory SIZE] [-in-process] PATH...
   fathom-lang links [-root DIR] [-family ID]
   fathom-lang inventory [-root DIR]
+  fathom-lang facts [-root DIR] [-values]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find]
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -145,6 +146,7 @@ fathom-lang rows (provisional) prints a SQL load script and views for this expor
 with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
+fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and
 prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reason codes, never file text. A path
 is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's
@@ -159,7 +161,8 @@ fathom-lang find (provisional) emits name matches in JSON Lines, followed by one
 skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
 unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, window, outline (the JSON form), links, inventory, or find, embedded in the binary. The same files are under
+-rows), at, window, outline (the JSON form), links, inventory, find, or facts, embedded in the binary.
+The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
@@ -247,6 +250,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdLinks(ctx, args[1:], in, out)
 	case "inventory":
 		err = cmdInventory(ctx, args[1:], out)
+	case "facts":
+		err = cmdFacts(ctx, args[1:], in, out)
 	case "treedelta":
 		err = cmdTreeDelta(ctx, args[1:], out)
 	case "schema":

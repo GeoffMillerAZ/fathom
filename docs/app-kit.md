@@ -1314,3 +1314,9 @@ every file), and stdout is JSON with a `schema_version` whose shape is pinned by
 `TestFathomLangJSONGolden`. No upstream kit change is needed; a stdlib-only variant of the command
 chrome would be the reusable contribution if a second tool wants the same closure bar.
 Consumer proof: `TestUsageAndErrors`, `TestExtractAbsolutePathsAndPerFileErrors`, `TestFathomLangJSONGolden`, `TestResourcesJSONGolden`, `TestContractJSONGolden` and `TestResourcesMisuse` in `cmd/fathom-lang`. `resources` and `contract` (LL-35, IF-C5) keep the same contract: a file whose child was killed has an error and a null result (a resource read has no `Incomplete` form), so the run exits 1.
+
+CLI contribution review (LX-46). The existing `cli.output` capability
+guides the versioned standalone JSON and explicit partial-read exit. The
+facts composition and policy proof are specific to fathom's reader
+contracts. The app-kit MCP surface was unavailable, so this read used the
+pinned local adoption guidance and existing JSON commands.

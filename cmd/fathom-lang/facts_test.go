@@ -1,0 +1,318 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+func TestFactsComposesTheSourceViews(t *testing.T) {
+	root := t.TempDir()
+	const chartTemplate = "chart/templates/compose.yaml"
+	sources := map[string]string{
+		"Dockerfile":                     "FROM registry.example/base:latest\n",
+		"dockerfiles/Dockerfile.authors": "FROM scratch\nCOPY authors.txt /authors.txt\n",
+		"dockerfiles/authors.txt":        "fixture\n",
+		"compose.yaml":                   "include: [extra.yaml]\nservices: {}\n",
+		"extra.yaml":                     "services:\n  worker:\n    image: alpine:3\n",
+		"entry.py":                       "import utility\n",
+		"utility.py":                     "value = 1\n",
+		"data.json":                      `{"title":"fixture"}`,
+		"chart/Chart.yaml":               "apiVersion: v2\nname: chart\nversion: 0.1.0\n",
+		chartTemplate:                    "services:\n  app:\n    image: {{ .Values.image }}\n",
+		"bucket.tf":                      "resource \"aws_s3_bucket\" \"example\" { force_destroy = false }\n",
+		"pod.yaml": `apiVersion: v1
+kind: Pod
+metadata:
+  name: fixture
+spec:
+  containers:
+    - name: app
+      image: registry.example/base:v1
+      securityContext: {privileged: false}
+      env:
+        - name: APPLICATION_SETTING
+          value: withheld-payload-canary
+`,
+		".github/workflows/check.yaml": `name: Check
+on: push
+permissions:
+  contents: write
+  packages: unsupported-value
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo withheld-workflow-source-canary
+`,
+	}
+	for name, source := range sources {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		name, extra string
+	}{
+		{"default", ""},
+		{"values", "-values"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := []string{"-root", root}
+			if tc.extra != "" {
+				args = append(args, tc.extra)
+			}
+			wire, stderr, code := runCmd(t, append([]string{"facts"}, args...)...)
+			if code != 0 || stderr != "" {
+				t.Fatalf("facts exit %d: %s", code, stderr)
+			}
+			if strings.Contains(wire, "withheld-payload-canary") || strings.Contains(wire, "withheld-workflow-source-canary") {
+				t.Fatal("facts contained a withheld source value")
+			}
+			if err := validator(t, "facts")([]byte(wire)); err != nil {
+				t.Fatal(err)
+			}
+			var got factsReport
+			if err := json.Unmarshal([]byte(wire), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.SchemaVersion != 1 || len(got.Files) != len(sources) || len(got.Resources) != 2 ||
+				len(got.Inventory) == 0 || len(got.Dependencies) == 0 || got.DeferredLinks == 0 {
+				t.Fatalf("incomplete union: %s", wire)
+			}
+			assertAdmittedFacts(t, root, got.Files[0], ".github/workflows/check.yaml")
+			assertAdmittedFacts(t, root, got.Files[1], "Dockerfile")
+			assertFactsCapabilities(t, got.Files)
+			assertFactsSection(t, "inputs", got.Inventory, "inventory", "-root", root)
+			assertFactsLinks(t, root, got.Links, got.DeferredLinks)
+			assertFactsSection(t, "files", got.Resources, append(append([]string{"resources"}, args...), "bucket.tf", "pod.yaml")...)
+			paths := make([]string, 0, len(sources))
+			for path := range sources {
+				paths = append(paths, path)
+			}
+			slices.Sort(paths)
+			assertFactsDependencies(t, root, paths, got.Dependencies)
+			if !slices.ContainsFunc(got.Dependencies, func(file deps.FileDeps) bool {
+				return file.Path == "data.json" && file.Dialect == "json" && !file.Complete &&
+					slices.Equal(file.CompleteKinds, []deps.Kind{deps.KindEmbed, deps.KindImport})
+			}) {
+				t.Fatal("facts omitted the scoped JSON dependency evidence")
+			}
+			var document map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(wire), &document); err != nil {
+				t.Fatal(err)
+			}
+			if _, exists := document["checks"]; exists {
+				t.Fatal("facts reported a syntax section before the check view landed")
+			}
+			want := []factState{{Name: "checks", State: "unmeasured", Reason: "syntax-check-view-not-published"}}
+			if !reflect.DeepEqual(got.UnavailableSections, want) {
+				t.Fatalf("unavailable sections = %+v", got.UnavailableSections)
+			}
+			for _, file := range got.Dependencies {
+				if file.Trusted || (!file.Measured && file.Complete) {
+					t.Errorf("facts asserted dependency trust for %s", file.Path)
+				}
+			}
+		})
+	}
+}
+
+func assertAdmittedFacts(t *testing.T, root string, file factsFile, name string) {
+	t.Helper()
+	out, stderr, code := runCmd(t, "extract", "-root", root, name)
+	if code != 0 || stderr != "" {
+		t.Fatalf("extract exit %d: %s", code, stderr)
+	}
+	var report struct{ Files []fileResult }
+	if err := json.Unmarshal([]byte(out), &report); err != nil || len(report.Files) != 1 || report.Files[0].Result == nil {
+		t.Fatalf("missing source result: %s (%v)", out, err)
+	}
+	var want []lang.Fact
+	for _, fact := range report.Files[0].Result.Facts {
+		switch fact.Key {
+		case "gha.workflow.permissions", "gha.workflow.permissions.contents.grant", "gha.uses.pin_class", "gha.uses.reference",
+			"image.registry", "image.repository", "image.tag", "image.digest", "image.pin_class", "image.value_class":
+			want = append(want, fact)
+		}
+	}
+	if len(want) == 0 || file.Path != name || !reflect.DeepEqual(file.Facts, want) {
+		t.Fatalf("%s admitted facts differ: %+v", name, file.Facts)
+	}
+	if name == "Dockerfile" {
+		return
+	}
+	var wantGaps []factsUnknown
+	for _, unknown := range report.Files[0].Result.Unresolved {
+		if unknown.Edge == "gha.workflow.permissions" || unknown.Edge == "gha.uses.pin_class" {
+			wantGaps = append(wantGaps, factsUnknown{unknown.From, unknown.Edge, unknown.Reason, unknown.Line})
+		}
+	}
+	if len(wantGaps) != 2 || !reflect.DeepEqual(file.Unresolved, wantGaps) {
+		t.Fatalf("%s admitted gaps differ: %+v, want %+v", name, file.Unresolved, wantGaps)
+	}
+}
+
+func assertFactsDependencies(t *testing.T, root string, paths []string, got []deps.FileDeps) {
+	t.Helper()
+	out, stderr, code := runCmd(t, append([]string{"deps", "-root", root}, paths...)...)
+	if code != 0 || stderr != "" {
+		t.Fatalf("deps exit %d: %s", code, stderr)
+	}
+	var source struct{ Files []deps.FileDeps }
+	if err := json.Unmarshal([]byte(out), &source); err != nil {
+		t.Fatal(err)
+	}
+	want := slices.DeleteFunc(source.Files, func(file deps.FileDeps) bool { return file.Dialect == "" })
+	if !slices.ContainsFunc(want, func(file deps.FileDeps) bool {
+		return file.Path == "dockerfiles/Dockerfile.authors" && file.Dialect == "dockerfile"
+	}) {
+		t.Fatal("independent witness lacks the Dockerfile suffix path")
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("facts dependencies differ from the complete source set: got %+v, want %+v", got, want)
+	}
+}
+
+func assertFactsCapabilities(t *testing.T, files []factsFile) {
+	t.Helper()
+	out, stderr, code := runCmd(t, "capabilities")
+	var matrix lang.CapabilityMatrix
+	if err := json.Unmarshal([]byte(out), &matrix); err != nil || code != 0 || stderr != "" {
+		t.Fatalf("capabilities exit %d: %s (%v)", code, stderr, err)
+	}
+	for _, file := range files {
+		states := []factState{}
+		for _, dialect := range matrix.Dialects {
+			if dialect.ID == file.Dialect {
+				for _, fact := range dialect.Capabilities {
+					states = append(states, factState{fact.Name, fact.State, fact.Reason})
+				}
+			}
+		}
+		if !reflect.DeepEqual(file.Capabilities, states) {
+			t.Errorf("capability states for %s differ from the source view", file.Path)
+		}
+	}
+}
+
+func assertFactsLinks(t *testing.T, root string, got []view.Link, deferred int) {
+	t.Helper()
+	out, stderr, code := runCmd(t, "links", "-root", root)
+	if code != 0 || stderr != "" {
+		t.Fatalf("links exit %d: %s", code, stderr)
+	}
+	var source linksReport
+	if err := json.Unmarshal([]byte(out), &source); err != nil {
+		t.Fatal(err)
+	}
+	unknowns := []view.Link{}
+	for _, row := range source.Links {
+		if row.Status == "unknown" {
+			unknowns = append(unknowns, row)
+		}
+	}
+	if !reflect.DeepEqual(got, unknowns) || deferred != len(source.Links)-len(unknowns) {
+		t.Fatalf("exact link disclosure differs: %+v (%d deferred)", got, deferred)
+	}
+}
+
+func assertFactsSection(t *testing.T, field string, got any, args ...string) {
+	t.Helper()
+	out, stderr, code := runCmd(t, args...)
+	if code != 0 || stderr != "" {
+		t.Fatalf("%s exit %d: %s", args[0], code, stderr)
+	}
+	var source map[string]any
+	if err := json.Unmarshal([]byte(out), &source); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var section any
+	if err := json.Unmarshal(raw, &section); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(section, source[field]) {
+		expected, _ := json.Marshal(source[field])
+		t.Fatalf("facts %s section differs from %s: %s want: %s", field, args[0], raw, expected)
+	}
+}
+
+func TestFactsGuideExamplesMatchProofFixtures(t *testing.T) {
+	base := filepath.Join("..", "..")
+	guide, err := os.ReadFile(filepath.Join(base, "docs", "use-cases", "lang-policy", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"images_pinned", "limited_workflow_token", "allowed_base_registry"} {
+		fixture, err := os.ReadFile(filepath.Join(base, "calibration", "oracles", "lang-library", "lx46-facts", "policy", name+".rego"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		block := append([]byte("```rego\n"), fixture...)
+		block = append(block, []byte("```\n")...)
+		if bytes.Count(guide, block) != 1 {
+			t.Errorf("guide must show the exact %s proof fixture once", name)
+		}
+	}
+}
+
+func TestFactsEmptyTreeAndUsage(t *testing.T) {
+	wire, stderr, code := runCmd(t, "facts", "-root", t.TempDir())
+	if code != 0 || stderr != "" {
+		t.Fatalf("empty tree exit %d: %s", code, stderr)
+	}
+	if err := validator(t, "facts")([]byte(wire)); err != nil {
+		t.Fatalf("empty document does not validate: %v", err)
+	}
+	if out, _, code := runCmd(t, "facts", "-h"); code != 0 || !strings.Contains(out, "facts [-root DIR] [-values]") {
+		t.Fatalf("facts help exit %d: %s", code, out)
+	}
+	if _, _, code := runCmd(t, "facts", "-trust-unmeasured", "go"); code != 2 {
+		t.Fatalf("facts accepted a trust override with exit %d", code)
+	}
+}
+
+func TestFactsKeepsDependenciesWhenOneTreePathIsRefused(t *testing.T) {
+	const refusedPath = "notes\u0085.txt"
+	root := t.TempDir()
+	write(t, root, "entry.py", "import utility\n")
+	write(t, root, "utility.py", "def sample():\n    return 1\n")
+	write(t, root, refusedPath, "an unrelated note\n")
+	write(t, root, "dockerfiles/Dockerfile.authors", "FROM scratch\nCOPY source.txt /readme.txt\n")
+	write(t, root, "source.txt", "a Docker source\n")
+	for _, args := range [][]string{{"facts", "-root", root}, {"facts", "-root", root, "-values"}} {
+		wire, stderr, code := runCmd(t, args...)
+		if code != 1 || !strings.Contains(stderr, "facts tree read incomplete") {
+			t.Fatalf("facts %v exit %d, stderr %q", args[3:], code, stderr)
+		}
+		var report factsReport
+		if err := json.Unmarshal([]byte(wire), &report); err != nil {
+			t.Fatal(err)
+		}
+		assertFactsDependencies(t, root, []string{"entry.py", "utility.py", "dockerfiles/Dockerfile.authors"}, report.Dependencies)
+		if !slices.Contains(report.Skipped, linkSkip{Path: refusedPath, Reason: "dependency-input-refused"}) {
+			t.Fatalf("facts %v did not disclose the dependency path refusal: %+v", args[3:], report.Skipped)
+		}
+		if slices.Contains(report.Skipped, linkSkip{Path: ".", Reason: "dependency-read-incomplete", Subtree: true}) {
+			t.Fatal("the individual refusal was reported as an incomplete dependency batch")
+		}
+	}
+}

@@ -119,7 +119,7 @@
     {
       "name": "facts",
       "needs": ["read", "check", "resources", "inputs", "deps", "links"],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "sbom",

@@ -1,0 +1,599 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/facts.schema.json",
+  "title": "fathom-lang facts (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ResourceFile"
+      }
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Dependency"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Link"
+      }
+    },
+    "deferred_link_sites": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unavailable_sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FactState"
+      }
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "files",
+    "resources",
+    "inventory",
+    "dependencies",
+    "links",
+    "deferred_link_sites",
+    "unavailable_sections",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "image",
+            "github-actions-use",
+            "terraform-module",
+            "terraform-provider",
+            "helm-chart"
+          ]
+        },
+        "reference": {
+          "type": "string"
+        },
+        "pin_class": {
+          "enum": [
+            "digest",
+            "tag",
+            "untagged",
+            "commit",
+            "branch",
+            "constraint",
+            "unpinned",
+            "unknown"
+          ]
+        },
+        "value_class": {
+          "enum": [
+            "literal",
+            "defaulted",
+            "expression",
+            "unknown"
+          ]
+        },
+        "constraint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/InputSite"
+        }
+      },
+      "required": [
+        "kind",
+        "reference",
+        "pin_class",
+        "source"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "constraint"
+          ],
+          "properties": {
+            "pin_class": {
+              "const": "constraint"
+            }
+          }
+        },
+        {
+          "properties": {
+            "pin_class": {
+              "not": {
+                "const": "constraint"
+              }
+            },
+            "constraint": false
+          }
+        }
+      ]
+    },
+    "InputSite": {
+      "description": "A fact emitted by extract at the written source line.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entity": {
+          "type": "string"
+        },
+        "fact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "path",
+        "entity",
+        "fact",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "$ref": "#/$defs/Endpoint"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Endpoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strategy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "linked",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "target-not-in-tree",
+            "ambiguous",
+            "needs-render",
+            "remote",
+            "unreadable"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Check"
+          }
+        }
+      },
+      "required": [
+        "family",
+        "edge",
+        "from",
+        "to",
+        "strategy",
+        "line",
+        "status"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "linked"
+            },
+            "to": {
+              "$ref": "#/$defs/Endpoint"
+            },
+            "reason": false
+          }
+        },
+        {
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "to": {
+              "type": "null"
+            },
+            "checks": false
+          }
+        }
+      ]
+    },
+    "Check": {
+      "description": "A comparison of named declarations. GitHub Actions reusable-workflow checks compare inputs and secrets.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "matched",
+            "defaulted",
+            "missing-required",
+            "undeclared",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "subject",
+        "name",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "FactState": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "proven",
+            "partial",
+            "ceiling",
+            "unmeasured",
+            "not-applicable",
+            "descriptive"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "Fact": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "entity",
+        "key",
+        "value",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Unknown": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "edge": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "edge",
+        "reason",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "dialect": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "incomplete": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FactState"
+          }
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Fact"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unknown"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "dialect",
+        "incomplete",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "result": {
+          "type": "object",
+          "description": "The unchanged resources view result for this file."
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "Dependency": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "dialect": {
+          "type": "string"
+        },
+        "measured": {
+          "type": "boolean"
+        },
+        "trusted": {
+          "const": false
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "complete_kinds": {
+          "const": ["embed", "import"],
+          "description": "Scoped JSON dependency evidence carried from the dependency view."
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DependencyEdge"
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DependencyUnknown"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "dialect",
+        "measured",
+        "trusted",
+        "complete",
+        "edges",
+        "unknowns"
+      ],
+      "additionalProperties": false
+    },
+    "DependencyEdge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "raw": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "kind",
+        "raw",
+        "to",
+        "resolution",
+        "version",
+        "provenance",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "DependencyUnknown": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "raw": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decidable_by": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "code",
+        "raw",
+        "line",
+        "decidable_by"
+      ],
+      "additionalProperties": false
+    },
+    "Endpoint": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "key"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
