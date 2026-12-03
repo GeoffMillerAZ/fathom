@@ -170,3 +170,57 @@ type reverseLinkFS struct {
 
 func (r reverseLinkFS) ReadLink(name string) (string, error)   { return r.links.ReadLink(name) }
 func (r reverseLinkFS) Lstat(name string) (fs.FileInfo, error) { return r.links.Lstat(name) }
+
+// deniedRootFS refuses to open its root.
+type deniedRootFS struct{ fstest.MapFS }
+
+func (d deniedRootFS) Open(name string) (fs.File, error) {
+	if name == "." {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrPermission}
+	}
+	return d.MapFS.Open(name)
+}
+
+// brokenRootFS lists part of its root, then fails the root ReadDir.
+type brokenRootFS struct{ fstest.MapFS }
+
+func (b brokenRootFS) Open(name string) (fs.File, error) {
+	f, err := b.MapFS.Open(name)
+	if err != nil || name != "." {
+		return f, err
+	}
+	return &brokenDir{ReadDirFile: f.(fs.ReadDirFile)}, nil
+}
+
+type brokenDir struct {
+	fs.ReadDirFile
+	calls int
+}
+
+func (d *brokenDir) ReadDir(n int) ([]fs.DirEntry, error) {
+	d.calls++
+	if d.calls > 1 {
+		return nil, fs.ErrPermission
+	}
+	return d.ReadDirFile.ReadDir(1)
+}
+
+// Round 2 item 1: an unreadable root refuses the delta; it decides nothing.
+func TestLX42TreeDeltaUnreadableRootRefuses(t *testing.T) {
+	newFS := fstest.MapFS{"a": {Data: []byte("one")}}
+	for _, tc := range []struct {
+		name  string
+		oldFS fs.FS
+	}{
+		{"open", deniedRootFS{fstest.MapFS{"z": {Data: []byte("z")}}}},
+		{"partial-readdir", brokenRootFS{fstest.MapFS{"k": {Data: []byte("k")}, "z": {Data: []byte("z")}}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := deltaOf(t, tc.oldFS, newFS, DeltaOptions{})
+			if r.Complete || r.Old.Refused != ResidualUnreadable || len(r.Entries) != 0 || len(r.Moves) != 0 ||
+				len(r.Groups) != 0 || len(r.Residuals) != 0 || r.Counts.Added != 0 || r.Counts.Unchanged != 0 {
+				t.Fatalf("unreadable root must refuse: %+v", r)
+			}
+		})
+	}
+}
