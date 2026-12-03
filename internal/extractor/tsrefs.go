@@ -21,6 +21,10 @@
 //   - @ref.not: a node no @ref.name capture may read as a reference (a
 //     member's name after a ".", an argument's label, the last segment of a
 //     scoped path), so a broad pattern (every identifier) stays precise;
+//   - @ref.scope with @ref.local: a scope (Python's function or lambda) and
+//     a name bound in it (a parameter, a local's target); a name its
+//     innermost scope or any scope around that binds is local wherever it is
+//     written in them, so a @ref.name whose head it is is none;
 //   - @export.stmt, @export.module: a re-export of module; with one or more
 //     @export.name (each optionally @export.alias) the statement re-exports
 //     those names, with @export.hide every name but those, with
@@ -55,7 +59,9 @@ import (
 )
 
 // RefSpec is one name a file references outside a call's own text, and the
-// lines (1-based, ascending, distinct) it is written on.
+// lines (1-based, ascending, distinct) it is written on. In a dialect that
+// opts in (manifest head_refs "declaration", Java), a reference written on a
+// definition's own lines above its name is recorded at the name's line.
 type RefSpec struct {
 	Name  string `json:"n"`
 	Lines []int  `json:"l"`
@@ -156,6 +162,11 @@ func (e *TSExtractor) fileSpecsLocked(l *tsengine.Lease, tree *tsengine.Tree, ru
 	}
 	keep := refKeeper(out.Imports, rules)
 	out.Refs = refSpecsFromCaptures(rmatches, src, definitionNames(matches), importRanges(matches), keep)
+	if rules.headRefs {
+		// Opt-in per dialect (manifest head_refs, Java): elsewhere a reference
+		// above a name keeps its own line and so the definition enclosing it.
+		liftDeclarationRefs(out.Refs, definitionHeads(matches, src))
+	}
 	out.Exports = exportSpecsFromCaptures(rmatches, src)
 	return out, nil
 }
@@ -227,6 +238,79 @@ func definitionNames(matches []tsengine.Match) map[[2]uint32]bool {
 		}
 		if def && name != nil {
 			out[stmtKey(*name)] = true
+		}
+	}
+	return out
+}
+
+// definitionHead is one definition among the tags query's matches: its
+// node's line range and its own @name's line.
+type definitionHead struct{ start, end, name int }
+
+// definitionHeads is every definition whose @name sits below its node's
+// first line (an annotation, a decorator or a return type written above the
+// name), the innermost first.
+func definitionHeads(matches []tsengine.Match, src []byte) []definitionHead {
+	var out []definitionHead
+	for _, m := range matches {
+		var name, def *tsengine.Node
+		for i := range m.Captures {
+			c := &m.Captures[i]
+			n := c.Node
+			switch {
+			case c.Name == "name":
+				name = &n
+			case strings.HasPrefix(c.Name, "definition."):
+				def = &n
+			}
+		}
+		if def != nil && name != nil && name.Line() > def.Line() {
+			out = append(out, definitionHead{start: def.Line(), end: def.Line() + strings.Count(def.Text(src), "\n"), name: name.Line()})
+		}
+	}
+	sort.SliceStable(out, func(a, b int) bool {
+		return out[a].end-out[a].start < out[b].end-out[b].start
+	})
+	return out
+}
+
+// liftDeclarationRefs moves a reference written on a definition's own lines
+// above its name (a Java annotation before a method, a return type on the
+// line before the name: modifiers of that declaration, JLS 9.7.4) to the
+// name's line, where the symbol starts, so the reference originates from the
+// declaration it is part of rather than from the definition enclosing it.
+// The innermost definition holding the line decides; a line in the body
+// (at or below the name) stays.
+func liftDeclarationRefs(refs []RefSpec, heads []definitionHead) {
+	if len(heads) == 0 {
+		return
+	}
+	for i := range refs {
+		ls := refs[i].Lines
+		moved := false
+		for j, l := range ls {
+			for _, h := range heads {
+				if l >= h.start && l <= h.end {
+					if l < h.name {
+						ls[j], moved = h.name, true
+					}
+					break
+				}
+			}
+		}
+		if moved {
+			sort.Ints(ls)
+			refs[i].Lines = compactInts(ls)
+		}
+	}
+}
+
+// compactInts drops adjacent duplicates of a sorted slice.
+func compactInts(xs []int) []int {
+	out := xs[:0]
+	for i, x := range xs {
+		if i == 0 || x != xs[i-1] {
+			out = append(out, x)
 		}
 	}
 	return out
@@ -321,6 +405,7 @@ func refSpecsFromCaptures(matches []tsengine.Match, src []byte, defNames map[[2]
 		}
 	}
 	stmts = mergeRanges(stmts)
+	shadowed := localShadows(matches, src)
 	skip := func(n tsengine.Node) bool {
 		k := stmtKey(n)
 		return defNames[k] || not[k] || inRanges(stmts, n)
@@ -365,7 +450,7 @@ func refSpecsFromCaptures(matches []tsengine.Match, src []byte, defNames map[[2]
 			if skip(*name) {
 				continue
 			}
-			if p, ok := refPath(name.Text(src)); ok {
+			if p, ok := refPath(name.Text(src)); ok && !shadowed(*name, refHead(p)) {
 				add(p, name.Line())
 			}
 		}
@@ -394,6 +479,53 @@ func refSpecsFromCaptures(matches []tsengine.Match, src []byte, defNames map[[2]
 		out = append(out, RefSpec{Name: n, Lines: ls})
 	}
 	return out
+}
+
+// localShadows reads the @ref.scope and @ref.local captures: each local
+// binds its name in its innermost scope. The result reports whether a node
+// lies in a scope that binds head (its innermost or any around it).
+func localShadows(matches []tsengine.Match, src []byte) func(n tsengine.Node, head string) bool {
+	var scopes [][2]uint32
+	var locals []tsengine.Node
+	for _, m := range matches {
+		for _, c := range m.Captures {
+			switch c.Name {
+			case "ref.scope":
+				scopes = append(scopes, stmtKey(c.Node))
+			case "ref.local":
+				locals = append(locals, c.Node)
+			}
+		}
+	}
+	if len(scopes) == 0 || len(locals) == 0 {
+		return func(tsengine.Node, string) bool { return false }
+	}
+	within := func(s [2]uint32, n tsengine.Node) bool { return n.StartByte >= s[0] && n.EndByte <= s[1] }
+	bound := map[[2]uint32]map[string]bool{}
+	for _, l := range locals {
+		best := -1
+		for i, s := range scopes {
+			if within(s, l) && (best < 0 || s[1]-s[0] < scopes[best][1]-scopes[best][0]) {
+				best = i
+			}
+		}
+		if best < 0 {
+			continue
+		}
+		k := scopes[best]
+		if bound[k] == nil {
+			bound[k] = map[string]bool{}
+		}
+		bound[k][l.Text(src)] = true
+	}
+	return func(n tsengine.Node, head string) bool {
+		for k, names := range bound {
+			if names[head] && within(k, n) {
+				return true
+			}
+		}
+		return false
+	}
 }
 
 // refPath reads text as a name path: whitespace and every <...> group

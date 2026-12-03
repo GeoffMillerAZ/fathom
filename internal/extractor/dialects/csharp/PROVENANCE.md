@@ -18,10 +18,10 @@
   `returns`, `parameters`) directly. Kept from the incumbent (§11 step 3, port
   parity): `CSharpNamespace`, `CSharpClass`, `CSharpInterface`, `CSharpStruct`,
   `CSharpEnum`, `CSharpMethod` source-kind strings unchanged;
-  `record_declaration` mapped to `CSharpClass` (the incumbent's own choice —
-  `record`/`record class`/`record struct` are not distinguished by any named
-  field in this grammar, verified directly, so this port does not distinguish
-  them either); `constructor_declaration` mapped to `CSharpMethod`; no
+  `record_declaration` mapped to `CSharpClass` for `record` and `record
+  class` and to `CSharpStruct` for `record struct` (no named field tells them
+  apart, but the anonymous `struct` keyword does; Roslyn's recordStruct, issue
+  #363 B7); `constructor_declaration` mapped to `CSharpMethod`; no
   recursion into enum bodies (member values are not symbols). Added beyond
   the incumbent (a port may add, never drop, §11 step 3):
   - `CSharpProperty` (queue note "properties" — the incumbent never extracted

@@ -55,6 +55,11 @@
   (simple_identifier) @name
   (function_body)? @body) @definition.function
 
+; An init block's statements are a block: a function or an object declared
+; there is a local of it (Kotlin's local declarations), never a member of the
+; class around it, so the engine drops every definition inside one.
+(anonymous_initializer) @local.scope
+
 ; A secondary constructor has no name token: the "constructor" keyword is its
 ; name ("User.constructor"). Its Signature ends before the block's "{".
 (secondary_constructor

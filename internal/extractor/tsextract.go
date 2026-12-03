@@ -95,6 +95,7 @@ type tsDialectRules struct {
 	injectionsQuery string // queries.injections (LB-F6), "" when none
 	injectionHost   bool   // manifest injection_host (F2, tsextract_host.go): the file owns its ranges' specs and top-level calls
 	refsQuery       string // queries.references (LB-F74), "" when none
+	headRefs        bool   // manifest head_refs "declaration": liftDeclarationRefs runs
 	localsQuery     string // queries.locals (LB-F254, tsextract_locals.go), "" when none
 	marksMembers    bool   // the query writes a member capture (LB-F241, tsextract_members.go): scopeTSMembers runs
 
@@ -365,6 +366,7 @@ func compileDialectRulesFS(fsys fs.FS, d Dialect) (*tsDialectRules, error) {
 	r.marksMembers = strings.Contains(r.query, "@"+tsMemberCapture)
 	r.moduleKind = moduleKindOf(d)
 	r.injectionHost = d.InjectionHost
+	r.headRefs = d.HeadRefs == "declaration"
 	for key, k := range d.Kinds {
 		r.kinds[key] = tsDefKind{Kind: core.SourceKind(k.SourceKind), Container: k.Container, Callable: k.Callable, Titled: k.Titled}
 	}
@@ -1781,6 +1783,11 @@ func qualifyTSDefs(defs []*tsDef, spec *tsDialectRules) {
 		case d.callable:
 			if d.parent >= 0 && defs[d.parent].container {
 				q = resolve(d.parent) + spec.methodSep + d.name
+			} else if p := d.parent; p >= 0 && inParamList(d, defs[p]) && defs[p].parent >= 0 && defs[defs[p].parent].container {
+				// A definition in a method's parameter list, before its body
+				// (PHP's promoted constructor property), is a member of the
+				// method's owner, not a local of the method (#364 B21).
+				q = resolve(defs[p].parent) + spec.methodSep + d.name
 			} else {
 				q = d.name
 			}
@@ -1794,6 +1801,12 @@ func qualifyTSDefs(defs []*tsDef, spec *tsDialectRules) {
 	for i := range defs {
 		resolve(i)
 	}
+}
+
+// inParamList reports whether d lies in callable p's signature, before the
+// start of p's @body: a parameter-level definition, not one of its body.
+func inParamList(d, p *tsDef) bool {
+	return p.callable && p.hasBody && d.start >= p.start && d.end <= p.bodyStart
 }
 
 // attachTSCalls assigns each call site to its smallest enclosing callable

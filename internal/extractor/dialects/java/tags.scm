@@ -70,11 +70,12 @@
 ; --- package (LB-F5, design §3.5) --------------------------------------
 ; package_declaration's name child carries no field name and is a bare
 ; (identifier) for a single segment or a (scoped_identifier) for a dotted
-; one — "(_)" matches either. No @scope: a Java package clause is file-wide
-; and answers every definition in the file, same precedent design §3.5
-; names for Kotlin and PHP.
+; one; a package annotation (package-info.java's `@NonNullApi`) is a child
+; too, ahead of the name, so the name's two node types are spelled out. No
+; @scope: a Java package clause is file-wide and answers every definition in
+; the file, same precedent design §3.5 names for Kotlin and PHP.
 (package_declaration
-  (_) @scope.package)
+  [(identifier) (scoped_identifier)] @scope.package)
 
 ; --- calls ------------------------------------------------------------
 ; method_invocation only, matching the incumbent's own CollectCalls(n, src,

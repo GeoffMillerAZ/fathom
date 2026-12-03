@@ -151,6 +151,14 @@ func splitDockerInstruction(text string, line int, escape byte) (DockerInstructi
 // keeps quotes when scanning potential heredocs, so a quoted shell string
 // containing "<<text" is distinguishable from a heredoc redirect.
 func takeDockerWord(text string, escape byte, preserve bool) (word, rest string, ok bool) {
+	return takeDockerQuotedWord(text, escape, preserve, preserve)
+}
+
+// takeDockerQuotedWord is takeDockerWord with the single-quote rule chosen
+// apart from preserve: builder flags escape inside single quotes, while an
+// ENV or ARG value follows the BuildKit shell lexer, where single-quoted text
+// (a backslash included) is literal.
+func takeDockerQuotedWord(text string, escape byte, preserve, singleLiteral bool) (word, rest string, ok bool) {
 	var out strings.Builder
 	var quote byte
 	for i := 0; i < len(text); i++ {
@@ -158,7 +166,7 @@ func takeDockerWord(text string, escape byte, preserve bool) (word, rest string,
 		if quote == 0 && (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
 			return out.String(), text[i:], true
 		}
-		if ch == escape && i+1 < len(text) && (quote != '\'' || !preserve) {
+		if ch == escape && i+1 < len(text) && (quote != '\'' || !singleLiteral) {
 			if preserve {
 				out.WriteByte(ch)
 			}

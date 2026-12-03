@@ -240,10 +240,55 @@
 ; `,` and operator tokens between them, so `a, (b, c)` reads as a call of `a`; that
 ; false reading is accepted for the far commoner true one (a test body is mostly
 ; assertions over calls).
-((token_tree
-  (identifier) @name
-  .
-  (token_tree) @args) @reference.call
+; An attribute's arguments are a token_tree too (#[cfg(not(test))],
+; #[serde(rename(..))]), and predicates there are no calls, so the token_tree
+; must lie inside a macro invocation's arguments: one pattern per nesting depth,
+; up to six (#364 B14).
+(macro_invocation
+  (token_tree
+    (identifier) @name
+    .
+    (token_tree) @args) @reference.call
+  (#match? @args "^\\(")
+  (#not-match? @name "^[A-Z]")
+  (#not-any-of? @name "in" "where" "else" "move" "async" "await" "loop" "unsafe" "dyn" "impl" "mut" "ref" "self" "Self" "crate" "super"))
+(macro_invocation
+  (token_tree (token_tree
+    (identifier) @name
+    .
+    (token_tree) @args) @reference.call)
+  (#match? @args "^\\(")
+  (#not-match? @name "^[A-Z]")
+  (#not-any-of? @name "in" "where" "else" "move" "async" "await" "loop" "unsafe" "dyn" "impl" "mut" "ref" "self" "Self" "crate" "super"))
+(macro_invocation
+  (token_tree (token_tree (token_tree
+    (identifier) @name
+    .
+    (token_tree) @args) @reference.call))
+  (#match? @args "^\\(")
+  (#not-match? @name "^[A-Z]")
+  (#not-any-of? @name "in" "where" "else" "move" "async" "await" "loop" "unsafe" "dyn" "impl" "mut" "ref" "self" "Self" "crate" "super"))
+(macro_invocation
+  (token_tree (token_tree (token_tree (token_tree
+    (identifier) @name
+    .
+    (token_tree) @args) @reference.call)))
+  (#match? @args "^\\(")
+  (#not-match? @name "^[A-Z]")
+  (#not-any-of? @name "in" "where" "else" "move" "async" "await" "loop" "unsafe" "dyn" "impl" "mut" "ref" "self" "Self" "crate" "super"))
+(macro_invocation
+  (token_tree (token_tree (token_tree (token_tree (token_tree
+    (identifier) @name
+    .
+    (token_tree) @args) @reference.call))))
+  (#match? @args "^\\(")
+  (#not-match? @name "^[A-Z]")
+  (#not-any-of? @name "in" "where" "else" "move" "async" "await" "loop" "unsafe" "dyn" "impl" "mut" "ref" "self" "Self" "crate" "super"))
+(macro_invocation
+  (token_tree (token_tree (token_tree (token_tree (token_tree (token_tree
+    (identifier) @name
+    .
+    (token_tree) @args) @reference.call)))))
   (#match? @args "^\\(")
   (#not-match? @name "^[A-Z]")
   (#not-any-of? @name "in" "where" "else" "move" "async" "await" "loop" "unsafe" "dyn" "impl" "mut" "ref" "self" "Self" "crate" "super"))

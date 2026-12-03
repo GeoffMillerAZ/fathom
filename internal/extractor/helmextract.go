@@ -323,9 +323,8 @@ func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent str
 	if depth > helmValuesMaxDepth || mapping.Kind != yaml.MappingNode {
 		return
 	}
-	for i := 0; i+1 < len(mapping.Content); i += 2 {
-		kn := mapping.Content[i]
-		vn := mapping.Content[i+1]
+	for _, kv := range helmValuesEntries(mapping, depth) {
+		kn, vn := kv[0], kv[1]
 		if kn.Value == "" {
 			continue
 		}
@@ -350,6 +349,50 @@ func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent str
 			walkHelmValuesMapping(vn, service, pkg, relPath, dotted, depth+1, nodes)
 		}
 	}
+}
+
+// helmValuesEntries is the mapping's effective key/value pairs. Helm reads
+// values with sigs.k8s.io/yaml (goyaml.v2), which applies the YAML merge key:
+// "<<" is no key, and the keys of the merged mapping (or of each mapping of a
+// merged sequence, earlier ones first) join the mapping unless it sets them
+// itself. A merged key keeps the line it is declared on.
+func helmValuesEntries(mapping *yaml.Node, depth int) [][2]*yaml.Node {
+	var entries, merged [][2]*yaml.Node
+	seen := map[string]bool{}
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		kn, vn := mapping.Content[i], mapping.Content[i+1]
+		if kn.Kind != yaml.ScalarNode || kn.Tag != "!!merge" {
+			entries = append(entries, [2]*yaml.Node{kn, vn})
+			seen[kn.Value] = true
+			continue
+		}
+		if depth > helmValuesMaxDepth {
+			continue
+		}
+		sources := []*yaml.Node{vn}
+		if helmValuesAlias(vn).Kind == yaml.SequenceNode {
+			sources = helmValuesAlias(vn).Content
+		}
+		for _, src := range sources {
+			if src = helmValuesAlias(src); src.Kind == yaml.MappingNode {
+				merged = append(merged, helmValuesEntries(src, depth+1)...)
+			}
+		}
+	}
+	for _, kv := range merged {
+		if !seen[kv[0].Value] {
+			entries = append(entries, kv)
+			seen[kv[0].Value] = true
+		}
+	}
+	return entries
+}
+
+func helmValuesAlias(n *yaml.Node) *yaml.Node {
+	if n.Kind == yaml.AliasNode && n.Alias != nil {
+		return n.Alias
+	}
+	return n
 }
 
 // ─── HelmTemplateExtractor ───────────────────────────────────────────────────
@@ -394,6 +437,20 @@ var helmFuncs = func() map[string]any {
 // helmDefineRe matches {{- define "..." -}} and {{ define "..." }} patterns.
 var helmDefineRe = regexp.MustCompile(`\{\{-?\s*define\s+"([^"]+)"`)
 
+// helmDefineLine is the line of the define action that opens the template
+// whose body starts at byte offset body: parse.Tree keeps the body's offset,
+// and the define action is the last one naming the template before it.
+func helmDefineLine(src []byte, name string, body int) int {
+	body = min(max(body, 0), len(src))
+	at := body
+	for _, m := range helmDefineRe.FindAllSubmatchIndex(src[:body], -1) {
+		if string(src[m[2]:m[3]]) == name {
+			at = m[0]
+		}
+	}
+	return 1 + bytes.Count(src[:at], []byte("\n"))
+}
+
 // Extract parses a Helm .tpl file and returns SymbolNodes for each named template.
 // It never returns a non-nil error.
 func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]core.SymbolNode, error) {
@@ -404,7 +461,7 @@ func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]
 	trees, err := parse.Parse(relPath, string(src), "{{", "}}", helmFuncs)
 	if err == nil {
 		var nodes []core.SymbolNode
-		for name := range trees {
+		for name, tree := range trees {
 			// Skip the root template (same name as relPath, or empty string).
 			if name == relPath || name == "" {
 				continue
@@ -415,7 +472,7 @@ func (h *HelmTemplateExtractor) Extract(service, relPath string, src []byte) ([]
 				Name:     name,
 				Kind:     core.KindHelmTemplate,
 				FilePath: relPath,
-				Line:     1, // parse.Tree doesn't expose line of define; use 1.
+				Line:     helmDefineLine(src, name, int(tree.Root.Pos)),
 				Tier:     core.TierVerified,
 			})
 		}

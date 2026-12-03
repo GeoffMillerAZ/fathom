@@ -41,8 +41,13 @@ func NewGoExtractor() *GoExtractor { return &GoExtractor{} }
 //     identifier in source IS the target's declared package name) or through a
 //     receiver variable ("h.RunOnce")
 //   - "seg.Name"                  — selector through an EXPLICIT import alias,
-//     canonicalized to the import path's last segment (the alias itself is
-//     file-local and meaningless to any resolver); e.g. a call written
+//     canonicalized to the import path's last segment, a major-version
+//     suffix ("/v2" and up, since the Go modules reference puts "/vN" in a
+//     path only from v2; gopkg.in ".vN" for any N) dropped, and "/v0" or
+//     "/v1" kept as the package directory it is (importQualifier, which
+//     names the residual limit: a package directory named v2 or higher is
+//     qualified by the segment before it). The alias itself is
+//     file-local and meaningless to any resolver; e.g. a call written
 //     `sig.PreconditionSatisfied()` under `import sig ".../evidence-signature"`
 //     is recorded as "evidence-signature.PreconditionSatisfied"
 //   - "<import-path>#.Method"     — a method call on a receiver variable whose
@@ -347,6 +352,51 @@ func importIdents(f *ast.File) map[string]string {
 	return idents
 }
 
+// importQualifier is the package qualifier an aliased import's callee is
+// recorded under: the import path's last segment, except that a major-version
+// suffix names no package (B2). The Go modules reference (go.dev/ref/mod,
+// "Major version suffixes") puts a "/vN" suffix in a module path only from
+// v2 up, so a last segment "vN" with N >= 2 (".../semver/v3") gives way to
+// the segment before it, while "/v0" and "/v1" are package directories and
+// keep their name (".../meta/v1" is package v1). A gopkg.in ".vN" suffix
+// ("yaml.v3", also ".v0" and ".v1") is dropped for any N.
+//
+// Residual limit: a directory named v2 or higher that is a package of its
+// own (k8s.io/api/autoscaling/v2, package v2) is still qualified by the
+// segment before it ("autoscaling"), because one file cannot see go.mod to
+// tell a module's version suffix from a package directory.
+func importQualifier(importPath string) string {
+	base := path.Base(importPath)
+	if isMajorVersion(base, 2) {
+		if dir := path.Dir(importPath); dir != "." {
+			return path.Base(dir)
+		}
+		return base
+	}
+	if i := strings.LastIndex(base, "."); i > 0 && isMajorVersion(base[i+1:], 0) {
+		return base[:i]
+	}
+	return base
+}
+
+// isMajorVersion reports whether s is "v" followed by decimal digits only,
+// with a value of at least min.
+func isMajorVersion(s string, min int) bool {
+	if len(s) < 2 || s[0] != 'v' {
+		return false
+	}
+	n := 0
+	for _, r := range s[1:] {
+		if r < '0' || r > '9' {
+			return false
+		}
+		if n <= min {
+			n = n*10 + int(r-'0')
+		}
+	}
+	return n >= min
+}
+
 // receiverTypeName extracts the base type name from a receiver type expression,
 // stripping pointer indirection.
 func receiverTypeName(expr ast.Expr) string {
@@ -436,12 +486,14 @@ func cyclomaticComplexity(fn *ast.FuncDecl) int {
 //
 // Resolution strategy:
 //  1. If the callee name exists in localFuncs (defined in the same file/package),
-//     emit core.SymbolKey(service, pkgName, callee).
+//     emit core.SymbolKey(service, pkgName, callee) — unless the parser's
+//     scope resolution binds the name to a parameter or local (B1).
 //  2. For selector expressions (pkg.Func or receiver.Method), emit "pkg.Func" as a
 //     bare unresolved key when the selector target is not a local variable (i.e., it
 //     looks like a package-qualified call). When the selector base is an EXPLICIT
 //     import alias from the file's import table, the callee is recorded under the
-//     import path's last segment instead of the file-local alias (see the Extract
+//     import path's last segment (less a version suffix, importQualifier)
+//     instead of the file-local alias (see the Extract
 //     doc comment). A local variable that shadows an import identifier is an
 //     accepted AST-level approximation — scope tracking is out of budget here, and
 //     a wrong "seg.Name" form can only fail to resolve (ambiguity → nothing), never
@@ -611,7 +663,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			case *ast.Ident:
 				// Simple call: Foo()
 				name := fun.Name
-				if localFuncs[name] {
+				if localFuncs[name] && !isLocalObject(fun) {
 					key := core.SymbolKey(service, pkgName, name)
 					add(key, fun.Pos())
 				} else {
@@ -631,8 +683,9 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 						add(ident.Name+"."+sel, fun.Sel.Pos())
 					} else if imp, ok := imports[ident.Name]; ok {
 						// Canonical package identity: the import path's last
-						// segment, never the file-local alias.
-						add(path.Base(imp)+"."+sel, fun.Sel.Pos())
+						// segment less any version suffix, never the
+						// file-local alias.
+						add(importQualifier(imp)+"."+sel, fun.Sel.Pos())
 					} else {
 						add(ident.Name+"."+sel, fun.Sel.Pos())
 					}
@@ -658,7 +711,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			// Value position: only a known local func/method name counts
 			// (see the doc comment) — everything else is silently ignored,
 			// same as an unresolvable call target would be.
-			if !skip[node] && localFuncs[node.Name] {
+			if !skip[node] && localFuncs[node.Name] && !isLocalObject(node) {
 				add(core.SymbolKey(service, pkgName, node.Name), node.Pos())
 			}
 			return true
@@ -674,7 +727,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			if !skip[node] {
 				if ident, ok := node.X.(*ast.Ident); ok {
 					if imp, ok := imports[ident.Name]; ok {
-						add(path.Base(imp)+"."+node.Sel.Name, node.Sel.Pos())
+						add(importQualifier(imp)+"."+node.Sel.Name, node.Sel.Pos())
 					}
 				}
 			}
@@ -711,6 +764,15 @@ func skipNonFuncValue(skip map[ast.Expr]bool, e ast.Expr) {
 	}
 }
 
+// isLocalObject reports whether the parser's scope resolution bound id to
+// something other than a func: a parameter, a local variable, a constant or
+// a type declared in this file. Such a name shadows (or merely shares) the
+// name of a same-file func or method and is never a reference to it (B1).
+// An unresolved name (Obj nil) is left to the localFuncs reading.
+func isLocalObject(id *ast.Ident) bool {
+	return id.Obj != nil && id.Obj.Kind != ast.Fun
+}
+
 // isNilIdent reports whether e is the predeclared nil.
 func isNilIdent(e ast.Expr) bool {
 	id, ok := e.(*ast.Ident)
@@ -727,7 +789,7 @@ func calleeQualifier(e ast.Expr, imports map[string]string) string {
 	switch x := e.(type) {
 	case *ast.Ident:
 		if imp, ok := imports[x.Name]; ok {
-			return path.Base(imp)
+			return importQualifier(imp)
 		}
 		return x.Name
 	case *ast.SelectorExpr:
