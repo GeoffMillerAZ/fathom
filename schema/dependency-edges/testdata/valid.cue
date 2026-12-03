@@ -59,6 +59,15 @@ sample: #Batch & {
 			]
 			unknowns: []
 		},
+		{
+			path:     "src/lib.rs"
+			dialect:  "rust"
+			measured: true
+			trusted:  false
+			complete: true
+			edges: [{from: "src/lib.rs", kind: "import", raw: "std", to: "rust:std", resolution: "runtime", version: "", line: 1, provenance: "builtin"}]
+			unknowns: []
+		},
 	]
 }
 

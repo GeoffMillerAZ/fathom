@@ -22,6 +22,7 @@ var builtinDependencyKinds = map[string][]Kind{
 	"java":       {KindImport},
 	"javascript": {KindConfigRef, KindImport},
 	"python":     {KindImport},
+	"rust":       {KindBuildInput, KindImport},
 	"typescript": {KindConfigRef, KindImport},
 }
 

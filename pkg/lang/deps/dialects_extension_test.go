@@ -16,6 +16,7 @@ func TestDependencyDialects(t *testing.T) {
 		{ID: "java", Kinds: []Kind{KindImport}},
 		{ID: "javascript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
 		{ID: "python", Measured: true, Kinds: []Kind{KindImport}},
+		{ID: "rust", Kinds: []Kind{KindBuildInput, KindImport}},
 		{ID: "typescript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
 	}
 	var defaults Reader

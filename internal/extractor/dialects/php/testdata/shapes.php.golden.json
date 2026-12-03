@@ -99,7 +99,7 @@
       "tier": "verified"
     },
     {
-      "name": "$name",
+      "name": "Base.$name",
       "kind": "PhpProperty",
       "package": "App\\Models",
       "line": 34,
@@ -108,7 +108,7 @@
       "tier": "verified"
     },
     {
-      "name": "$weight",
+      "name": "Base.$weight",
       "kind": "PhpProperty",
       "package": "App\\Models",
       "line": 35,
