@@ -1,0 +1,258 @@
+package deps_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+)
+
+// LX-62 exact core: a top-level Python name the whole view cannot supply
+// reads outside-tree; any blocker keeps missing-config.
+
+func pythonAbsenceRead(t *testing.T, view fs.FS, src string) deps.FileDeps {
+	t.Helper()
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := reader.ReadFile(context.Background(), view, deps.Input{Path: "main.py"}, []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func pythonAbsenceCodes(f deps.FileDeps, raw string) []deps.UnknownCode {
+	var out []deps.UnknownCode
+	for _, u := range f.Unknowns {
+		if u.Raw == raw {
+			out = append(out, u.Code)
+		}
+	}
+	return out
+}
+
+func pythonAbsenceView(extra fstest.MapFS) fstest.MapFS {
+	view := fstest.MapFS{"main.py": {Data: []byte("import fixture\n")}}
+	for name, file := range extra {
+		view[name] = file
+	}
+	return view
+}
+
+func TestPythonAbsenceOutsideTree(t *testing.T) {
+	view := pythonAbsenceView(fstest.MapFS{
+		"pkg/__init__.py":  {},
+		"pkg/helper.py":    {},
+		"docs/readme.md":   {},
+		"docs/fixture.txt": {},
+	})
+	got := pythonAbsenceRead(t, view, "import fixture\nimport fixture.sub as s\nfrom fixture import x\n")
+	if got.Complete {
+		t.Fatalf("outside-tree file reads complete: %+v", got)
+	}
+	want := []deps.Unknown{
+		{From: "main.py", Code: deps.UnknownOutsideTree, Raw: "fixture", Line: 1,
+			DecidableBy: []deps.DecidableBy{deps.DecideLockfile, deps.DecideToolchain}},
+		{From: "main.py", Code: deps.UnknownOutsideTree, Raw: "fixture", Line: 2,
+			DecidableBy: []deps.DecidableBy{deps.DecideLockfile, deps.DecideToolchain}},
+		{From: "main.py", Code: deps.UnknownOutsideTree, Raw: "fixture", Line: 3,
+			DecidableBy: []deps.DecidableBy{deps.DecideLockfile, deps.DecideToolchain}},
+	}
+	if fmt.Sprint(got.Unknowns) != fmt.Sprint(want) {
+		t.Fatalf("unknowns:\n got %+v\nwant %+v", got.Unknowns, want)
+	}
+	if len(got.Edges) != 0 {
+		t.Fatalf("an outside name adds no edge: %+v", got.Edges)
+	}
+}
+
+// E1: relative, reserved and non-identifier operands are never proven.
+func TestPythonAbsenceScope(t *testing.T) {
+	view := pythonAbsenceView(fstest.MapFS{"pkg/__init__.py": {}, "pkg/main.py": {}})
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{
+		"from . import fixture\n",
+		"from .fixture import x\n",
+		"import __file__\n",
+		"import eval\n",
+	} {
+		got, err := reader.ReadFile(context.Background(), view, deps.Input{Path: "pkg/main.py"}, []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, u := range got.Unknowns {
+			if u.Code == deps.UnknownOutsideTree {
+				t.Errorf("%q: E1 admits no proof here: %+v", src, got.Unknowns)
+			}
+		}
+	}
+}
+
+// blockerFS wraps a MapFS to fail chosen directory reads or entry infos.
+type blockerFS struct {
+	fstest.MapFS
+	unreadableDir  string
+	unreadableInfo string
+}
+
+func (b blockerFS) Open(name string) (fs.File, error) {
+	f, err := b.MapFS.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if name == b.unreadableDir {
+		return failingDir{f}, nil
+	}
+	if d, ok := f.(fs.ReadDirFile); ok && b.unreadableInfo != "" {
+		return infoDir{d, b.unreadableInfo, name}, nil
+	}
+	return f, nil
+}
+
+func (b blockerFS) ReadDir(name string) ([]fs.DirEntry, error) {
+	if name == b.unreadableDir {
+		return nil, errors.New("unreadable")
+	}
+	entries, err := b.MapFS.ReadDir(name)
+	for i, entry := range entries {
+		if b.unreadableInfo != "" && strings.TrimPrefix(name+"/"+entry.Name(), "./") == b.unreadableInfo {
+			entries[i] = badInfo{entry}
+		}
+	}
+	return entries, err
+}
+
+type failingDir struct{ fs.File }
+
+func (failingDir) ReadDir(int) ([]fs.DirEntry, error) { return nil, errors.New("unreadable") }
+
+type infoDir struct {
+	fs.ReadDirFile
+	bad, dir string
+}
+
+func (d infoDir) ReadDir(n int) ([]fs.DirEntry, error) {
+	entries, err := d.ReadDirFile.ReadDir(n)
+	for i, entry := range entries {
+		if strings.TrimPrefix(d.dir+"/"+entry.Name(), "./") == d.bad {
+			entries[i] = badInfo{entry}
+		}
+	}
+	return entries, err
+}
+
+type badInfo struct{ fs.DirEntry }
+
+func (badInfo) Info() (fs.FileInfo, error) { return nil, errors.New("unreadable entry") }
+
+func wideView(dirs, per int) fstest.MapFS {
+	view := pythonAbsenceView(nil)
+	for d := 0; d < dirs; d++ {
+		for i := 0; i < per; i++ {
+			view[fmt.Sprintf("d%02d/f%05d.txt", d, i)] = &fstest.MapFile{}
+		}
+	}
+	return view
+}
+
+// B2: every blocker form, at least three fixtures each, keeps missing-config.
+func TestPythonAbsenceBlockers(t *testing.T) {
+	type fixture struct {
+		form string
+		view fs.FS
+	}
+	file := func(names ...string) fs.FS {
+		extra := fstest.MapFS{}
+		for _, name := range names {
+			extra[name] = &fstest.MapFile{}
+		}
+		return pythonAbsenceView(extra)
+	}
+	dir := func(name string) fs.FS {
+		return pythonAbsenceView(fstest.MapFS{name: {Mode: fs.ModeDir}})
+	}
+	link := func(name string) fs.FS {
+		return pythonAbsenceView(fstest.MapFS{name: {Mode: fs.ModeSymlink, Data: []byte("elsewhere")}})
+	}
+	fixtures := []fixture{
+		{"directory", dir("fixture")},
+		{"directory", file("a/b/fixture/__init__.py")},
+		{"directory", dir("docs/fixture.d")},
+		{"symlink", link("other")},
+		{"symlink", link("a/b/c/data")},
+		{"symlink", link("fixture")},
+		{"git link", file("vendor/lib/.git")},
+		{"git link", dir("a/b/.git")},
+		{"git link", file("x/.GIT")},
+		{"pth", file("extra.pth")},
+		{"pth", file("a/b/c/d/site.pth")},
+		{"pth", file("UPPER.PTH")},
+		{"zip container", file("fixture.zip")},
+		{"zip container", file("a/b/fixture.zip")},
+		{"zip container", file("lib/FIXTURE.ZIP")},
+		{"case variant", file("Fixture.py")},
+		{"case variant", dir("a/FIXTURE")},
+		{"case variant", file("a/b/fIxTuRe.so")},
+		{"non-ASCII stem", file("café.txt")},
+		{"non-ASCII stem", dir("docs/über")},
+		{"non-ASCII stem", file("a/b/c/ñame")},
+		{"unreadable directory", blockerFS{MapFS: file("a/x.txt").(fstest.MapFS), unreadableDir: "a"}},
+		{"unreadable directory", blockerFS{MapFS: file("a/b/c/x.txt").(fstest.MapFS), unreadableDir: "a/b/c"}},
+		{"unreadable directory", blockerFS{MapFS: file("z/y.txt").(fstest.MapFS), unreadableDir: "z"}},
+		{"unreadable entry", blockerFS{MapFS: file("a/x.txt").(fstest.MapFS), unreadableInfo: "a/x.txt"}},
+		{"unreadable entry", blockerFS{MapFS: file("note.txt").(fstest.MapFS), unreadableInfo: "note.txt"}},
+		{"unreadable entry", blockerFS{MapFS: file("a/b/c/d.md").(fstest.MapFS), unreadableInfo: "a/b/c/d.md"}},
+		{"skipped path", file("bad\x01name.txt")},
+		{"skipped path", file("a/b/tab\tname")},
+		{"skipped path", file("a/b/c/d/del\x7f")},
+		{"read limit", wideView(1, 4097)},
+		{"read limit", wideView(33, 4000)},
+		{"read limit", wideView(2, 4100)},
+	}
+	for _, suffix := range []string{".py", ".pyc", ".so", ".pyd", ".fwork", ".zip", ".egg", ".whl",
+		".cpython-313-x86_64-linux-gnu.so", ".abi3.so", ".cpython-312-darwin.so"} {
+		fixtures = append(fixtures,
+			fixture{"suffix " + suffix, file("fixture" + suffix)},
+			fixture{"suffix " + suffix, file("a/fixture" + suffix)},
+			fixture{"suffix " + suffix, file("a/b/c/fixture" + strings.ToUpper(suffix))},
+		)
+	}
+	perForm := map[string]int{}
+	for i, f := range fixtures {
+		perForm[f.form]++
+		t.Run(fmt.Sprintf("%02d_%s", i, f.form), func(t *testing.T) {
+			got := pythonAbsenceRead(t, f.view, "import fixture\n")
+			codes := pythonAbsenceCodes(got, "fixture")
+			// A blocked name keeps missing-config, or resolves to its tree file.
+			if slices.Contains(codes, deps.UnknownOutsideTree) || !slices.Contains(codes, deps.UnknownMissingConfig) && len(got.Edges) == 0 {
+				t.Fatalf("%s: blocked name must keep missing-config, got %v %v", f.form, got.Unknowns, got.Edges)
+			}
+		})
+	}
+	for form, n := range perForm {
+		if n < 3 {
+			t.Errorf("B2 needs at least 3 fixtures for %s, have %d", form, n)
+		}
+	}
+}
+
+// The view root's own VCS metadata directory is not part of the claim and
+// blocks nothing.
+func TestPythonAbsenceRootVCSMetadata(t *testing.T) {
+	view := pythonAbsenceView(fstest.MapFS{".git/objects/fixture.py": {}, ".git/HEAD": {}})
+	codes := pythonAbsenceCodes(pythonAbsenceRead(t, view, "import fixture\n"), "fixture")
+	if !slices.Equal(codes, []deps.UnknownCode{deps.UnknownOutsideTree}) {
+		t.Fatalf("root .git directory: got %v", codes)
+	}
+}
