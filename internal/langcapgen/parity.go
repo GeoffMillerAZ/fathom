@@ -149,6 +149,12 @@ func checkParity(read readSource) ([]debtEntry, error) {
 // limit goes unowned. A shipped any-of view that reads proven or partial cites
 // a reading for every such cell.
 func checkViewDebt(matrix table, rows []debtFileEntry, planRows map[string]string) error {
+	for _, name := range slices.Sorted(maps.Keys(matrix.ViewFallback)) {
+		fallback := matrix.ViewFallback[name]
+		if planRows[fallback.Row] != " " {
+			return fmt.Errorf("%s: view fallback row %s is not an open closing row", name, fallback.Row)
+		}
+	}
 	owed := map[pair]bool{}
 	for _, row := range rows {
 		key := pair{row.Dialect, row.View}

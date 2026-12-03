@@ -4081,5 +4081,27 @@
         "cap": "unmeasured"
       }
     ]
+  },
+  "view_fallback": {
+    "closure": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "cycles": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "paths": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "rows": {
+      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
+      "cap": "unmeasured",
+      "row": "LX-49"
+    }
   }
 }

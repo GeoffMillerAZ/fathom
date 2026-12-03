@@ -121,6 +121,10 @@ func viewFixture() registry {
 		{Name: "closure", Needs: []string{"read"}, AnyOf: [][]string{{"deps", "links"}}, Delivery: "planned"},
 		{Name: "depsonly", Needs: []string{"read", "deps"}, Delivery: "planned"},
 	}
+	input.ViewFallback = []viewFallback{
+		{View: "closure", Cap: "unmeasured", Reason: "fixture fallback", Row: "LX-40"},
+		{View: "depsonly", Cap: "unmeasured", Reason: "fixture fallback", Row: "LX-40"},
+	}
 	return input
 }
 
@@ -142,6 +146,61 @@ func withEvidence(input registry, entries ...viewEvidence) registry {
 
 func capped(view, dialect, cap string) viewEvidence {
 	return viewEvidence{View: view, Dialect: dialect, Reading: viewReading, Reason: "fixture cap", Cap: cap}
+}
+
+func TestViewEvidenceCapRequiresFallback(t *testing.T) {
+	input := viewFixture()
+	input.Views = append(input.Views, view{Name: "occurrences", Needs: []string{"read"}, Delivery: "shipped"})
+	input.ViewEvidence = []viewEvidence{capped("occurrences", "dockerfile", "unmeasured")}
+	_, err := Generate(viewTree(t, input, nil))
+	if err == nil || !strings.Contains(err.Error(), "occurrences: a dialect evidence cap needs a view fallback") {
+		t.Fatalf("a capped dialect without a fallback must be refused, got %v", err)
+	}
+}
+
+func TestViewFallbackValidation(t *testing.T) {
+	input := viewFixture()
+	input.Views = append(input.Views, view{Name: "rows", Needs: []string{"read"}, Delivery: "shipped"})
+	good := viewFallback{View: "rows", Cap: "unmeasured", Reason: "fixture fallback", Row: "LX-40"}
+	for _, tc := range []struct {
+		name string
+		edit func(*viewFallback)
+		want string
+	}{
+		{"unknown view", func(f *viewFallback) { f.View = "unknown" }, "unknown view"},
+		{"missing reason", func(f *viewFallback) { f.Reason = " " }, "missing reason"},
+		{"missing cap", func(f *viewFallback) { f.Cap = "" }, "cap must be"},
+		{"proven cap", func(f *viewFallback) { f.Cap = "proven" }, "cap must be"},
+		{"missing row", func(f *viewFallback) { f.Row = "" }, "needs a closing row"},
+		{"duplicate", func(f *viewFallback) { f.View = "closure" }, "duplicate view fallback"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := good
+			tc.edit(&f)
+			in := input
+			in.ViewFallback = append(slices.Clone(input.ViewFallback), f)
+			if _, err := Generate(viewTree(t, in, initialDebt())); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("fallback error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+	input.ViewFallback = append(input.ViewFallback, good)
+	root := viewTree(t, input, initialDebt())
+	if _, err := CheckParity(root); err != nil {
+		t.Fatal(err)
+	}
+	matrix, err := decodeTable(root[matrixPath].Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := matrix.FinalViewState("unregistered", "rows"); got != "unmeasured" {
+		t.Fatalf("unregistered rows = %s", got)
+	}
+	if got := matrix.FinalViewState("go", "rows"); got != "proven" {
+		t.Fatalf("registered rows = %s", got)
+	}
+	input.ViewFallback[len(input.ViewFallback)-1].Row = "LX-404"
+	expectParityError(t, viewTree(t, input, initialDebt()), "rows: view fallback row LX-404 is not an open closing row")
 }
 
 func factDebt(dialect, capability, row string) debtFileEntry {

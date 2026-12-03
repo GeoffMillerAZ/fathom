@@ -1613,6 +1613,32 @@
     }
   ],
   "optional_dialects": ["cue", "timoni"],
+  "view_fallback": [
+    {
+      "view": "rows",
+      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
+      "cap": "unmeasured",
+      "row": "LX-49"
+    },
+    {
+      "view": "closure",
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    {
+      "view": "cycles",
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    {
+      "view": "paths",
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    }
+  ],
   "view_evidence": [
     {
       "view": "closure",
