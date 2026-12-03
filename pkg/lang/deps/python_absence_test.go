@@ -198,9 +198,21 @@ func TestPythonAbsenceBlockers(t *testing.T) {
 		{"pth", file("extra.pth")},
 		{"pth", file("a/b/c/d/site.pth")},
 		{"pth", file("UPPER.PTH")},
-		{"zip container", file("fixture.zip")},
-		{"zip container", file("a/b/fixture.zip")},
-		{"zip container", file("lib/FIXTURE.ZIP")},
+		{"zip archive", file("lib.zip")},
+		{"zip archive", file("a/b/vendor.zip")},
+		{"zip archive", file("deps/OTHER.ZIP")},
+		{"egg archive", file("dist/thing-1.0.egg")},
+		{"egg archive", file("a/other.egg")},
+		{"egg archive", file("x/y/Z.EGG")},
+		{"whl archive", file("vendor.whl")},
+		{"whl archive", file("wheels/thing-1.0-py3-none-any.whl")},
+		{"whl archive", file("a/b/c/D.WHL")},
+		{"pyz archive", file("app.pyz")},
+		{"pyz archive", file("bin/tool.pyz")},
+		{"pyz archive", file("a/b/RUN.PYZ")},
+		{"pyzw archive", file("app.pyzw")},
+		{"pyzw archive", file("bin/tool.pyzw")},
+		{"pyzw archive", file("a/b/RUN.PYZW")},
 		{"case variant", file("Fixture.py")},
 		{"case variant", dir("a/FIXTURE")},
 		{"case variant", file("a/b/fIxTuRe.so")},
@@ -254,5 +266,26 @@ func TestPythonAbsenceRootVCSMetadata(t *testing.T) {
 	codes := pythonAbsenceCodes(pythonAbsenceRead(t, view, "import fixture\n"), "fixture")
 	if !slices.Equal(codes, []deps.UnknownCode{deps.UnknownOutsideTree}) {
 		t.Fatalf("root .git directory: got %v", codes)
+	}
+}
+
+// Round 2: an archive file on sys.path supplies names under any stem, so
+// any archive entry refuses every name; an .egg directory is still walked.
+func TestPythonAbsenceArchiveRefusesEveryName(t *testing.T) {
+	src := "import sys\nsys.path.insert(0, \"lib.zip\")\nimport requests\n"
+	for _, archive := range []string{"lib.zip", "vendor.whl", "app.pyz", "app.pyzw", "dist/thing.egg", "x/LIB.ZIP"} {
+		view := fstest.MapFS{"main.py": {Data: []byte(src)}, archive: {Data: []byte("PK")}}
+		codes := pythonAbsenceCodes(pythonAbsenceRead(t, view, src), "requests")
+		if slices.Contains(codes, deps.UnknownOutsideTree) || !slices.Contains(codes, deps.UnknownMissingConfig) {
+			t.Errorf("%s: an archive may supply requests, got %v", archive, codes)
+		}
+	}
+	walked := fstest.MapFS{"main.py": {}, "dist/thing.egg/other/__init__.py": {}}
+	if codes := pythonAbsenceCodes(pythonAbsenceRead(t, walked, "import requests\n"), "requests"); !slices.Equal(codes, []deps.UnknownCode{deps.UnknownOutsideTree}) {
+		t.Errorf(".egg directory is walked, not refused: got %v", codes)
+	}
+	blocked := fstest.MapFS{"main.py": {}, "dist/thing.egg/requests/__init__.py": {}}
+	if codes := pythonAbsenceCodes(pythonAbsenceRead(t, blocked, "import requests\n"), "requests"); slices.Contains(codes, deps.UnknownOutsideTree) {
+		t.Errorf(".egg directory child blocks its stem: got %v", codes)
 	}
 }
