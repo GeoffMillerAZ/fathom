@@ -176,12 +176,15 @@ type CapabilityRing struct {
     CapabilityRing is an ordered rollout tier from ADR-118.
 
 type CapabilityView struct {
-	Name     string   `json:"name"`
-	Needs    []string `json:"needs"`
-	Delivery string   `json:"delivery"`
+	Name     string     `json:"name"`
+	Needs    []string   `json:"needs"`
+	AnyOf    [][]string `json:"any_of,omitempty"`
+	Delivery string     `json:"delivery"`
 }
     CapabilityView declares a view's fact prerequisites and delivery status
-    (shipped or planned).
+    (shipped or planned). Every fact in Needs must hold. Each group in AnyOf
+    also needs at least one applicable member, and takes the lowest state among
+    its applicable members.
 
 type DialectCapabilities struct {
 	ID           string           `json:"id"`
@@ -602,11 +605,22 @@ type Unresolved struct {
     Unresolved is a reference the Reader read and refused to guess.
 
 type ViewCapability struct {
-	Name     string `json:"name"`
-	State    string `json:"state"`
-	Runnable bool   `json:"runnable"`
+	Name     string        `json:"name"`
+	State    string        `json:"state"`
+	Runnable bool          `json:"runnable"`
+	Evidence *ViewEvidence `json:"evidence,omitempty"`
 }
-    ViewCapability reports the aggregate evidence of a view's prerequisites.
-    Runnable indicates that the view ships and the Reader supports the dialect.
-    Runnable views can still return incomplete results.
+    ViewCapability reports the aggregate evidence of a view's prerequisites,
+    lowered by any view evidence cap. Runnable indicates that the view ships and
+    the Reader supports the dialect. Runnable views can still return incomplete
+    results.
+
+type ViewEvidence struct {
+	Reading string `json:"reading"`
+	Reason  string `json:"reason"`
+	Cap     string `json:"cap,omitempty"`
+}
+    ViewEvidence is the reading behind a view in one dialect. Cap, when set to
+    partial or unmeasured, lowers the state derived from the facts. It never
+    raises a state and never promotes an unmeasured view.
 

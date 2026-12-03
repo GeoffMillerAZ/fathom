@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,8 +19,15 @@ const (
 
 type debtEntry struct {
 	Dialect    string `json:"dialect"`
-	Capability string `json:"capability"`
+	Capability string `json:"capability,omitempty"`
 	Row        string `json:"row"`
+}
+
+// debtFileEntry is one line of the debt file: fact debt, or with View, view
+// debt for a view and dialect. A view entry carries no capability.
+type debtFileEntry struct {
+	debtEntry
+	View string `json:"view,omitempty"`
 }
 
 type pair struct{ dialect, capability string }
@@ -70,11 +78,11 @@ func checkParity(read readSource) ([]debtEntry, error) {
 		return nil, fmt.Errorf("%s is stale: run go generate ./pkg/lang", matrixPath)
 	}
 
-	rows, err := decodeFile[[]debtEntry](read, debtPath)
+	fileRows, err := decodeFile[[]debtFileEntry](read, debtPath)
 	if err != nil {
 		return nil, err
 	}
-	if rows == nil {
+	if fileRows == nil {
 		return nil, fmt.Errorf("%s must contain a JSON array", debtPath)
 	}
 	plan, err := read(planPath)
@@ -99,6 +107,15 @@ func checkParity(read readSource) ([]debtEntry, error) {
 			ringTwoClosers[key] = match[2]
 		}
 	}
+	var rows []debtEntry
+	var viewRows []debtFileEntry
+	for _, row := range fileRows {
+		if row.View != "" || row.Capability == "" {
+			viewRows = append(viewRows, row)
+		} else {
+			rows = append(rows, row.debtEntry)
+		}
+	}
 	debt := map[pair]string{}
 	for _, row := range rows {
 		key := pair{row.Dialect, row.Capability}
@@ -119,7 +136,75 @@ func checkParity(read readSource) ([]debtEntry, error) {
 			return nil, fmt.Errorf("%s: debt does not name an applicable unmeasured pair in an active ring", key)
 		}
 	}
+	if err := checkViewDebt(generated, viewRows, planRows); err != nil {
+		return nil, err
+	}
 	return rows, nil
+}
+
+// checkViewDebt holds view debt to its own grammar. Fact debt stays exact on
+// its own. A view entry names a view and dialect in the matrix, an open row,
+// and a view that is applicable and below proven. Every capped cell needs an
+// entry, whether or not its cap changes the derived state, so no reading's
+// limit goes unowned. A shipped any-of view that reads proven or partial cites
+// a reading for every such cell.
+func checkViewDebt(matrix table, rows []debtFileEntry, planRows map[string]string) error {
+	owed := map[pair]bool{}
+	for _, row := range rows {
+		key := pair{row.Dialect, row.View}
+		_, known := matrix.viewByName(row.View)
+		switch {
+		case row.Capability != "" && row.View != "":
+			return fmt.Errorf("%s: debt names both a capability and a view", key)
+		case row.View == "":
+			return fmt.Errorf("%s/%s: debt names neither a capability nor a view", row.Dialect, row.Capability)
+		case !known:
+			return fmt.Errorf("%s: view debt for an unknown view", key)
+		case matrix.Dialects[row.Dialect] == nil:
+			return fmt.Errorf("%s: view debt for an unknown dialect", key)
+		case row.Row == "":
+			return fmt.Errorf("%s: view debt needs a closing row", key)
+		case planRows[row.Row] != " ":
+			return fmt.Errorf("%s: %s is not an open closing row", key, row.Row)
+		case owed[key]:
+			return fmt.Errorf("%s: duplicate view debt", key)
+		}
+		owed[key] = true
+		switch matrix.FinalViewState(row.Dialect, row.View) {
+		case "proven":
+			return fmt.Errorf("%s: view debt on a proven view", key)
+		case "not-applicable":
+			return fmt.Errorf("%s: view debt on a not-applicable view", key)
+		case "ceiling":
+			return fmt.Errorf("%s: view debt on a ceiling view", key)
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(matrix.ViewEvidence)) {
+		for _, e := range matrix.ViewEvidence[id] {
+			v, _ := matrix.viewByName(e.View)
+			if matrix.derivedViewState(id, v) == "not-applicable" {
+				return fmt.Errorf("%s/%s: view evidence on a not-applicable view", id, e.View)
+			}
+			if e.Cap != "" && !owed[pair{id, e.View}] {
+				return fmt.Errorf("%s/%s: a capped view needs view debt", id, e.View)
+			}
+		}
+	}
+	for _, v := range matrix.Views {
+		if v.Delivery != "shipped" || len(v.AnyOf) == 0 {
+			continue
+		}
+		for _, id := range slices.Sorted(maps.Keys(matrix.Dialects)) {
+			state := matrix.FinalViewState(id, v.Name)
+			if state != "proven" && state != "partial" {
+				continue
+			}
+			if !slices.ContainsFunc(matrix.ViewEvidence[id], func(e viewEvidence) bool { return e.View == v.Name }) {
+				return fmt.Errorf("%s/%s: a shipped any-of view at %s needs view evidence", id, v.Name, state)
+			}
+		}
+	}
+	return nil
 }
 
 func decodeFile[T any](read readSource, path string) (T, error) {

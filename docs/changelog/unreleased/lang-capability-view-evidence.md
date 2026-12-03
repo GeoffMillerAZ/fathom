@@ -1,0 +1,3 @@
+### Changed
+
+- `fathom-lang capabilities` derives `closure`, `cycles` and `paths` from `read` plus at least one applicable of `deps` and `links` (new `any_of` on a view). Python, JavaScript and TypeScript move from `not-applicable` to `partial`. Go, Java, C, C++, C# and Rust move to `unmeasured`. For these three views `needs` is now `["read"]` and `deps` and `links` moved into `any_of`, so a consumer must read `any_of`. Dockerfile moves from `partial` and Kubernetes from `not-applicable` to `unmeasured`. A view row can now carry `evidence` (reading, reason and an optional cap); a cap only lowers a state and never promotes an unmeasured view.
