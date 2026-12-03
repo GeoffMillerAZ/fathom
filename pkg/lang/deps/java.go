@@ -493,8 +493,10 @@ func javaParseGap(out *result, err error) {
 
 // javaUnescape translates Unicode escapes as the compiler does before it
 // tokenizes (JLS 3.3): a backslash preceded by an even number of contiguous
-// backslashes, one or more u, then four hex digits. A malformed escape or
-// an unpaired surrogate reports false.
+// backslashes, one or more u, then four hex digits. A malformed escape
+// reports false. An unpaired surrogate or an escaped control character,
+// legal only inside a literal or a comment, becomes U+FFFD: there it
+// changes no token, and elsewhere both are compile errors.
 func javaUnescape(src []byte) ([]byte, bool) {
 	out := make([]byte, 0, len(src))
 	run := 0
@@ -513,25 +515,31 @@ func javaUnescape(src []byte) ([]byte, bool) {
 				return nil, false
 			}
 			r := rune(v)
-			switch {
-			case high >= 0:
-				if !utf16.IsSurrogate(r) || r < 0xDC00 {
-					return nil, false
-				}
+			if high >= 0 && r >= 0xDC00 && r < 0xE000 {
 				out = utf8.AppendRune(out, utf16.DecodeRune(high, r))
 				high = -1
-			case r >= 0xD800 && r < 0xDC00:
-				high = r
-			case utf16.IsSurrogate(r):
-				return nil, false
-			default:
-				out = utf8.AppendRune(out, r)
+			} else {
+				if high >= 0 {
+					out = utf8.AppendRune(out, utf8.RuneError)
+					high = -1
+				}
+				switch {
+				case r >= 0xD800 && r < 0xDC00:
+					high = r
+				case r < 0x20 && r != '\t' && r != '\n' && r != '\r' && r != '\f':
+					// A control character is legal only inside a literal or
+					// a comment, where U+FFFD changes no token either.
+					out = utf8.AppendRune(out, utf8.RuneError)
+				default:
+					out = utf8.AppendRune(out, r) // a lone low surrogate appends U+FFFD
+				}
 			}
 			i, run = j+4, 0
 			continue
 		}
 		if high >= 0 {
-			return nil, false
+			out = utf8.AppendRune(out, utf8.RuneError)
+			high = -1
 		}
 		if src[i] == '\\' {
 			run++
@@ -541,5 +549,8 @@ func javaUnescape(src []byte) ([]byte, bool) {
 		out = append(out, src[i])
 		i++
 	}
-	return out, high < 0
+	if high >= 0 {
+		out = utf8.AppendRune(out, utf8.RuneError)
+	}
+	return out, true
 }
