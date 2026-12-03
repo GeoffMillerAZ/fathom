@@ -43,9 +43,10 @@ every module holding either directory read incomplete
 per (from, to, kind); edges inside one unit are internal. Symlinks are
 listed as skipped and never followed. -dependents prints the transitive
 dependents of one unit with complete and, when false, incomplete_units: it
-is complete only when every Go unit of the rollup reads complete (external
-units and non-Go file targets have no edge out and are not counted), which is
-wider than the exact reverse rule and sound. Output is JSON sorted by id.
+is complete only when every Go unit reads complete and no edge is unresolved
+(external units and non-Go file targets have no edge out and are not
+counted), which is wider than the exact reverse rule and sound. Output is
+JSON sorted by id.
 `
 
 const (
@@ -131,10 +132,12 @@ type rollupReport struct {
 	Dependents    *rollupDeps   `json:"dependents,omitempty"`
 }
 
-// rollupDeps is the -dependents answer. Complete is true only when every
-// partition unit and module of the rollup reads complete, a condition wider
-// than the exact reverse rule and sound: an incomplete unit anywhere may hide
-// an edge into the closure. IncompleteUnits counts the units that stop it.
+// rollupDeps is the -dependents answer. Complete is true only when every Go
+// unit reads complete and no edge is unresolved, a condition wider than the
+// exact reverse rule and sound: an incomplete unit anywhere may hide an edge
+// into the closure, and an unresolved edge may be one. A unit with an
+// unresolved edge reads incomplete (unresolved-edge), so IncompleteUnits, the
+// count of units that stop the answer, counts it.
 // External units and non-Go file targets have no member the rollup reads, so
 // they have no edge out and cannot be a dependent; they are not counted.
 type rollupDeps struct {
