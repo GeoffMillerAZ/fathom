@@ -35,6 +35,7 @@ coverage.*
 
 # Built binary at repo root (module name)
 /fathom
+/fathom-lang
 .claude/worktrees/
 .claude/settings.local.json
 cmd/fathom/workspace/
