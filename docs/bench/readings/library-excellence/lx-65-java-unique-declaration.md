@@ -77,12 +77,15 @@ TestJavaScipGrade -v`.
 **Rule S** (the exact core): the reader's `resolveImport` with the importer's and the declarer's
 root conditions removed and the two exact cuts added. Step 1 graded a test-only copy; step 2
 (section 6) made it the reader, and `TestJavaScipGrade` now grades the reader's own file edges
-with the same numbers. It binds nothing when any of these holds:
+with the same bound, agree, disagree, class T and no-truth numbers. Its self count reads 0 for
+rule S, because it counts a self site only where the bound file equals the importer and the
+reader states no self edge; the rule S self column in section 4 (guava 18) comes from step 1's
+test-only copy at `eb5d54f9`. It binds nothing when any of these holds:
 
 | Check | Source | Stops |
 |---|---|---|
 | Tree read limit (200,000 entries, 256 MiB of Java) | `java_tree.go` `build` | every import |
-| Tree gap: an unlistable directory, an unreadable file, any symlink, a malformed Unicode escape, a parse gap before or without a package line, or a tracked `.kt`, `.kts`, `.groovy`, `.scala`, `.aj` or `.clj` source | `java_tree.go` `build` | every import |
+| Tree gap: an unlistable directory, an unreadable file, any symlink, a malformed Unicode escape, a parse gap before or without a package line, or a tracked `.kt`, `.kts`, `.groovy`, `.gvy`, `.gy`, `.gsh`, `.scala`, `.sc`, `.aj`, `.clj` or `.cljc` source (`.gvy`, `.gy`, `.gsh`, `.sc` and `.cljc` added in round 2) | `java_tree.go` `build` | every import |
 | The importing file holds `\u` (JLS 3.3) | `java.go` `readJavaDependencies` | its imports |
 | The importing file is not UTF-8 or does not parse to a query result | `java.go` `readJavaDependencies` | its imports |
 | A segment is not an admitted identifier | `resolveImport` | that import |
@@ -131,8 +134,15 @@ disagreements, had rule S bound any, would count against G1: there are none to c
 **Disagreements, W1 to W4.** None in either variant, so no site is classed W1 (a declarer the
 build does not compile), W2 (another JVM language or a generated source declaring the type), W3
 (an unparsed declarer) or W4 (a module boundary). On these subjects the risks stay unobserved,
-not disproven: the shapes that would show them (Kotlin sources, a gap package) are exactly the
-ones rule S refuses.
+not disproven, and the reader does state edges W1 and W4 can make wrong. In a Gradle
+multi-project with only Java sources, where `app` does not depend on `lib` and takes
+`org.lib.Thing` from a jar, rule S states the edge from `app`'s file to `lib`'s declarer (W4). A
+declarer under the test resources or examples of a Maven module whose roots D3 does not read
+(for instance one next to its own `<packaging>pom</packaging>` POM) binds too (W1). W1 outside
+rooted modules and W4 in Gradle, Bazel and sbt trees were not tested: retrofit, the one Gradle
+subject, was not measured, and cut 1 never fired on the pool. Where the importer is rooted and
+the declarer lies in no admitted root, the edge carries an `unsupported-construct` unknown at
+the import line and the file stays incomplete (round 2, section 6 B1).
 
 **Class T (ruled before the reading).** gson's build file `gson/pom.xml` names both directories of
 the `templating-maven-plugin` execution `filtering-java-templates`:
@@ -171,6 +181,8 @@ variants:
 - retrofit under scip-java (section 2): every retrofit number above is the rules' own count.
 - The holdout (apache/commons-io, FasterXML/jackson-core): owed, not fetched.
 - Rule W's 627 retrofit bindings are ungraded; rule W is not shipped.
+- W1 outside rooted modules, and W4 in Gradle, Bazel and sbt trees (section 4): no subject
+  exercised them, and cut 1 never fired on the pool.
 
 ## 6. Step 2: the change (B1 to B7)
 
@@ -182,7 +194,13 @@ Every gate in section 4 passed, so the binding ships.
   (`Resolution: file`); no reason, code or resolution value was added. In a file no admitted
   root holds, D3's file-level unknown stays, and an import that binds nothing keeps D3's
   unknown edge (`unsupported-construct`, decidable by config file or toolchain) exactly as
-  before. A bound static or wildcard import keeps the E7/L3 unknown a rooted file states.
+  before, with one exception: a self site (the declarer is the importing file) binds, states
+  no edge, and so loses D3's unknown edge too. A bound static or wildcard import keeps the
+  E7/L3 unknown a rooted file states, a self one included. Round 2: where the importing file
+  is rooted and the declarer lies in no admitted root, the edge stays and an
+  `unsupported-construct` unknown (decidable by config file and toolchain) at the import line
+  keeps the file incomplete, as main read it; an unrooted importer gets nothing more, so the
+  pool's edges, unknowns and both gates do not move.
 - **B1b.** `TestJavaRoots` now expects a binding in every case (the declarer is inside its
   module's read roots, or its module's roots are not read) and completeness exactly where D3
   admits the file. The "declared outside roots" case of `TestJavaUnknowns` still binds nothing,
@@ -195,7 +213,12 @@ Every gate in section 4 passed, so the binding ships.
   package, a parse gap with no package line, an identifier outside the admitted subset, two
   declared prefixes, a declarer outside its Maven module's read roots, a JDK prefix), each with
   a control that binds; a declarer inside read roots binds; a type declared in the importing
-  file states no self edge, as the reader already did for a rooted file.
+  file states no self edge, as the reader already did for a rooted file. Round 2 adds
+  `TestJavaUniqueDeclarationRootedImporterOutsideRoots` (a rooted importer binding to a
+  declarer in a `vendor/` directory with no build file, or under `src/test/resources` next to a
+  `pom`-packaging POM, keeps the edge and reads incomplete; a declarer inside the module's
+  roots still reads complete) and `TestJavaUniqueDeclarationOtherJVMSuffixesStop` (one case
+  each for a tracked `.cljc`, `.gvy`, `.gy`, `.gsh` and `.sc` source).
 - **B3.** `TestJavaDevelopmentDeterminism`: the reader's JSON over the three subjects is
   byte-identical on two runs and from a second checkout path (guava 2,637,952 bytes, sha256
   `3e34005e…792d257f`; retrofit 1,489,145, `b42e0eae…aabbbca8a`; gson 1,074,767,
@@ -215,9 +238,19 @@ Every gate in section 4 passed, so the binding ships.
 | gson | 264 | 1,035 | 1,035 | 1,643 | 0 | 3,177 | 2,151 | 0 |
 | Total | 1,181 | 2,801 | 2,801 | 9,333 | 0 | 14,721 | 12,463 | 5 |
 
-  Equal on every subject. The `unsupported-construct` count falls by 2,258: the 2,801 bound
-  sites lose D3's unknown, and the 545 bound static and wildcard sites (guava 536, gson 9) keep
-  their E7/L3 unknown (net 543 after the reader merges identical unknowns).
+  Equal on every subject. Guava's 18 self sites carry no edge: 1,766 file edges plus 4,738
+  unknown edges is 6,504 of its 6,522 sites. The `unsupported-construct` count falls by 2,258,
+  and guava's 18 self sites make the arithmetic: every bound site, self or not, loses D3's
+  unknown, and every bound static or wildcard site, self or not, gains the E7/L3 unknown. Two
+  single-type self imports (`ClosingFuture.java:49`, `:50`) lose D3's unknown edge and get
+  nothing in its place; the 16 static self imports swap it for the E7 unknown. Guava: 1,784
+  bound (1,766 plus 18 self) minus 552 static or wildcard (536 plus 16 self) is 1,232, and
+  7,706 minus 1,232 is 6,474. Gson: 1,035 minus 9 is 1,026, and 3,177 minus 1,026 is 2,151.
+  The reader merges only identical unknowns, and distinct imports never are.
+- **Round 2, item 5.** The five added suffixes (`.cljc`, `.gvy`, `.gy`, `.gsh`, `.sc`) cost the
+  pool no bound site: no subject tracks a file with one of them at its pin (`git ls-files`
+  over the three clean clones prints none), and `TestJavaDevelopmentPool` reads the counts in
+  the table above unchanged after round 2.
 - **B6.** The Java `deps` cell of the capability matrix is regenerated through its generator
   (`pkg/lang/capabilities_gen.go`) from `lx-1-evidence.json`: the state stays `unmeasured`
   (no complete file, retrofit not measured, holdout owed); the reason, scope and evidence now
