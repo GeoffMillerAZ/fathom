@@ -118,9 +118,17 @@ A versioned Go archive edge with `extension` provenance needs file-level
 `supplied_resolver: true` disclosure. Older records without this optional
 field still decode. An undisclosed extension archive is refused as evidence
 by the wire schema and makes its boundary scope unverified.
-The admission reading
-compares the candidate version with the version selected by the pinned Go
-toolchain. Go remains unmeasured pending that reading.
+The admission reading compares the candidate version with the version
+selected by the pinned Go toolchain.
+
+### Go dependency admission
+
+Go remains unmeasured. The sealed GOD-M1 holdout graded 54 complete
+files against the minimum of 100. Use `TrustUnmeasured("go")` or the
+CLI's `-trust-unmeasured go` option for explicit trust. Unknowns still
+make individual results incomplete. Portable runtime targets continue
+to identify toolchain packages without a version.
+[Go dependency admission reading](../bench/readings/dependency-edges/god-m1.md)
 
 ## Extension and conformance
 

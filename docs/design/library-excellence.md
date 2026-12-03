@@ -308,6 +308,7 @@ T18 applies this to every lane.
 | LX-R11 | Symbol history | 3 / 1 / 1 | Cookbook recipe only (`git log -L` with a span from `at`). The library reads no git. |
 | LX-R12 | Licence header, TODO and deprecation markers as facts | 2 / 2 / 1 | Register. |
 | LX-R13 | Runtime-provided packages for JavaScript and Python dependency readers (GOD-R1) | 4 / 2 / 3 | Register. Trigger: Go passes admission with the class. |
+| GOD-5 | Go workspace module binding | Unrated | Candidate. Census written workspace use and replace lines first. GOD-M1 found workspace references and unresolved-alias stops on 1,017 held files. The spent subjects can join development. Fix the workspace mode of both sides before any fresh admission. |
 | LX-R17 | Malformed recovered call targets in C++ and TypeScript | 3 / 2 / 2 | Register. Trigger: the language program's next regrade of either dialect. See [O1519](../../.fathom/observations/O1519.md). |
 | LX-R18 | Kustomize object targets | Unrated | Register. Trigger: a consumer needs this and native builds on a pinned corpus attest at least 50 object-target sites. Assert links only from plain written facts. Disclose aliases, anchors, merges, repeated or case-folded keys, and tags with an existing unknown reason. |
 | LX-R19 | Code owners file reader and an owners join on the impact set | 3 / 2 / 2 | Register. Trigger: LX-43 proven. |

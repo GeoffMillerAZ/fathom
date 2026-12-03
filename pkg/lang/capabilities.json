@@ -1699,23 +1699,23 @@
       {
         "name": "deps",
         "state": "unmeasured",
-        "reason": "The default reader has no admission. COV-M3 had zero candidate-complete files, so B1 and B2 were inconclusive.",
-        "scope": "COV-M3 development pool B4 complete-file share.",
+        "reason": "GOD-M1 found 54 graded complete holdout files. The GO-D8 minimum of 100 leaves admission inconclusive.",
+        "scope": "GOD-M1 sealed Go holdout B4 complete-file share in both native cgo contexts.",
         "coverage": {
           "measure": "complete_files",
-          "numerator": 0,
-          "denominator": 1391,
-          "share": 0
+          "numerator": 54,
+          "denominator": 1489,
+          "share": 0.03626595030221625
         },
         "evidence": [
-          {
-            "path": "docs/bench/readings/dependency-edges/cov-m3.md"
-          },
           {
             "path": "docs/bench/readings/dependency-edges/god-1.md"
           },
           {
             "path": "docs/bench/readings/dependency-edges/god-2a.md"
+          },
+          {
+            "path": "docs/bench/readings/dependency-edges/god-m1.md"
           },
           {
             "path": "pkg/lang/deps/deps_test.go",
