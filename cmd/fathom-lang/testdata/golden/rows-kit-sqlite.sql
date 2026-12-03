@@ -1,0 +1,123 @@
+-- fathom-lang SQL kit, rows version 2, engine sqlite (provisional)
+CREATE TABLE IF NOT EXISTS rows_raw (line TEXT NOT NULL);
+-- Load with the sqlite3 shell (one row per line; 0x1F never occurs unescaped in JSON):
+.mode ascii
+.separator "\037" "\n"
+.import 'rows.jsonl' rows_raw
+.mode list
+-- Or insert each line of the file as one row of rows_raw from a program.
+CREATE VIEW rows_file AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.error') AS "error",
+  json_extract(line, '$.dialect') AS "dialect",
+  json_extract(line, '$.language') AS "language",
+  json_extract(line, '$.skipped') AS "skipped",
+  json_extract(line, '$.level') AS "level",
+  json_extract(line, '$.incomplete') AS "reader_failed",
+  json_extract(line, '$.has_result') AS "has_result"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'file';
+CREATE VIEW rows_symbol AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  json_extract(line, '$.key') AS "key",
+  json_extract(line, '$.name') AS "name",
+  json_extract(line, '$.package') AS "package",
+  json_extract(line, '$.kind') AS "kind",
+  json_extract(line, '$.canonical') AS "canonical",
+  NULLIF(json_extract(line, '$.line'), 0) AS "line",
+  NULLIF(json_extract(line, '$.end_line'), 0) AS "end_line",
+  json_extract(line, '$.signature') AS "signature",
+  json_extract(line, '$.tier') AS "tier"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'symbol';
+CREATE VIEW rows_reference AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  json_extract(line, '$.from') AS "from",
+  json_extract(line, '$.to') AS "to",
+  json_extract(line, '$.to_key') AS "to_key",
+  json_extract(line, '$.edge') AS "edge",
+  json_extract(line, '$.raw') AS "raw",
+  json_extract(line, '$.strategy') AS "strategy",
+  NULLIF(json_extract(line, '$.line'), 0) AS "line",
+  json_extract(line, '$.to_i') AS "to_i",
+  json_extract(line, '$.from_i') AS "from_i"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'reference';
+CREATE VIEW rows_unresolved AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  json_extract(line, '$.from') AS "from",
+  json_extract(line, '$.edge') AS "edge",
+  json_extract(line, '$.raw') AS "raw",
+  json_extract(line, '$.reason') AS "reason",
+  NULLIF(json_extract(line, '$.line'), 0) AS "line",
+  json_extract(line, '$.from_i') AS "from_i"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'unresolved';
+CREATE VIEW rows_fact AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  json_extract(line, '$.entity') AS "entity",
+  json_extract(line, '$.key') AS "key",
+  json_extract(line, '$.value') AS "value",
+  NULLIF(json_extract(line, '$.line'), 0) AS "line",
+  json_extract(line, '$.entity_i') AS "entity_i"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'fact';
+CREATE VIEW rows_note AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  json_extract(line, '$.note') AS "note"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'note';
+CREATE VIEW rows_site AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  json_extract(line, '$.reference_i') AS "reference_i",
+  NULLIF(json_extract(line, '$.line'), 0) AS "line"
+FROM rows_raw WHERE json_extract(line, '$.row') = 'site';
+-- SCOPE lower_bound for answers whose scope is the whole export
+CREATE VIEW rows_scope AS
+SELECT CASE WHEN EXISTS (SELECT 1 FROM rows_file f WHERE (f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0)) THEN 1 ELSE 0 END AS lower_bound;
+-- Q8 references whose target text equals a name (E7: a text match, not resolution); filter WHERE match = ?
+CREATE VIEW q8_name_match AS
+SELECT r.path, r.i AS reference_i, r.from_i, r."from" AS from_key, r."to" AS "match", r.edge, r.line,
+  (SELECT lower_bound FROM rows_scope) AS lower_bound
+FROM rows_reference r;
+-- Q9 per symbol, same-file references whose to_i is the symbol, and their sites
+CREATE VIEW q9_same_file_fan_in AS
+SELECT s.path, s.i, s.key, s.name,
+  (SELECT count(*) FROM rows_reference r WHERE r.path = s.path AND r.to_i = s.i) AS "references",
+  (SELECT count(*) FROM rows_site x JOIN rows_reference r ON r.path = x.path AND r.i = x.reference_i
+     WHERE r.path = s.path AND r.to_i = s.i) AS sites,
+  CASE WHEN EXISTS (SELECT 1 FROM rows_file f WHERE f.path = s.path AND (f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0))
+    OR EXISTS (SELECT 1 FROM rows_reference r WHERE r.path = s.path AND r.to_i IS NULL AND (r."to" = s.key OR r."to" = s.name))
+  THEN 1 ELSE 0 END AS lower_bound
+FROM rows_symbol s;
+-- Q10 per symbol, references it makes (from_i), bound to a same-file symbol and unbound apart
+CREATE VIEW q10_same_file_fan_out AS
+SELECT s.path, s.i, s.key, s.name,
+  (SELECT count(*) FROM rows_reference r WHERE r.path = s.path AND r.from_i = s.i AND r.to_i IS NOT NULL) AS bound,
+  (SELECT count(*) FROM rows_reference r WHERE r.path = s.path AND r.from_i = s.i AND r.to_i IS NULL) AS unbound,
+  CASE WHEN EXISTS (SELECT 1 FROM rows_file f WHERE f.path = s.path AND (f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0))
+    OR EXISTS (SELECT 1 FROM rows_reference r WHERE r.path = s.path AND r.from_i IS NULL AND r."from" <> '')
+  THEN 1 ELSE 0 END AS lower_bound
+FROM rows_symbol s;
+-- Q11 symbols by known span, largest first; unknown spans are counted in rows_scope_unknown_span
+CREATE VIEW q11_symbol_span AS
+SELECT s.path, s.i, s.key, s.name, s.end_line - s.line + 1 AS span,
+  CASE WHEN (SELECT lower_bound FROM rows_scope) = 1
+    OR EXISTS (SELECT 1 FROM rows_symbol u WHERE NOT (u.line > 0 AND u.end_line >= u.line))
+  THEN 1 ELSE 0 END AS lower_bound
+FROM rows_symbol s WHERE s.line > 0 AND s.end_line >= s.line;
+-- Q11u per file, symbols whose span is unknown
+CREATE VIEW q11_unknown_span AS
+SELECT u.path, count(*) AS unknown_span FROM rows_symbol u
+WHERE u.line IS NULL OR u.end_line IS NULL OR u.end_line < u.line GROUP BY u.path;
+-- Q12 unresolved references per reason
+CREATE VIEW q12_unresolved_by_reason AS
+SELECT u.reason, count(*) AS unresolved, (SELECT lower_bound FROM rows_scope) AS lower_bound
+FROM rows_unresolved u GROUP BY u.reason;
+-- Q13 files with a reader failure, a skip, no result, or unresolved references
+CREATE VIEW q13_file_status AS
+SELECT f.path, f.reader_failed, f.skipped, 1 - f.has_result AS unread,
+  (SELECT count(*) FROM rows_unresolved u WHERE u.path = f.path) AS unresolved, 0 AS lower_bound
+FROM rows_file f
+WHERE f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0
+  OR EXISTS (SELECT 1 FROM rows_unresolved u WHERE u.path = f.path);
