@@ -38,3 +38,46 @@ import org.springframework.lang.NonNullApi;
 		}
 	}
 }
+
+func engTypedFind(nodes []core.SymbolNode, name string) *core.SymbolNode {
+	for i := range nodes {
+		if nodes[i].Name == name {
+			return &nodes[i]
+		}
+	}
+	return nil
+}
+
+// B7: `record struct` is a struct (Roslyn's recordStruct, the manifest's
+// oracle_kinds.tool maps it to struct); `record` and `record class` are
+// classes.
+func TestEngTypedB7CSharpRecordStruct(t *testing.T) {
+	nodes := engTypedExtract(t, "csharp", "Point.cs", `public record struct Point(int X, int Y);
+public readonly record struct Size(int W);
+public record class Named(string N);
+public record Plain(int B);
+public record Holder
+{
+    public record struct In(int Z);
+}
+`)
+	seen := map[string]int{}
+	for _, n := range nodes {
+		seen[n.Name]++
+	}
+	for name, c := range seen {
+		if c > 1 {
+			t.Errorf("%s: %d symbols, want 1", name, c)
+		}
+	}
+	for name, want := range map[string]string{"Point": "CSharpStruct", "Size": "CSharpStruct", "Named": "CSharpClass", "Plain": "CSharpClass", "Holder": "CSharpClass", "Holder.In": "CSharpStruct"} {
+		n := engTypedFind(nodes, name)
+		if n == nil {
+			t.Errorf("%s: no symbol", name)
+			continue
+		}
+		if string(n.Kind) != want {
+			t.Errorf("%s: kind %s, want %s", name, n.Kind, want)
+		}
+	}
+}

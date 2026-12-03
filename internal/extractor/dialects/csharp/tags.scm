@@ -49,19 +49,26 @@
 ])
 
 ; Types. class_declaration also matches "partial class" (partial is a
-; modifier token) and is the target of record_declaration's own mapping
-; below (never a class_declaration node itself — record_declaration is a
-; distinct grammar rule for "record"/"record class"/"record struct", verified:
-; lang-probe shows no "class"/"struct" keyword distinguishing them as a named
-; field, so this port does not distinguish them either, matching the
-; incumbent's TestCSharpExtractor_RecordDeclaration expectation).
+; modifier token). record_declaration is one grammar rule for "record",
+; "record class" and "record struct"; no named field tells them apart, but
+; the keyword is an anonymous child: a record struct is a struct (Roslyn's
+; RecordDeclarationSyntax.ClassOrStructKeyword, recordStruct in the
+; oracle), the other two classes. The class pattern refuses a head (the
+; text before the first `{` or `;`) that spells `record struct`, so a
+; nested record struct in a record's body leaves the outer one a class.
 (class_declaration
   name: (identifier) @name
   body: (_)? @body) @definition.class
 
-(record_declaration
+((record_declaration
   name: (identifier) @name
   body: (_)? @body) @definition.class
+  (#not-match? @definition.class "^[^{;]*\\brecord\\s+struct\\b"))
+
+(record_declaration
+  "struct"
+  name: (identifier) @name
+  body: (_)? @body) @definition.struct
 
 (interface_declaration
   name: (identifier) @name
