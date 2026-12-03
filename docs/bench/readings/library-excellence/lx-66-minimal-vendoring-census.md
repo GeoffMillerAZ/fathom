@@ -47,6 +47,14 @@ Missing 54, 738 and 1,055 (all of truth), extra 0. Part one never counts toward 
 maps to `vendor/<path>` when that directory exists, a main-module import to its directory, a standard-library
 import to the runtime, anything else stays `unresolved-alias`. It is a harness and is never shipped.
 
+Extra 0 holds by construction, not by measurement: the harness resolver maps an import only to an existing
+`vendor/<path>` directory, only `vendor/` directories are counted, and `go mod vendor` writes only the packages
+`modules.txt` lists. The harness records the `vendor/` directories that hold a `.go` file and are not truth
+packages: 0 for runc, 0 for containerd and 0 for buildkit, so extra cannot exceed 0. Missing is the informative
+number: import extraction across every constraint re-finds every vendored package except the 19 reached only from
+`tool` directives. Part two does not show precision against a provider that is not pruned, module selection,
+major version suffixes, `replace`, or the reader's own resolution (the harness, not the reader, maps each import).
+
 | Subject | Truth | Reached | Missing | Extra | Closure files | Complete files | Closure reads complete |
 |---|---:|---:|---:|---:|---:|---:|---|
 | runc | 54 | 54 | 0 | 0 | 875 | 0 | no |
@@ -146,6 +154,12 @@ GO only if at least one subject's part two closure reads complete and misses zer
 subject misses a truth package where its closure reads complete. No closure reads complete (0 of 12,596 closure
 files), so the verdict is **CEILING**. Part one did not count.
 
+Part two, like part one, is a ceiling by construction on these subjects: the gate could not have returned GO
+whatever the closures reached. The reader's module configuration emits the `vendor/` directory unknown on every
+file whatever resolver is passed, and every `_test.go` root carries its own conditional-name unknown. The harness
+records both: closure files with no `vendor/` directory unknown, 0 of 875 (runc), 0 of 5,388 (containerd) and 0
+of 6,333 (buildkit); root `_test.go` files with no own-name unknown, 0 of 40, 0 of 351 and 0 of 319.
+
 Unknown codes ranked by the closures each stops (of 3), and the closures it stops alone:
 
 | Code | Closures stopped | Stopped alone |
@@ -160,8 +174,9 @@ names, which the reader marks unknown because it evaluates no constraint.
 
 ## 3. What the ceiling says for LX-67
 
-Reach is already right: with a vendor mapping, the closure finds 1,828 of 1,847 truth packages and nothing extra.
-The 19 it misses come from one silent gap, the `go.mod` `tool` directives. What fails is completeness. N4 reads
+With a vendor mapping, the closure re-finds 1,828 of 1,847 truth packages; extra 0 holds by construction (part
+two above), so this measures recall against a pruned provider and nothing about precision. The 19 it misses come
+from one silent gap, the `go.mod` `tool` directives. What fails is completeness. N4 reads
 imports under every constraint but `ignore`, so a `needs` view needs no constraint evaluation to be complete: it
 needs the reader's constraint, directive and conditional-name unknowns to be decided for the union reading (with
 `ignore` the one constraint to evaluate), vendored resolution in place of the vendor-directory unknown, a `tool`
