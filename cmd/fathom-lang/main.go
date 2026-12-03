@@ -9,6 +9,7 @@
 //	    [-in-process] PATH...
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+//	fathom-lang treedelta [-list-unchanged] OLD NEW
 //	fathom-lang schema [extract|rows|at|outline|links|inventory|find]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
@@ -66,6 +67,7 @@ const usage = `usage:
   fathom-lang links [-root DIR] [-family ID]
   fathom-lang inventory [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+  fathom-lang treedelta [-list-unchanged] OLD NEW
   fathom-lang schema [extract|rows|at|outline|links|inventory|find]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
@@ -113,6 +115,14 @@ fathom-lang rows (provisional) prints a SQL load script and views for this expor
 with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
+fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and
+prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reason codes, never file text. A path
+is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's
+target text. A symlink is never followed. A removed and an added path form a move only when they alone carry an
+identity and no unchanged path does; other shared identities are listed as groups. A path it cannot decide is a
+residual naming its side and reason (oversize, nested-repo, name-invalid quoted, not-regular, unreadable,
+under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
+refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
 fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and
 skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
 unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
@@ -203,6 +213,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdLinks(ctx, args[1:], in, out)
 	case "inventory":
 		err = cmdInventory(ctx, args[1:], out)
+	case "treedelta":
+		err = cmdTreeDelta(ctx, args[1:], out)
 	case "schema":
 		err = cmdSchema(args[1:], out)
 	case "rows":
