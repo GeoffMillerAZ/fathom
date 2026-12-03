@@ -6,8 +6,12 @@
 # weight; a test missing from the weights file gets the median weight; a
 # failing shard fails the script and its output is shown; a shard pattern
 # that selects other than its planned names fails the script; and the
-# weights refresh keeps top-level tests only. Run by `task scripts-check`.
-# A fake test binary stands in for the race build: nothing here compiles Go.
+# weights refresh keeps top-level tests only; and the gate's JSON branch
+# (FATHOM_TEST_SHARDS_JSON_DIR, HK-5) passes and fails as the plain run does,
+# shows a failing test's output and name as the plain run shows them, and
+# writes a timing record per shard either way. Run by `task scripts-check`.
+# A fake test binary stands in for the race build: nothing here compiles
+# fathom (the JSON branch builds go's own cmd/test2json, as the gate does).
 
 set -euo pipefail
 
@@ -87,13 +91,14 @@ fake="${scratch}/fake.test"
 cat >"$fake" <<'FAKE'
 #!/usr/bin/env bash
 names="TestA TestB TestC TestD TestE TestF TestG TestH TestI TestNew1 TestNew2 BenchmarkZ"
-list="" run="" bad=0
+list="" run="" bad=0 verbose=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -test.list) list="$2"; shift 2 ;;
     -test.list=*) list="${1#*=}"; shift ;;
     -test.run) run="$2"; shift 2 ;;
     -test.run=*) run="${1#*=}"; shift ;;
+    -test.v=*) verbose=1; echo "$1" >>"${FAKE_ARGS}"; shift ;;
     *) echo "$1" >>"${FAKE_ARGS}"; shift ;;
   esac
 done
@@ -108,10 +113,19 @@ for n in $names; do
   case "$n" in Benchmark*) continue ;; esac
   if [[ "$n" =~ $run ]]; then
     echo "$n" >>"${FAKE_RAN}"
+    [ -z "$verbose" ] || echo "=== RUN   $n"
     if [ "$n" = "${FAKE_FAIL:-}" ]; then
-      echo "--- FAIL: $n (0.00s)"
-      echo "    fake_test.go:3: boom MARKER-$n"
+      if [ -n "$verbose" ]; then
+        # -v order: the test's output, then its --- FAIL line.
+        echo "    fake_test.go:3: boom MARKER-$n"
+        echo "--- FAIL: $n (0.00s)"
+      else
+        echo "--- FAIL: $n (0.00s)"
+        echo "    fake_test.go:3: boom MARKER-$n"
+      fi
       bad=1
+    elif [ -n "$verbose" ]; then
+      echo "--- PASS: $n (0.00s)"
     fi
   fi
 done
@@ -159,6 +173,63 @@ set -e
 grep -q 'TestB' "${scratch}/drop.out" || fail "the dropped test is not named:
 $(cat "${scratch}/drop.out")"
 [ ! -s "$FAKE_RAN" ] || fail "no test may run when the shard selection is wrong"
+
+# 8. The gate's JSON branch (HK-5: FATHOM_TEST_SHARDS_JSON_DIR, set by
+# `task test` inside validate:unleased). The same shards run under
+# -test.v=test2json through go's own cmd/test2json (built from the Go build
+# cache), each shard's events are kept as test.shard-<i>.json, and a failing
+# shard's log is those events rendered back by scripts/gate-time.sh. Needs jq
+# and go (the branch itself falls back to the plain run without them).
+if command -v jq >/dev/null 2>&1 && command -v go >/dev/null 2>&1; then
+  # 8a. Every shard passes: exit 0, the same ok lines, a record per shard
+  # whose package ends in pass, and no FAIL anywhere.
+  jd="${scratch}/json-ok"
+  : >"$FAKE_RAN"
+  FATHOM_TEST_SHARDS_JSON_DIR="$jd" bash "$SHARDS" >"${scratch}/json-ok.out" 2>&1 || fail "a passing JSON run failed:
+$(cat "${scratch}/json-ok.out")"
+  grep -qx -- '-test.v=test2json' "$FAKE_ARGS" || fail "the JSON branch did not run the shards with -test.v=test2json"
+  sort "$FAKE_RAN" | cmp -s - "${scratch}/list.sorted" || fail "the JSON run did not run each test exactly once"
+  [ "$(grep -cE $'^ok  \t[^\t]+/cmd/fathom\t[0-9]+\\.[0-9]+s\tshard [1-3]/3' "${scratch}/json-ok.out")" = 3 ] || fail "JSON run: want one ok line per shard:
+$(cat "${scratch}/json-ok.out")"
+  ! grep -q 'FAIL' "${scratch}/json-ok.out" || fail "a passing JSON run printed FAIL:
+$(cat "${scratch}/json-ok.out")"
+  for i in 1 2 3; do
+    rec="${jd}/test.shard-$i.json"
+    [ -s "$rec" ] || fail "a passing JSON run wrote no timing record for shard $i"
+    [ "$(jq -r 'select(.Test == null and .Action != "output" and .Action != "start") | .Action' "$rec")" = pass ] || fail "shard $i's record does not end its package in pass:
+$(cat "$rec")"
+  done
+  jq -r 'select(.Action == "pass" and .Test != null and .Elapsed != null) | .Test' "$jd"/test.shard-*.json | sort |
+    cmp -s - "${scratch}/list.sorted" || fail "the records do not time every test exactly once"
+
+  # 8b. A failing shard: the failing status, the failing test's output and
+  # name as the plain run shows them (case 5), the package FAIL line, and
+  # still a timing record that names the failure.
+  jd="${scratch}/json-fail"
+  : >"$FAKE_RAN"
+  set +e
+  FAKE_FAIL=TestC FATHOM_TEST_SHARDS_JSON_DIR="$jd" bash "$SHARDS" >"${scratch}/json-fail.out" 2>&1
+  rc=$?
+  set -e
+  [ "$rc" -ne 0 ] || fail "a failing shard must fail the JSON run"
+  sed -n '/^--- FAIL: TestC (/,/MARKER-TestC/p' "${scratch}/fail.out" >"${scratch}/fail.plain"
+  sed -n '/^--- FAIL: TestC (/,/MARKER-TestC/p' "${scratch}/json-fail.out" >"${scratch}/fail.json"
+  [ -s "${scratch}/fail.plain" ] || fail "case 5 shows no failing test to compare against"
+  cmp -s "${scratch}/fail.plain" "${scratch}/fail.json" || fail "the JSON run shows the failing test differently from the plain run:
+$(diff "${scratch}/fail.plain" "${scratch}/fail.json")
+--- the JSON run's output:
+$(cat "${scratch}/json-fail.out")"
+  grep -qE $'^FAIL\t[^\t]+/cmd/fathom\t' "${scratch}/json-fail.out" || fail "the JSON run prints no go-test FAIL line for the package"
+  ! grep -qE '^(=== RUN|--- PASS)' "${scratch}/json-fail.out" || fail "the JSON run shows -v frames a plain run never prints:
+$(cat "${scratch}/json-fail.out")"
+  sort "$FAKE_RAN" | cmp -s - "${scratch}/list.sorted" || fail "a failing shard must not stop the other shards (JSON run)"
+  for i in 1 2 3; do
+    [ -s "${jd}/test.shard-$i.json" ] || fail "the failing JSON run wrote no timing record for shard $i"
+  done
+  [ "$(jq -r 'select(.Action == "fail" and .Test == "TestC" and .Elapsed != null) | .Test' "$jd"/test.shard-*.json)" = TestC ] || fail "the timing records do not name TestC's failure"
+else
+  echo "test-shards test: JSON branch skipped -- jq or go is missing"
+fi
 
 # 7. The weights refresh keeps top-level tests' Elapsed, sorted by name.
 json="${scratch}/run.json"
