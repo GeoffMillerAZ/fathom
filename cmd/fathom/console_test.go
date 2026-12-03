@@ -1254,6 +1254,11 @@ func TestConsolePageViews_Counted(t *testing.T) {
 // platform has no CPU reading the render bound is skipped, the size bound
 // stays.
 func TestConsoleBudgets(t *testing.T) {
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	const (
 		maxRender = 150 * time.Millisecond
 		maxBytes  = 250 * 1024
