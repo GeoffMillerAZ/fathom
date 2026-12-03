@@ -195,6 +195,11 @@ func discardedCopyPrune(g *Graph) {
 }
 
 func TestCloneBothPruneAvoidsDiscardedCopies(t *testing.T) {
+	// testing.AllocsPerRun counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	nodes := []core.SymbolNode{
 		{Service: "svc", Package: "p", Name: "Caller", FilePath: "p/p.go", Calls: []string{"A", "B", "C"}},
 		{Service: "svc", Package: "p", Name: "A"}, {Service: "svc", Package: "p", Name: "B"}, {Service: "svc", Package: "p", Name: "C"},
