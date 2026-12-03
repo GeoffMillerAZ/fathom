@@ -25,8 +25,8 @@ is why the mirrors could not stay replaced modules.) The kit types `pkg/client` 
 ## How it works (ADR-019, ADR-070)
 
 Each `third_party/<kit>/` is a committed copy of the kit's tree at the
-commit its `.vendor-commit` records (agentic-kit's whole, app-kit's reduced
-to fathom's build closure, below) — the mirror's single pin — in one
+commit its `.vendor-commit` records (each reduced to fathom's closure,
+below) — the mirror's single pin — in one
 reversible, mechanical form (`cmd/kitrewrite`, `internal/kitrewrite`):
 
 - the kit's `go.mod`, `go.sum`, `go.work` and `go.work.sum` are kept as
@@ -60,6 +60,23 @@ app-kit's design-asset data (the TailwindPlus manifest and indexes), docs,
 spikes and other apps are not in fathom's tree from then on; history is not
 rewritten (the licensed dump was never committed, and a rewrite would move
 every tag and the SHAs fathom's evidence cites; ADR-070 decision 8).
+
+**agentic-kit's mirror holds only fathom's closure too (DS-5, ADR-120).** The
+same script and gate (`bash scripts/kit-closure.sh --kit agentic-kit`) compute
+it from the same sources, with agentic-kit's own command (`cmd/release-notes`,
+which the changelog check runs), its identity files, the kit files fathom's
+tests read by path (the decision tests `internal/decide/hexagonal_test.go`
+parses, two schemas) and the packages a kept test file imports (so `go mod
+tidy` still resolves), plus the committed include list
+`third_party/agentic-kit.include` for directories this repository's agents are
+sent to by name. A kept test file keeps what it needs to build, vet and run:
+its package's own files, its `testdata/`, the files of its directory it names,
+and the kit CUE packages a kept `.cue` file imports; `--check` builds and vets
+each reduced mirror. First run: 2,454 paths to 244 files and the one symlink. The mirror
+is this repository's closure, not a working copy of the kit. A path this
+repository starts to cite must be in the mirror (the check fails otherwise;
+`task sync-kit` restores it), and a file already pushed stays in the public
+history.
 
 `go.mod` requires what the kits' packages need (app-kit's requirements, at
 app-kit's own pins), even where `cmd/fathom` never links them: every package
@@ -170,8 +187,6 @@ archives to ~716KB. The commit actually pinned as of this writing archives
 to **~13MB** (1,153 files) — the kit's own `foundations/` test suite
 accounts for most of it, plus one large (~4.1MB) platform-specific compiled
 binary (`kit-new`, a Mach-O executable) that appears to have been committed
-to the kit by accident in a `docs:` commit. `third_party/agentic-kit` is a
-faithful mirror of the pinned commit — including that binary — because the
-mirror's whole reason to exist is exactness (and `vendor-check`'s content
-hash needs both sides to match byte for byte). If a future kit commit prunes
-it, the next `task sync-kit` will drop it here too automatically.
+to the kit by accident in a `docs:` commit. Since DS-5 (ADR-120)
+`third_party/agentic-kit` holds only fathom's closure of the pinned commit,
+and `vendor-check` compares only the paths its keep list names.
