@@ -3,11 +3,14 @@ package lang_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
@@ -159,12 +162,41 @@ func TestWithExtractorFailuresStayContained(t *testing.T) {
 	}
 }
 
+// lineOrder reports whether res holds exactly the named symbols in that order.
+// An empty or short answer (an abandoned read under load) is a failure with a
+// message, never an index out of range that aborts the test binary.
+func lineOrder(res lang.Result, names ...string) error {
+	got := make([]string, len(res.Symbols))
+	for i, s := range res.Symbols {
+		got[i] = s.Name
+	}
+	if !slices.Equal(got, names) {
+		return fmt.Errorf("symbols are not %v in line order: %v (skipped %q, notes %v)", names, got, res.Skipped, res.Notes)
+	}
+	return nil
+}
+
+// An empty answer fails the line-order check with a message.
+func TestLineOrderFailsOnAnEmptyAnswer(t *testing.T) {
+	r, _ := hangingReader(t, 5*time.Millisecond)
+	res, err := r.Extract(context.Background(), lang.File{Path: "p/x.row", Src: []byte("block\n")})
+	if err != nil || !lang.Abandoned(res) {
+		t.Fatalf("the read was not abandoned: %+v %v", res, err)
+	}
+	if err := lineOrder(res, "Z", "A"); err == nil || !strings.Contains(err.Error(), "read-deadline") {
+		t.Fatalf("an empty answer passed the line-order check: %v", err)
+	}
+	if err := lineOrder(lang.Result{}, "Z", "A"); err == nil {
+		t.Fatal("an empty Result passed the line-order check")
+	}
+}
+
 func TestWithExtractorConcurrentDeterministic(t *testing.T) {
 	r := newReader(t, lang.WithExtractor(rowMatch("row-spec"), &rowExtractor{}))
 	src := "def Z\ndef A\nuses B\nset k v\n"
 	want := extract(t, r, "p/x.row", src)
-	if want.Symbols[0].Name != "Z" || want.Symbols[1].Name != "A" {
-		t.Fatalf("symbols are not in line order: %+v", want.Symbols)
+	if err := lineOrder(want, "Z", "A"); err != nil {
+		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
