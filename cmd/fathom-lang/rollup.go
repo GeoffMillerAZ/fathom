@@ -31,20 +31,21 @@ Go packages, Go test units, Go modules and files). Every regular .go file
 under -root is read; a go-package holds a directory's non-test .go files, a
 go-test its _test.go files, and a file outside a go.mod, or in a testdata,
 vendor, dot or underscore directory, or in package documentation (which the
-Go tool ignores), is its own file unit with a reason. Ids
-are KIND:KEY. A unit is complete only when every member reads complete and no
-build constraint, target suffix, cgo import, second package clause or skipped
-path could change it. A go-module is complete only when it holds a package or
-test unit and every one of them is complete; a module in an excluded directory
-never is. Two directories that derive one import path share its id, so that
-package, its test unit and every module holding either directory read
-incomplete (duplicate-import-path). Edges count file edges and distinct member files per
-(from, to, kind); edges inside one unit are internal. Symlinks are listed as
-skipped and never followed. -dependents prints the transitive dependents of
-one unit with complete and, when false, incomplete_units: it is complete only
-when every Go unit of the rollup reads complete (external units and non-Go
-file targets have no edge out and are not counted), which is wider than the
-exact reverse rule and sound. Output is JSON sorted by id.
+Go tool ignores), is its own file unit with a reason. Ids are KIND:KEY. A
+unit is complete only when every member reads complete, no edge out of it is
+unresolved (unresolved-edge), and no build constraint, target suffix, cgo
+import, second package clause or skipped path could change it. A go-module
+is complete only when it holds a package or test unit and every one of them
+is complete; a module in an excluded directory never is. Two directories
+that derive one import path share its id, so that package, its test unit and
+every module holding either directory read incomplete
+(duplicate-import-path). Edges count file edges and distinct member files
+per (from, to, kind); edges inside one unit are internal. Symlinks are
+listed as skipped and never followed. -dependents prints the transitive
+dependents of one unit with complete and, when false, incomplete_units: it
+is complete only when every Go unit of the rollup reads complete (external
+units and non-Go file targets have no edge out and are not counted), which is
+wider than the exact reverse rule and sound. Output is JSON sorted by id.
 `
 
 const (
@@ -76,6 +77,7 @@ const (
 	rollupNotRead          = "not-read"
 	rollupDuplicateModule  = "duplicate-module"
 	rollupDuplicateImport  = "duplicate-import-path"
+	rollupUnresolvedEdge   = "unresolved-edge"
 )
 
 type rollupCause struct {
@@ -679,7 +681,9 @@ func (t *rollupTree) roll(files []deps.FileDeps) rollupReport {
 			to, ok := t.target(e)
 			switch {
 			case !ok:
+				// A dependency of from is unknown, so from cannot be complete.
 				count(rollupKey{from, "", string(e.Kind)}, f.Path)
+				t.cause(from, rollupCause{Code: rollupUnresolvedEdge, Path: e.To})
 			case to == from:
 				count(rollupKey{from, from, string(e.Kind)}, f.Path)
 			default:
