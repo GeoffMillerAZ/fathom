@@ -1,4 +1,11 @@
-LX-41 verdict: PENDING (count committed before build; the bars are read after the build)
+LX-41 verdict: PASS for bundle 1 (K1 347/347, K2 45/45, K4 10,000/10,000 trees); K3 has no population under the untrusted reader; the plan row stays open
+
+Bundle 1 (Go packages, Go test units, Go modules, files, rollup arithmetic) is built as
+`fathom-lang rollup` and meets its three runnable bars at 100 percent. The plan row stays open:
+it also needs python, javascript, typescript and Helm units (D4), LX-40 and LX-52. Go units
+read complete only under the trust option, and then 11 of 376 packages and 0 of 292 test units:
+a lower bound, because the reader charges a target package's test files to its importer (D2,
+not in this lane; C2 is the size of that fix). No holdout was run; one is owed.
 
 # LX-41 unit rollup for Go packages and modules (bundle 1)
 
@@ -79,3 +86,87 @@ kubernetes/kubernetes v1.37.1 (`f78e7223`), already pinned in
 Toolchain for K1 and K2: go1.26.3, the go-mod oracle's pin on main
 (`calibration/oracles/README.md`). The go1.27.4 of the LX-40 reading is not on main and
 is not used.
+
+## 2. What was built (bundle 1, rules 1 to 13)
+
+- `cmd/fathom-lang/rollup.go`, `cmdRollup`: `fathom-lang rollup [-root DIR] [-trust-unmeasured ID]
+  [-max-files N] [-dependents UNIT]`. Ids are `KIND:KEY` over `go-package`, `go-test`, `go-module`,
+  `file` and `ext`. The walk runs under `os.Root`, never follows a symlink (a symlink is a skipped
+  path, reason `symlink`), hides version-control directories, and lists every skipped path with its
+  reason (`symlink`, `not-regular`, `unreadable`, `invalid-path`, `entry-limit`, `file-limit`).
+  Every read is bounded by the reader's per-file limit. The library runs no tool and uses no network.
+- Rules 2 to 5: membership from the path alone; a file outside them is a `file` unit with
+  `excluded-directory`, `excluded-name`, `no-go-module` or `unreadable-go-module`. A non-Go edge
+  target (for example `go.mod`) is a `file` unit with `not-go-source`.
+- Rule 6 reads each Go file's header (package clause, build lines, cgo import) and the file name's
+  target suffix; a hit marks the directory's `go-package` and `go-test` incomplete and keeps the members.
+- Rule 8: a skipped member, a skipped subtree holding a unit's directory or module root, or a
+  skipped `go.mod`/`go.work` in a module's subtree makes the unit incomplete.
+- Rules 7, 10 and 12: directory edges target the `go-package` of that directory, file edges the
+  target file's unit, external and runtime edges `ext:<ecosystem>:<name>`. Counts are per (from unit,
+  to unit, kind) with file edges and distinct member files; same-unit edges are `internal`, an edge
+  with no unit is `unresolved`. An external unit's `pins` are the written versions only (empty for Go).
+- Rules 11 and 13: units are `pkg/depgraph` units; `-dependents` is `depgraph.Dependents` over unit
+  edges, so a directory is never expanded and no unit depends on a `go-test` unit.
+- D1: the `unit` fact in the capability table (generator, own commit); `rollup` needs `read`,
+  `deps`, `unit` and is shipped. `unit` is unmeasured debt for every ring 1 dialect.
+
+## 3. Bars
+
+| bar | population | result |
+|---|---|---|
+| K1 Go packages and tests: members equal `go list -e -json ./...` GoFiles (with CgoFiles), test members equal TestGoFiles plus XTestGoFiles, key equals ImportPath | 347 directories with a buildable file and no rule 6 condition (minimum 300): cli 254, prometheus 93, cobra 0 | 347/347 = 100.0% PASS |
+| K2 Go modules: each `go.mod` module path equals `go list -e -m -json` Path | 45 `go.mod` files (minimum 10): cobra 1, cli 1, prometheus 4, kubernetes 39 | 45/45 = 100.0% PASS |
+| K3 Go closures, trusted stress only | 0 unit-complete closures untrusted | no population; not run with the trust option as a pass |
+| K4 arithmetic and completeness | 10,000 generated trees, seed (41, 2026), with cycles, unknowns, skipped files, subtrees and `go.work` | 10,000/10,000 = 100.0% PASS |
+
+K1 and K2 ran in `TestRollupNativeGoList` (opt-in) with go1.26.3, each subject copied to a
+scratch directory, `GOWORK=off GOFLAGS=-mod=mod GOENV=off GOPROXY=off GOTOOLCHAIN=local
+GOSUMDB=off` and an empty module cache. Not graded, and reported apart:
+
+- 23 directories with a rule 6 condition (cobra 1, cli 7, prometheus 15).
+- 8 directories the offline tool gave no file list for (`module lookup disabled by GOPROXY=off`):
+  cobra's `doc` (its module graph needs go-md2man) and 7 packages of prometheus's two nested modules
+  (`documentation/examples/remote_storage`, `web/ui/mantine-ui/src/promql/tools`). A miss of the
+  oracle, not of the rollup; with a populated module cache they would be gradable.
+- 0 directories with a rule 8 condition.
+
+## 4. Unit reading on the three subjects (sizes, no bar)
+
+| | go-package | go-test | go-module | file | ext |
+|---|---|---|---|---|---|
+| units | 376 | 292 | 6 | 19 | 434 |
+| complete, untrusted | 0 | 0 | 0 | 0 | 0 |
+| complete, `-trust-unmeasured go` | 11 (2.9%) | 0 | 0 | 0 | 0 |
+
+Trusted causes: `member-incomplete` on 365 packages and 292 test units (the D2 test-file charge
+and the reader's other unknowns), `build-constraint` on 21 packages, `target-suffix` on 9, a second
+package clause on 1. The 19 file units are `go.mod` and `go.sum` targets (`not-go-source`, not read).
+File edges: 17,929 across units, 3,315 internal, 0 unresolved. The complete share is a lower bound;
+C2 sizes the D2 fix (42 of 1,391 file closures with `go.mod` as a leaf).
+
+## 5. Decisions applied
+
+- D1: `unit` fact capability, generator commit; proposed decision-record text is in the pull request.
+- D2: not in this lane; `pkg/lang/deps/go.go` and every Go reader file are unchanged.
+- D3: membership built now, gated on C1, K1 and K2.
+- D4: the LX-41 plan row text is amended as proposed.
+- Toolchain: go1.26.3 (the go-mod oracle's pin); go1.27.4 is not used.
+
+## 6. Not done
+
+- `pkg/depgraph` has no strongly connected component function; none was written (no second graph).
+  Cycles over unit edges wait for one in `pkg/depgraph`.
+- No holdout was run; one is owed.
+- K1 with a populated module cache, which would grade the 8 unanswered directories.
+- B2 to B7 (npm, workspaces, Helm, Terraform, Python, candidates).
+
+## 7. Reproduction
+
+Clone the pins above into a scratch directory outside the tree, kubernetes with the shard's
+sparse patterns, then:
+
+    FATHOM_LX41_GO=<go1.26.3 bin/go> FATHOM_LX41_SUBJECTS=<cobra>:<cli>:<prometheus> \
+      FATHOM_LX41_MODULE_SUBJECTS=<kubernetes> go test ./cmd/fathom-lang -run TestRollupNativeGoList -v
+    go test -race ./cmd/fathom-lang -run TestRollupArithmetic
+    fathom-lang rollup -root <subject> [-trust-unmeasured go]
