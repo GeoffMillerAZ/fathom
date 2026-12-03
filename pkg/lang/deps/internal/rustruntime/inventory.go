@@ -8,6 +8,7 @@ import (
 )
 
 //go:generate go run generate.go
+//go:generate go run schema.go
 
 // The pin is the closed list of sysroot crates a Rust file names without a
 // dependency key, checked against rustc 1.98.1's sysroot (lib/rustlib) by
