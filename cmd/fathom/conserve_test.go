@@ -8,6 +8,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -575,6 +576,63 @@ func TestConserveStrictIntegrityBlocksUncitedRetirement(t *testing.T) {
 		}
 		if !strings.Contains(stdout, "decision cite docs/intent/invariants.md:7") {
 			t.Errorf("stdout does not name the cite:\n%s", stdout)
+		}
+	})
+}
+
+// TestConserveStrictIntegrityVendoredRemovalDoesNotBlock pins HK-11: a range
+// that removes a test from a vendored mirror (third_party/) while an
+// invariant names the same bare name, and this repository's own test of that
+// name stays at head, passes `--strict-plane integrity`. The removal is still
+// printed, in a non-blocking class of its own with its path. Removing the
+// repository's own test while the vendored namesake stays still blocks.
+func TestConserveStrictIntegrityVendoredRemovalDoesNotBlock(t *testing.T) {
+	const det = "func TestDeterminism(t *testing.T) {\n\tif got := 1 + 1; got != 2 {\n\t\tt.Fatalf(\"got %d\", got)\n\t}\n}\n"
+	const vendored = "third_party/kit/det/det_test.go"
+	const own = "internal/det/det_test.go"
+	setup := func(t *testing.T) (*selfSkipGitRepo, string) {
+		repo := newSelfSkipGitRepo(t)
+		repo.writePlan("docs/intent/invariants.md", "# Invariants\n\n| # | Invariant | Enforced by | Source |\n|---|---|---|---|\n| I1 | deterministic | test `TestDeterminism` | ADR-1 |\n")
+		repo.writePlan(vendored, "package det\n\nimport \"testing\"\n\n"+det)
+		repo.writePlan(own, "package det\n\nimport \"testing\"\n\n"+det)
+		repo.commitAll("base commit")
+		return repo, headSHAOf(t, repo.root)
+	}
+	run := func(t *testing.T, repo *selfSkipGitRepo, base string) (int, string, string) {
+		storePath := filepath.Join(t.TempDir(), "conserve.sqlite")
+		return runInDir(t, repo.root, []string{"conserve", "--since", base, "--service", "svc", "--store", storePath, "--strict-plane", "integrity"})
+	}
+
+	t.Run("vendored removal is reported and passes", func(t *testing.T) {
+		repo, base := setup(t)
+		if err := os.Remove(filepath.Join(repo.root, filepath.FromSlash(vendored))); err != nil {
+			t.Fatal(err)
+		}
+		code, stdout, stderr := run(t, repo, base)
+		if code != 0 {
+			t.Fatalf("exit = %d, want 0 (a vendored test is never a pin); stdout=%s stderr=%s", code, stdout, stderr)
+		}
+		for _, want := range []string{
+			"vendored test, not a pin (review): deleted TestDeterminism at " + vendored + ":5",
+			"integrity pins: 0 silent loss(es), 0 uncited retirement(s), 0 cited retirement(s), 1 vendored (not pins)",
+		} {
+			if !strings.Contains(stdout, want) {
+				t.Errorf("stdout lacks %q:\n%s", want, stdout)
+			}
+		}
+	})
+
+	t.Run("own removal still blocks", func(t *testing.T) {
+		repo, base := setup(t)
+		if err := os.Remove(filepath.Join(repo.root, filepath.FromSlash(own))); err != nil {
+			t.Fatal(err)
+		}
+		code, stdout, stderr := run(t, repo, base)
+		if code != 1 {
+			t.Fatalf("exit = %d, want 1 (I1 still names TestDeterminism and %s lost it); stdout=%s stderr=%s", code, own, stdout, stderr)
+		}
+		if !strings.Contains(stdout, "pin lost (silent, blocks): deleted TestDeterminism") {
+			t.Errorf("stdout lacks the silent loss:\n%s", stdout)
 		}
 	})
 }
