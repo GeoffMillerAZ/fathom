@@ -255,6 +255,11 @@ func TestStatuslineCPUTimeP95AtMost100ms(t *testing.T) {
 	if _, ok := processCPUTime(); !ok {
 		t.Skip("process CPU time is not readable on this platform")
 	}
+	// Process CPU time counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	f := newStatuslineFake(t, http.StatusOK, statuslineAnswerJSON("0", "false"))
 	const runs = 200
 	samples := make([]time.Duration, 0, runs)
