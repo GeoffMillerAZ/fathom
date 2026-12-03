@@ -54,9 +54,10 @@ func (i *pythonAbsenceInventory) outside(ctx context.Context, repo repositoryFS,
 
 // load walks the whole view under the inventory bounds. It returns false
 // when a global blocker applies: any symlink, Git link, .pth entry or
-// archive file (E3), any non-ASCII stem (E2c), and any unlisted directory,
-// unreadable entry, path the view cannot carry or reached limit (E4). It
-// records each folded
+// archive file (E3), a root __init__ with a suffix in L (the view is then a
+// package importable under its directory's name, which the view does not
+// carry), any non-ASCII stem (E2c), and any unlisted directory, unreadable
+// entry, path the view cannot carry or reached limit (E4). It records each folded
 // stem that blocks a name (E2a, E2b). The view root's own .git entry is VCS
 // metadata, not walked and not a search root.
 func (i *pythonAbsenceInventory) load(ctx context.Context, repo repositoryFS) bool {
@@ -95,7 +96,7 @@ func (i *pythonAbsenceInventory) load(ctx context.Context, repo repositoryFS) bo
 			}
 			if info.IsDir() {
 				dirs = append(dirs, full)
-			} else if pythonAbsenceArchives[suffix] {
+			} else if pythonAbsenceArchives[suffix] || dir == "." && strings.EqualFold(stem, "__init__") && pythonAbsenceSuffixes[suffix] {
 				return false
 			} else if !pythonAbsenceSuffixes[suffix] {
 				continue
