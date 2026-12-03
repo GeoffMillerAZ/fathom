@@ -152,20 +152,28 @@ type CFNChange struct {
 	Notes []string
 }
 
-// srcLines is a template split into lines, for reading the text a span covers.
-type srcLines []string
+// CloudFormationSource holds a snapshot indexed by line and character.
+type CloudFormationSource struct{ lines [][]rune }
 
-func newSrcLines(src []byte) srcLines { return strings.Split(string(src), "\n") }
+// IndexCloudFormationSource prepares a snapshot once for property comparisons.
+func IndexCloudFormationSource(src []byte) CloudFormationSource {
+	text := string(src)
+	lines := make([][]rune, 0, strings.Count(text, "\n")+1)
+	for line := range strings.SplitSeq(text, "\n") {
+		lines = append(lines, []rune(line))
+	}
+	return CloudFormationSource{lines: lines}
+}
 
 // text is the source a span covers with its whitespace collapsed, so a re-indented value reads as itself. ok is false
 // for a span the source does not hold.
-func (l srcLines) text(sp Span) (string, bool) {
-	if sp.StartLine < 1 || sp.EndLine < sp.StartLine || sp.EndLine > len(l) {
+func (s CloudFormationSource) text(sp Span) (string, bool) {
+	if sp.StartLine < 1 || sp.EndLine < sp.StartLine || sp.EndLine > len(s.lines) {
 		return "", false
 	}
 	var sb strings.Builder
 	for ln := sp.StartLine; ln <= sp.EndLine; ln++ {
-		r := []rune(l[ln-1])
+		r := s.lines[ln-1]
 		from, to := 0, len(r)
 		if ln == sp.StartLine {
 			from = min(max(sp.StartCol-1, 0), len(r))
@@ -185,7 +193,7 @@ func (l srcLines) text(sp Span) (string, bool) {
 // attrSig is what a read says of one attribute: its class, the references it reads and the text its span covers.
 // The text is compared and never kept: a read made without values still tells a changed literal from an unchanged
 // one, and no value leaves this function.
-func attrSig(a Attr, lines srcLines) string {
+func attrSig(a Attr, lines CloudFormationSource) string {
 	t, _ := lines.text(a.Span)
 	return string(a.Class) + "\x00" + strings.Join(a.Refs, ",") + "\x00" + spelling(t)
 }
@@ -210,16 +218,22 @@ func spelling(t string) string {
 	return strings.Join(strings.Fields(t), " ")
 }
 
+// HasOpaqueCloudFormationProperties reports an unreadable Properties root.
+func HasOpaqueCloudFormationProperties(r Resource) bool {
+	for _, a := range r.Attrs {
+		if a.Path == "" || strings.HasPrefix(topProperty(a.Path), "Fn::") {
+			return true
+		}
+	}
+	return false
+}
+
 // attrSigs groups a resource's attributes by path into one comparable string each.
-func attrSigs(r Resource, src []byte) (sigs map[string]string, spans map[string]Span, opaque bool) {
-	lines := newSrcLines(src)
+// Callers first establish that the Properties root can be read.
+func attrSigs(r Resource, lines CloudFormationSource) (sigs map[string]string, spans map[string]Span) {
 	by := map[string][]string{}
 	spans = map[string]Span{}
 	for _, a := range r.Attrs {
-		if a.Path == "" || strings.HasPrefix(topProperty(a.Path), "Fn::") {
-			opaque = true
-			continue
-		}
 		by[a.Path] = append(by[a.Path], attrSig(a, lines))
 		if sp, ok := spans[a.Path]; !ok || a.Span.less(sp) {
 			spans[a.Path] = a.Span
@@ -230,7 +244,36 @@ func attrSigs(r Resource, src []byte) (sigs map[string]string, spans map[string]
 		sort.Strings(s)
 		sigs[p] = strings.Join(s, "\x01")
 	}
-	return sigs, spans, opaque
+	return sigs, spans
+}
+
+// DiffCloudFormationAttrs compares written properties using the reader's
+// CloudFormation spelling normalization. A nonempty unreadable side refuses
+// the comparison of opaque properties.
+func DiffCloudFormationAttrs(base, head Resource, baseSrc, headSrc CloudFormationSource) (map[string]string, map[string]Span, string) {
+	if HasOpaqueCloudFormationProperties(base) {
+		return nil, nil, "base"
+	}
+	if HasOpaqueCloudFormationProperties(head) {
+		return nil, nil, "head"
+	}
+	bs, _ := attrSigs(base, baseSrc)
+	hs, hspans := attrSigs(head, headSrc)
+	changed := map[string]string{}
+	for p, s := range hs {
+		switch o, had := bs[p]; {
+		case !had:
+			changed[p] = "added"
+		case o != s:
+			changed[p] = "changed"
+		}
+	}
+	for p := range bs {
+		if _, has := hs[p]; !has {
+			changed[p] = "removed"
+		}
+	}
+	return changed, hspans, ""
 }
 
 // CheckCloudFormationChange compares a resource as the base wrote it with the head, and reports each changed
@@ -250,29 +293,10 @@ func CheckCloudFormationChange(catalogs []IaCCatalogInfo, region string, base, h
 		c.Notes = append(c.Notes, fmt.Sprintf("%s was %s and is %s: a different type is a different resource, and no property is compared", head.Name, base.Type, head.Type))
 		return c
 	}
-	bs, _, bopaque := attrSigs(base, baseSrc)
-	hs, hspans, hopaque := attrSigs(head, headSrc)
-	if bopaque || hopaque {
-		side := "head"
-		if bopaque {
-			side = "base"
-		}
+	changed, hspans, side := DiffCloudFormationAttrs(base, head, IndexCloudFormationSource(baseSrc), IndexCloudFormationSource(headSrc))
+	if side != "" {
 		c.Notes = append(c.Notes, fmt.Sprintf("a property of %s could not be walked in the %s (an intrinsic function, an alias or a merge), so no change is claimed", head.Name, side))
 		return c
-	}
-	changed := map[string]string{}
-	for p, s := range hs {
-		switch o, had := bs[p]; {
-		case !had:
-			changed[p] = "added"
-		case o != s:
-			changed[p] = "changed"
-		}
-	}
-	for p := range bs {
-		if _, has := hs[p]; !has {
-			changed[p] = "removed"
-		}
 	}
 	paths := make([]string, 0, len(changed))
 	for p := range changed {

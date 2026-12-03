@@ -1,0 +1,24 @@
+{
+  "changes": [
+    {
+      "address": {"tool": "terraform", "scope": "module", "mode": "managed", "type": "widget_thing", "name": "added"},
+      "status": "added",
+      "attrs": []
+    },
+    {
+      "address": {"tool": "terraform", "scope": "module", "mode": "managed", "type": "widget_thing", "name": "removed"},
+      "status": "removed",
+      "attrs": []
+    },
+    {
+      "address": {"tool": "terraform", "scope": "module", "mode": "managed", "type": "widget_thing", "name": "shared"},
+      "status": "changed",
+      "attrs": [
+        {"path": "added", "status": "added", "before": [], "after": ["literal"]},
+        {"path": "name", "status": "changed", "before": ["literal"], "after": ["reference"]},
+        {"path": "retained", "status": "unknown", "before": ["literal"], "after": ["literal"], "reason": "value-not-comparable"}
+      ]
+    }
+  ],
+  "incomplete": false
+}

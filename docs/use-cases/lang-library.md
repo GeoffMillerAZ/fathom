@@ -460,6 +460,23 @@ $ fathom-lang contract -catalog aws.v6.iaccat.zip -version 6.2.0 aws_s3_bucket v
 
 prints `{"schema_version":1,"contract":{...}}` with the attributes at and under `versioning`. With only `-catalog` it prints the catalog's source, line and versions. A type, version or provider the catalog lacks exits 1 with the reason on standard error.
 
+### Comparing resource declarations
+
+Pass the two resource reads to `iac.DiffResources(before, after)`. Use
+repository-relative paths for both reads so the comparison can identify
+the same declaration across revisions. A Terraform declaration can move
+between files in one module directory and retain its address. Changes
+report attribute paths and classes, plus any change to the written instance
+kind or class. An incomplete read can leave an addition or removal unknown.
+Equal observed classes leave the value change unknown.
+
+For CloudFormation, pass an optional `iac.ResourceSources` with the
+`Before` and `After` template bytes keyed by their respective read paths.
+The comparison checks the full declaration inventory and value-free
+evidence of each supplied document under comparison. It uses the IF-C4
+spelling rules for properties. A mismatch leaves the declaration change
+unknown, including a possible addition or removal.
+
 ### Building a catalog
 
 ```go
@@ -513,4 +530,4 @@ file reading starts. The usual Ctrl-C behavior resumes before the command writes
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, closure, cycles, paths, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, closure, cycles, paths, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
