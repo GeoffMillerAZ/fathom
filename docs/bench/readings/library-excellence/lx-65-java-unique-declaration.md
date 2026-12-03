@@ -75,8 +75,9 @@ TestJavaScipGrade -v`.
 ## 3. The two variants
 
 **Rule S** (the exact core): the reader's `resolveImport` with the importer's and the declarer's
-root conditions removed and the two exact cuts added. In step 1 it is a test-only copy
-(`ruleS` in `java_scip_test.go`). It binds nothing when any of these holds:
+root conditions removed and the two exact cuts added. Step 1 graded a test-only copy; step 2
+(section 6) made it the reader, and `TestJavaScipGrade` now grades the reader's own file edges
+with the same numbers. It binds nothing when any of these holds:
 
 | Check | Source | Stops |
 |---|---|---|
@@ -170,3 +171,61 @@ variants:
 - retrofit under scip-java (section 2): every retrofit number above is the rules' own count.
 - The holdout (apache/commons-io, FasterXML/jackson-core): owed, not fetched.
 - Rule W's 627 retrofit bindings are ungraded; rule W is not shipped.
+
+## 6. Step 2: the change (B1 to B7)
+
+Every gate in section 4 passed, so the binding ships.
+
+- **B1.** `resolveImport` (`pkg/lang/deps/java.go`) no longer asks whether the importing or the
+  declaring file is in an admitted root, and adds the two cuts (`javaRuntimePrefix`,
+  `outsideReadRoots` in `java_tree.go`). A bound import is a file edge with the existing shape
+  (`Resolution: file`); no reason, code or resolution value was added. In a file no admitted
+  root holds, D3's file-level unknown stays, and an import that binds nothing keeps D3's
+  unknown edge (`unsupported-construct`, decidable by config file or toolchain) exactly as
+  before. A bound static or wildcard import keeps the E7/L3 unknown a rooted file states.
+- **B1b.** `TestJavaRoots` now expects a binding in every case (the declarer is inside its
+  module's read roots, or its module's roots are not read) and completeness exactly where D3
+  admits the file. The "declared outside roots" case of `TestJavaUnknowns` still binds nothing,
+  now by the first cut; its expectation is unchanged and its comment cites issue 403. No other
+  existing test changed.
+- **B2.** `pkg/lang/deps/java_unique_decl_test.go`, written first and failing before B1: a
+  unique declarer, a nested import and a static single-member import bind (the static one keeps
+  its unknown); two declarers and a package wildcard bind nothing; one fixture per stopper (an
+  importer holding `\u`, a tracked Kotlin source, a symlink, a parse gap in the declarer's
+  package, a parse gap with no package line, an identifier outside the admitted subset, two
+  declared prefixes, a declarer outside its Maven module's read roots, a JDK prefix), each with
+  a control that binds; a declarer inside read roots binds; a type declared in the importing
+  file states no self edge, as the reader already did for a rooted file.
+- **B3.** `TestJavaDevelopmentDeterminism`: the reader's JSON over the three subjects is
+  byte-identical on two runs and from a second checkout path (guava 2,637,952 bytes, sha256
+  `3e34005e…792d257f`; retrofit 1,489,145, `b42e0eae…aabbbca8a`; gson 1,074,767,
+  `888d9353…ff45a082`).
+- **B4.** Trust is unchanged: Java stays an implemented, unmeasured dialect. Without
+  `TrustUnmeasured("java")` a caller gets the same file edges, plus an `unmeasured-reader`
+  unknown on every Java file, and no file reads complete. With it, the file is `Trusted` and
+  reads complete only when it carries no unknown, which no file of the three subjects does
+  (D3 reads every module unknown).
+- **B5.** `TestJavaDevelopmentPool` after the change, beside step 1's rule S bound sites minus
+  self sites:
+
+| Subject | Files | File edges (reader) | Rule S bound, non-self (step 1) | Unknown edges | Complete | `unsupported-construct` before | after | `parse-error` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| guava | 611 | 1,766 | 1,766 | 4,738 | 0 | 7,706 | 6,474 | 5 |
+| retrofit | 306 | 0 | 0 | 2,952 | 0 | 3,838 | 3,838 | 0 |
+| gson | 264 | 1,035 | 1,035 | 1,643 | 0 | 3,177 | 2,151 | 0 |
+| Total | 1,181 | 2,801 | 2,801 | 9,333 | 0 | 14,721 | 12,463 | 5 |
+
+  Equal on every subject. The `unsupported-construct` count falls by 2,258: the 2,801 bound
+  sites lose D3's unknown, and the 545 bound static and wildcard sites (guava 536, gson 9) keep
+  their E7/L3 unknown (net 543 after the reader merges identical unknowns).
+- **B6.** The Java `deps` cell of the capability matrix is regenerated through its generator
+  (`pkg/lang/capabilities_gen.go`) from `lx-1-evidence.json`: the state stays `unmeasured`
+  (no complete file, retrofit not measured, holdout owed); the reason, scope and evidence now
+  cite this reading and `TestJavaUniqueDeclarationBinds`.
+- **B7.** No stored index output changes: no package under `internal/` imports
+  `pkg/lang/deps` (`grep -rln '"github.com/geoffmilleraz/fathom/pkg/lang/deps"' internal/`
+  prints nothing), so no extraction epoch moves.
+
+**LX-R35** (`docs/design/library-use-cases.md`, Java dependency resolution by unique
+declaration): its trigger, a comparison with a build-aware tool on at least 1,000 imports, is
+met by this reading (2,798 graded against scip-java, 0 disagreements).

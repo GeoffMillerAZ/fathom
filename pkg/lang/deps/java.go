@@ -13,10 +13,12 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/javaruntime"
 )
 
-// The Java reader binds only what holds by construction (LX-15 E0 to E8):
-// a single-type, nested or static single-member import whose type key one
-// tracked file in a declared source root declares. Everything else is a
-// disclosed unknown. Same-package and wildcard uses, which Java writes
+// The Java reader binds only what holds by construction (LX-15 E0 to E8,
+// LX-65): a single-type, nested or static single-member import whose type
+// key one tracked Java file in the tree declares, graded against scip-java
+// (docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md).
+// The root rule (D3) no longer gates the binding; it still makes a file no
+// admitted root holds incomplete. Everything else is a disclosed unknown. Same-package and wildcard uses, which Java writes
 // without naming a file, stop the file rather than widen it.
 
 const javaFileQuery = `
@@ -154,12 +156,10 @@ func readJavaDependencies(ctx context.Context, repo repositoryFS, src []byte, re
 		switch {
 		case resolver != nil:
 			out.resolveExtension(ctx, resolver, ResolveRequest{Repo: repo, From: out.Path, Raw: imp.name, Kind: KindImport, Line: imp.line})
-		case !rooted:
-			javaGap(out, imp, UnknownUnsupportedConstruct, DecideConfigFile, DecideToolchain)
 		case escaped >= 0 || tree.gapAll:
-			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+			javaGap(out, imp, javaRootless(rooted, UnknownUnsupportedConstruct, DecideToolchain))
 		default:
-			tree.resolveImport(out, imp)
+			tree.resolveImport(out, imp, rooted)
 		}
 		if !imp.static && !imp.wildcard {
 			imported[imp.name[strings.LastIndexByte(imp.name, '.')+1:]] = true
@@ -170,24 +170,51 @@ func readJavaDependencies(ctx context.Context, repo repositoryFS, src []byte, re
 	}
 }
 
-func javaGap(out *result, imp javaImport, code UnknownCode, sources ...DecidableBy) {
+func javaGap(out *result, imp javaImport, u Unknown) {
 	out.addEdge(Edge{Kind: KindImport, Raw: imp.name, Line: imp.line, Resolution: ResolvedUnknown, Provenance: ProvenanceBuiltin})
-	out.addUnknown(Unknown{Code: code, Raw: imp.name, Line: imp.line, DecidableBy: sources})
+	u.Raw, u.Line = imp.name, imp.line
+	out.addUnknown(u)
 }
 
-// resolveImport applies E2 to E7 to one import declaration.
-func (t *javaTree) resolveImport(out *result, imp javaImport) {
+// javaRootless is the unknown an import that binds no tree file states. In
+// a file no admitted root holds (D3) it is the root rule's unknown, as
+// before LX-65: no declared build is read, so only the build decides.
+func javaRootless(rooted bool, code UnknownCode, sources ...DecidableBy) Unknown {
+	if !rooted {
+		return Unknown{Code: UnknownUnsupportedConstruct, DecidableBy: []DecidableBy{DecideConfigFile, DecideToolchain}}
+	}
+	return Unknown{Code: code, DecidableBy: sources}
+}
+
+// javaRuntimePrefix reports whether any prefix of the name is a package of
+// the checked-in JDK inventory.
+func javaRuntimePrefix(segments []string, upTo int) bool {
+	for i := 1; i <= upTo; i++ {
+		if javaruntime.Contains(strings.Join(segments[:i], ".")) {
+			return true
+		}
+	}
+	return false
+}
+
+// resolveImport applies E2 to E7 to one import declaration. The binding by
+// unique declaration (LX-65) holds in any file; an import it does not bind
+// states E4 to E7 in a rooted file and D3's unknown in any other.
+func (t *javaTree) resolveImport(out *result, imp javaImport, rooted bool) {
+	gap := func(code UnknownCode, sources ...DecidableBy) {
+		javaGap(out, imp, javaRootless(rooted, code, sources...))
+	}
 	segments := strings.Split(imp.name, ".")
 	for _, s := range segments {
 		if !javaIdentifier(s) {
-			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+			gap(UnknownUnsupportedConstruct, DecideToolchain)
 			return
 		}
 	}
 	for i := 1; i <= len(segments); i++ {
 		if t.gapPackages[strings.Join(segments[:i], ".")] {
 			// A file of this package was not read whole.
-			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+			gap(UnknownUnsupportedConstruct, DecideToolchain)
 			return
 		}
 	}
@@ -204,15 +231,19 @@ func (t *javaTree) resolveImport(out *result, imp javaImport) {
 	}
 	switch {
 	case len(keys) > 1:
-		javaGap(out, imp, UnknownUnresolvedAlias, DecideToolchain)
+		gap(UnknownUnresolvedAlias, DecideToolchain)
 		return
 	case len(keys) == 1:
 		files := t.keys[keys[0]]
 		switch {
 		case len(files) > 1:
-			javaGap(out, imp, UnknownUnresolvedAlias, DecideToolchain)
-		case !t.inRoot(files[0]):
-			javaGap(out, imp, UnknownUnsupportedConstruct, DecideConfigFile, DecideToolchain)
+			gap(UnknownUnresolvedAlias, DecideToolchain)
+		case javaRuntimePrefix(segments, len(segments)):
+			// The JDK may supply the type before the tree does.
+			gap(UnknownUnsupportedConstruct, DecideToolchain)
+		case t.outsideReadRoots(files[0]):
+			// Its module's build is read and does not compile it.
+			gap(UnknownUnsupportedConstruct, DecideConfigFile, DecideToolchain)
 		default:
 			if files[0] != out.Path {
 				out.addEdge(Edge{Kind: KindImport, Raw: imp.name, Line: imp.line, Resolution: ResolvedFile, To: files[0], Provenance: ProvenanceBuiltin})
@@ -227,26 +258,26 @@ func (t *javaTree) resolveImport(out *result, imp javaImport) {
 	}
 	if imp.wildcard && !imp.static && t.packages[imp.name] {
 		// E6(a): an on-demand import of a tree package.
-		javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+		gap(UnknownUnsupportedConstruct, DecideToolchain)
 		return
 	}
 	for i := 1; i < len(segments) || (imp.wildcard && !imp.static && i == len(segments)); i++ {
 		if javaruntime.Contains(strings.Join(segments[:i], ".")) {
 			// E5: the pinned JDK supplies it, but runtime targets are
 			// Go-only on the wire, so it stays disclosed.
-			javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+			gap(UnknownUnsupportedConstruct, DecideToolchain)
 			return
 		}
 	}
 	if t.packages[imp.name] {
 		// A package written where a type belongs.
-		javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
+		gap(UnknownUnsupportedConstruct, DecideToolchain)
 		return
 	}
 	// No tracked Java file declares the name. That does not make it
 	// external: a generator or another JVM language can supply it from
 	// tree sources, so only the build can say.
-	javaGap(out, imp, UnknownMissingConfig, DecideConfigFile, DecideLockfile, DecideToolchain)
+	gap(UnknownMissingConfig, DecideConfigFile, DecideLockfile, DecideToolchain)
 }
 
 func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared javaDeclared, imported map[string]bool, out *result) error {

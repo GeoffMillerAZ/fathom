@@ -12,18 +12,14 @@ import (
 	"maps"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	scippb "github.com/geoffmilleraz/fathom/third_party/scip"
 	"google.golang.org/protobuf/proto"
-
-	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/javaruntime"
 )
 
 // LX-65 (issue 403): the unique-declaration binding graded against
@@ -32,8 +28,10 @@ import (
 //   - TestJavaScipTruth derives one truth file per subject from a
 //     scip-java index (FATHOM_LX65_SCIP: a directory of <name>.scip) and
 //     the clean checkouts (FATHOM_LX15_CORPUS), into FATHOM_LX65_TRUTH.
-//   - TestJavaScipGrade grades rule S (the exact core) and rule W (the
-//     LX-15 round 2 candidate) against those truth files.
+//   - TestJavaScipGrade grades rule S, the reader's own file edges since
+//     step 2 (step 1 graded a test-only copy, identical on these subjects:
+//     the reading's section 6), and rule W (the LX-15 round 2 candidate)
+//     against those truth files. Any rule S disagreement fails it.
 
 const (
 	javaTruthNotTree = "not-a-tree-file"
@@ -284,77 +282,9 @@ var javaTemplates = []javaTemplate{{
 	},
 }}
 
-// javaMavenOutside is the first cut of rule S: the declarer's nearest
-// build file is a Maven module whose roots D3 reads, and the declarer lies
-// outside them.
-func (t *javaTree) javaMavenOutside(file string) bool {
-	for dir := path.Dir(file); ; dir = path.Dir(dir) {
-		if system := t.buildDirs[dir]; system != "" {
-			return system == "maven" && t.roots[dir] != nil && !t.inRoot(file)
-		}
-		if dir == "." {
-			return false
-		}
-	}
-}
-
-// ruleS is the exact core graded in step 1, a test-only copy: the reader's
-// resolveImport with the importer's and the declarer's root conditions
-// removed and the two cuts added. It reports the bound file ("" when
-// nothing binds) and, when nothing binds, the check that stopped it.
-func (t *javaTree) ruleS(escaped bool, imp javaImport) (string, string) {
-	if escaped {
-		return "", "importer-unicode-escape"
-	}
-	if t.gapAll {
-		return "", "tree-gap"
-	}
-	segments := strings.Split(imp.name, ".")
-	for _, s := range segments {
-		if !javaIdentifier(s) {
-			return "", "identifier"
-		}
-	}
-	for i := 1; i <= len(segments); i++ {
-		if t.gapPackages[strings.Join(segments[:i], ".")] {
-			return "", "gap-package"
-		}
-	}
-	last := len(segments)
-	if imp.static && !imp.wildcard {
-		last--
-	}
-	var keys []string
-	for i := 2; i <= last; i++ {
-		if key := strings.Join(segments[:i], "."); len(t.keys[key]) > 0 {
-			keys = append(keys, key)
-		}
-	}
-	switch {
-	case len(keys) > 1:
-		return "", "two-keys"
-	case len(keys) == 0:
-		return "", "no-declarer"
-	}
-	files := t.keys[keys[0]]
-	if len(files) > 1 {
-		return "", "two-declarers"
-	}
-	for i := 1; i <= len(segments); i++ {
-		if javaruntime.Contains(strings.Join(segments[:i], ".")) {
-			return "", "jdk-prefix"
-		}
-	}
-	if t.javaMavenOutside(files[0]) {
-		return "", "maven-outside-roots"
-	}
-	return files[0], ""
-}
-
 type javaGrade struct {
 	Sites, Bound, Self, Agree, Disagree, ClassT, TruthOnly int
 	NoTruth                                                map[string]int
-	Stopped                                                map[string]int
 	disagreements, noTruthSites, classTSites, truthOnly    []string
 	selfSites                                              []string
 }
@@ -370,9 +300,6 @@ func (g *javaGrade) add(o javaGrade) {
 	for k, v := range o.NoTruth {
 		g.NoTruth[k] += v
 	}
-	for k, v := range o.Stopped {
-		g.Stopped[k] += v
-	}
 }
 
 func (g javaGrade) noTruth() int {
@@ -384,8 +311,8 @@ func (g javaGrade) noTruth() int {
 }
 
 func (g javaGrade) String() string {
-	return fmt.Sprintf("sites=%d bound=%d (self %d, non-self %d) agree=%d disagree=%d class-T=%d no-truth=%d %v truth-only=%d stopped=%v",
-		g.Sites, g.Bound+g.Self, g.Self, g.Bound, g.Agree, g.Disagree, g.ClassT, g.noTruth(), g.NoTruth, g.TruthOnly, g.Stopped)
+	return fmt.Sprintf("sites=%d bound=%d (self %d, non-self %d) agree=%d disagree=%d class-T=%d no-truth=%d %v truth-only=%d",
+		g.Sites, g.Bound+g.Self, g.Self, g.Bound, g.Agree, g.Disagree, g.ClassT, g.noTruth(), g.NoTruth, g.TruthOnly)
 }
 
 // TestJavaScipGrade grades rule S and rule W against the scip-java truth
@@ -397,7 +324,11 @@ func TestJavaScipGrade(t *testing.T) {
 	if corpus == "" || truthDir == "" {
 		t.Skip("opt-in LX-65 scip-java grade")
 	}
-	pooled := map[string]*javaGrade{"S": {NoTruth: map[string]int{}, Stopped: map[string]int{}}, "W": {NoTruth: map[string]int{}, Stopped: map[string]int{}}}
+	reader, err := New(TrustUnmeasured("java"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pooled := map[string]*javaGrade{"S": {NoTruth: map[string]int{}}, "W": {NoTruth: map[string]int{}}}
 	minimumSites, minimumSubjects, sitesAll, boundS := 0, 0, 0, 0
 	for _, subject := range javaPins(t) {
 		view, files := javaPinnedView(t, corpus, subject)
@@ -432,25 +363,34 @@ func TestJavaScipGrade(t *testing.T) {
 			}
 			templates = append(templates, tpl)
 		}
+		inputs := make([]Input, 0, len(files))
+		for _, f := range files {
+			inputs = append(inputs, Input{Path: f})
+		}
+		read, err := reader.ReadFiles(t.Context(), view, inputs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		edges := map[string]string{}
+		for _, fd := range read {
+			for _, e := range fd.Edges {
+				if e.Resolution == ResolvedFile {
+					edges[fmt.Sprintf("%s:%d", fd.Path, e.Line)] = e.To
+				}
+			}
+		}
 		repo := repositoryFS{view: view, java: &javaTree{}}
 		tree := repo.javaTree(t.Context())
 		if tree.limit {
 			t.Fatalf("%s: tree read limit", subject.Name)
 		}
 		t.Logf("%s: tree gapAll=%v gapPackages=%v", subject.Name, tree.gapAll, slices.Sorted(maps.Keys(tree.gapPackages)))
-		grades := map[string]*javaGrade{"S": {NoTruth: map[string]int{}, Stopped: map[string]int{}}, "W": {NoTruth: map[string]int{}, Stopped: map[string]int{}}}
+		grades := map[string]*javaGrade{"S": {NoTruth: map[string]int{}}, "W": {NoTruth: map[string]int{}}}
 		for _, f := range files {
 			src, code := readSource(repo, f)
 			if code != "" {
 				t.Fatalf("%s: %s", f, code)
 			}
-			readable := utf8.Valid(src)
-			if readable {
-				if _, err := javaDeclarations(t.Context(), src); err != nil {
-					readable = false
-				}
-			}
-			escaped := bytes.Contains(src, []byte(`\u`))
 			imports, err := javaImports(t.Context(), src)
 			if err != nil {
 				t.Fatal(err)
@@ -464,22 +404,17 @@ func TestJavaScipGrade(t *testing.T) {
 				if !ok || row.Name != imp.name {
 					t.Fatalf("%s: %s has no truth row for %s", subject.Name, site, imp.name)
 				}
-				toS, why := tree.ruleS(escaped, imp)
-				if !readable {
-					toS, why = "", "importer-unreadable"
-				}
+				toS := edges[site]
 				toW := tree.uniqueDeclaration(imp)
 				for _, v := range []struct {
-					name, to, why string
-				}{{"S", toS, why}, {"W", toW, ""}} {
+					name, to string
+				}{{"S", toS}, {"W", toW}} {
 					g := grades[v.name]
 					g.Sites++
 					line := fmt.Sprintf("%s %s %s -> %s (scip-java %s %s)", site, imp.name, formJava(imp), v.to, row.Truth, row.DefDoc)
 					if v.to == "" {
-						if v.name == "S" && toW != "" {
-							g.Stopped[why]++
-						}
-						if !strings.HasPrefix(row.Truth, javaTruthNone) && row.Truth != javaTruthNotTree {
+						// A self truth is no file edge: the reader states none.
+						if !strings.HasPrefix(row.Truth, javaTruthNone) && row.Truth != javaTruthNotTree && row.Truth != f {
 							g.TruthOnly++
 							g.truthOnly = append(g.truthOnly, line)
 						}
@@ -545,6 +480,9 @@ func TestJavaScipGrade(t *testing.T) {
 	}
 	s := pooled["S"]
 	t.Logf("G1: disagree=%d, class T=%d (%.4f of %d bound), graded toward minimum=%d on %d subjects with at least 300", s.Disagree, s.ClassT, float64(s.ClassT)/float64(max(s.Bound, 1)), s.Bound, minimumSites, minimumSubjects)
+	if s.Disagree > 0 {
+		t.Errorf("G1: %d rule S disagreements", s.Disagree)
+	}
 	t.Logf("G2: rule S binds %d of %d import sites (%.4f; with self sites %d)", boundS, sitesAll, float64(boundS)/float64(max(sitesAll, 1)), s.Bound+s.Self)
 }
 
@@ -572,4 +510,43 @@ func javaClassT(templates []javaTemplate, bound, defDoc string) bool {
 		}
 	}
 	return false
+}
+
+// TestJavaDevelopmentDeterminism (B3): the reader's output over the pinned
+// subjects is byte-identical on two runs and from a second checkout path
+// (opt-in: FATHOM_LX15_CORPUS and FATHOM_LX65_CORPUS2, two directories of
+// clean checkouts at the pins).
+func TestJavaDevelopmentDeterminism(t *testing.T) {
+	first, second := os.Getenv("FATHOM_LX15_CORPUS"), os.Getenv("FATHOM_LX65_CORPUS2")
+	if first == "" || second == "" {
+		t.Skip("opt-in LX-65 determinism check")
+	}
+	reader, err := New(TrustUnmeasured("java"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(corpus string, subject javaPinned) []byte {
+		view, files := javaPinnedView(t, corpus, subject)
+		inputs := make([]Input, 0, len(files))
+		for _, f := range files {
+			inputs = append(inputs, Input{Path: f})
+		}
+		out, err := reader.ReadFiles(t.Context(), view, inputs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := json.Marshal(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	for _, subject := range javaPins(t) {
+		a, b, c := read(first, subject), read(first, subject), read(second, subject)
+		if !bytes.Equal(a, b) || !bytes.Equal(a, c) {
+			t.Fatalf("%s: output differs across runs or checkout paths", subject.Name)
+		}
+		sum := sha256.Sum256(a)
+		t.Logf("%s: %d bytes, sha256 %s, identical on two runs and two paths", subject.Name, len(a), hex.EncodeToString(sum[:]))
+	}
 }
