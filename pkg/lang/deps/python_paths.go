@@ -69,6 +69,13 @@ func (p *pythonPaths) resolve(ctx context.Context, out *result, raw, member stri
 		}
 		bindings = append(bindings, p.lookup(dir, module))
 	} else {
+		// LX-62: a top-level name no view entry can supply is outside the
+		// tree. It adds no edge and names no provider.
+		if head, _, _ := strings.Cut(module, "."); p.repo.pyAbsence.outside(ctx, p.repo, head) {
+			out.addUnknown(Unknown{Code: UnknownOutsideTree, Raw: head, Line: line,
+				DecidableBy: []DecidableBy{DecideLockfile, DecideToolchain}})
+			return
+		}
 		root := p.lookup(".", module)
 		bindings = append(bindings, root)
 		head, _, _ := strings.Cut(module, ".")

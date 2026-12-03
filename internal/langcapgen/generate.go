@@ -68,6 +68,7 @@ type registry struct {
 	Views            []view            `json:"views"`
 	Evidence         []rule            `json:"evidence"`
 	ViewEvidence     []viewEvidence    `json:"view_evidence,omitempty"`
+	ViewFallback     []viewFallback    `json:"view_fallback,omitempty"`
 }
 
 type table struct {
@@ -79,6 +80,7 @@ type table struct {
 	Dialects map[string][]fact `json:"dialects"`
 
 	ViewEvidence map[string][]viewEvidence `json:"view_evidence,omitempty"`
+	ViewFallback map[string]viewFallback   `json:"view_fallback,omitempty"`
 }
 
 // Generate reads named inputs relative to the repository root, with no
@@ -161,6 +163,9 @@ func build(read readSource, input registry) (table, error) {
 		return out, err
 	}
 	if out.ViewEvidence, err = resolveViewEvidence(read, out.Views, out.Dialects, input.ViewEvidence); err != nil {
+		return out, err
+	}
+	if out.ViewFallback, err = resolveViewFallback(out.Views, input.ViewFallback, input.ViewEvidence); err != nil {
 		return out, err
 	}
 	return out, nil

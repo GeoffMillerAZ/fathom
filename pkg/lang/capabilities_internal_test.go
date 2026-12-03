@@ -2,12 +2,93 @@ package lang
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"slices"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/internal/langcapgen"
 )
+
+func TestCapabilitiesFallbackViewEvidence(t *testing.T) {
+	r, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	var checkedRows int
+	for _, d := range r.CapabilityMatrix().Dialects {
+		if !d.Readable || r.capabilities.Dialects[d.ID] != nil {
+			continue
+		}
+		i := slices.IndexFunc(d.Views, func(v ViewCapability) bool { return v.Name == "rows" })
+		if i < 0 {
+			t.Fatalf("%s: public matrix has no rows view", d.ID)
+		}
+		rows := d.Views[i]
+		if rows.State != "unmeasured" || !rows.Runnable || rows.Evidence == nil ||
+			rows.Evidence.Row != "LX-49" || rows.Evidence.Reason == "" {
+			t.Errorf("%s: public rows needs the LX-49 fallback evidence: %+v", d.ID, rows)
+		}
+		checkedRows++
+	}
+	if checkedRows == 0 {
+		t.Fatal("public matrix has no readable fallback dialects")
+	}
+	fixture := *r.capabilities
+	fixture.Views = nil
+	fixture.ViewEvidence = nil
+	const reading = "docs/bench/readings/library-excellence/fixture-occurrences.md"
+	const reason = "The fixture has no native identifier reading for unregistered dialects."
+	data := `{
+        "views":[{"name":"occurrences","needs":["read"],"delivery":"shipped"}],
+        "view_evidence":{
+          "go":[{"view":"occurrences","reading":"` + reading + `","reason":"Go fixture reading."}],
+          "javascript":[{"view":"occurrences","reading":"` + reading + `","reason":"JavaScript precheck.","cap":"unmeasured"}],
+          "python":[{"view":"occurrences","reading":"` + reading + `","reason":"Python precheck.","cap":"unmeasured"}],
+          "typescript":[{"view":"occurrences","reading":"` + reading + `","reason":"TypeScript precheck.","cap":"unmeasured"}]
+        },
+        "view_fallback":{"occurrences":{"cap":"unmeasured","reason":"` + reason + `","row":"LX-55"}}
+      }`
+	if err := json.Unmarshal([]byte(data), &fixture); err != nil {
+		t.Fatal(err)
+	}
+	r.capabilities = &fixture
+	named := map[string]bool{"ada": false, "alertmanager": false, "argo": false, "go": false,
+		"javascript": false, "python": false, "typescript": false}
+	for _, d := range r.CapabilityMatrix().Dialects {
+		if _, ok := named[d.ID]; ok {
+			named[d.ID] = true
+		}
+		if len(d.Views) != 1 {
+			t.Fatalf("fixture view list for %s: %+v", d.ID, d.Views)
+		}
+		v := d.Views[0]
+		if v.Runnable != d.Readable {
+			t.Errorf("%s: fallback changed runnable", d.ID)
+		}
+		switch {
+		case d.ID == "go":
+			if v.State != "proven" || v.Evidence == nil || v.Evidence.Reading != reading || v.Evidence.Cap != "" {
+				t.Errorf("%s: specific evidence must win: %+v", d.ID, v)
+			}
+		case named[d.ID] && fixture.Dialects[d.ID] != nil:
+			if v.State != "unmeasured" || v.Evidence == nil || v.Evidence.Reading != reading || v.Evidence.Cap != "unmeasured" {
+				t.Errorf("%s: missing specific cap: %+v", d.ID, v)
+			}
+		case fixture.Dialects[d.ID] == nil && d.Readable:
+			if v.State != "unmeasured" || v.Evidence == nil || v.Evidence.Reason != reason ||
+				v.Evidence.Cap != "unmeasured" || v.Evidence.Row != "LX-55" {
+				t.Errorf("%s: generic built-in read must not prove the occurrence view: %+v", d.ID, v)
+			}
+		}
+	}
+	for id, present := range named {
+		if !present {
+			t.Errorf("missing named fixture dialect %s", id)
+		}
+	}
+}
 
 func TestCapabilitiesTableMatchesEvidence(t *testing.T) {
 	want, err := langcapgen.Generate(os.DirFS("../.."))

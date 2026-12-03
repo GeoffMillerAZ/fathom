@@ -57,13 +57,14 @@ type CapabilityView struct {
 	Delivery string     `json:"delivery"`
 }
 
-// ViewEvidence is the reading behind a view in one dialect. Cap, when set to
-// partial or unmeasured, lowers the state derived from the facts. It never
-// raises a state and never promotes an unmeasured view.
+// ViewEvidence explains the evidence grade for a view. Cap, when set to
+// partial or unmeasured, can lower the grade derived from the facts. A
+// dialect-specific entry names its Reading. A fallback names its open debt Row.
 type ViewEvidence struct {
-	Reading string `json:"reading"`
+	Reading string `json:"reading,omitempty"`
 	Reason  string `json:"reason"`
 	Cap     string `json:"cap,omitempty"`
+	Row     string `json:"row,omitempty"`
 }
 
 // ViewCapability reports the aggregate evidence of a view's prerequisites,
@@ -104,6 +105,7 @@ type capabilityTable struct {
 	Dialects map[string][]FactCapability `json:"dialects"`
 
 	ViewEvidence map[string][]capabilityViewEvidence `json:"view_evidence"`
+	ViewFallback map[string]ViewEvidence             `json:"view_fallback"`
 }
 
 type capabilityViewEvidence struct {
@@ -177,6 +179,13 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 					evidence := e.ViewEvidence
 					vc.Evidence = &evidence
 					vc.State = capViewState(vc.State, evidence.Cap)
+				}
+			}
+			if vc.Evidence == nil && table.Dialects[id] == nil {
+				fallback := table.ViewFallback[view.Name]
+				if capped := capViewState(vc.State, fallback.Cap); capped != vc.State {
+					vc.State = capped
+					vc.Evidence = &fallback
 				}
 			}
 			row.Views = append(row.Views, vc)

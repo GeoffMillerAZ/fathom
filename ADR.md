@@ -7657,6 +7657,15 @@ paths without control characters. LX-61 supplies the JavaScript absence proof be
 `external-unpinned` changes class. LX-57 and LX-62 remain reserved pending those rows and the two
 F33 notes. LX-40b and LX-41 keep Go at package granularity.
 
+**Amendment 2026-12-03 (T36).** A view can cap the evidence state inherited
+by reader dialects outside the generated dialect table. A fallback cap needs
+a reason and an open debt row. It lowers the derived state and retains the
+view's existing runnable contract. A per-dialect evidence cap requires a
+fallback cap for its view. The LAND-84 audit found generic read evidence
+gave `rows` a proven state for 85 unregistered built-in dialects. Their
+fallback records LX-49 as the row-export reading. Existing graph views
+already derive an unmeasured fallback state.
+
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.
 

@@ -18,6 +18,15 @@ type viewEvidence struct {
 	Cap     string `json:"cap,omitempty"`
 }
 
+// viewFallback limits the view claim made from the generic dialect facts.
+// The registry names the view. The generated table uses it as the key.
+type viewFallback struct {
+	View   string `json:"view,omitempty"`
+	Reason string `json:"reason"`
+	Cap    string `json:"cap"`
+	Row    string `json:"row"`
+}
+
 // blockerOrder ranks states from best to worst. A view shows its strongest
 // blocker, and not-applicable always wins.
 var blockerOrder = [...]string{"proven", "partial", "unmeasured", "ceiling", "not-applicable"}
@@ -142,6 +151,33 @@ func decodeTable(b []byte) (table, error) {
 	return t, json.Unmarshal(b, &t)
 }
 
+func resolveViewFallback(views []view, entries []viewFallback, perDialect []viewEvidence) (map[string]viewFallback, error) {
+	fallback := make(map[string]viewFallback, len(entries))
+	for _, e := range entries {
+		name := e.View
+		switch {
+		case !slices.ContainsFunc(views, func(v view) bool { return v.Name == name }):
+			return nil, fmt.Errorf("view fallback for unknown view %q", name)
+		case fallback[name].Cap != "":
+			return nil, fmt.Errorf("%s: duplicate view fallback", name)
+		case strings.TrimSpace(e.Reason) == "":
+			return nil, fmt.Errorf("%s: view fallback is missing reason", name)
+		case e.Cap == "" || !validViewCap(e.Cap):
+			return nil, fmt.Errorf("%s: view fallback cap must be partial or unmeasured", name)
+		case strings.TrimSpace(e.Row) == "":
+			return nil, fmt.Errorf("%s: view fallback needs a closing row", name)
+		}
+		e.View = ""
+		fallback[name] = e
+	}
+	for _, e := range perDialect {
+		if e.Cap != "" && fallback[e.View].Cap == "" {
+			return nil, fmt.Errorf("%s: a dialect evidence cap needs a view fallback", e.View)
+		}
+	}
+	return fallback, nil
+}
+
 // linkLoadDialects moved their tool file loads from deps to links under T22.
 var linkLoadDialects = []string{"docker-compose", "github-actions", "kustomize"}
 
@@ -164,6 +200,9 @@ func ViewFacts(dialect, delivery string, state func(name string) string) func(na
 // DerivedViewState is the state of a view from one dialect's facts alone.
 func (t table) derivedViewState(dialect string, v view) string {
 	facts := t.Dialects[dialect]
+	if facts == nil {
+		facts = t.Builtin
+	}
 	return ViewState(v.Needs, v.AnyOf, ViewFacts(dialect, v.Delivery, func(name string) string {
 		for _, f := range facts {
 			if f.Name == name {
@@ -191,8 +230,11 @@ func (t table) FinalViewState(dialect, name string) string {
 	state := t.derivedViewState(dialect, v)
 	for _, e := range t.ViewEvidence[dialect] {
 		if e.View == name {
-			state = CapViewState(state, e.Cap)
+			return CapViewState(state, e.Cap)
 		}
+	}
+	if t.Dialects[dialect] == nil {
+		return CapViewState(state, t.ViewFallback[name].Cap)
 	}
 	return state
 }

@@ -1894,15 +1894,22 @@
       {
         "name": "deps",
         "state": "unmeasured",
-        "reason": "LX-15 missed the development floor at 0 of 12,152 import sites decided. All 36 build files in the three subjects read unknown without build roots.",
-        "scope": "LX-15 K5 development import sites. The unique-declaration rule remains an LX-R35 comparison against build-aware truth.",
+        "reason": "LX-65 binds an import by unique declaration: 2,801 of 12,152 development import sites are file edges, and scip-java agrees on all 2,798 it grades (3 are template copies; retrofit not measured). No file reads complete, because all 36 build files read unknown without build roots. The holdout is owed.",
+        "scope": "LX-65 development import sites on guava and gson against scip-java 0.12.3; LX-15 K5 is unchanged. Trust stays opt-in for the unmeasured dialect.",
         "evidence": [
           {
             "path": "docs/bench/readings/library-excellence/lx-15-java-census.md"
           },
           {
+            "path": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md"
+          },
+          {
             "path": "pkg/lang/deps/java_test.go",
             "test": "TestJavaInheritedMemberTypesStop"
+          },
+          {
+            "path": "pkg/lang/deps/java_unique_decl_test.go",
+            "test": "TestJavaUniqueDeclarationBinds"
           }
         ]
       },
@@ -4081,5 +4088,27 @@
         "cap": "unmeasured"
       }
     ]
+  },
+  "view_fallback": {
+    "closure": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "cycles": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "paths": {
+      "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
+      "cap": "unmeasured",
+      "row": "LX-40"
+    },
+    "rows": {
+      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
+      "cap": "unmeasured",
+      "row": "LX-49"
+    }
   }
 }
