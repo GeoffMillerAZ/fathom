@@ -118,6 +118,9 @@ type lx66Mirror struct {
 	Kept        int               `json:"kept_files"`
 	Sources     []lx66SourceCount `json:"sources"`
 	ReachedAny  int               `json:"kept_reached_by_library"`
+	ByDeps      int               `json:"kept_reached_by_deps"`
+	OnlyRefs    int               `json:"kept_reached_only_by_path_references"`
+	OnlyRefsAt  []string          `json:"kept_files_reached_only_by_path_references,omitempty"`
 	OnlyScript  int               `json:"kept_only_by_script"`
 	Closure     lx66SubjectTwo    `json:"closure"`
 	CitingByExt map[string]int    `json:"citing_files_by_type"`
@@ -1054,11 +1057,21 @@ func TestLX66KitMirrors(t *testing.T) {
 			m.Sources = append(m.Sources, c)
 		}
 		for f := range truth {
-			if byDeps(f) || refReached[f] {
+			switch {
+			case byDeps(f):
 				m.ReachedAny++
-			} else {
+				m.ByDeps++
+			case refReached[f]:
+				m.ReachedAny++
+				m.OnlyRefs++
+				m.OnlyRefsAt = append(m.OnlyRefsAt, f)
+			default:
 				m.OnlyScript++
 			}
+		}
+		slices.Sort(m.OnlyRefsAt)
+		if m.ByDeps+m.OnlyRefs+m.OnlyScript != m.Kept {
+			t.Errorf("%s: deps %d + only path references %d + only the script %d != kept %d", kit.mirror, m.ByDeps, m.OnlyRefs, m.OnlyScript, m.Kept)
 		}
 		for _, f := range tracked {
 			if strings.HasPrefix(f, kit.mirror+"/") && !truth[f] && (byDeps(f) || refReached[f]) {
