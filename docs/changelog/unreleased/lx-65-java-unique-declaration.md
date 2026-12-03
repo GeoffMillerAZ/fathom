@@ -1,0 +1,3 @@
+### Changed
+
+- The standalone Java dependency reader (`pkg/lang/deps`, dialect `java`, still opt-in through `TrustUnmeasured("java")`) binds a single-type, nested or static single-member import to the one tracked Java file in the tree that declares its top-level type, whether or not a declared build root admits either file. It binds nothing when the declarer lies outside the read roots of its Maven module or a prefix of the name is a JDK package, and every earlier stopper still applies. A file no admitted root holds still reads incomplete. Graded against scip-java 0.12.3 on two subjects: 2,798 of 2,798 graded edges agree (`docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md`).

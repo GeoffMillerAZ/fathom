@@ -213,6 +213,19 @@ func (t *javaTree) inRoot(file string) bool {
 	}
 }
 
+// outsideReadRoots reports whether file's nearest build file is a Maven
+// module whose roots D3 reads and file lies outside them (LX-65 cut 1).
+func (t *javaTree) outsideReadRoots(file string) bool {
+	for dir := path.Dir(file); ; dir = path.Dir(dir) {
+		if system := t.buildDirs[dir]; system != "" {
+			return system == "maven" && t.roots[dir] != nil && !t.inRoot(file)
+		}
+		if dir == "." {
+			return false
+		}
+	}
+}
+
 type javaXML struct {
 	XMLName  xml.Name
 	Children []javaXML `xml:",any"`
