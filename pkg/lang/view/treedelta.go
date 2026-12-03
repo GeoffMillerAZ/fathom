@@ -50,7 +50,10 @@ type DeltaEntry struct {
 }
 
 // DeltaMove is a removed path and an added path with the same identity, the
-// only two paths of the compared trees that carry it.
+// only two paths of the compared trees that carry it. A move is withheld
+// when either root has a skip other than a .git entry directly under the
+// root, or a residual other than an oversize file, since the unread entry
+// could hold the identity.
 type DeltaMove struct {
 	From     string       `json:"from"`
 	To       string       `json:"to"`
@@ -409,11 +412,15 @@ func compareDelta(out *DeltaResult, oldSide, newSide deltaSide, listUnchanged bo
 			added[b] = append(added[b], name)
 		}
 	}
-	// A move needs both roots fully enumerated. Version control metadata is
-	// not tree content; any other residual but an oversize file may hide a
-	// holder of the identity.
+	// A move needs both roots fully enumerated. Only a .git entry directly
+	// under the root is not tree content. Any other skip, version control
+	// metadata below the root included, and any residual but an oversize
+	// file may hide a holder of the identity.
 	hidden := false
 	for _, s := range []deltaSide{oldSide, newSide} {
+		for _, k := range s.skipped {
+			hidden = hidden || k.Path != ".git"
+		}
 		for _, r := range s.residuals {
 			hidden = hidden || r.Reason != ResidualOversize
 		}

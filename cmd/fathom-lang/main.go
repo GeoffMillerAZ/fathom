@@ -119,8 +119,8 @@ fathom-lang treedelta (provisional) compares two directory trees file by file fr
 prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reason codes, never file text. A path
 is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's
 target text. A symlink is never followed. A removed and an added path form a move only when they alone carry an
-identity, no unchanged path does and no residual other than an oversize file leaves a root partly unread; other
-shared identities are listed as groups. A path it cannot decide is a
+identity, no unchanged path does and no skip other than a .git entry directly under the root, and no residual
+other than an oversize file, leaves a root partly unread; other shared identities are listed as groups. A path it cannot decide is a
 residual naming its side and reason (oversize, nested-repo, name-invalid quoted, not-regular, unreadable,
 under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
 refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
