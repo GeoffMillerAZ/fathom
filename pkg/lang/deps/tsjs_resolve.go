@@ -303,5 +303,5 @@ func tsjsPackageName(raw string) (name, sub string) {
 }
 
 func tsjsWithin(dir, file string) bool {
-	return dir == "." && validPath(file) || strings.HasPrefix(file, dir+"/")
+	return dir == "." && validTreePath(file) || strings.HasPrefix(file, dir+"/")
 }

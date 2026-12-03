@@ -27,6 +27,8 @@ const testHelperEnv = "FATHOM_TEST_HELPER"
 // runTestHelper runs a helper role and returns the process exit code.
 func runTestHelper(role string) int {
 	switch role {
+	case "hk4-serve-record":
+		return runDaemonRecordSignalHelper()
 	case "rt20-parent":
 		// Start serve-http as our child, report its pid, then wait to be
 		// SIGKILLed.

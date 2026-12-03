@@ -163,9 +163,9 @@ func (d *dockerRead) local(raw string, excludes []dockerPattern, line int) {
 			d.unknown(UnknownUnboundedGlob, raw, line, DecideToolchain)
 			return
 		}
-		d.glob(".", strings.Split(name, "/"), raw, excludes, line)
+		d.glob(".", strings.Split(name, "/"), true, raw, excludes, line)
 	} else {
-		d.includeSource(name, raw, excludes, line)
+		d.includeSource(name, name == "." || validPath(name), raw, excludes, line)
 	}
 	if d.visits > maxDockerContextVisits {
 		d.out.Edges = d.out.Edges[:start]
@@ -189,22 +189,34 @@ func (d *dockerRead) visit() bool {
 	return d.visits <= maxDockerContextVisits
 }
 
-func (d *dockerRead) glob(dir string, parts []string, raw string, excludes []dockerPattern, line int) {
+// glob matches a written pattern against the tree. Literal parts are written
+// operands and keep the operand grammar (written reports that every literal
+// part so far does); matched entries are tree data (LX-63).
+func (d *dockerRead) glob(dir string, parts []string, written bool, raw string, excludes []dockerPattern, line int) {
 	if !d.visit() {
 		return
 	}
 	part := parts[0]
 	if !strings.ContainsAny(part, "*?[") {
 		name := path.Join(dir, part)
+		written = written && validPath(part)
 		if len(parts) == 1 {
-			d.includeSource(name, raw, excludes, line)
+			d.includeSource(name, written, raw, excludes, line)
 		} else {
-			d.glob(name, parts[1:], raw, excludes, line)
+			d.glob(name, parts[1:], written, raw, excludes, line)
 		}
 		return
 	}
+	// A wildcard part is written too: apart from the glob syntax, its
+	// characters keep the operand grammar.
+	written = written && operandChars(strings.Map(func(r rune) rune {
+		if strings.ContainsRune("*?[]!^", r) {
+			return -1
+		}
+		return r
+	}, part))
 	entries, err := fs.ReadDir(d.repo, dir)
-	if err != nil {
+	if err != nil || !written {
 		d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
 		return
 	}
@@ -218,17 +230,27 @@ func (d *dockerRead) glob(dir string, parts []string, raw string, excludes []doc
 		}
 		name := path.Join(dir, entry.Name())
 		if len(parts) == 1 {
-			d.includeSource(name, raw, excludes, line)
+			d.includeSource(name, written, raw, excludes, line)
 		} else if entry.IsDir() {
-			d.glob(name, parts[1:], raw, excludes, line)
+			d.glob(name, parts[1:], written, raw, excludes, line)
 		} else if entry.Type()&fs.ModeSymlink != 0 && !dockerIgnored(d.ignore, name) {
 			d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
 		}
 	}
 }
 
-func (d *dockerRead) includeSource(name, raw string, excludes []dockerPattern, line int) {
+// includeSource reads one tree path; written reports whether the operand
+// spelled in the Dockerfile keeps the operand grammar.
+func (d *dockerRead) includeSource(name string, written bool, raw string, excludes []dockerPattern, line int) {
 	if !d.visit() {
+		return
+	}
+	// A written operand outside the operand grammar is refused before the
+	// tree is probed with it, as the operand-grammar Stat refusal did.
+	if !written {
+		if !dockerIgnored(d.ignore, name) {
+			d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
+		}
 		return
 	}
 	info, err := d.repo.Stat(name)
@@ -268,7 +290,7 @@ func (d *dockerRead) walkSource(root, name, raw string, excludes []dockerPattern
 		}
 		member := path.Join(name, entry.Name())
 		rel := dockerSourceRelative(root, member)
-		if entry.IsDir() && (validPath(member) || member == ".") {
+		if entry.IsDir() && validTreePath(member) {
 			d.walkSource(root, member, raw, excludes, line)
 			continue
 		}
