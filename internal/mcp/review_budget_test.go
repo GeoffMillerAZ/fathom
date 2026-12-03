@@ -297,6 +297,11 @@ func TestReviewDiffCompactionLogsElision(t *testing.T) {
 }
 
 func TestReviewDiffBudgetAvoidsEnvelopeDecode(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	p := reviewEnvelopeFixture()
 	p["unexpected"] = strings.Repeat("x", 1<<20)
 	env := reviewTestEnvelope(t, p)
