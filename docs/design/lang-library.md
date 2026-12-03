@@ -55,7 +55,7 @@ r, err := lang.New(
 defer r.Close()
 
 res, err := r.Extract(ctx, lang.File{Path: "main.tf", Src: src, Siblings: paths})
-// res.Dialect, res.Language, res.Skipped (binary, oversize, generated, ambiguous, unclassified, not-linked, busy), res.Symbols,
+// res.Dialect, res.Language, res.Skipped (binary, oversize, generated, ambiguous, unclassified, not-linked, busy, read-deadline), res.Symbols,
 // res.References, res.Unresolved, res.Facts, res.Level, res.Incomplete, res.Notes
 
 for _, d := range r.Dialects() { /* id, kind, engine, matches, measured level and grade */ }
@@ -106,7 +106,7 @@ Rules:
     named and found new ones, because Go cannot interrupt a goroutine and the third-party parsers carry costs no guard fully
     predicts (ADR-092, the read guarantee). So the door promises what two boundaries deliver, and nothing else.
     - **In process: a deadline.** `Extract` returns by a deadline, `DefaultReadDeadline` (30 s, above the tree-sitter engine's own
-      budgets), which `WithLimits` may lower and no pack or option may raise. A read that overruns returns `Incomplete` with one
+      budgets), which `WithLimits` may lower and no pack or option may raise. A read that overruns returns `Skipped` `read-deadline` and `Incomplete` with one
       note that names the deadline, and none of the facts it was reading. The parser is abandoned, not stopped: it keeps its CPU,
       and what it allocates, until it returns on its own, and its result is discarded. Once `GOMAXPROCS` abandoned parsers are
       still running, `Extract` starts nothing and returns `Skipped` `busy` with a note, and it recovers when they finish. `Close`
@@ -132,8 +132,9 @@ Rules:
       **No shape is promised refused, and no shape is promised bounded in time or memory in process**: the deadline bounds the
       caller's wait and the process boundary bounds the damage. Each guard has a test over a family of shapes, at the size it
       must refuse and the size of a flat file it must read.
-11. **Value domains.** `Dialect` is "" only when nothing answered: a skipped file, or a read that passed its deadline or was killed
-    (`Incomplete`, with a `read-deadline:` or `read-killed:` note, and `Skipped` ""), which names no dialect because none returned. The generic JSON and TOML readers have ids
+11. **Value domains.** `Dialect` is "" only when nothing answered: a skipped file (a read that passed its deadline is skipped
+    `read-deadline`, `Incomplete`, with a `read-deadline:` note), or a read that was killed (`Incomplete`, with a `read-killed:`
+    note, and `Skipped` ""), which names no dialect because none returned. The generic JSON and TOML readers have ids
     (`generic-json`, `generic-toml`), listed by `Dialects()` as unmeasured, so a file they read has a `Dialect`. `Level` is "" on a skipped file and on a read that passed its deadline or was killed, and a level on a read one. A file
     owned by a basename (`envoy.json`, `kong.json`) whose content check fails is labelled by the reader that read it.
 12. **Withheld values.** The door follows one rule about which of the file's own text it returns, and the rule fails closed
