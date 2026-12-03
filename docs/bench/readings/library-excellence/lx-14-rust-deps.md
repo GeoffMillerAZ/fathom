@@ -1,4 +1,4 @@
-MISS (inconclusive), 2026-12-02: 7 of 503 development-pool files read complete, under the 100 complete graded files B1 and B2 require; 0 wrong module targets in 570 module edges and 0 wrong pins in 330 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
+MISS (inconclusive), 2026-12-02: 7 of 503 development-pool files read complete, under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 570 and 0 wrong pins in 330 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
 
 Count: plain forms decide 25.6 percent of 32,771 dependency sites (24.5 percent without D1); 33 of 503 files (6.6 percent) are syntax-clear and non-vacuous.
 
@@ -119,7 +119,10 @@ What it reads exactly, and what it leaves unknown:
 - D1 is not built. The result contract admits `runtime` edges for Go alone (`result.go` `addEdge`, and
   `validEdge` checks the Go inventory), and this lane may not edit it. `std`, `core`, `alloc`, `proc_macro` and
   `test` therefore read `unsupported-construct`. The count's "without D1" column is the one this reader can reach.
-- D2: every embed and `include!` reads unknown. E7: a target root of a package with a default `build.rs` has a
+- D2: an embed or `include!` in expression or item position reads unknown. Round 1 missed one place: an
+  attribute value (`#![doc = include_str!("../README.md")]`) passed as a listed `doc` attribute and added neither
+  an edge nor an unknown, and the package scan matched `include!` only. Round 2 (A1) reads any macro inside an
+  attribute value as unknown and scans for all three include forms. E7: a target root of a package with a default `build.rs` has a
   `build-input` edge to it; `build = false` gives none; any other value is unknown. E8 and E9 as written.
 
 ### Bars
@@ -128,7 +131,7 @@ What it reads exactly, and what it leaves unknown:
 |---|---|---|
 | B1 zero oracle direct edges missing from complete files | Ungraded. dep-info gives each crate's module file set, not a file's own edges. | 7 complete files (minimum 100, 50 with edges): inconclusive |
 | B2 zero wrong file targets among complete files | 0 wrong of 16 module edges | 7 complete files: inconclusive |
-| B2 module targets, every file (not a bar) | 0 of 570 module-walk edges outside the source file's crate set (ripgrep 333, itertools 237) | |
+| B2 module targets, every file (not a bar) | 0 of 570 module-walk edges outside the source file's crate set (ripgrep 333, itertools 237). The oracle grades crate membership only: an edge to the wrong file inside the same crate would pass this check. | |
 | B2 pins against O1 | 0 wrong of 330 pinned external edges (all ripgrep); 0 unmatched keys | 330 of 100: met |
 | B3 byte-identical | Identical over two runs and a second checkout path, all 503 files | met |
 | B4 complete share | 7 of 503 (1.4%): ripgrep 4/98, clap 0/329, itertools 3/76. Sound, low coverage cannot be claimed while B1 is ungraded. | |
