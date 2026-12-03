@@ -12,7 +12,8 @@
     "resources": "No standalone resource attribute read is proven for this dialect.",
     "inputs": "No typed external-input and pin-class inventory is proven for this dialect.",
     "fingerprint": "No exact-node fingerprint proof is recorded for this dialect.",
-    "module": "No file-level module symbol is established for this dialect."
+    "module": "No file-level module symbol is established for this dialect.",
+    "unit": "No unit membership is proven against a native listing for this dialect."
   },
   "builtin_read": {
     "name": "read",
@@ -97,7 +98,7 @@
     },
     {
       "name": "rollup",
-      "needs": ["read", "deps", "module"],
+      "needs": ["read", "deps", "unit"],
       "delivery": "planned"
     },
     {

@@ -21,6 +21,11 @@
   },
   {
     "dialect": "c",
+    "capability": "unit",
+    "row": "LX-16"
+  },
+  {
+    "dialect": "c",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -56,6 +61,11 @@
   },
   {
     "dialect": "cloudformation",
+    "capability": "unit",
+    "row": "LX-30"
+  },
+  {
+    "dialect": "cloudformation",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -81,6 +91,11 @@
   },
   {
     "dialect": "cpp",
+    "capability": "unit",
+    "row": "LX-16"
+  },
+  {
+    "dialect": "cpp",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -106,6 +121,11 @@
   },
   {
     "dialect": "csharp",
+    "capability": "unit",
+    "row": "LX-16"
+  },
+  {
+    "dialect": "csharp",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -126,6 +146,11 @@
   },
   {
     "dialect": "docker-compose",
+    "capability": "unit",
+    "row": "LX-22"
+  },
+  {
+    "dialect": "docker-compose",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -138,6 +163,11 @@
     "dialect": "dockerfile",
     "capability": "docspan",
     "row": "LX-29"
+  },
+  {
+    "dialect": "dockerfile",
+    "capability": "unit",
+    "row": "LX-20"
   },
   {
     "dialect": "github-actions",
@@ -153,6 +183,11 @@
     "dialect": "github-actions",
     "capability": "span",
     "row": "LX-28"
+  },
+  {
+    "dialect": "github-actions",
+    "capability": "unit",
+    "row": "LX-26"
   },
   {
     "dialect": "github-actions",
@@ -173,6 +208,11 @@
     "dialect": "go",
     "capability": "docspan",
     "row": "LX-6"
+  },
+  {
+    "dialect": "go",
+    "capability": "unit",
+    "row": "LX-41"
   },
   {
     "dialect": "go",
@@ -211,6 +251,11 @@
   },
   {
     "dialect": "helm",
+    "capability": "unit",
+    "row": "LX-41"
+  },
+  {
+    "dialect": "helm",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -236,6 +281,11 @@
   },
   {
     "dialect": "java",
+    "capability": "unit",
+    "row": "LX-15"
+  },
+  {
+    "dialect": "java",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -253,6 +303,11 @@
     "dialect": "javascript",
     "capability": "fingerprint",
     "row": "LX-54"
+  },
+  {
+    "dialect": "javascript",
+    "capability": "unit",
+    "row": "LX-41"
   },
   {
     "dialect": "javascript",
@@ -286,6 +341,11 @@
   },
   {
     "dialect": "kubernetes",
+    "capability": "unit",
+    "row": "LX-21"
+  },
+  {
+    "dialect": "kubernetes",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -311,6 +371,11 @@
   },
   {
     "dialect": "kustomize",
+    "capability": "unit",
+    "row": "LX-23"
+  },
+  {
+    "dialect": "kustomize",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -331,6 +396,11 @@
   },
   {
     "dialect": "python",
+    "capability": "unit",
+    "row": "LX-41"
+  },
+  {
+    "dialect": "python",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -348,6 +418,11 @@
     "dialect": "rust",
     "capability": "fingerprint",
     "row": "LX-54"
+  },
+  {
+    "dialect": "rust",
+    "capability": "unit",
+    "row": "LX-14"
   },
   {
     "dialect": "rust",
@@ -376,6 +451,11 @@
   },
   {
     "dialect": "terraform",
+    "capability": "unit",
+    "row": "LX-25a"
+  },
+  {
+    "dialect": "terraform",
     "capability": "unresolved",
     "row": "LX-12"
   },
@@ -393,6 +473,11 @@
     "dialect": "typescript",
     "capability": "fingerprint",
     "row": "LX-54"
+  },
+  {
+    "dialect": "typescript",
+    "capability": "unit",
+    "row": "LX-41"
   },
   {
     "dialect": "typescript",
