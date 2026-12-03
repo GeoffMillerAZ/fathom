@@ -99,7 +99,7 @@
     {
       "name": "rollup",
       "needs": ["read", "deps", "unit"],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "treedelta",
