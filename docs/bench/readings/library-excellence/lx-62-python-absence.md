@@ -28,7 +28,8 @@ One set of totals applies; both floors stay at 20 percent rounded up.
 Floor: 617 of 3,081. Met. The 359 records that fail E1 are relative operands or redacted raws.
 
 Global blockers (E3, E4, E2c) found on the three product views: none. No `.pth` file, symlink,
-nested `.git` entry, non-ASCII stem, invalid tree path, unreadable directory or read limit. The
+nested `.git` entry, archive file (`.zip`, `.egg`, `.whl`, `.pyz`, `.pyzw`), root `__init__` with a
+suffix in L, non-ASCII stem, invalid tree path, unreadable directory or read limit. The
 view root's own `.git` directory is VCS metadata and is not walked (see Decisions applied).
 
 Closures unlocked (forward closure over resolved file edges from each selected file; a closure is
@@ -82,9 +83,23 @@ linux (one interpreter; an estimate, not S). L1 is not in this lane.
 
 ### R3: cost of each over-blocking form
 
-Records blocked by exactly one form: directory stem 237, `.py` stem 44. No record was blocked by a
-case variant, symlink, `.pth`, Git link, non-ASCII stem, skipped path or read limit, because none
-exists on these views. Over-blocking proper, a blocked record whose name CPython 3.13.18 (local, not the 3.13.17 pin)
+Records blocked by exactly one form, all three pins (Round 2 rerun, unchanged):
+
+| Form | Entries on the three views | Records blocked by this form alone |
+|---|---:|---:|
+| Directory stem | n/a | 237 |
+| `.py` stem | n/a | 44 |
+| `.zip` archive (any stem, refuses every name) | 0 | 0 |
+| `.egg` archive file | 0 | 0 |
+| `.whl` archive | 0 | 0 |
+| `.pyz` archive | 0 | 0 |
+| `.pyzw` archive | 0 | 0 |
+| Root `__init__` with a suffix in L (refuses every name) | 0 | 0 |
+| `__main__`, `__mp_main__` (never proven) | n/a | 0 |
+
+No record was blocked by a case variant, symlink, `.pth`, Git link, non-ASCII stem, skipped path or
+read limit, because none exists on these views. A global form present on a view would block every
+E1 record of that subject (FastAPI 1,989, Flask 497, attrs 236). Over-blocking proper, a blocked record whose name CPython 3.13.18 (local, not the 3.13.17 pin)
 `PathFinder.find_spec(N, [d])` finds for no directory `d` of the view: **0** records. Every blocked
 name is a real view candidate (a regular or namespace package, or a module).
 
@@ -112,11 +127,17 @@ TypeScript package inventory on the same per-call view, in memory, never retaine
 view once with the existing bounds: 4,096 entries per directory, 131,072 in all.
 
 - E1: the first segment of an absolute operand, `pythonIdentifier`, not `pythonReservedDeclaration`.
+- E1 also never proves `__main__` or `__mp_main__`: they name the script the interpreter runs, which
+  may be a tree file (Round 2).
 - E2: a directory, or an entry whose last suffix (ASCII-folded) is in L, blocks its folded stem.
-  L = `.py`, `.pyc`, `.so` (the last suffix of every measured `all_suffixes()` entry) plus `.pyd`,
-  `.fwork`, `.zip`, `.egg`, `.whl`.
-- E2c, E3, E4: any non-ASCII stem, symlink, `.git` entry below the root, `.pth` entry, path the view
-  cannot carry, unlisted directory, entry whose info fails, cancellation or limit refuses every name.
+  L = `.py`, `.pyc`, `.so` (the last suffix of every measured linux `all_suffixes()` entry; the darwin
+  lists are taken from CPython's source without a run) plus `.pyd`, `.pyw` (Windows, from source) and
+  `.fwork`. An `.egg` directory is walked like any directory.
+- E2c, E3, E4: any non-ASCII stem, symlink, `.git` entry below the root, `.pth` entry, archive file
+  whose last suffix is `.zip`, `.egg`, `.whl`, `.pyz` or `.pyzw` (whatever its stem: zipimport serves
+  any name from it), root `__init__` with a suffix in L (the tree is then a package importable under
+  its own directory's name, which the view does not carry), path the view cannot carry, unlisted
+  directory, entry whose info fails, cancellation or limit refuses every name.
 - E6: `Unknown{Code: outside-tree, Raw: N, Line, DecidableBy: [lockfile, toolchain]}`, no edge,
   `complete` stays false. A blocked name keeps `missing-config` and its unresolved edge.
 
@@ -131,15 +152,17 @@ noise (12.3 s before, 11.8 s after, all three subjects).
 | Bar | Minimum | Measured | Result |
 |---|---|---|---|
 | B1 holdout | 2 subjects, 300 records each | not run | OWED |
-| B2 blockers | 3 fixtures per form | 66 fixtures over 22 forms (directory, 11 suffix forms, symlink, Git link, `.pth`, zip container, case variant, non-ASCII stem, unreadable directory, unreadable entry, skipped path, read limit), 66 blocked | PASS |
-| B3 property | 10,000 views, 1,000 claims | 10,000 views (seed PCG 62/396, depth up to 4, case variants), 4,412 claim `Outside(N)`, 0 contradicted by `PathFinder.find_spec(N, [dir])` over every view directory, on linux 3.11.18, 3.12.13, 3.13.18 and 3.14.6 | PASS (linux) |
+| B2 blockers | 3 fixtures per form | 84 fixtures over 28 forms (directory, 12 suffix forms including `.pyw`, symlink, Git link, `.pth`, `.zip`, `.egg`, `.whl`, `.pyz` and `.pyzw` archives whose stem differs from the name, root `__init__`, case variant, non-ASCII stem, unreadable directory, unreadable entry, skipped path, read limit), 84 blocked | PASS |
+| B3 property | 10,000 views, 1,000 claims | 10,000 views (seed PCG 62/396, depth up to 4, case variants, real archives holding a name their stem does not carry), 2,941 claim `Outside(N)`, 0 contradicted by `PathFinder.find_spec(N, [entry])` over every view directory and archive file, on linux 3.11.18, 3.12.13, 3.13.18 and 3.14.6 | PASS (linux) |
 | B4 suffix superset | 8 lists (2 platforms x 4 versions) | linux 3.11.18, 3.12.13, 3.13.18, 3.14.6: 4 lists, 100% in L. darwin: not measured | MISS (4 of 8) |
 | B5 stdlib S | L1 only | not in this lane | n/a |
 | B6 E7 | 100 holdout sites; 3 fixtures per refusal | E7 not built. Fixture half: 25 refusal fixtures (namespace, `__path__` token, case variant, incomplete directory, multiple roots, 3 each; child of each of 10 forms) keep their gap, including `__path__.append("vendor")` with `vendor/name.py`. Holdout half not run | fixture half PASS (vacuous while E7 is unbuilt); holdout OWED |
 | B7 closure | 30 holdout closures | not run | OWED |
 
-A mutation that stops directories blocking their stem makes B3 report 359 contradicted claims on
-3.13.18, so the property grades the reader.
+A mutation that stops directories blocking their stem made B3 report 359 contradicted claims on
+3.13.18 (Round 1 generator). A mutation that stops archive files refusing every name makes the Round 2
+generator report 21 contradicted claims on 3.13.18 (archives found by zipimport). The property grades
+the reader.
 
 Interpreters (local builds, not the 3.13.17 pin; sha256 of the executable):
 
@@ -149,6 +172,30 @@ Interpreters (local builds, not the 3.13.17 pin; sha256 of the executable):
 | 3.12.13 | python-build-standalone via uv, scratch | `7d43f6e86a6c6dd12005ec77eb2055f1be3f1bb3adedf8afe0a87973fa7371ce` |
 | 3.13.18 | distribution package | `dc9c6efba6e3583b8a2570140928b5278d8d39858dfcfe3792ca39daba7e045f` |
 | 3.14.6 | python-build-standalone via uv, scratch | `f14781fc2d1dc0906fde82448c806981a6d978aa71591ed70fca0880225b174c` |
+
+## Trust boundary
+
+Claimed: for a search rooted at a view directory or at an archive file of the view, no file,
+directory, symlink, archive or `.pth` entry in the view supplies N to the path finder. Not covered:
+an archive placed on `sys.path` (or `PYTHONPATH`, or run as `python app.<suffix>`) under a suffix
+other than `.zip`, `.egg`, `.whl`, `.pyz` or `.pyzw`; a search rooted at the view's parent directory
+other than through a root `__init__` with a suffix in L (a root namespace package is not refused);
+runtime mutation of `sys.modules`, `sys.meta_path`, `sys.path_hooks` or `sys.path` outside the view;
+providers outside the view; which interpreter or platform runs the code.
+
+## Round 2
+
+| Item | Commit | Test |
+|---|---|---|
+| 1 Archive files refuse every name | `fix(deps): refuse every Python name when the view holds an archive file` | `TestPythonAbsenceArchiveRefusesEveryName`, B2 archive forms, B3 archives |
+| 2 `__main__`, `__mp_main__` never proven | `fix(deps): never prove __main__ or __mp_main__ outside the tree` | `TestPythonAbsenceMainModule` |
+| 3 `.pyw` in L | `fix(deps): add .pyw to the Python absence suffix list` | B2 `suffix .pyw` (3 fixtures) |
+| 4 Root `__init__` refuses every name | `fix(deps): refuse every Python name when the view root is a package` | `TestPythonAbsenceRootInitRefusesEveryName`, B2 `root __init__` |
+| 5 Suffix comment names what was measured | `docs(deps): say which Python suffix lists LX-62 measured` | `TestPythonAbsenceSuffixSuperset` |
+
+The census, B2 and B3 were rerun after the five items. Census totals are unchanged (2,317 decided,
+55 E7-decided, closures 116 to 176); B2 grew to 84 fixtures; B3 claims fell from 4,412 to 2,941
+because generated archives now refuse their views. The first line is unchanged.
 
 ## Decisions applied
 
@@ -165,7 +212,7 @@ Interpreters (local builds, not the 3.13.17 pin; sha256 of the executable):
 ## Owed and not done
 
 - B1, B6 holdout half, B7: need two holdout subjects pinned before grading (D5).
-- B4 darwin: four lists on a darwin host. Formal `pins.json` entries with source digests for
+- B4 darwin: four lists on a darwin host. Windows is not pinned; `.pyw` and `.pyd` are in L from source. Formal `pins.json` entries with source digests for
   3.11, 3.12 and 3.14 are not written; this reading records the executables used.
 - E7: ceiling at 55 of 550 records (95 sites). 581 sites are declared-site attribution gaps and 106
   have two roots (`src` layouts); those, not E7, hold the from-list population.
