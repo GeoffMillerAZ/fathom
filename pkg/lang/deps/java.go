@@ -14,12 +14,16 @@ import (
 )
 
 // The Java reader binds only what holds by construction (LX-15 E0 to E8,
-// LX-65): a single-type, nested or static single-member import whose type
-// key one tracked Java file in the tree declares, graded against scip-java
+// LX-65): a single-type, nested or static single-member import, or a static
+// or type-member wildcard bound on its type segment, whose type key one
+// tracked Java file in the tree declares, graded against scip-java
 // (docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md).
-// The root rule (D3) no longer gates the binding; it still makes a file no
-// admitted root holds incomplete. Everything else is a disclosed unknown. Same-package and wildcard uses, which Java writes
-// without naming a file, stop the file rather than widen it.
+// A package wildcard binds nothing. The root rule (D3) no longer gates the
+// binding; it still makes a file no admitted root holds incomplete, and a
+// rooted file whose binding's declarer lies in no admitted root stays
+// incomplete too. Everything else is a disclosed unknown. Same-package and
+// wildcard uses, which Java writes without naming a file, stop the file
+// rather than widen it.
 
 const javaFileQuery = `
 [(ERROR) (MISSING)] @error
