@@ -184,10 +184,10 @@ func TestRollupGoPartition(t *testing.T) {
 	}) {
 		t.Errorf("missing test-to-package edge: %+v", doc.Edges)
 	}
-	if !slices.ContainsFunc(doc.Internal, func(c rollupCount) bool {
+	if !slices.ContainsFunc(doc.WithinUnit, func(c rollupCount) bool {
 		return c.Unit == "go-package:example.com/m" && c.Kind == "build-input" && c.FileEdges == 2 && c.Files == 2
 	}) {
-		t.Errorf("missing internal build inputs: %+v", doc.Internal)
+		t.Errorf("missing internal build inputs: %+v", doc.WithinUnit)
 	}
 	for _, e := range doc.Edges {
 		if e.From == e.To {
@@ -435,7 +435,7 @@ func checkRollupArithmetic(t *testing.T, tree int, inv rollupInventory, skipped 
 			t.Fatalf("tree %d: malformed edge %+v", tree, e)
 		}
 	}
-	for _, c := range append(slices.Clone(report.Internal), report.Unresolved...) {
+	for _, c := range append(slices.Clone(report.WithinUnit), report.Unresolved...) {
 		out[c.Unit] += c.FileEdges
 		sum += c.FileEdges
 	}
