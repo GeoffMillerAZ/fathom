@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, LX-R35, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, LX-R35, LX-R37, and ADR-119.
 
 ## 1. Owner direction
 
@@ -132,7 +132,7 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-48 | Package graph from lockfiles (which package pulls which), census only: which lockfile formats write edges, what share of pinned corpora they cover, and what a native tool reports. | 4 / 3 / 2 | Census and design, then HOLD for a ruling. |
 | LX-49 | Relationship rows and the SQL kit. Rows for call sites, containment, dependency edges (HLP-15), links, resources, inventory and file classes with stable join keys. `rows -ddl sqlite\|duckdb` prints the table definitions and the load statements. Fifteen tested queries: transitive closure, cycles, fan-in and fan-out, who references a name, what imports a package, unused external packages, largest symbols, files with unknowns. | 4 / 2 / 1 | Every query runs in the test on pinned SQLite and DuckDB and its answer equals the matching view where one exists (closure, cycles). Row shapes are additive to rows version 1 or the version changes with a note. |
 | LX-50 | Terraform and OpenTofu local module links and same-module references from resource, variable, local, output and module-call nodes. Census first. The graph consumer owns admission under T20. | 4 / 3 / 2 | Pin at least 200 module call sites before proposing bars. Grade local module links and references against the pinned offline OpenTofu evidence. Dynamic blocks, expressions the graph cannot follow and unsupported module sources carry closed unknowns. |
-| LX-51 | Cross-family links, candidates: a workflow or Compose build to its Dockerfile, the image name it produces, and the manifests, Compose services and chart values that name that image. Census first. | 4 / 3 / 3 | Census of how often an image name is written literally on both sides in the pinned corpora, then HOLD for a ruling on bars. |
+| LX-51 | T34 ceiling on cross-family image topology from written names. [Census reading](../bench/readings/library-excellence/lx-51-cross-family.md). | 4 / 3 / 3 | 11 of 92 builds (12.0%) meet the plain scope, all in one project's fixtures. Two have a different-family consumer. LX-51 is deferred and LX-R37 carries the receipt trigger. |
 | LX-54 | `fingerprint` fact: strictly inside each symbol’s own syntax node, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Withhold the fingerprint when the exact syntax node is unavailable. Use the fact to compare normalized tokens for a separately identified symbol pair and to find duplicate-body candidates under LU-D9. Go is partial pending the B2 minimum and B7 holdout. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. Changing one of two declarations on one line keeps the other fingerprint equal. On the 200 commit pairs, every move the test harness constructs is detected. |
 | LX-54b | Add a second, contextual fingerprint value after the Go holdout (F46). | Unrated | Hash the declaration keyword, const-group position and effective expression, and attached directives. Prove the three LU-D9 unknown cases are decidable from the context. |
 | LX-55 | Full refactoring occurrence and path-reference evidence. LX-55a and LX-55b deliver lexical ranges first. Roles, resolved identity and plans await LU-D5 evidence. | 5 / 3 / 3 | Require a pinned resolved oracle at 0.95 precision for every admitted strategy and language, with recall and excluded matches disclosed. Seal the 200-pair move pool before grading move plans. |
@@ -225,6 +225,7 @@ using the fingerprints.
 | LX-R33 | Follow re-exports as a name-neighbor strategy (F44) | Unrated | Register. The census sizes this at 54 to 63 percent reach. Define the strategy exactly before grading. |
 | LX-R34 | Fingerprints for Python, TypeScript and JavaScript (F46) | Unrated | Register. Trigger: the Go holdout and a separate census for each language. |
 | LX-R35 | Java dependency resolution by unique declaration (F50) | Unrated | Register. Trigger: a comparison with a build-aware tool on at least 1,000 imports. |
+| LX-R37 | Image provenance from consumer-supplied build and deployment receipts that identify the digest and the Dockerfile (T34) | Unrated | Register. Trigger: a consumer supplies these receipts for at least two projects. |
 
 T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
 parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.
@@ -233,12 +234,12 @@ parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their 
 
 1. LX-52 lands first (integrator, docs only).
 2. Substrate: LX-40a, LX-40, LX-54, LX-44, HLP-15. Then LX-41, LX-42 and the LX-55 exact slices. Then LX-43, LX-46, LX-47 and LX-49. Then LX-45, LX-50. LX-5b follows LX-43.
-   Census rows LX-48 and LX-51 run when a lane waits on review.
+   LX-48's census can run when a lane waits on review.
 3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
    Java census (LX-15) and the C family census (LX-16). Tool file-load closures are measured over links in LX-40c.
 4. Lanes. `cap`: LX-6 Phase 1 FIX, LX-40a, LX-40, LX-56, LX-54, LX-6 Phase 2, HLP-15, LX-44, LX-42, LX-43 and LX-7.
    Sequence each shared engine change under F15. Cap owns LX-40d as one two-commit bundle after LX-40 and LX-58 are on main. `tools-a`: LX-3 r5 answer, LX-32a YAML cut, HK-1,
-   LX-46, LX-47, LX-49, LX-32b JSON, then the delta rebuild after LX-54 reaches main. `tools-b`: LX-4a, LX-55a, LX-4c, LX-55b, LX-4b, LX-25b, LX-50, LX-40c, LX-51, LX-25c. LX-63 follows LX-4a.
+   LX-46, LX-47, LX-49, LX-32b JSON, then the delta rebuild after LX-54 reaches main. `tools-b`: LX-4a, LX-55a, LX-4c, LX-55b, LX-4b, LX-25b, LX-50, LX-40c, LX-25c. LX-63 follows LX-4a.
    LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD spine stays first when unblocked. During its review waits, take LX-58, the census notes, LX-60 and LX-61 (F33)
    before LX-14, LX-15, LX-16, LX-41 and LX-45. Read the LX-40 instrument from main after it lands. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
 

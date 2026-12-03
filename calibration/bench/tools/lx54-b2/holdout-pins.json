@@ -1,0 +1,18 @@
+[
+  {
+    "name": "hashicorp/raft",
+    "url": "https://github.com/hashicorp/raft",
+    "ref": "v1.8.0",
+    "tag_object": null,
+    "commit": "0f543c056e7e577a54b819a62116335c9661a13a",
+    "go_files": 65
+  },
+  {
+    "name": "nats-io/nats-server",
+    "url": "https://github.com/nats-io/nats-server",
+    "ref": "v2.15.3",
+    "tag_object": "6a8f5dcdd7af46123e5974c5da8cadf21083e646",
+    "commit": "2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251",
+    "go_files": 258
+  }
+]
