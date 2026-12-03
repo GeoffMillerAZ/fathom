@@ -299,6 +299,11 @@ func TestCatalogFactAndDepthBounds(t *testing.T) {
 // type, one fact read from it, and the bytes allocated for the whole lookup (open, directory scan, index, blob)
 // stay under I48's 8 MiB. The prototype decoded whole blobs and measured up to 41.8 MB.
 func TestIaCCatalogLargestBlobHoldsOneFactUnderTheCeiling(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	const want = 2_548_039 // 2.43 MiB, the largest AWS type at its pin
 	dir := t.TempDir()
 	res := map[string]any{"widget_huge": fxBig(t, want+want/10)}
