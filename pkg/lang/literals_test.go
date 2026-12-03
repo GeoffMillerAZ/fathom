@@ -86,9 +86,12 @@ func TestPackReadWithholdsURLUserinfo(t *testing.T) {
 // A Signature from a dialect that is no code is withheld unless its kind is on
 // the list, and the list is held here: each entry is a kind a fixture produced
 // from a dialect that is no code, each reason is one line, and a Signature of a
-// kind that is not listed is empty in every fixture.
+// kind that is not listed is empty in every fixture. The test is about what a
+// read says, so its Reader has no read deadline (the test-only seam): a cold
+// read that compiles a grammar can pass the product's 30 seconds under a loaded
+// race-detector run.
 func TestStructuralKindsHoldNoValue(t *testing.T) {
-	r := newReader(t)
+	r := newReader(t, lang.WithoutReadDeadline())
 	kinds := dialectKinds(r)
 	seen := map[string]bool{}
 	for _, f := range plainReadings(t, r) {
