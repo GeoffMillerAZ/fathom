@@ -130,27 +130,39 @@
     {
       "name": "closure",
       "needs": [
-        "read",
-        "deps",
-        "links"
+        "read"
+      ],
+      "any_of": [
+        [
+          "deps",
+          "links"
+        ]
       ],
       "delivery": "planned"
     },
     {
       "name": "cycles",
       "needs": [
-        "read",
-        "deps",
-        "links"
+        "read"
+      ],
+      "any_of": [
+        [
+          "deps",
+          "links"
+        ]
       ],
       "delivery": "planned"
     },
     {
       "name": "paths",
       "needs": [
-        "read",
-        "deps",
-        "links"
+        "read"
+      ],
+      "any_of": [
+        [
+          "deps",
+          "links"
+        ]
       ],
       "delivery": "planned"
     },
@@ -3184,8 +3196,24 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "partial",
+        "reason": "LX-14 missed the development grading floor. The final replay found zero outside-crate module edges among 113 and zero wrong pins among 146. Per-file soundness and the holdout remain ungraded.",
+        "scope": "LX-14 F51 round 4b development-pool complete files and pinned edge checks.",
+        "coverage": {
+          "measure": "complete_files",
+          "numerator": 9,
+          "denominator": 503,
+          "share": 0.017892644135188866
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-14-rust-deps.md"
+          },
+          {
+            "path": "pkg/lang/deps/rust_soundness_test.go",
+            "test": "TestRustSoundnessRound4"
+          }
+        ]
       },
       {
         "name": "docspan",
@@ -3896,6 +3924,168 @@
             "path": "pkg/lang/reader.go"
           }
         ]
+      }
+    ]
+  },
+  "view_evidence": {
+    "cloudformation": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      }
+    ],
+    "docker-compose": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-22-compose.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-22-compose.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-22-compose.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      }
+    ],
+    "dockerfile": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-20-dockerfile.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-20-dockerfile.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-20-dockerfile.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      }
+    ],
+    "github-actions": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-26-actions.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-26-actions.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-26-actions.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      }
+    ],
+    "kubernetes": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      }
+    ],
+    "kustomize": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      }
+    ],
+    "rust": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+        "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+        "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
+        "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "terraform": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
+        "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
       }
     ]
   }
