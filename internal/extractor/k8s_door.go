@@ -32,7 +32,9 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 		offset := chunk.lineStart - 1
 		if root != nil && name == "" && k8sLiteral(kind) && strings.HasSuffix(kind, "List") &&
 			len(k8sYSeq(k8sYGet(root, "items"))) != 0 {
-			readK8sList(&out, root, service, relPath, offset)
+			for _, line := range readK8sList(&out, root, service, relPath, offset) {
+				incomplete = append(incomplete, fmt.Sprintf("unkeyed list item at line %d", line))
+			}
 			return true
 		}
 		if root == nil || k8sHasExpression(kind) || k8sHasExpression(name) ||
@@ -42,16 +44,20 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 			if root == nil && !k8sChunkHasTemplate(chunk.text) {
 				reason = "undecodable"
 			}
-			k8sDoorUnknown(&out, "", "k8s.document", reason, chunk.lineStart)
-			// The literal kind and name, each "" when not literal, bound
-			// which references the dropped document could satisfy.
-			if root != nil && (k8sLiteral(kind) || k8sLiteral(name)) {
-				out.Unresolved[len(out.Unresolved)-1].Raw = k8sLiteralOrEmpty(kind) + "/" + k8sLiteralOrEmpty(name)
+			if root == nil {
+				kind, name = "", ""
 			}
+			k8sDoorDocumentUnknown(&out, reason, chunk.lineStart, kind, name)
 			incomplete = append(incomplete, fmt.Sprintf("%s document at line %d", reason, chunk.lineStart))
 			return false
 		}
 		owner := readK8sDoorObject(&out, root, document, offset)
+		if owner == "" {
+			// No literal kind and name (a generateName object): its images and
+			// references have no owner to hang on, so the read is not complete.
+			k8sDoorDocumentUnknown(&out, "unsupported-source-shape", chunk.lineStart, kind, "")
+			incomplete = append(incomplete, fmt.Sprintf("unkeyed document at line %d", chunk.lineStart))
+		}
 		if legacyErr == nil && owner != "" {
 			legacyErr = readK8sDoorExisting(&out, legacy, service, relPath, owner, chunk)
 		}
@@ -81,15 +87,20 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 }
 
 // kubectl unwraps Kubernetes List items. The standalone door only admits
-// items whose own source supplies their kind and version.
-func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offset int) {
+// items whose own source supplies their kind and version, and returns the
+// line of each item it could not key, disclosed as unsupported-source-shape.
+func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offset int) []int {
+	var skipped []int
 	for _, item := range k8sYSeq(k8sYGet(root, "items")) {
 		document, ok := k8sDocFromNode(item)
-		if !ok || !k8sLiteral(document.APIVersion) {
-			continue
+		owner := ""
+		if ok && k8sLiteral(document.APIVersion) {
+			owner = readK8sDoorObject(out, item, document, offset)
 		}
-		owner := readK8sDoorObject(out, item, document, offset)
 		if owner == "" {
+			line := item.Line + offset
+			k8sDoorDocumentUnknown(out, "unsupported-source-shape", line, document.Kind, "")
+			skipped = append(skipped, line)
 			continue
 		}
 		out.Nodes = append(out.Nodes, core.SymbolNode{
@@ -98,6 +109,7 @@ func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offse
 			Signature: document.APIVersion, Tier: core.TierVerified, ToolKind: k8sDocToolKind(document.APIVersion),
 		})
 	}
+	return skipped
 }
 
 func readK8sDoorObject(out *DocResult, root *yaml.Node, document k8sDoc, offset int) string {
@@ -171,6 +183,17 @@ func k8sDoorUnknown(out *DocResult, owner, edge, reason string, line int) {
 
 func k8sDoorExpressionNote(out *DocResult, line int) {
 	out.Notes = append(out.Notes, fmt.Sprintf("expression at line %d", line))
+}
+
+// Literal kind and name bound the references a dropped document could
+// satisfy. An empty part means the source did not supply a literal value.
+func k8sDoorDocumentUnknown(out *DocResult, reason string, line int, kind, name string) {
+	kind, name = k8sLiteralOrEmpty(kind), k8sLiteralOrEmpty(name)
+	unknown := DocUnresolved{Edge: "k8s.document", Reason: reason, Line: line}
+	if kind != "" || name != "" {
+		unknown.Raw = kind + "/" + name
+	}
+	out.Unresolved = append(out.Unresolved, unknown)
 }
 
 func k8sLiteralOrEmpty(text string) string {

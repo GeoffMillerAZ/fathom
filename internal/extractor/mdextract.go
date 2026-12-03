@@ -80,15 +80,21 @@ func (m *MarkdownExtractor) ExtractDoc(service, relPath string, src []byte) (Doc
 			links = append(links, mdLink{dest: string(v.Destination), line: mdNodeLine(src, v)})
 			return goldast.WalkContinue, nil
 		case *goldast.HTMLBlock:
+			inComment := false
 			for i := 0; i < v.Lines().Len(); i++ {
 				seg := v.Lines().At(i)
-				links = mdHTMLLinks(links, src, seg.Start, seg.Value(src))
+				var text []byte
+				text, inComment = mdMaskComments(seg.Value(src), inComment)
+				links = mdHTMLLinks(links, src, seg.Start, text)
 			}
 			return goldast.WalkContinue, nil
 		case *goldast.RawHTML:
+			inComment := false
 			for i := 0; i < v.Segments.Len(); i++ {
 				seg := v.Segments.At(i)
-				links = mdHTMLLinks(links, src, seg.Start, seg.Value(src))
+				var text []byte
+				text, inComment = mdMaskComments(seg.Value(src), inComment)
+				links = mdHTMLLinks(links, src, seg.Start, text)
 			}
 			return goldast.WalkContinue, nil
 		}
@@ -232,14 +238,14 @@ func mdSectionCalls(heads []core.SymbolNode, links []mdLink) {
 		if !ok {
 			continue
 		}
-		owner := 0
+		owner := -1 // a link above the first heading belongs to no section
 		for i, h := range heads {
 			if h.Line > l.line {
 				break
 			}
 			owner = i
 		}
-		if heads[owner].Name == to {
+		if owner < 0 || heads[owner].Name == to {
 			continue
 		}
 		if calls[owner] == nil {
@@ -294,6 +300,39 @@ func mdNodeLine(src []byte, n goldast.Node) int {
 }
 
 var mdHTMLHref = regexp.MustCompile(`(?i)<a\s[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+
+// mdMaskComments blanks every byte of seg inside an HTML comment (<!-- ... -->),
+// keeping offsets, so an anchor a comment hides is no link: a browser renders
+// nothing of it. inComment carries an unclosed comment across the lines of
+// one block, and the result reports whether seg ends inside one.
+func mdMaskComments(seg []byte, inComment bool) ([]byte, bool) {
+	if !inComment && !bytes.Contains(seg, []byte("<!--")) {
+		return seg, false
+	}
+	out := bytes.Clone(seg)
+	for i := 0; i < len(out); {
+		if !inComment {
+			j := bytes.Index(out[i:], []byte("<!--"))
+			if j < 0 {
+				break
+			}
+			i += j
+			inComment = true
+			continue
+		}
+		end := len(out)
+		if j := bytes.Index(out[i:], []byte("-->")); j >= 0 {
+			end, inComment = i+j+3, false
+		}
+		for k := i; k < end; k++ {
+			if out[k] != '\n' {
+				out[k] = ' '
+			}
+		}
+		i = end
+	}
+	return out, inComment
+}
 
 // mdHTMLLinks appends a link for each <a href> in one raw HTML segment that
 // starts at byte offset start of src: READMEs put their badges and logos in

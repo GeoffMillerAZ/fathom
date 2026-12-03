@@ -443,12 +443,15 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 		return false
 	}
 	found := false
+	readingTest := strings.HasSuffix(current, "_test.go")
 	for _, e := range entries {
 		if g.ctx.Err() != nil {
 			return false
 		}
 		name := e.Name()
-		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+		// Ordinary builds and imports do not compile test companion files.
+		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
+			(!readingTest && strings.HasSuffix(name, "_test.go")) {
 			continue
 		}
 		full := path.Join(dir, name)

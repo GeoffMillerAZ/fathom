@@ -128,3 +128,27 @@ func TestKubernetesServiceSelectorWithoutNamespaceNeedsRender(t *testing.T) {
 		}
 	}
 }
+
+// An unkeyed document can keep a literal kind even though its name is unknown.
+func TestKubernetesUnkeyedDocumentNarrowsUnreadable(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		dropped string
+		want    string
+	}{
+		{"other kind", "apiVersion: v1\nkind: Secret\nmetadata: {generateName: generated-}\n", "target-not-in-tree"},
+		{"same kind", "apiVersion: v1\nkind: ConfigMap\nmetadata: {generateName: generated-}\n", "unreadable"},
+		{"list item kind", "apiVersion: v1\nkind: List\nitems:\n- apiVersion: v1\n  kind: ConfigMap\n  metadata: {generateName: generated-}\n", "unreadable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			links := k8sReadLinks(t, map[string]string{
+				"deploy/api.yaml":    k8sConfigMapConsumer("prod"),
+				"deploy/config.yaml": tc.dropped,
+			})
+			row := k8sEdgeRow(t, links, "config_map_ref")
+			if row.Status != "unknown" || row.Reason != tc.want || row.To != nil {
+				t.Fatalf("want unresolved %q, got %+v", tc.want, row)
+			}
+		})
+	}
+}

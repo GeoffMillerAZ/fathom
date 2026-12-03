@@ -13,7 +13,7 @@
     { "select": "$", "where": { "is_map": true },
       "kind": "package", "source_kind": "ComposeFile", "name": "$file", "signature": ".name" },
 
-    { "select": "$.services.*", "where": { "is_map": true },
+    { "select": "$.services.*", "where": { "is_map": true, "not_key_in": ["<<"] },
       "kind": "service", "source_kind": "ComposeService", "name": "$key",
       "signature": ".image | .build.context | .build" },
 

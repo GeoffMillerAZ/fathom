@@ -317,6 +317,10 @@ func substituteHelmActions(src []byte) []byte {
 		out.Write(src[prev:s.start])
 		if !drop[k] {
 			out.WriteString(helmTemplatePlaceholder)
+		} else {
+			// A dropped multi-line action keeps its newlines, so every line
+			// after it keeps its source line number.
+			out.Write(bytes.Repeat([]byte{'\n'}, bytes.Count(src[s.start:s.end], []byte{'\n'})))
 		}
 		prev = s.end
 	}

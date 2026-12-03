@@ -95,6 +95,7 @@ type tsDialectRules struct {
 	injectionsQuery string // queries.injections (LB-F6), "" when none
 	injectionHost   bool   // manifest injection_host (F2, tsextract_host.go): the file owns its ranges' specs and top-level calls
 	refsQuery       string // queries.references (LB-F74), "" when none
+	headRefs        bool   // manifest head_refs "declaration": liftDeclarationRefs runs
 	localsQuery     string // queries.locals (LB-F254, tsextract_locals.go), "" when none
 	marksMembers    bool   // the query writes a member capture (LB-F241, tsextract_members.go): scopeTSMembers runs
 
@@ -365,6 +366,7 @@ func compileDialectRulesFS(fsys fs.FS, d Dialect) (*tsDialectRules, error) {
 	r.marksMembers = strings.Contains(r.query, "@"+tsMemberCapture)
 	r.moduleKind = moduleKindOf(d)
 	r.injectionHost = d.InjectionHost
+	r.headRefs = d.HeadRefs == "declaration"
 	for key, k := range d.Kinds {
 		r.kinds[key] = tsDefKind{Kind: core.SourceKind(k.SourceKind), Container: k.Container, Callable: k.Callable, Titled: k.Titled}
 	}

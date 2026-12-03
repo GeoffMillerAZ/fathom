@@ -86,6 +86,12 @@ type Dialect struct {
 	// injected range's imports and top-level calls are dropped, as for HTML's
 	// <script> (checkInjectionHost holds the schema's rules at load).
 	InjectionHost bool `json:"injection_host,omitempty"`
+	// HeadRefs "declaration" records a reference written on a definition's
+	// own lines above its @name (a Java annotation, a return type on the line
+	// before the name: modifiers of that declaration, JLS 9.7.4) at the
+	// name's line, so it originates from the declaration (liftDeclarationRefs).
+	// Omitted: a reference keeps the line it is written on.
+	HeadRefs string `json:"head_refs,omitempty"`
 }
 
 // checkInjectionHost holds a manifest's injection_host to the schema's rules:
@@ -738,6 +744,9 @@ func checkDialect(fsys fs.FS, dir string, d Dialect) error {
 	}
 	if err := checkInjectionHost(d); err != nil {
 		return err
+	}
+	if d.HeadRefs != "" && d.HeadRefs != "declaration" {
+		return fmt.Errorf("head_refs %q: only \"declaration\"", d.HeadRefs)
 	}
 	if d.Engine == "tags" || d.Engine == "tags+doc" {
 		if d.Grammar == nil || d.Grammar.Blob == "" || d.Grammar.EntryPoint == "" {
