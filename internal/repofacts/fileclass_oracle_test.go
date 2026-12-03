@@ -68,23 +68,29 @@ func TestFileClassGitConformance(t *testing.T) {
 			t.Fatalf("git init: %v %s", err, out)
 		}
 		for _, attr := range []string{"linguist-generated", "linguist-vendored"} {
-			state, why := c.attribute(f.file, attr)
+			state, value, why := c.attribute(f.file, attr)
 			if why != "" {
 				continue
 			}
-			cmd := exec.Command("git", "-C", dir, "check-attr", attr, "--", f.file)
+			// git renders a value as its text and a state as its name, so
+			// the comparison is on git's rendering: `name=unset` and
+			// `-name` both print unset, and the fixtures tell them apart.
+			want := state
+			if state == attrValue {
+				want = value
+			}
+			cmd := exec.Command("git", "-C", dir, "check-attr", "-z", attr, "--", f.file)
 			cmd.Env = env
 			out, err := cmd.Output()
 			if err != nil {
 				t.Fatalf("%s: check-attr: %v", f.name, err)
 			}
-			got := strings.TrimSpace(string(out))
-			got = got[strings.LastIndex(got, ": ")+2:]
-			if got == "unspecified" {
-				got = ""
+			parts := strings.Split(string(out), "\x00")
+			if len(parts) < 3 {
+				t.Fatalf("%s: check-attr -z output %q", f.name, out)
 			}
-			if got != state {
-				t.Errorf("%s %s %s: rule %q, git %q", f.rule, f.name, attr, state, got)
+			if got := parts[2]; got != want {
+				t.Errorf("%s %s %s: rule %q, git %q", f.rule, f.name, attr, want, got)
 			}
 			n++
 		}
