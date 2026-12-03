@@ -19,6 +19,21 @@ bytes to the caller.
 
 CONSTANTS
 
+const (
+	DeltaAdded   = "added"
+	DeltaRemoved = "removed"
+	DeltaChanged = "changed"
+
+	ResidualNameInvalid = "name-invalid"
+	ResidualNestedRepo  = "nested-repo"
+	ResidualOversize    = "oversize"
+	ResidualNotRegular  = "not-regular"
+	ResidualUnreadable  = "unreadable"
+	ResidualUnderSkip   = "under-skip"
+)
+    Delta statuses and residual reasons. A residual is a path the delta read but
+    could not decide; a skip is a path it deliberately did not walk.
+
 const RowsVersion = 2
     RowsVersion is the version of the row shape. Provisional (CH-D6).
 
@@ -39,6 +54,102 @@ func WriteJSONLines(w io.Writer, rows []Row) error
 
 
 TYPES
+
+type DeltaCounts struct {
+	Added     int            `json:"added"`
+	Removed   int            `json:"removed"`
+	Changed   int            `json:"changed"`
+	Moved     int            `json:"moved"`
+	Unchanged int            `json:"unchanged"`
+	Groups    int            `json:"groups"`
+	Residuals map[string]int `json:"residuals"`
+}
+    DeltaCounts counts decided paths by status and undecided ones by reason.
+
+type DeltaEntry struct {
+	Path   string        `json:"path"`
+	Status string        `json:"status"`
+	Old    *FileIdentity `json:"old,omitempty"`
+	New    *FileIdentity `json:"new,omitempty"`
+}
+    DeltaEntry is one decided path. Old is absent for an added path and New for
+    a removed one.
+
+type DeltaGroup struct {
+	Identity     FileIdentity `json:"identity"`
+	Removed      []string     `json:"removed"`
+	Added        []string     `json:"added"`
+	Unchanged    int          `json:"unchanged"`
+	Unenumerated bool         `json:"unenumerated,omitempty"`
+}
+    DeltaGroup is an identity carried by removed and added paths that do not
+    form a move: more than one on a side, an unchanged path also holds it,
+    or Unenumerated, a root left a subtree or entry unread that could hold it.
+    Its paths stay listed as added and removed.
+
+type DeltaMove struct {
+	From     string       `json:"from"`
+	To       string       `json:"to"`
+	Identity FileIdentity `json:"identity"`
+}
+    DeltaMove is a removed path and an added path with the same identity,
+    the only two paths of the compared trees that carry it.
+
+type DeltaOptions struct {
+	Tree          TreeOptions
+	ListUnchanged bool
+}
+    DeltaOptions bounds a delta. Tree bounds each root as ReadTree does,
+    its Read unused. ListUnchanged adds the unchanged paths to each root.
+
+type DeltaResidual struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+	Side   string `json:"side"`
+}
+    DeltaResidual is a path the delta could not decide, naming the side that
+    holds the reason: old, new or both.
+
+type DeltaResult struct {
+	Complete  bool            `json:"complete"`
+	Counts    DeltaCounts     `json:"counts"`
+	Old       DeltaRoot       `json:"old"`
+	New       DeltaRoot       `json:"new"`
+	Entries   []DeltaEntry    `json:"entries"`
+	Moves     []DeltaMove     `json:"moves"`
+	Groups    []DeltaGroup    `json:"groups"`
+	Residuals []DeltaResidual `json:"residuals"`
+}
+    DeltaResult is a file-level tree delta, every list in path order. Complete
+    is true only when neither root was refused and no path was skipped or left
+    residual.
+
+func RefusedRoot(side, reason string) DeltaResult
+    RefusedRoot is the delta of a root the caller could not open, or that is not
+    a real directory. No path is decided.
+
+func TreeDelta(ctx context.Context, oldFS, newFS fs.FS, opts DeltaOptions) DeltaResult
+    TreeDelta compares two trees file by file from bytes and modes only.
+    It never follows a symlink and never reads outside either filesystem.
+    A root over its entry, file, byte or time budget refuses the whole delta.
+
+type DeltaRoot struct {
+	Refused   string     `json:"refused,omitempty"`
+	Skipped   []TreeSkip `json:"skipped"`
+	Residuals []TreeSkip `json:"residuals"`
+	Unchanged []string   `json:"unchanged,omitempty"`
+}
+    DeltaRoot is the read evidence of one root: a refusal, the named skips and
+    residuals as read, and, on request, the unchanged paths.
+
+type FileIdentity struct {
+	Kind       string `json:"kind"`
+	Executable bool   `json:"executable,omitempty"`
+	SHA256     string `json:"sha256"`
+}
+    FileIdentity is what the delta compares: the entry kind, the executable bit
+    of a regular file and the SHA-256 of its bytes, or of a symlink's target
+    text. The target is never read or followed.
 
 type FileResult struct {
 	Path   string
