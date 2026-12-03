@@ -232,7 +232,7 @@ func TestPythonAbsenceBlockers(t *testing.T) {
 		{"read limit", wideView(33, 4000)},
 		{"read limit", wideView(2, 4100)},
 	}
-	for _, suffix := range []string{".py", ".pyc", ".so", ".pyd", ".fwork", ".zip", ".egg", ".whl",
+	for _, suffix := range []string{".py", ".pyc", ".so", ".pyd", ".pyw", ".fwork", ".zip", ".egg", ".whl",
 		".cpython-313-x86_64-linux-gnu.so", ".abi3.so", ".cpython-312-darwin.so"} {
 		fixtures = append(fixtures,
 			fixture{"suffix " + suffix, file("fixture" + suffix)},
