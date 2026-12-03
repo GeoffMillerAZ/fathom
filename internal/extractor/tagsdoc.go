@@ -97,10 +97,17 @@ func (x *TagsDocExtractor) Extract(service, relPath string, src []byte) ([]core.
 // ExtractCallLines reads the tags half of the standalone route. The door
 // dispatches document files to ExtractDoc before reaching this method.
 func (x *TagsDocExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
+	nodes, out, why, err := x.ExtractDoor(service, relPath, src, DoorWant{CallLines: true})
+	return nodes, out.CallLines, why, err
+}
+
+// ExtractDoor is ExtractCallLines for every door-only output: a document file
+// reads through the doc engine's extractor, any other through the tags engine.
+func (x *TagsDocExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	if x.IsDocFile(relPath) {
-		return extractCallLines(x.doc, service, relPath, src)
+		return extractDoor(x.doc, service, relPath, src, want)
 	}
-	return x.ts.ExtractCallLines(service, relPath, src)
+	return x.ts.ExtractDoor(service, relPath, src, want)
 }
 
 // ExtractDoc is the doc engine's full result for a document; a file the tags

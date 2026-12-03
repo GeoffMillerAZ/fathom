@@ -16,41 +16,44 @@ type CallLineExtractor interface {
 	ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error)
 }
 
-type nodesAndCallLines struct {
+type nodesAndSidecars struct {
 	nodes []core.SymbolNode
-	lines *[]CallLines
-	facts *[]NodeFingerprint
+	out   *DoorOut
 }
 
-func (n nodesAndCallLines) Len() int { return len(n.nodes) }
+func (n nodesAndSidecars) Len() int { return len(n.nodes) }
 
-func (n nodesAndCallLines) Less(i, j int) bool {
+func (n nodesAndSidecars) Less(i, j int) bool {
 	if n.nodes[i].Line != n.nodes[j].Line {
 		return n.nodes[i].Line < n.nodes[j].Line
 	}
 	return n.nodes[i].Name < n.nodes[j].Name
 }
 
-func (n nodesAndCallLines) Swap(i, j int) {
+func (n nodesAndSidecars) Swap(i, j int) {
 	n.nodes[i], n.nodes[j] = n.nodes[j], n.nodes[i]
-	if n.lines != nil {
-		lines := *n.lines
+	if n.out.wantsCallLines() {
+		lines := n.out.CallLines
 		lines[i], lines[j] = lines[j], lines[i]
 	}
-	if n.facts != nil {
-		facts := *n.facts
+	if n.out.wantsFingerprints() {
+		facts := n.out.Fingerprints
 		facts[i], facts[j] = facts[j], facts[i]
 	}
 }
 
-func sortNodesWithCallLines(nodes []core.SymbolNode, lines *[]CallLines) {
-	sortNodesWithSidecars(nodes, lines, nil)
-}
-
-// sortNodesWithSidecars sorts nodes by line, then name, and moves each
-// non-nil sidecar with them.
-func sortNodesWithSidecars(nodes []core.SymbolNode, lines *[]CallLines, facts *[]NodeFingerprint) {
-	sort.Sort(nodesAndCallLines{nodes, lines, facts})
+// sortNodesWithSidecars sorts nodes by line, then name, and moves each wanted
+// sidecar with them. A wanted sidecar whose length is not len(nodes) is a
+// fault, returned before anything moves (K255): sorting it would bind facts
+// to the wrong symbols. A nil out sorts the nodes alone.
+func sortNodesWithSidecars(nodes []core.SymbolNode, out *DoorOut) error {
+	if out != nil {
+		if err := out.aligned(len(nodes)); err != nil {
+			return err
+		}
+	}
+	sort.Sort(nodesAndSidecars{nodes, out})
+	return nil
 }
 
 func extractCallLines(e Extractor, service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {

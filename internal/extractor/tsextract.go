@@ -621,19 +621,27 @@ func (e *TSExtractor) ExtractReport(service, relPath string, src []byte) ([]core
 }
 
 func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
-	var lines []CallLines
-	nodes, why, err := e.extractReport(service, relPath, src, &lines)
-	return nodes, lines, why, err
+	nodes, out, why, err := e.ExtractDoor(service, relPath, src, DoorWant{CallLines: true})
+	return nodes, out.CallLines, why, err
 }
 
-func (e *TSExtractor) extractReport(service, relPath string, src []byte, lines *[]CallLines) ([]core.SymbolNode, string, error) {
+// ExtractDoor is ExtractReport and the door-only outputs want asks for, each
+// indexed by the returned nodes. The tags engine has no exact nodes, so a
+// Fingerprints want yields none and the returned Want does not claim it.
+func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines}}
+	nodes, why, err := e.extractReport(service, relPath, src, &out)
+	return nodes, out, why, err
+}
+
+func (e *TSExtractor) extractReport(service, relPath string, src []byte, out *DoorOut) ([]core.SymbolNode, string, error) {
 	variant := e.variantFor(relPath, src)
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
 	e.injectFault = ""
-	nodes, _, err := e.extractNodesLocked(variant, service, relPath, src, nil, lines)
+	nodes, _, err := e.extractNodesLocked(variant, service, relPath, src, nil, out)
 	why := e.injectFault
 	e.injectFault = ""
 	return nodes, why, err
@@ -685,18 +693,21 @@ type tsSpecsOut struct {
 
 // extractNodesLocked is Extract's body: the variant's symbols plus its
 // injected ranges', sorted. Caller holds e.mu.
-func (e *TSExtractor) extractNodesLocked(variant tsVariant, service, relPath string, src []byte, sp *tsSpecsOut, lines *[]CallLines) ([]core.SymbolNode, []tsInjection, error) {
-	nodes, injected, err := e.extractLocked(variant, service, relPath, src, "", 0, true, sp, lines)
+func (e *TSExtractor) extractNodesLocked(variant tsVariant, service, relPath string, src []byte, sp *tsSpecsOut, out *DoorOut) ([]core.SymbolNode, []tsInjection, error) {
+	nodes, injected, err := e.extractLocked(variant, service, relPath, src, "", 0, true, sp, out)
 	if err != nil {
 		return nil, nil, err
 	}
 	if len(injected) > 0 {
-		nodes = append(nodes, e.extractInjections(variant.rules, injected, service, relPath, src, nodes, sp, lines)...)
+		nodes = append(nodes, e.extractInjections(variant.rules, injected, service, relPath, src, nodes, sp, out)...)
 	}
 	if variant.rules.injectionHost && sp != nil && sp.ok {
 		sp.specs = hostDefaultExport(sp.specs) // F2: the file's default export is its module symbol (tsextract_host.go)
 	}
-	sortNodesWithCallLines(nodes, lines)
+	if err := sortNodesWithSidecars(nodes, out); err != nil {
+		e.faults.Add(1) // no lease to drop: the extraction itself is misaligned
+		return nil, nil, fmt.Errorf("tsextract[%s] %s: door sidecar: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+	}
 	return nodes, injected, nil
 }
 
@@ -712,7 +723,7 @@ type tsInjection struct {
 // pkgOverride replaces the dialect's package rule when non-empty (an
 // injected range takes its host file's package); lineOffset shifts every
 // line (an injected range's first row in the host). Caller holds e.mu.
-func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, src []byte, pkgOverride string, lineOffset int, withInjections bool, sp *tsSpecsOut, lines *[]CallLines) ([]core.SymbolNode, []tsInjection, error) {
+func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, src []byte, pkgOverride string, lineOffset int, withInjections bool, sp *tsSpecsOut, out *DoorOut) ([]core.SymbolNode, []tsInjection, error) {
 	ctx := context.Background()
 	l, q, err := e.leaseFor(ctx, variant)
 	if err != nil {
@@ -779,14 +790,15 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 
 	var callLocations tsCallLocations
-	if lines != nil {
+	locations := out.wantsCallLines()
+	if locations {
 		callLocations, err = readTSCallLocations(p, tree, rules.id)
 		if err != nil {
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: call locations: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 		}
 	}
-	defs, calls, attaches, typeRefs := splitTSMatchesWith(matches, rules.kinds, src, written, rules.nameNormalizer(), rules.qualifyCalls, lines != nil, callLocations)
+	defs, calls, attaches, typeRefs := splitTSMatchesWith(matches, rules.kinds, src, written, rules.nameNormalizer(), rules.qualifyCalls, locations, callLocations)
 	if rules.callName != nil {
 		for i := range calls {
 			calls[i].text = rules.callName(calls[i].text)
@@ -802,9 +814,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		calls = splitTSCallSites(calls) // wave lf5: one callee per token of a set (tsextract_callsowner.go)
 	}
 	if !rules.callsToModule {
-		attachTSCalls(defs, calls, lines != nil, attaches...)
+		attachTSCalls(defs, calls, locations, attaches...)
 	}
-	defs = mintTSModule(defs, calls, attaches, src, rules, withInjections, lines != nil) // K18: the file's module symbol (tsextract_module.go); no-op without module_symbol and for an injected range
+	defs = mintTSModule(defs, calls, attaches, src, rules, withInjections, locations) // K18: the file's module symbol (tsextract_module.go); no-op without module_symbol and for an injected range
 
 	pkg := pkgFromPath(relPath)
 	switch {
@@ -838,8 +850,8 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			n.Signature = tsSignature(src, d, rules.sigMax)
 		}
 		nodes = append(nodes, n)
-		if lines != nil {
-			*lines = append(*lines, d.callLines(lineOffset))
+		if locations {
+			out.CallLines = append(out.CallLines, d.callLines(lineOffset))
 		}
 	}
 	return nodes, injected, nil
@@ -962,18 +974,18 @@ func (e *TSExtractor) injectionRanges(variant tsVariant, l *tsengine.Lease, tree
 // manifest names injection_host (F2) also takes each range's file specs into
 // sp and its top-level calls onto its module symbol (extractHostedInjections).
 // Caller holds e.mu.
-func (e *TSExtractor) extractInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, host []core.SymbolNode, sp *tsSpecsOut, lines *[]CallLines) []core.SymbolNode {
+func (e *TSExtractor) extractInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, host []core.SymbolNode, sp *tsSpecsOut, door *DoorOut) []core.SymbolNode {
 	pkg := pkgFromPath(relPath)
 	if len(host) > 0 && host[0].Package != "" {
 		pkg = host[0].Package
 	}
 	if rules.injectionHost {
-		return e.extractHostedInjections(rules, injected, service, relPath, src, pkg, host, sp, lines)
+		return e.extractHostedInjections(rules, injected, service, relPath, src, pkg, host, sp, door)
 	}
 	var out []core.SymbolNode
 	for _, inj := range injected {
 		v := tsDialectMap[inj.dialect].defaultVariant
-		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, false, nil, lines)
+		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, false, nil, door)
 		if err != nil {
 			e.noteInjectFault(inj, err)
 			continue
