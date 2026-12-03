@@ -13,11 +13,29 @@
 
 ; def self.x and def Const.x. A singleton method on a local (`def obj.x`, `def block.each`) is
 ; left out: it has no owner name to qualify it by, and a bare `each` would read as a
-; top-level method to the file resolver.
+; top-level method to the file resolver. `def Const.x` is defined only in Const's own body,
+; where the class or module qualifies it: outside it (at top level, or in another class) the
+; owner is Const, which no container names, so it is left out too (#364 B17).
 (singleton_method
-  object: [(self) (constant) (scope_resolution)]
+  object: (self)
   name: (_) @name
   body: (_)? @body) @definition.method
+
+([(class
+    name: (_) @_c
+    body: (body_statement
+      (singleton_method
+        object: [(constant) (scope_resolution)] @_o
+        name: (_) @name
+        body: (_)? @body) @definition.method))
+  (module
+    name: (_) @_c
+    body: (body_statement
+      (singleton_method
+        object: [(constant) (scope_resolution)] @_o
+        name: (_) @name
+        body: (_)? @body) @definition.method))]
+ (#eq? @_o @_c))
 
 ; alias new old / alias_method :new, :old — the new name is the definition.
 (alias
@@ -36,10 +54,11 @@
   arguments: (argument_list (simple_symbol) @name @definition.property))
  (#any-of? @_m "attr_accessor" "attr_reader" "attr_writer"))
 
-; define_method(:name) { ... } and define_method("name") { ... }
+; define_method(:name) { ... } and define_method("name") { ... }. A string holding an
+; interpolation ("#{attr}=") names a method only at run time, so it is left out (#364 B18).
 ((call
   method: (identifier) @_m
-  arguments: (argument_list . [(simple_symbol) (string)] @name)
+  arguments: (argument_list . [(simple_symbol) (string . (string_content) .)] @name)
   block: (_)? @body) @definition.method
  (#eq? @_m "define_method"))
 
@@ -80,9 +99,12 @@
 ; `[(identifier) (constant)] @name @reference.call (#is-not? local)` does; it leaves out the names
 ; upstream leaves out and the definers the call pattern above leaves out. A name another pattern
 ; takes (a method's own name, a call's method name, an @ignore below) is no bare call of its own.
+; A bare `it` (Ruby 3.4) and `_1` to `_9` are a block's implicit parameter, a local read and
+; never a call (#364 B19).
 ((identifier) @reference.call
  (#not-any-of? @reference.call "lambda" "load" "require" "require_relative" "__FILE__" "__LINE__"
-   "alias_method" "attr_accessor" "attr_reader" "attr_writer" "define_method")
+   "alias_method" "attr_accessor" "attr_reader" "attr_writer" "define_method"
+   "it" "_1" "_2" "_3" "_4" "_5" "_6" "_7" "_8" "_9")
  (#set! is-not "local"))
 
 ; Neither a call nor a local read: a setter's name (`def x=`), and a singleton method's name and

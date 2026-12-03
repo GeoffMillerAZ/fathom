@@ -66,7 +66,10 @@
 (property_promotion_parameter
   name: (variable_name) @name) @definition.property
 
+; The declared name is the element's first named child: a bare-name value
+; (`const LIMIT = PHP_INT_MAX`) is a reference, not a constant (#364 B20).
 (const_element
+  .
   (name) @name) @definition.const
 
 (enum_case

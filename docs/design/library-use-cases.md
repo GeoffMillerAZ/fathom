@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, LX-R35, and ADR-119.
 
 ## 1. Owner direction
 
@@ -224,6 +224,7 @@ using the fingerprints.
 | LX-R32 | Precision reading for TypeScript imported-file (F44) | Unrated | Register. Both subjects clear the reach floor. |
 | LX-R33 | Follow re-exports as a name-neighbor strategy (F44) | Unrated | Register. The census sizes this at 54 to 63 percent reach. Define the strategy exactly before grading. |
 | LX-R34 | Fingerprints for Python, TypeScript and JavaScript (F46) | Unrated | Register. Trigger: the Go holdout and a separate census for each language. |
+| LX-R35 | Java dependency resolution by unique declaration (F50) | Unrated | Register. Trigger: a comparison with a build-aware tool on at least 1,000 imports. |
 
 T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
 parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.

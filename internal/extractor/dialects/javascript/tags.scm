@@ -303,13 +303,16 @@
 ; app.foo = / exports.foo = ... (a single-level member assignment: the LHS
 ; object is a bare identifier, so this can never also match the prototype
 ; pattern above, which requires the object to itself be a member_expression).
+; `module.exports = function ...` binds no name exports: the module's export
+; is the function itself, so it is none (#364 B10).
 (program
   (expression_statement
     (assignment_expression
       left: (member_expression
         object: (identifier)
-        property: (property_identifier) @name)
-      right: [(function_expression body: (_) @body) (arrow_function body: (_) @body)]) @definition.function))
+        property: (property_identifier) @name) @_lhs
+      right: [(function_expression body: (_) @body) (arrow_function body: (_) @body)]) @definition.function)
+  (#not-eq? @_lhs "module.exports"))
 
 ; app.get = app.head = function head(){} — the function's own assignment is
 ; the inner one of a module-scope chain.
@@ -451,12 +454,16 @@
 ; test's, and a block inside another is named by both titles, the runner's
 ; full name ("sum" "adds", the kind's titled). The test-entry rule reads the
 ; call from the signature, in a file the role classifier calls a test (TQ-27).
+; Playwright's test.step(title, fn) is a step inside a test, not a test (#364 B11).
+; A title is one fragment: a title with an escape sequence splits into several,
+; none of them the title, so it names no test (#364 B12).
 (call_expression
   function: [(identifier) @_fn
-             (member_expression object: (identifier) @_fn)]
+             (member_expression object: (identifier) @_fn property: (property_identifier) @_prop)]
   arguments: (arguments
     .
-    (string (string_fragment) @name)
+    (string . (string_fragment) @name .)
     .
     [(arrow_function body: (_) @body) (function_expression body: (_) @body)])
-  (#match? @_fn "^(describe|it|test)$")) @definition.test
+  (#match? @_fn "^(describe|it|test)$")
+  (#not-eq? @_prop "step")) @definition.test

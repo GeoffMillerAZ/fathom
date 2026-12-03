@@ -1,0 +1,31 @@
+{
+  "protocol": "lx-15/java-development-v1",
+  "jdk": "21.0.13.1",
+  "javaparser": "3.28.2",
+  "javaparserCoreSHA256": "b5499a3b1c40b16c0671fabe478c9aafeab38160c6fde74a6c13f42d86716ecd",
+  "selection": "All tracked regular .java files under each subject's scope at the pinned commit. Absence evidence reads every tracked file in that scope. No exclusions based on oracle or reader output.",
+  "pool": "development",
+  "subjects": [
+    {
+      "name": "guava",
+      "url": "https://github.com/google/guava.git",
+      "commit": "c5b5a383a1f7f4a84c17de910f61181011c95908",
+      "scope": "guava",
+      "files": 611
+    },
+    {
+      "name": "retrofit",
+      "url": "https://github.com/square/retrofit.git",
+      "commit": "3ab0f1a2c18666adb79ebf4eacef6fbc40d3e801",
+      "scope": ".",
+      "files": 306
+    },
+    {
+      "name": "gson",
+      "url": "https://github.com/google/gson.git",
+      "commit": "fcd416909db2bea96eb916bcfb2d0a83cb9b86c3",
+      "scope": ".",
+      "files": 264
+    }
+  ]
+}

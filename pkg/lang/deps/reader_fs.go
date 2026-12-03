@@ -12,6 +12,7 @@ import (
 type repositoryFS struct {
 	view       fs.FS
 	tsPackages *tsjsPackageInventory
+	java       *javaTree
 	pyAbsence  *pythonAbsenceInventory
 }
 

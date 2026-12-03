@@ -341,11 +341,6 @@
   },
   {
     "dialect": "rust",
-    "capability": "deps",
-    "row": "LX-14"
-  },
-  {
-    "dialect": "rust",
     "capability": "docspan",
     "row": "LX-6"
   },

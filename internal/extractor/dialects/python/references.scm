@@ -20,3 +20,19 @@
 
 (keyword_argument
   name: (identifier) @ref.not)
+
+; A name a function or lambda binds -- a parameter, a local assignment's
+; target, a for target -- is local to it and to the functions inside it, so
+; a use there of the same name is no reference to an import (#364 B9).
+[(function_definition) (lambda)] @ref.scope
+
+(parameters (identifier) @ref.local)
+(lambda_parameters (identifier) @ref.local)
+(default_parameter name: (identifier) @ref.local)
+(typed_parameter (identifier) @ref.local)
+(typed_default_parameter name: (identifier) @ref.local)
+(list_splat_pattern (identifier) @ref.local)
+(dictionary_splat_pattern (identifier) @ref.local)
+(assignment left: (identifier) @ref.local)
+(augmented_assignment left: (identifier) @ref.local)
+(for_statement left: (identifier) @ref.local)
