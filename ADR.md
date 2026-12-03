@@ -7605,7 +7605,7 @@ governs fact capability additions and measured admission.
    admissions in the first bundle. Candidate, hint and inferred attribution layers follow separately.
 6. LU-D6. A change takes two trees as directories or fs.FS inputs. The caller supplies each
    snapshot and the cookbook demonstrates acquisition.
-7. LU-D7. Add fileclass and fingerprint to the approved fact capability list. Register closure,
+7. LU-D7. Add fileclass, fingerprint and unit to the approved fact capability list. Register closure,
    cycles, paths, rollup, treedelta, review, neighbors, facts, sbom, occurrences and pathrefs as
    views. Add SQL DDL output to rows and DOT output to closure.
 8. LU-D8. Derive each dialect's view state from the registered prerequisites. Mixed trees carry
@@ -7668,6 +7668,15 @@ already derive an unmeasured fallback state.
 
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.
+
+**Amendment 2026-12-03 (F57 D1).** Unit membership is a per-dialect fact capability named `unit`.
+Its state records how the library partitions files into units against the ecosystem's native listing
+on a pinned corpus. Bundle 1 covers Go packages, Go test units and Go modules. The `rollup` view
+needs `read`, `deps` and `unit`. The `module` fact describes a file-level symbol.
+Every ring 1 dialect carries `unit` as unmeasured debt. Rust, Java and the C-family dialects close
+that debt with LX-14, LX-15 and LX-16 respectively. The remaining ring 1 debt closes with LX-41.
+**Decision models.** None applies. Membership is a rule over the tree graded against native
+listings. Provider `none` is the whole feature.
 
 **Revisit when.** An attested consumer cannot express an approved relationship through the
 rows export, or a replay shows that the completeness or precision evidence produced a wrong

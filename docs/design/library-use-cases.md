@@ -57,9 +57,12 @@ they need in the architect's order.
   retain their evidence bars. Shared limits, supervision and cancellation are tested in their owning row.
 - LU-D6 The library reads no git. A change is two trees, each an `fs.FS` or a directory. The cookbook shows how
   to produce the old tree.
-- LU-D7 LX-D1's closed lists grow by ADR-119. New fact capabilities: `fileclass`, `fingerprint`. New views: `occurrences`, `pathrefs`, `closure`, `cycles`,
+- LU-D7 LX-D1's closed lists grow by ADR-119. New fact capabilities: `fileclass`, `fingerprint`, `unit`. New views: `occurrences`, `pathrefs`, `closure`, `cycles`,
   `paths`, `rollup`, `treedelta`, `review`, `neighbors`, `facts`, `sbom`. New output forms on existing verbs:
   `rows -ddl`, `closure -format dot`.
+  `unit` grades per-dialect file membership against native listings. The Go bundle covers packages,
+  test units and modules. `rollup` needs `read`, `deps` and `unit`. Ring 1 membership is unmeasured debt
+  until the applicable reader or LX-41 closes it as recorded in ADR-119.
 - LU-D8 Every new view enters the capability matrix with its needs, and its state per dialect is computed from
   them, as LX-D2 says. A view runs on a tree that mixes dialects and reports, per file, when a needed capability
   is not proven for that file's dialect.
