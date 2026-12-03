@@ -327,6 +327,37 @@ func TestRollupDependentsCompleteness(t *testing.T) {
 	}
 }
 
+// TestRollupUnresolvedEdge: complete says every dependency of a unit is known,
+// so a unit with an edge the rollup cannot place reads incomplete, naming the
+// directory or file the edge pointed at.
+func TestRollupUnresolvedEdge(t *testing.T) {
+	tree := map[string]string{
+		"go.mod":  "module example.com/m\n\ngo 1.24\n",
+		"a/a.go":  "package a\n\nimport _ \"example.com/m/_x\"\n",
+		"_x/x.go": "package x\n\nimport _ \"example.com/m/b\"\n",
+		"b/b.go":  "package b\n",
+	}
+	doc := runRollupTest(t, writeRollupTree(t, tree), "-trust-unmeasured", "go")
+	a := rollupUnitByID(t, doc, "go-package:example.com/m/a")
+	if a.Complete || !slices.Equal(a.Incomplete, []rollupCause{{Code: rollupUnresolvedEdge, Path: "_x"}}) {
+		t.Errorf("a: %+v, want incomplete with unresolved-edge _x", a)
+	}
+	if u := rollupUnitByID(t, doc, "go-module:example.com/m"); u.Complete {
+		t.Errorf("module holding a: %+v", u)
+	}
+	for _, id := range []string{"go-package:example.com/m/b", "file:_x/x.go"} {
+		if u := rollupUnitByID(t, doc, id); !u.Complete {
+			t.Errorf("%s has no unresolved edge: %+v", id, u)
+		}
+	}
+	// Control: a importing only b is complete.
+	tree["a/a.go"] = "package a\n\nimport _ \"example.com/m/b\"\n"
+	doc = runRollupTest(t, writeRollupTree(t, tree), "-trust-unmeasured", "go")
+	if a := rollupUnitByID(t, doc, "go-package:example.com/m/a"); !a.Complete {
+		t.Errorf("control a: %+v", a)
+	}
+}
+
 func TestRollupRefusesArguments(t *testing.T) {
 	var out, errw bytes.Buffer
 	if code := run(context.Background(), []string{"rollup", "extra"}, nil, &out, &errw); code != 2 {
@@ -430,7 +461,7 @@ func TestRollupArithmetic(t *testing.T) {
 				case 0:
 					e = deps.Edge{To: names[rng.IntN(len(names))], Resolution: deps.ResolvedFile, Kind: deps.KindBuildInput}
 				case 1:
-					e = deps.Edge{To: dirs[rng.IntN(5)], Resolution: deps.ResolvedDirectory, Kind: deps.KindImport}
+					e = deps.Edge{To: dirs[rng.IntN(len(dirs))], Resolution: deps.ResolvedDirectory, Kind: deps.KindImport}
 				case 2:
 					e = deps.Edge{To: "go:ext/p", Resolution: deps.ResolvedExternal, Kind: deps.KindImport}
 				case 3:
@@ -562,6 +593,12 @@ func checkRollupArithmetic(t *testing.T, tree int, inv rollupInventory, skipped 
 		want := true
 		for _, m := range ms {
 			want = want && byPath[m].Complete
+			// A member edge no unit receives leaves a dependency unknown.
+			for _, e := range byPath[m].Edges {
+				if expectedRollupUnresolved(inv, e) {
+					want = false
+				}
+			}
 		}
 		if dir := unitDir[id]; dir != "" {
 			pkgs := map[string]bool{}
@@ -653,6 +690,20 @@ func checkRollupArithmetic(t *testing.T, tree int, inv rollupInventory, skipped 
 			t.Fatalf("tree %d: %s complete=%v (listed %v), want %v from packages %v", tree, id, got, ok, want, modPkgs[id])
 		}
 	}
+}
+
+// expectedRollupUnresolved says whether rule 7 places e on no unit: a
+// directory edge whose directory derives no package (no module, or a
+// directory rule 2 excludes), or a resolution rule 7 does not map.
+func expectedRollupUnresolved(inv rollupInventory, e deps.Edge) bool {
+	switch e.Resolution {
+	case deps.ResolvedFile, deps.ResolvedExternal, deps.ResolvedRuntime:
+		return false
+	case deps.ResolvedDirectory:
+		id, _, _ := expectedRollupUnit(inv, path.Join(e.To, "x.go"))
+		return strings.HasPrefix(id, "file:")
+	}
+	return true
 }
 
 // TestRollupDuplicateImportPath: two directories that derive one import path
