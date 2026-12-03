@@ -25,6 +25,10 @@ var pythonAbsenceArchives = map[string]bool{
 	".zip": true, ".egg": true, ".whl": true, ".pyz": true, ".pyzw": true,
 }
 
+// pythonAbsenceEntryScripts name the script the interpreter runs, which
+// may be a tree file, so they are never proven outside.
+var pythonAbsenceEntryScripts = map[string]bool{"__main__": true, "__mp_main__": true}
+
 // pythonAbsenceInventory is the LX-62 whole-view inventory. It belongs to
 // one ReadFile or ReadFiles call, like the TypeScript package inventory, and
 // is built at most once per call.
@@ -37,7 +41,7 @@ type pythonAbsenceInventory struct {
 // outside reports Outside(N): N is in E1 scope and no entry of the view can
 // supply it to the path finder (E2 to E4). The claim covers view files only.
 func (i *pythonAbsenceInventory) outside(ctx context.Context, repo repositoryFS, name string) bool {
-	if i == nil || !pythonIdentifier(name) || pythonReservedDeclaration(name) {
+	if i == nil || !pythonIdentifier(name) || pythonReservedDeclaration(name) || pythonAbsenceEntryScripts[name] {
 		return false
 	}
 	if !i.ready {
