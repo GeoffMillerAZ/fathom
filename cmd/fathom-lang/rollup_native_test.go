@@ -197,7 +197,8 @@ var rollupRuleSixCodes = []string{rollupBuildConstraint, rollupTargetSuffix, rol
 
 // gradeRollupPackages is K1: for each directory with a buildable file and no
 // rule 6 condition, members equal GoFiles and test members equal TestGoFiles
-// plus XTestGoFiles, and the key equals the import path.
+// plus XTestGoFiles, the files kept out as package documentation equal
+// IgnoredGoFiles, and the key equals the import path.
 func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, report rollupReport, sub *rollupNativeSubject) {
 	t.Helper()
 	native := map[string]goListPackage{}
@@ -253,6 +254,14 @@ func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, 
 			byDir[u.Dir].pkg = u
 		} else {
 			byDir[u.Dir].test = u
+		}
+	}
+	// Files the Go tool ignores and the rollup keeps out of every package
+	// (package documentation), by directory.
+	ignored := map[string][]string{}
+	for _, u := range report.Units {
+		if u.Kind == rollupFile && u.Reason == rollupDocumentation {
+			ignored[path.Dir(u.Key)] = append(ignored[path.Dir(u.Key)], u.Key)
 		}
 	}
 	dirs := map[string]bool{}
@@ -324,10 +333,18 @@ func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, 
 			sub.PackageMisses = append(sub.PackageMisses, dir+": members "+strings.Join(members(o.pkg), ",")+" != GoFiles "+strings.Join(wantPkg, ","))
 		case !slices.Equal(members(o.test), wantTest):
 			sub.PackageMisses = append(sub.PackageMisses, dir+": test members "+strings.Join(members(o.test), ",")+" != "+strings.Join(wantTest, ","))
+		case !slices.Equal(sortedRollup(ignored[dir]), base(p.IgnoredGoFiles)):
+			sub.PackageMisses = append(sub.PackageMisses, dir+": ignored "+strings.Join(ignored[dir], ",")+" != IgnoredGoFiles "+strings.Join(base(p.IgnoredGoFiles), ","))
 		case key != p.ImportPath:
 			sub.PackageMisses = append(sub.PackageMisses, dir+": key "+key+" != import path "+p.ImportPath)
 		default:
 			sub.PackagesAgree++
 		}
 	}
+}
+
+func sortedRollup(names []string) []string {
+	out := append([]string{}, names...)
+	slices.Sort(out)
+	return out
 }

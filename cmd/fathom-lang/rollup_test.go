@@ -389,8 +389,13 @@ func TestRollupArithmetic(t *testing.T) {
 			name := path.Join(dir, base+".go")
 			names = append(names, name)
 			pkg := strings.ReplaceAll(path.Base(dir), ".", "root")
-			if rng.IntN(15) == 0 {
+			switch rng.IntN(15) {
+			case 0:
 				pkg = "other"
+			case 1:
+				if rng.IntN(2) == 0 {
+					pkg = "documentation"
+				}
 			}
 			inv.Headers[name] = goHeader{Package: pkg, Build: rng.IntN(12) == 0, Cgo: rng.IntN(20) == 0}
 		}
@@ -456,7 +461,7 @@ func expectedRollupUnit(inv rollupInventory, name string) (id string, dir string
 			return "file:" + name, "", ""
 		}
 	}
-	if b := parts[len(parts)-1]; b[0] == '.' || b[0] == '_' {
+	if b := parts[len(parts)-1]; b[0] == '.' || b[0] == '_' || inv.Headers[name].Package == "documentation" {
 		return "file:" + name, "", ""
 	}
 	dir = path.Dir(name)
@@ -717,5 +722,33 @@ func TestRollupGoModReasons(t *testing.T) {
 		if u := rollupUnitByID(t, doc, "file:a.go"); u.Reason != tc.reason {
 			t.Errorf("%s: reason %q, want %q: %+v", name, u.Reason, tc.reason, u)
 		}
+	}
+}
+
+// TestRollupDocumentationPackage: the Go tool ignores a file whose package
+// clause is "package documentation", so it is never a member.
+func TestRollupDocumentationPackage(t *testing.T) {
+	doc := runRollupTest(t, writeRollupTree(t, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"a.go":          "package a\n",
+		"doc.go":        "package documentation\n",
+		"doc_test.go":   "package documentation\n",
+		"a_test.go":     "package a\n",
+		"sub/x.go":      "package documentation\n",
+		"sub/x_test.go": "package sub\n",
+	}), "-trust-unmeasured", "go")
+	if u := rollupUnitByID(t, doc, "go-package:example.com/m"); !slices.Equal(u.Members, []string{"a.go"}) || rollupHasCause(u, rollupPackageClause) {
+		t.Errorf("package %+v", u)
+	}
+	if u := rollupUnitByID(t, doc, "go-test:example.com/m[test]"); !slices.Equal(u.Members, []string{"a_test.go"}) {
+		t.Errorf("test unit %+v", u)
+	}
+	for _, name := range []string{"doc.go", "doc_test.go", "sub/x.go"} {
+		if u := rollupUnitByID(t, doc, "file:"+name); u.Reason != rollupDocumentation {
+			t.Errorf("%s: %+v, want reason %s", name, u, rollupDocumentation)
+		}
+	}
+	if u := rollupUnitByID(t, doc, "go-test:example.com/m/sub[test]"); rollupHasCause(u, rollupPackageClause) {
+		t.Errorf("an ignored file counted as a package clause: %+v", u)
 	}
 }
