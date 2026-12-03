@@ -90,6 +90,11 @@ func TestNodeReaderFollowsAliasesAndMerges(t *testing.T) {
 // decode before it fails with a type error: `name:` over 16,000 lines of `z: 1`
 // (112 KB) held 2.2 GB. The values the struct reads cost what the document costs.
 func TestChartFieldHoldingAMappingIsCheapToRefuse(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	r := newReader(t)
 	body := strings.Repeat("  z: 1\n", 16_000)
 	for name, src := range map[string]string{
