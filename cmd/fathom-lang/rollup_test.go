@@ -667,3 +667,19 @@ func TestRollupDuplicateImportPath(t *testing.T) {
 		}
 	}
 }
+
+// TestRollupGoModReasons: a go.mod that was read but declares no module path
+// says so; only a read error or the size limit is unreadable.
+func TestRollupGoModReasons(t *testing.T) {
+	for name, tc := range map[string]struct {
+		gomod, reason string
+	}{
+		"no-module-line": {"go 1.24\n", rollupNoModulePath},
+		"over-limit":     {"module example.com/big\n\n//" + strings.Repeat("x", 2*1024*1024) + "\n", rollupUnreadGoModule},
+	} {
+		doc := runRollupTest(t, writeRollupTree(t, map[string]string{"go.mod": tc.gomod, "a.go": "package a\n"}))
+		if u := rollupUnitByID(t, doc, "file:a.go"); u.Reason != tc.reason {
+			t.Errorf("%s: reason %q, want %q: %+v", name, u.Reason, tc.reason, u)
+		}
+	}
+}

@@ -55,6 +55,7 @@ const (
 const (
 	rollupNoGoModule       = "no-go-module"
 	rollupUnreadGoModule   = "unreadable-go-module"
+	rollupNoModulePath     = "no-module-path"
 	rollupExcludedDir      = "excluded-directory"
 	rollupExcludedName     = "excluded-name"
 	rollupNotGoSource      = "not-go-source"
@@ -134,13 +135,14 @@ type goHeader struct {
 }
 
 // rollupInventory is the listed tree: regular files, the module path each
-// go.mod declares ("" when it cannot be read), the Go file headers and every
-// skipped path.
+// go.mod declares ("" when it has none, with the reason in NoModule), the Go
+// file headers and every skipped path.
 type rollupInventory struct {
-	Files   []string
-	Modules map[string]string
-	Headers map[string]goHeader
-	Skipped []rollupSkip
+	Files    []string
+	Modules  map[string]string
+	NoModule map[string]string
+	Headers  map[string]goHeader
+	Skipped  []rollupSkip
 }
 
 // rollupTree is the partition (rules 1 to 8) before any edge is counted.
@@ -229,7 +231,7 @@ func readRollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFile
 // path is listed with its reason. Go headers and go.mod module paths are read
 // with the per-file bound.
 func listRollupTree(ctx context.Context, repo *os.Root, view fs.FS) (rollupInventory, error) {
-	inv := rollupInventory{Modules: map[string]string{}, Headers: map[string]goHeader{}}
+	inv := rollupInventory{Modules: map[string]string{}, NoModule: map[string]string{}, Headers: map[string]goHeader{}}
 	visited := 0
 	err := fs.WalkDir(view, ".", func(name string, entry fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
@@ -270,11 +272,17 @@ func listRollupTree(ctx context.Context, repo *os.Root, view fs.FS) (rollupInven
 		inv.Files = append(inv.Files, name)
 		switch {
 		case path.Base(name) == "go.mod":
+			// A read error or the size limit is unreadable; a go.mod read
+			// whole that declares no module path says exactly that.
+			dir := path.Dir(name)
 			src, err := readPathFilterFile(repo, name, lang.DefaultMaxFileBytes)
-			if err == nil {
-				inv.Modules[path.Dir(name)] = modfile.ModulePath(src)
-			} else {
-				inv.Modules[path.Dir(name)] = ""
+			switch {
+			case err != nil:
+				inv.Modules[dir], inv.NoModule[dir] = "", rollupUnreadGoModule
+			case modfile.ModulePath(src) == "":
+				inv.Modules[dir], inv.NoModule[dir] = "", rollupNoModulePath
+			default:
+				inv.Modules[dir] = modfile.ModulePath(src)
 			}
 		case strings.HasSuffix(name, ".go"):
 			src, err := readPathFilterFile(repo, name, lang.DefaultMaxFileBytes)
@@ -379,7 +387,11 @@ func (inv rollupInventory) goUnitOf(name string) (rollupUnit, string) {
 	}
 	module := inv.Modules[modDir]
 	if module == "" {
-		return rollupUnit{ID: rollupFile + ":" + name, Kind: rollupFile, Key: name, Reason: rollupUnreadGoModule}, ""
+		reason := inv.NoModule[modDir]
+		if reason == "" {
+			reason = rollupUnreadGoModule
+		}
+		return rollupUnit{ID: rollupFile + ":" + name, Kind: rollupFile, Key: name, Reason: reason}, ""
 	}
 	key := rollupImportPath(module, modDir, dir)
 	modID := rollupGoModule + ":" + module
