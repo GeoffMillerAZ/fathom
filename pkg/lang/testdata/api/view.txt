@@ -75,10 +75,10 @@ type DeltaCounts struct {
     DeltaCounts counts decided paths by status and undecided ones by reason.
 
 type DeltaDoc struct {
-	Path      string              `json:"path"`
-	Partial   bool                `json:"partial"`
-	Entries   []FileDeltaEntry    `json:"entries"`
-	Residuals []FileDeltaResidual `json:"residuals"`
+	Path      string             `json:"path"`
+	Partial   bool               `json:"partial"`
+	Entries   []DeltaDocEntry    `json:"entries"`
+	Residuals []DeltaDocResidual `json:"residuals"`
 }
     DeltaDoc is the provisional exact comparison of two file snapshots.
 
@@ -86,6 +86,23 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
     Delta compares the exact Go fingerprints supplied by the door. It uses
     source bytes only to attest the snapshots and refuse comparisons that need
     context outside the landed fingerprint. Equal tokens produce no entry.
+
+type DeltaDocEntry struct {
+	Kind     string        `json:"kind"`
+	Identity DeltaIdentity `json:"identity"`
+	Before   *lang.Symbol  `json:"before,omitempty"`
+	After    *lang.Symbol  `json:"after,omitempty"`
+}
+    DeltaDocEntry records one added, removed or token-changed occurrence.
+
+type DeltaDocResidual struct {
+	Record string `json:"record"`
+	Reason string `json:"reason"`
+	Before int    `json:"before"`
+	After  int    `json:"after"`
+}
+    DeltaDocResidual counts records lacking evidence for exact comparison.
+    Counts on either side are observations and do not assert a change.
 
 type DeltaEntry struct {
 	Path   string        `json:"path"`
@@ -175,23 +192,6 @@ type DeltaRoot struct {
 }
     DeltaRoot is the read evidence of one root: a refusal, the named skips and
     residuals as read, and, on request, the unchanged paths.
-
-type FileDeltaEntry struct {
-	Kind     string        `json:"kind"`
-	Identity DeltaIdentity `json:"identity"`
-	Before   *lang.Symbol  `json:"before,omitempty"`
-	After    *lang.Symbol  `json:"after,omitempty"`
-}
-    FileDeltaEntry records one added, removed or token-changed occurrence.
-
-type FileDeltaResidual struct {
-	Record string `json:"record"`
-	Reason string `json:"reason"`
-	Before int    `json:"before"`
-	After  int    `json:"after"`
-}
-    FileDeltaResidual counts records lacking evidence for exact comparison.
-    Counts on either side are observations and do not assert a change.
 
 type FileIdentity struct {
 	Kind       string `json:"kind"`
