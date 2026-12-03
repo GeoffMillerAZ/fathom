@@ -402,3 +402,19 @@ export * from "../utils/.";`, deps.TrustUnmeasured("typescript"))
 		t.Fatalf("dot specifiers bind the directory index, got %v: %+v", targets, got)
 	}
 }
+
+// #352 paths: a "paths" substitution ending in "/" names a directory.
+// tsc --traceResolution (5.6.3, node10) resolves both "@exact" and
+// "@app/utils" to src/utils/index.ts, never the sibling src/utils.ts.
+func TestTSJSTrailingSlashThroughPathsAlias(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	repo := fstest.MapFS{
+		"tsconfig.json":      {Data: []byte(`{"compilerOptions":{"module":"commonjs","moduleResolution":"node10","paths":{"@exact":["./src/utils/"],"@app/*":["./src/*/"]}}}`)},
+		"src/utils.ts":       {},
+		"src/utils/index.ts": {},
+	}
+	got := readTSJSFixture(t, repo, "main.ts", "typescript", "import { x } from \"@exact\";\nimport { y } from \"@app/utils\";", deps.TrustUnmeasured("typescript"))
+	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, []string{"src/utils/index.ts", "src/utils/index.ts"}) {
+		t.Fatalf("a slash-terminated paths substitution binds the directory index, got %v: %+v", targets, got)
+	}
+}

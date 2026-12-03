@@ -264,9 +264,13 @@ func (g *tsjsRead) alias(raw string, extensions bool) (string, UnknownCode) {
 			if strings.Count(candidate, "*") > 1 || c.base == "" && !strings.HasPrefix(candidate, "./") && !strings.HasPrefix(candidate, "../") {
 				return "", UnknownUnsupportedConstruct
 			}
-			base := tsjsJoin(root, strings.Replace(candidate, "*", replacement, 1))
+			substituted := strings.Replace(candidate, "*", replacement, 1)
+			base := tsjsJoin(root, substituted)
 			if base == "" {
 				return "", UnknownUnsupportedConstruct
+			}
+			if tsjsDirectoryRequest(substituted) {
+				base += "/" // the join drops the directory marker localTarget honors
 			}
 			if to, code := g.localTarget(base, extensions, true); to != "" || code != "" {
 				return to, code
