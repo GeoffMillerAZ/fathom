@@ -235,7 +235,7 @@ func TestCapabilitiesRingOneApplicability(t *testing.T) {
 
 func TestCapabilitiesT22KeepsPlannedViewEvidence(t *testing.T) {
 	matrix := newReader(t).CapabilityMatrix()
-	unmeasured := []string{"closure", "cycles", "paths", "neighbors", "sbom", "pathrefs"}
+	unmeasured := []string{"closure", "cycles", "paths", "neighbors", "pathrefs"}
 	for _, id := range []string{"docker-compose", "github-actions", "kustomize"} {
 		row := dialectCapability(t, matrix, id)
 		if got := findCapability(t, row.Capabilities, "deps").State; got != "not-applicable" {
@@ -246,6 +246,29 @@ func TestCapabilitiesT22KeepsPlannedViewEvidence(t *testing.T) {
 			if i < 0 || row.Views[i].State != "unmeasured" || row.Views[i].Runnable {
 				t.Errorf("%s/%s did not retain planned, unmeasured evidence", id, name)
 			}
+		}
+	}
+}
+
+func TestCapabilitiesT27ShipsInventorySBOM(t *testing.T) {
+	matrix := newReader(t).CapabilityMatrix()
+	for _, tc := range []struct {
+		dialect string
+		state   string
+	}{
+		{"docker-compose", "partial"},
+		{"github-actions", "partial"},
+		{"kustomize", "unmeasured"},
+	} {
+		row := dialectCapability(t, matrix, tc.dialect)
+		i := slices.IndexFunc(row.Views, func(v lang.ViewCapability) bool { return v.Name == "sbom" })
+		if i < 0 {
+			t.Errorf("%s has no sbom view", tc.dialect)
+			continue
+		}
+		got := row.Views[i]
+		if !got.Runnable || got.State != tc.state {
+			t.Errorf("%s/sbom: runnable=%t state=%q, want runnable with %s evidence", tc.dialect, got.Runnable, got.State, tc.state)
 		}
 	}
 }

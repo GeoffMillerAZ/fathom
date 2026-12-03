@@ -73,6 +73,7 @@ fathom-lang links [-root DIR] [-family ID]
 fathom-lang inventory [-root DIR]
 fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
 fathom-lang facts [-root DIR] [-values]
+fathom-lang sbom [-root DIR]
 fathom-lang treedelta OLD NEW
 fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
@@ -314,6 +315,31 @@ locator with a query or fragment keeps an unknown pin.
 The supervised tree read reports skipped paths in the JSON. A read blocked by a
 limit or an unreadable file exits 1 with the partial report. Usage errors exit 2.
 
+## CycloneDX export
+
+```sh
+fathom-lang sbom -root . > ../bom.json
+```
+
+The export writes CycloneDX 1.6 JSON for the authored external references
+observed by inventory. Each component carries its pin class and every source
+site. Image versions use the written tag if present, then the written digest.
+A digest also appears as a hash when CycloneDX can represent its algorithm.
+An omitted package URL carries a reason. Missing registry and namespace
+information stays unspecified.
+
+Check `compositions[].aggregate` and `fathom:coverage-stop` before using the
+bill to infer absence. An incomplete bill can still contain observed inputs.
+The complete scope covers admitted inventory dialects with measured input
+coverage. Coverage metadata names skips and withheld sites. A hard tree-read
+stop writes the partial bill and exits 1.
+
+The export covers written images, GitHub Actions, Terraform locators and
+Helm chart names. Package graphs, image contents and registry resolution are
+outside this scope. An unversioned component can still have a written pin
+class or constraint. The opt-in replay validates the schema and compares
+the scanner support for these types.
+
 ## Resource reads
 
 `pkg/lang/iac` keeps what extraction discards: a resource's attributes. It never runs `init`, a plan, a provider or a program, and never expands a module.
@@ -431,4 +457,4 @@ Treat `Incomplete` as "not read". The exit status stays 0 for such a file, as fo
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, treedelta, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

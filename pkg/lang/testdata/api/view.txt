@@ -257,6 +257,8 @@ type InventoryEntry struct {
 	Reference  string    `json:"reference"`
 	PinClass   string    `json:"pin_class"`
 	ValueClass string    `json:"value_class,omitempty"`
+	Registry   string    `json:"registry,omitempty"`
+	Repository string    `json:"repository,omitempty"`
 	Constraint string    `json:"constraint,omitempty"`
 	Source     InputSite `json:"source"`
 }

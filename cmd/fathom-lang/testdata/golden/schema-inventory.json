@@ -19,6 +19,8 @@
         "reference": { "type": "string" },
         "pin_class": { "enum": ["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"] },
         "value_class": { "enum": ["literal", "defaulted", "expression", "unknown"] },
+        "registry": { "type": "string", "minLength": 1 },
+        "repository": { "type": "string", "minLength": 1 },
         "constraint": { "type": "string", "minLength": 1 },
         "source": { "$ref": "#/$defs/InputSite" }
       },

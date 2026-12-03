@@ -235,10 +235,9 @@
       "name": "sbom",
       "needs": [
         "read",
-        "inputs",
-        "deps"
+        "inputs"
       ],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "occurrences",

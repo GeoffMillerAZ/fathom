@@ -1,0 +1,446 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "properties": [
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\".github/workflows/ci.yml\",\"reason\":\"input-capability-unproven\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"Chart.yaml\",\"reason\":\"input-capability-unproven\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"Dockerfile\",\"reason\":\"input-capability-unproven\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"main.go\",\"reason\":\"outside-inventory-dialects\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"main.tf\",\"reason\":\"input-capability-unproven\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"nested/Dockerfile\",\"reason\":\"input-capability-unproven\"}"
+      },
+      {
+        "name": "fathom:scope",
+        "value": "written inventory inputs in Dockerfile, Compose, Kubernetes, GitHub Actions, Terraform and Helm"
+      },
+      {
+        "name": "fathom:withheld",
+        "value": "{\"source\":{\"path\":\"main.tf\",\"line\":5},\"reason\":\"credential-shaped-reference\"}"
+      },
+      {
+        "name": "fathom:withheld-count",
+        "value": "1"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "container",
+      "bom-ref": "fathom:component:4630343792ee8555ee37b503a2bd95a2f7f2b9832e9e4061f43c9788669cc601",
+      "name": "example/app",
+      "version": "v1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "Dockerfile",
+            "line": 3
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "example/app:v1"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "tag"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "image"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:value-class",
+          "value": "literal"
+        },
+        {
+          "name": "fathom:purl-reason",
+          "value": "registry-not-written"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"Dockerfile\",\"entity\":\"Dockerfile.short\",\"fact\":\"image.pin_class\",\"line\":3}"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "fathom:component:034b16b156d0ce52b2ecafa5b18aaeb740e1c7dbf1a3c4de044e62541f408f86",
+      "group": "registry.example",
+      "name": "derived",
+      "version": "v3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "nested/Dockerfile",
+            "line": 2
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "registry.example/derived:v3"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "tag"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "image"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:value-class",
+          "value": "defaulted"
+        },
+        {
+          "name": "fathom:purl-reason",
+          "value": "image-reference-not-literal"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"nested/Dockerfile\",\"entity\":\"Dockerfile.$BASE\",\"fact\":\"image.pin_class\",\"line\":2}"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "fathom:component:fa692974d65e8f57a66532772d8399cb85d488c8cf7e34e0dbd7ac404a5ebec8",
+      "group": "registry.example",
+      "name": "team/base",
+      "version": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "purl": "pkg:docker/team/base@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb?repository_url=registry.example",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "Dockerfile",
+            "line": 2
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "registry.example/team/base@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "digest"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "image"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:value-class",
+          "value": "literal"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"Dockerfile\",\"entity\":\"Dockerfile.pinned\",\"fact\":\"image.pin_class\",\"line\":2}"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "fathom:component:ec41958e7f4d929875843acd90b83223efaf525bf3b8d39bdf9592573e494f23",
+      "group": "registry.example",
+      "name": "team/base",
+      "version": "v2",
+      "purl": "pkg:docker/team/base@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?repository_url=registry.example",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "Dockerfile",
+            "line": 1
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "registry.example/team/base:v2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "digest"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "image"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:value-class",
+          "value": "literal"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"Dockerfile\",\"entity\":\"Dockerfile.tagged\",\"fact\":\"image.pin_class\",\"line\":1}"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "fathom:component:19ca1cd52b296bb9c0dd31e0bfd3658a87f5560fd191467b21e7f679af4c0294",
+      "group": "registry.example",
+      "name": "untagged",
+      "purl": "pkg:docker/untagged?repository_url=registry.example",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "Dockerfile",
+            "line": 4
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "registry.example/untagged"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "untagged"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "image"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:version-reason",
+          "value": "no-exact-written-version"
+        },
+        {
+          "name": "fathom:value-class",
+          "value": "literal"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"Dockerfile\",\"entity\":\"Dockerfile.raw\",\"fact\":\"image.pin_class\",\"line\":4}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fathom:component:bc9c2b0c524130f7f15e807296a3b9a2046057f3887b280e32a85cd387104d99",
+      "name": "chart",
+      "purl": "pkg:generic/chart",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "Chart.yaml",
+            "line": 6
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "chart"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "constraint"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "helm-chart"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:version-reason",
+          "value": "no-exact-written-version"
+        },
+        {
+          "name": "fathom:constraint",
+          "value": "~1.2.3"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"Chart.yaml\",\"entity\":\"dependencies[0]\",\"fact\":\"input.constraint\",\"line\":6}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fathom:component:2c438dea32ceaed52164f6725cac5791cddc859e74d50e193e5bd956cd3f51fa",
+      "name": "git::https://example.test/mod.git",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "main.tf",
+            "line": 2
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "git::https://example.test/mod.git"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "unknown"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "terraform-module"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:version-reason",
+          "value": "no-exact-written-version"
+        },
+        {
+          "name": "fathom:purl-reason",
+          "value": "locator-form-not-admitted"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\"main.tf\",\"entity\":\"main.module.known\",\"fact\":\"terraform.module.source\",\"line\":2}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fathom:component:e685a1001995a604c2e219a0a12bbf862eeda5a8637796782cb593b21d30fb6f",
+      "group": "Example",
+      "name": "Action",
+      "version": "cccccccccccccccccccccccccccccccccccccccc",
+      "purl": "pkg:github/example/action@cccccccccccccccccccccccccccccccccccccccc",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/ci.yml",
+            "line": 6
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "Example/Action@cccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "commit"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "github-actions-use"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\".github/workflows/ci.yml\",\"entity\":\"ci.build\",\"fact\":\"gha.uses.pin_class\",\"line\":6}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fathom:component:7489e1f7af91ad36f4237ee1646436a5d4e627f95b7f2969d5a6437ab9906d9f",
+      "group": "example",
+      "name": "checkout",
+      "version": "refs/tags/v2",
+      "purl": "pkg:github/example/checkout@v2#subdir",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/ci.yml",
+            "line": 7
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "fathom:reference",
+          "value": "example/checkout/subdir@refs/tags/v2"
+        },
+        {
+          "name": "fathom:pin-class",
+          "value": "tag"
+        },
+        {
+          "name": "fathom:source-kind",
+          "value": "github-actions-use"
+        },
+        {
+          "name": "fathom:input-sites",
+          "value": "1"
+        },
+        {
+          "name": "fathom:source-site",
+          "value": "{\"path\":\".github/workflows/ci.yml\",\"entity\":\"ci.build\",\"fact\":\"gha.uses.pin_class\",\"line\":7}"
+        }
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete"
+    }
+  ]
+}

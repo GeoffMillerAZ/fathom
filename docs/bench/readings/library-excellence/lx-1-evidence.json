@@ -123,8 +123,8 @@
     },
     {
       "name": "sbom",
-      "needs": ["read", "inputs", "deps"],
-      "delivery": "planned"
+      "needs": ["read", "inputs"],
+      "delivery": "shipped"
     },
     {
       "name": "occurrences",

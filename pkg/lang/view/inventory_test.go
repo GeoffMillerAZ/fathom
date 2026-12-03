@@ -45,11 +45,11 @@ func TestInventoryPreservesImageAndActionOccurrences(t *testing.T) {
 	}}
 	want := []InventoryEntry{
 		{Kind: "github-actions-use", Reference: "example/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", PinClass: "commit", Source: InputSite{Path: workflow, Entity: "job", Fact: "gha.uses.pin_class", Line: 4}},
-		{Kind: "image", Reference: "example/helper", PinClass: "untagged", ValueClass: "literal", Source: InputSite{Path: workflow, Entity: "job", Fact: "image.pin_class", Line: 6}},
+		{Kind: "image", Reference: "example/helper", PinClass: "untagged", ValueClass: "literal", Repository: "example/helper", Source: InputSite{Path: workflow, Entity: "job", Fact: "image.pin_class", Line: 6}},
 		{Kind: "github-actions-use", PinClass: "unknown", Source: InputSite{Path: workflow, Entity: "job", Fact: "gha.uses.pin_class", Line: 8}},
 		{Kind: "github-actions-use", PinClass: "unknown", Source: InputSite{Path: workflow, Entity: "job", Fact: "gha.uses.pin_class", Line: 8}},
 		{Kind: "github-actions-use", PinClass: "unknown", Source: InputSite{Path: workflow, Entity: "job", Fact: "gha.uses.pin_class", Line: 9}},
-		{Kind: "image", Reference: "registry.example.test:5000/os/base:v1@" + digest, PinClass: "digest", ValueClass: "defaulted", Source: InputSite{Path: "Dockerfile", Entity: "base", Fact: "image.pin_class", Line: 2}},
+		{Kind: "image", Reference: "registry.example.test:5000/os/base:v1@" + digest, PinClass: "digest", ValueClass: "defaulted", Registry: "registry.example.test:5000", Repository: "os/base", Source: InputSite{Path: "Dockerfile", Entity: "base", Fact: "image.pin_class", Line: 2}},
 		{Kind: "image", PinClass: "unknown", ValueClass: "expression", Source: InputSite{Path: "Dockerfile", Entity: "future", Fact: "image.pin_class", Line: 6}},
 	}
 	for _, files := range [][]FileResult{{docker, actions}, {actions, docker}} {

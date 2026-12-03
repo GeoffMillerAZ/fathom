@@ -34,6 +34,8 @@ type InventoryEntry struct {
 	Reference  string    `json:"reference"`
 	PinClass   string    `json:"pin_class"`
 	ValueClass string    `json:"value_class,omitempty"`
+	Registry   string    `json:"registry,omitempty"`
+	Repository string    `json:"repository,omitempty"`
 	Constraint string    `json:"constraint,omitempty"`
 	Source     InputSite `json:"source"`
 }
@@ -72,7 +74,8 @@ func Inventory(files []FileResult) []InventoryEntry {
 		return cmp.Or(cmp.Compare(a.Source.Path, b.Source.Path), cmp.Compare(a.Source.Line, b.Source.Line),
 			cmp.Compare(a.Source.Entity, b.Source.Entity), cmp.Compare(a.Kind, b.Kind),
 			cmp.Compare(a.Reference, b.Reference), cmp.Compare(a.PinClass, b.PinClass),
-			cmp.Compare(a.ValueClass, b.ValueClass), cmp.Compare(a.Constraint, b.Constraint),
+			cmp.Compare(a.ValueClass, b.ValueClass), cmp.Compare(a.Registry, b.Registry),
+			cmp.Compare(a.Repository, b.Repository), cmp.Compare(a.Constraint, b.Constraint),
 			cmp.Compare(a.Source.Fact, b.Source.Fact))
 	})
 	return out
@@ -146,6 +149,7 @@ func inventoryImage(site InputSite, facts inputFacts) InventoryEntry {
 	default:
 		return out
 	}
+	out.Registry, out.Repository = registry, name
 	out.Reference = name
 	if registry != "" {
 		out.Reference = registry + "/" + out.Reference

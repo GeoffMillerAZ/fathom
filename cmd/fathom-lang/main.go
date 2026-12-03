@@ -69,6 +69,7 @@ const usage = `usage:
   fathom-lang links [-root DIR] [-family ID]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
+  fathom-lang sbom [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts]
@@ -147,6 +148,7 @@ with -engine and name the export with -file. The command prints SQL without open
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
+fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
 fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and
 prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reason codes, never file text. A path
 is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's
@@ -252,6 +254,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdInventory(ctx, args[1:], out)
 	case "facts":
 		err = cmdFacts(ctx, args[1:], in, out)
+	case "sbom":
+		err = cmdSBOM(ctx, args[1:], out)
 	case "treedelta":
 		err = cmdTreeDelta(ctx, args[1:], out)
 	case "schema":

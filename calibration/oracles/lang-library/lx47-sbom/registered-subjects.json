@@ -1,0 +1,298 @@
+[
+  {
+    "fixture": false,
+    "revision": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+    "subject": "cobra"
+  },
+  {
+    "fixture": false,
+    "revision": "45ffa3c668f7105e92089220d42aa64c9acbd11c",
+    "subject": "go-cli"
+  },
+  {
+    "fixture": false,
+    "revision": "9ec59baffb547e24f1468a53eb82901e58feabd8",
+    "subject": "prometheus"
+  },
+  {
+    "fixture": false,
+    "revision": "864b569cf8453654fc3bc2c64108c0f644e2918c",
+    "subject": "fastapi"
+  },
+  {
+    "fixture": false,
+    "revision": "22d924701a6ae2e4cd01e9a15bbaf3946094af65",
+    "subject": "flask"
+  },
+  {
+    "fixture": false,
+    "revision": "c8bb9bfaa2843e7844b5bb13bed4370b51feec4f",
+    "subject": "attrs"
+  },
+  {
+    "fixture": false,
+    "revision": "669cd3ed7cb5726024331a7a1cf35125669feb30",
+    "subject": "fp-ts"
+  },
+  {
+    "fixture": false,
+    "revision": "72bc92191ab959e27a969dc4476e14d95416573f",
+    "subject": "rxjs"
+  },
+  {
+    "fixture": false,
+    "revision": "8b1cb721001cb1a47b068002d1bed12d12b8d88b",
+    "subject": "react-bootstrap"
+  },
+  {
+    "fixture": false,
+    "revision": "a438ec39512c3381f4785a1f3058982ce9845970",
+    "subject": "eslint"
+  },
+  {
+    "fixture": false,
+    "revision": "88fc44564552176b761dbb9531f9977386d041c0",
+    "subject": "openlayers"
+  },
+  {
+    "fixture": false,
+    "required_inventory_stop": {
+      "path": ".",
+      "reason": "inventory-limit",
+      "subtree": true
+    },
+    "revision": "5a106753839fd7e1b86138c3a5f6b348341147a7",
+    "subject": "webpack"
+  },
+  {
+    "fixture": false,
+    "revision": "d13526d02a2de92c4ad7b62c15cd980636543fe2",
+    "subject": "headlessui"
+  },
+  {
+    "fixture": false,
+    "required_inventory_stop": {
+      "path": ".",
+      "reason": "inventory-limit",
+      "subtree": true
+    },
+    "revision": "6b08a2242ff081f8446b0421d8824521d3c3f1d5",
+    "subject": "fathom"
+  },
+  {
+    "fixture": false,
+    "revision": "d1c06ef6b41d88d76866aea43c246cd7c63d04fa",
+    "selection_sha256": "d1838712adf4bfce861ecdbb3cacd0b6101066b0b1182eaa14fff252faa51187",
+    "subject": "dockerfile-docker-cli"
+  },
+  {
+    "fixture": false,
+    "revision": "a32dc3da722e6b2e4fbfc72e40b1a697c4686460",
+    "selection_sha256": "6346c4dfb36c70b82f36282ebb31cd429a3137f05b6c52abd2eb9481b70813f0",
+    "subject": "dockerfile-docker-compose"
+  },
+  {
+    "fixture": false,
+    "revision": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+    "selection_sha256": "97783c647379f56c50ddfd0a4cc0ca813548131cb3d1adb175e5b8d63f61e081",
+    "subject": "dockerfile-docker-python"
+  },
+  {
+    "fixture": false,
+    "revision": "e3c451d60f119b71caebf13c98ac45da6e15b4b7",
+    "selection_sha256": "539aa32b395c55ef4d804bb11d190c7ad4cd8a05cd4c035aee4deab8b892a350",
+    "subject": "actions-workflows"
+  },
+  {
+    "fixture": false,
+    "revision": "fdd9e7646b7b8ce1d77f738e412ffc608c2f0545",
+    "selection_sha256": "042c09132639e54780f6c9ef9a37884755e3dbb8b939944f1e62fc39f2589089",
+    "subject": "actions-cli"
+  },
+  {
+    "fixture": false,
+    "revision": "ba56102387ef21a3b04b357e5b183d48f0afefc7",
+    "selection_sha256": "ef3c6b3406188d59ee513d9d68c3bbab669692b33859685f940b4e86c2bee83e",
+    "subject": "actions-framework"
+  },
+  {
+    "fixture": false,
+    "revision": "30f4b7f6a6c3b0c0ecf4d4efb0de203c48d11562",
+    "selection_sha256": "2e2902e1bcbce942e35b2f5e9a93d7bc015277e7ba7d18dd4cf9276d280a3a30",
+    "subject": "compose-samples"
+  },
+  {
+    "fixture": false,
+    "revision": "a32dc3da722e6b2e4fbfc72e40b1a697c4686460",
+    "selection_sha256": "4622ff9593c2114e347a82926056f06f21435f7c79c87cfb4310d31c6ff9d245",
+    "subject": "compose-suite"
+  },
+  {
+    "fixture": false,
+    "revision": "d6b8cd27eacb51e651a1aa6f7c190a28713eff6e",
+    "selection_sha256": "3925fcb768e0fa8d9dbc47165895334237c8c48f45dbcb41c855546598835fb2",
+    "subject": "kubernetes-1"
+  },
+  {
+    "fixture": false,
+    "revision": "38e7348eb289eb5b87c0c6e8cb19ced0449dc389",
+    "selection_sha256": "9b676363499e4c66f81fb32564cc2f08657f3e335fd0846e90c23bfbb55a142c",
+    "subject": "kubernetes-2"
+  },
+  {
+    "fixture": false,
+    "revision": "190ae921b848ec010b8be4457533837ed8fce258",
+    "selection_sha256": "04ac0a16970f95cafd93efb0b775a9dc9e7a083d46d19511d9b95323580fd929",
+    "subject": "kubernetes-3"
+  },
+  {
+    "fixture": false,
+    "revision": "ca6c2a65454737236fb7a937bd9b17e42b07e9de",
+    "selection_sha256": "e71f96d028b97758bc358a15f1f1c215dc0fd66dfd25993026cc1ac3c5998727",
+    "subject": "kubernetes-4"
+  },
+  {
+    "fixture": false,
+    "revision": "0a5901f3c64f11e92e487799b8da3f00cca37515",
+    "selection_sha256": "36917e46cb59c365e3f3b72b84e5ba463daf2d75b2bd0fb8ff5b3d76db41fd69",
+    "subject": "kubernetes-5"
+  },
+  {
+    "fixture": false,
+    "revision": "799f3d73b5adf5758c3119c9201d9f417accb6d0",
+    "selection_sha256": "c79fb70cdbd9f4dbfb90e9008d92748953a5698e78a9364f54b0f131bb02de87",
+    "subject": "kubernetes-6"
+  },
+  {
+    "fixture": false,
+    "revision": "634a6ec1a5d9dcc2433571cdb2f4c58a4bb29caf",
+    "subject": "pip"
+  },
+  {
+    "fixture": false,
+    "revision": "95f8322ee1dcda7ceace7b1c4f6c9915b36d748f",
+    "selection_sha256": "69ea433e9ced3ee0108cb941ef1233e5527ba80468b21c7d26a3382de5556723",
+    "subject": "fastapi-packaging"
+  },
+  {
+    "fixture": false,
+    "revision": "c5a3873b2e6de678aeee02d548732d92601884f5",
+    "subject": "blueprint"
+  },
+  {
+    "fixture": false,
+    "revision": "4649aa9700619f94cf9c66876e9549d83420e16c",
+    "subject": "ripgrep"
+  },
+  {
+    "fixture": false,
+    "revision": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a",
+    "subject": "clap"
+  },
+  {
+    "fixture": false,
+    "revision": "2920c984290229ab4e0ca0452ef09e48a82063f3",
+    "subject": "crossbeam"
+  },
+  {
+    "fixture": false,
+    "revision": "2b527599eb9eea0dcc288c704584f242f26a5c61",
+    "subject": "regex"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "86e7e2852465be35317f587a665c8bdfd284ef4bf3dfcaf289c2f37408fa64cb",
+    "subject": "format-fixture-01"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "90edfd21d265ece7de2346d014244d7a0095e0181aa5695bfa3f094f67a37479",
+    "subject": "format-fixture-02"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "e925ec4dd3c5cca4004ff12a80c2cc7e97d7b51a74040d3202fe5bbf0a843f7e",
+    "subject": "format-fixture-03"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "8d29d0cc445ca78a69ea93008022da0b54c161a4cce8b8b362edb2519cd794ac",
+    "subject": "format-fixture-04"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "c6ca758b351d57d71071e72d76b9cfa6f8ed9298cd8115e6c03b58b181b5529d",
+    "subject": "format-fixture-05"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "1f3160560cd197ebaea296bbf280f08c41d76b80cf8e729bf8e07f4cb0eebd1c",
+    "subject": "format-fixture-06"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "e91e1a545ffd36972e89ca77cabbeedf9f99413c134b1c8b7628763872869201",
+    "subject": "format-fixture-07"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "0779af9b5a960b3d162e5187728bb288ab5a2a4a9e40e812a78277b98276facc",
+    "subject": "format-fixture-08"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "d312ff08f801b3ae6af5214ad7bd8dafceb63951b16be2c91e8c5b98175647fb",
+    "subject": "format-fixture-09"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-format-fixture",
+    "selection_sha256": "adb58d90362a8951e0b9b5e122d065e6a6c291874e4072ebfc9851d1d05dec99",
+    "subject": "format-fixture-10"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-T27-FIX-1-fixture",
+    "selection_sha256": "bd6057e69e368c84cd495f112d89552d0cb16f82c8fc76b523a764c9f6e3319d",
+    "subject": "cold-format-fixture"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-T27-FIX-2-fixture",
+    "selection_sha256": "77ad1618c49552a2395a671b7ad62fe5147772ce6b97c85d7cd016183e42e823",
+    "subject": "cold-written-pins"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-T27-FIX-2-fixture",
+    "selection_sha256": "df095f14da7aeea08a63f6ba7178a75e693dcd1552d50e0cbbb564aa11f791d4",
+    "subject": "cold-credential-github"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-T27-FIX-2-fixture",
+    "selection_sha256": "3288455fb215b22e327c4a43fed10fea789624b97ab8aa423203d109a968f407",
+    "subject": "cold-credential-aws"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-T27-FIX-3-fixture",
+    "selection_sha256": "d8a168d340a789d93c99556510966bf867297b3ddcf82186f8bb567dd9d121f9",
+    "subject": "cold-credential-provider"
+  },
+  {
+    "fixture": true,
+    "revision": "authored-T27-FIX-3-fixture",
+    "selection_sha256": "430138d18921498c4d3601b39c8944f7b053f2478ab026b4e178ce6850a4afb6",
+    "subject": "cold-credential-path"
+  }
+]
