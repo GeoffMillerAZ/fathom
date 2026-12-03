@@ -145,3 +145,12 @@ audit lanes.
 - [ ] AUD-4 Read a Terraform required provider with no source as the implied `hashicorp/<name>` address with implied provenance, or leave its reference empty with a reason. Prove the inventory excludes the bare local name as an address in this case. [AUD-4] {id: AUD-4}
 - [ ] AUD-5 Report standalone `override.tf` and `*_override.tf` as override files with the module reader's unknown reason. Prove that their blocks emit no managed resources in a standalone read. [AUD-5] {id: AUD-5}
 - [ ] AUD-6 Use the reading's actual uncompared-file tally in the generated matrix reason, or omit the number. Prove that the published reason is accurate on a measured reading with uncompared files. [AUD-6] {id: AUD-6}
+
+## Extractor audit
+
+- Go B1 and B2 (issue #362, F42). B1 prevents a same-file call from being
+  attributed to a function shadowed by a local name. B2 uses the preceding
+  import-path segment to qualify an alias when the last segment is `v2` or
+  higher. A package directory named `v2` or higher can therefore still be
+  qualified by the preceding segment. The one-file reader lacks the module
+  context needed to distinguish that directory from a major-version suffix.
