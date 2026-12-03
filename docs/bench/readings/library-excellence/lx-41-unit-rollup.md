@@ -3,9 +3,10 @@ LX-41 verdict: PASS for bundle 1 (K1 347/347, K2 45/45, K4 10,000/10,000 trees);
 Bundle 1 (Go packages, Go test units, Go modules, files, rollup arithmetic) is built as
 `fathom-lang rollup` and meets its three runnable bars at 100 percent. The plan row stays open:
 it also needs python, javascript, typescript and Helm units (D4), LX-40 and LX-52. Go units
-read complete only under the trust option, and then 11 of 376 packages and 0 of 292 test units:
-a lower bound, because the reader charges a target package's test files to its importer (D2,
-not in this lane; C2 is the size of that fix). No holdout was run; one is owed.
+read complete only under the trust option, and then, re-run on main after `ea515cd8e`, 34 of
+376 packages and 0 of 292 test units. That share is no longer a lower bound: since `ea515cd8e`
+the reader charges no importer a target package's test files, and what stops the rest is the
+reader's own typed unknowns (section 4). No holdout was run; one is owed.
 
 # LX-41 unit rollup for Go packages and modules (bundle 1)
 
@@ -95,9 +96,17 @@ is not used.
   path, reason `symlink`), hides version-control directories, and lists every skipped path with its
   reason (`symlink`, `not-regular`, `unreadable`, `invalid-path`, `entry-limit`, `file-limit`).
   Every read is bounded by the reader's per-file limit. The library runs no tool and uses no network.
-- Rules 2 to 5: membership from the path alone; a file outside them is a `file` unit with
-  `excluded-directory`, `excluded-name`, `no-go-module` or `unreadable-go-module`. A non-Go edge
+- Rules 2 to 5: membership from the path and the package clause; a file outside them is a `file`
+  unit with `excluded-directory`, `excluded-name`, `documentation-package` (the Go tool ignores
+  `package documentation`), `no-go-module`, `no-module-path` (a `go.mod` read whole with no
+  `module` line) or `unreadable-go-module` (a read error or the size limit). A non-Go edge
   target (for example `go.mod`) is a `file` unit with `not-go-source`.
+- A `go-module` reads complete only when it holds a package or test unit and every one of them
+  is complete: one with none carries `no-members`, and one whose directory rule 2 excludes also
+  carries `excluded-directory`. Two directories that derive one import path (a nested `go.mod`
+  naming a sibling's path, or two `go.mod` files with one module path) share its id: that
+  package and test unit carry `duplicate-import-path` naming the later directory, and every
+  module holding either directory lists the unit and reads incomplete.
 - Rule 6 reads each Go file's header (package clause, build lines, cgo import) and the file name's
   target suffix; a hit marks the directory's `go-package` and `go-test` incomplete and keeps the members.
 - Rule 8: a skipped member, a skipped subtree holding a unit's directory or module root, or a
@@ -107,7 +116,11 @@ is not used.
   to unit, kind) with file edges and distinct member files; same-unit edges are `internal`, an edge
   with no unit is `unresolved`. An external unit's `pins` are the written versions only (empty for Go).
 - Rules 11 and 13: units are `pkg/depgraph` units; `-dependents` is `depgraph.Dependents` over unit
-  edges, so a directory is never expanded and no unit depends on a `go-test` unit.
+  edges, so a directory is never expanded and no unit depends on a `go-test` unit. The answer
+  carries `complete` and, when false, `incomplete_units`: it is complete only when every Go unit
+  of the rollup reads complete (external units and non-Go file targets have no edge out and are
+  not counted). That is wider than the exact reverse rule and sound: an incomplete unit anywhere
+  may hide an edge into the closure.
 - D1: the `unit` fact in the capability table (generator, own commit); `rollup` needs `read`,
   `deps`, `unit` and is shipped. `unit` is unmeasured debt for every ring 1 dialect.
 
@@ -115,12 +128,13 @@ is not used.
 
 | bar | population | result |
 |---|---|---|
-| K1 Go packages and tests: members equal `go list -e -json ./...` GoFiles (with CgoFiles), test members equal TestGoFiles plus XTestGoFiles, key equals ImportPath | 347 directories with a buildable file and no rule 6 condition (minimum 300): cli 254, prometheus 93, cobra 0 | 347/347 = 100.0% PASS |
+| K1 Go packages and tests: members equal `go list -e -json ./...` GoFiles (with CgoFiles), test members equal TestGoFiles plus XTestGoFiles, `documentation-package` files equal IgnoredGoFiles, key equals ImportPath | 347 directories with a buildable file and no rule 6 condition (minimum 300): cli 254, prometheus 93, cobra 0 | 347/347 = 100.0% PASS |
 | K2 Go modules: each `go.mod` module path equals `go list -e -m -json` Path | 45 `go.mod` files (minimum 10): cobra 1, cli 1, prometheus 4, kubernetes 39 | 45/45 = 100.0% PASS |
 | K3 Go closures, trusted stress only | 0 unit-complete closures untrusted | no population; not run with the trust option as a pass |
-| K4 arithmetic and completeness | 10,000 generated trees, seed (41, 2026), with cycles, unknowns, skipped files, subtrees and `go.work` | 10,000/10,000 = 100.0% PASS |
+| K4 arithmetic and completeness | 10,000 generated trees, seed (41, 2026), with cycles, unknowns, skipped files, subtrees, `go.work` and `package documentation` files; package, test and module completeness recomputed | 10,000/10,000 = 100.0% PASS |
 
-K1 and K2 ran in `TestRollupNativeGoList` (opt-in) with go1.26.3, each subject copied to a
+K1 and K2 ran in `TestRollupNativeGoList` (opt-in) with go1.26.3, re-run unchanged on main after
+`ea515cd8e` with the round 2 fixes, each subject copied to a
 scratch directory, `GOWORK=off GOFLAGS=-mod=mod GOENV=off GOPROXY=off GOTOOLCHAIN=local
 GOSUMDB=off` and an empty module cache. Not graded, and reported apart:
 
@@ -133,22 +147,36 @@ GOSUMDB=off` and an empty module cache. Not graded, and reported apart:
 
 ## 4. Unit reading on the three subjects (sizes, no bar)
 
+Re-run on this branch after merging main at `ea515cd8e` (ordinary Go builds omit test
+companions) and the round 2 fixes.
+
 | | go-package | go-test | go-module | file | ext |
 |---|---|---|---|---|---|
 | units | 376 | 292 | 6 | 19 | 434 |
 | complete, untrusted | 0 | 0 | 0 | 0 | 0 |
-| complete, `-trust-unmeasured go` | 11 (2.9%) | 0 | 0 | 0 | 0 |
+| complete, `-trust-unmeasured go` | 34 (9.0%) | 0 | 0 | 0 | 0 |
 
-Trusted causes: `member-incomplete` on 365 packages and 292 test units (the D2 test-file charge
-and the reader's other unknowns), `build-constraint` on 21 packages, `target-suffix` on 9, a second
-package clause on 1. The 19 file units are `go.mod` and `go.sum` targets (`not-go-source`, not read).
-File edges: 17,929 across units, 3,315 internal, 0 unresolved. The complete share is a lower bound;
-C2 sizes the D2 fix (42 of 1,391 file closures with `go.mod` as a leaf).
+Before `ea515cd8e` the trusted reading was 11 packages (2.9%). Trusted causes: `member-incomplete`
+on 342 packages, 292 test units and all 6 modules; `build-constraint` on 21 packages and 16 test
+units; `target-suffix` on 9 and 7; a second package clause on 1 package. The round 2 causes and
+reasons (`no-members` on a module, `excluded-directory` on a module, `duplicate-import-path`,
+`no-module-path`, `documentation-package`) occur 0 times here. The 19 file units are `go.mod` and
+`go.sum` targets (`not-go-source`, not read). File edges: 17,929 across units, 3,315 internal,
+0 unresolved.
+
+The complete share is not a lower bound. Since `ea515cd8e` no file is charged a `_test.go` file
+of another directory (0 such unknowns on the 1,391 files). Of the 671 incomplete non-test files,
+trusted, the reader's typed unknowns are `external-unpinned` on 545 (Go external imports carry
+no pin), a constrained or target-suffixed file of an imported package on 285, a constrained
+file of the file's own directory on 135, `unresolved-alias` on 15 and `unbounded-glob` on 1 (a
+file can carry several). Each is a real unknown, so the share is what the reader can state,
+not a share that a known reader defect lowers.
 
 ## 5. Decisions applied
 
 - D1: `unit` fact capability, generator commit; proposed decision-record text is in the pull request.
-- D2: not in this lane; `pkg/lang/deps/go.go` and every Go reader file are unchanged.
+- D2: not in this lane; `pkg/lang/deps/go.go` and every Go reader file are unchanged here. Main's
+  `ea515cd8e` has since removed the test-file charge, and section 4 is re-run on it.
 - D3: membership built now, gated on C1, K1 and K2.
 - D4: the LX-41 plan row text is amended as proposed.
 - Toolchain: go1.26.3 (the go-mod oracle's pin); go1.27.4 is not used.
@@ -169,4 +197,4 @@ sparse patterns, then:
     FATHOM_LX41_GO=<go1.26.3 bin/go> FATHOM_LX41_SUBJECTS=<cobra>:<cli>:<prometheus> \
       FATHOM_LX41_MODULE_SUBJECTS=<kubernetes> go test ./cmd/fathom-lang -run TestRollupNativeGoList -v
     go test -race ./cmd/fathom-lang -run TestRollupArithmetic
-    fathom-lang rollup -root <subject> [-trust-unmeasured go]
+    fathom-lang rollup -root <subject> [-trust-unmeasured go] [-dependents UNIT]
