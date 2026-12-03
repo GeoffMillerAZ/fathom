@@ -143,6 +143,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readJavaDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "typescript", "javascript":
 		readTSJSDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "json":
+		readJSONDependencies(src, &f)
 	case "dockerfile":
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "c":
@@ -213,8 +215,23 @@ func (r *Reader) finish(f *result) {
 }
 
 func (r *Reader) finishWithAdmission(f *result, state admission) {
+	if f.Dialect == "json" {
+		for _, edge := range f.Edges {
+			if edge.Provenance == ProvenanceDeclared && (edge.Kind == KindImport || edge.Kind == KindEmbed) {
+				// The JSON reader certifies an empty set for these kinds.
+				// Retain the declaration and disclose why the scope is withheld.
+				f.addUnknown(Unknown{Code: UnknownUnsupportedConstruct,
+					DecidableBy: []DecidableBy{DecideDeclaration}})
+				break
+			}
+		}
+	}
 	known := builtinDependencyKinds[f.Dialect] != nil || r.packs[f.Dialect].reader != nil
 	f.finish(r.activeAdmission(f.Dialect, state), known, r.trusted[f.Dialect])
+	if f.Dialect == "json" && f.Complete {
+		f.Complete = false
+		f.CompleteKinds = slices.Clone(builtinDependencyKinds[f.Dialect])
+	}
 }
 
 func (r *Reader) applyDeclarations(f *result) {
@@ -256,6 +273,8 @@ func init() {
 	// DEP-M1 qualified JavaScript and TypeScript with low coverage.
 	admissions["javascript"] = measured
 	admissions["typescript"] = measured
+	// LX-58 accounts for import and embed in JSON data.
+	admissions["json"] = measured
 }
 
 // Read regular files only. Neither filesystem errors nor parser errors are

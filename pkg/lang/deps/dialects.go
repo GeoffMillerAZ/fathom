@@ -21,6 +21,7 @@ var builtinDependencyKinds = map[string][]Kind{
 	"go":         {KindBuildInput, KindConfigRef, KindEmbed, KindImport},
 	"java":       {KindImport},
 	"javascript": {KindConfigRef, KindImport},
+	"json":       {KindEmbed, KindImport},
 	"python":     {KindImport},
 	"rust":       {KindBuildInput, KindImport},
 	"typescript": {KindConfigRef, KindImport},

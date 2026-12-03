@@ -14,8 +14,8 @@ edges and unknowns.
 sorted arrays, including when empty. Identical repository inputs produce identical
 bytes across runs and checkout paths.
 
-A file is complete only if the reader accounts for every dependency construct in
-its dialect and resolves every one. Any unknown leaves the file incomplete. A
+A file with `complete: true` has resolved dependency evidence for every kind.
+Any unknown leaves the file incomplete. A
 reader without a passing admission is unmeasured. Its files remain incomplete
 unless the consumer explicitly trusts the dialect by name and the result records
 that trust. A dialect with a failed soundness reading is detect-only. A consumer
@@ -42,6 +42,7 @@ precedence.
 |---|---|---|
 | `go` | `.go` | Unmeasured. COV-M3 found zero complete files out of 1,391. B1 and B2 were inconclusive, and B3 passed. |
 | `javascript` | `.js`, `.jsx`, `.mjs`, `.cjs` | Measured, low coverage (DEP-M1). The COV-M1 final reading is unverified. |
+| `json` | `.json` | Measured for `import` and `embed` (LX-58). Bounded UTF-8 JSON data has an empty built-in edge set for those kinds. |
 | `typescript` | `.ts`, `.tsx`, `.mts`, `.cts` | Measured, low coverage (DEP-M1). The COV-D11 sealed baseline found 259 external-as-local claims across 222 baseline-complete files. R1 withholds completeness where repository locality is unproved, even with a version pin. The one R5 correction check closed with B1–B3 passing and 501 of 2,077 files complete. The COV-M1 final reading is unverified. |
 | `python` | `.py` | Measured, low coverage (DEP-M2). The COV-M2 final reading is unverified. |
 | `dockerfile` | `Dockerfile`, `Containerfile`, either with a dotted suffix, or a basename ending in `.dockerfile` or `.containerfile` (case-insensitive) | Detect-only (DEP-M3). |
@@ -54,6 +55,17 @@ Built-in reads, resolver reads and local resolver targets all refuse observable
 symlinks and components they cannot safely inspect. These checks depend on an
 accurate view that stays stable for the read. The CLI uses `os.OpenRoot` for
 filesystem confinement.
+
+Use `fathom-lang deps -root REPOSITORY path/to/data.json` to read a JSON data file.
+`Reader.Dialects()` gives that dependency dialect's supported edge kinds. For JSON,
+`complete_kinds: ["embed", "import"]` explicitly certifies the empty set
+of edges of those kinds. A caller-declared import or embed stays visible
+and withholds that scope with an `unsupported-construct` disclosure
+decidable by declaration, alongside any unpinned external reason. The record
+carries `complete: false`. Configuration evidence comes from a separate
+configuration reader. Go's standard JSON parser admits nesting through
+10,000 containers. Its maximum-depth diagnostic reports `read-limit`.
+A syntax error encountered first or invalid UTF-8 reports `parse-error`.
 
 An inadmissible path, including one with parentheses or square brackets,
 refuses the whole batch. The coverage harness retains such inputs in the
@@ -269,6 +281,11 @@ normal command entry point. DEP-P1b owns the first live use in the CI kit,
 which starts the 30-day PF-M1 window.
 
 ## Serialized facts
+
+`complete_kinds` is optional and sorted by wire value. The field is present
+only with `complete: false`. The schema currently admits the JSON import
+and embed pair. A consumer with an explicit kind filter can use the field
+when it covers every requested kind.
 
 An edge names the importing path, kind, safe raw operand, target, resolution,
 version if pinned, source line and provenance. Line is one-based when known

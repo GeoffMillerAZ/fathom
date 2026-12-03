@@ -108,6 +108,8 @@ type tsjsSyntax struct {
 
 func inferTSJSDialect(ext string) string {
 	switch ext {
+	case ".json":
+		return "json"
 	case ".ts", ".tsx", ".mts", ".cts":
 		return "typescript"
 	case ".js", ".jsx", ".mjs", ".cjs":

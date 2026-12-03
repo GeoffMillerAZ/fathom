@@ -35,9 +35,12 @@ func TestCOVFinalSynthetic(t *testing.T) {
 		{Path: paths[2]},
 	}
 	row, _, _ := covFinalRead(t, covSubject{tsjsSubject: tsjsSubject{Dialect: "javascript"}}, tree, tree, paths, truth)
+	// JSON measures import and embed. The all-kind closure still lacks
+	// configuration evidence, so the reached JSON files block completeness.
 	if row.Score.Files != 3 || row.Score.Complete != 2 || row.Score.RejectedInputs != 1 ||
 		row.Score.RejectedOracleFiles != 1 || !row.Score.B1 || !row.Score.B2 || !row.Score.B3 ||
-		row.Closure.Selected != 3 || row.Closure.Complete != 1 || row.Closure.OnlyUnmeasured != 1 || row.Closure.RejectedBlocked != 1 {
+		row.Closure.Selected != 3 || row.Closure.Complete != 1 || row.Closure.OnlyMeasured != 2 ||
+		row.Closure.OnlyUnmeasured != 0 || row.Closure.RejectedBlocked != 1 {
 		t.Fatalf("synthetic campaign did not account for selected inputs and their closures: %+v", row)
 	}
 }

@@ -336,6 +336,9 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 	if measured {
 		trusted: false
 	}
+	if dialect == "json" {
+		complete: false
+	}
 	if complete {
 		if !measured {
 			trusted: true
@@ -349,10 +352,30 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 		}]
 		unknowns: []
 	}
+} & ({
+	complete:        bool
+	complete_kinds?: _|_
 	if !complete {
 		unknowns: [#Unknown, ...#Unknown]
 	}
-}
+} | {
+	dialect:  "json"
+	complete: false
+	complete_kinds!: ["embed", "import"]
+	measured: bool
+	if !measured {
+		trusted: true
+	}
+	unknowns: []
+	edges: [...{
+		kind:       !="import" & !="embed"
+		resolution: !="unknown"
+		if resolution == "external" {
+			version: !=""
+		}
+		...
+	}]
+})
 
 #Batch: {
 	schema_version: 1

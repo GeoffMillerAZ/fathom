@@ -15,6 +15,7 @@ func TestDependencyDialects(t *testing.T) {
 		{ID: "go", Kinds: []Kind{KindBuildInput, KindConfigRef, KindEmbed, KindImport}},
 		{ID: "java", Kinds: []Kind{KindImport}},
 		{ID: "javascript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
+		{ID: "json", Measured: true, Kinds: []Kind{KindEmbed, KindImport}},
 		{ID: "python", Measured: true, Kinds: []Kind{KindImport}},
 		{ID: "rust", Kinds: []Kind{KindBuildInput, KindImport}},
 		{ID: "typescript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},

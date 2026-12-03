@@ -96,16 +96,19 @@ type Unknown struct {
 }
 
 // FileDeps holds a file's sorted edges and unknowns, including empty arrays.
-// Complete requires zero unknowns and either passing admission (Measured) or
-// explicit opt-in to an unmeasured reader (Trusted).
+// Complete covers every edge kind and requires passing admission (Measured)
+// or explicit opt-in to an unmeasured reader (Trusted), with zero unknowns.
 type FileDeps struct {
-	Path     string    `json:"path"`
-	Dialect  string    `json:"dialect"`
-	Measured bool      `json:"measured"`
-	Trusted  bool      `json:"trusted"`
-	Complete bool      `json:"complete"`
-	Edges    []Edge    `json:"edges"`
-	Unknowns []Unknown `json:"unknowns"`
+	Path     string `json:"path"`
+	Dialect  string `json:"dialect"`
+	Measured bool   `json:"measured"`
+	Trusted  bool   `json:"trusted"`
+	Complete bool   `json:"complete"`
+	// CompleteKinds lists the edge kinds proved complete when Complete is false.
+	// The list is sorted by wire value and omitted when empty.
+	CompleteKinds []Kind    `json:"complete_kinds,omitempty"`
+	Edges         []Edge    `json:"edges"`
+	Unknowns      []Unknown `json:"unknowns"`
 	// SuppliedResolver reports that the read invoked a consumer resolver.
 	SuppliedResolver bool `json:"supplied_resolver,omitempty"`
 }

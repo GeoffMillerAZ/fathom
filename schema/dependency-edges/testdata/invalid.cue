@@ -25,6 +25,17 @@ package dependencyedges
 // case: {schema_version: 1, files: [{path: "main.go", dialect: "go", measured: false, trusted: true, complete: true, supplied_resolver: true, edges: [{from: "main.go", kind: "import", raw: "fmt", to: "go:encoding/json/v2", resolution: "runtime", version: "", line: 2, provenance: "extension"}], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "main.go", dialect: "go", measured: false, trusted: true, complete: true, supplied_resolver: false, edges: [{from: "main.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "runtime", version: "", line: 2, provenance: "extension"}], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "src/lib.rs", dialect: "rust", measured: true, trusted: false, complete: true, supplied_resolver: true, edges: [{from: "src/lib.rs", kind: "import", raw: "std", to: "rust:std", resolution: "runtime", version: "", line: 1, provenance: "extension"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: true, edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: true, complete_kinds: ["embed", "import"], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["import", "embed"], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["config-ref", "import"], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["import"], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: [], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.js", dialect: "javascript", measured: true, trusted: false, complete: false, complete_kinds: ["embed", "import"], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: false, trusted: false, complete: false, complete_kinds: ["embed", "import"], edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["embed", "import"], edges: [], unknowns: [{from: "data.json", code: "parse-error", raw: "", line: 0, decidable_by: []}]}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, edges: [], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["embed", "import"], edges: [{from: "data.json", kind: "embed", raw: "asset.bin", to: "asset.bin", resolution: "file", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
 // export: {declared_edges: []}
 // export: [{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "go", name: "https://example.org"}}]
 // export: [{from: {ecosystem: "repo", name: "../main.go"}, to: {ecosystem: "repo", name: "input.txt"}}]

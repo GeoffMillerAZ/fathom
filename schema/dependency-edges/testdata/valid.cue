@@ -81,6 +81,25 @@ sample: #Batch & {
 			]
 			unknowns: []
 		},
+		{
+			path:     "data.json"
+			dialect:  "json"
+			measured: true
+			trusted:  false
+			complete: false
+			complete_kinds: ["embed", "import"]
+			edges: []
+			unknowns: []
+		},
+		{
+			path:     "declared.json"
+			dialect:  "json"
+			measured: true
+			trusted:  false
+			complete: false
+			edges: [{from: "declared.json", kind: "import", raw: "entry.js", to: "entry.js", resolution: "file", version: "", line: 1, provenance: "declared"}]
+			unknowns: [{from: "declared.json", code: "unsupported-construct", raw: "", line: 0, decidable_by: ["declaration"]}]
+		},
 	]
 }
 

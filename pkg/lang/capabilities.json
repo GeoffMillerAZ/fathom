@@ -2119,7 +2119,7 @@
         "name": "deps",
         "state": "partial",
         "reason": "The admitted baseline had low coverage. Attached literal JSDoc imports improve the development reading; computed imports, unpinned externals and unsupported loaders still block completeness.",
-        "scope": "COV-M1 verified development B4 complete-file share with the shipped JSDoc rule. DEP-M1 is the original admission.",
+        "scope": "COV-M1 verified development B4 complete-file share with the shipped JSDoc rule. DEP-M1 is the original admission. LX-58 certifies import and embed evidence for reached JSON data.",
         "coverage": {
           "measure": "complete_files",
           "numerator": 448,
@@ -2132,6 +2132,13 @@
           },
           {
             "path": "docs/bench/readings/dependency-edges/dep-m1.md"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-58.md"
+          },
+          {
+            "path": "pkg/lang/deps/tsjs_json_test.go",
+            "test": "TestJavaScriptImportReachesJSONData"
           },
           {
             "path": "pkg/lang/deps/tsjs_test.go",

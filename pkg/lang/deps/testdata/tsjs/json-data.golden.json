@@ -1,0 +1,13 @@
+{
+  "path": "data.json",
+  "dialect": "json",
+  "measured": true,
+  "trusted": false,
+  "complete": false,
+  "complete_kinds": [
+    "embed",
+    "import"
+  ],
+  "edges": [],
+  "unknowns": []
+}
