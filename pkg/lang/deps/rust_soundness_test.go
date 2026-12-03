@@ -189,5 +189,15 @@ func TestRustSoundnessRound4(t *testing.T) {
 			macroRs+"reexport!();\n", false, walkUnknown),
 		shape("item-level m! { } in the walked scope (R4-2)",
 			macroRs+"reexport! {}\n", false, walkUnknown),
+		shape("an unlisted attribute in the walked scope (R4b)",
+			"#[go]\npub fn h() {}\n", false, walkUnknown),
+		shape("an unlisted derive in the walked scope (R4b)",
+			"#[derive(Reexport)]\npub struct S;\n", false, walkUnknown),
+		shape("a cfg-gated mod beside an unlisted attribute (R4b)",
+			cfgMod+"#[go]\npub fn h() {}\n", false, walkUnknown),
+		shape("a listed attribute in the walked scope stays complete (R4b control)",
+			"#[inline]\npub fn h() {}\n", true, []string{"edge L1 import src/prelude.rs@", "edge L2 import src/prelude.rs@"}),
+		shape("a listed derive in the walked scope stays complete (R4b control)",
+			"#[derive(Debug)]\npub struct S;\n", true, []string{"edge L1 import src/prelude.rs@", "edge L2 import src/prelude.rs@"}),
 	})
 }

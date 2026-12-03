@@ -470,8 +470,16 @@ func (r *rustRead) childAt(m rsModule, name string, line int, final bool) rsTarg
 	// count is read. tree-sitter-rust parses an item-level `m!(...);` as an
 	// expression_statement, the only statement an item scope holds, so every
 	// expression_statement counts as a macro invocation (round 4 item 2).
+	// An attribute or derive outside the closed lists may be a procedural
+	// macro that writes a binding of name, so it reads the walk unknown too
+	// (round 4b).
 	for _, k := range scope.kids {
 		switch k.typ {
+		case "attribute_item", "inner_attribute_item":
+			if !rustAttrListed(k, f.src) {
+				r.unknown(UnknownUnsupportedConstruct, name, line)
+				return rsTarget{kind: rsUnknownT}
+			}
 		case "macro_invocation", "expression_statement", "extern_crate_declaration":
 			r.unknown(UnknownUnsupportedConstruct, name, line)
 			return rsTarget{kind: rsUnknownT}

@@ -1,10 +1,13 @@
-MISS (inconclusive), 2026-12-02, round 4: 12 of 503 development-pool files read complete (round 1: 7), under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 213 and 0 wrong pins in 146 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
+MISS (inconclusive), 2026-12-03, round 4b: 9 of 503 development-pool files read complete (round 4: 12; round 1: 7), under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 113 and 0 wrong pins in 146 external edges; B1 per-file soundness ungraded; a holdout reading is owed.
 
 Count: plain forms decide 25.6 percent of 32,771 dependency sites (24.5 percent without D1); 33 of 503 files (6.6 percent) are syntax-clear and non-vacuous.
 
 Sections 1 and 2 are round 1 as committed; its first line read: "MISS (inconclusive), 2026-12-02: 7 of 503 development-pool files read complete, under the 100 complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 570 and 0 wrong pins in 330 external edges; B1 per-file soundness ungraded; a holdout reading is owed." Section 3 is the round 2
 addendum, dated 2026-12-02, after an independent review of the round 1 reader; sections 4 and 5 are the round 3
-and round 4 addenda. The round 2 first line read: "MISS (inconclusive), 2026-12-02, round 2: 12 of 503
+and round 4 addenda, and section 5 ends with the round 4b narrowing commit. The round 4 first line read: "MISS
+(inconclusive), 2026-12-02, round 4: 12 of 503 development-pool files read complete (round 1: 7), under the 100
+complete graded files B1 and B2 require; 0 module edges outside the source file's crate file set in 213 and 0 wrong
+pins in 146 external edges; B1 per-file soundness ungraded; a holdout reading is owed." The round 2 first line read: "MISS (inconclusive), 2026-12-02, round 2: 12 of 503
 development-pool files read complete (round 1: 7), under the 100 complete graded files B1 and B2 require; 0 module
 edges outside the source file's crate file set in 217 and 0 wrong pins in 146 external edges; B1 per-file soundness
 ungraded; a holdout reading is owed."
@@ -316,5 +319,58 @@ edges, which round 2's O1 and O2 graded with no miss. The grade is per edge, so 
 | B2 pins against O1 | 0 wrong of 146 | 146 of 100: met |
 | B3 byte-identical | Identical over two runs, all 503 files | met |
 | B4 complete share | 12 of 503 (2.4%) | |
+| B5 | Not reached | |
+| Holdout | Not run (ruling D4). Owed. | |
+
+### Round 4b, the narrowing commit (2026-12-03)
+
+The fourth review found one remaining way to a false complete: an attribute or derive in the scope a path walks
+into may be a procedural macro that writes `pub use regex as foo;`, and `childAt` never checked attributes. The
+check that decides a file's own attributes is now a pure `rustAttrListed` in `pkg/lang/deps/rust.go`, which
+`rustRead.attribute` calls. The scan of the walked scope in `childAt` reads the walk `unsupported-construct` when
+it holds an `attribute_item` or `inner_attribute_item` that `rustAttrListed` rejects: no `attribute` node, `::`,
+a macro in the value, a non-identifier head, a derive outside the closed derive list, or a name outside the closed
+attribute list. `cfg` is listed, so a cfg-gated `mod` alone still walks.
+
+| Input in `src/prelude.rs` | Test | Before | After |
+|---|---|---|---|
+| `#[go] pub fn h() {}` | `TestRustSoundnessRound4` | complete, no `cargo:regex` edge | unknown |
+| `#[derive(Reexport)] pub struct S;` | `TestRustSoundnessRound4` | complete, no `cargo:regex` edge | unknown |
+| cfg-gated `pub mod foo { .. }` and `#[go] pub fn h() {}` | `TestRustSoundnessRound4` | complete, no `cargo:regex` edge | unknown |
+| `#[inline] pub fn h() {}` (control) | `TestRustSoundnessRound4` | complete | complete |
+| `#[derive(Debug)] pub struct S;` (control) | `TestRustSoundnessRound4` | complete | complete |
+
+The same scratch harness read the same 503 pinned files at the round 4 head (merged with main) and with this
+commit. Output is byte-identical over two runs. O2 (`rustc --emit=dep-info`, 1.98.1) was re-run on ripgrep, the
+only subject with graded module edges, and graded both readings; it reproduced the round 4 numbers.
+
+| Measure | Round 4 | Round 4b |
+|---|---:|---:|
+| Complete files (ripgrep, clap, itertools) | 12 (12, 0, 0) | 9 (9, 0, 0) |
+| Complete with an edge | 12 | 9 |
+| `unsupported-construct` (occurrences, files) | 2,369 in 476 | 2,427 in 479 |
+| `unbounded-glob` | 175 in 23 | 175 in 23 |
+| `parse-error` | 13 in 13 | 13 in 13 |
+| Module-walk edges graded (B2, every file) | 213 | 113 |
+| Module-walk edges graded in complete files | 29 | 17 |
+| Pinned external edges | 146 | 146 |
+| `rust:std` runtime edges | 220 | 220 |
+
+All 100 dropped edges are ripgrep module walks that pass through the crate root `crates/printer/src/lib.rs` or
+`crates/searcher/src/lib.rs`, whose `#[macro_use]` (both roots) and `#![cfg_attr(docsrs, ..)]` (printer) sit
+outside the closed attribute list. The only other unlisted attributes in those two crates are the `#[macro_export]`
+items of their `macros.rs`, which no dropped walk enters. Three files that read complete in
+round 4 now read unknown: `crates/printer/src/path.rs`, `crates/printer/src/stats.rs` and
+`crates/searcher/src/sink.rs`. No edge was added: every round 4b edge is a round 4 edge with the same source,
+target and line.
+
+| Bar | Result | Sample |
+|---|---|---|
+| B1 | Ungraded, as before | 9 complete files: inconclusive |
+| B2 zero wrong file targets among complete files | 0 outside the crate file set of 17 module edges. The oracle grades crate membership only: a wrong file inside the same crate would pass. | 9 complete files: inconclusive |
+| B2 module targets, every file (not a bar) | 0 of 113 module-walk edges outside the source file's crate set, same caveat | |
+| B2 pins against O1 | 0 wrong of 146 (O1 not re-run: the external edges are unchanged) | 146 of 100: met |
+| B3 byte-identical | Identical over two runs, all 503 files | met |
+| B4 complete share | 9 of 503 (1.8%) | |
 | B5 | Not reached | |
 | Holdout | Not run (ruling D4). Owed. | |
