@@ -493,7 +493,13 @@ func TestGraphViewsAgreeWithNaiveReference(t *testing.T) {
 		ctx := func() string { return fmt.Sprintf("graph %d: %s seeds=%v", i, graphJSON(g), seeds) }
 		for _, kinds := range kindSets(rng) {
 			for _, rev := range []bool{false, true} {
-				for _, depth := range []int{0, 1, 2} {
+				depths := []int{0, 1, 2}
+				if rev {
+					// Depth 3 and 4 let the F59-R2 distance pass run more than
+					// one level (FIX 3, K362).
+					depths = append(depths, 3, 4)
+				}
+				for _, depth := range depths {
 					o := WalkOptions{Reverse: rev, Depth: depth, Kinds: kinds}
 					got, err := Closure(g, seeds, o)
 					if err != nil {

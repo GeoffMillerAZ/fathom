@@ -70,18 +70,26 @@ type Reach struct {
 // Result slices are never nil, so JSON carries [] not null.
 // Errors: empty ID, duplicate node ID, negative Depth, empty kind.
 func Closure(g Digraph, seeds []string, o WalkOptions) (Reach, error) {
+	r, _, err := closure(g, seeds, o)
+	return r, err
+}
+
+// closure is Closure that also counts the arcs it examined, for the linear
+// bound control.
+func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 	if o.Depth < 0 {
-		return Reach{}, errors.New("depgraph: negative depth")
+		return Reach{}, 0, errors.New("depgraph: negative depth")
 	}
 	kinds, err := validateKinds(o.Kinds)
 	if err != nil {
-		return Reach{}, err
+		return Reach{}, 0, err
 	}
 	seeds = sortedUnique(seeds)
 	ix, err := buildIndex(g, seeds, kinds)
 	if err != nil {
-		return Reach{}, err
+		return Reach{}, 0, err
 	}
+	visits := 0
 	n := len(ix.ids)
 	depth := make([]int, n)
 	for i := range depth {
@@ -112,6 +120,7 @@ func Closure(g Digraph, seeds []string, o WalkOptions) (Reach, error) {
 					cut = true
 				}
 				for _, a := range adj[u] {
+					visits++
 					if depth[neighbor(a)] < 0 {
 						cut = true
 					}
@@ -119,6 +128,7 @@ func Closure(g Digraph, seeds []string, o WalkOptions) (Reach, error) {
 				continue
 			}
 			for _, a := range adj[u] {
+				visits++
 				followed = append(followed, a)
 				v := neighbor(a)
 				if depth[v] < 0 {
@@ -140,13 +150,19 @@ func Closure(g Digraph, seeds []string, o WalkOptions) (Reach, error) {
 	for _, a := range followed {
 		r.Arcs = append(r.Arcs, ix.arc(a))
 	}
+	// pull[i] is the shortest selected-arc distance from an unreached node to
+	// i, computed once for the whole walk and only up to Depth-1 (-1 beyond).
+	var pull []int
+	if o.Reverse && o.Depth > 1 && len(seeds) > 0 {
+		pull = ix.distanceFromUnreached(depth, o.Depth-1, &visits)
+	}
 	for i := 0; i < n && len(seeds) > 0; i++ { // no seeds: nothing to depend on anything
 		inside := depth[i] >= 0
 		if o.Reverse {
 			if len(ix.inward[i]) == 0 {
 				continue
 			}
-			if inside && !(o.Depth > 0 && depth[i] >= 2 && ix.pullsInBounds(i, depth, o.Depth-1)) {
+			if inside && !(o.Depth > 0 && depth[i] >= 2 && pull[i] > 0) {
 				continue
 			}
 			r.Stoppers = append(r.Stoppers, ix.stopperInward(i))
@@ -162,30 +178,39 @@ func Closure(g Digraph, seeds []string, o WalkOptions) (Reach, error) {
 		r.Stoppers = append(r.Stoppers, ix.stopper(i))
 	}
 	r.Complete = len(r.Stoppers) == 0
-	return r, nil
+	return r, visits, nil
 }
 
-// pullsInBounds says whether some node outside the bounded set (depth -1)
-// reaches node i in at most steps arcs along adj-reverse. A hidden arc from i
-// to a seed would then bring that node inside the depth bound.
-func (ix *index) pullsInBounds(i int, depth []int, steps int) bool {
-	seen := map[int]bool{i: true}
-	frontier := []int{i}
+// distanceFromUnreached returns, for every node, the length of the shortest
+// path along selected arcs from some node outside the bounded set (depth -1)
+// to it, when that length is between 1 and steps, and -1 otherwise (0 for an
+// unreached node itself). An inside node i with a positive distance is one an
+// unreached node reaches in at most steps arcs, so a hidden arc from i to a
+// seed would bring that node inside the depth bound (F59-R2). One forward
+// multi-source breadth-first pass, bounded at steps, examines each arc at most
+// once, where a walk per stopper repeated it for every stopper (FIX 3).
+func (ix *index) distanceFromUnreached(depth []int, steps int, visits *int) []int {
+	dist := make([]int, len(ix.ids))
+	var frontier []int
+	for i := range dist {
+		dist[i] = -1
+		if depth[i] < 0 {
+			dist[i] = 0
+			frontier = append(frontier, i)
+		}
+	}
 	for level := 0; level < steps && len(frontier) > 0; level++ {
 		var next []int
 		for _, u := range frontier {
-			for _, a := range ix.in[u] {
-				if seen[a.from] {
-					continue
+			for _, a := range ix.out[u] {
+				*visits++
+				if dist[a.to] < 0 {
+					dist[a.to] = level + 1
+					next = append(next, a.to)
 				}
-				seen[a.from] = true
-				if depth[a.from] < 0 {
-					return true
-				}
-				next = append(next, a.from)
 			}
 		}
 		frontier = next
 	}
-	return false
+	return dist
 }
