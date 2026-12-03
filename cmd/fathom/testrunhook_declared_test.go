@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // writeRepoFile writes rel under root, creating parents.
@@ -113,4 +115,44 @@ tasks:
 			}
 		}
 	})
+}
+
+// TestGateTestTasksAreDeclaredTestCommands feeds this repository's own
+// `tenancy-lint` and `bench-l0-gate` task definitions (with the Taskfile's
+// vars) to the test-run hook's recognizer: each runs a go test, so
+// `task tenancy-lint` and `task bench-l0-gate` must be named test commands,
+// whatever timing wrapper the gate puts around them (HK-5, issue 402).
+func TestGateTestTasksAreDeclaredTestCommands(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(repoRootForDocs(t), "Taskfile.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Vars  map[string]any `yaml:"vars"`
+		Tasks map[string]any `yaml:"tasks"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	names := []string{"bench-l0-gate", "tenancy-lint"}
+	tasks := map[string]any{}
+	for _, n := range names {
+		def, ok := doc.Tasks[n]
+		if !ok {
+			t.Fatalf("Taskfile.yml has no task %q", n)
+		}
+		tasks[n] = def
+	}
+	out, err := yaml.Marshal(map[string]any{"version": "3", "vars": doc.Vars, "tasks": tasks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	writeRepoFile(t, root, "Taskfile.yml", string(out))
+	for _, n := range names {
+		m, ok := matchDeclaredTestCommand(root, "task "+n, nil)
+		if !ok || m.Invocation != "task "+n {
+			t.Errorf("task %s: %+v ok=%v, want it named a declared test command", n, m, ok)
+		}
+	}
 }
