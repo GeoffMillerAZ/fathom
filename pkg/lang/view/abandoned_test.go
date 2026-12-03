@@ -54,18 +54,25 @@ func abandonedResult(t *testing.T) lang.Result {
 }
 
 // ReadTree accounts for an abandoned file in its skipped list with its own
-// reason, keeps its result and counts it as a result returned.
+// reason, keeps its result and counts it as a result returned. Only a.row goes
+// through the abandoning Reader: b.row is answered directly, so no assertion
+// depends on a read finishing inside the 5ms deadline or on a free read slot
+// (with one processor, or under load, a second Reader read would be skipped
+// busy while the abandoned one is held).
 func TestReadTreeAccountsForAnAbandonedReadWithItsReason(t *testing.T) {
 	r := abandoningReader(t)
 	fsys := fstest.MapFS{"a.row": {Data: []byte("block\n")}, "b.row": {Data: []byte("ok\n")}}
 	got := ReadTree(context.Background(), fsys, TreeOptions{Workers: 1, Read: func(ctx context.Context, f lang.File) (*lang.Result, error) {
+		if f.Path != "a.row" {
+			return &lang.Result{Dialect: "row-spec", Level: "L1"}, nil
+		}
 		res, err := r.Extract(ctx, f)
 		return &res, err
 	}})
 	if len(got.Skipped) != 1 || got.Skipped[0] != (TreeSkip{Path: "a.row", Reason: lang.SkipDeadline}) {
 		t.Fatalf("the abandoned file is not skipped with its reason: %+v", got.Skipped)
 	}
-	if got.FilesRead != 2 || len(got.Files) != 2 || got.Files[0].Result.Skipped != lang.SkipDeadline || !got.Files[0].Result.Incomplete {
+	if got.FilesRead != 2 || len(got.Files) != 2 || got.Files[0].Path != "a.row" || got.Files[0].Result.Skipped != lang.SkipDeadline || !got.Files[0].Result.Incomplete {
 		t.Fatalf("the abandoned file's result: %+v", got)
 	}
 }
