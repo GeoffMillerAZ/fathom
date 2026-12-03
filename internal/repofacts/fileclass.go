@@ -12,8 +12,8 @@ package repofacts
 //	              `^// Code generated .* DO NOT EDIT\.$`
 //	E2 generated  an in-tree .gitattributes sets linguist-generated
 //	E3 vendored   an in-tree .gitattributes sets linguist-vendored
-//	E4 vendored   a .go file under vendor/ at the tree root, where go.mod and
-//	              vendor/modules.txt both exist
+//	E4 vendored   a regular file under vendor/ at the tree root, where go.mod
+//	              and vendor/modules.txt both exist
 //	E5 test       a base name ending _test.go, not starting _ or ., in no
 //	              testdata directory
 //	E6 admission  of attribute lines (see parseAttributes)
@@ -411,7 +411,17 @@ func (c *FileClasser) Classify(rel string) FileClass {
 			fc.Unknown = append(fc.Unknown, fmt.Sprintf("%s: %s=%q is neither true nor false", a.rule, a.attr, value))
 		}
 	}
-	e4 = isGo && c.goVendorRoot && strings.HasPrefix(rel, "vendor/")
+	if c.goVendorRoot && strings.HasPrefix(rel, "vendor/") {
+		// E4 takes every regular file go mod vendor may have copied
+		// (sources, .s, LICENSE), not only .go files; a name that is not a
+		// regular file inside the root reads unknown.
+		if _, _, err := c.tree.Head(rel, 0); err != nil {
+			unread["E4"] = true
+			fc.Unknown = append(fc.Unknown, fmt.Sprintf("E4: read failed: %v", err))
+		} else {
+			e4 = true
+		}
+	}
 	e5 = goTestName(rel)
 	for _, m := range []struct {
 		hit   bool
