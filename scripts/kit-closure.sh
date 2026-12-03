@@ -27,7 +27,9 @@
 #   (d) the copy's provenance and identity files and fathom-pack/;
 #   (e) the kit files a test of fathom reads by path (the test files
 #       internal/decide/hexagonal_test.go parses, the schemas two tests
-#       compile), which (a) never keeps;
+#       compile), which (a) never keeps, and the kit packages (with their
+#       dependencies) every kept _test.go imports, so `go mod tidy` still
+#       resolves the module;
 #   and the committed include list third_party/<kit>.include, when the kit
 #   has one: each line a path or glob inside the mirror, a tab, the reason;
 #   a line matching nothing or more than 50 files fails.
@@ -293,6 +295,35 @@ test_reads() {
   done
 }
 
+# test_imports tags the files of every kit package a kept _test.go imports,
+# with their dependencies: the mirror is packages of fathom's module, so
+# `go mod tidy` loads every kept test file and fails on an import the mirror
+# no longer holds. The imports are read from the kept files themselves (an
+# awk over their import declarations), so a full copy and a pruned one give
+# the same answer.
+test_imports() {
+  local mod kitpath platform pkgs=()
+  mod="$(GOWORK=off go list -m -f '{{.Path}}')" || fail "go list -m failed"
+  kitpath="${mod}/${MIRROR}"
+  cut -f2 "${WORK}/tagged" | { grep '_test\.go$' || true; } | LC_ALL=C sort -u > "${WORK}/kept-tests"
+  [ -s "${WORK}/kept-tests" ] || return 0
+  while IFS= read -r f; do
+    awk '/^(func|type|var|const)[ (]/ { exit }
+      /^import[ \t]*\(/ { block = 1; next }
+      block && /^\)/ { block = 0; next }
+      block || /^import[ \t]/ { if (match($0, /"[^"]+"/)) print substr($0, RSTART + 1, RLENGTH - 2) }' "${f}"
+  done < "${WORK}/kept-tests" | { grep "^${kitpath}/" || true; } | LC_ALL=C sort -u > "${WORK}/test-imports"
+  [ -s "${WORK}/test-imports" ] || return 0
+  while IFS= read -r p; do pkgs+=("${p}"); done < "${WORK}/test-imports"
+  : > "${WORK}/deps-t"
+  for platform in "${PLATFORMS[@]}"; do
+    golist "${platform}" "${WORK}/d" -deps -f '{{.ImportPath}}' "${pkgs[@]}"
+    cat "${WORK}/d" >> "${WORK}/deps-t"
+  done
+  { grep "^${kitpath}/" "${WORK}/deps-t" || true; } | LC_ALL=C sort -u > "${WORK}/pkgs-t"
+  kit_files e "imported by a kept _test.go (go mod tidy)" "${WORK}/pkgs-t"
+}
+
 # include_list tags the committed include list's files.
 include_list() {
   local line pat reason n
@@ -334,6 +365,7 @@ compute() {
   find "${MIRROR}/fathom-pack" -type f | sed 's|^|d	|; s|$|	fathom-pack/|' >> "${WORK}/tagged"
   test_reads
   include_list
+  test_imports
   LC_ALL=C sort -u "${WORK}/tagged" > "${WORK}/tagged.s"
   mv "${WORK}/tagged.s" "${WORK}/tagged"
   cut -f2 "${WORK}/tagged" | LC_ALL=C sort -u > "${WORK}/closure"
