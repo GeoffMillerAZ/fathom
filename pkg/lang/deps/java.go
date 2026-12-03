@@ -227,12 +227,10 @@ func (t *javaTree) resolveImport(out *result, imp javaImport) {
 		javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
 		return
 	}
-	if t.otherJVM || t.parseFailure {
-		// E4 needs every tracked JVM source read.
-		javaGap(out, imp, UnknownUnsupportedConstruct, DecideToolchain)
-		return
-	}
-	javaGap(out, imp, UnknownExternalUnpinned, DecideLockfile, DecideConfigFile)
+	// No tracked Java file declares the name. That does not make it
+	// external: a generator or another JVM language can supply it from
+	// tree sources, so only the build can say.
+	javaGap(out, imp, UnknownMissingConfig, DecideConfigFile, DecideLockfile, DecideToolchain)
 }
 
 func javaStoppers(ctx context.Context, src []byte, tree *javaTree, declared javaDeclared, imported map[string]bool, out *result) error {

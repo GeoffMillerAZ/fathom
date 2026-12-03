@@ -23,12 +23,11 @@ const (
 // reads every regular file under the view's root through repositoryFS and
 // never follows a symlink.
 type javaTree struct {
-	once         sync.Once
-	limit        bool
-	otherJVM     bool
-	parseFailure bool
+	once  sync.Once
+	limit bool
 	// gapAll: some declaration may be unread anywhere (an unreadable
-	// directory or file, or a parse gap of unknown package). gapPackages:
+	// directory or file, a parse gap of unknown package, or a source of
+	// another JVM language, whose types Java sees). gapPackages:
 	// packages with a file whose parse failed.
 	gapAll      bool
 	gapPackages map[string]bool
@@ -81,8 +80,9 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 		case strings.HasSuffix(base, ".java"):
 			javaFiles = append(javaFiles, name)
 		case strings.HasSuffix(base, ".kt") || strings.HasSuffix(base, ".kts") ||
-			strings.HasSuffix(base, ".groovy") || strings.HasSuffix(base, ".scala"):
-			t.otherJVM = true
+			strings.HasSuffix(base, ".groovy") || strings.HasSuffix(base, ".scala") ||
+			strings.HasSuffix(base, ".aj") || strings.HasSuffix(base, ".clj"):
+			t.gapAll = true
 		}
 		switch base {
 		case "pom.xml":
@@ -108,24 +108,23 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 			return
 		}
 		if code != "" {
-			t.parseFailure, t.gapAll = true, true
+			t.gapAll = true
 			continue
 		}
 		if bytes.Contains(src, []byte(`\u`)) {
 			// Read the file as the compiler does (JLS 3.3).
 			var ok bool
 			if src, ok = javaUnescape(src); !ok {
-				t.parseFailure, t.gapAll = true, true
+				t.gapAll = true
 				continue
 			}
 		}
 		declared, err := javaDeclarations(ctx, src)
 		if err != nil {
-			t.parseFailure, t.gapAll = true, true
+			t.gapAll = true
 			continue
 		}
 		if declared.parseError > 0 {
-			t.parseFailure = true
 			if declared.pkgEnd > 0 && declared.pkgEnd <= declared.errorAt {
 				t.gapPackages[declared.pkg] = true
 			} else {

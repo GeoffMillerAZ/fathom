@@ -142,11 +142,11 @@ func TestJavaUnknowns(t *testing.T) {
 	}{
 		{"ambiguous key", "package ex.app;\nimport ex.lib.Twin;\nclass A {}\n", nil, deps.UnknownUnresolvedAlias, 2, ""},
 		{"declared outside roots", "package ex.app;\nimport ex.sample.Sample;\nclass A {}\n", nil, deps.UnknownUnsupportedConstruct, 2, ""},
-		{"external", "package ex.app;\nimport org.other.Thing;\nclass A {}\n", nil, deps.UnknownExternalUnpinned, 2, ""},
-		{"external blocked by kotlin", "package ex.app;\nimport org.other.Thing;\nclass A {}\n",
+		{"tree-absent", "package ex.app;\nimport org.other.Thing;\nclass A {}\n", nil, deps.UnknownMissingConfig, 2, ""},
+		{"kotlin source stops the tree", "package ex.app;\nimport org.other.Thing;\nclass A {}\n",
 			map[string]string{"app/src/main/kotlin/K.kt": "package org.other\nclass Thing\n"}, deps.UnknownUnsupportedConstruct, 2, ""},
-		{"external blocked by parse failure", "package ex.app;\nimport org.other.Thing;\nclass A {}\n",
-			map[string]string{"app/src/main/java/ex/bad/Bad.java": "package ex.bad;\nclass Bad {\n"}, deps.UnknownUnsupportedConstruct, 2, ""},
+		{"tree-absent beside a parse gap", "package ex.app;\nimport org.other.Thing;\nclass A {}\n",
+			map[string]string{"app/src/main/java/ex/bad/Bad.java": "package ex.bad;\nclass Bad {\n"}, deps.UnknownMissingConfig, 2, ""},
 		{"wildcard tree package", "package ex.app;\nimport ex.lib.*;\nclass A {}\n", nil, deps.UnknownUnsupportedConstruct, 2, ""},
 		{"wildcard jdk package", "package ex.app;\nimport java.util.*;\nclass A {}\n", nil, deps.UnknownUnsupportedConstruct, 2, ""},
 		{"static wildcard", "package ex.app;\nimport static ex.lib.Util.*;\nclass A {}\n", nil,
@@ -363,6 +363,12 @@ func TestJavaIndexGaps(t *testing.T) {
 			"app/src/main/java/ex/lib/A.java", "package ex.lib;\nclass A { Hidden h; }\n", false},
 		{"escape in a string is read through", map[string]string{"app/src/main/java/ex/lib/Esc.java": "package ex.lib;\nclass Esc { String s = \"\\u00e9\"; }\n"},
 			"app/src/main/java/ex/lib/A.java", samePkg, true},
+		{"aspectj source stops the tree", map[string]string{"app/src/main/aspect/ex/lib/Hidden.aj": "package ex.lib;\npublic class Hidden {}\n"},
+			"app/src/main/java/ex/lib/A.java", "package ex.lib;\nclass A { Hidden h; }\n", false},
+		{"clojure source stops the tree", map[string]string{"app/src/main/clojure/ex/core.clj": "(ns ex.core (:gen-class :name ex.lib.Hidden))\n"},
+			"app/src/main/java/ex/lib/A.java", "package ex.lib;\nclass A { Hidden h; }\n", false},
+		{"kotlin source stops the tree", map[string]string{"app/src/main/kotlin/ex/lib/Hidden.kt": "package ex.lib\nclass Hidden\n"},
+			"app/src/main/java/ex/lib/A.java", "package ex.lib;\nclass A { Hidden h; }\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files := javaBase()
@@ -406,5 +412,27 @@ func TestJavaUnreadableDirectoryStopsTree(t *testing.T) {
 	}
 	if got[0].Complete {
 		t.Fatalf("an unreadable directory must stop every file: %+v", got[0])
+	}
+}
+
+// Round 2, part B: a name no tracked Java file declares is not thereby
+// external: generators and other JVM languages can supply it.
+func TestJavaTreeAbsentIsNotExternal(t *testing.T) {
+	files := javaBase()
+	file := "app/src/main/java/ex/app/A.java"
+	files[file] = "package ex.app;\nimport org.other.Thing;\nclass A {}\n"
+	got := readJava(t, javaRepo(files), file)
+	if got.Complete || !hasJavaUnknown(got, deps.UnknownMissingConfig, 2) {
+		t.Fatalf("want missing-config at 2: %+v", got.Unknowns)
+	}
+	for _, u := range got.Unknowns {
+		if u.Code == deps.UnknownExternalUnpinned {
+			t.Fatalf("external claim without proof: %+v", u)
+		}
+	}
+	for _, e := range got.Edges {
+		if e.Resolution == deps.ResolvedExternal || e.Resolution == deps.ResolvedRuntime {
+			t.Fatalf("external or runtime edge: %+v", e)
+		}
 	}
 }
