@@ -155,6 +155,26 @@ var fileclassFixtures = []fx{
 	{rule: "E6", name: "question mark", tree: withAttrs("a?.go linguist-vendored\n", "ab.go"), file: "ab.go", unknown: true},
 	{rule: "E6", name: "macro line elsewhere", tree: memTree{".gitattributes": "*.go linguist-generated\n", "x/.gitattributes": "[attr]gen linguist-generated\n", "a.go": "package p\n"}, file: "a.go", matches: "", unknown: true},
 	{rule: "E6", name: "quoted pattern", tree: withAttrs("\"a b.go\" linguist-generated\n", "a b.go"), file: "a b.go", unknown: true},
+	// Round 2 item 1: git's parse_attr_line drops the whole line, linguist
+	// tokens included, when any token's name (after one leading - or !,
+	// before the first =) is empty, starts with -, holds a character
+	// outside A-Z a-z 0-9 - . _, or starts with builtin_. Labels follow
+	// git check-attr (2.54.0) on a.go.
+	{rule: "E6", name: "invalid name drops the line", tree: withAttrs("*.go linguist-generated foo@bar\n", "a.go"), file: "a.go", primary: "undecided"},
+	{rule: "E6", name: "invalid name drops a negation", tree: withAttrs("*.go linguist-generated\n*.go -linguist-generated foo@bar\n", "a.go"), file: "a.go", matches: "E2:generated", primary: "generated"},
+	{rule: "E6", name: "builtin_ name drops the line", tree: withAttrs("*.go linguist-generated builtin_x\n", "a.go"), file: "a.go", primary: "undecided"},
+	{rule: "E6", name: "double dash drops the line", tree: withAttrs("*.go linguist-generated --linguist-generated\n", "a.go"), file: "a.go", primary: "undecided"},
+	{rule: "E6", name: "bare dash drops the line", tree: withAttrs("*.go linguist-generated -\n", "a.go"), file: "a.go", primary: "undecided"},
+	// Round 2 item 1, the line split it needs: git reads the tokens of a
+	// quoted pattern from right after its closing quote, drops a BOM on
+	// the first line, ends a line at a NUL byte and ignores a line of 2048
+	// bytes or more.
+	{rule: "E6", name: "tokens glued to a quoted pattern", tree: withAttrs("\"a.go\"linguist-generated\n", "a.go"), file: "a.go", unknown: true},
+	{rule: "E6", name: "a space inside a quoted pattern", tree: withAttrs("\"a b.go\" linguist-generated foo@bar\n", "a.go"), file: "a.go", primary: "undecided"},
+	{rule: "E6", name: "BOM before a literal", tree: withAttrs("\xef\xbb\xbfa.go linguist-generated\n", "a.go"), file: "a.go", matches: "E2:generated", primary: "generated"},
+	{rule: "E6", name: "NUL ends the line", tree: withAttrs("*.go linguist-generated\x00foo@bar\n", "a.go"), file: "a.go", matches: "E2:generated", primary: "generated"},
+	{rule: "E6", name: "a line of 2048 bytes", tree: withAttrs("*.go linguist-generated"+strings.Repeat(" ", 2048-len("*.go linguist-generated"))+"\n", "a.go"), file: "a.go", primary: "undecided"},
+	{rule: "E6", name: "a line of 2047 bytes", tree: withAttrs("*.go linguist-generated"+strings.Repeat(" ", 2047-len("*.go linguist-generated"))+"\n", "a.go"), file: "a.go", matches: "E2:generated", primary: "generated"},
 
 	// E7: every matched rule in rule order; primary E2, E3, E1, E4, E5.
 	{rule: "E7", name: "generated test file", tree: memTree{"rules/layer_rules_test.go": gen + "package rules\n"}, file: "rules/layer_rules_test.go", matches: "E1:generated,E5:test", primary: "generated"},
@@ -275,6 +295,17 @@ func TestFileClassIgnoredLines(t *testing.T) {
 	tree := memTree{".gitattributes": "* text=auto\n*.png binary\n# c\n*.go linguist-generated\n", "x/.gitattributes": "*.sh eol=lf\n"}
 	if got := NewFileClasser(tree, tree.paths()).IgnoredAttributeLines(); got != 3 {
 		t.Fatalf("ignored lines = %d, want 3", got)
+	}
+	// Round 2 item 1: a line git drops for an invalid attribute name is
+	// counted among the ignored lines, the bad-pattern ones included (git
+	// never reaches the pattern).
+	tree = memTree{".gitattributes": "*.go linguist-generated foo@bar\ngen/*.go linguist-vendored builtin_x\n*.go text\n", "a.go": "package p\n"}
+	c := NewFileClasser(tree, tree.paths())
+	if got := c.IgnoredAttributeLines(); got != 3 {
+		t.Fatalf("ignored lines = %d, want 3", got)
+	}
+	if fc := c.Classify("a.go"); fc.Primary != ClassUndecided || len(fc.Unknown) != 0 {
+		t.Fatalf("a.go: %+v, want undecided with nothing unknown", fc)
 	}
 }
 
