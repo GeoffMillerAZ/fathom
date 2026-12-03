@@ -123,8 +123,11 @@ var (
 	callReaders = map[string]bool{"go": true, "rego": true, "templ": true, "jupyter": true}
 )
 
+// The test is about what a read says, so its Reader has no read deadline (the
+// test-only seam): a cold read that compiles a grammar can pass the product's
+// 30 seconds under a loaded race-detector run.
 func TestCallEdgesComeFromCallEngines(t *testing.T) {
-	r := newReader(t)
+	r := newReader(t, lang.WithoutReadDeadline())
 	engine := map[string]string{}
 	for _, d := range r.Dialects() {
 		engine[d.ID] = d.Engine
