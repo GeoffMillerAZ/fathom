@@ -103,13 +103,14 @@ not be read (text prints "# PATH error=..." for it). An incomplete or skipped re
 flagged in its header. -max-nodes below 0, an unknown -format and no PATH exit 2. Exit codes as extract.
 extract -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the
 nested document, from the same reads, with the same flags and exit codes. The first line is {"row":"header",
-"rows_version":1,"schema_version":1}. Each file then has a {"row":"file",...} line and, in array order, its
-symbol, reference, unresolved, fact and note lines, each with "path" and "i" (the zero-based position in its
-array) and the fields of the matching extract JSON object. A file that could not be read has a file line with
-its error and "has_result":false. "null_arrays" names the arrays the nested document prints as null. A row is
-keyed by "path", "row" and "i"; a symbol's "key" is not unique in a file (two Go init functions share it), so
-a join of "key" to a reference's "from" can match more than one symbol. Load the
-lines into SQLite or DuckDB, or query them with jq.
+"rows_version":2,"schema_version":1}. Each file then has a {"row":"file",...} line and its symbol, reference,
+unresolved, fact, note and site lines. A row is identified by "path", "row" and "i" (a zero-based position).
+Use "to_i", "from_i" and "entity_i" to join to the symbol position in the same file. A null position is
+unknown. A site row's "reference_i" names its reference position in that file. A file that could not be read
+has a file line with its error and "has_result":false. "null_arrays" names the arrays the nested document
+prints as null.
+fathom-lang rows (provisional) prints a SQL load script and views for this export. Choose sqlite or duckdb
+with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and

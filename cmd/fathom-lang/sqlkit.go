@@ -60,7 +60,11 @@ var kitTables = []kitTable{
 		col("path", kitText), col("i", kitInt), col("key", kitText), col("name", kitText), col("package", kitText),
 		col("kind", kitText), col("canonical", kitText), lineCol("line"), lineCol("end_line"),
 		col("signature", kitText), col("tier", kitText),
-	}, Omit: []string{"row"}},
+	}, Omit: []string{
+		"row",
+		// LX-54 facts stay in rows_raw until the LX-49 fingerprint query has its own proof.
+		"body_fingerprint", "signature_fingerprint", "node", "fingerprint_withheld",
+	}},
 	{Name: "rows_reference", Kind: view.KindReference, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("from", kitText), col("to", kitText), col("to_key", kitText),
 		col("edge", kitText), col("raw", kitText), col("strategy", kitText), lineCol("line"),
