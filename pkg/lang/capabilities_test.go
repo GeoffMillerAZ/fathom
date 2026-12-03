@@ -128,7 +128,7 @@ func findCapability(t *testing.T, facts []lang.FactCapability, name string) lang
 func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 	r := newReader(t)
 	m := r.CapabilityMatrix()
-	facts := strings.Fields("check deps docspan fingerprint inputs links module read refline resources signature span unresolved")
+	facts := strings.Fields("check deps docspan fingerprint inputs links module read refline resources signature span unit unresolved")
 	if !slices.Equal(m.Facts, facts) {
 		t.Fatalf("facts %v, want %v", m.Facts, facts)
 	}

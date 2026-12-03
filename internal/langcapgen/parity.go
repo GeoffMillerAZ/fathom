@@ -316,6 +316,22 @@ func f2(key pair) (applicable, known bool, closer string) {
 			row = "LX-31"
 		}
 		return true, true, row
+	case "unit":
+		// LX-41 D4: membership for each ring 1 language with a dependency
+		// reader, and Helm charts by location (T18-R4). Languages without a
+		// reader close with that reader's row; the other tools with their
+		// tool row.
+		switch key.dialect {
+		case "go", "python", "javascript", "typescript", "helm":
+			return true, true, "LX-41"
+		case "rust":
+			return true, true, "LX-14"
+		case "java":
+			return true, true, "LX-15"
+		case "c", "cpp", "csharp":
+			return true, true, "LX-16"
+		}
+		return true, true, tool
 	case "resources":
 		if key.dialect == "kubernetes" {
 			return true, true, "LX-32"
