@@ -87,7 +87,10 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 			javaFiles = append(javaFiles, name)
 		case strings.HasSuffix(base, ".kt") || strings.HasSuffix(base, ".kts") ||
 			strings.HasSuffix(base, ".groovy") || strings.HasSuffix(base, ".scala") ||
-			strings.HasSuffix(base, ".aj") || strings.HasSuffix(base, ".clj"):
+			strings.HasSuffix(base, ".aj") || strings.HasSuffix(base, ".clj") ||
+			strings.HasSuffix(base, ".cljc") || strings.HasSuffix(base, ".gvy") ||
+			strings.HasSuffix(base, ".gy") || strings.HasSuffix(base, ".gsh") ||
+			strings.HasSuffix(base, ".sc"):
 			t.gapAll = true
 		}
 		switch base {
