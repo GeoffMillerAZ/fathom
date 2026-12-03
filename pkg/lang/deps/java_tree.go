@@ -21,12 +21,12 @@ const (
 
 // javaTree is the per-call declaration index (E1) and root set (D3). It
 // reads every regular file under the view's root through repositoryFS and
-// never follows a symlink.
+// never follows a symlink: a symlink it meets is a gap for the whole tree.
 type javaTree struct {
 	once  sync.Once
 	limit bool
 	// gapAll: some declaration may be unread anywhere (an unreadable
-	// directory or file, a parse gap of unknown package, or a source of
+	// directory or file, a symlink, a parse gap of unknown package, or a source of
 	// another JVM language, whose types Java sees). gapPackages:
 	// packages with a file whose parse failed.
 	gapAll      bool
@@ -70,6 +70,12 @@ func (t *javaTree) build(ctx context.Context, repo repositoryFS) {
 			if d.Name() == ".git" && name != "." {
 				return fs.SkipDir
 			}
+			return nil
+		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			// The compiler follows a link and the walk never does, so a
+			// link (to a file or a directory) may hide any declaration.
+			t.gapAll = true
 			return nil
 		}
 		if !d.Type().IsRegular() {

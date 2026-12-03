@@ -2,6 +2,8 @@ package deps_test
 
 import (
 	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"testing/fstest"
@@ -292,8 +294,13 @@ func TestJavaSymlinkAndDialect(t *testing.T) {
 	repo := javaRepo(files)
 	repo["app/src/main/java/ex/lib/Link.java"] = &fstest.MapFile{Data: []byte("x"), Mode: 0o777 | 1<<27}
 	got := readJava(t, repo, "app/src/main/java/ex/app/A.java")
-	if got.Dialect != "java" || !got.Complete {
-		t.Fatalf("inferred dialect and exact read: %+v", got)
+	// Round 3: the walk never follows a link, so a link stops the tree.
+	if got.Dialect != "java" || got.Complete {
+		t.Fatalf("inferred dialect, and a symlink in the tree stops it: %+v", got)
+	}
+	delete(repo, "app/src/main/java/ex/lib/Link.java")
+	if got := readJava(t, repo, "app/src/main/java/ex/app/A.java"); !got.Complete {
+		t.Fatalf("exact read without the link: %+v", got)
 	}
 	r := &deps.Reader{}
 	info := r.Dialects()
@@ -438,5 +445,82 @@ func TestJavaTreeAbsentIsNotExternal(t *testing.T) {
 		if e.Resolution == deps.ResolvedExternal || e.Resolution == deps.ResolvedRuntime {
 			t.Fatalf("external or runtime edge: %+v", e)
 		}
+	}
+}
+
+// Round 3: a symlink hides a declaration. The compiler follows the link;
+// the walk does not, so any link it meets stops the tree, as an
+// unlistable directory does.
+func TestJavaSymlinkHidesDeclaration(t *testing.T) {
+	hidden := "package ex.app;\nclass Hidden {}\n"
+	for _, tc := range []struct {
+		name string
+		link func(t *testing.T, root, outside string)
+	}{
+		{"none", func(*testing.T, string, string) {}},
+		{"file symlink", func(t *testing.T, root, outside string) {
+			if err := os.Symlink(filepath.Join(outside, "Hidden.java"), filepath.Join(root, "app/src/main/java/ex/app/Hidden.java")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"directory symlink", func(t *testing.T, root, outside string) {
+			if err := os.Symlink(outside, filepath.Join(root, "app/src/main/java/ex/app/linked")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			base := t.TempDir()
+			root, outside := filepath.Join(base, "repo"), filepath.Join(base, "outside")
+			files := javaBase()
+			files["app/src/main/java/ex/app/A.java"] = "package ex.app;\nclass A { Hidden h; }\n"
+			for name, data := range files {
+				p := filepath.Join(root, filepath.FromSlash(name))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.MkdirAll(outside, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(outside, "Hidden.java"), []byte(hidden), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			tc.link(t, root, outside)
+			r, err := deps.New(deps.TrustUnmeasured("java"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := r.ReadFiles(t.Context(), os.DirFS(root), []deps.Input{{Path: "app/src/main/java/ex/app/A.java"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// With no link, Hidden is undeclared: the read is not complete
+			// either way, so the control is a file with no use of Hidden.
+			if tc.name == "none" {
+				got, err = r.ReadFiles(t.Context(), os.DirFS(root), []deps.Input{{Path: "app/src/main/java/ex/lib/Util.java"}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !got[0].Complete {
+					t.Fatalf("control must read complete: %+v", got[0])
+				}
+				return
+			}
+			if got[0].Complete {
+				t.Fatalf("a %s hiding a declaration must stop the file: %+v", tc.name, got[0])
+			}
+			// The tree stops, not only the link's package.
+			got, err = r.ReadFiles(t.Context(), os.DirFS(root), []deps.Input{{Path: "app/src/main/java/ex/lib/Util.java"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got[0].Complete {
+				t.Fatalf("a %s stops every file: %+v", tc.name, got[0])
+			}
+		})
 	}
 }
