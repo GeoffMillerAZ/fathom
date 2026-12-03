@@ -198,9 +198,16 @@ func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *lin
 		return nil, "unreadable"
 	}
 	entry, err := sup.readInput(ctx, string(request), name)
-	switch {
-	case ctx.Err() != nil:
+	if ctx.Err() != nil {
 		return nil, "time-limit"
+	}
+	return linkReadReason(entry, err)
+}
+
+// linkReadReason is the result a tree read keeps for one supervised read and the reason it lists the path under
+// skipped, "" when the file was read.
+func linkReadReason(entry fileResult, err error) (*lang.Result, string) {
+	switch {
 	case err != nil || entry.Error != "" || entry.Result == nil:
 		return nil, "unreadable"
 	case entry.Result.Incomplete:

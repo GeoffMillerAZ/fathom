@@ -164,9 +164,9 @@ func TestGenericReadersAreNamedDialects(t *testing.T) {
 // The test is about what a read says, not how long it takes, so its Reader has
 // no read deadline (the test-only seam): under a loaded race-detector run a read
 // can pass the product's 30 seconds, and the answer it then gets says nothing
-// about the dialect. A read that passed its deadline names no dialect and no
-// level and is no skip, so the "was read" sentence exempts it, and the test
-// asserts that under the seam no read is abandoned.
+// about the dialect. A read that passed its deadline is skipped read-deadline,
+// so a result with no skip reason is always a read, and the test asserts that
+// under the seam no read is abandoned.
 func TestFixturesHoldTheResultContract(t *testing.T) {
 	r := newReader(t, lang.WithoutReadDeadline())
 	empty := map[string]bool{}
@@ -187,9 +187,8 @@ func TestFixturesHoldTheResultContract(t *testing.T) {
 			abandoned = append(abandoned, path)
 		}
 		// Dialect and Level agree with Skipped: a file something read names it and
-		// has a level, and a skipped file has no level. A read that passed its
-		// deadline was not read.
-		if got.Skipped == "" && !lang.Abandoned(got) && (got.Dialect == "" || got.Level == "") {
+		// has a level, and a skipped file has no level.
+		if got.Skipped == "" && (got.Dialect == "" || got.Level == "") {
 			t.Errorf("%s was read (dialect %q, level %q) and is missing one", path, got.Dialect, got.Level)
 		}
 		if got.Skipped != "" && got.Level != "" {

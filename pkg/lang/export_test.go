@@ -1,7 +1,6 @@
 package lang
 
 import (
-	"strings"
 	"time"
 )
 
@@ -37,15 +36,7 @@ func ReadDeadlineOf(r *Reader) time.Duration { return r.deadline }
 const ReadDeadlineNotePrefix = "read-deadline:"
 
 // Abandoned reports whether res is the answer Extract gives a read that passed
-// its deadline: Incomplete, with a read-deadline note.
+// its deadline: Incomplete and skipped read-deadline.
 func Abandoned(res Result) bool {
-	if !res.Incomplete {
-		return false
-	}
-	for _, n := range res.Notes {
-		if strings.HasPrefix(n, ReadDeadlineNotePrefix) {
-			return true
-		}
-	}
-	return false
+	return res.Incomplete && res.Skipped == "read-deadline"
 }
