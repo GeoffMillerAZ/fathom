@@ -2611,7 +2611,7 @@
       {
         "name": "resources",
         "state": "partial",
-        "reason": "The resource door reads plain Kubernetes block mappings. Kubernetes JSON manifests are outside this cut. The 527-file YAML census includes zero JSON files, and two files have unusable written identities. The separate main differential covers all 143 tracked JSON files across the six pins. Files without exact agreement (11): 8 native parser rejections, 1 outside dialect dispatch, 2 compared with a mismatch.",
+        "reason": "The resource door reads plain Kubernetes YAML block mappings only. Kubernetes JSON manifests are outside this cut. The 527-file YAML census includes zero JSON files, and two files have unusable written identities. The separate main differential covers all 143 tracked JSON files across the six pins. The JSON census found 14 candidates among 143 JSON files, below the 50-candidate floor and the 20-file native minimum. Files without exact agreement (11): 8 native parser rejections, 1 outside dialect dispatch, 2 compared with a mismatch.",
         "scope": "All 527 selected YAML files from the six scoped pinned LX-21 public Kubernetes corpora.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -2622,6 +2622,9 @@
         "evidence": [
           {
             "path": "docs/bench/readings/library-excellence/lx-32-kubernetes-resources.md"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-32b-kubernetes-json.md"
           },
           {
             "path": "internal/iacfacts/kubernetes_values_test.go",

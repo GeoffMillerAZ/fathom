@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R30, LX-R32, LX-R33, LX-R34, LX-R35, LX-R37, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R37, and ADR-119.
 
 ## 1. Owner direction
 
@@ -153,7 +153,7 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-4c | Shared supervision with completed items preserved on cancel and SIGINT scoped to supervised verbs. | 4 / 2 / 3 | Exercise both child-boundary controls and the finite caller-owned pipe. Other commands keep their signal behavior. |
 | LX-4b | Annotate exact file and line positions with an unresolved state on every other input. | 5 / 2 / 3 | Witness the path under the acquired root and admit one valid line field. Both LX-4a and LX-4c precede this row. |
 | LX-5b | `delta` rename and attribution candidates split from LX-5 by F21. Census first and name every strategy. | 4 / 3 / 4 | Preregister per-dialect precision, withhold where it misses and require positive body evidence on both sides of a rename. After LX-43. |
-| LX-32b | Kubernetes JSON manifest resources after LX-49. Decode roots and use decoder-offset spans. | 3 / 2 / 2 | Prove escaped slash, escaped key letter and competing-root controls. Match the pinned native reader on the six-pin JSON subset. |
+| LX-32b | Kubernetes JSON manifest census (T29). | 3 / 2 / 2 | CEILING. Fourteen candidates in 143 JSON files fell below the 50-candidate floor and 20-file native minimum. Kubernetes resources have YAML-only scope. JSON work is registered under LX-R31. |
 | LX-52 | Design record, plan rows, ADR-119, matrix entries for the new views as planned and not runnable. Docs only. | 5 / 1 / 1 | Lands first. Strict plan verification passes. |
 
 The accepted LX-40 design extends `pkg/depgraph` with a generic graph, `Closure`, `StronglyConnected`,
@@ -224,6 +224,7 @@ using the fingerprints.
 | LX-R28 | Helm value and template links from a render receipt supplied by the caller (T18) | 4 / 4 / 3 | Register. LX-24 ended as a ceiling at 2,112 of 180,328 sites. Trigger: a consumer asks and can run the pinned Helm. Read the supplied receipt. |
 | LX-R29 | JSDoc `@import`, `import()` type references and bare-specifier resolution through package manifests | 4 / 3 / 3 | Register. Trigger: the LX-40 reread after LX-57 and LX-58. |
 | LX-R30 | Package-name tsconfig `extends` and project `references` (F28) | 3 / 4 / 3 | Offline ceiling. Trigger when a consumer can supply installed packages. Package-name `extends` needs the installed package and resolved config file. Project `references` needs native resolution of the referenced project configs. |
+| LX-R31 | Kubernetes resources from JSON manifests (T29). | 3 / 2 / 2 | Trigger when a consumer supplies JSON manifests or a pinned public cohort found for another purpose contains at least 50. Start from the checked JSON design note and the r4 controls. |
 | LX-R32 | Precision reading for TypeScript imported-file (F44) | Unrated | Register. Both subjects clear the reach floor. |
 | LX-R33 | Follow re-exports as a name-neighbor strategy (F44) | Unrated | Register. The census sizes this at 54 to 63 percent reach. Define the strategy exactly before grading. |
 | LX-R34 | Fingerprints for Python, TypeScript and JavaScript (F46) | Unrated | Register. Trigger: the Go holdout and a separate census for each language. |
