@@ -841,6 +841,9 @@ func TestDedupeLogSupportsContextBillBar(t *testing.T) {
 }
 
 func TestPostEditDedupeIncludesTestsToRun(t *testing.T) {
+	// About the dedupe of the line's answer, not its speed (HK-6): the
+	// budget is pinned by TestCloneHookReachDeadlineIsTheNamedMiss.
+	widenTestsToRunWait(t)
 	root := cbHookEnv(t)
 	gitInitTempRepo(t, root)
 	file := writeEditedFile(t, root, "pkg/a.go", "package pkg\n")
