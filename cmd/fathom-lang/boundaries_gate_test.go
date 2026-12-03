@@ -92,21 +92,25 @@ func TestFamilyDependencyBoundaryNativeParity(t *testing.T) {
 				return
 			}
 			resolution := deps.ResolvedDirectory
+			target, version := tc.target, ""
 			if external {
-				resolution = deps.ResolvedExternal
-				if packages[operand].Standard {
+				native := packages[operand]
+				if native.Standard {
 					resolution = deps.ResolvedRuntime
+				} else {
+					if native.Module == nil || native.Module.Path == "" || native.Module.Version == "" {
+						t.Fatalf("native graph omitted the selected archive for %s: %+v", operand, native.Module)
+					}
+					resolution = deps.ResolvedExternal
+					target, version = "go:"+native.Module.Path+"+"+native.ImportPath, native.Module.Version
 				}
 			}
 			if code != 1 || len(violations) != 1 || violations[0].From != source ||
-				violations[0].To != tc.target || violations[0].Line != 2 ||
-				violations[0].Resolution != resolution || violations[0].Version != "" {
-				t.Fatalf("native crossing = %s:2 -> %s; got %v, exit %d\n%s", source, tc.target, violations, code, findings)
+				violations[0].To != target || violations[0].Line != 2 ||
+				violations[0].Resolution != resolution || violations[0].Version != version {
+				t.Fatalf("native crossing = %s:2 -> %s (version %q); got %v, exit %d\n%s", source, target, version, violations, code, findings)
 			}
-			if resolution == deps.ResolvedExternal && !strings.Contains(findings, "unverified "+source) {
-				t.Fatalf("external violation suppressed uncertainty:\n%s", findings)
-			}
-			t.Logf("native and boundary agree: %s:2 -> %s", source, tc.target)
+			t.Logf("native and boundary agree: %s:2 -> %s", source, target)
 		})
 	}
 }
@@ -115,7 +119,10 @@ type familyGoPackage struct {
 	Dir, ImportPath            string
 	GoFiles, CgoFiles, Imports []string
 	Standard                   bool
-	Module                     *struct{ Main bool }
+	Module                     *struct {
+		Path, Version string
+		Main          bool
+	}
 }
 
 func familyPhysicalRoot(t *testing.T, root string) string {

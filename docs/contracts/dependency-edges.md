@@ -90,20 +90,36 @@ Portable Go toolchain imports have resolution `runtime`, a `go:PACKAGE`
 identity and an empty version. The pinned inventory covers the 177 packages
 common to all 47 Go 1.27.4 non-cgo ports in default and nojsonv2 modes.
 The reader checks the module context before attributing a written import to
-the toolchain. A supplied declaration can name an inventory member as runtime.
+the toolchain. A supplied declaration or resolver can name an inventory member
+as runtime. Boundary evaluation requires the file’s `supplied_resolver: true`
+disclosure for a Go runtime edge with `extension` provenance.
 See the [Go runtime reading](../bench/readings/dependency-edges/god-2a.md).
 
-Ordinary Go source reads omit test companion files from sibling build inputs.
-Imported packages require ordinary source. A direct `_test.go` read still
-discloses its build-context uncertainty.
-[Go ordinary-build reading](../bench/readings/dependency-edges/god-3-runtime.md)
+For an import outside the main module, a Go floor of at least 1.17 and
+one covering requirement identify a candidate module and version. A payload
+checksum in `go.sum` supports the candidate. The emitted target is
+`go:MODULE+PACKAGE`, with the required version from `go.mod`. Go archive
+package identities pass the same conservative path grammar at edge ingestion,
+wire validation and boundary evaluation. A path outside the grammar leaves a
+typed unknown in the reader and cannot support a verified boundary result.
+A versioned Go archive edge with `extension` provenance needs file-level
+`supplied_resolver: true` disclosure. Older records without this optional
+field still decode. An undisclosed extension archive is refused as evidence
+by the wire schema and makes its boundary scope unverified.
+The admission reading
+compares the candidate version with the version selected by the pinned Go
+toolchain. Go remains unmeasured pending that reading.
 
 ## Extension and conformance
 
 `Reader.Dialects()` lists the implemented dialect IDs, their construct kinds
 and the Reader's measured state. IDs and kinds are sorted. A resolver override
 sets the overridden dialect's `Measured` to false. Editing the returned metadata
-has no effect on reads.
+has no effect on reads. A file result that invoked a caller-provided resolver
+includes `supplied_resolver: true`, including on refusal. Its accepted edges
+have `extension` provenance. The caller attests to the binding and the
+library checks the identity at the same edge insertion point as built-in
+and declared evidence.
 
 Load a document dialect with `lang.New(lang.WithDialects(packFS))`. Give that
 reader to `deps.WithPack(parser, id, kinds)` and supply the pack ID in

@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goarchive"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/rustruntime"
 )
@@ -135,8 +136,14 @@ func (f *result) addEdge(e Edge) {
 	}
 	if !validEdge(e) || (e.Resolution == ResolvedRuntime &&
 		(!(f.Dialect == "go" && goruntime.ContainsTarget(e.To) || f.Dialect == "rust" && rustruntime.ContainsTarget(e.To)) ||
-			(e.Provenance != ProvenanceBuiltin && e.Provenance != ProvenanceDeclared))) {
+			(e.Provenance == ProvenancePack || (e.Provenance == ProvenanceExtension && f.Dialect != "go")))) {
 		f.addUnknown(Unknown{Code: UnknownUnsupportedConstruct, Line: e.Line})
+		return
+	}
+	if e.Resolution == ResolvedExternal && goarchive.IsPinnedTarget(e.To, e.Version) &&
+		!goarchive.AdmitsTarget(e.To, e.Version) {
+		f.addUnknown(Unknown{Code: UnknownUnresolvedAlias, Raw: e.Raw, Line: e.Line,
+			DecidableBy: []DecidableBy{DecideToolchain}})
 		return
 	}
 	e.From, e.Raw = f.Path, safeRaw(e.Raw)
@@ -197,6 +204,7 @@ func compareUnknowns(a, b Unknown) int {
 }
 
 func (f *result) resolveExtension(ctx context.Context, resolver Resolver, req ResolveRequest) {
+	f.SuppliedResolver = true
 	resolved := resolver.Resolve(ctx, req)
 	requiresUnknown := len(resolved.Edges) == 0
 	for _, e := range resolved.Edges {

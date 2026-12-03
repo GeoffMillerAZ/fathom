@@ -11,6 +11,7 @@ import (
 func TestGoToolchainImportResolution(t *testing.T) {
 	for _, fixture := range []struct {
 		name, manifest, operand string
+		target, version         string
 		extra                   fstest.MapFS
 		want                    deps.Resolution
 		unknown                 deps.UnknownCode
@@ -25,7 +26,7 @@ func TestGoToolchainImportResolution(t *testing.T) {
 		{name: "dotted first element", manifest: goDirectiveModule, operand: "other.example/lib", want: deps.ResolvedExternal, unknown: deps.UnknownExternalUnpinned},
 		{name: "archive checksum", manifest: goDirectiveModule + "go 1.26\nrequire lib.test/m v1.0.0\n", operand: "lib.test/m/p",
 			extra: fstest.MapFS{"go.sum": {Data: []byte("lib.test/m v1.0.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n")}},
-			want:  deps.ResolvedExternal, unknown: deps.UnknownExternalUnpinned},
+			want:  deps.ResolvedExternal, target: "go:lib.test/m+lib.test/m/p", version: "v1.0.0"},
 		{name: "unrelated requirement component", manifest: goDirectiveModule + "go 1.26\nrequire net/htt v1.0.0\n", operand: "net/http", want: deps.ResolvedRuntime},
 		{name: "local root with no dot", manifest: "module local\n", operand: "local", extra: fstest.MapFS{"local.go": {Data: []byte("package local\n")}}, unknown: deps.UnknownUnresolvedAlias},
 		{name: "floor above oracle", manifest: goDirectiveModule + "go 1.28\n", operand: "net/http", unknown: deps.UnknownUnresolvedAlias},
@@ -46,8 +47,11 @@ func TestGoToolchainImportResolution(t *testing.T) {
 			if fixture.want == "" && index != -1 {
 				t.Fatalf("want no import edge, got %+v", got.Edges[index])
 			}
-			if fixture.want != "" && (index < 0 || got.Edges[index].Resolution != fixture.want || got.Edges[index].Version != "") {
-				t.Fatalf("want an unversioned %s edge, got %+v", fixture.want, got.Edges)
+			if fixture.want != "" && (index < 0 || got.Edges[index].Resolution != fixture.want || got.Edges[index].Version != fixture.version) {
+				t.Fatalf("want a %s edge with version %q, got %+v", fixture.want, fixture.version, got.Edges)
+			}
+			if fixture.target != "" && got.Edges[index].To != fixture.target {
+				t.Fatalf("want pinned target %q, got %+v", fixture.target, got.Edges[index])
 			}
 			if fixture.want == deps.ResolvedRuntime && got.Edges[index].To != "go:"+fixture.operand {
 				t.Fatalf("incorrect runtime package target: %+v", got.Edges[index])

@@ -34,6 +34,8 @@ type goConfig struct {
 	manifest       *modfile.File
 	ambiguous      bool
 	blockedModules map[string]bool
+	sumsLoaded     bool
+	payloadSums    map[module.Version]string
 }
 
 func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
@@ -78,7 +80,7 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 				Repo: repo, From: out.Path, Raw: raw, Kind: KindImport, Line: line,
 			})
 		} else {
-			g.resolveImport(cfg, dir, raw, line)
+			g.resolveImport(&cfg, dir, raw, line)
 		}
 	}
 	g.directives(parsed, pos, dir, hasEmbed)
@@ -351,7 +353,7 @@ func (g goRead) optionalInput(kind Kind, name string, resolution Resolution) boo
 	return true
 }
 
-func (g goRead) resolveImport(cfg goConfig, fromDir, raw string, line int) {
+func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 	if cfg.ambiguous || cfg.manifest == nil {
 		g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 		return
@@ -383,8 +385,15 @@ func (g goRead) resolveImport(cfg goConfig, fromDir, raw string, line int) {
 	if g.resolveRuntimeImport(cfg.manifest, raw, line) {
 		return
 	}
-	// A go.mod requirement gives a minimum and go.sum records integrity.
-	// Neither proves which version provides this package under module selection.
+	required := goImportRequirement(cfg.manifest, raw)
+	if required.Path != "" && g.hasGoModulePayloadPin(cfg, required) {
+		if !goInternalImportVisible(cfg, fromDir, raw) {
+			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain)
+			return
+		}
+		g.edge(KindImport, raw, "go:"+required.Path+"+"+raw, ResolvedExternal, required.Version, line)
+		return
+	}
 	g.edge(KindImport, raw, "go:"+raw, ResolvedExternal, "", line)
 }
 
@@ -407,6 +416,56 @@ func (g goRead) resolveRuntimeImport(manifest *modfile.File, raw string, line in
 	}
 	g.edge(KindImport, raw, target, ResolvedRuntime, "", line)
 	return true
+}
+
+func goInternalImportVisible(cfg *goConfig, fromDir, raw string) bool {
+	// The last internal component sets the most restrictive package prefix.
+	padded := "/" + raw + "/"
+	parentEnd := strings.LastIndex(padded, "/internal/")
+	if parentEnd < 0 {
+		return true
+	}
+	if parentEnd == 0 {
+		return false
+	}
+	relative := fromDir
+	if cfg.dir != "." {
+		relative, _ = importSuffix(fromDir, cfg.dir)
+	}
+	importer := path.Join(cfg.manifest.Module.Mod.Path, relative)
+	_, visible := importSuffix(importer, padded[1:parentEnd])
+	return visible
+}
+
+// goImportRequirement returns the unique covering requirement, if any.
+func goImportRequirement(manifest *modfile.File, raw string) module.Version {
+	var match module.Version
+	for _, require := range manifest.Require {
+		if _, covers := importSuffix(raw, require.Mod.Path); !covers {
+			continue
+		}
+		if match.Path != "" {
+			return module.Version{}
+		}
+		match = require.Mod
+	}
+	return match
+}
+
+// This check supports the manifest's candidate version. GOD-M1 checks the
+// selected module version and package against native resolution independently.
+func (g goRead) hasGoModulePayloadPin(cfg *goConfig, required module.Version) bool {
+	if cfg.manifest.Go == nil || goversion.Compare("go"+cfg.manifest.Go.Version, "go1.17") < 0 {
+		return false
+	}
+	if !cfg.sumsLoaded {
+		cfg.sumsLoaded = true
+		if body, code := readSource(g.repo, path.Join(cfg.dir, "go.sum")); code == "" {
+			cfg.payloadSums = goModulePayloadSums(body)
+		}
+	}
+	_, present := cfg.payloadSums[required]
+	return present
 }
 
 func importSuffix(operand, prefix string) (string, bool) {
