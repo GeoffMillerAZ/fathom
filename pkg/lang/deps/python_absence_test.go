@@ -289,3 +289,22 @@ func TestPythonAbsenceArchiveRefusesEveryName(t *testing.T) {
 		t.Errorf(".egg directory child blocks its stem: got %v", codes)
 	}
 }
+
+// Round 2: __main__ and __mp_main__ name the entry script, which may be a
+// tree file, so neither is ever proven outside.
+func TestPythonAbsenceMainModule(t *testing.T) {
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := fstest.MapFS{"main.py": {Data: []byte("import util\n")}, "util.py": {}}
+	for _, name := range []string{"__main__", "__mp_main__"} {
+		got, err := reader.ReadFile(context.Background(), view, deps.Input{Path: "util.py"}, []byte("import "+name+"\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if codes := pythonAbsenceCodes(got, name); slices.Contains(codes, deps.UnknownOutsideTree) {
+			t.Errorf("%s: the entry script may be a tree file, got %v", name, codes)
+		}
+	}
+}
