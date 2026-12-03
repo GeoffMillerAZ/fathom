@@ -112,7 +112,7 @@ type rollupReport struct {
 	SchemaVersion int           `json:"schema_version"`
 	Units         []rollupUnit  `json:"units"`
 	Edges         []rollupEdge  `json:"edges"`
-	Internal      []rollupCount `json:"internal"`
+	WithinUnit    []rollupCount `json:"internal"`
 	Unresolved    []rollupCount `json:"unresolved"`
 	Skipped       []rollupSkip  `json:"skipped"`
 	Dependents    []string      `json:"dependents,omitempty"`
@@ -624,7 +624,7 @@ func (t *rollupTree) roll(files []deps.FileDeps) rollupReport {
 			}
 		}
 	}
-	report := rollupReport{SchemaVersion: 1, Units: []rollupUnit{}, Edges: []rollupEdge{}, Internal: []rollupCount{}, Unresolved: []rollupCount{}, Skipped: slices.Clone(t.inv.Skipped)}
+	report := rollupReport{SchemaVersion: 1, Units: []rollupUnit{}, Edges: []rollupEdge{}, WithinUnit: []rollupCount{}, Unresolved: []rollupCount{}, Skipped: slices.Clone(t.inv.Skipped)}
 	if report.Skipped == nil {
 		report.Skipped = []rollupSkip{}
 	}
@@ -633,7 +633,7 @@ func (t *rollupTree) roll(files []deps.FileDeps) rollupReport {
 		case "":
 			report.Unresolved = append(report.Unresolved, rollupCount{Unit: k.from, Kind: k.kind, FileEdges: n, Files: len(members[k])})
 		case k.from:
-			report.Internal = append(report.Internal, rollupCount{Unit: k.from, Kind: k.kind, FileEdges: n, Files: len(members[k])})
+			report.WithinUnit = append(report.WithinUnit, rollupCount{Unit: k.from, Kind: k.kind, FileEdges: n, Files: len(members[k])})
 		default:
 			report.Edges = append(report.Edges, rollupEdge{From: k.from, To: k.to, Kind: k.kind, FileEdges: n, Files: len(members[k])})
 		}
@@ -694,7 +694,7 @@ func (t *rollupTree) roll(files []deps.FileDeps) rollupReport {
 	sortCounts := func(c []rollupCount) {
 		slices.SortFunc(c, func(a, b rollupCount) int { return cmpJoin(a.Unit, a.Kind, b.Unit, b.Kind) })
 	}
-	sortCounts(report.Internal)
+	sortCounts(report.WithinUnit)
 	sortCounts(report.Unresolved)
 	slices.SortFunc(report.Skipped, func(a, b rollupSkip) int { return cmpJoin(a.Path, a.Reason, b.Path, b.Reason) })
 	return report
