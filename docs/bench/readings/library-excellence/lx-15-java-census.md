@@ -73,7 +73,9 @@ Round 1 counts; round 2's counts are in section 7.
 
 Every file is outside an admitted root (section 3), so each carries one file-level
 `unsupported-construct` and each of its import sites is an unknown edge with `unsupported-construct`;
-the remainder are stoppers (same-package tokens, undeclared qualified-name heads). The five guava
+the remainder are stoppers (same-package tokens, undeclared qualified-name heads, and from
+round 4b a type or field selected through an imported type or a qualified class creation:
+section 10). The five guava
 `parse-error` unknowns are files where the pinned tree-sitter Java grammar reports an ERROR or
 MISSING node that JavaParser parses. No other existing code occurs on the pool: `unresolved-alias`
 and `external-unpinned` are reachable only from a rooted file.
@@ -98,7 +100,8 @@ bindings; ambiguous keys (`unresolved-alias`); declarations outside admitted roo
 voided by Kotlin source or a parse failure; tree-package and JDK wildcards; static and type-member
 wildcards (edge plus unknown); same-package and inline qualified-name stoppers, including a local of
 another scope; POM chains (tracked parent, mismatched or untracked parent, profile, non-core plugin,
-compiler root parameters, property roots); symlinks never followed (round 3: a symlink stops the tree, section 8). The admitted identifier grammar is a
+compiler root parameters, property roots); symlinks never followed (round 3: a symlink stops the tree, section 8); member selection through an
+imported type and qualified creations (round 4b, section 10). The admitted identifier grammar is a
 subset of the pinned JDK's (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test ./pkg/lang/deps -run
 TestJavaIdentifierSubsetOfNative`, 1,373 of 4,000 sampled names admitted, all native identifiers);
 the inventory matches the pinned JDK (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test
@@ -195,4 +198,41 @@ bindings. The root rule (D3) is unchanged, so K5 still reads 0 of 12,152 and the
 The development pool was not re-run in this round (the checkouts are not in this session). Every
 file already read incomplete, so the complete count (0) cannot change. The round 2 upper bound
 (section 7: 47 files, 114 with JDK runtime) predates these cuts and can only fall; it was not
-re-measured.
+re-measured in this round. Section 10 re-measures it.
+
+## 10. Round 4b addendum (2026-12-03), the narrowing commit
+
+Added under ruling F50 after the fourth review. One cut, no new binding, no new code: every way a
+type name can reach a declaration is now an edge or an unknown. A head that is a single-type import
+stops the file at its line when it heads a qualified type (`Base.Inner`, also behind a generic
+qualifier, `GSub<String>.Member`) or a field access (`Base.FIELD`), since the member may be
+inherited from a file no token names. A method call on an imported type (`Util.helper()`) keeps its
+pass. Any class creation whose source before its type is not exactly `new` (a qualified creation,
+`s.new Member()`, with or without a body) stops the file. The root rule (D3) is unchanged, so K5
+still reads 0 of 12,152 and the first line stands.
+
+| Input | Test | Before | After |
+|---|---|---|---|
+| `import ex.lib.Base; class A { Base.Inner i; }`, `Inner` declared in `Root.java`, a supertype of `Base` | `TestJavaInheritedMemberTypesStop/member_through_imported_type` | complete, one edge to `Base.java` | `unsupported-construct` at line 3 |
+| `import ex.lib.GSub; class A { GSub<String>.Member m; }`, `Member` declared in `GRoot.java` | `TestJavaInheritedMemberTypesStop/member_through_generic_qualifier` | complete, one edge to `GSub.java` | `unsupported-construct` at line 3 |
+| `return s.new Member();` with `s` a `GSub<String>` | `TestJavaInheritedMemberTypesStop/qualified_creation` | complete, one edge to `GSub.java` | `unsupported-construct` at line 4 |
+
+`TestJavaDeclaredVariablesAreNotPackages` (`Util.helper()` and variable heads) still reads complete.
+
+The development pool, re-run on the pinned checkouts (`TestJavaDevelopmentPool`), before (the
+round 4 head, measured now) and after this commit:
+
+| Subject | Files | Unknown edges | Complete | `unsupported-construct` before | after | `parse-error` |
+|---|---:|---:|---:|---:|---:|---:|
+| guava | 611 | 6,522 | 0 | 7,697 | 7,706 | 5 |
+| retrofit | 306 | 2,952 | 0 | 3,836 | 3,838 | 0 |
+| gson | 264 | 2,678 | 0 | 3,158 | 3,177 | 0 |
+| Total | 1,181 | 12,152 | 0 | 14,691 | 14,721 | 5 |
+
+The candidate rule (section 7), re-run with JavaParser 3.28.2 dumps regenerated in this session
+(core jar sha256 as pinned, JDK 21.0.13.1): bound and graded sites are unchanged, 4,238 of 4,238
+agree (guava 2,526, retrofit 627, gson 1,085). The upper bound, labelled as such, after rounds 3, 4
+and 4b: 41 of 1,181 files would read complete if every bound site were certain and the root rule
+admitted every file (guava 20, retrofit 0, gson 21; round 2 read 47); with every JDK import also
+read as runtime, 80 (51, 0, 29; round 2 read 114, the round 4 head 91). Blocked: stoppers 1,007
+files (round 2 826, the round 4 head 979), other imports 893, index gaps 358.

@@ -558,6 +558,9 @@ func TestJavaPackageAnnotationsAreRead(t *testing.T) {
 // Round 4 item 2: a member type inherited from a tree supertype arrives with
 // no token naming its file, so a tree supertype, an anonymous body of one,
 // and a static single-member import of a tree type stop the file until L3.
+// Round 4b: a member selected through an imported type (Base.Inner, also
+// behind a generic qualifier) and a qualified creation (s.new Member()) name
+// no file that declares the member, so they stop the file too.
 func TestJavaInheritedMemberTypesStop(t *testing.T) {
 	for _, tc := range []struct {
 		name, src string
@@ -570,6 +573,9 @@ func TestJavaInheritedMemberTypesStop(t *testing.T) {
 		{"anonymous body", "package ex.app;\nimport ex.lib.Base;\nclass A {\n  Object o = new Base() { Inner i; };\n}\n", 4, false},
 		{"qualified anonymous body", "package ex.app;\nclass A {\n  Object f(A a) { return a.new N() {}; }\n  class N {}\n}\n", 3, false},
 		{"static single-member import", "package ex.app;\nimport static ex.lib.Base.Inner;\nclass A { Inner i; }\n", 2, false},
+		{"member through imported type", "package ex.app;\nimport ex.lib.Base;\nclass A { Base.Inner i; }\n", 3, false},
+		{"member through generic qualifier", "package ex.app;\nimport ex.lib.GSub;\nclass A { GSub<String>.Member m; }\n", 3, false},
+		{"qualified creation", "package ex.app;\nimport ex.lib.GSub;\nclass A {\n  Object f(GSub<String> s) { return s.new Member(); }\n}\n", 4, false},
 		{"jdk supertype control", "package ex.app;\nclass A extends Exception {\n  Object o = new Object() { int x; };\n}\n", 0, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -578,6 +584,8 @@ func TestJavaInheritedMemberTypesStop(t *testing.T) {
 			files["app/src/main/java/ex/lib/Base.java"] = "package ex.lib;\npublic class Base extends Root {}\n"
 			files["app/src/main/java/ex/lib/Face.java"] = "package ex.lib;\npublic interface Face extends Other {}\n"
 			files["app/src/main/java/ex/lib/Other.java"] = "package ex.lib;\npublic interface Other { class Inner {} }\n"
+			files["app/src/main/java/ex/lib/GRoot.java"] = "package ex.lib;\npublic class GRoot<T> { public class Member {} }\n"
+			files["app/src/main/java/ex/lib/GSub.java"] = "package ex.lib;\npublic class GSub<T> extends GRoot<T> {}\n"
 			files["app/src/main/java/ex/app/A.java"] = tc.src
 			got := readJava(t, javaRepo(files), "app/src/main/java/ex/app/A.java")
 			if tc.complete {
