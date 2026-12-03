@@ -1,0 +1,1 @@
+Lane eng-go (#362, flag for renumbering). B1: a Go parameter or local variable that shares a name with a same-file func or method is no longer recorded as a call or reference to that func; the parser's scope resolution tells the two apart. The bump re-extracts every file once; only Go functions whose locals shadow a same-file func or method name change rows.

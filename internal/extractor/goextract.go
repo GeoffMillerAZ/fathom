@@ -436,7 +436,8 @@ func cyclomaticComplexity(fn *ast.FuncDecl) int {
 //
 // Resolution strategy:
 //  1. If the callee name exists in localFuncs (defined in the same file/package),
-//     emit core.SymbolKey(service, pkgName, callee).
+//     emit core.SymbolKey(service, pkgName, callee) — unless the parser's
+//     scope resolution binds the name to a parameter or local (B1).
 //  2. For selector expressions (pkg.Func or receiver.Method), emit "pkg.Func" as a
 //     bare unresolved key when the selector target is not a local variable (i.e., it
 //     looks like a package-qualified call). When the selector base is an EXPLICIT
@@ -611,7 +612,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			case *ast.Ident:
 				// Simple call: Foo()
 				name := fun.Name
-				if localFuncs[name] {
+				if localFuncs[name] && !isLocalObject(fun) {
 					key := core.SymbolKey(service, pkgName, name)
 					add(key, fun.Pos())
 				} else {
@@ -658,7 +659,7 @@ func collectCalls(service, pkgName string, fn *ast.FuncDecl, localFuncs map[stri
 			// Value position: only a known local func/method name counts
 			// (see the doc comment) — everything else is silently ignored,
 			// same as an unresolvable call target would be.
-			if !skip[node] && localFuncs[node.Name] {
+			if !skip[node] && localFuncs[node.Name] && !isLocalObject(node) {
 				add(core.SymbolKey(service, pkgName, node.Name), node.Pos())
 			}
 			return true
@@ -709,6 +710,15 @@ func skipNonFuncValue(skip map[ast.Expr]bool, e ast.Expr) {
 	case *ast.Ident, *ast.SelectorExpr:
 		skip[e] = true
 	}
+}
+
+// isLocalObject reports whether the parser's scope resolution bound id to
+// something other than a func: a parameter, a local variable, a constant or
+// a type declared in this file. Such a name shadows (or merely shares) the
+// name of a same-file func or method and is never a reference to it (B1).
+// An unresolved name (Obj nil) is left to the localFuncs reading.
+func isLocalObject(id *ast.Ident) bool {
+	return id.Obj != nil && id.Obj.Kind != ast.Fun
 }
 
 // isNilIdent reports whether e is the predeclared nil.
