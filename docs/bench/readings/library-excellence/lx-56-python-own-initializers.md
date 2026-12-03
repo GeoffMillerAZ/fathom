@@ -1,4 +1,4 @@
-# LX-56 reading: meets F19-R2 (Python M3 misses 0, M4 unclassified 0, the four witness closures equal native); closure-complete files fall 116 to 110 of 1,314, reported as it is; DEP-M2 complete files unchanged at 223 of 1,314 (121 with oracle truth, 102 FastAPI files incomparable); two baseline gaps predate LX-56 and are not caused by it (DEP-M2: 102 FastAPI complete files incomparable since 62c07131c; COV: Pyright driver digest mismatch confirmed, COV proof not quoted); repair row LX-60
+# LX-56 reading: Python closure-complete fell from 116 to 110 of 1,314. DEP-M2 remains 223 of 1,314 before and after. LX-60 restored the 102 previously incomparable FastAPI files and the reviewed Pyright digest. The F27 rerun counted three allowed membership transitions.
 
 Date: 2026-12-02. Reading only. LX-40 instrument unchanged; DEP-M2 scorer changed (Method 5).
 
@@ -57,7 +57,7 @@ M4 is no longer vacuous for Python: 80 FastAPI closure-complete files now have n
 
 M5 (import and embed arcs only, post-hoc): Python identical to the default run on every figure above.
 
-## DEP-M2 regrade (Python direct edges, pinned `python3.13`)
+## Historical DEP-M2 regrade before LX-60 (Python direct edges, pinned `python3.13`)
 
 The grade files are the same 1,314 Python files. Before is `a298e0b52` run today with the DEP-M2 commands.
 
@@ -75,10 +75,10 @@ Complete share (all files): 223 of 1,314 (16.97%) before and after. With oracle 
 Findings:
 
 1. F1 No drop from LX-56. Complete count is 223 in both runs, per subject FastAPI 216, Flask 3, attrs 4.
-2. F2 Pre-existing, not LX-56. FastAPI has 102 complete files with no oracle truth, so B1 and B2 (which need truth for every complete file) are false on `a298e0b52` and after. Cause: `62c07131c` (declarative from-list resolution) raised FastAPI complete files without regrading DEP-M2. Those 102 were admitted on the separate COV instrument (`TestCOVPythonFromListDevelopment`, "all 102 gains graded, B1/B2/B3 pass"). `dep-m2.md` predates it, so its B4 baseline moved too (pooled `dynamic-import` 1,490 to 988, unknowns 4,571 to 4,069, evidence 10,905 to 10,403; FastAPI `dynamic-import` 1,159 to 657, unknowns 3,291 to 2,789). The 121 in the capability evidence is the with-truth count and stays correct.
+2. F2 Pre-existing, not LX-56. FastAPI has 102 complete files with no oracle truth, so B1 and B2 (which need truth for every complete file) are false on `a298e0b52` and after. Cause: `62c07131c` (declarative from-list resolution) raised FastAPI complete files without regrading DEP-M2. Those 102 were admitted on the separate COV instrument (`TestCOVPythonFromListDevelopment`, "all 102 gains graded, B1/B2/B3 pass"). `dep-m2.md` predates it, so its B4 baseline moved too (pooled `dynamic-import` 1,490 to 988, unknowns 4,571 to 4,069, evidence 10,905 to 10,403; FastAPI `dynamic-import` 1,159 to 657, unknowns 3,291 to 2,789). The capability evidence on this historical baseline records 121 with oracle truth.
 3. F3 Fixed. The scorer ignores implied edges (see Method), so B2 inconclusive is 0 again and Flask and attrs B1-B3 pass as before.
 4. F4 New `missing-config` causes, counts only. 3 unknowns in 3 Flask files: a subpackage directory with no `__init__.py` under a package (`src/flask/sansio`). FastAPI 0, attrs 0. No tests-directory or scripts-beside-package cause appears. Implied edges added: FastAPI 1,011, Flask 43, attrs 50.
-5. F5 COV proof, not quoted for LX-56. `TestCOVPythonFromListDevelopment` is opt-in. Its dispatch pin for `cov_python_pyright.py` was already stale on `a298e0b52` (since `e6266dd5d`), and the integrator confirmed a driver digest mismatch (F27-R3): the COV test pins the reviewed driver content at `174b7652f` (SHA-256 `a8366f24b2b86ef0cde923cb0bdef1c09442f1eef958508791eb30f93607bd77`), the driver first drifted at `b7e83fdb1` (`d7a027197b810dd43673e1daca10ba14666533126b8b56fe338260ff5c5d316e`), and from `e6266dd5d` through this base it hashes `fdd36dc403711bd761088bf5008ae48446d24275fbde184be6a6420ffcf016a1`. I ran the proof with the earlier pinned file in scratch and restored the tracked file. That scratch run gave B1/B2/B3 pass, 102 gained, 0 lost, 0 ungraded and `changed-evidence=3`, an old-rule count with no file list. Replaying the new comparison on those scratch observations (`cov2`) against the frozen baseline gives counted 3 (the 3 Flask files of F4 and F6), altered 0. It is a development reading, not a quoted proof: while the pinned digest does not match the driver, the COV proof is not quoted for LX-56. The driver pin is not repaired here (LX-60).
+5. F5 COV proof was withheld on the historical baseline. `TestCOVPythonFromListDevelopment` is opt-in. Its dispatch pin for `cov_python_pyright.py` was already stale on `a298e0b52` (since `e6266dd5d`), and the integrator confirmed a driver digest mismatch (F27-R3): the COV test pins the reviewed driver content at `174b7652f` (SHA-256 `a8366f24b2b86ef0cde923cb0bdef1c09442f1eef958508791eb30f93607bd77`), the driver first drifted at `b7e83fdb1` (`d7a027197b810dd43673e1daca10ba14666533126b8b56fe338260ff5c5d316e`), and from `e6266dd5d` through this base it hashes `fdd36dc403711bd761088bf5008ae48446d24275fbde184be6a6420ffcf016a1`. I ran the proof with the earlier pinned file in scratch and restored the tracked file. That scratch run gave B1/B2/B3 pass, 102 gained, 0 lost, 0 ungraded and `changed-evidence=3`, an old-rule count with no file list. Replaying the new comparison on those scratch observations (`cov2`) against the frozen baseline gives counted 3 (the 3 Flask files of F4 and F6), altered 0. The scratch run was development evidence. LX-60 restored the reviewed pin, and the independent rerun below uses that pin.
    The rule gains exactly one allowed and counted transition (F27-R2): a new package-membership unknown (the `missing-config` LX-56 emits for an undecidable package root, no operand, line 0) on a file that was already incomplete and that native truth confirmed. The frozen observations stay. Controls that need no frozen corpus: the same change on a formerly complete file fails and lists the file, and any change to written-edge evidence fails (`TestCOVPythonMembershipOnCompleteFileFails`, `TestCOVPythonWrittenEdgeChangeFails`).
 6. F6 Native confirmation of the three counted Flask files (`src/flask/sansio/app.py`, `blueprints.py`, `scaffold.py`). Frozen LX-40 native truth (`truth/flask.json`): 14 Flask files have native results (not gaps): 12 with empty closures and two nonempty witnesses, `src/flask/logging.py` and `tests/test_logging.py`. 69 are gaps (62 `native-gap:unresolved-relative-import`, 7 `native-failure:ImportError`). Each witness closure contains all three files and `src/flask/__init__.py` (0 exceptions): the interpreter loaded them as members of `flask` beneath its initializer. The three files are themselves `native-failure:ImportError` gaps with 0 items: `src/flask/__init__.py` is a regular initializer, `src/flask/sansio/` holds 3 modules and a README and no `__init__.py`, and the native seed needs every parent directory to hold one, so it falls back to `__main__` with no package context. They are package members whose root the reader cannot decide from initializers alone, and no native result contradicts it. 3 of 83 Flask files, 3 of the 7 Flask `native-failure:ImportError` gaps. All three were incomplete in the baseline (complete: 0 of 3).
 
@@ -86,4 +86,29 @@ Findings:
 
 Artifacts (scratch, ignored): `workspace/lx56/main`, `workspace/lx56/m5` (compare and results), `workspace/lx56/dep-m2/reading.log` (before the scorer rule), `reading-fix.log` (after) and `reading-base.log`, `workspace/lx56/cov2` (COV run), `workspace/lx56r2/main` (the LX-40 replay of the final code, run by the fix writer).
 
-LX-56 verdict: PASS (meets F19-R2: Python M3 misses 0, M4 unclassified 0, four witness closures equal native; closure-complete 116 to 110 of 1,314 as reported; DEP-M2 complete files 223 before and after, B1-B3 unchanged per subject; the DEP-M2 gap (102 FastAPI files incomparable since 62c07131c) and the COV driver-digest gap (COV proof not quoted) predate LX-56, are not caused by it, and are repaired by LX-60)
+
+## Independent F27 rerun after LX-60 reached main
+
+The public LX-60 commit was `ea515cd8ea8954c1902034f3d81394231e5975a2`. The integrator ran the public
+development instruments under race on `14daad03e1a6de862c509c9363d3968d30147da3` before and
+`4baba0b8ce7849f21e71b9c22954f11d64992b4b` after. The actual driver blob on all three commits hashes
+to the reviewed SHA-256 `fdd36dc403711bd761088bf5008ae48446d24275fbde184be6a6420ffcf016a1`.
+
+| Measure | Before LX-56 | After LX-56 |
+|---|---:|---:|
+| DEP-M2 complete files with oracle truth | 223 of 1,314 | 223 of 1,314 |
+| DEP-M2 complete files without oracle truth | 0 | 0 |
+| Complete FastAPI files with oracle truth | 216 of 1,175 | 216 of 1,175 |
+| Missing, wrong or extra written complete edges | 0 | 0 |
+| COV closure-complete files | 116 of 1,314 | 110 of 1,314 |
+| COV changed written edges, losses and ungraded gains | 0 | 0 |
+| COV permitted membership unknowns | 0 | 3 |
+
+DEP-M2 B1 to B3 pass in both runs. COV grades all 102 gains against the frozen observations and
+counts only the three native-confirmed Flask files listed above. The controls for a formerly
+complete file and a written-edge change both reject those mutations. Before and after COV
+summary digests are `e5f887d6bba91a623988c61d6fcc3d38af48f38c4648a283ecdb8a5556b88879` and
+`86877a6e922cbabdfc882194902eb1997b063579c173141181d3aad8e4aa5027`. The LX-40 Python view debt
+stays on its separate reread.
+
+LX-56 verdict: PASS (M3 misses 0, M4 unclassified 0, four native witness closures match, and the independent F27 rerun passes)

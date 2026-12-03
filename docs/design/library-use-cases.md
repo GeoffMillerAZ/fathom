@@ -192,8 +192,8 @@ LX-40a introduces a general any-of prerequisite group. The graph views require `
 state of the applicable `deps` or `links` members. If neither applies, the group is inapplicable. An evidence
 entry for a view and dialect holds a reading path, reason and optional cap. Caps only lower the derived
 state. A separate view debt entry names its closing row. Fact evidence and fact debt retain their rules.
-Python, TypeScript and JavaScript graph cells are partial on the LX-40 reading. Python names the MISS and
-carries LX-56 debt. Go inherits unmeasured before GOD-4. Link-fed tools are capped unmeasured with a debt
+Python, TypeScript and JavaScript graph cells are partial on the LX-40 reading. Python names the MISS.
+After the LX-56 reader proof, the open LX-40 reread owns the Python graph-view debt. Go inherits unmeasured before GOD-4. Link-fed tools are capped unmeasured with a debt
 entry pointing to an LX-40 reread over link arcs. Configure and test these rules while the graph views are
 planned. LX-40 delivers their named reading and runnable verbs. The F19 rereads own the cap and debt changes.
 
