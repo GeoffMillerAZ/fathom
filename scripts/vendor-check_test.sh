@@ -60,6 +60,9 @@ mkdir -p "${SIBLING}/foundations" "${SIBLING}/cmd/tool"
   git config user.email test@example.com
   git config user.name test
   printf 'module github.com/geoffmilleraz/agentic-kit\n\ngo 1.26\n' > go.mod
+  # The real kit also carries a workspace file pair, renamed like go.mod.
+  printf 'go 1.26\n\nuse .\n' > go.work
+  printf '\n' > go.work.sum
   echo "package foundations" > foundations/x.go
   printf 'package main\n\nimport _ "github.com/geoffmilleraz/agentic-kit/foundations"\n\nfunc main() {}\n' > cmd/tool/main.go
   echo "# agentic-kit fixture" > README.md
@@ -163,7 +166,8 @@ grep -q "go.mod" "${TMP}/out.log" || fail "upstream-form message should name the
 
 # ─── case 6: a closure mirror (third_party/<name>.keep, DS-4) ───────────────
 # vendor-check compares only the manifest's paths, in upstream form (the
-# go.mod.upstream rename undone); README.md is upstream but not kept.
+# go.mod.upstream, go.work.upstream and go.work.sum.upstream renames undone);
+# README.md is upstream but not kept.
 ( cd "${CONSUMER}" && bash scripts/sync-vendor.sh agentic-kit > /dev/null 2>&1 )
 KEEP="${CONSUMER}/third_party/agentic-kit.keep"
 ( cd "${CONSUMER}" && find third_party/agentic-kit -type f ! -name README.md | LC_ALL=C sort ) > "${KEEP}"
@@ -172,8 +176,21 @@ set +e
 run_vendor_check
 rc=$?
 set -e
+for f in go.mod.upstream go.work.upstream go.work.sum.upstream; do
+  grep -qx "third_party/agentic-kit/${f}" "${KEEP}" || fail "the manifest should list the renamed root file ${f}"
+done
 check "a mirror holding exactly its manifest's paths passes" "${rc}" "0"
 grep -q "agentic-kit.keep" "${TMP}/out.log" || fail "a manifest compare should name the manifest"
+
+# The renamed root files are compared in upstream form: a tampered one fails.
+cp "${CONSUMER}/third_party/agentic-kit/go.work.upstream" "${TMP}/go.work.keep"
+printf '// tampered\n' >> "${CONSUMER}/third_party/agentic-kit/go.work.upstream"
+set +e
+run_vendor_check
+rc=$?
+set -e
+check "a tampered renamed root file in a manifest mirror fails" "${rc}" "1"
+cp "${TMP}/go.work.keep" "${CONSUMER}/third_party/agentic-kit/go.work.upstream"
 
 echo "stray" > "${CONSUMER}/third_party/agentic-kit/stray.txt"
 set +e
