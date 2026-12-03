@@ -1,4 +1,4 @@
-MISS: K5 reads 0 of 12,152 development import sites decided (floor 0.20 per subject), because D3 reads every module unknown on all three subjects (36 of 36 build files); K1 to K4 inconclusive or ungraded; development pool only, holdout reading owed.
+MISS: K5 reads 0 of 12,152 development import sites decided (floor 0.20 per subject), because D3 reads every module unknown on all three subjects (36 of 36 build files); K1 to K4 inconclusive or ungraded; round 2 (section 7): the unique-declaration rule, measured and not shipped, agrees with JavaParser on 4,238 of 4,238 bound sites (tier B proxy, scip-java not run); development pool only, holdout reading owed.
 
 LX-15 Java dependency reader. The count before build cleared the gate (plain forms decide 74.5% of
 sites, lowest subject 46.9%), so the exact core is built (`pkg/lang/deps/java.go`, `java_tree.go`).
@@ -52,16 +52,17 @@ and uses core plugins only.
 |---|---:|---:|---:|---:|---:|---:|
 | guava (scope `guava`) | 1 | 0 | 0 | 1 (parent `../pom.xml` outside the scope) | 1 (`build-helper-maven-plugin`, `animal-sniffer`, `maven-bundle-plugin`) | 0 |
 | retrofit | 28 Gradle scripts | 0 | 0 | 0 | 28 (Gradle build scripts) | 0 |
-| gson | 7 | 1 (`${project.basedir}/src/main/java-templates`, a property) | 0 | 7 | 7 (the parent's `animal-sniffer`, `japicmp`, `spotless`) | 0 |
+| gson | 7 | 0 (one root is written `${project.basedir}/src/main/java-templates`: a property reference, not a literal) | 0 | 7 | 7 (the parent's `animal-sniffer`, `japicmp`, `spotless`) | 0 |
 
-More than half of the modules (all of them) read unknown under D3 on every development subject.
+All modules read unknown under D3 on every development subject.
 The rule is not switched.
 
 ## 4. The reader on the development pool
 
 `FATHOM_LX15_CORPUS=<checkouts> go test ./pkg/lang/deps -run TestJavaDevelopmentPool -v` reads every
-pinned file with `TrustUnmeasured("java")`. Import detection agrees with JavaParser site for site
-(6,522, 2,952 and 2,678 import declarations).
+pinned file with `TrustUnmeasured("java")`. Import detection agrees with JavaParser in totals
+(6,522, 2,952 and 2,678 import declarations); site-by-site agreement of detection was not checked.
+Round 1 counts; round 2's counts are in section 7.
 
 | Subject | Files | Import sites | File edges | Unknown edges | Complete files | `unsupported-construct` | `parse-error` |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -86,7 +87,7 @@ is an unknown `unsupported-construct` (decidable by toolchain) in this lane.
 | Bar | Minimum | Reading | Verdict |
 |---|---|---|---|
 | K1 bindings (E2, E3), zero wrong against scip-java | 1,000 bound sites | 0 bound sites | inconclusive (no claim to grade; scip-java not run) |
-| K2 externals (E4), zero wrong | 300 external sites | 0 external claims | inconclusive |
+| K2 externals (E4), zero wrong | 300 external sites | 0 external claims (round 2 retires the claim: section 7) | inconclusive |
 | K3 runtime (E5), zero unconfirmed | 200 runtime sites | 0 runtime claims (not expressible for Java) | inconclusive |
 | K4 stoppers, recall 1.0 | 300 boundary files | every one of 1,181 files carries an unknown; the stopper rules themselves are ungraded without scip-java | ungraded |
 | K5 site floor, E2+E3+E5 decide at least 0.20 per subject | 3 subjects | 0.000 on guava, retrofit and gson | **MISS** |
@@ -109,3 +110,62 @@ the inventory matches the pinned JDK (`FATHOM_JAVA_RUNTIME_CONTROL=1 go test
   compile source root, a parent outside the read scope, and a Gradle model. Each is a build-tool
   question; the native `maven` and `gradle` oracles are its truth.
 - Runtime targets for Java on the wire, so E5 can state what the inventory already proves.
+
+## 7. Round 2 addendum (2026-12-02)
+
+Added after an independent review of round 1. The root rule (D3) is unchanged, so K5 still reads
+0 of 12,152 and the first line stands.
+
+**Soundness (part A).** Each with a failing fixture first (`go test -race ./pkg/lang/deps -run
+TestJava`):
+
+| Item | Change | Test |
+|---|---|---|
+| A variable hid a type-position head | A head in a type position (`scoped_type_identifier`, `scoped_identifier`) is cleared only by a type; a variable clears an expression head only (JLS 6.5.4.1) | `TestJavaVariableDoesNotHideTypeHead` |
+| Unicode escapes | Any `\u` makes the file unknown and binds none of its imports; the index decodes escapes as the compiler does (JLS 3.3), with an unpaired surrogate or escaped control character read as U+FFFD | `TestJavaUnicodeEscapeFileUnknown`, `TestJavaUnescape`, `TestJavaIndexGaps` |
+| Index gaps | A parse gap stops every file of its package and every import into it; a parse gap before or without a package line, an unreadable file, a malformed escape or an unlistable directory stops the whole tree | `TestJavaIndexGaps`, `TestJavaUnreadableDirectoryStopsTree` |
+| Compiler file selection | `excludes`, `testExcludes`, `includes`, `testIncludes` in the compiler plugin make the module unknown | `TestJavaRoots` |
+
+**One false label (part B).** An import no tracked Java file declares reads `missing-config`
+(decidable by config file, lockfile or toolchain), never `external-unpinned`: generators and other
+JVM languages supply types from tree sources. A tracked `.kt`, `.kts`, `.groovy`, `.scala`, `.aj`
+or `.clj` file stops the whole tree, since Java code can use its types by simple name. No
+`runtime` edge is added (`TestJavaTreeAbsentIsNotExternal`, `TestJavaIndexGaps`).
+
+The pool after round 2 (`TestJavaDevelopmentPool`):
+
+| Subject | Files | Unknown edges | Complete | `unsupported-construct` | `parse-error` | `missing-config` | `external-unpinned` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| guava | 611 | 6,522 | 0 | 7,672 | 5 | 0 | 0 |
+| retrofit | 306 | 2,952 | 0 | 3,759 | 0 | 0 | 0 |
+| gson | 264 | 2,678 | 0 | 3,107 | 0 | 0 | 0 |
+| Total | 1,181 | 12,152 | 0 | 14,538 | 5 | 0 | 0 |
+
+Every file is still unrooted, so `missing-config` is reachable only from a rooted file (fixtures).
+
+**Candidate rule, measured, not shipped (part C).** "Unique declaration": an import binds to a
+tree file when exactly one tracked Java file anywhere in the tree declares its fully qualified
+top-level type (the type part: a static single-member import drops the member; a package
+wildcard never binds). `FATHOM_LX15_CORPUS=<checkouts> FATHOM_LX15_DUMPS=<dumps> go test
+./pkg/lang/deps -run TestJavaUniqueDeclarationBench -v`, graded against the JavaParser 3.28.2
+`to_path` dump re-run on JDK 21.0.13.1 (core jar sha256 as pinned). scip-java was not run in this
+session, so the tier A grade is owed.
+
+| Subject | Sites | Bound | Agree | Disagree | No truth | JavaParser binds, rule does not | Precision (n) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| guava | 6,522 | 2,526 | 2,526 | 0 | 0 | 0 | 1.0000 (2,526) |
+| retrofit | 2,952 | 627 | 627 | 0 | 0 | 0 | 1.0000 (627) |
+| gson | 2,678 | 1,085 | 1,085 | 0 | 0 | 0 | 1.0000 (1,085) |
+| Pooled | 12,152 | 4,238 | 4,238 | 0 | 0 | 0 | 1.0000 (4,238) |
+
+The minimum of 1,000 graded sites is met. The grade is a proxy: JavaParser derives its roots from
+package lines and resolves by declaration, so it is not independent of the rule, and neither
+sees a build's roots, generated sources or classpath shadowing.
+
+Upper bound, labelled as such: if every site the rule binds were certain and the root rule
+admitted every file, 47 of 1,181 files would read complete (guava 20, retrofit 0, gson 27); with
+every JDK import also read as runtime, 114 (62, 0, 52). The rest are blocked by stoppers (826
+files: same-package tokens, undeclared heads, escapes, parse errors), other imports (893) and index gaps (358:
+retrofit's Kotlin sources stop its whole tree; five guava files of `com.google.common.base` the
+pinned tree-sitter grammar does not parse stop that package's 52 files).
+
