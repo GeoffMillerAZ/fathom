@@ -1,4 +1,4 @@
-Total: on one 4-vCPU Linux VM the gate takes 2396 s at main's tip (`5561283c` + this lane) and 2405 s at `25ff9e6e0` (+ the same lane commit); on CI's fast runners 38.3 min vs 35.3 min. The three largest causes of the reported 38 → 62 min growth: (1) the CI runner, not the code: one tree measures 35 or 58 min depending on the runner drawn (median package 1.6× slower on a slow draw), about 22 of the 24 minutes; (2) a CPU-bound test step, where every added test-second costs a quarter of a wall second, which is how the code growth of about 500–680 test-seconds becomes about +2–3 min; (3) the largest single package growth, `pkg/lang/view` (+46 s CI, +60 s local, from the treedelta and rows v2 work).
+Total: on one 4-vCPU Linux VM the gate takes 2396 s at main's tip (`5561283c` + this lane) and 2405 s at `25ff9e6e0` (+ the same lane commit); those totals pair a partly warm tip with a cold base run, so the like-for-like local comparison is the test step (2189.2 s vs 2089.8 s) and the package sums (+501 test-seconds), not the gate totals; on CI's fast runners 38.3 min vs 35.3 min. The three largest causes of the reported 38 → 62 min growth: (1) the CI runner, not the code: `107911f6b` took 57.7 min and `25ff9e6e0`, three commits and 99 lines later, 35.3 min, two trees whose runs overlapped in time (about 00:00 to 01:00Z and 00:25 to 01:03Z on 2026-12-03), the slower run on the older tree (median package 1.6× slower on the slow draw), about 22 of the 24 minutes; (2) a CPU-bound test step, where every added test-second costs a quarter of a wall second, which is how the code growth of about 500–680 test-seconds becomes about +2–3 min; (3) the largest code cause, the series of tests that measure in a fresh process: `cmd/fathom` +157, `internal/iacfacts` +68 and `internal/analysis/callgraph/cachemem` +40 test-seconds on CI, +265 of the +679, about +62 s of gate wall by the 4.3 ratio (a smaller example: `pkg/lang/view`, +46 s CI and +60 s local, from the treedelta and rows v2 work).
 
 # HK-5 reading: where the gate's time goes (2026-12-03)
 
@@ -12,6 +12,15 @@ slowest packages of each go test step and every test of 30 s or more at its end.
   own index daemon ran in the background (2–9 % of one CPU); nothing else ran during a reading.
 - **Tip.** Branch head `c1ca4674` = main `5561283c` merged with the lane commit. One run: the
   pre-push gate of the lane's push (`fathom gate: validate PASS`, clean=1).
+- **Warmth: the tip run was partly warm, base run 1 was cold.** The build cache held most of the
+  tip's compiles: store-purego took 1.7 s, build 20.7 s and vet 114.3 s at the tip, against
+  129.6 s, 234.6 s and 246.2 s in base run 1. So the gate totals (2396 s vs 2405 s) are not
+  like for like; the test step (2189.2 s vs 2089.8 s) and the package sums are. Whether any
+  test-step package reported `(cached)` at the tip was not recorded: the summary removes its
+  records by design, the lane's first session ended with its container, and only the summary's
+  tables survive. Those tables (the 25 slowest packages and every test of 30 s or more) show no
+  cached package; a smaller package cached at the tip cannot be ruled out, and any such package
+  drops its base time out of the +501 sum, which would make +501 a lower bound.
 - **Base.** A scratch worktree outside the repository at `25ff9e6e0` with the lane commit
   cherry-picked (never pushed). Two runs. Both are red on seven `cmd/fathom` console tests
   (`TestConsoleNow_*`, `TestConsolePagesRenderTheirVerbs`, `TestConsoleWaveF_*`,
@@ -28,15 +37,17 @@ slowest packages of each go test step and every test of 30 s or more at its end.
   same tree as the local tip run; 38.3 min, a fast runner) and its pull_request run 47045945956
   (the merge with main `ea515cd8`; 63.1 min, a slow runner, red on
   `TestFixturesHoldTheResultContract`, the same failure main's own run 47042812844 had at
-  `12f0ac12a` before this lane). Main's own run at `25ff9e6e0` (143900944548, 35.3 min, no
-  instrumentation) gives CI package times from its `ok` lines.
+  `12f0ac12a` before this lane). Main's own run at `25ff9e6e0` (run id 47003138627, job id
+  143900944548; 35.3 min, no instrumentation) gives CI package times from its `ok` lines.
 
 ## The runner, not the code
 
 The `task validate` step on main's push runs from 2026-12-02 12:09Z to 2026-12-03 05:28Z (28 runs) falls
 in three clusters, in no commit order: 34.8–37.8 min (8 runs), 44.0–45.4 min (5) and
 56.9–60.2 min (15). `107911f6b`, three commits before `25ff9e6e0` (99 lines: one deps result
-code and its tests), took 57.7 min; `25ff9e6e0` took 35.3 min. Both runs used the same image
+code and its tests), took 57.7 min; `25ff9e6e0` took 35.3 min. These are two trees, not one,
+and their runs overlapped in time (about 00:00 to 01:00Z and 00:25 to 01:03Z on 2026-12-03):
+the slower run is the older tree. Both runs used the same image
 (ubuntu-26.04, 20261122.9.1) and restored the same 2.09 GB Go cache. Every package of 20 s or
 more was slower in the slow run: ratio 1.35 to 2.02, median 1.58 (`25ff9e6e0` against
 `0ce178089`: 1.40 to 3.91, median 1.64; the 3.91 is `pkg/lang/view`, below). No CI log names the
@@ -229,7 +240,8 @@ last one running. The estimates below use that ratio.
 
 Each cause over two minutes, with options. None is implemented here; the maintainer rules.
 
-1. **CI runner speed (a 22-minute swing on the same tree).** 15 of the last 28 main runs drew a
+1. **CI runner speed (a 22-minute swing between two trees three commits and 99 lines apart,
+   the older one slower).** 15 of the last 28 main runs drew a
    slow runner.
    - *A change in where it runs:* pin the job to a runner class of fixed hardware (a larger
      runner label or a self-hosted runner). Saving: up to 22 min on a slow draw, about 12 min
@@ -271,9 +283,11 @@ Each cause over two minutes, with options. None is implemented here; the maintai
    workflow runs on `push` and on `pull_request`. This pull request's first push: run
    47045904222 (push) tested the branch tree `ea78db7f`; run 47045945956 (pull_request) tested
    the merge with main `ea515cd8`, tree `d7fa770a`, because main had moved 22 commits. So the two runs
-   tested different trees here, and the second was not a duplicate. They test the same tree
-   whenever main has not moved since the branch merged it, which is the common case right after
-   a lane merges main and pushes.
+   tested different trees here, and the second was not a duplicate. The lane's second push
+   repeated it: push run 47063679176 tested tree `9cf7adb3` and pull_request run 47063682698
+   tested the merge with main `3646d415` (tree `9572c9d1`), because main moved during the
+   roughly 40-minute pre-push gate. Observed: two of two pushes tested different trees. The two
+   runs test the same tree only when main has not moved since the lane's last merge.
    - *A change in where it runs* (proposed, not made): `on: push: branches: [main]` plus
      `pull_request:`. A lane branch is tested once per push, as the merge with main, and main
      keeps its push run. Saving: one whole run of runner time per lane push (35–63 min); no
@@ -289,3 +303,6 @@ Under two minutes, for the record: `build` runs four times at once (once each fo
 - A tip repeat on this VM, and uncached repeats of the base (budget; see Method).
 - macOS: the maintainer's gate hosts were not measured.
 - The runner hardware of the 28 main runs: unknown until the host line ships.
+- The instrumentation's own cost: `-json` (which implies `-test.v`) and the jq render running on
+  a CPU-bound step were not measured. The CI comparison pairs an instrumented tip with an
+  uninstrumented base, so the CI +679 test-seconds include any such cost.
