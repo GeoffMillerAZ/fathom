@@ -42,8 +42,12 @@ func NewGoExtractor() *GoExtractor { return &GoExtractor{} }
 //     receiver variable ("h.RunOnce")
 //   - "seg.Name"                  — selector through an EXPLICIT import alias,
 //     canonicalized to the import path's last segment, a major-version
-//     suffix ("/v3", gopkg.in ".v3") dropped (the alias itself is
-//     file-local and meaningless to any resolver); e.g. a call written
+//     suffix ("/v2" and up, since the Go modules reference puts "/vN" in a
+//     path only from v2; gopkg.in ".vN" for any N) dropped, and "/v0" or
+//     "/v1" kept as the package directory it is (importQualifier, which
+//     names the residual limit: a package directory named v2 or higher is
+//     qualified by the segment before it). The alias itself is
+//     file-local and meaningless to any resolver; e.g. a call written
 //     `sig.PreconditionSatisfied()` under `import sig ".../evidence-signature"`
 //     is recorded as "evidence-signature.PreconditionSatisfied"
 //   - "<import-path>#.Method"     — a method call on a receiver variable whose
@@ -350,35 +354,47 @@ func importIdents(f *ast.File) map[string]string {
 
 // importQualifier is the package qualifier an aliased import's callee is
 // recorded under: the import path's last segment, except that a major-version
-// suffix names no package (B2). A last segment "vN" (".../semver/v3") gives
-// way to the segment before it, and a gopkg.in ".vN" suffix ("yaml.v3") is
-// dropped, as goimports assumes a path's package name
-// (golang.org/x/tools internal/imports ImportPathToAssumedName).
+// suffix names no package (B2). The Go modules reference (go.dev/ref/mod,
+// "Major version suffixes") puts a "/vN" suffix in a module path only from
+// v2 up, so a last segment "vN" with N >= 2 (".../semver/v3") gives way to
+// the segment before it, while "/v0" and "/v1" are package directories and
+// keep their name (".../meta/v1" is package v1). A gopkg.in ".vN" suffix
+// ("yaml.v3", also ".v0" and ".v1") is dropped for any N.
+//
+// Residual limit: a directory named v2 or higher that is a package of its
+// own (k8s.io/api/autoscaling/v2, package v2) is still qualified by the
+// segment before it ("autoscaling"), because one file cannot see go.mod to
+// tell a module's version suffix from a package directory.
 func importQualifier(importPath string) string {
 	base := path.Base(importPath)
-	if isMajorVersion(base) {
+	if isMajorVersion(base, 2) {
 		if dir := path.Dir(importPath); dir != "." {
 			return path.Base(dir)
 		}
 		return base
 	}
-	if i := strings.LastIndex(base, "."); i > 0 && isMajorVersion(base[i+1:]) {
+	if i := strings.LastIndex(base, "."); i > 0 && isMajorVersion(base[i+1:], 0) {
 		return base[:i]
 	}
 	return base
 }
 
-// isMajorVersion reports whether s is "v" followed by decimal digits only.
-func isMajorVersion(s string) bool {
+// isMajorVersion reports whether s is "v" followed by decimal digits only,
+// with a value of at least min.
+func isMajorVersion(s string, min int) bool {
 	if len(s) < 2 || s[0] != 'v' {
 		return false
 	}
+	n := 0
 	for _, r := range s[1:] {
 		if r < '0' || r > '9' {
 			return false
 		}
+		if n <= min {
+			n = n*10 + int(r-'0')
+		}
 	}
-	return true
+	return n >= min
 }
 
 // receiverTypeName extracts the base type name from a receiver type expression,
