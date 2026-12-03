@@ -22,6 +22,11 @@ func cfnConditionTemplate(refs, resources int) []byte {
 }
 
 func TestReadCloudFormationConditionRefsAreCharged(t *testing.T) {
+	// runtime.MemStats.TotalAlloc counts every goroutine in the process, so one an earlier test in
+	// the shard left running moves it: measure alone (HK-3).
+	if !runAlone(t) {
+		return
+	}
 	set, err := ReadCloudFormationFile("t.json", cfnConditionTemplate(100, 100))
 	if err != nil || len(set.Resources) != 100 {
 		t.Fatalf("a small condition fan-out reads: %v", err)
