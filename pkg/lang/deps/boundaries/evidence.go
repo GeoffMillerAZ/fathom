@@ -69,7 +69,7 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 			if edge.Kind != deps.KindImport {
 				continue
 			}
-			if !validImport(edge, file.Path) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
+			if !validImport(edge, file.Path, file.SuppliedResolver) || (edge.Resolution == deps.ResolvedRuntime && file.Dialect != "go") {
 				file.Complete = false
 				continue
 			}
