@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -130,6 +131,13 @@ func (g *GoExtractor) extract(service, relPath string, src []byte, out *DoorOut)
 				out.CallLines = append(out.CallLines, sites)
 			}
 			node := g.funcNode(service, pkgName, relPath, fset, d, localFuncs, imports, record)
+			if out.wantsCallLines() {
+				// HK-8: the AST walk meets an outer call of a chain first; emit
+				// each target's lines ascending (duplicates kept).
+				for _, ls := range out.CallLines[len(out.CallLines)-1] {
+					slices.Sort(ls)
+				}
+			}
 			nodes = append(nodes, node)
 			if out.wantsFingerprints() {
 				out.Fingerprints = append(out.Fingerprints, fp.funcFact(d))

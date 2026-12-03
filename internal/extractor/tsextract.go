@@ -1077,6 +1077,11 @@ func (d *tsDef) callLines(offset int) CallLines {
 	for site, line := range d.callSites {
 		lines[site.target] = append(lines[site.target], line+offset)
 	}
+	// HK-8: the map walk above is unordered; each target's lines are emitted
+	// ascending (duplicates kept) at the place they are produced.
+	for _, ls := range lines {
+		slices.Sort(ls)
+	}
 	return lines
 }
 
