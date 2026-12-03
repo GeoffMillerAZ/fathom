@@ -60,6 +60,10 @@ public record Holder
 {
     public record struct In(int Z);
 }
+[Obsolete("use the record struct")] public record Foo(int X);
+[Serializable, Display(Name = "a [record struct]")]
+// a record struct, once
+public readonly record struct Bar(int Y);
 `)
 	seen := map[string]int{}
 	for _, n := range nodes {
@@ -70,7 +74,7 @@ public record Holder
 			t.Errorf("%s: %d symbols, want 1", name, c)
 		}
 	}
-	for name, want := range map[string]string{"Point": "CSharpStruct", "Size": "CSharpStruct", "Named": "CSharpClass", "Plain": "CSharpClass", "Holder": "CSharpClass", "Holder.In": "CSharpStruct"} {
+	for name, want := range map[string]string{"Point": "CSharpStruct", "Size": "CSharpStruct", "Named": "CSharpClass", "Plain": "CSharpClass", "Holder": "CSharpClass", "Holder.In": "CSharpStruct", "Foo": "CSharpClass", "Bar": "CSharpStruct"} {
 		n := engTypedFind(nodes, name)
 		if n == nil {
 			t.Errorf("%s: no symbol", name)

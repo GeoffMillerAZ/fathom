@@ -53,9 +53,10 @@
 ; "record class" and "record struct"; no named field tells them apart, but
 ; the keyword is an anonymous child: a record struct is a struct (Roslyn's
 ; RecordDeclarationSyntax.ClassOrStructKeyword, recordStruct in the
-; oracle), the other two classes. The class pattern refuses a head (the
-; text before the first `{` or `;`) that spells `record struct`, so a
-; nested record struct in a record's body leaves the outer one a class.
+; oracle), the other two classes. The class pattern refuses a record whose
+; own keywords are `record struct`: after its attribute lists (strings and
+; one level of brackets inside them), comments and modifier words; the
+; words in an attribute's string or a nested record struct do not count.
 (class_declaration
   name: (identifier) @name
   body: (_)? @body) @definition.class
@@ -63,7 +64,7 @@
 ((record_declaration
   name: (identifier) @name
   body: (_)? @body) @definition.class
-  (#not-match? @definition.class "^[^{;]*\\brecord\\s+struct\\b"))
+  (#not-match? @definition.class "^(?:\\s|//[^\\n]*|/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\[(?:[^\\[\\]\"\\']|\"(?:[^\"\\\\]|\\\\.)*\"|\\'(?:[^\\'\\\\]|\\\\.)*\\'|\\[[^\\[\\]]*\\])*\\])*(?:\\w+\\s+)*record\\s+struct\\b"))
 
 (record_declaration
   "struct"
