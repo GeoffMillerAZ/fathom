@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"path"
@@ -286,8 +287,43 @@ func TestRollupDependentsUseUnitEdges(t *testing.T) {
 	// The test unit of c depends on c, and of b on b and a; a test unit is
 	// never a dependency, so nothing propagates past it.
 	want := []string{"go-package:example.com/m/a", "go-package:example.com/m/b", "go-test:example.com/m/b[test]", "go-test:example.com/m/c[test]"}
-	if !slices.Equal(doc.Dependents, want) {
-		t.Errorf("dependents %v, want %v", doc.Dependents, want)
+	if doc.Dependents == nil || !slices.Equal(doc.Dependents.Units, want) || doc.Dependents.Of != "go-package:example.com/m/c" {
+		t.Errorf("dependents %+v, want %v", doc.Dependents, want)
+	}
+}
+
+// TestRollupDependentsCompleteness: the reverse closure states whether it is
+// the whole answer. It is complete only when every unit the rollup partitions
+// reads complete, which is wider than the exact reverse rule and sound.
+func TestRollupDependentsCompleteness(t *testing.T) {
+	base := map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.24\n",
+		"a/a.go": "package a\n\nimport \"example.com/m/b\"\n\nvar _ = b.X\n",
+		"b/b.go": "package b\n\nconst X = 1\n",
+	}
+	withOutside := maps.Clone(base)
+	// An incomplete unit outside the closure of b.
+	withOutside["z/z.go"] = "//go:build linux\n\npackage z\n"
+	for _, tc := range []struct {
+		name       string
+		tree       map[string]string
+		extra      []string
+		complete   bool
+		incomplete int
+	}{
+		{"untrusted", base, nil, false, 3},
+		{"trusted", base, []string{"-trust-unmeasured", "go"}, true, 0},
+		{"trusted-outside", withOutside, []string{"-trust-unmeasured", "go"}, false, 2},
+	} {
+		args := append(slices.Clone(tc.extra), "-dependents", "go-package:example.com/m/b")
+		doc := runRollupTest(t, writeRollupTree(t, tc.tree), args...)
+		d := doc.Dependents
+		if d == nil || !slices.Equal(d.Units, []string{"go-package:example.com/m/a"}) {
+			t.Fatalf("%s: dependents %+v", tc.name, d)
+		}
+		if d.Complete != tc.complete || d.IncompleteUnits != tc.incomplete {
+			t.Errorf("%s: complete=%v incomplete_units=%d, want %v and %d; units %+v", tc.name, d.Complete, d.IncompleteUnits, tc.complete, tc.incomplete, doc.Units)
+		}
 	}
 }
 

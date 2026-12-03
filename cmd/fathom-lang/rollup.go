@@ -40,7 +40,10 @@ package, its test unit and every module holding either directory read
 incomplete (duplicate-import-path). Edges count file edges and distinct member files per
 (from, to, kind); edges inside one unit are internal. Symlinks are listed as
 skipped and never followed. -dependents prints the transitive dependents of
-one unit. Output is JSON sorted by id.
+one unit with complete and, when false, incomplete_units: it is complete only
+when every Go unit of the rollup reads complete (external units and non-Go
+file targets have no edge out and are not counted), which is wider than the
+exact reverse rule and sound. Output is JSON sorted by id.
 `
 
 const (
@@ -121,7 +124,20 @@ type rollupReport struct {
 	WithinUnit    []rollupCount `json:"internal"`
 	Unresolved    []rollupCount `json:"unresolved"`
 	Skipped       []rollupSkip  `json:"skipped"`
-	Dependents    []string      `json:"dependents,omitempty"`
+	Dependents    *rollupDeps   `json:"dependents,omitempty"`
+}
+
+// rollupDeps is the -dependents answer. Complete is true only when every
+// partition unit and module of the rollup reads complete, a condition wider
+// than the exact reverse rule and sound: an incomplete unit anywhere may hide
+// an edge into the closure. IncompleteUnits counts the units that stop it.
+// External units and non-Go file targets have no member the rollup reads, so
+// they have no edge out and cannot be a dependent; they are not counted.
+type rollupDeps struct {
+	Of              string   `json:"of"`
+	Units           []string `json:"units"`
+	Complete        bool     `json:"complete"`
+	IncompleteUnits int      `json:"incomplete_units,omitempty"`
 }
 
 // goHeader is what rule 6 needs from one Go file: its package clause and
@@ -769,7 +785,7 @@ func cmpJoin(a1, a2, b1, b2 string) int {
 // unit edges, by pkg/depgraph's walk. A directory is never expanded into its
 // files (rule 11), and no unit depends on a go-test unit, so a test edge never
 // enters a production closure (rule 3).
-func rollupDependents(report rollupReport, id string) []string {
+func rollupDependents(report rollupReport, id string) *rollupDeps {
 	units := make([]depgraph.Unit, 0, len(report.Units))
 	index := map[string]int{}
 	for _, u := range report.Units {
@@ -782,9 +798,15 @@ func rollupDependents(report rollupReport, id string) []string {
 			u.Deps = append(u.Deps, e.To)
 		}
 	}
-	out := depgraph.Dependents(units, []string{id})
-	if out == nil {
-		return []string{}
+	out := &rollupDeps{Of: id, Units: depgraph.Dependents(units, []string{id})}
+	if out.Units == nil {
+		out.Units = []string{}
 	}
+	for _, u := range report.Units {
+		if !u.Complete && u.Kind != rollupExternal && u.Reason != rollupNotGoSource {
+			out.IncompleteUnits++
+		}
+	}
+	out.Complete = out.IncompleteUnits == 0
 	return out
 }
