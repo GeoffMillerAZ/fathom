@@ -81,3 +81,25 @@ public record Holder
 		}
 	}
 }
+
+// B16: a function declared in an init block is a local of that block;
+// Kotlin has no member Store.load.
+func TestEngTypedB16KotlinInitLocalFunction(t *testing.T) {
+	nodes := engTypedExtract(t, "kotlin", "p/Store.kt", `package p
+class Store {
+    init {
+        fun load() {}
+        load()
+    }
+    fun save() {}
+}
+`)
+	if n := engTypedFind(nodes, "Store.load"); n != nil {
+		t.Errorf("%s %s at line %d: a local function of init is not a member", n.Kind, n.Name, n.Line)
+	}
+	for _, want := range []string{"Store", "Store.save"} {
+		if engTypedFind(nodes, want) == nil {
+			t.Errorf("%s: no symbol", want)
+		}
+	}
+}
