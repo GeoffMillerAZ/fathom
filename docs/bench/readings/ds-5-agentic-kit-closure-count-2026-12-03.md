@@ -103,3 +103,29 @@ compiles: `foundations/evidence/evidence-producer/schema.cue`
   `go.mod`, `go.work`, `go.work.sum` (renamed to `*.upstream` by ADR-070).
   The scan skips `scripts/vendor-check_test.sh` (its fixture sibling's
   names) and `testdata/`.
+
+## The prune (same day): 222 kept, 2,231 removed
+
+A trial prune at 215 broke `go mod tidy`, which `main` runs clean: the mirror
+is packages of fathom's module, so tidy loads every kept test file, and the 18
+kept `_test.go` files of `foundations/decision` import
+`foundations/decision/decisiontest`, while the (c)-kept
+`kits/assignment-kit/assignment_test.go` imports
+`foundations/quality/fitness-function-registry`. The closure now also keeps, as
+part of (e), the kit packages a kept `_test.go` imports, with their
+dependencies, read from the kept files' import declarations: 7 more files
+(`foundations/decision/decisiontest/conformance.go`,
+`foundations/evidence/record-fingerprint/types.go`,
+`foundations/quality/eval-gate/{gate,types}.go`,
+`foundations/quality/fitness-function-registry/{profile,registry,types}.go`).
+`third_party/agentic-kit.keep` lists 222 paths; the prune removed 2,231 files
+and kept the symlink; `go mod tidy` then changes neither `go.mod` nor `go.sum`.
+By first reason: a 152, b 2, c 16, d 11, e 36, include 5.
+
+Removed, by top-level directory: `.claude/` 39, `.editorconfig` 1, `.fathom/`
+16, `.fathomignore` 1, `.github/` 3, `.gitignore` 1,
+`.kit-consumers.env.example` 1, `CHANGELOG.md` 1, `TRACKING.md` 1,
+`Taskfile.yml` 1, `VISION.md` 1, `cmd/` 455, `cue.mod/` 1, `docs/` 465,
+`examples/` 42, `foundations/` 904, `internal/` 9, `kits/` 204, `lefthook.yml`
+1, `prototypes/` 7, `runtimes/` 7, `scenarios/` 29, `scripts/` 7, `specs/` 2,
+`surfaces/` 13, `toolchains/` 19.

@@ -344,7 +344,7 @@ tasks:
       - go generate ./pkg/lang
 
   scripts-check:
-    desc: bash -n every scripts/*.sh (syntax gate — A2-2's skip note depends on this running in CI via task validate), the script tests, and the app-kit mirror's closure manifest (DS-4)
+    desc: bash -n every scripts/*.sh (syntax gate — A2-2's skip note depends on this running in CI via task validate), the script tests, and each kit mirror's closure manifest (app-kit DS-4, agentic-kit DS-5)
     cmds:
       - |
         rc=0
@@ -374,6 +374,7 @@ tasks:
         bash scripts/cloud-setup_test.sh
         bash scripts/kit-closure_test.sh
         bash scripts/kit-closure.sh --check
+        bash scripts/kit-closure.sh --kit agentic-kit --check
         bash calibration/clone_test.sh
         bash third_party/agentic-kit/fathom-pack/scripts/push-check_test.sh
         bash third_party/agentic-kit/fathom-pack/scripts/push-http_test.sh
@@ -466,7 +467,7 @@ tasks:
       - bin/fathom intent index --check
 
   sync-kit:
-    desc: Re-archive the private siblings (agentic-kit, app-kit) into third_party/ at each sibling's HEAD (the pin bump; one kit at a chosen commit is `bash scripts/sync-vendor.sh <kit> <commit>`), rewritten into this module by cmd/kitrewrite (ADR-070) and stamped in .vendor-commit; app-kit's copy is then reduced to fathom's build closure, computed into third_party/app-kit.keep by scripts/kit-closure.sh (DS-4); app-kit is skipped with one line when no ../app-kit checkout (or $APP_KIT_SIBLING) exists
+    desc: Re-archive the private siblings (agentic-kit, app-kit) into third_party/ at each sibling's HEAD (the pin bump; one kit at a chosen commit is `bash scripts/sync-vendor.sh <kit> <commit>`), rewritten into this module by cmd/kitrewrite (ADR-070) and stamped in .vendor-commit; each copy is then reduced to fathom's closure, computed into third_party/<kit>.keep by scripts/kit-closure.sh (app-kit DS-4, agentic-kit DS-5); app-kit is skipped with one line when no ../app-kit checkout (or $APP_KIT_SIBLING) exists
     cmds:
       - bash scripts/sync-vendor.sh agentic-kit
       - |
