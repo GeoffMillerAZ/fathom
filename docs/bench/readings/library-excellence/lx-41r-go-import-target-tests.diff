@@ -1,0 +1,71 @@
+--- pre-GOD-3a (7ec9ed03), target tests present
++++ post-GOD-4 (12440b65), target tests present
+@@ -6,7 +6,7 @@
+       "dialect": "go",
+       "measured": false,
+       "trusted": true,
+-      "complete": false,
++      "complete": true,
+       "edges": [
+         {
+           "from": "app/app.go",
+@@ -29,58 +29,7 @@
+           "provenance": "builtin"
+         }
+       ],
+-      "unknowns": [
+-        {
+-          "from": "app/app.go",
+-          "code": "unsupported-construct",
+-          "raw": "lib/broken_test.go",
+-          "line": 0,
+-          "decidable_by": [
+-            "config-file",
+-            "toolchain"
+-          ]
+-        },
+-        {
+-          "from": "app/app.go",
+-          "code": "unsupported-construct",
+-          "raw": "lib/host_linux_test.go",
+-          "line": 0,
+-          "decidable_by": [
+-            "config-file",
+-            "toolchain"
+-          ]
+-        },
+-        {
+-          "from": "app/app.go",
+-          "code": "unsupported-construct",
+-          "raw": "lib/lib_external_test.go",
+-          "line": 0,
+-          "decidable_by": [
+-            "config-file",
+-            "toolchain"
+-          ]
+-        },
+-        {
+-          "from": "app/app.go",
+-          "code": "unsupported-construct",
+-          "raw": "lib/lib_test.go",
+-          "line": 0,
+-          "decidable_by": [
+-            "config-file",
+-            "toolchain"
+-          ]
+-        },
+-        {
+-          "from": "app/app.go",
+-          "code": "unsupported-construct",
+-          "raw": "lib/tagged_test.go",
+-          "line": 0,
+-          "decidable_by": [
+-            "config-file",
+-            "toolchain"
+-          ]
+-        }
+-      ]
++      "unknowns": []
+     }
+   ]
+ }

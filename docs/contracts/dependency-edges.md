@@ -98,6 +98,13 @@ replacements unresolved and discloses ambiguity for workspace, vendor and
 nested-module boundaries.
 [Go module directive reading](../bench/readings/dependency-edges/god-1.md)
 
+For a Go import resolved within the current module, the built-in reader
+identifies the target package by its directory. The target's `_test.go`
+files are outside the importer's build inputs and contribute no
+file-level unknowns to the importer. This applies to imports written in
+ordinary source and in test source.
+[Go target package test proof](../bench/readings/library-excellence/lx-41r-go-import-target-tests.md)
+
 Portable Go toolchain imports have resolution `runtime`, a `go:PACKAGE`
 identity and an empty version. The pinned inventory covers the 177 packages
 common to all 47 Go 1.27.4 non-cgo ports in default and nojsonv2 modes.
