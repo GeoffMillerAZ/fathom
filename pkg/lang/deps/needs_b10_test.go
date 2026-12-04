@@ -293,19 +293,21 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 				roots = append(roots, imp)
 			}
 		}
-		if tree.tools {
-			roots = append(roots, "tool")
-		}
-		if len(roots) == 0 {
-			continue
-		}
-		args := []string{"list", "-e", "-deps", "-tags", cfg[2], "-f", "{{.Dir}}"}
-		if !tree.opt.NoTests {
-			args = append(args, "-test")
-		}
-		dirs, err := b10Go(ctx, gobin, root, cfg, append(args, roots...)...)
-		if err != nil {
-			return nil, err
+		// A tool package counts with its dependencies, never its tests (D1).
+		var dirs []string
+		for _, call := range [][]string{roots, {"tool"}} {
+			if len(call) == 0 || call[0] == "tool" && !tree.tools {
+				continue
+			}
+			args := []string{"list", "-e", "-deps", "-tags", cfg[2], "-f", "{{.Dir}}"}
+			if !tree.opt.NoTests && call[0] != "tool" {
+				args = append(args, "-test")
+			}
+			more, err := b10Go(ctx, gobin, root, cfg, append(args, call...)...)
+			if err != nil {
+				return nil, err
+			}
+			dirs = append(dirs, more...)
 		}
 		for _, d := range dirs {
 			if r, ok := rel(d); ok && lx67Under(r, tree.opt.Provider) && !consumer(r) {
