@@ -164,19 +164,30 @@ func TestLX67Stoppers(t *testing.T) {
 	}
 }
 
+// lx67Diff is C3. The listing comparison (every non-test Go file kept
+// against the union of GoFiles, CgoFiles and IgnoredGoFiles) holds by
+// construction: E3 keeps every non-test Go file of a needed directory and
+// go list puts each in one of the three lists on every platform. The C3
+// comparison proper and the label check are not.
 type lx67Diff struct {
-	Dirs        int      `json:"directories_compared"`
-	DirsDiffer  int      `json:"directories_with_a_difference"`
-	OnlyKept    int      `json:"files_only_kept"`
-	OnlyTruth   int      `json:"files_only_in_go_list"`
-	OnlyIgnore  int      `json:"only_kept_ignore_tagged"`
-	Examples    []string `json:"examples"`
-	CompKept    int      `json:"companions_kept"`
-	CompTruth   int      `json:"companions_in_go_list"`
-	CompDiffers int      `json:"companion_differences"`
-	EmbedKept   int      `json:"embed_files_kept"`
-	EmbedTruth  int      `json:"embed_files_in_go_list"`
-	EmbedDiff   int      `json:"embed_differences"`
+	Dirs                  int      `json:"directories_compared"`
+	ListingOnlyKept       int      `json:"listing_files_only_kept_by_construction"`
+	ListingOnlyGoList     int      `json:"listing_files_only_in_go_list_by_construction"`
+	DirsDiffer            int      `json:"c3_directories_with_a_difference"`
+	OnlyKept              int      `json:"c3_selected_only_kept"`
+	OnlyTruth             int      `json:"c3_only_in_go_list_or_kept_no_build_selects"`
+	Selected              int      `json:"kept_selected"`
+	NoBuildSelects        int      `json:"kept_no_build_selects"`
+	LabelViolations       []string `json:"no_build_selects_in_gofiles_or_cgofiles"`
+	SelectedNotBuilt      int      `json:"selected_no_platform_builds"`
+	SelectedNotBuiltFiles []string `json:"selected_no_platform_builds_files"`
+	Examples              []string `json:"examples"`
+	CompKept              int      `json:"companions_kept"`
+	CompTruth             int      `json:"companions_in_go_list"`
+	CompDiffers           int      `json:"companion_differences"`
+	EmbedKept             int      `json:"embed_files_kept"`
+	EmbedTruth            int      `json:"embed_files_in_go_list"`
+	EmbedDiff             int      `json:"embed_differences"`
 }
 
 type lx67Grade struct {
@@ -223,7 +234,7 @@ const lx67DepsTmpl = `P	{{.Dir}}	{{.ImportPath}}	{{if .Module}}{{.Module.Path}}{
 	`{{$d := .Dir}}{{range .GoFiles}}F	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}F	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .TestGoFiles}}F	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .XTestGoFiles}}F	{{$d}}/{{.}}{{"\n"}}{{end}}`
 
-const lx67FilesTmpl = `{{$d := .Dir}}{{range .GoFiles}}G	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}G	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .IgnoredGoFiles}}G	{{$d}}/{{.}}{{"\n"}}{{end}}` +
+const lx67FilesTmpl = `{{$d := .Dir}}{{range .GoFiles}}B	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}B	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .IgnoredGoFiles}}I	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .CFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CXXFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .MFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .HFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .FFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .SFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .SwigFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .SwigCXXFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .SysoFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .IgnoredOtherFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .EmbedFiles}}M	{{$d}}/{{.}}{{"\n"}}{{end}}`
@@ -351,23 +362,11 @@ func TestLX67Count(t *testing.T) {
 }
 
 func lx67Files(t *testing.T, pin lx67Pin, root string, r *lx67Result, needed map[string]bool) lx67Diff {
-	var diff lx67Diff
-	keptGo, keptComp, keptEmbed := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	for _, k := range r.Kept {
-		switch k.Reason {
-		case lx67KindUnit:
-			keptGo[k.Path] = true
-		case lx67KindComp:
-			keptComp[k.Path] = true
-		case lx67KindEmbed:
-			keptEmbed[k.Path] = true
-		}
-	}
 	var pkgs []string
 	for _, n := range r.Needed {
 		pkgs = append(pkgs, path.Join(r.Module, n))
 	}
-	truthGo, truthComp, truthEmbed := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	var lines []string
 	for _, platform := range lx67Platforms {
 		for i := 0; i < len(pkgs); i += 400 {
 			chunk := pkgs[i:min(i+400, len(pkgs))]
@@ -376,41 +375,108 @@ func lx67Files(t *testing.T, pin lx67Pin, root string, r *lx67Result, needed map
 				if !ok {
 					continue
 				}
-				rel, ok := lx67Rel(root, abs)
-				if !ok || !needed[path.Dir(rel)] && kind != "M" {
-					continue
-				}
-				switch {
-				case kind == "G" && !strings.HasSuffix(rel, "_test.go"):
-					truthGo[rel] = true
-				case kind == "C":
-					truthComp[rel] = true
-				case kind == "M":
-					truthEmbed[rel] = true
+				if rel, ok := lx67Rel(root, abs); ok {
+					lines = append(lines, platform+"\t"+kind+"\t"+rel)
 				}
 			}
+		}
+	}
+	namesIgnore := func(rel string) bool {
+		pf := (&lx67Proto{repo: repositoryFS{view: os.DirFS(root)}, parsed: map[string]*lx67File{}, res: &lx67Result{admitted: map[string]bool{}}}).lx67Parse(rel)
+		return pf.ignore
+	}
+	return lx67CompareFiles(r.Kept, needed, lines, namesIgnore)
+}
+
+// lx67CompareFiles compares the kept files of the needed directories with
+// go list lines "PLATFORM\tKIND\tPATH": B for GoFiles and CgoFiles, I for
+// IgnoredGoFiles, C for the compiled lists, M for EmbedFiles. namesIgnore
+// reports whether a Go file's header names the ignore tag.
+func lx67CompareFiles(kept []lx67Kept, needed map[string]bool, lines []string, namesIgnore func(string) bool) lx67Diff {
+	var diff lx67Diff
+	keptGo, keptComp, keptEmbed := map[string]string{}, map[string]bool{}, map[string]bool{}
+	for _, k := range kept {
+		switch k.Reason {
+		case lx67KindUnit:
+			keptGo[k.Path] = k.Label
+		case lx67KindComp:
+			keptComp[k.Path] = true
+		case lx67KindEmbed:
+			keptEmbed[k.Path] = true
+		}
+	}
+	built, ignored, truthComp, truthEmbed := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, l := range lines {
+		fields := strings.SplitN(l, "\t", 3)
+		if len(fields) != 3 {
+			continue
+		}
+		kind, rel := fields[1], fields[2]
+		if !needed[path.Dir(rel)] && kind != "M" {
+			continue
+		}
+		isTest := strings.HasSuffix(rel, "_test.go")
+		switch {
+		case kind == "B" && !isTest:
+			built[rel] = true
+		case kind == "I" && !isTest:
+			ignored[rel] = true
+		case kind == "C":
+			truthComp[rel] = true
+		case kind == "M":
+			truthEmbed[rel] = true
+		}
+	}
+	listing, note := map[string]bool{}, map[string]bool{}
+	for f := range built {
+		listing[f], note[f] = true, true
+	}
+	for f := range ignored {
+		listing[f] = true
+		if !namesIgnore(f) {
+			note[f] = true
 		}
 	}
 	differ := map[string]bool{}
-	for f := range keptGo {
-		if !truthGo[f] {
-			diff.OnlyKept++
-			differ[path.Dir(f)] = true
-			if !r.admitted[f] {
-				diff.OnlyIgnore++
+	example := func(s string) {
+		if len(diff.Examples) < 40 {
+			diff.Examples = append(diff.Examples, s)
+		}
+	}
+	for _, f := range slices.Sorted(maps.Keys(keptGo)) {
+		label := keptGo[f]
+		if !listing[f] {
+			diff.ListingOnlyKept++
+		}
+		switch label {
+		case lx67LabelSel:
+			diff.Selected++
+			if !note[f] {
+				diff.OnlyKept++
+				differ[path.Dir(f)] = true
+				example("selected, not in go list: " + f)
 			}
-			if len(diff.Examples) < 12 {
-				diff.Examples = append(diff.Examples, "kept only: "+f)
+			if !built[f] {
+				diff.SelectedNotBuilt++
+				diff.SelectedNotBuiltFiles = append(diff.SelectedNotBuiltFiles, f)
+			}
+		default:
+			diff.NoBuildSelects++
+			if built[f] {
+				diff.LabelViolations = append(diff.LabelViolations, f)
 			}
 		}
 	}
-	for f := range truthGo {
-		if !keptGo[f] {
+	for _, f := range slices.Sorted(maps.Keys(listing)) {
+		if _, ok := keptGo[f]; !ok {
+			diff.ListingOnlyGoList++
+		}
+	}
+	for _, f := range slices.Sorted(maps.Keys(note)) {
+		if keptGo[f] != lx67LabelSel {
 			diff.OnlyTruth++
 			differ[path.Dir(f)] = true
-			if len(diff.Examples) < 24 {
-				diff.Examples = append(diff.Examples, "go list only: "+f)
-			}
+			example("in go list, not kept selected: " + f)
 		}
 	}
 	diff.CompKept, diff.CompTruth = len(keptComp), len(truthComp)
@@ -420,30 +486,24 @@ func lx67Files(t *testing.T, pin lx67Pin, root string, r *lx67Result, needed map
 			differ[path.Dir(f)] = true
 		}
 	}
-	for f := range truthComp {
+	for _, f := range slices.Sorted(maps.Keys(truthComp)) {
 		if !keptComp[f] {
 			diff.CompDiffers++
 			differ[path.Dir(f)] = true
-			if len(diff.Examples) < 30 {
-				diff.Examples = append(diff.Examples, "companion go list only: "+f)
-			}
+			example("companion go list only: " + f)
 		}
 	}
 	diff.EmbedKept, diff.EmbedTruth = len(keptEmbed), len(truthEmbed)
-	for f := range keptEmbed {
+	for _, f := range slices.Sorted(maps.Keys(keptEmbed)) {
 		if !truthEmbed[f] {
 			diff.EmbedDiff++
-			if len(diff.Examples) < 42 {
-				diff.Examples = append(diff.Examples, "embed kept only: "+f)
-			}
+			example("embed kept only: " + f)
 		}
 	}
-	for f := range truthEmbed {
+	for _, f := range slices.Sorted(maps.Keys(truthEmbed)) {
 		if !keptEmbed[f] {
 			diff.EmbedDiff++
-			if len(diff.Examples) < 36 {
-				diff.Examples = append(diff.Examples, "embed go list only: "+f)
-			}
+			example("embed go list only: " + f)
 		}
 	}
 	diff.Dirs = len(needed)
