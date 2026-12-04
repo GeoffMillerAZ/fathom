@@ -31,8 +31,20 @@ const (
 	ReviewNotRegular        = "not-regular"
 	ReviewUnreadable        = "unreadable"
 	ReviewDialectUnmeasured = "dialect-unmeasured"
+	ReviewPartialInput      = "partial-input"
+	// ReviewResourcesFailed and ReviewResourcesIncomplete are why E8 did not
+	// compare a path whose door read was complete: the resource reader
+	// failed, or its read left a section unread or unknown.
+	ReviewResourcesFailed     = "resources-failed"
+	ReviewResourcesIncomplete = "resources-incomplete"
 )
     Reasons a changed file's symbols, or a side of it, were not compared.
+
+const (
+	ReviewSourceDeps      = "deps"
+	ReviewSourceResources = "resources"
+)
+    Sources a header failure names.
 
 const (
 	DeltaAdded   = "added"
@@ -475,6 +487,12 @@ type ReviewChanged struct {
     ReviewChanged is E2, one added, removed or changed path. A side the tree
     lacks is absent.
 
+type ReviewClassMatch struct {
+	Rule  string `json:"rule"`
+	Class string `json:"class"`
+}
+    ReviewClassMatch is one exact fileclass rule's verdict.
+
 type ReviewDeps struct {
 	Complete bool
 	Edges    []ReviewEdge
@@ -485,13 +503,15 @@ type ReviewDeps struct {
     line.
 
 type ReviewDoc struct {
-	Header     ReviewHeader     `json:"header"`
-	Files      ReviewFiles      `json:"files"`
-	Changed    []ReviewChanged  `json:"changed_files"`
-	Symbols    ReviewSymbols    `json:"symbols"`
-	Inputs     []ReviewInputRow `json:"inputs"`
-	Resources  []ReviewResRow   `json:"resources"`
-	Properties ReviewProperties `json:"properties"`
+	Header           ReviewHeader           `json:"header"`
+	Files            ReviewFiles            `json:"files"`
+	Changed          []ReviewChanged        `json:"changed_files"`
+	Symbols          ReviewSymbols          `json:"symbols"`
+	Inputs           []ReviewInputRow       `json:"inputs"`
+	InputsUnknown    []ReviewSectionUnknown `json:"inputs_unknown"`
+	Resources        []ReviewResRow         `json:"resources"`
+	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
+	Properties       ReviewProperties       `json:"properties"`
 }
     ReviewDoc is the review of a change, schema version 1. Each section is the
     output of a source view: the files from TreeDelta, symbols from Delta,
@@ -506,6 +526,16 @@ type ReviewEdge struct {
 }
     ReviewEdge is one dependency edge without its line.
 
+type ReviewFailure struct {
+	Source string `json:"source"`
+	Side   string `json:"side"`
+	Path   string `json:"path,omitempty"`
+	Reason string `json:"reason"`
+}
+    ReviewFailure is a source read that failed: the dependency batch of a side
+    (no path) or the resource read of one path. Each section that leans on it
+    reads unknown.
+
 type ReviewFile struct {
 	Path     string
 	Old, New *ReviewRead
@@ -513,6 +543,18 @@ type ReviewFile struct {
     ReviewFile is a path the tree delta reports as added, removed or changed,
     with what was read of each side. A side is nil when the tree lacks the path
     or the entry is not a regular file.
+
+type ReviewFileClass struct {
+	Matches         []ReviewClassMatch `json:"matches,omitempty"`
+	Negations       []ReviewClassMatch `json:"negations,omitempty"`
+	Primary         string             `json:"primary,omitempty"`
+	Conflict        bool               `json:"conflict,omitempty"`
+	ConflictUnknown bool               `json:"conflict_unknown,omitempty"`
+	Unknown         []string           `json:"unknown,omitempty"`
+}
+    ReviewFileClass is the LX-44 fileclass fact of one side, passed through
+    unchanged: Primary is test, generated, vendored or undecided, and empty when
+    a read the rules needed failed, with Unknown naming why.
 
 type ReviewFiles struct {
 	Added     []string        `json:"added"`
@@ -525,25 +567,30 @@ type ReviewFiles struct {
     ReviewFiles is E1, the tree delta's decisions in path order.
 
 type ReviewHeader struct {
-	Old            ReviewTree   `json:"old"`
-	New            ReviewTree   `json:"new"`
-	Complete       bool         `json:"complete"`
-	Refused        ReviewSides  `json:"refused"`
-	Trust          []string     `json:"trust"`
-	LimitsHit      []string     `json:"limits_hit"`
-	Skipped        []ReviewSkip `json:"skipped"`
-	AmbiguousMoves int          `json:"ambiguous_moves"`
+	Old            ReviewTree      `json:"old"`
+	New            ReviewTree      `json:"new"`
+	Complete       bool            `json:"complete"`
+	Refused        ReviewSides     `json:"refused"`
+	Trust          []string        `json:"trust"`
+	LimitsHit      []string        `json:"limits_hit"`
+	Skipped        []ReviewSkip    `json:"skipped"`
+	AmbiguousMoves int             `json:"ambiguous_moves"`
+	Failures       []ReviewFailure `json:"failures"`
 }
     ReviewHeader is E0: the trees, the delta's completeness, the refusals,
-    the trust identifiers (none), the limits hit and every skipped path.
+    the trust identifiers (none), the limits hit, every skipped path and every
+    failed source read.
 
 type ReviewInput struct {
 	OldLabel, NewLabel string
 	Delta              DeltaResult
 	Files              []ReviewFile
+	Moved              []ReviewMoveFile
+	DepsErr            ReviewSides
 }
     ReviewInput is what Review composes: the tree delta of two roots, their
-    labels and the reads of every added, removed and changed regular file.
+    labels, the reads of every added, removed and changed path and of both paths
+    of every move, and the reason a side's dependency batch failed.
 
 type ReviewInputRow struct {
 	Kind       InputKind `json:"kind"`
@@ -558,6 +605,13 @@ type ReviewInputRow struct {
 }
     ReviewInputRow is E7, one inventory occurrence added, removed or with a
     different pin class. Weakened is set for a changed pin class only.
+
+type ReviewMoveFile struct {
+	From, To string
+	Old, New *ReviewRead
+}
+    ReviewMoveFile is a move of the tree delta with the read of its old path in
+    the old tree and its new path in the new tree.
 
 type ReviewProperties struct {
 	SymbolSet       string `json:"symbol_set"`
@@ -575,10 +629,12 @@ type ReviewRead struct {
 	Err       string
 	Deps      *ReviewDeps
 	Resources *ReviewResources
+	Class     *ReviewFileClass
 }
     ReviewRead is the evidence read for one side of a changed path. Source is
-    nil when the bytes were not read. Deps and Resources are nil when the side
-    has no reader for them.
+    nil when the bytes were not read, and Err names why the door did not read
+    them. Deps and Resources are nil when the side has no reader for them.
+    Class is the side's fileclass fact.
 
 type ReviewResRow struct {
 	Path       string            `json:"path"`
@@ -612,17 +668,29 @@ type ReviewResource struct {
 type ReviewResources struct {
 	Complete  bool
 	Resources []ReviewResource
+	Err       string
 }
     ReviewResources is the resource read of one side of a file. Complete is
-    false when the read failed or left any section or attribute unknown.
+    false when the read failed or left any section or attribute unknown;
+    Err names a failed read.
+
+type ReviewSectionUnknown struct {
+	Path   string `json:"path"`
+	Side   string `json:"side"`
+	Reason string `json:"reason"`
+}
+    ReviewSectionUnknown is a path E7 or E8 did not compare, the side that was
+    not read complete and why. No row is built for it.
 
 type ReviewSide struct {
-	Dialect  string `json:"dialect"`
-	Complete bool   `json:"complete"`
-	Skipped  string `json:"skipped,omitempty"`
+	Dialect   string           `json:"dialect"`
+	Complete  bool             `json:"complete"`
+	Skipped   string           `json:"skipped,omitempty"`
+	FileClass *ReviewFileClass `json:"file_class,omitempty"`
 }
     ReviewSide is what one side of a changed path read as. Complete is true only
     when a dialect read the whole file: no skip, no error, no incomplete read.
+    FileClass is the side's fileclass fact.
 
 type ReviewSides struct {
 	Old string `json:"old"`

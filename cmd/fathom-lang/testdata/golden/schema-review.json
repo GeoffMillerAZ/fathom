@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/review.schema.json",
   "title": "fathom-lang review (provisional)",
-  "description": "One document for a change between two directory trees, composed from the treedelta, delta, inventory and resource views. Every property is yes, no or unknown; nothing says a change is safe, and equal fingerprints carry no entry (tokens-equal), never a bare unchanged.",
+  "description": "One document for a change between two directory trees, composed from the treedelta, delta, inventory, resource and fileclass views. Every property is yes, no or unknown; nothing says a change is safe, and equal fingerprints carry no entry (tokens-equal), never a bare unchanged.",
   "type": "object",
   "properties": {
     "schema_version": { "const": 1 },
@@ -11,10 +11,12 @@
     "changed_files": { "type": "array", "items": { "$ref": "#/$defs/Changed" } },
     "symbols": { "$ref": "#/$defs/Symbols" },
     "inputs": { "type": "array", "items": { "$ref": "#/$defs/Input" } },
+    "inputs_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
     "resources": { "type": "array", "items": { "$ref": "#/$defs/Resource" } },
+    "resources_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
     "properties": { "$ref": "#/$defs/Properties" }
   },
-  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "resources", "properties"],
+  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "properties"],
   "additionalProperties": false,
   "$defs": {
     "Verdict": { "enum": ["yes", "no", "unknown"] },
@@ -34,6 +36,48 @@
       "required": ["path", "side", "reason"],
       "additionalProperties": false
     },
+    "Failure": {
+      "type": "object",
+      "description": "A source read that failed: a side's dependency batch (no path) or one path's resource read. Each section that leans on it reads unknown.",
+      "properties": {
+        "source": { "enum": ["deps", "resources"] },
+        "side": { "enum": ["old", "new"] },
+        "path": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "required": ["source", "side", "reason"],
+      "additionalProperties": false
+    },
+    "SectionUnknown": {
+      "type": "object",
+      "description": "A path E7 or E8 did not compare, because a present side was not read complete or its resource read failed or was incomplete. No row is built for it.",
+      "properties": {
+        "path": { "type": "string" },
+        "side": { "enum": ["old", "new"] },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "required": ["path", "side", "reason"],
+      "additionalProperties": false
+    },
+    "ClassMatch": {
+      "type": "object",
+      "properties": { "rule": { "type": "string" }, "class": { "enum": ["test", "generated", "vendored"] } },
+      "required": ["rule", "class"],
+      "additionalProperties": false
+    },
+    "FileClass": {
+      "type": "object",
+      "description": "The LX-44 fileclass fact of one side, passed through unchanged. primary is absent when a read the rules needed failed, and unknown names why.",
+      "properties": {
+        "matches": { "type": "array", "items": { "$ref": "#/$defs/ClassMatch" } },
+        "negations": { "type": "array", "items": { "$ref": "#/$defs/ClassMatch" } },
+        "primary": { "enum": ["test", "generated", "vendored", "undecided"] },
+        "conflict": { "type": "boolean" },
+        "conflict_unknown": { "type": "boolean" },
+        "unknown": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
     "Header": {
       "type": "object",
       "properties": {
@@ -49,9 +93,10 @@
         "trust": { "type": "array", "items": { "type": "string" } },
         "limits_hit": { "type": "array", "items": { "type": "string" } },
         "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
-        "ambiguous_moves": { "type": "integer", "minimum": 0 }
+        "ambiguous_moves": { "type": "integer", "minimum": 0 },
+        "failures": { "type": "array", "items": { "$ref": "#/$defs/Failure" } }
       },
-      "required": ["old", "new", "complete", "refused", "trust", "limits_hit", "skipped", "ambiguous_moves"],
+      "required": ["old", "new", "complete", "refused", "trust", "limits_hit", "skipped", "ambiguous_moves", "failures"],
       "additionalProperties": false
     },
     "Identity": {
@@ -113,7 +158,8 @@
       "properties": {
         "dialect": { "type": "string" },
         "complete": { "type": "boolean" },
-        "skipped": { "type": "string", "minLength": 1 }
+        "skipped": { "type": "string", "minLength": 1 },
+        "file_class": { "$ref": "#/$defs/FileClass" }
       },
       "required": ["dialect", "complete"],
       "additionalProperties": false
