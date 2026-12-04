@@ -236,43 +236,53 @@ func TestClosureDepsKindsImportOnlyDoesNotReachConfig(t *testing.T) {
 		t.Errorf("config-ref only: %v complete=%v", cfg.nodeIDs(), cfg.Complete)
 	}
 	// Reverse: what imports b.ts, without the config fan-in. Reverse
-	// completeness is judged over every tree file outside the set; the JSON
-	// config files are incomplete reads with no unknown (LX-58), so each
-	// carries unmeasured-reader and the import-only answer is incomplete.
-	// complete_kinds certification is LX-40d's (FIX 4 F1, F33-R2).
-	out, _, _ = runGraph(t, "closure", "-root", tsconfigRoot, "-reverse", "-deps-kinds", "import", "src/b.ts")
-	rev := decodeDepsKinds(t, out)
-	if !slices.Equal(rev.nodeIDs(), []string{"f:src/a.ts", "f:src/b.ts"}) {
-		t.Errorf("reverse import-only nodes %v", rev.nodeIDs())
-	}
-	if got := rev.details(); !slices.Equal(got, []string{"import"}) {
-		t.Errorf("reverse import-only arcs %v, want the one import arc", got)
-	}
-	if rev.Complete {
-		t.Error("reverse import-only closure must not be complete")
-	}
-	for _, id := range []string{"f:package.json", "f:tsconfig.json"} {
-		if !slices.Equal(rev.stopCodes(id), []string{"unmeasured-reader"}) {
-			t.Errorf("reverse import-only closure should stop at %s with unmeasured-reader alone: %v", id, rev.stopCodes(id))
+	// completeness is judged over every tree file outside the set. The JSON
+	// config files are incomplete reads with no unknown (LX-58) whose
+	// complete_kinds certifies import and embed, so an import-only or an
+	// import-and-embed answer is complete (F31-R4).
+	for _, kinds := range []string{"import", "embed,import"} {
+		out, _, _ = runGraph(t, "closure", "-root", tsconfigRoot, "-reverse", "-deps-kinds", kinds, "src/b.ts")
+		rev := decodeDepsKinds(t, out)
+		if !slices.Equal(rev.nodeIDs(), []string{"f:src/a.ts", "f:src/b.ts"}) {
+			t.Errorf("reverse %s nodes %v", kinds, rev.nodeIDs())
+		}
+		if got := rev.details(); !slices.Equal(got, []string{"import"}) {
+			t.Errorf("reverse %s arcs %v, want the one import arc", kinds, got)
+		}
+		if !rev.Complete || len(rev.Stoppers) != 0 {
+			t.Errorf("reverse %s closure must be complete: %+v", kinds, rev.Stoppers)
+		}
+		// Forward from a JSON file: it certifies the followed kinds, reads no
+		// edge and stops nothing.
+		out, _, _ = runGraph(t, "closure", "-root", tsconfigRoot, "-deps-kinds", kinds, "package.json")
+		fwd := decodeDepsKinds(t, out)
+		if !fwd.Complete || !slices.Equal(fwd.nodeIDs(), []string{"f:package.json"}) || len(fwd.details()) != 0 {
+			t.Errorf("forward %s closure from package.json: nodes %v arcs %v complete %v; want the file alone, no arc, complete", kinds, fwd.nodeIDs(), fwd.details(), fwd.Complete)
 		}
 	}
-	// Reverse over config-ref: the same stops, and the config-ref arcs only.
-	out, _, _ = runGraph(t, "closure", "-root", tsconfigRoot, "-reverse", "-deps-kinds", "config-ref", "src/b.ts")
-	rev = decodeDepsKinds(t, out)
-	if rev.Complete {
-		t.Error("reverse config-ref closure must not be complete")
-	}
-	for _, id := range []string{"f:package.json", "f:tsconfig.json"} {
-		if !slices.Equal(rev.stopCodes(id), []string{"unmeasured-reader"}) {
-			t.Errorf("reverse config-ref closure should stop at %s with unmeasured-reader alone: %v", id, rev.stopCodes(id))
+	// Reverse over config-ref, the default load arcs and every kind, none of
+	// which the JSON reader certifies: the config files outside the set stop
+	// the answer, each with unmeasured-reader alone.
+	for _, kinds := range []string{"config-ref", "", strings.Join(allDepsKinds, ",")} {
+		args := []string{"closure", "-root", tsconfigRoot, "-reverse"}
+		if kinds != "" {
+			args = append(args, "-deps-kinds", kinds)
+		}
+		out, _, _ = runGraph(t, append(args, "src/b.ts")...)
+		rev := decodeDepsKinds(t, out)
+		if rev.Complete {
+			t.Errorf("reverse %q closure must not be complete", kinds)
+		}
+		for _, id := range []string{"f:package.json", "f:tsconfig.json"} {
+			if !slices.Equal(rev.stopCodes(id), []string{"unmeasured-reader"}) {
+				t.Errorf("reverse %q closure should stop at %s with unmeasured-reader alone: %v", kinds, id, rev.stopCodes(id))
+			}
 		}
 	}
-	// Forward from a JSON file over import: the file itself is an incomplete
-	// read, so the answer is incomplete and follows no arc.
-	out, _, _ = runGraph(t, "closure", "-root", tsconfigRoot, "-deps-kinds", "import", "package.json")
-	fwd := decodeDepsKinds(t, out)
-	if fwd.Complete || !slices.Equal(fwd.nodeIDs(), []string{"f:package.json"}) || len(fwd.details()) != 0 {
-		t.Errorf("forward import-only closure from package.json: nodes %v arcs %v complete %v; want the file alone, no arc, incomplete", fwd.nodeIDs(), fwd.details(), fwd.Complete)
+	// Forward from a JSON file over config-ref: not certified, so incomplete.
+	out, _, _ = runGraph(t, "closure", "-root", tsconfigRoot, "-deps-kinds", "config-ref", "package.json")
+	if fwd := decodeDepsKinds(t, out); fwd.Complete || !slices.Equal(fwd.stopCodes("f:package.json"), []string{"unmeasured-reader"}) {
+		t.Errorf("forward config-ref closure from package.json must stop at it: complete %v stops %v", fwd.Complete, fwd.stopCodes("f:package.json"))
 	}
 }
 
@@ -313,6 +323,11 @@ func TestPathsAndCyclesDepsKinds(t *testing.T) {
 	c := decodeDepsKinds(t, out)
 	if !slices.Equal(c.DepsKinds, []string{"import"}) || len(c.Components) != 0 {
 		t.Errorf("cycles: %+v", c)
+	}
+	// The JSON config files certify import (complete_kinds, F31-R4), so an
+	// import-only cycle search over them is complete.
+	if !c.Complete || len(c.Stoppers) != 0 {
+		t.Errorf("import-only cycles must be complete: %+v", c.Stoppers)
 	}
 	out, _, _ = runGraph(t, "cycles", "-root", filepath.Join("testdata", "graph"), "-deps-kinds", "config-ref")
 	if c := decodeDepsKinds(t, out); len(c.Components) != 0 {

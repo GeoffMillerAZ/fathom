@@ -45,7 +45,7 @@ var graphStopCodes = []stopCodeClass{
 	{"unbounded-glob", classMay, "a pattern with no bound may match tree files"},
 	{"unsupported-construct", classMay, "an unread construct may name a tree file"},
 	{"parse-error", classMay, "the parts of the file that failed to parse may name tree files"},
-	{"unmeasured-reader", classMay, "no admitted reader reads this file, or its dependency read is incomplete with no unknown that says why (LX-58), so any construct in it may name a tree file"},
+	{"unmeasured-reader", classMay, "no admitted reader reads this file, or its dependency read is incomplete with no unknown that says why and its complete_kinds misses a followed kind (LX-58, F31-R4), so a construct in it may name a tree file"},
 	{"external-unpinned", classMay, "an external package spec that needs the proof that the package is absent from the tree: the TypeScript and JavaScript resolvers run that proof (LX-61, a same-tree workspace package reads as unresolved-alias), but other emitters do not all prove it yet, so the stop may be the only trace of an importer; TestGraphStopTableExternalUnpinnedWorkspaceControl pins the JavaScript refusal"},
 	{"outside-tree", classMay, "class decided in LX-40d under its proof contract (F40, F45): the reader proved no tracked file supplies the name (the Python reader produces it since LX-62); until LX-40d decides it, it stays a stopper both ways"},
 	{"read-limit", classMay, "the file was not read in full, so the rest of it may name tree files"},
