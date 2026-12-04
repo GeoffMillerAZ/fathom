@@ -1,0 +1,18 @@
+[
+  {
+    "name": "cockroachdb/pebble",
+    "url": "https://github.com/cockroachdb/pebble",
+    "ref": "v2.1.7",
+    "tag_object": null,
+    "commit": "66d468e449bbd52ddf9e53c3a7cdec37e885aaee",
+    "go_files": 647
+  },
+  {
+    "name": "etcd-io/raft",
+    "url": "https://github.com/etcd-io/raft",
+    "ref": "v3.7.0",
+    "tag_object": "5b12b7a153e856cc09c711679b36a0997bf38204",
+    "commit": "b867cf13f6bc0dae21204302df97bc2355c3af55",
+    "go_files": 89
+  }
+]
