@@ -1,8 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Twenty-five jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Twenty-six jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
@@ -570,6 +570,28 @@ Read these as partial, not as answers. `properties` gives `symbol_set`, `signatu
 
 **Unknown here.** `header.complete` false (exit 1) says the delta is partial: read `header.refused`, `header.limits_hit`, `header.canceled`, `header.skipped` (each skipped path with its side and reason), `header.failures` and `files.residuals` before trusting a list, since a path in a residual is neither changed nor unchanged. A moved file counts as a change under its path identity for symbols, inputs and resources. `symbols.residual` counts what the exact comparison did not cover, and `inputs_unknown` and `resources_unknown` name the changed paths whose input or resource read was not complete, so an empty `inputs` is a floor when they are not empty. Symbols are exact for Go only: the same change in any other dialect reads `unknown_files`. `header.trust` is empty: no unmeasured reader is trusted.
 
+## 26. Which provider files does a Go consumer need
+
+`needs` (provisional, Go only, LX-67) answers a vendoring question: of the provider directory, which files does the rest of the module need, over every build configuration at once (five platforms, default tags, tests included unless `-no-tests`). Each kept file carries its reason and one shortest chain of file and line that reaches it, and `complete` says whether the set can be trusted as whole. It runs in a supervised child under a memory ceiling and a deadline, and the limits it walked under are in `limits`.
+
+This scratch module has a provider `lib` with two packages, `lib/a` and `lib/b`, and one consumer, `cmd/app/main.go`, which imports `lib/a` on line 3:
+
+```sh recipe=needs
+d=$(mktemp -d) && mkdir -p "$d/lib/a" "$d/lib/b" "$d/cmd/app" && printf 'module example.com/m\n\ngo 1.24\n' > "$d/go.mod" && printf 'package a\n\nfunc A() {}\n' > "$d/lib/a/a.go" && printf 'package b\n\nfunc B() {}\n' > "$d/lib/b/b.go" && printf 'package main\n\nimport "example.com/m/lib/a"\n\nfunc main() { a.A() }\n' > "$d/cmd/app/main.go" && fathom-lang needs -root "$d" -provider lib; code=$?; rm -rf "$d"; exit $code
+```
+
+`complete` is true with no stopper: `needed_directories` is `lib/a`, and `kept` holds `lib/a/a.go`, a `selected` `unit member` reached by the import on `cmd/app/main.go` line 3. `lib/b` is not needed. `consumer_directories` is `cmd/app` (every package outside the provider) and `outside_modules` is empty. Exit 0.
+
+The same tree read for one named consumer:
+
+```sh recipe=needs-stopper
+d=$(mktemp -d) && mkdir -p "$d/lib/a" "$d/lib/b" "$d/cmd/app" && printf 'module example.com/m\n\ngo 1.24\n' > "$d/go.mod" && printf 'package a\n\nfunc A() {}\n' > "$d/lib/a/a.go" && printf 'package b\n\nfunc B() {}\n' > "$d/lib/b/b.go" && printf 'package main\n\nimport "example.com/m/lib/a"\n\nfunc main() { a.A() }\n' > "$d/cmd/app/main.go" && fathom-lang needs -root "$d" -provider lib -consumer cmd/app; code=$?; rm -rf "$d"; exit $code
+```
+
+The kept set is the same, but `complete` is false with one stopper, `outside-complete-set`, whose `detail` names the `-consumer` flag: complete is read only for the whole consumer. Exit 1. Both outputs validate against `fathom-lang schema needs` as printed.
+
+**Unknown here.** Only `complete` true makes the kept set a sufficient one, and it is read only inside a narrowed set: no `-consumer` flag, no native file in a needed directory, no `replace` line in `go.mod`, and no `go.work` file or `vendor/` directory at the root. Anything else is an `outside-complete-set` stopper with its reason in `detail`, next to the other causes (`U1` to `U7`, `no-module-file`, `widen-incomplete`) listed in the schema. Complete covers the tree: a module in `outside_modules` is not read, so a package of it that imports this module back is not seen, and a `go.work` above the root or one named by `GOWORK` is not read either. `-on-unknown widen` keeps the smallest unit that holds every possible target, listed in `kept_without_proof`, never as proof. Exit 0 means complete, 1 means a stopper fired.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, facts, sbom, delta, find, review, treedelta, closure, cycles, paths, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, facts, sbom, delta, find, review, treedelta, closure, cycles, paths, needs, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
