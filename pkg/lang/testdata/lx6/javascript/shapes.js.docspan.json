@@ -1,0 +1,178 @@
+[
+ {
+  "key": "shapes.<module>",
+  "line": 1,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "module-symbol",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.plainBlock",
+  "line": 8,
+  "doc_line": 7,
+  "doc_end_line": 7,
+  "shape": "plain-block-above",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.gap",
+  "line": 12,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "blank-line-gap",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.multiLine",
+  "line": 18,
+  "doc_line": 14,
+  "doc_end_line": 17,
+  "shape": "multi-line-block",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.plainForm",
+  "line": 21,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-block-form",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.lineForm",
+  "line": 24,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-line-form",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.exported",
+  "line": 27,
+  "doc_line": 26,
+  "doc_end_line": 26,
+  "shape": "export-in-lead",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.arrow",
+  "line": 30,
+  "doc_line": 29,
+  "doc_end_line": 29,
+  "shape": "const-arrow-function",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget",
+  "line": 33,
+  "doc_line": 32,
+  "doc_end_line": 32,
+  "shape": "class-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.size",
+  "line": 35,
+  "doc_line": 34,
+  "doc_end_line": 34,
+  "shape": "nested-method-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.count",
+  "line": 38,
+  "doc_line": 37,
+  "doc_end_line": 37,
+  "shape": "nested-field-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.make",
+  "line": 41,
+  "doc_line": 40,
+  "doc_end_line": 40,
+  "shape": "static-method-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.aboveTrailing",
+  "line": 44,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.afterTrailing",
+  "line": 45,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-line-above",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.declTrailing",
+  "line": 47,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.onLine",
+  "line": 49,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-ending-on-declaration-line",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.twoA",
+  "line": 52,
+  "doc_line": 51,
+  "doc_end_line": 51,
+  "shape": "two-declarations-on-one-line-first",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.twoB",
+  "line": 52,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-declarations-on-one-line-second",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.docThenLine",
+  "line": 56,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "line-comment-between-doc-and-declaration",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.LIMIT",
+  "line": 59,
+  "doc_line": 58,
+  "doc_end_line": 58,
+  "shape": "constant-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.defaultFn",
+  "line": 62,
+  "doc_line": 61,
+  "doc_end_line": 61,
+  "shape": "export-default-in-lead",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.undocumented",
+  "line": 64,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:typescript@6.0.3"
+ }
+]

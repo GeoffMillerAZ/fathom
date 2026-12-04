@@ -1,0 +1,26 @@
+{
+ "note": "per dialect: SHA-256 of the uncompressed <dialect>.jsonl.gz payload (kept in ignored scratch) and its aggregates",
+ "population": {
+  "python": {
+   "decls": 2,
+   "files": 2,
+   "outside_scope": {
+    "lambda": 1
+   },
+   "sha256": "f746331904cdf296fa283200e0d23cb5e539b3a60e9a29e9657d79a77869f7d3",
+   "subjects": [
+    {
+     "commit": "c",
+     "files": 2,
+     "name": "x/y",
+     "selectionSHA256": "3a901b2057022886c7795c50757b3b8930f1886f8ba2198f145ef2336c05d123"
+    }
+   ],
+   "tools": [
+    "cpython-ast@3"
+   ],
+   "would_bind": 1,
+   "would_bind_clean": 1
+  }
+ }
+}

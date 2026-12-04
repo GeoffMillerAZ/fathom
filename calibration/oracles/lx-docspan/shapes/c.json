@@ -1,0 +1,58 @@
+{
+ "hand": {
+  "shapes.DIRECTIVE_GAP@43": {
+   "doc_end_line": 42,
+   "doc_line": 42,
+   "why": "macro: clang's AST has no macro definitions; the comment directly above the #define (any comment form)"
+  },
+  "shapes.FX_EXPORT@80": {
+   "doc_end_line": 0,
+   "doc_line": 0,
+   "why": "macro: clang's AST has no macro definitions; a blank line above the #define"
+  },
+  "shapes.MAX_ITEMS@47": {
+   "doc_end_line": 46,
+   "doc_line": 46,
+   "why": "macro: clang's AST has no macro definitions; the comment directly above the #define"
+  }
+ },
+ "shapes": {
+  "shapes.DIRECTIVE_GAP@43": "macro-under-doc-of-next",
+  "shapes.FX_EXPORT@80": "macro-no-doc",
+  "shapes.GREEN@66": "enumerator-under-sibling",
+  "shapes.MAX_ITEMS@47": "macro-doc",
+  "shapes.RED@65": "enumerator-doc",
+  "shapes.above_trailing@32": "trailing-comment-on-declaration-line",
+  "shapes.after_trailing@33": "trailing-comment-on-line-above",
+  "shapes.attributed@50": "attribute-between-doc-and-declaration",
+  "shapes.color@63": "enum-doc",
+  "shapes.counter@73": "variable-doc",
+  "shapes.decl_trailing@35": "trailing-comment-on-declaration-line",
+  "shapes.directive_between@44": "directive-line-between",
+  "shapes.exported@84": "export-macro-own-line-in-lead",
+  "shapes.gap@16": "blank-line-gap",
+  "shapes.handle_t@70": "typedef-doc",
+  "shapes.licensed@5": "license-header-no-gap",
+  "shapes.line_run@20": "line-comment-run",
+  "shapes.mixed_run@30": "mixed-form-run",
+  "shapes.multi_line@26": "multi-line-block",
+  "shapes.named_td.v@95": "typedef-body-member-no-doc",
+  "shapes.named_td@94": "struct-of-named-typedef-takes-no-block",
+  "shapes.named_td_t@96": "typedef-of-named-struct-body",
+  "shapes.on_line@37": "comment-ending-on-declaration-line",
+  "shapes.plain_block@12": "plain-block-above",
+  "shapes.point.x@55": "field-doc",
+  "shapes.point.y@56": "field-trailing-comment-only",
+  "shapes.point.z@59": "field-doc-after-blank-in-body",
+  "shapes.point@53": "struct-doc",
+  "shapes.tdef_t.a@88": "typedef-body-member-no-doc",
+  "shapes.tdef_t.b@90": "typedef-body-member-doc",
+  "shapes.tdef_t@91": "typedef-of-anonymous-struct-body",
+  "shapes.two_a@40": "two-declarations-on-one-line-first",
+  "shapes.two_b@40": "two-declarations-on-one-line-second",
+  "shapes.two_on_line_above@76": "two-comments-on-line-above",
+  "shapes.undocumented@78": "no-doc",
+  "shapes.uses_tag.link@101": "field-elaborated-tag-type",
+  "shapes.uses_tag@99": "struct-doc"
+ }
+}

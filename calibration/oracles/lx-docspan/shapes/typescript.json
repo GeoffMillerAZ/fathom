@@ -1,0 +1,49 @@
+{
+ "hand": {
+  "shapes.<module>@1": {
+   "doc_end_line": 0,
+   "doc_line": 0,
+   "why": "module symbol minted by the engine: design A case 7 reads 0"
+  }
+ },
+ "shapes": {
+  "shapes.<module>@1": "module-symbol",
+  "shapes.Color.Green@62": "enum-member-no-doc",
+  "shapes.Color.Red@61": "enum-member-no-doc",
+  "shapes.Color@60": "enum-doc",
+  "shapes.Id@57": "type-alias-doc",
+  "shapes.Indented.insidePrefix@110": "comment-inside-prefix-indented",
+  "shapes.Indented@106": "class-doc",
+  "shapes.Shape.area@53": "interface-member-doc",
+  "shapes.Shape@51": "interface-doc",
+  "shapes.Widget.count@39": "nested-field-doc",
+  "shapes.Widget.decorated@43": "member-decorator-in-lead",
+  "shapes.Widget.insidePrefix@47": "comment-inside-prefix",
+  "shapes.Widget.size@36": "nested-method-doc",
+  "shapes.Widget@34": "decorator-in-lead",
+  "shapes.aboveTrailing@77": "trailing-comment-on-declaration-line",
+  "shapes.adjacent@100": "adjacent-doc-blocks-one-run",
+  "shapes.afterLicense@96": "license-header-with-gap",
+  "shapes.afterTrailing@78": "trailing-comment-on-line-above",
+  "shapes.arrow@27": "const-arrow-function",
+  "shapes.declTrailing@80": "trailing-comment-on-declaration-line",
+  "shapes.defaultFn@88": "export-default-in-lead",
+  "shapes.exported@24": "export-in-lead",
+  "shapes.gap@12": "blank-line-gap",
+  "shapes.inner@68": "namespace-member-doc",
+  "shapes.log@30": "no-doc",
+  "shapes.multiLine@18": "multi-line-block",
+  "shapes.onLine@82": "comment-ending-on-declaration-line",
+  "shapes.overloaded@72": "overload-signature-doc",
+  "shapes.overloaded@74": "overload-signature-doc",
+  "shapes.overloaded@75": "overload-implementation-no-doc",
+  "shapes.plainBlock@8": "plain-block-above",
+  "shapes.plainForm@21": "non-doc-block-form",
+  "shapes.sealed@29": "no-doc",
+  "shapes.shared1@103": "shared-statement-first-declarator",
+  "shapes.shared2@103": "shared-statement-later-declarator",
+  "shapes.twoA@85": "two-declarations-on-one-line-first",
+  "shapes.twoB@85": "two-declarations-on-one-line-second",
+  "shapes.undocumented@90": "no-doc"
+ }
+}

@@ -1,0 +1,306 @@
+[
+ {
+  "key": "shapes.plain_block",
+  "line": 8,
+  "doc_line": 7,
+  "doc_end_line": 7,
+  "shape": "plain-block-above",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.gap",
+  "line": 12,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "blank-line-gap",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.multi_line",
+  "line": 18,
+  "doc_line": 14,
+  "doc_end_line": 17,
+  "shape": "multi-line-block",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.attributed",
+  "line": 22,
+  "doc_line": 20,
+  "doc_end_line": 20,
+  "shape": "attribute-between-doc-and-declaration",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.interleaved",
+  "line": 27,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "doc-interleaved-with-attributes",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.doc_attr",
+  "line": 30,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "doc-attribute-alone",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.quad_slash",
+  "line": 33,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-quad-slash",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.triple_star",
+  "line": 36,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-triple-star",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.line_form",
+  "line": 39,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-line-form",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.ABOVE",
+  "line": 41,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.after_trailing",
+  "line": 42,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-line-above",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.decl_trailing",
+  "line": 44,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.on_line",
+  "line": 46,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-ending-on-declaration-line",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.two_a",
+  "line": 49,
+  "doc_line": 48,
+  "doc_end_line": 48,
+  "shape": "two-declarations-on-one-line-first",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.two_b",
+  "line": 49,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-declarations-on-one-line-second",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point",
+  "line": 53,
+  "doc_line": 51,
+  "doc_end_line": 51,
+  "shape": "derive-attribute-between",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point.x",
+  "line": 55,
+  "doc_line": 54,
+  "doc_end_line": 54,
+  "shape": "field-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point.y",
+  "line": 56,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "field-trailing-comment-only",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Color",
+  "line": 60,
+  "doc_line": 59,
+  "doc_end_line": 59,
+  "shape": "enum-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Color.Red",
+  "line": 62,
+  "doc_line": 61,
+  "doc_end_line": 61,
+  "shape": "variant-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Color.Green",
+  "line": 63,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "variant-no-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Shape",
+  "line": 67,
+  "doc_line": 66,
+  "doc_end_line": 66,
+  "shape": "trait-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Shape.area",
+  "line": 69,
+  "doc_line": 68,
+  "doc_end_line": 68,
+  "shape": "trait-method-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Shape.Unit",
+  "line": 72,
+  "doc_line": 71,
+  "doc_end_line": 71,
+  "shape": "associated-type-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point",
+  "line": 76,
+  "doc_line": 75,
+  "doc_end_line": 75,
+  "shape": "impl-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point.new",
+  "line": 78,
+  "doc_line": 77,
+  "doc_end_line": 77,
+  "shape": "impl-method-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point.ORIGIN",
+  "line": 81,
+  "doc_line": 80,
+  "doc_end_line": 80,
+  "shape": "associated-const-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point",
+  "line": 84,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "impl-no-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Point.fmt",
+  "line": 85,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "impl-method-no-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.inner_mod",
+  "line": 89,
+  "doc_line": 88,
+  "doc_end_line": 88,
+  "shape": "module-doc-inner-doc-ignored",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.nested",
+  "line": 93,
+  "doc_line": 92,
+  "doc_end_line": 92,
+  "shape": "module-member-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.Alias",
+  "line": 97,
+  "doc_line": 96,
+  "doc_end_line": 96,
+  "shape": "type-alias-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.LIMIT",
+  "line": 100,
+  "doc_line": 99,
+  "doc_end_line": 99,
+  "shape": "constant-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.COUNTER",
+  "line": 103,
+  "doc_line": 102,
+  "doc_end_line": 102,
+  "shape": "static-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.square",
+  "line": 106,
+  "doc_line": 105,
+  "doc_end_line": 105,
+  "shape": "macro-rules-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.doc_then_line",
+  "line": 112,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "line-comment-between-doc-and-declaration",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.undocumented",
+  "line": 114,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ },
+ {
+  "key": "shapes.after_header",
+  "line": 118,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "license-header-with-gap",
+  "truth": "native:rustc-ast-tree@1.98.1"
+ }
+]

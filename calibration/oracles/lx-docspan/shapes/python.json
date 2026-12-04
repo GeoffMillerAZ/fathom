@@ -1,0 +1,32 @@
+{
+ "hand": {
+  "shapes.Widget.count@53": {
+   "doc_end_line": 0,
+   "doc_line": 0,
+   "why": "class variable: no body, so no docstring; ast reports no declaration"
+  }
+ },
+ "shapes": {
+  "shapes.<module>@1": "module-docstring",
+  "shapes.Widget.count@53": "class-variable-no-docstring",
+  "shapes.Widget.method@55": "method-docstring",
+  "shapes.Widget.undocumented@59": "no-docstring",
+  "shapes.Widget@50": "class-docstring",
+  "shapes.bytes_doc@84": "bytes-not-docstring",
+  "shapes.comment_before_docstring@24": "comment-before-docstring",
+  "shapes.coroutine@42": "async-def",
+  "shapes.decorated@37": "decorated-def",
+  "shapes.f_string@79": "f-string-not-docstring",
+  "shapes.gap@63": "blank-line-before-docstring",
+  "shapes.hash_above@20": "hash-comment-above-not-docstring",
+  "shapes.multi_line@12": "multi-line-docstring",
+  "shapes.nested_inner@92": "nested-def-inner",
+  "shapes.nested_outer@89": "nested-def-outer",
+  "shapes.not_first@30": "string-not-first-statement",
+  "shapes.one_line@47": "one-line-def-docstring",
+  "shapes.plain@7": "one-line-docstring",
+  "shapes.raw_string@69": "raw-string-docstring",
+  "shapes.single_quoted@74": "single-quoted-docstring",
+  "shapes.undocumented@99": "no-docstring"
+ }
+}

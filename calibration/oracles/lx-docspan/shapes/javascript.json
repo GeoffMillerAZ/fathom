@@ -1,0 +1,33 @@
+{
+ "hand": {
+  "shapes.<module>@1": {
+   "doc_end_line": 0,
+   "doc_line": 0,
+   "why": "module symbol minted by the engine: design A case 7 reads 0"
+  }
+ },
+ "shapes": {
+  "shapes.<module>@1": "module-symbol",
+  "shapes.LIMIT@59": "constant-doc",
+  "shapes.Widget.count@38": "nested-field-doc",
+  "shapes.Widget.make@41": "static-method-doc",
+  "shapes.Widget.size@35": "nested-method-doc",
+  "shapes.Widget@33": "class-doc",
+  "shapes.aboveTrailing@44": "trailing-comment-on-declaration-line",
+  "shapes.afterTrailing@45": "trailing-comment-on-line-above",
+  "shapes.arrow@30": "const-arrow-function",
+  "shapes.declTrailing@47": "trailing-comment-on-declaration-line",
+  "shapes.defaultFn@62": "export-default-in-lead",
+  "shapes.docThenLine@56": "line-comment-between-doc-and-declaration",
+  "shapes.exported@27": "export-in-lead",
+  "shapes.gap@12": "blank-line-gap",
+  "shapes.lineForm@24": "non-doc-line-form",
+  "shapes.multiLine@18": "multi-line-block",
+  "shapes.onLine@49": "comment-ending-on-declaration-line",
+  "shapes.plainBlock@8": "plain-block-above",
+  "shapes.plainForm@21": "non-doc-block-form",
+  "shapes.twoA@52": "two-declarations-on-one-line-first",
+  "shapes.twoB@52": "two-declarations-on-one-line-second",
+  "shapes.undocumented@64": "no-doc"
+ }
+}

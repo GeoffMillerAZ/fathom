@@ -1,0 +1,271 @@
+{
+ "note": "per dialect: SHA-256 of the uncompressed <dialect>.jsonl.gz payload (kept in ignored scratch) and its aggregates",
+ "population": {
+  "c": {
+   "decls": 21283,
+   "files": 1542,
+   "outside_scope": {},
+   "sha256": "5fe1e5ba46504105a6d97839b3bc11703032f80acece4df1c5fb233071ae15b4",
+   "subjects": [
+    {
+     "commit": "840404ce8ba7cc0204be52389a6cfff9f2c90fb6",
+     "files": 369,
+     "name": "libuv/libuv",
+     "selectionSHA256": "1be420cae656a314f38b720d2dc9aee8c9881b247f19be014dc5730b3418534b"
+    },
+    {
+     "commit": "01346829096c61b372692f6dc43ffa778c6caccd",
+     "files": 1024,
+     "name": "curl/curl",
+     "selectionSHA256": "8645d470721b5b0cfb5c02ae0cff6b6c0225e62c5a983415b0ba20ad37e0071f"
+    },
+    {
+     "commit": "79ddfb460847999b807cba76d04e73891f29c6ee",
+     "files": 149,
+     "name": "libevent/libevent",
+     "selectionSHA256": "254e02dc86f22de7b7c8154192d5b71ebe4517fd14d9493875d9b36777aedf18"
+    }
+   ],
+   "tools": [
+    "clang@21.0.0+clang-2100.3.34.2"
+   ],
+   "would_bind": 3609,
+   "would_bind_clean": 400
+  },
+  "cpp": {
+   "decls": 19296,
+   "files": 694,
+   "outside_scope": {
+    "concept": 1
+   },
+   "sha256": "9885bfd4ce5e5ee68c416ac7528d2d9001b5e969b76240cf360ae4f523fd2969",
+   "subjects": [
+    {
+     "commit": "1be298e1bd68957e4cd352e1f676f00e07dcfb57",
+     "files": 71,
+     "name": "fmtlib/fmt",
+     "selectionSHA256": "16e50087710207b549c69406a8497440a4bfc781eea0bd65868f2b1db45f019a"
+    },
+    {
+     "commit": "55f93686c01528224f448c19128836e7df245f72",
+     "files": 476,
+     "name": "nlohmann/json",
+     "selectionSHA256": "4fdba691579fccf7767072ee632fa5ba9ebdbd6fcf1973a36e31d3aba26bb6e3"
+    },
+    {
+     "commit": "79524ddd08a4ec981b7fea76afd08ee05f83755d",
+     "files": 147,
+     "name": "gabime/spdlog",
+     "selectionSHA256": "6fd0bc151433d350ca336d39abe0336d0f749a96c0d5da4b846e5fc310807e5e"
+    }
+   ],
+   "tools": [
+    "clang@21.0.0+clang-2100.3.34.2"
+   ],
+   "would_bind": 5024,
+   "would_bind_clean": 3890
+  },
+  "csharp": {
+   "decls": 24515,
+   "files": 1890,
+   "outside_scope": {},
+   "sha256": "d4dbe55ac20e9205599fea9fb3596b55760370f611fe035a4be524cd3e9bd514",
+   "subjects": [
+    {
+     "commit": "4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a",
+     "files": 944,
+     "name": "JamesNK/Newtonsoft.Json",
+     "selectionSHA256": "a99998d4b5b9193c1c3903a3dccc26294077ab35862c6b9609a3d96b697a103b"
+    },
+    {
+     "commit": "9ad5ae9b4ff9beb4321b0762249ce173b984f817",
+     "files": 801,
+     "name": "App-vNext/Polly",
+     "selectionSHA256": "5921c24bb68685a9dd0e59e4272461a134245d7e943d6f611b67bc9d984d708a"
+    },
+    {
+     "commit": "e82df4c7b82f6316dfb962ce46cf4faa169d5b8c",
+     "files": 145,
+     "name": "UnityCommunity/UnityLibrary",
+     "selectionSHA256": "6e036e57945d12ee489e4a4e7e96339803c0adc75527952c9fafcd90ff8dee1d"
+    }
+   ],
+   "tools": [
+    "roslyn@5.9.0.0"
+   ],
+   "would_bind": 3697,
+   "would_bind_clean": 3697
+  },
+  "java": {
+   "decls": 92172,
+   "files": 4563,
+   "outside_scope": {
+    "enumConstant": 6527
+   },
+   "sha256": "78228aa63618d8b0e4b6da25ec3df87d5c94c181f8b961536a64cdf0a2e921f4",
+   "subjects": [
+    {
+     "commit": "c5b5a383a1f7f4a84c17de910f61181011c95908",
+     "files": 3227,
+     "name": "google/guava",
+     "selectionSHA256": "97cf70fc32244355008dd1b99cd34b6bc186d11055801f26bfc02e5c9f344729"
+    },
+    {
+     "commit": "3ab0f1a2c18666adb79ebf4eacef6fbc40d3e801",
+     "files": 306,
+     "name": "square/retrofit",
+     "selectionSHA256": "4af729d66a5e318b5d4e0d47232fe266b82e89ec73b57cb83dbb5197f7c0eb8f"
+    },
+    {
+     "commit": "2bdd9fddda4b155ebf8000e807eb73fd829a51d5",
+     "files": 1030,
+     "name": "apache/maven",
+     "selectionSHA256": "86470b5ab65f138712dd0654eead94770d2f818214f8085456f9d878375ade85"
+    }
+   ],
+   "tools": [
+    "javaparser@3.28.2"
+   ],
+   "would_bind": 18500,
+   "would_bind_clean": 18500
+  },
+  "javascript": {
+   "decls": 18946,
+   "files": 1508,
+   "outside_scope": {},
+   "sha256": "cbfbf0b8bcdc91dcf5ebb928b728ba7627c41f6c0286d800940731bbecf45d9c",
+   "subjects": [
+    {
+     "commit": "a438ec39512c3381f4785a1f3058982ce9845970",
+     "files": 389,
+     "name": "eslint/eslint",
+     "selectionSHA256": "c53187bac639f4936d262263f2f78b102ac88fdbff64c051805434a278b1e524"
+    },
+    {
+     "commit": "88fc44564552176b761dbb9531f9977386d041c0",
+     "files": 373,
+     "name": "openlayers/openlayers",
+     "selectionSHA256": "dbd3eaa03dc4b34ac34951dacf051bcbff4f5f57443c65e63b8171528c3a9567"
+    },
+    {
+     "commit": "5a106753839fd7e1b86138c3a5f6b348341147a7",
+     "files": 746,
+     "name": "webpack/webpack",
+     "selectionSHA256": "94c078c579f1162de58e38bb677d318012a80770825ea539bd34461c4c0dca5f"
+    }
+   ],
+   "tools": [
+    "typescript@6.0.3"
+   ],
+   "would_bind": 12258,
+   "would_bind_clean": 12258
+  },
+  "python": {
+   "decls": 9458,
+   "files": 1314,
+   "outside_scope": {},
+   "sha256": "59e265712016391367c3db829cdefdae23eff9953398edf28fb90adaa7505d94",
+   "subjects": [
+    {
+     "commit": "864b569cf8453654fc3bc2c64108c0f644e2918c",
+     "files": 1175,
+     "name": "fastapi/fastapi",
+     "selectionSHA256": "e2234bfe9fe9672354e03779e18e393d178b6d1566cea53ae52ab660d451d848"
+    },
+    {
+     "commit": "22d924701a6ae2e4cd01e9a15bbaf3946094af65",
+     "files": 83,
+     "name": "pallets/flask",
+     "selectionSHA256": "ea99047683ff71e873b9d734ed00f6771ef648c804af0ff618a0af5d039bb730"
+    },
+    {
+     "commit": "c8bb9bfaa2843e7844b5bb13bed4370b51feec4f",
+     "files": 56,
+     "name": "python-attrs/attrs",
+     "selectionSHA256": "5c2462530f6e93260483f20ea9b7c74fbc51b5d13f60b830b3917652b707bcfc"
+    }
+   ],
+   "tools": [
+    "cpython-ast@3.13.17"
+   ],
+   "would_bind": 1360,
+   "would_bind_clean": 1360
+  },
+  "rust": {
+   "decls": 23442,
+   "files": 768,
+   "outside_scope": {},
+   "sha256": "915d13c2d37cd2851c5d8d2624de566e324f98951c5a64d1edfacc754cdb1453",
+   "subjects": [
+    {
+     "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+     "files": 98,
+     "name": "BurntSushi/ripgrep",
+     "selectionSHA256": "d30486d71972aa786310c1941a321978b5d3e34f6af5788d02de4b2ad13b204d"
+    },
+    {
+     "commit": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a",
+     "files": 329,
+     "name": "clap-rs/clap",
+     "selectionSHA256": "455d448f758d33e82d4a65ae669ff5c5d20ab62b305642b68de0e356602df70d"
+    },
+    {
+     "commit": "2920c984290229ab4e0ca0452ef09e48a82063f3",
+     "files": 114,
+     "name": "crossbeam-rs/crossbeam",
+     "selectionSHA256": "d6a339c59df09f06630436c9a8822497dd62e95f33691a60381753440d838b8b"
+    },
+    {
+     "commit": "2b527599eb9eea0dcc288c704584f242f26a5c61",
+     "files": 227,
+     "name": "rust-lang/regex",
+     "selectionSHA256": "237500b1bafcc98d1ba2210f4085c651c9fbfcb314fb083f8db5e3ff5a377936"
+    }
+   ],
+   "tools": [
+    "rustc-ast-tree@1.98.1"
+   ],
+   "would_bind": 7368,
+   "would_bind_clean": 7368
+  },
+  "typescript": {
+   "decls": 12666,
+   "files": 1224,
+   "outside_scope": {
+    "ModuleDeclaration": 42
+   },
+   "sha256": "3de5bba66aad5d76aa5e4d89368c43aa9c9c282182553a2c071f0f282b5bde4f",
+   "subjects": [
+    {
+     "commit": "669cd3ed7cb5726024331a7a1cf35125669feb30",
+     "files": 204,
+     "name": "gcanti/fp-ts",
+     "selectionSHA256": "99a0d2969b016f8ecbfe9b1495548d16037b99cdf6f2884a56d17c8600f915df"
+    },
+    {
+     "commit": "72bc92191ab959e27a969dc4476e14d95416573f",
+     "files": 586,
+     "name": "ReactiveX/rxjs",
+     "selectionSHA256": "96581ca12364b1247407385da8e2d07d2b4027e6182bfd9ede2a661fad24e068"
+    },
+    {
+     "commit": "8b1cb721001cb1a47b068002d1bed12d12b8d88b",
+     "files": 233,
+     "name": "react-bootstrap/react-bootstrap",
+     "selectionSHA256": "bf3d134145c8d943e005f3cd388a71ba2fb23687b6b95def5787439f3e9b71ee"
+    },
+    {
+     "commit": "d13526d02a2de92c4ad7b62c15cd980636543fe2",
+     "files": 201,
+     "name": "tailwindlabs/headlessui",
+     "selectionSHA256": "e0ce54fbac2d399937ed46bfd69e474f3b9d521b8ebfcfdf4b2ff1c72140f3fb"
+    }
+   ],
+   "tools": [
+    "typescript@6.0.3"
+   ],
+   "would_bind": 4716,
+   "would_bind_clean": 4716
+  }
+ }
+}
