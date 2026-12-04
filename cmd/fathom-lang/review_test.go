@@ -308,6 +308,29 @@ func TestReviewDeterministic(t *testing.T) {
 }
 
 // B9: each section equals its source view's output on the same trees.
+func TestReviewContextualDeltaKeepsSignatureVerdictUnknown(t *testing.T) {
+	old := goFile("const (A int = iota; B)\n")
+	next := goFile("const (A int64 = iota; B)\n")
+	rep, _, code := runReview(t, old, next)
+	if code != 0 {
+		t.Fatalf("review exit %d", code)
+	}
+	if rep.Properties.SignatureText != view.ReviewUnknown {
+		t.Errorf("signature_text = %q, want unknown", rep.Properties.SignatureText)
+	}
+	for _, file := range rep.Symbols.Files {
+		for _, entry := range file.Entries {
+			if entry.Identity.Name == "B" && entry.Kind == "changed" &&
+				entry.Before != nil && entry.After != nil &&
+				entry.Before.ContextFingerprint != entry.After.ContextFingerprint &&
+				entry.Before.SignatureFingerprint == "" && entry.After.SignatureFingerprint == "" {
+				return
+			}
+		}
+	}
+	t.Fatal("E4 omitted the context change on implicit repeat B")
+}
+
 func TestReviewSectionsEqualSourceViews(t *testing.T) {
 	old := map[string]string{"p.go": reviewGoOld, "Dockerfile": "FROM a:1\n", "m/a.txt": "m\n"}
 	new := map[string]string{"p.go": reviewGoNew, "Dockerfile": "FROM a\n", "n/a.txt": "m\n"}

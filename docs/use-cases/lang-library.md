@@ -252,13 +252,18 @@ owner and its one-based order among identical identities. Repeated
 identities need disjoint native nodes in source order. Renaming a symbol
 produces a removal and an addition.
 
-For paired occurrences, the door's exact-node fingerprints determine
-whether the lexical signature or body tokens changed. Equal tokens
-produce no change entry. A kind change, a changed dialect, a symbol
-without a fingerprint, or a comparison needing build, cgo, directive or
-const-group context becomes a document residual. Facts, references and
-unresolved references carry separate document counts. Incomplete or
-skipped reads mark the document partial.
+For paired occurrences, the door compares the exact-node signature and
+body fingerprints with the authored context digest. A change in grouped
+const position or effective expression, or in an admitted directive,
+can produce a changed entry with equal node tokens. An implicit repeat
+needs a unique native const-spec position and an admitted context digest.
+A declaration-kind change with complete evidence produces a removal and
+an addition under the two distinct identities.
+
+A changed dialect, missing evidence, or ambiguous occurrence stays a
+document residual. Facts, references and unresolved references carry
+separate document counts. Incomplete or skipped reads mark the document
+partial.
 
 Release archives carry `fathom-lang` beside `fathom`, and `task deploy` installs it next to the daemon binary.
 

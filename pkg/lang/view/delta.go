@@ -32,7 +32,7 @@ type DeltaIdentity struct {
 	Occurrence int    `json:"occurrence"`
 }
 
-// DeltaDocEntry records one added, removed or token-changed occurrence.
+// DeltaDocEntry records one added, removed or changed occurrence.
 type DeltaDocEntry struct {
 	Kind     string        `json:"kind"`
 	Identity DeltaIdentity `json:"identity"`
@@ -51,6 +51,7 @@ type DeltaDocResidual struct {
 
 type deltaObservation struct {
 	symbol lang.Symbol
+	span   deltaSpan
 	exact  bool
 	reason string
 }
@@ -59,7 +60,7 @@ type deltaName struct{ owner, name string }
 
 type deltaSnapshot struct {
 	groups  map[DeltaIdentity][]deltaObservation
-	names   map[deltaName]bool
+	names   map[deltaName]bool // every exact occurrence of this name has contextual evidence
 	unknown int
 }
 
@@ -68,9 +69,17 @@ type deltaCounts struct{ before, after int }
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
 // Delta compares the exact Go fingerprints supplied by the door. It uses
-// source bytes only to attest the snapshots and refuse comparisons that need
-// context outside the landed fingerprint. Equal tokens produce no entry.
+// source bytes to attest exact occurrence positions. Equal tokens and
+// admitted context produce no entry.
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc {
+	var src Sources
+	if len(sources) != 0 {
+		src = sources[0]
+	}
+	return compareFileDelta(path, before, after, src, true)
+}
+
+func compareFileDelta(path string, before, after lang.Result, src Sources, includeContext bool) DeltaDoc {
 	doc := DeltaDoc{
 		Path: path, Partial: before.Incomplete || after.Incomplete || before.Skipped != "" || after.Skipped != "",
 		Entries: []DeltaDocEntry{}, Residuals: []DeltaDocResidual{},
@@ -78,10 +87,6 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	doc.residual("fact", "outside-exact-scope", len(before.Facts), len(after.Facts))
 	doc.residual("reference", "outside-exact-scope", len(before.References), len(after.References))
 	doc.residual("unresolved", "outside-exact-scope", len(before.Unresolved), len(after.Unresolved))
-	var src Sources
-	if len(sources) != 0 {
-		src = sources[0]
-	}
 	switch {
 	case doc.Partial:
 		doc.residual("symbol", "partial-input", len(before.Symbols), len(after.Symbols))
@@ -90,7 +95,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	case before.Dialect != after.Dialect && len(src.Before) != 0 && len(src.After) != 0:
 		doc.residual("symbol", "dialect-changed", len(before.Symbols), len(after.Symbols))
 	default:
-		doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
+		doc.compare(deltaRead(before, src.Before, includeContext), deltaRead(after, src.After, includeContext))
 	}
 	slices.SortFunc(doc.Entries, func(a, b DeltaDocEntry) int {
 		x, y := a.Identity, b.Identity
@@ -103,9 +108,9 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	return doc
 }
 
-func deltaRead(result lang.Result, src []byte) deltaSnapshot {
+func deltaRead(result lang.Result, src []byte, includeContext bool) deltaSnapshot {
 	snapshot := deltaSnapshot{groups: map[DeltaIdentity][]deltaObservation{}, names: map[deltaName]bool{}}
-	var scopes map[deltaSpan]deltaScope
+	var scopes deltaScopes
 	if result.Dialect == "go" && len(result.Symbols) != 0 {
 		scopes = goDeltaScopes(src)
 	}
@@ -116,32 +121,64 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 			continue
 		}
 		id := DeltaIdentity{Dialect: result.Dialect, Kind: symbol.Kind, Name: symbol.Name, Owner: symbol.Package}
-		snapshot.names[deltaName{id.Owner, id.Name}] = true
-		// Preserve the LX-5a projection until delta compares context fingerprints.
-		symbol.ContextFingerprint = ""
-		observation := deltaObservation{symbol: symbol, reason: "no-fingerprint"}
-		if symbol.FingerprintWithheld == "implicit-repeat" {
-			observation.reason = "const-group-context"
+		if !includeContext {
+			symbol.ContextFingerprint = ""
 		}
-		if result.Dialect == "go" && symbol.Node != nil {
-			span := deltaSpan{symbol.Node.StartByte, symbol.Node.EndByte}
-			if scope, ok := scopes[span]; ok {
-				observation.exact = true
-				switch {
-				case scope.reason != "":
-					observation.reason = scope.reason
-				case symbol.FingerprintWithheld == "" && deltaFingerprint.MatchString(symbol.SignatureFingerprint) &&
-					(scope.hasBody && deltaFingerprint.MatchString(symbol.BodyFingerprint) ||
-						!scope.hasBody && symbol.BodyFingerprint == ""):
-					observation.reason = ""
-				}
-			} else if symbol.SignatureFingerprint != "" || symbol.BodyFingerprint != "" {
-				observation.reason = "node-context-unavailable"
-			}
+		observation := deltaReadOccurrence(symbol, result.Dialect, scopes)
+		name := deltaName{id.Owner, id.Name}
+		hasContext := observation.hasContext()
+		if previous, seen := snapshot.names[name]; seen {
+			hasContext = previous && hasContext
 		}
+		snapshot.names[name] = hasContext
 		snapshot.groups[id] = append(snapshot.groups[id], observation)
 	}
 	return snapshot
+}
+
+func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes) deltaObservation {
+	observation := deltaObservation{symbol: s, reason: "no-fingerprint"}
+	if dialect != "go" {
+		return observation
+	}
+	contextual := deltaFingerprint.MatchString(s.ContextFingerprint)
+	if s.FingerprintWithheld == "implicit-repeat" {
+		observation.reason = "const-group-context"
+		if contextual && s.Kind == "GoConst" && s.Node == nil &&
+			s.SignatureFingerprint == "" && s.BodyFingerprint == "" {
+			key := deltaRepeat{owner: s.Package, name: s.Name, line: s.Line, endLine: s.EndLine}
+			if span, ok := scopes.repeats[key]; ok && span.start >= 0 {
+				observation.span, observation.exact, observation.reason = span, true, ""
+			}
+		}
+		return observation
+	}
+	if s.Node == nil {
+		return observation
+	}
+	span := deltaSpan{s.Node.StartByte, s.Node.EndByte}
+	scope, ok := scopes.spans[span]
+	if !ok {
+		if s.SignatureFingerprint != "" || s.BodyFingerprint != "" {
+			observation.reason = "node-context-unavailable"
+		}
+		return observation
+	}
+	observation.span, observation.exact = span, true
+	switch {
+	case s.ContextFingerprint != "" && !contextual:
+		observation.reason = "context-unavailable"
+	case scope.reason != "" && !contextual:
+		observation.reason = scope.reason
+	case s.FingerprintWithheld == "" && deltaFingerprint.MatchString(s.SignatureFingerprint) &&
+		(scope.hasBody && deltaFingerprint.MatchString(s.BodyFingerprint) || !scope.hasBody && s.BodyFingerprint == ""):
+		observation.reason = ""
+	}
+	return observation
+}
+
+func (d deltaObservation) hasContext() bool {
+	return d.exact && d.reason == "" && deltaFingerprint.MatchString(d.symbol.ContextFingerprint)
 }
 
 // orderDeltaGroup proves the ordinal in a repeated identity by disjoint
@@ -156,10 +193,10 @@ func orderDeltaGroup(rows []deltaObservation) bool {
 		}
 	}
 	slices.SortFunc(rows, func(a, b deltaObservation) int {
-		return cmp.Compare(a.symbol.Node.StartByte, b.symbol.Node.StartByte)
+		return cmp.Compare(a.span.start, b.span.start)
 	})
 	for i := 1; i < len(rows); i++ {
-		if rows[i-1].symbol.Node.EndByte > rows[i].symbol.Node.StartByte {
+		if rows[i-1].span.end > rows[i].span.start {
 			return false
 		}
 	}
@@ -175,7 +212,10 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
 		name := deltaName{id.Owner, id.Name}
-		if (len(old) == 0 && before.names[name]) || (len(new) == 0 && after.names[name]) {
+		oldContext, oldName := before.names[name]
+		newContext, newName := after.names[name]
+		kindBoundary := len(old) == 0 && oldName || len(new) == 0 && newName
+		if kindBoundary && (!oldContext || !newContext) {
 			add("kind-changed", len(old), len(new))
 			return
 		}
@@ -233,8 +273,11 @@ func compareDeltaOccurrence(id DeltaIdentity, before, after *deltaObservation) (
 		entry.Kind = "added"
 	case entry.After == nil:
 		entry.Kind = "removed"
+	case before.hasContext() != after.hasContext():
+		return DeltaDocEntry{}, "context-unavailable"
 	case entry.Before.SignatureFingerprint != entry.After.SignatureFingerprint ||
-		entry.Before.BodyFingerprint != entry.After.BodyFingerprint:
+		entry.Before.BodyFingerprint != entry.After.BodyFingerprint ||
+		entry.Before.ContextFingerprint != entry.After.ContextFingerprint:
 		entry.Kind = "changed"
 	}
 	return entry, ""

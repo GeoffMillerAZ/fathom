@@ -62,7 +62,7 @@ func TestDeltaFingerprintRefusesUnavailableContext(t *testing.T) {
 			if tc.name == "build" {
 				header = "//go:build linux\n\n" + header
 			}
-			doc := readGoDelta(t, header+tc.before, header+tc.after)
+			doc := readGoDeltaEvidence(t, header+tc.before, header+tc.after, false, false)
 			if len(doc.Entries) != 0 {
 				t.Fatalf("unavailable context produced entries: %#v", doc.Entries)
 			}
@@ -77,6 +77,11 @@ func TestDeltaFingerprintRefusesUnavailableContext(t *testing.T) {
 
 func readGoDelta(t *testing.T, old, next string) view.DeltaDoc {
 	t.Helper()
+	return readGoDeltaEvidence(t, old, next, true, true)
+}
+
+func readGoDeltaEvidence(t *testing.T, old, next string, oldContext, nextContext bool) view.DeltaDoc {
+	t.Helper()
 	ctx := context.Background()
 	reader, err := lang.New()
 	if err != nil {
@@ -84,12 +89,17 @@ func readGoDelta(t *testing.T, old, next string) view.DeltaDoc {
 	}
 	t.Cleanup(func() { _ = reader.Close() })
 	before, after := []byte(old), []byte(next)
-	read := func(src []byte) lang.Result {
+	read := func(src []byte, context bool) lang.Result {
 		got, err := reader.Extract(ctx, lang.File{Path: "source.go", Src: src})
 		if err != nil || got.Incomplete || got.Skipped != "" {
 			t.Fatalf("could not read Go control: %v, %#v", err, got)
 		}
+		if !context {
+			for i := range got.Symbols {
+				got.Symbols[i].ContextFingerprint = ""
+			}
+		}
 		return got
 	}
-	return view.Delta("source.go", read(before), read(after), view.Sources{Before: before, After: after})
+	return view.Delta("source.go", read(before, oldContext), read(after, nextContext), view.Sources{Before: before, After: after})
 }

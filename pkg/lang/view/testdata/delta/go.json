@@ -23,6 +23,7 @@
         "tier": "verified",
         "body_fingerprint": "v1:sha256:d61d265168b7a3dd3cfe69d197d3747cb8770c0f0197296ff7760d0b11be54f5",
         "signature_fingerprint": "v1:sha256:194f4dc334bc7df3a148a02b2d73644f2310686d6b58fc7c84e5e5af290a9e4b",
+        "context": "v1:sha256:5436cf695fca558d3a8ea37767b785706b99c5df0f106904ca39407eb0c54df7",
         "node": {
           "start_byte": 10,
           "end_byte": 36,
@@ -44,6 +45,7 @@
         "tier": "verified",
         "body_fingerprint": "v1:sha256:8d8e9840c5222a5fd3c6b4badb607701ac46d9dc8b79a4db4bbc6d17091224c5",
         "signature_fingerprint": "v1:sha256:194f4dc334bc7df3a148a02b2d73644f2310686d6b58fc7c84e5e5af290a9e4b",
+        "context": "v1:sha256:5436cf695fca558d3a8ea37767b785706b99c5df0f106904ca39407eb0c54df7",
         "node": {
           "start_byte": 10,
           "end_byte": 36,

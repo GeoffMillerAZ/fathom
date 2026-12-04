@@ -256,8 +256,7 @@ type ReviewUnknownFile struct {
 }
 
 // ReviewSymbols is E4. Entries are Delta's: added, removed and changed by
-// exact token fingerprints. Equal fingerprints read tokens-equal and carry no
-// entry; nothing here says a symbol is unchanged.
+// exact token and authored context fingerprints. Equal fingerprints carry no entry.
 type ReviewSymbols struct {
 	Files    []ReviewSymbolFile  `json:"files"`
 	Residual []ReviewResidual    `json:"residual"`
@@ -564,11 +563,14 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewDialectUnmeasured})
 	default:
 		before, after := reviewSnapshot(oldRead), reviewSnapshot(newRead)
-		delta := Delta(path, before.Result, after.Result, Sources{Before: before.Source, After: after.Source})
+		sources := Sources{Before: before.Source, After: after.Source}
+		delta := Delta(path, before.Result, after.Result, sources)
 		if len(delta.Entries) != 0 {
 			doc.Symbols.Files = append(doc.Symbols.Files, ReviewSymbolFile{Path: path, Entries: delta.Entries})
 		}
-		for _, entry := range delta.Entries {
+		// T37: E9 retains the context-free comparison until LX-43c has its own reading.
+		properties := compareFileDelta(path, before.Result, after.Result, sources, false)
+		for _, entry := range properties.Entries {
 			switch entry.Kind {
 			case "added", "removed":
 				st.symbolChange = true
@@ -582,7 +584,12 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 			if r.Record == "symbol" {
 				n := st.residual[r.Reason]
 				st.residual[r.Reason] = [2]int{n[0] + r.Before, n[1] + r.After}
+			}
+		}
+		for _, r := range properties.Residuals {
+			if r.Record == "symbol" {
 				st.covered = false
+				break
 			}
 		}
 	}

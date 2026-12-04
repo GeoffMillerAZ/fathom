@@ -16,16 +16,29 @@ type deltaScope struct {
 	reason  string
 }
 
-// goDeltaScopes witnesses the exact node boundaries and F46 exclusions. The
-// AST is used for admission only. LX-54 supplies all compared token values.
-func goDeltaScopes(src []byte) map[deltaSpan]deltaScope {
+type deltaRepeat struct {
+	owner, name   string
+	line, endLine int
+}
+
+type deltaScopes struct {
+	spans   map[deltaSpan]deltaScope
+	repeats map[deltaRepeat]deltaSpan
+}
+
+// goDeltaScopes witnesses native node boundaries, including implicit repeat
+// spans that have context but no public body or signature range.
+func goDeltaScopes(src []byte) deltaScopes {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "", src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
-		return nil
+		return deltaScopes{}
 	}
 	positions := fset.File(file.Pos())
-	scopes := make(map[deltaSpan]deltaScope)
+	scopes := deltaScopes{spans: make(map[deltaSpan]deltaScope), repeats: make(map[deltaRepeat]deltaSpan)}
+	spanOf := func(node ast.Node) deltaSpan {
+		return deltaSpan{positions.Offset(node.Pos()), positions.Offset(node.End())}
+	}
 	fileContext := goDeltaFileContext(file)
 	put := func(node ast.Node, hasBody bool, reason string, docs ...*ast.CommentGroup) {
 		switch {
@@ -34,7 +47,7 @@ func goDeltaScopes(src []byte) map[deltaSpan]deltaScope {
 		case goDeltaDirective(docs...):
 			reason = "attached-directive"
 		}
-		scopes[deltaSpan{positions.Offset(node.Pos()), positions.Offset(node.End())}] = deltaScope{hasBody, reason}
+		scopes.spans[spanOf(node)] = deltaScope{hasBody, reason}
 	}
 	for _, decl := range file.Decls {
 		switch node := decl.(type) {
@@ -42,15 +55,36 @@ func goDeltaScopes(src []byte) map[deltaSpan]deltaScope {
 			put(node, node.Body != nil, "", node.Doc)
 		case *ast.GenDecl:
 			reason := ""
-			if node.Tok == token.CONST && node.Lparen.IsValid() && goDeltaConstContext(node) {
+			groupedConst := node.Tok == token.CONST && node.Lparen.IsValid()
+			if groupedConst && goDeltaConstContext(node) {
 				reason = "const-group-context"
 			}
+			var effective *ast.ValueSpec
 			for _, spec := range node.Specs {
 				switch s := spec.(type) {
 				case *ast.TypeSpec:
 					put(s, true, reason, node.Doc, s.Doc, s.Comment)
 				case *ast.ValueSpec:
 					put(s, len(s.Values) > 0, reason, node.Doc, s.Doc, s.Comment)
+					if !groupedConst {
+						continue
+					}
+					if len(s.Values) != 0 {
+						effective = s
+						continue
+					}
+					if len(s.Names) != 1 || effective == nil || len(effective.Values) != 1 {
+						continue
+					}
+					name := s.Names[0]
+					key := deltaRepeat{file.Name.Name, name.Name,
+						positions.PositionFor(name.Pos(), false).Line, positions.PositionFor(s.End(), false).Line}
+					if _, exists := scopes.repeats[key]; exists {
+						// Repeats on the same physical line need a unique witness.
+						scopes.repeats[key] = deltaSpan{start: -1}
+					} else {
+						scopes.repeats[key] = spanOf(s)
+					}
 				}
 			}
 		}
