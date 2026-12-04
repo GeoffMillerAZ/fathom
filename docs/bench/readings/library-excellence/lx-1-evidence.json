@@ -135,6 +135,11 @@
       "name": "pathrefs",
       "needs": ["read", "deps", "links"],
       "delivery": "planned"
+    },
+    {
+      "name": "needs",
+      "needs": ["read", "deps"],
+      "delivery": "shipped"
     }
   ],
   "evidence": [
@@ -1682,6 +1687,12 @@
   "optional_dialects": ["cue", "timoni"],
   "view_fallback": [
     {
+      "view": "needs",
+      "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",
+      "cap": "unmeasured",
+      "row": "LX-69"
+    },
+    {
       "view": "rows",
       "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
       "cap": "unmeasured",
@@ -1707,6 +1718,12 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "needs",
+      "dialect": "go",
+      "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+      "reason": "LX-67 grades the Go need set against go list, go mod vendor and a scratch build on four development subjects; a holdout is owed. The cell follows the Go deps fact."
+    },
     {
       "view": "closure",
       "dialect": "rust",
