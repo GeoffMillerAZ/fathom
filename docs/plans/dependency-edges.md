@@ -69,6 +69,10 @@ the pools, native oracle and admission bars. Confirm each row without reading he
 
 - [x] (op) Rerun the Go workspace census once with module-equivalent go and toolchain checks [F76] {id: GOD-5-F76, oracle: lexical, path: docs/bench/readings/dependency-edges/god-5-f76.md, pattern: "^Verdict: CEILING[.]", eq: 1, needs: GOD-5}
 
+- [x] (op) Grade the F76 modeled workspace import sites against default-workspace Go [F78] {id: LX-72-CENSUS, oracle: lexical, path: docs/bench/readings/dependency-edges/lx-72-count.md, pattern: "^Verdict: GO[.]", eq: 1, needs: GOD-5-F76}
+
+- [ ] Resolve exact Go workspace imports to package directories and verify the build on development and independent workspace holdouts [F78] {id: LX-72, symbol: resolveWorkspaceImport, package: pkg/lang/deps, reachable_from: readGo, needs: LX-72-CENSUS}
+
 ## Deferred
 
 - [-] Audit under-keying by comparing declared inputs, static edges and observed reads (formerly TQ-38) {id: DEP-8, disposition: deferred, reason: "the consumer is named and needs measured static edges", trigger: "DEP-M1 through DEP-M3 have been read and one consumer wires dependency edges"}

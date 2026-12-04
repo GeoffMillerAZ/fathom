@@ -135,7 +135,7 @@ func TestGoDependencyDisclosure(t *testing.T) {
 
 func TestGoDependencyContext(t *testing.T) {
 	for _, c := range []struct{ name, file, data string }{
-		{"workspace", "go.work", "go 1.26\nuse .\n"},
+		{"workspace", "go.work", "go 1.26\nuse .\nreplace example.org/other => ./other\n"},
 		{"vendor", "vendor/modules.txt", "module list"},
 		{"imported replacement", "go.mod", "module example.com/control\nreplace example.com/control/lib => ../other\n"},
 		{"tagged companion", "tagged.go", "//go:build custom\n\npackage app\n"},
