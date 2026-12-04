@@ -45,7 +45,14 @@ var lx67Platforms = []string{"darwin/arm64", "darwin/amd64", "linux/amd64", "lin
 type lx67Pin struct {
 	Name, Repository, Tag, Commit, Module, Go, Consumer, Provider, Role string
 	Excluded                                                            []string `json:"consumer_prefixes_excluded"`
+	// Round4Provider is the provider of round 4 (issue 430, item 5): read
+	// with no -consumer flag, the truth every package outside it.
+	Round4Provider string `json:"round4_provider"`
 }
+
+// lx67WholeConsumer is true when the consumer is every package of the
+// module outside the provider (round 4) or outside excluded prefixes.
+func lx67WholeConsumer(pin lx67Pin) bool { return pin.Round4Provider != "" || len(pin.Excluded) > 0 }
 
 func lx67Enabled(t *testing.T) []lx67Pin {
 	t.Helper()
@@ -100,7 +107,13 @@ func lx67Subject(t *testing.T, pin lx67Pin) (root string, opt deps.NeedsOptions,
 	if head := strings.TrimSpace(string(out)); head != pin.Commit {
 		t.Fatalf("%s: tree is at %s, pin is %s", pin.Name, head, pin.Commit)
 	}
-	if len(pin.Excluded) > 0 {
+	if pin.Round4Provider != "" {
+		// Round 4: no -consumer flag, so the consumer is every package of
+		// the module outside the provider (E1).
+		opt = deps.NeedsOptions{Provider: pin.Round4Provider}
+		consumer = func(d string) bool { return !lx67Under(d, pin.Round4Provider) }
+		provider = func(d string) bool { return lx67Under(d, pin.Round4Provider) }
+	} else if len(pin.Excluded) > 0 {
 		// Every package directory outside the excluded prefixes: the root
 		// package and each other top-level directory as a subtree.
 		opt = deps.NeedsOptions{Provider: pin.Provider, Consumer: []string{"."}}
@@ -275,7 +288,7 @@ func TestLX67Bars(t *testing.T) {
 			truth, built := map[string]bool{}, map[string]bool{}
 			for _, platform := range lx67Platforms {
 				var consumers []string
-				if len(pin.Excluded) > 0 {
+				if lx67WholeConsumer(pin) {
 					for _, l := range lx67GoList(t, pin, root, platform, "-f", "{{.Dir}}\t{{.ImportPath}}", "./...") {
 						dir, ip, _ := strings.Cut(l, "\t")
 						if rel, ok := lx67Rel(root, dir); ok && consumer(rel) {
@@ -601,7 +614,7 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 		copyFile(k.Path)
 	}
 	pkgs := []string{"./" + pin.Consumer}
-	if len(pin.Excluded) > 0 {
+	if lx67WholeConsumer(pin) {
 		pkgs = nil
 		for _, dir := range r.ConsumerDirs {
 			pkgs = append(pkgs, "./"+dir)
