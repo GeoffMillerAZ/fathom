@@ -144,8 +144,8 @@ func god5Recognize(repo repositoryFS, name string) god5Workspace {
 	if len(work.Replace) > 0 {
 		model.refusals = append(model.refusals, "workspace-replace")
 	}
-	if work.Toolchain != nil {
-		model.refusals = append(model.refusals, "workspace-toolchain")
+	if issue := goModConfigurationIssue(&modfile.File{Go: work.Go, Toolchain: work.Toolchain}); issue != "" {
+		model.refusals = append(model.refusals, "workspace-go-version")
 	}
 	if len(work.Godebug) > 0 {
 		model.refusals = append(model.refusals, "workspace-godebug")
@@ -242,7 +242,7 @@ func god5Fixture(work, source string) fstest.MapFS {
 }
 
 func TestGOD5HarnessReachability(t *testing.T) {
-	const work = "go 1.26\nuse (\n ./app\n ./lib\n)\n"
+	const work = "go 1.26\ntoolchain go1.27.4\nuse (\n ./app\n ./lib\n)\n"
 	const source = "package app\nimport _ \"example.org/lib/pkg\"\n"
 	view := god5Fixture(work, source)
 	h, err := newGOD5Harness(view)
@@ -293,7 +293,8 @@ func TestGOD5HarnessPreservesRefusals(t *testing.T) {
 	for _, tc := range []struct{ work, reason string }{
 		{"use (", "workspace-parse"},
 		{prefix + "replace example.org/lib => ./lib\n", "workspace-replace"},
-		{prefix + "toolchain go1.27.4\n", "workspace-toolchain"},
+		{"go 1.28.0\nuse (\n ./app\n ./lib\n)\n", "workspace-go-version"},
+		{prefix + "toolchain not-go\n", "workspace-parse"},
 		{prefix + "use ../outside\n", "use-outside-tree"},
 		{prefix + "use ./lib/pkg\n", "use-without-module-file"},
 	} {

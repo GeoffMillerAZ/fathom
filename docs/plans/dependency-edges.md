@@ -67,6 +67,8 @@ the pools, native oracle and admission bars. Confirm each row without reading he
 
 - [x] (op) Count Go workspace bindings with the F73 test-only model and grade newly complete files in default workspace mode [F72] {id: GOD-5, oracle: lexical, path: docs/bench/readings/dependency-edges/god-5.md, pattern: "^Verdict: CEILING[.]", eq: 1, needs: GOD-4}
 
+- [x] (op) Rerun the Go workspace census once with module-equivalent go and toolchain checks [F76] {id: GOD-5-F76, oracle: lexical, path: docs/bench/readings/dependency-edges/god-5-f76.md, pattern: "^Verdict: CEILING[.]", eq: 1, needs: GOD-5}
+
 ## Deferred
 
 - [-] Audit under-keying by comparing declared inputs, static edges and observed reads (formerly TQ-38) {id: DEP-8, disposition: deferred, reason: "the consumer is named and needs measured static edges", trigger: "DEP-M1 through DEP-M3 have been read and one consumer wires dependency edges"}

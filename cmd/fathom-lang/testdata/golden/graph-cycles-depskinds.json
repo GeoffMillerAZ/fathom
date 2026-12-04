@@ -7,31 +7,8 @@
     "import"
   ],
   "components": [],
-  "complete": false,
-  "stoppers": [
-    {
-      "id": "f:package.json",
-      "stops": [
-        {
-          "code": "unmeasured-reader",
-          "line": 0,
-          "reason": "the dependency read is incomplete (complete false) and no unknown says why, so any construct in the file may name a tree file",
-          "inward": true
-        }
-      ]
-    },
-    {
-      "id": "f:tsconfig.json",
-      "stops": [
-        {
-          "code": "unmeasured-reader",
-          "line": 0,
-          "reason": "the dependency read is incomplete (complete false) and no unknown says why, so any construct in the file may name a tree file",
-          "inward": true
-        }
-      ]
-    }
-  ],
+  "complete": true,
+  "stoppers": [],
   "trusted": [],
   "files_read": 4,
   "skipped": []

@@ -530,6 +530,7 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 		if i < len(ex.Fingerprints) {
 			fp := ex.Fingerprints[i]
 			sym.BodyFingerprint, sym.SignatureFingerprint = fp.Body, fp.Signature
+			sym.ContextFingerprint = fp.Context
 			sym.Node, sym.FingerprintWithheld = fp.Node, fp.Withheld
 		}
 		res.Symbols = append(res.Symbols, sym)
@@ -567,6 +568,8 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			if i < len(ex.CallLines) {
 				ref.Lines = ex.CallLines[i][c]
 				if len(ref.Lines) != 0 {
+					// Producers emit ascending lines since HK-8; kept as a guard for
+					// any extractor that does not.
 					sort.Ints(ref.Lines)
 					ref.Line = ref.Lines[0]
 				}

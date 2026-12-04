@@ -260,9 +260,9 @@ func (r Row) MarshalJSON() ([]byte, error) {
 	return nil, &json.UnsupportedValueError{Str: "unknown row kind " + string(r.Kind)}
 }
 
-// WriteJSONLines writes each row as its MarshalJSON line followed by a newline: JSON Lines. It is what
-// fathom-lang extract -rows prints.
-func WriteJSONLines(w io.Writer, rows []Row) error {
+// WriteLines writes each row as its MarshalJSON line followed by a newline: JSON Lines. It is the one writer of
+// row exports: WriteJSONLines is its form for Row, and the dependency rows of pkg/lang/deps use it too.
+func WriteLines[R json.Marshaler](w io.Writer, rows []R) error {
 	var buf bytes.Buffer
 	for _, r := range rows {
 		b, err := r.MarshalJSON()
@@ -275,3 +275,7 @@ func WriteJSONLines(w io.Writer, rows []Row) error {
 	_, err := w.Write(buf.Bytes())
 	return err
 }
+
+// WriteJSONLines writes each row as its MarshalJSON line followed by a newline: JSON Lines. It is what
+// fathom-lang extract -rows prints.
+func WriteJSONLines(w io.Writer, rows []Row) error { return WriteLines(w, rows) }

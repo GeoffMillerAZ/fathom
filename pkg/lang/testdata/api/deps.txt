@@ -59,6 +59,11 @@ const DefaultNeedsMaxFiles = 200000
 const NeedsSchemaVersion = 1
     NeedsSchemaVersion is the version of the needs report's JSON shape.
 
+const RowsVersion = 1
+    RowsVersion is the version of the dependency row shape. It is its own
+    number: it does not follow the extract rows' (view.RowsVersion) and moves
+    only when the dependency rows change. Provisional (CH-D6).
+
 
 VARIABLES
 
@@ -129,6 +134,29 @@ type FileDeps struct {
     FileDeps holds a file's sorted edges and unknowns, including empty arrays.
     Complete covers every edge kind and requires passing admission (Measured) or
     explicit opt-in to an unmeasured reader (Trusted), with zero unknowns.
+
+type FileRow struct {
+	Path     string `json:"path"`
+	Dialect  string `json:"dialect"`
+	Measured bool   `json:"measured"`
+	Trusted  bool   `json:"trusted"`
+	Complete bool   `json:"complete"`
+	// CompleteKinds is the file's list of edge kinds proved complete when Complete is false, sorted by wire value
+	// and omitted when empty. It is a per-file property, not an edge or unknown row.
+	CompleteKinds    []Kind `json:"complete_kinds,omitempty"`
+	SuppliedResolver bool   `json:"supplied_resolver,omitempty"`
+}
+    FileRow is the file row's content: every field of FileDeps except its two
+    row-exploded arrays, with the JSON name it has. CompleteKinds is the one
+    list it holds. It holds no Edges or Unknowns, so building a file row never
+    writes a FileDeps edge slice. TestRowsCarryEveryJSONTag fails when a field
+    added to FileDeps is not copied here.
+
+type HeaderRow struct {
+	RowsVersion   int
+	SchemaVersion int
+}
+    HeaderRow is the first row of an export.
 
 type Input struct {
 	Path    string
@@ -347,6 +375,52 @@ type Resolver interface {
     It returns targets and/or a typed unknown. The reader owns source, line, raw
     operand and provenance. A version must come from a manifest pin or lockfile.
     Callers sharing a Reader must supply concurrency-safe resolvers.
+
+type Row struct {
+	Kind    RowKind
+	Path    string
+	I       int
+	Header  HeaderRow
+	File    FileRow
+	Edge    Edge
+	Unknown Unknown
+}
+    Row is one line of the dependency row export. Kind says which of the other
+    fields it holds: Header for RowHeader; Path and File for RowFile; Path,
+    I and Edge or Unknown for the rest. I is the zero-based position in the
+    file's array. File has no arrays: they are the edge and unknown rows.
+    Its JSON form is MarshalJSON's.
+
+func Header(schemaVersion int) Row
+    Header returns the first row of an export. schemaVersion is the
+    schema_version of the nested deps document the rows mirror.
+
+func Rows(f FileDeps) []Row
+    Rows returns the rows of one file: its file row, then its edges, then its
+    unknowns, each in array order. The file row holds every field of FileDeps
+    except Edges and Unknowns (CompleteKinds included), so a field added to
+    FileDeps is in the row with the JSON name it has. Rows hold copies of f's
+    values, so a later change to f changes no row already returned. The readers
+    return empty arrays, never nil, and Rows treats a nil array as empty,
+    as it prints a nil DecidableBy as an empty array.
+
+func (r Row) MarshalJSON() ([]byte, error)
+    MarshalJSON is the stable encoding of a row: one compact JSON object whose
+    fields come in the order of the row kind's shape, with the same string
+    escaping as the nested document. Equal rows give equal bytes.
+
+type RowKind = view.RowKind
+    RowKind names a kind of row. It is the value of a row's "row" field, and the
+    same type as view.RowKind.
+
+const (
+	RowHeader          = view.KindHeader
+	RowFile    RowKind = view.KindFile
+	RowEdge    RowKind = "edge"
+	RowUnknown RowKind = "unknown"
+)
+    The closed set of dependency row kinds. Header and file are the extract
+    rows' names.
 
 type Unknown struct {
 	From        string        `json:"from"`

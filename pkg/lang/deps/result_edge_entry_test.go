@@ -27,6 +27,8 @@ func TestResultEdgesEnterThroughAddEdge(t *testing.T) {
 		"python_paths.go:finishFromLists": 1,
 		// LX-58 inspects finalized edges when making its scoped claim.
 		"reader.go:finishWithAdmission": 1,
+		// HLP-15 reads the edges to emit one edge row each: the capacity and the loop. It never writes them.
+		"rows.go:Rows": 2,
 	}
 	allowedWrites := map[string]bool{
 		"result.go:addEdge:f.Edges = append(f.Edges, e)":                true,

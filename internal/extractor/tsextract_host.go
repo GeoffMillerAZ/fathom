@@ -222,6 +222,10 @@ func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []
 					for target, sites := range topLines {
 						owner[target] = append(owner[target], sites...)
 					}
+					// HK-8: host lines come first, script lines after; one order.
+					for _, ls := range owner {
+						slices.Sort(ls)
+					}
 				}
 			}
 		}

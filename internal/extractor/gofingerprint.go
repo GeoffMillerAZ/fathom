@@ -44,11 +44,12 @@ const fingerprintPrefix = "v1:sha256:"
 // (F15-R3). Body and Signature are absent ("") when there is no such region
 // or no token in it; an absent value is never equality. Node is the byte
 // range of the symbol's own syntax node over the raw bytes, so a //line
-// directive does not move it. Withheld is the reason when the symbol has no
-// values at all, "" otherwise.
+// directive does not move it. Context independently hashes admitted authored
+// context. Withheld describes the absent body and signature values.
 type NodeFingerprint struct {
 	Body      string
 	Signature string
+	Context   string
 	Node      *core.SourceRange
 	Withheld  string
 }
@@ -67,13 +68,16 @@ func (g *GoExtractor) ExtractFingerprints(service, relPath string, src []byte) (
 
 // goFingerprinter computes facts from one parse of one file's bytes.
 type goFingerprinter struct {
-	src   []byte
-	file  *token.File
-	index core.SourceIndex
+	src     []byte
+	file    *token.File
+	index   core.SourceIndex
+	context goFingerprintContext
 }
 
 func newGoFingerprinter(fset *token.FileSet, f *ast.File, src []byte) *goFingerprinter {
-	return &goFingerprinter{src: src, file: fset.File(f.Pos()), index: core.NewSourceIndex(src)}
+	g := &goFingerprinter{src: src, file: fset.File(f.Pos()), index: core.NewSourceIndex(src)}
+	g.context = g.readContext(f)
+	return g
 }
 
 // offset is the raw byte offset of pos; File.Offset ignores //line.

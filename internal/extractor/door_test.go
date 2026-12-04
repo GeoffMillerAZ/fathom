@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -29,29 +28,6 @@ var doorCorpus = []struct{ dialect, glob string }{
 	{"vue", "vue/testdata/*.vue"},
 	{"svelte", "svelte/testdata/*.svelte"},
 	{"astro", "astro/testdata/*.astro"},
-}
-
-// sortedCallLines returns lines with every target's occurrence list sorted.
-// tsDef.callLines builds each list from a map walk, so a raw door read orders
-// a target's lines differently run to run (pre-existing; the library sorts
-// them); two reads are equal as sets of lines.
-func sortedCallLines(in []CallLines) []CallLines {
-	if in == nil {
-		return nil
-	}
-	out := make([]CallLines, len(in))
-	for i, m := range in {
-		if m == nil {
-			continue
-		}
-		out[i] = make(CallLines, len(m))
-		for k, v := range m {
-			v = slices.Clone(v)
-			slices.Sort(v)
-			out[i][k] = v
-		}
-	}
-	return out
 }
 
 type doorFile struct {
@@ -112,7 +88,7 @@ func TestDoorWrappersEqualExtractDoor(t *testing.T) {
 		t.Fatal(err, why)
 	}
 	dNodes, out, _, _ := g.ExtractDoor("svc", "a.go", []byte(doorGoSrc), DoorWant{CallLines: true})
-	if !reflect.DeepEqual(nodes, dNodes) || !reflect.DeepEqual(sortedCallLines(lines), sortedCallLines(out.CallLines)) || out.Fingerprints != nil || !reflect.DeepEqual(nodes, plain) {
+	if !reflect.DeepEqual(nodes, dNodes) || !reflect.DeepEqual(lines, out.CallLines) || out.Fingerprints != nil || !reflect.DeepEqual(nodes, plain) {
 		t.Fatalf("ExtractCallLines is not ExtractDoor{CallLines}")
 	}
 	bn, bl, bf, _, err := g.ExtractFingerprints("svc", "a.go", []byte(doorGoSrc))
@@ -120,7 +96,7 @@ func TestDoorWrappersEqualExtractDoor(t *testing.T) {
 		t.Fatal(err)
 	}
 	dn, both, _, _ := g.ExtractDoor("svc", "a.go", []byte(doorGoSrc), DoorWant{CallLines: true, Fingerprints: true})
-	if !reflect.DeepEqual(bn, dn) || !reflect.DeepEqual(sortedCallLines(bl), sortedCallLines(both.CallLines)) || !reflect.DeepEqual(bf, both.Fingerprints) || len(bf) != len(bn) {
+	if !reflect.DeepEqual(bn, dn) || !reflect.DeepEqual(bl, both.CallLines) || !reflect.DeepEqual(bf, both.Fingerprints) || len(bf) != len(bn) {
 		t.Fatalf("ExtractFingerprints is not ExtractDoor{CallLines, Fingerprints}")
 	}
 	fn, only, _, _ := g.ExtractDoor("svc", "a.go", []byte(doorGoSrc), DoorWant{Fingerprints: true})
@@ -136,7 +112,7 @@ func TestDoorWrappersEqualExtractDoor(t *testing.T) {
 		defer e.Close()
 		n1, l1, w1, err1 := e.ExtractCallLines("svc", f.path, f.src)
 		n2, o2, w2, err2 := e.ExtractDoor("svc", f.path, f.src, DoorWant{CallLines: true})
-		if (err1 == nil) != (err2 == nil) || w1 != w2 || !reflect.DeepEqual(n1, n2) || !reflect.DeepEqual(sortedCallLines(l1), sortedCallLines(o2.CallLines)) {
+		if (err1 == nil) != (err2 == nil) || w1 != w2 || !reflect.DeepEqual(n1, n2) || !reflect.DeepEqual(l1, o2.CallLines) {
 			t.Errorf("%s: ExtractCallLines is not ExtractDoor{CallLines}", f.path)
 		}
 		if err1 == nil && len(l1) != len(n1) {
@@ -201,7 +177,7 @@ func TestDoorNonHostedInjectionKeepsCallLines(t *testing.T) {
 			if n.Line != 5 {
 				t.Errorf("a at line %d, want host line 5", n.Line)
 			}
-			if got := sortedCallLines(out.CallLines)[i]["b"]; !reflect.DeepEqual(got, []int{6, 7}) {
+			if got := out.CallLines[i]["b"]; !reflect.DeepEqual(got, []int{6, 7}) {
 				t.Errorf("a's call lines to b = %v, want host lines [6 7]", got)
 			}
 		}
@@ -342,7 +318,7 @@ func TestCHeaderDoorForwardsThroughItsRoute(t *testing.T) {
 			t.Fatal(err)
 		}
 		nodes, out, why, err := h.ExtractDoor("svc", "x.h", src, DoorWant{CallLines: true})
-		if err != nil || why != wantWhy || !reflect.DeepEqual(nodes, wantNodes) || !reflect.DeepEqual(sortedCallLines(out.CallLines), sortedCallLines(wantOut.CallLines)) || out.Want != wantOut.Want || len(out.CallLines) != len(nodes) || len(nodes) == 0 {
+		if err != nil || why != wantWhy || !reflect.DeepEqual(nodes, wantNodes) || !reflect.DeepEqual(out.CallLines, wantOut.CallLines) || out.Want != wantOut.Want || len(out.CallLines) != len(nodes) || len(nodes) == 0 {
 			t.Errorf("%s header: door did not forward through its route: %+v", name, out)
 		}
 		plain, err := h.Extract("svc", "x.h", src)

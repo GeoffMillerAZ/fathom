@@ -608,5 +608,20 @@
     "dialect": "terraform",
     "view": "paths",
     "row": "LX-40"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "review",
+    "row": "LX-43"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "review",
+    "row": "LX-43"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "review",
+    "row": "LX-43"
   }
 ]

@@ -13,18 +13,19 @@
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
 //	    [-max-files N] [-deadline DURATION] [-max-memory SIZE]
+//	fathom-lang review [-old-label L] [-new-label L] OLD NEW
 //	fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
 //	fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE]
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|needs]
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
 //	    [-in-process] PATH...
-//	fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
+//	fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
 //	fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
 //	fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
 //	fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
@@ -83,19 +84,20 @@ const usage = `usage:
   fathom-lang treedelta [-list-unchanged] OLD NEW
   fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
                     [-max-files N] [-deadline DURATION] [-max-memory SIZE]
+  fathom-lang review [-old-label L] [-new-label L] OLD NEW
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
   fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE]
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|needs]
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
                         [-in-process] PATH...
-  fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
+  fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
   fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
   fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
   fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
@@ -169,6 +171,12 @@ fathom-lang links (provisional) joins local file results and reports skipped pat
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
+fathom-lang review (provisional) composes one JSON document for a change between two directory trees from the
+treedelta, delta, inventory and resource views: header (labels, file counts, refusals, limits hit and every skipped
+path with its reason), files (added, removed, changed, moved), changed_files (dialect and completeness per side),
+symbols (exact Go token changes, residual counts, files not compared), inputs (pin class changes and weakening),
+resources (attribute class changes, unranked) and properties (yes, no or unknown each). It reads no version control,
+no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.
 fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and
 prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reason codes, never file text. A path
 is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's
@@ -195,8 +203,9 @@ under it. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, window, outline (the JSON form), links, inventory, find, facts, closure, cycles, or paths, embedded in
-the binary. The same files are under docs/schema/fathom-lang in the source tree.
+-rows), at, window, outline (the JSON form), links, inventory, find, facts, closure, cycles, paths, deps (the nested
+deps document), deps-rows (one line of deps -rows), or review, embedded in the binary. The same files are under
+docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
 capabilities prints the provisional JSON capability matrix (schema_version 1),
@@ -224,6 +233,11 @@ and takes the same -deadline, -max-memory and -in-process; a file whose child wa
 killed has an error and a null result. A file no reader reads has an error.
 deps prints direct dependencies and typed unknowns from repository-relative
 paths. -export writes a bare array of declared unit pairs.
+deps -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the
+document, from the same reads, with the same flags and exit codes: a header row, then per file a file row
+(every field of the nested file except its two arrays) and its edge and unknown rows, each with path and i and the
+fields of the nested object. complete is on every file row: no edge row is not no dependency for a file that
+is not complete. -rows with -export exits 2.
 pathfilters checks GitHub Actions push and pull request path filters against
 declared entries and their local dependencies.
 boundaries checks direct imports against a rule file. --strict fails on
@@ -293,6 +307,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdTreeDelta(ctx, args[1:], out)
 	case "delta":
 		err = cmdDelta(ctx, args[1:], in, out)
+	case "review":
+		err = cmdReview(ctx, args[1:], in, out)
 	case "closure":
 		err = cmdClosure(ctx, args[1:], out)
 	case "cycles":

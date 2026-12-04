@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/review.schema.json",
+  "title": "fathom-lang review (provisional)",
+  "description": "One document for a change between two directory trees, composed from the treedelta, delta, inventory, resource and fileclass views. Every property is yes, no or unknown; nothing says a change is safe, and equal fingerprints carry no entry (tokens-equal), never a bare unchanged.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "header": { "$ref": "#/$defs/Header" },
+    "files": { "$ref": "#/$defs/Files" },
+    "changed_files": { "type": "array", "items": { "$ref": "#/$defs/Changed" } },
+    "symbols": { "$ref": "#/$defs/Symbols" },
+    "inputs": { "type": "array", "items": { "$ref": "#/$defs/Input" } },
+    "inputs_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
+    "resources": { "type": "array", "items": { "$ref": "#/$defs/Resource" } },
+    "resources_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
+    "properties": { "$ref": "#/$defs/Properties" }
+  },
+  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "properties"],
+  "additionalProperties": false,
+  "$defs": {
+    "Verdict": { "enum": ["yes", "no", "unknown"] },
+    "Tree": {
+      "type": "object",
+      "properties": { "label": { "type": "string" }, "files": { "type": "integer", "minimum": 0 } },
+      "required": ["label", "files"],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "side": { "enum": ["old", "new"] },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "required": ["path", "side", "reason"],
+      "additionalProperties": false
+    },
+    "Failure": {
+      "type": "object",
+      "description": "A source read that failed: a side's dependency batch (no path) or one path's resource read. Each section that leans on it reads unknown.",
+      "properties": {
+        "source": { "enum": ["deps", "resources"] },
+        "side": { "enum": ["old", "new"] },
+        "path": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "required": ["source", "side", "reason"],
+      "additionalProperties": false
+    },
+    "SectionUnknown": {
+      "type": "object",
+      "description": "A path E7 or E8 did not compare, because a present side was not read complete or its resource read failed or was incomplete. No row is built for it.",
+      "properties": {
+        "path": { "type": "string" },
+        "side": { "enum": ["old", "new"] },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "required": ["path", "side", "reason"],
+      "additionalProperties": false
+    },
+    "ClassMatch": {
+      "type": "object",
+      "properties": { "rule": { "type": "string" }, "class": { "enum": ["test", "generated", "vendored"] } },
+      "required": ["rule", "class"],
+      "additionalProperties": false
+    },
+    "FileClass": {
+      "type": "object",
+      "description": "The LX-44 fileclass fact of one side, passed through unchanged. primary is absent when a read the rules needed failed, and unknown names why.",
+      "properties": {
+        "matches": { "type": "array", "items": { "$ref": "#/$defs/ClassMatch" } },
+        "negations": { "type": "array", "items": { "$ref": "#/$defs/ClassMatch" } },
+        "primary": { "enum": ["test", "generated", "vendored", "undecided"] },
+        "conflict": { "type": "boolean" },
+        "conflict_unknown": { "type": "boolean" },
+        "unknown": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "Header": {
+      "type": "object",
+      "properties": {
+        "old": { "$ref": "#/$defs/Tree" },
+        "new": { "$ref": "#/$defs/Tree" },
+        "complete": { "type": "boolean" },
+        "refused": {
+          "type": "object",
+          "properties": { "old": { "type": "string" }, "new": { "type": "string" } },
+          "required": ["old", "new"],
+          "additionalProperties": false
+        },
+        "trust": { "type": "array", "items": { "type": "string" } },
+        "limits_hit": { "type": "array", "items": { "type": "string" } },
+        "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
+        "ambiguous_moves": { "type": "integer", "minimum": 0 },
+        "failures": { "type": "array", "items": { "$ref": "#/$defs/Failure" } },
+        "canceled": { "type": "boolean" }
+      },
+      "required": ["old", "new", "complete", "refused", "trust", "limits_hit", "skipped", "ambiguous_moves", "failures", "canceled"],
+      "additionalProperties": false
+    },
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["file", "link"] },
+        "executable": { "type": "boolean" },
+        "sha256": { "type": "string" }
+      },
+      "required": ["kind", "sha256"],
+      "additionalProperties": false
+    },
+    "Files": {
+      "type": "object",
+      "description": "The treedelta decisions in path order.",
+      "properties": {
+        "added": { "type": "array", "items": { "type": "string" } },
+        "removed": { "type": "array", "items": { "type": "string" } },
+        "changed": { "type": "array", "items": { "type": "string" } },
+        "moved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "identity": { "$ref": "#/$defs/Identity" } },
+            "required": ["from", "to", "identity"],
+            "additionalProperties": false
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "identity": { "$ref": "#/$defs/Identity" },
+              "removed": { "type": "array", "items": { "type": "string" } },
+              "added": { "type": "array", "items": { "type": "string" } },
+              "unchanged": { "type": "integer", "minimum": 0 },
+              "unenumerated": { "type": "boolean" }
+            },
+            "required": ["identity", "removed", "added", "unchanged"],
+            "additionalProperties": false
+          }
+        },
+        "residuals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "reason": { "type": "string" }, "side": { "enum": ["old", "new", "both"] } },
+            "required": ["path", "reason", "side"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["added", "removed", "changed", "moved", "groups", "residuals"],
+      "additionalProperties": false
+    },
+    "Side": {
+      "type": "object",
+      "properties": {
+        "dialect": { "type": "string" },
+        "complete": { "type": "boolean" },
+        "skipped": { "type": "string", "minLength": 1 },
+        "file_class": { "$ref": "#/$defs/FileClass" }
+      },
+      "required": ["dialect", "complete"],
+      "additionalProperties": false
+    },
+    "Changed": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "status": { "enum": ["added", "removed", "changed"] },
+        "old": { "$ref": "#/$defs/Side" },
+        "new": { "$ref": "#/$defs/Side" }
+      },
+      "required": ["path", "status"],
+      "additionalProperties": false
+    },
+    "Symbols": {
+      "type": "object",
+      "description": "The delta view per compared path. Only Go is compared; other dialects are listed in unknown_files with dialect-unmeasured.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "entries": { "type": "array", "items": { "type": "object" } } },
+            "required": ["path", "entries"],
+            "additionalProperties": false
+          }
+        },
+        "residual": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reason": { "type": "string" },
+              "before": { "type": "integer", "minimum": 0 },
+              "after": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["reason", "before", "after"],
+            "additionalProperties": false
+          }
+        },
+        "unknown_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "reason": { "type": "string", "minLength": 1 } },
+            "required": ["path", "reason"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["files", "residual", "unknown_files"],
+      "additionalProperties": false
+    },
+    "Input": {
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart"] },
+        "path": { "type": "string" },
+        "entity": { "type": "string" },
+        "fact": { "type": "string" },
+        "occurrence": { "type": "integer", "minimum": 1 },
+        "status": { "enum": ["added", "removed", "changed"] },
+        "pin_before": { "type": "string" },
+        "pin_after": { "type": "string" },
+        "weakened": { "$ref": "#/$defs/Verdict" }
+      },
+      "required": ["kind", "path", "entity", "fact", "occurrence", "status"],
+      "additionalProperties": false
+    },
+    "Resource": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "tool": { "type": "string" },
+        "mode": { "type": "string" },
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "provider": { "type": "string" },
+        "occurrence": { "type": "integer", "minimum": 1 },
+        "status": { "enum": ["added", "removed", "changed"] },
+        "attrs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" }, "class_before": { "type": "string" }, "class_after": { "type": "string" } },
+            "required": ["path", "class_before", "class_after"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["path", "tool", "mode", "type", "name", "provider", "occurrence", "status", "attrs"],
+      "additionalProperties": false
+    },
+    "Properties": {
+      "type": "object",
+      "properties": {
+        "symbol_set": { "$ref": "#/$defs/Verdict" },
+        "signature_text": { "$ref": "#/$defs/Verdict" },
+        "dependency_edges": { "$ref": "#/$defs/Verdict" },
+        "new_syntax_error": { "$ref": "#/$defs/Verdict" },
+        "external_inputs": { "$ref": "#/$defs/Verdict" }
+      },
+      "required": ["symbol_set", "signature_text", "dependency_edges", "new_syntax_error", "external_inputs"],
+      "additionalProperties": false
+    }
+  }
+}

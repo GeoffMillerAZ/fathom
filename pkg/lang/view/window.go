@@ -112,6 +112,7 @@ func positionsOnly(dialect string, s lang.Symbol) lang.Symbol {
 	s.Signature = ""
 	s.BodyFingerprint = ""
 	s.SignatureFingerprint = ""
+	s.ContextFingerprint = ""
 	s.Node = nil
 	s.FingerprintWithheld = ""
 	if nameHasComment(dialect, s.Kind, s.Name) {

@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/deps.schema.json",
+  "title": "fathom-lang deps, the nested document (provisional)",
+  "description": "The output of fathom-lang deps without -rows or -export. Provisional: the shape may change in a minor release. Every field of an unknown is required, and so is every field of an edge except the optional implied, and every field of a file except the two optional ones, supplied_resolver and complete_kinds.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "File": {
+      "description": "One file's direct dependencies. complete is true only when the file has no unknown and its reader is measured or trusted: an edge list of a file that is not complete is a floor, never the whole set.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "dialect": {
+          "type": "string"
+        },
+        "measured": {
+          "type": "boolean"
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "complete_kinds": {
+          "description": "The edge kinds proved complete although complete is false, sorted by wire value, each once. Absent when none is. Today only a measured JSON file lists any: embed and import.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "import",
+              "include",
+              "embed",
+              "build-input",
+              "exec",
+              "config-ref"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unknown"
+          }
+        },
+        "supplied_resolver": {
+          "description": "True only when the read invoked a consumer-supplied resolver. Absent otherwise.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "dialect",
+        "measured",
+        "trusted",
+        "complete",
+        "edges",
+        "unknowns"
+      ],
+      "additionalProperties": false
+    },
+    "Edge": {
+      "description": "One direct dependency. line is zero when the evidence has no source line.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "import",
+            "include",
+            "embed",
+            "build-input",
+            "exec",
+            "config-ref"
+          ]
+        },
+        "raw": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "file",
+            "directory",
+            "external",
+            "runtime",
+            "unknown"
+          ]
+        },
+        "version": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "enum": [
+            "builtin",
+            "pack",
+            "extension",
+            "declared"
+          ]
+        },
+        "implied": {
+          "description": "True only when no statement in from wrote the edge: the language runs the target because of where from sits, such as a Python package initializer of the file's own package. raw is then empty and line 0. Absent otherwise; a consumer that wants only written dependencies leaves implied edges out.",
+          "const": true
+        }
+      },
+      "required": [
+        "from",
+        "kind",
+        "raw",
+        "to",
+        "resolution",
+        "version",
+        "line",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "Unknown": {
+      "description": "Missing evidence. A file with any unknown is not complete. decidable_by names evidence that could settle it, and is empty when none is known.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "dynamic-import",
+            "computed-path",
+            "unresolved-alias",
+            "missing-config",
+            "unbounded-glob",
+            "unsupported-construct",
+            "parse-error",
+            "unmeasured-reader",
+            "external-unpinned",
+            "read-limit",
+            "outside-tree"
+          ]
+        },
+        "raw": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decidable_by": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "toolchain",
+              "lockfile",
+              "config-file",
+              "observation",
+              "declaration"
+            ]
+          }
+        }
+      },
+      "required": [
+        "from",
+        "code",
+        "raw",
+        "line",
+        "decidable_by"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

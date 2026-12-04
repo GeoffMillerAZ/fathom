@@ -12,17 +12,25 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 const depsUsage = `usage:
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID]
-                   [-export] PATH...
+                   [-export | -rows] PATH...
 
 Read direct dependencies from repository-relative slash paths. Output is a
 JSON document with per-file edges and unknowns. -export prints only the
 array of declared unit pairs. A pair no statement wrote, such as a Python
 package initializer, carries "implied": true; leave those out with jq
 'map(select(.implied | not))'. The default root is the working directory.
+-rows (provisional: the row shape may change in a minor release) prints JSON
+Lines in place of the document, from the same reads, with the same flags and
+exit codes: a header row, then per file a file row (every field of the
+nested file except its two arrays) followed by its edge rows and its unknown rows, each with
+path and i. A file that is not complete has an edge list that is a floor, so
+no edge row is not "no dependency" unless its file row says complete.
+-rows has no meaning with -export, which prints no rows: that is exit 2.
 `
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
@@ -32,6 +40,7 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	dialect := flags.String("dialect", "", "dependency dialect ID")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
 	export := flags.Bool("export", false, "write a declared-edge list")
+	rows := flags.Bool("rows", false, "print JSON Lines rows (provisional) in place of the nested document")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			if _, err := fmt.Fprint(out, depsUsage); err != nil {
@@ -43,6 +52,9 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	}
 	if flags.NArg() == 0 {
 		return usageError{errors.New("deps needs at least one PATH")}
+	}
+	if *rows && *export {
+		return usageError{errors.New("deps -rows and -export cannot be combined: -export prints no rows")}
 	}
 	var opts []deps.Option
 	if *trust != "" {
@@ -66,6 +78,12 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		return usageError{err}
 	}
 	if *export && err != nil {
+		return err
+	}
+	if *rows {
+		if writeDepsRows(out, files) != nil {
+			return errors.New("cannot write dependency rows")
+		}
 		return err
 	}
 	var document any = struct {
@@ -124,4 +142,15 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// writeDepsRows prints deps' files as JSON Lines: the header, then deps.Rows of each file in the order the nested
+// document lists them. It is the one place the binary shapes dependency rows, so a Go consumer of deps.Rows gets
+// the same lines. view.WriteLines is the writer extract -rows uses.
+func writeDepsRows(out io.Writer, files []deps.FileDeps) error {
+	rows := []deps.Row{deps.Header(schemaVersion)}
+	for _, f := range files {
+		rows = append(rows, deps.Rows(f)...)
+	}
+	return view.WriteLines(out, rows)
 }

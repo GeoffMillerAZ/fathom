@@ -117,6 +117,8 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 		}
 		id := DeltaIdentity{Dialect: result.Dialect, Kind: symbol.Kind, Name: symbol.Name, Owner: symbol.Package}
 		snapshot.names[deltaName{id.Owner, id.Name}] = true
+		// Preserve the LX-5a projection until delta compares context fingerprints.
+		symbol.ContextFingerprint = ""
 		observation := deltaObservation{symbol: symbol, reason: "no-fingerprint"}
 		if symbol.FingerprintWithheld == "implicit-repeat" {
 			observation.reason = "const-group-context"

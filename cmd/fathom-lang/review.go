@@ -1,0 +1,395 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"io"
+	"io/fs"
+	"os"
+	"strconv"
+	"strings"
+
+	"github.com/geoffmilleraz/fathom/internal/repofacts"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+// reviewReport is the review output: the envelope version and the document.
+type reviewReport struct {
+	SchemaVersion int `json:"schema_version"`
+	view.ReviewDoc
+}
+
+var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
+
+// cmdReview composes the review of two directory trees from the treedelta,
+// delta, inventory, resource and fileclass views. It reads no version
+// control, no network and no store, and runs no tool. File reads run in the
+// supervised child links and inventory use, with the same memory ceiling,
+// tree deadline and tree limits.
+func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+	flags := flag.NewFlagSet("review", flag.ContinueOnError)
+	oldLabel := flags.String("old-label", "old", "label of OLD in the header")
+	newLabel := flags.String("new-label", "new", "label of NEW in the header")
+	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
+	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
+	if err := flags.Parse(args); err != nil {
+		return parseError(err)
+	}
+	memory, err := parseSize(*maxMemory)
+	if err != nil {
+		return usageError{err}
+	}
+	if *child {
+		return serveReviewChild(ctx, memory, in, out)
+	}
+	if flags.NArg() != 2 {
+		return usageError{errors.New("review takes OLD and NEW")}
+	}
+	ctx, stop := supervisedInterrupt(ctx)
+	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	defer cancel()
+	doc, err := review(ctx, flags.Arg(0), flags.Arg(1), *oldLabel, *newLabel, memory)
+	// stop cancels ctx, so read whether the run was interrupted first.
+	interrupted := errors.Is(ctx.Err(), context.Canceled)
+	stop()
+	if err != nil {
+		return err
+	}
+	doc.Header.Canceled = doc.Header.Canceled || interrupted
+	if err := writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc}); err != nil {
+		return err
+	}
+	return reviewExit(doc)
+}
+
+// reviewExit is the verb's exit: 1 when the delta was incomplete, a limit
+// was hit or the run was canceled, as links exits.
+func reviewExit(doc view.ReviewDoc) error {
+	if !doc.Header.Complete || len(doc.Header.LimitsHit) != 0 || doc.Header.Canceled {
+		return errReviewIncomplete
+	}
+	return nil
+}
+
+// reviewChildResult is one file read in the supervised child: the door read
+// and the resource read of its bytes, or the reason the child was killed.
+type reviewChildResult struct {
+	Result    lang.Result           `json:"result"`
+	Resources *view.ReviewResources `json:"resources,omitempty"`
+	Killed    string                `json:"killed,omitempty"`
+}
+
+func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.Writer) error {
+	return serveChild(ctx, memory, in, out, func(childHeader) (func(context.Context, string) (entry[*reviewChildResult], error), func(), error) {
+		reader, err := lang.New()
+		if err != nil {
+			return nil, nil, err
+		}
+		read := func(ctx context.Context, request string) (entry[*reviewChildResult], error) {
+			var src linkSource
+			if err := json.Unmarshal([]byte(request), &src); err != nil || !fs.ValidPath(src.Path) ||
+				len(src.Src) > lang.DefaultMaxFileBytes {
+				return entry[*reviewChildResult]{}, errors.New("invalid supervised review input")
+			}
+			if beforeRead != nil {
+				beforeRead(src.Path)
+			}
+			result, err := reader.Extract(ctx, lang.File{Path: src.Path, Src: src.Src})
+			if err != nil {
+				return entry[*reviewChildResult]{}, err
+			}
+			out := &reviewChildResult{Result: result}
+			if result.Skipped == "" {
+				out.Resources = reviewResourceRead(ctx, src.Path, src.Src)
+			}
+			return entry[*reviewChildResult]{Path: src.Path, Result: out}, nil
+		}
+		return read, func() { reader.Close() }, nil
+	})
+}
+
+// reviewResourceRead maps the static resource read of one file: nil when no
+// resource reader takes the file, Err when the read failed.
+func reviewResourceRead(ctx context.Context, name string, src []byte) *view.ReviewResources {
+	set, err := iac.ReadFile(ctx, name, src)
+	var none *iac.NoReaderError
+	switch {
+	case errors.As(err, &none):
+		return nil
+	case err != nil || set == nil:
+		return &view.ReviewResources{Err: "read-failed"}
+	}
+	mapped := &view.ReviewResources{Complete: set.SyntaxErrors == 0 && len(set.Evidence.Unread) == 0 &&
+		len(set.Evidence.Unknowns) == 0, Resources: []view.ReviewResource{}}
+	for _, r := range set.Resources {
+		attrs := map[string]string{}
+		for _, a := range r.Attrs {
+			attrs[a.Path] = string(a.Class)
+		}
+		mapped.Resources = append(mapped.Resources, view.ReviewResource{Tool: r.Tool, Mode: r.Mode,
+			Type: r.Type, Name: r.Name, Provider: r.Provider, Attrs: attrs})
+	}
+	return mapped
+}
+
+// reviewKilledReason names why the child could not finish a file.
+func reviewKilledReason(why string) string {
+	switch {
+	case strings.Contains(why, "memory limit"):
+		return "memory-limit"
+	case strings.Contains(why, "read deadline"):
+		return lang.SkipDeadline
+	}
+	return "read-killed"
+}
+
+func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
+	if memory == 0 {
+		var err error
+		if memory, err = parseSize(defaultMaxMemory); err != nil {
+			return view.ReviewDoc{}, err
+		}
+	}
+	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel,
+		Delta: treeDelta(ctx, oldPath, newPath, true, 0)}
+	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
+		return view.Review(in), nil
+	}
+	oldRoot, reason := openDeltaRoot(oldPath)
+	if reason != "" {
+		return view.Review(view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot("old", reason)}), nil
+	}
+	defer oldRoot.Close()
+	newRoot, reason := openDeltaRoot(newPath)
+	if reason != "" {
+		return view.Review(view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot("new", reason)}), nil
+	}
+	defer newRoot.Close()
+	depsReader, err := deps.New()
+	if err != nil {
+		return view.ReviewDoc{}, err
+	}
+	measured := map[string]bool{}
+	for _, d := range depsReader.Dialects() {
+		measured[d.ID] = d.Measured
+	}
+	sup := supervisor[*reviewChildResult]{
+		deadline: linksDeadline, memory: memory,
+		task: task[*reviewChildResult]{
+			childArgs: func(_ string, memory uint64) []string {
+				return []string{"review", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
+			},
+			killed: func(path, why string) entry[*reviewChildResult] {
+				return entry[*reviewChildResult]{Path: path, Result: &reviewChildResult{Killed: reviewKilledReason(why)}}
+			},
+			abandoned: func(e entry[*reviewChildResult]) bool {
+				return e.Result != nil && abandoned(fileResult{Result: &e.Result.Result})
+			},
+		},
+	}
+	defer sup.kill()
+	oldSide := newReviewTree(ctx, oldRoot, in.Delta.Old, &sup)
+	newSide := newReviewTree(ctx, newRoot, in.Delta.New, &sup)
+	for _, e := range in.Delta.Entries {
+		oldSide.list(e.Path, e.Old != nil)
+		newSide.list(e.Path, e.New != nil)
+	}
+	for _, m := range in.Delta.Moves {
+		oldSide.list(m.From, true)
+		newSide.list(m.To, true)
+	}
+	oldSide.classify()
+	newSide.classify()
+	for _, e := range in.Delta.Entries {
+		f := view.ReviewFile{Path: e.Path}
+		if e.Old != nil {
+			f.Old = oldSide.read(e.Path, e.Old.Kind)
+		}
+		if e.New != nil {
+			f.New = newSide.read(e.Path, e.New.Kind)
+		}
+		in.Files = append(in.Files, f)
+	}
+	for _, m := range in.Delta.Moves {
+		in.Moved = append(in.Moved, view.ReviewMoveFile{From: m.From, To: m.To,
+			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
+	}
+	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
+	in.DepsErr.New = readReviewDeps(ctx, depsReader, newRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
+	return view.Review(in), nil
+}
+
+// reviewTree reads the paths of one root through the shared supervised
+// child, under the tree limits links uses.
+type reviewTree struct {
+	ctx      context.Context
+	root     *os.Root
+	sup      *supervisor[*reviewChildResult]
+	budget   linkByteBudget
+	files    int
+	limits   linkLimits
+	paths    []string
+	partial  bool // the delta left a subtree of this root unread
+	classer  *repofacts.FileClasser
+	classes  map[string]*view.ReviewFileClass
+	reviewed map[string]*view.ReviewRead
+}
+
+func newReviewTree(ctx context.Context, root *os.Root, delta view.DeltaRoot, sup *supervisor[*reviewChildResult]) *reviewTree {
+	limits := defaultTreeLimits()
+	t := &reviewTree{ctx: ctx, root: root, sup: sup, limits: limits,
+		budget:  linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes},
+		classes: map[string]*view.ReviewFileClass{}, reviewed: map[string]*view.ReviewRead{}}
+	t.paths = append(t.paths, delta.Unchanged...)
+	for _, s := range append(append([]view.TreeSkip{}, delta.Skipped...), delta.Residuals...) {
+		switch {
+		case s.Path == ".git":
+		case s.Subtree || s.Reason == view.ResidualNestedRepo || s.Reason == view.ResidualUnderSkip:
+			t.partial = true
+		default:
+			t.paths = append(t.paths, s.Path)
+		}
+	}
+	return t
+}
+
+// list adds a path the tree holds to the listing the fileclass rules read.
+func (t *reviewTree) list(name string, present bool) {
+	if present {
+		t.paths = append(t.paths, name)
+	}
+}
+
+// reviewListingUnknown is the fileclass reason of a side whose tree listing
+// is incomplete.
+const reviewListingUnknown = "listing: the tree delta left a subtree unread, so an unread .gitattributes, go.mod or vendor/modules.txt could decide the class"
+
+func (t *reviewTree) classify() {
+	if !t.partial {
+		t.classer = repofacts.NewFileClasser(repofacts.RootTree(t.root), t.paths)
+	}
+}
+
+// class is the fileclass fact of one path, passed through unchanged.
+func (t *reviewTree) class(name string) *view.ReviewFileClass {
+	if c, ok := t.classes[name]; ok {
+		return c
+	}
+	out := &view.ReviewFileClass{Unknown: []string{reviewListingUnknown}}
+	if t.classer != nil {
+		fc := t.classer.Classify(name)
+		out = &view.ReviewFileClass{Primary: fc.Primary, Conflict: fc.Conflict, ConflictUnknown: fc.ConflictUnknown, Unknown: fc.Unknown}
+		for _, m := range fc.Matches {
+			out.Matches = append(out.Matches, view.ReviewClassMatch{Rule: m.Rule, Class: m.Class})
+		}
+		for _, m := range fc.Negations {
+			out.Negations = append(out.Negations, view.ReviewClassMatch{Rule: m.Rule, Class: m.Class})
+		}
+	}
+	t.classes[name] = out
+	return out
+}
+
+// read reads one path of the tree, bounded, never through a symlink, in the
+// supervised child. A path that is not a regular file carries its class only.
+func (t *reviewTree) read(name, kind string) *view.ReviewRead {
+	if r, ok := t.reviewed[name]; ok {
+		return r
+	}
+	out := t.readFile(name, kind)
+	out.Class = t.class(name)
+	t.reviewed[name] = out
+	return out
+}
+
+func (t *reviewTree) readFile(name, kind string) *view.ReviewRead {
+	if kind != "file" {
+		return &view.ReviewRead{Err: view.ReviewNotRegular}
+	}
+	switch {
+	case t.ctx.Err() != nil:
+		return &view.ReviewRead{Err: treeContextReason(t.ctx)}
+	case t.files >= t.limits.files:
+		return &view.ReviewRead{Err: "file-limit"}
+	case t.budget.remaining == 0:
+		return &view.ReviewRead{Err: "byte-limit"}
+	}
+	t.files++
+	src, err := t.budget.readFile(t.root, name)
+	switch {
+	case t.ctx.Err() != nil:
+		return &view.ReviewRead{Err: treeContextReason(t.ctx)}
+	case errors.Is(err, errLinksByteLimit):
+		return &view.ReviewRead{Err: "byte-limit"}
+	case errors.Is(err, errPathFilterSize):
+		return &view.ReviewRead{Err: lang.SkipOversize}
+	case err != nil:
+		return &view.ReviewRead{Err: view.ReviewUnreadable}
+	}
+	request, err := json.Marshal(linkSource{Path: name, Src: src})
+	if err != nil {
+		return &view.ReviewRead{Err: view.ReviewUnreadable}
+	}
+	got, err := t.sup.readInput(t.ctx, string(request), name)
+	switch {
+	case err != nil && t.ctx.Err() != nil:
+		return &view.ReviewRead{Err: treeContextReason(t.ctx)}
+	case err != nil || got.Error != "" || got.Result == nil:
+		return &view.ReviewRead{Err: view.ReviewUnreadable}
+	case got.Result.Killed != "":
+		return &view.ReviewRead{Err: got.Result.Killed}
+	}
+	read := &view.ReviewRead{Result: got.Result.Result}
+	if read.Result.Skipped == "" {
+		read.Source = src
+		read.Resources = got.Result.Resources
+	}
+	return read
+}
+
+// readReviewDeps reads the dependencies of one side's files in one batch, so
+// readers that index the tree index it once. Only measured readers are read:
+// review's complete flag never counts an unmeasured or trusted one. A failed
+// batch leaves every file of the side without a dependency read and returns
+// its reason for the header.
+func readReviewDeps(ctx context.Context, reader *deps.Reader, root fs.FS, measured map[string]bool,
+	files []view.ReviewFile, side func(view.ReviewFile) *view.ReviewRead) string {
+	var inputs []deps.Input
+	reads := map[string]*view.ReviewRead{}
+	for _, f := range files {
+		read := side(f)
+		if read == nil || read.Source == nil || !measured[read.Result.Dialect] {
+			continue
+		}
+		inputs = append(inputs, deps.Input{Path: f.Path, Dialect: read.Result.Dialect})
+		reads[f.Path] = read
+	}
+	if len(inputs) == 0 {
+		return ""
+	}
+	got, err := reader.ReadFiles(ctx, root, inputs)
+	if err != nil {
+		if ctx.Err() != nil {
+			return treeContextReason(ctx)
+		}
+		return "read-failed"
+	}
+	for _, fd := range got {
+		read := reads[fd.Path]
+		if read == nil || fd.Dialect == "" {
+			continue
+		}
+		mapped := &view.ReviewDeps{Complete: fd.Complete && fd.Measured, Edges: []view.ReviewEdge{}}
+		for _, edge := range fd.Edges {
+			mapped.Edges = append(mapped.Edges, view.ReviewEdge{Kind: string(edge.Kind),
+				Resolution: string(edge.Resolution), To: edge.To, Version: edge.Version})
+		}
+		read.Deps = mapped
+	}
+	return ""
+}

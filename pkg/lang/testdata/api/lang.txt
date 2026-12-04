@@ -592,12 +592,17 @@ type Symbol struct {
 	// holding a candidate body can test it.
 	BodyFingerprint      string `json:"body_fingerprint,omitempty"`
 	SignatureFingerprint string `json:"signature_fingerprint,omitempty"`
+	// ContextFingerprint is the independent Go LX-54b digest of the
+	// declaration keyword, effective const-group context, and authored
+	// directives. It can be present when an implicit const repeat has no
+	// body or signature. Equality covers the hashed context as written.
+	ContextFingerprint string `json:"context,omitempty"`
 	// Node is the byte range of the symbol's own syntax node, the span the
 	// fingerprints are taken from, built from byte offsets over the raw
 	// bytes, so a //line directive never moves it. Nil when no exact node is
 	// known.
 	Node *SourceRange `json:"node,omitempty"`
-	// FingerprintWithheld is the reason a Go symbol carries no fingerprint:
+	// FingerprintWithheld is why Go omits the body and signature values:
 	// "field" (a struct field; its container's body covers it),
 	// "shared-spec" (the name shares a var or const spec with another
 	// name), "implicit-repeat" (a const spec with no values of its own) or

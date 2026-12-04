@@ -108,8 +108,9 @@
     },
     {
       "name": "review",
-      "needs": ["read", "span", "signature", "refline", "unresolved", "check", "deps", "links", "inputs", "resources", "fingerprint"],
-      "delivery": "planned"
+      "needs": ["read"],
+      "any_of": [["fingerprint", "inputs", "resources", "deps"]],
+      "delivery": "shipped"
     },
     {
       "name": "neighbors",
@@ -1702,6 +1703,12 @@
       "row": "LX-69"
     },
     {
+      "view": "review",
+      "reason": "The review composes the exact sections of LX-43a. Only Go symbols are compared (LX-5a), and no dialect has a review reading beyond the LX-43a pool, so no cell reads proven for review.",
+      "cap": "unmeasured",
+      "row": "LX-43"
+    },
+    {
       "view": "rows",
       "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
       "cap": "unmeasured",
@@ -1732,6 +1739,27 @@
       "dialect": "go",
       "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
       "reason": "LX-67 grades the Go need set against go list, go mod vendor and a scratch build on four development subjects; a holdout is owed. The cell follows the Go deps fact."
+    },
+    {
+      "view": "review",
+      "dialect": "docker-compose",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "dockerfile",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "github-actions",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
+      "cap": "unmeasured"
     },
     {
       "view": "closure",
