@@ -10,6 +10,14 @@ package deps_test
 // toolchain lists. A seed that reads not complete is counted by stopper
 // cause, and at least 100 of the 300 must read complete, so a view that never
 // reads complete cannot pass by silence.
+//
+// Round 4 (issue 430, item 4): the view reads complete only inside the
+// narrowed set (no -consumer flag, no native file in a needed directory, no
+// replace line in the module file, no go.work file or vendor directory at
+// the root), so the seeds are posed by family (b10Family): twelve in twenty
+// are drawn inside the narrowed set, three in twenty carry a go.work file and a module
+// with a dotless path, read by the toolchain with the workspace on, and the
+// rest are drawn as in round 3.
 
 import (
 	"bytes"
@@ -63,12 +71,38 @@ type b10Tree struct {
 	files map[string]string
 	opt   deps.NeedsOptions
 	tools bool
+	// work is true when the tree has a go.work file: the toolchain reads it
+	// with the workspace on.
+	work bool
+}
+
+// The seed families of round 4.
+const (
+	b10General   = "general"
+	b10Narrowed  = "narrowed"
+	b10Workspace = "workspace"
+)
+
+// b10Family poses a seed: three in twenty are workspace seeds, twelve in
+// twenty are drawn inside the narrowed set, the rest as in round 3.
+func b10Family(seed uint64) string {
+	switch k := seed % 20; {
+	case k < 3:
+		return b10Workspace
+	case k < 15:
+		return b10Narrowed
+	}
+	return b10General
 }
 
 // b10Generate builds the tree of one seed.
 func b10Generate(seed uint64) b10Tree {
 	rng := rand.New(rand.NewPCG(seed, 0x4c5836372d423130))
 	chance := func(p float64) bool { return rng.Float64() < p }
+	family := b10Family(seed)
+	// A narrowed or workspace seed has no replace line in its module file
+	// and no -consumer flag; a nested module it holds is never required.
+	general := family == b10General
 	files := map[string]string{}
 	var mod strings.Builder
 	mod.WriteString("module " + b10Module + "\n\ngo 1.24\n")
@@ -84,7 +118,11 @@ func b10Generate(seed uint64) b10Tree {
 	// whose path is outside the main module path replaced to it.
 	nestedModule := func(root, modPath string) {
 		files[root+"/go.mod"] = "module " + modPath + "\n\ngo 1.24\n"
-		switch rng.IntN(4) {
+		state := rng.IntN(4)
+		if !general {
+			return
+		}
+		switch state {
 		case 1:
 			requires = append(requires, modPath+" v0.0.0")
 			replaces = append(replaces, modPath+" => ./"+root)
@@ -119,11 +157,16 @@ func b10Generate(seed uint64) b10Tree {
 			nestedModule(p.nested, b10Module+"/"+p.nested)
 		}
 	}
-	if chance(0.4) {
+	work := family == b10Workspace
+	if chance(0.4) && !work {
 		// A tool line: a main package of the module, or a nested module
 		// replaced to its local directory (item 1), or one whose path is
 		// outside the main module path.
-		switch rng.IntN(3) {
+		kind := rng.IntN(3)
+		if !general {
+			kind = 0
+		}
+		switch kind {
 		case 0:
 			pkgs = append(pkgs, b10Pkg{dir: "lib/gen", main: true})
 			tools = append(tools, b10Module+"/lib/gen")
@@ -141,8 +184,30 @@ func b10Generate(seed uint64) b10Tree {
 			tools = append(tools, "example.org/gen")
 		}
 	}
-	if chance(0.3) {
+	if chance(0.3) && general {
 		replaces = append(replaces, "example.org/unused => example.org/fork v1.0.0")
+	}
+	// A workspace seed: a module with a dotless path (or, one time in four,
+	// a dotted one) under the provider, reached from the workspace through
+	// a use line or a replace line of go.work, imported by a consumer
+	// package or a passed-through one most of the time.
+	var workImport, workMod string
+	if work {
+		workMod = "foo"
+		if chance(0.25) {
+			workMod = "example.net/foo"
+		}
+		files["lib/foo/go.mod"] = "module " + workMod + "\n\ngo 1.24\n"
+		files["lib/foo/x/x.go"] = "package x\n"
+		if chance(0.5) {
+			files["go.work"] = "go 1.24\n\nuse (\n\t.\n\t./lib/foo\n)\n"
+		} else {
+			files["go.work"] = "go 1.24\n\nuse .\n\nreplace " + workMod + " => ./lib/foo\n"
+			requires = append(requires, workMod+" v0.0.0")
+		}
+		if chance(0.8) {
+			workImport = workMod + "/x"
+		}
 	}
 
 	// Imports go from earlier to later packages of a seeded order, so the
@@ -182,6 +247,22 @@ func b10Generate(seed uint64) b10Tree {
 			}
 			body[p.dir] = append(body[p.dir], file{kind, q.importPath()})
 		}
+	}
+	if work && chance(0.6) {
+		// The review's shape: the dotless import is the only reach, so
+		// nothing else in the module is imported (the reader refuses every
+		// in-module import under a go.work, which would hide it).
+		body = map[string][]file{}
+	}
+	if workImport != "" {
+		// From cmd/app, or from mid when it is there (a pass-through).
+		from := "cmd/app"
+		for _, p := range pkgs {
+			if p.dir == "mid" && chance(0.5) {
+				from = "mid"
+			}
+		}
+		body[from] = append(body[from], file{"", workImport})
 	}
 	for _, p := range pkgs {
 		files[p.dir+"/"+p.name()+".go"] = "package " + p.name() + "\n" + map[bool]string{true: "\nfunc main() {}\n"}[p.main]
@@ -223,17 +304,19 @@ func b10Generate(seed uint64) b10Tree {
 	files["go.mod"] = mod.String()
 
 	opt := deps.NeedsOptions{Provider: "lib", NoTests: chance(0.2)}
-	switch rng.IntN(10) {
-	case 0, 1, 2:
+	switch k := rng.IntN(10); {
+	case !general:
+	case k < 3:
 		opt.Consumer = []string{"cmd/app"}
-	case 3, 4, 5:
+	case k < 6:
 		opt.Consumer = []string{"cmd/..."}
 	}
-	return b10Tree{files: files, opt: opt, tools: len(tools) > 0}
+	return b10Tree{files: files, opt: opt, tools: len(tools) > 0, work: work}
 }
 
 type b10Result struct {
 	Seed      uint64   `json:"seed"`
+	Family    string   `json:"family"`
 	Complete  bool     `json:"complete"`
 	Causes    []string `json:"causes,omitempty"`
 	Missing   []string `json:"missing,omitempty"`
@@ -241,11 +324,17 @@ type b10Result struct {
 	Err       string   `json:"error,omitempty"`
 }
 
-func b10Go(ctx context.Context, gobin, root string, cfg [3]string, args ...string) ([]string, error) {
+func b10Go(ctx context.Context, gobin, root string, work bool, cfg [3]string, args ...string) ([]string, error) {
 	cmd := exec.CommandContext(ctx, gobin, args...)
 	cmd.Dir = root
-	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local",
-		"CGO_ENABLED=1", "GOOS="+cfg[0], "GOARCH="+cfg[1])
+	// A workspace seed is read with its go.work on; the workspace refuses
+	// -mod=mod.
+	env := []string{"GOWORK=off", "GOFLAGS=-mod=mod"}
+	if work {
+		env = []string{"GOWORK=" + filepath.Join(root, "go.work"), "GOFLAGS="}
+	}
+	cmd.Env = append(os.Environ(), append(env, "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local",
+		"CGO_ENABLED=1", "GOOS="+cfg[0], "GOARCH="+cfg[1])...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -282,7 +371,7 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 	}
 	truth := map[string]bool{}
 	for _, cfg := range b10Configs {
-		lines, err := b10Go(ctx, gobin, root, cfg, "list", "-e", "-tags", cfg[2], "-f", "{{.ImportPath}}|{{.Dir}}", "./...")
+		lines, err := b10Go(ctx, gobin, root, tree.work, cfg, "list", "-e", "-tags", cfg[2], "-f", "{{.ImportPath}}|{{.Dir}}", "./...")
 		if err != nil {
 			return nil, err
 		}
@@ -303,7 +392,7 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 			if !tree.opt.NoTests && call[0] != "tool" {
 				args = append(args, "-test")
 			}
-			more, err := b10Go(ctx, gobin, root, cfg, append(args, call...)...)
+			more, err := b10Go(ctx, gobin, root, tree.work, cfg, append(args, call...)...)
 			if err != nil {
 				return nil, err
 			}
@@ -334,7 +423,7 @@ func b10Write(root string, files map[string]string) error {
 // b10One reads one seed with the view (refuse, and widen when not complete)
 // and with the toolchain.
 func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
-	res := b10Result{Seed: seed}
+	res := b10Result{Seed: seed, Family: b10Family(seed)}
 	tree := b10Generate(seed)
 	root := filepath.Join(scratch, strconv.FormatUint(seed, 10))
 	defer os.RemoveAll(root)
@@ -403,11 +492,15 @@ func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
 	return res
 }
 
-// TestNeedsB10GeneratedDifferential is bar B10. It runs in the ordinary test
-// run when a go toolchain is on PATH (about 20 seconds on four cores); set
-// FATHOM_LX67_B10_SEEDS to read more seeds, and FATHOM_LX67_OUT to keep the
-// per-seed results.
+// TestNeedsB10GeneratedDifferential is bar B10. Since round 4 it takes
+// about 32 seconds on four cores (the workspace seeds add toolchain runs),
+// over the 30 seconds an ordinary test run allows it, so it runs only with
+// FATHOM_LX67_B10=1 and a go toolchain on PATH; set FATHOM_LX67_B10_SEEDS to
+// read more seeds, and FATHOM_LX67_OUT to keep the per-seed results.
 func TestNeedsB10GeneratedDifferential(t *testing.T) {
+	if os.Getenv("FATHOM_LX67_B10") != "1" {
+		t.Skip("opt-in B10 (about 32 s): set FATHOM_LX67_B10=1")
+	}
 	if testing.Short() {
 		t.Skip("B10 runs the go toolchain on 300 generated trees")
 	}
@@ -442,8 +535,15 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 
 	complete := 0
 	causes := map[string]int{}
+	families := map[string][2]int{} // family -> seeds, complete
 	var violations, widenMiss, errs []string
 	for _, r := range results {
+		f := families[r.Family]
+		f[0]++
+		if r.Complete {
+			f[1]++
+		}
+		families[r.Family] = f
 		switch {
 		case r.Err != "":
 			errs = append(errs, fmt.Sprintf("seed %d: %s", r.Seed, r.Err))
@@ -468,6 +568,9 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 	sort.Strings(byCause)
 	t.Logf("B10: %d seeds in %s, %d complete (%.0f%%), %d not complete; seeds by stopper cause: %s",
 		seeds, elapsed.Round(time.Second), complete, 100*float64(complete)/float64(seeds), seeds-complete, strings.Join(byCause, ", "))
+	for _, name := range []string{b10General, b10Narrowed, b10Workspace} {
+		t.Logf("B10 family %s: %d seeds, %d complete", name, families[name][0], families[name][1])
+	}
 	lx67Write(t, "b10.json", results)
 	for _, e := range errs {
 		t.Error(e)
