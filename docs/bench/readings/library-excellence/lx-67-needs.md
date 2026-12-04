@@ -1,4 +1,4 @@
-LX-67 needs: fathom B9 build, vet and test pass on darwin/arm64, darwin/amd64, linux/amd64 and linux/arm64 from a tree of only the reported consumer and passed-through directories, the module files and the kept set (windows/amd64 not measured: unmodified fathom does not compile for Windows); on every subject four of the five platforms built with cgo off (cgo on linux/amd64 only); the tailscale windows/amd64 vet comparison with unmodified upstream was a manual run (same 9 findings at the same positions). B1 PASS 0 missing of 929 truth directories over 4 complete subjects; B2 PASS 0 unexplained, 25 extras listed; B3 PASS 0 differences on 954 directories, 0 label violations, ignore split by go list alone; B4 PASS 0 differences on 636 expressions; B5 PASS 0 differences; B6 PASS 0 failures on 752 files, 1,798 steps; B7 PASS byte-identical on 12,271 files and the goldens; B8 PASS; B9 PASS rclone and cli 15 of 15, tailscale 14 of 15 (upstream's own vet findings), fathom 12 of 15 (windows/amd64 not measured); B10 PASS 0 false completes on 300 generated trees, 135 read complete (17 false completes before round 3)
+LX-67 needs, round 4 (the narrowed set): two subjects still read complete, fathom and cli; tailscale (provider util) and rclone (provider backend) read not complete (each a U2 on `syscall/js`, which the reader's standard library inventory does not hold, and rclone also a U7 on a consumer test file over 2 MiB). Complete covers the tree: a module outside the tree that imports a package of this module back is not read (outside_modules lists each one reached), and a go.work above the root or named by GOWORK is not seen. B1 MET at its minimum: 0 missing of 301 truth directories over 2 complete subjects (fathom 30, cli 271); B2 PASS 0 extras, 0 unexplained; B3 PASS 0 differences on 301 directories; B5 PASS 0 differences on 3 packages with embed files (1,355 platform-package pairs); B6 PASS 0 failures on 352 files, 761 steps; B8 PASS; B9 PASS cli 15 of 15, fathom 12 of 15: build, vet and test pass on darwin/arm64, darwin/amd64, linux/amd64 and linux/arm64 from a tree of only the reported consumer and passed-through directories, the module files and the kept set (windows/amd64 not measured: unmodified fathom does not compile for Windows), and on every subject four of the five platforms built with cgo off (cgo on linux/amd64 only); B10 PASS 0 false completes on 300 generated trees, 122 complete (14 false completes, all workspace seeds, on the round 3 product); B4 and B7 not rerun (no round 4 change reaches them). Round 3 line 1, superseded: LX-67 needs: fathom B9 build, vet and test pass on darwin/arm64, darwin/amd64, linux/amd64 and linux/arm64 from a tree of only the reported consumer and passed-through directories, the module files and the kept set (windows/amd64 not measured: unmodified fathom does not compile for Windows); on every subject four of the five platforms built with cgo off (cgo on linux/amd64 only); the tailscale windows/amd64 vet comparison with unmodified upstream was a manual run (same 9 findings at the same positions). B1 PASS 0 missing of 929 truth directories over 4 complete subjects; B2 PASS 0 unexplained, 25 extras listed; B3 PASS 0 differences on 954 directories, 0 label violations, ignore split by go list alone; B4 PASS 0 differences on 636 expressions; B5 PASS 0 differences; B6 PASS 0 failures on 752 files, 1,798 steps; B7 PASS byte-identical on 12,271 files and the goldens; B8 PASS; B9 PASS rclone and cli 15 of 15, tailscale 14 of 15 (upstream's own vet findings), fathom 12 of 15 (windows/amd64 not measured); B10 PASS 0 false completes on 300 generated trees, 135 read complete (17 false completes before round 3)
 Holdout owed: two public repositories named by the architect, not read here. Development pool only.
 
 # LX-67 `needs` for Go: the build reading
@@ -9,7 +9,70 @@ build is [lx-67-needs-count.md](lx-67-needs-count.md) (GO on four subjects). Thi
 `fathom-lang needs` (`deps.Needs` in `pkg/lang/deps/needs.go`, read through the Go reader's unexported union read), on the same
 pinned subjects (`calibration/oracles/lx-needs/pins.json`) with the bars fixed by the note before this reading.
 
-## 1. Bars
+## 0. Round 4: the narrowed set
+
+Round 4 of issue 430 narrows the set the view reads complete, after a fourth review found a false complete through
+a `go.work` file. The view reads complete only for a consumer with no `-consumer` flag, no native file in a needed
+directory, no `replace` line in the module file and no `go.work` file or `vendor/` directory at the root; anything
+else reads not complete with one `outside-complete-set` stopper per reason, its detail naming the reason (a new value
+of the view's closed cause set, listed in the schema). The standard library is decided by the reader's own inventory
+(`goruntime.ContainsTarget`), and any other path with no dot in its first element is a U2 stopper. The report gains
+`outside_modules`: each module outside the tree a target ended in, with the first file and line that reached it.
+Complete covers the tree: none of those modules is read, so one that imports a package of this module back (a plugin
+that requires this module) is not seen, and a `go.work` file above the root or named by `GOWORK`, which the
+toolchain would use, is not seen either.
+
+Subjects re-posed by the rule fixed in the brief and recorded in `calibration/oracles/lx-needs/pins.json` (`round4`)
+and pushed before any run: for each public subject at its existing pin, the provider is the top-level directory that
+holds the most Go package directories, with no `-consumer` flag; the truth is `go list -e -deps -test` of every
+package outside the provider over the five platforms. This repository keeps `third_party/agentic-kit` and is read
+the same way (its earlier reading passed one `-consumer` pattern per top-level directory outside `third_party`).
+
+| Subject | Provider (package dirs) | Complete | Stoppers | Truth dirs | Needed | Missing | Extra | B3 dirs | B5 packages | B6 files / steps | B9 |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| fathom | `third_party/agentic-kit` | yes | none | 30 | 30 | 0 | 0 | 30 | 0 | 152 / 187 | 12 of 15 (windows/amd64 not measured) |
+| cli | `pkg` (275) | yes | none | 271 | 271 | 0 | 0 | 271 | 3 | 200 / 574 | 15 of 15 |
+| tailscale | `util` (83) | no | U2 `syscall/js` at `cmd/tsconnect/wasm/wasm_js.go:24` | 71 | 71 | 0 | 0 | not graded | not graded | not graded | not run |
+| rclone | `backend` (119) | no | U2 `syscall/js` at `fs/rc/js/main.go:17`; U7 `max_file_bytes` on `lib/encoder/encoder_cases_test.go` (2.4 MB, a consumer test file) | 118 | 118 | 0 | 0 | not graded | not graded | not graded | not run |
+| prometheus (control) | rest of the module, `-consumer cmd/prometheus` | no | U2 89, `outside-complete-set` 2 (the `-consumer` flag, the `go.work`) | 98 | 0 | 98 | 0 | | | | |
+
+| Bar | Minimum | Round 4 reading | Verdict |
+|---|---|---|---|
+| B1 sufficiency | 2 complete subjects, 200 truth directories, a subject under 30 does not count | 2 complete subjects (fathom 30, cli 271), 301 truth directories, 0 missing | MET, at its minimum of subjects |
+| B2 no unexplained extra | zero | 0 extras on both complete subjects | PASS |
+| B3 files | 300 directories | 301 directories, 0 C3 differences, 0 label violations | PASS |
+| B5 embeds | every needed package with an embed line and no error | 3 packages with embed files (cli), 0 differences over 1,355 platform-package pairs | PASS |
+| B6 reasons | 200 drawn files per subject (seed 67) | 352 files (fathom has 152 kept, all drawn), 761 steps, 0 failures | PASS |
+| B8 determinism | two runs | byte-identical on two runs of every subject | PASS |
+| B9 the build proves it | each complete subject, five platforms | cli 15 of 15; fathom 12 of 15, the three windows/amd64 steps fail on `syscall.Flock`, `syscall.O_NOFOLLOW` and the like in fathom's own packages, which unmodified fathom does not compile for either; no failing step names a missing package or file; cgo on linux/amd64 only | PASS; fathom windows/amd64 not measured |
+| B10 generated differential | 300 seeds, at least 100 complete | 300 seeds, 122 complete, 0 false completes | PASS |
+| B4, B7 | | not rerun: round 4 touches neither the constraint rule nor the public reader (`go.go` is unchanged; the union read gained only the module's require and replace lines) | round 3 readings stand |
+
+Tailscale and rclone each stop on `syscall/js`, a standard library package of the js/wasm port that the reader's
+pinned inventory (Go 1.27.4's non-cgo ports) does not hold. Item 2 of the round asked for that inventory, so the
+view says unknown there; the reading is not complete, not wrong. Widening the inventory, or the complete set, is a
+later row. Neither subject misses a truth directory (0 of 71 and 0 of 118), but a subject that reads not complete
+does not count.
+
+B10, round 4 (`pkg/lang/deps/needs_b10_test.go`). The seeds are posed by family, `seed % 20`: 0 to 2 are workspace
+seeds (a `go.work` at the root with `use (. ./lib/foo)` or with `use .` and `replace foo => ./lib/foo`, a module
+`foo`, or one time in four `example.net/foo`, at `lib/foo`, its package `lib/foo/x` imported from `cmd/app` or `mid`
+four times in five, and in three of five seeds no other in-module import, the review's shape), read by the toolchain
+with the workspace on (`GOWORK` set, no `-mod` flag); 3 to 14 are drawn inside the narrowed set (no `replace` line,
+no `-consumer` flag, no required nested module, no tool line outside the module path); 15 to 19 are drawn as in
+round 3 (the same trees). Seeds 1 to 300.
+
+| | Round 3 product | Round 4 product |
+|---|---|---|
+| read complete (general / narrowed / workspace) | 163 (32 / 114 / 17) | 122 (8 / 114 / 0) |
+| complete without a toolchain directory | 14, every one a workspace seed missing `lib/foo/x` (seeds 20, 41, 60, 80, 82, 101, 140, 141, 142, 160, 162, 182, 280, 282) | 0 |
+| not complete, seeds by cause (a seed may count under several) | U2 56, U3 37, U4 36, U7 31 | U2 73, U3 37, U4 36, U7 31, `outside-complete-set` 110 |
+| widen keeps every toolchain directory without proof, or says the listing is partial (reported, not gated) | 135 of 137 | 178 of 178 |
+
+It runs in 32 seconds on four cores (the workspace seeds add toolchain runs), over the 30 seconds that keep it in
+the ordinary test run, so it now runs only with `FATHOM_LX67_B10=1` (and a `go` toolchain on the path).
+
+## 1. Bars (round 3 poses, superseded by section 0)
 
 | Bar | Minimum | Reading | Verdict |
 |---|---|---|---|
@@ -206,7 +269,7 @@ their pins.
 - Not done: a holdout (owed), `vendor/` and workspace providers (R1, LX-67b), references that are not Go imports
   (LX-69), the check (LX-68), and narrowing B5's exclusion from any `go list` error to an embed error.
 
-## 11. B10: generated trees (round 3)
+## 11. B10: generated trees (round 3; round 4 in section 0)
 
 `TestNeedsB10GeneratedDifferential` (`pkg/lang/deps/needs_b10_test.go`) builds 300 module trees by seed (PCG, seeds
 1 to 300) inside the test: `cmd/app` and optional `cmd/two`, `tools/x`, `mid`, `mid2`, `testdata/fake`,
