@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -784,5 +785,24 @@ func TestReviewSupervisedLimits(t *testing.T) {
 				t.Fatalf("exit %d header %+v", code, rep.Header)
 			}
 		})
+	}
+}
+
+// Round 3, item 1: a review whose dependency batch hit the tree deadline
+// names the limit in the header and exits 1, as links does.
+func TestReviewDepsLimitExits(t *testing.T) {
+	in := view.ReviewInput{OldLabel: "old", NewLabel: "new",
+		Delta:   view.DeltaResult{Complete: true},
+		DepsErr: view.ReviewSides{Old: "time-limit"}}
+	doc := view.Review(in)
+	if !doc.Header.Complete || !slices.Contains(doc.Header.LimitsHit, "time-limit") {
+		t.Fatalf("header %+v", doc.Header)
+	}
+	var ue usageError
+	if err := reviewExit(doc); err == nil || errors.As(err, &ue) {
+		t.Fatalf("exit for a deps time limit: %v, want a non-usage error (exit 1)", err)
+	}
+	if err := reviewExit(view.Review(view.ReviewInput{Delta: view.DeltaResult{Complete: true}})); err != nil {
+		t.Fatalf("exit for a finished review: %v", err)
 	}
 }

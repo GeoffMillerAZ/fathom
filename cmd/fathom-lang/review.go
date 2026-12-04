@@ -61,6 +61,12 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if err := writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc}); err != nil {
 		return err
 	}
+	return reviewExit(doc)
+}
+
+// reviewExit is the verb's exit: 1 when the delta was incomplete or a limit
+// was hit, as links exits.
+func reviewExit(doc view.ReviewDoc) error {
 	if !doc.Header.Complete || len(doc.Header.LimitsHit) != 0 {
 		return errReviewIncomplete
 	}
