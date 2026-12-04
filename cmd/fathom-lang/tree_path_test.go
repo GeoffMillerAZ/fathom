@@ -76,7 +76,10 @@ func TestTreePathDepsJSONRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, page := range pages {
-		want := dependencyPair{dependencyUnit{"repo", page}, dependencyUnit{"repo", strings.TrimSuffix(page, "page.ts") + "util.ts"}}
+		want := dependencyPair{
+			From: dependencyUnit{"repo", page},
+			To:   dependencyUnit{"repo", strings.TrimSuffix(page, "page.ts") + "util.ts"},
+		}
 		if !slices.Contains(pairs, want) {
 			t.Errorf("export lacks %+v", want)
 		}

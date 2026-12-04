@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R37, LX-66 to LX-70, U19, LX-R38, LX-R39, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, U19, LX-R38, LX-R39, and ADR-119.
 
 ## 1. Owner direction
 
@@ -54,10 +54,14 @@ they need in the architect's order.
   Completeness at a bound (rulings F2, K213, K214). Going forward, a stopper at a seed or at the depth limit keeps
   the answer incomplete. A path answer that found a path is incomplete when a stopper sits on the target or on a node
   nearer the start than the path is long, and one that found none is incomplete when a stopper sits on any node
-  reachable from the start. A bounded reverse closure also counts a stopper inside the set, when it may name a tree node
-  and an outside node reaches it within the bound minus one arc, because a hidden arc to a seed would bring that
-  node inside the bound. When a reverse answer reads complete, membership is exact and the reported depth is an
-  upper bound.
+  reachable from the start.
+  Amended 2026-12-03 (F59). With reverse depth D, a reached node at known distance at least two also
+  stops the answer if it may name a tree node and an unreached node reaches it along selected arcs in
+  at most D−1 steps. A hidden edge to a seed could put that unreached node inside the bound. Report the
+  stopper and its known distance. Every reported distance is the shortest known path and an upper bound
+  on the true distance. F17 still governs unbounded reverse. A wider conservative stop requires a reading
+  of the additional closures it withholds. LX-40b, LX-40d, LX-42, LX-43a and LX-43b use the same bounded rule.
+  When a reverse answer reads complete, membership is exact.
 - LU-D4 Every verdict-shaped answer has three values: yes, no, unknown. A value class of `expression` or
   `unknown` never satisfies a rule and never violates one.
 - LU-D5 A candidate names its strategy and carries that strategy's measured precision for the language. A
@@ -137,9 +141,12 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-40 | Graph views `closure`, `cycles`, `paths`. Census `pkg/depgraph` first and extend it, do not build a second graph package. `closure PATH... [-reverse] [-depth N] [-kinds deps,links]` gives the reached set with LU-D3 completeness. `cycles` gives strongly connected components. `paths A B` gives one shortest path with the source line of each edge. `-format dot` on closure. | 5 / 2 / 2 | Agreement with a naive reference on 10,000 generated graphs including cycles and unknowns. A closure through a file with an unknown never reads complete. For every file read complete on the pinned Go, Python and TypeScript dependency corpora, the reported forward closure is a subset of the native closure plus residue in preregistered classes. The opt-in reading opens with the complete-closure share per language and ranks stoppers by closures stopped and closures stopped by that code alone. DOT has a golden and a grammar test. |
 | LX-40c | Reading only over Compose, GitHub Actions and Kustomize link arcs. T22 ends the duplicate LX-31 pilot. | 4 / 2 / 2 | Reuse the same frozen 322, 380 and 446-file pools and native receipts. A complete closure is a subset of native plus preregistered residue and equal on closure-complete files. Report complete share first. |
 | LX-40d | Consume edge-kind completeness, then add separate tree completeness and stoppers in both directions, after LX-40 and LX-58 reach main. | 5 / 2 / 2 | Report the tree-complete share first. Every tree-complete closure equals the pinned native tree-file closure per language. |
-| LX-41 | `rollup`: file edges to module edges using each dialect's descriptive `module`, with edge counts and the external packages with their pins. | 4 / 2 / 2 | Per ring 1 language with a dependency reader, module membership agrees with the native module listing on the pinned corpus. A file with no known module is its own unit and says so. A Helm chart unit is based on location under a directory with `Chart.yaml`. The output names that basis. Grade pinned Helm-accepted charts. A refused chart still gets a unit outside the graded population. |
+| LX-41 | `rollup`: file edges to units with `unit` membership, edge counts and written external pins. Bundle 1 is Go packages, Go test units, Go modules, file units and arithmetic. | 4 / 2 / 2 | Membership agrees with native listings for Go, Python, JavaScript and TypeScript and uses location for Helm charts under `Chart.yaml`. Report each file without a known unit separately. Gate bundle 1 on C1 and run K1, K2 and K4. K3 has no untrusted population. Publish C2 as the lower bound until LX-41r. |
+| LX-41r | Go reader test-file charge after GOD-4. | Unrated | Imports exclude a target package's `_test.go` files. Measure the output change independently of the rollup. |
 | LX-42 | `treedelta OLD NEW`: the first bundle reports files added, removed, changed and moved on exact identical content. Later layers compare per-file `delta` after rebuilt LX-5a, dependency edges, links, inventory pin classes and resource classes. | 5 / 3 / 2 | On 200 pinned commit pairs changed paths agree with `git diff --name-status`. The later per-file report equals `delta` on the two blobs. Fixtures for every inventory family prove the output reports pin-class weakening (digest to tag or exact to range). |
-| LX-43 | `review OLD NEW`: one document for a change. Per changed file: symbols changed, new syntax errors, exported symbols whose signature text changed (candidate, LX-R6 promoted), file class. For the change: the reverse closure with LU-D3 completeness, tests reached through dependency edges, inputs added or weakened, resources changed. No judgement text. | 5 / 3 / 2 | Composed only from LX-3, LX-5a, LX-40, LX-42, LX-44 and LX-54, with a test that each section equals its source view. On the 200 commit pairs, the tests listed for a change are a superset of the tests a native dependency query selects where a native tool is pinned, or the answer reads incomplete. |
+| LX-43 | `review OLD NEW`: compose the exact and reverse-reach sections under F54. | 5 / 3 / 2 | The exact section equals its source views. The reverse section is proved separately per oracle language. |
+| LX-43a | Exact sections E0, E1, E2, E4 and E7–E10. Add E3 syntax when LX-3 lands. | Unrated | On main: treedelta, fileclass, Go fingerprints and rebuilt delta. Run B1–B3 and B7–B9. Resource classes are before and after pairs. Apply F46 to fingerprints. |
+| LX-43b | Reverse load-arc reach and test selection E5 and E6. | Unrated | After LX-40, LX-40d and LX-58, count C2 from stoppers before pinning the pool. The language ships only if C3 clears. Run B4–B6, including native superset and excess median at most 2.0 and p90 at most 5.0 over at least 30 pairs per oracle language. Report config-ref stoppers separately. |
 | LX-44 | `fileclass` fact: test, generated, vendored, or none, each with the rule that decided it. Census first of the rules per ring 1 language. | 4 / 2 / 2 | Zero wrong on hand-labelled fixtures per rule. On the pinned corpus, agreement with the native signal where one exists (Go's generated-code marker, the test file conventions each language's test runner uses). A file no rule decides reads none, never a guess. |
 | LX-45 | `neighbors NAME\|PATH:LINE`: caller and callee candidates by name, with strategy `same-file`, `imported-file` (the definition is in a file the caller's dependency edges reach) or `tree-name`. Census first. | 4 / 3 / 3 | Precision per strategy and language against resolved edges from the oracle the language program already pins. `same-file` at least 0.95 and `imported-file` at least 0.90, else the strategy is withheld for that language (LU-D5). `tree-name` is published with its precision and is off unless asked for. Recall is published, with no bar. |
 | LX-46 | `facts [-root DIR]` composes a policy input document from existing views. The first cut includes a fail-or-unknown Rego helper and three proof recipes for unpinned base images, workflow write grants and registry disclosure. The use-case guide copies the proven fixtures as examples. | 5 / 2 / 2 | The document equals its source views. Tests use the pinned Conftest build and OPA 1.21.2, and prove typed unknown and the `unknown:` denial with a nonzero exit. The syntax-check section joins after LX-3. A pass requires proven capabilities and that section. Seven later recipe bundles carry their own dependencies under T26. |
@@ -148,19 +155,20 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-49 | Relationship rows and the SQL kit. Rows for call sites, containment, dependency edges (HLP-15), links, resources, inventory and file classes with stable join keys. `rows -ddl sqlite\|duckdb` prints the table definitions and the load statements. Fifteen tested queries: transitive closure, cycles, fan-in and fan-out, who references a name, what imports a package, unused external packages, largest symbols, files with unknowns. | 4 / 2 / 1 | Every query runs in the test on pinned SQLite and DuckDB and its answer equals the matching view where one exists (closure, cycles). Row shapes are additive to rows version 1 or the version changes with a note. |
 | LX-50 | Terraform and OpenTofu local module links and same-module references from resource, variable, local, output and module-call nodes. Census first. The graph consumer owns admission under T20. | 4 / 3 / 2 | Pin at least 200 module call sites before proposing bars. Grade local module links and references against the pinned offline OpenTofu evidence. Dynamic blocks, expressions the graph cannot follow and unsupported module sources carry closed unknowns. |
 | LX-51 | T34 ceiling on cross-family image topology from written names. [Census reading](../bench/readings/library-excellence/lx-51-cross-family.md). | 4 / 3 / 3 | 11 of 92 builds (12.0%) meet the plain scope, all in one project's fixtures. Two have a different-family consumer. LX-51 is deferred and LX-R37 carries the receipt trigger. |
-| LX-54 | `fingerprint` fact: strictly inside each symbol’s own syntax node, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Withhold the fingerprint when the exact syntax node is unavailable. Use the fact to compare normalized tokens for a separately identified symbol pair and to find duplicate-body candidates under LU-D9. Go is partial pending the B2 minimum and B7 holdout. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. Changing one of two declarations on one line keeps the other fingerprint equal. On the 200 commit pairs, every move the test harness constructs is detected. |
+| LX-54 | `fingerprint` fact: strictly inside each symbol’s own syntax node, a hash of its body tokens and a hash of its signature tokens, after a stated normalization (whitespace and comments dropped, nothing else). No text leaves the reader. Withhold the fingerprint when the exact syntax node is unavailable. Use the fact to compare normalized tokens for a separately identified symbol pair and to find duplicate-body candidates under LU-D9. Go remains partial until development B2, the T35 B7 position reading and the second holdout pass. | 5 / 2 / 1 | Two symbols have equal fingerprints exactly when their normalized token streams are equal: property tests, plus the pinned corpora reformatted by each language's formatter where one is pinned (fingerprints unchanged) and with one token mutated (fingerprints differ). Per ring 1 language. Changing one of two declarations on one line keeps the other fingerprint equal. For Go B7, grade every common key with identical span bytes and a different start offset across the three development pins and their preceding release commits. Require at least 30 comparisons and equality for every pair. |
 | LX-54b | Add a second, contextual fingerprint value after the Go holdout (F46). | Unrated | Hash the declaration keyword, const-group position and effective expression, and attached directives. Prove the three LU-D9 unknown cases are decidable from the context. |
 | LX-55 | Full refactoring occurrence and path-reference evidence. LX-55a and LX-55b deliver lexical ranges first. Roles, resolved identity and plans await LU-D5 evidence. | 5 / 3 / 3 | Require a pinned resolved oracle at 0.95 precision for every admitted strategy and language, with recall and excluded matches disclosed. Seal the 200-pair move pool before grading move plans. |
 | LX-55a | Exact-spelling lexical identifier ranges with separate comment and string match counts. Use the shared T21 range contract. | 5 / 2 / 1 | Go first. Admit Python, JavaScript and TypeScript in that bundle only with whole-selection native range equality. All dialects report 100 percent native range equality or classify each residue. |
 | LX-55b | Authored ranges for written local path operands already reported by links or deps. Compose and GitHub Actions first. | 4 / 2 / 2 | Read back every range and compare it with the operand the native loader saw. An endpoint chosen by default or convention carries no range. |
 | LX-56 | Python own-ancestor initializer edges marked as package membership. Read uncertain roots incomplete. Keep the mark in exports and evaluate boundaries on written imports (F19 and F23). | 5 / 2 / 2 | Zero Python M3 misses and M4 unclassified on the unchanged LX-40 instrument. Regrade direct edges. Existing pair bytes and the written-import boundary control hold. |
-| LX-57 | The original tsconfig census unlocked 0 of 1,577 closures. F33 reserves the rescope to proven absence for types, importHelpers and bare names. | 5 / 3 / 3 | Wait for LX-61 and LX-63 and both F33 notes. Package-name extends and project references remain offline ceilings under LX-R30. |
+| LX-57 | F58 tsconfig census. The original scope unlocked 0 of 1,577 closures. The rescope decides 0 of 1,829 unknown sites. | 5 / 3 / 3 | CEILING. The byte guard fires in all four roots and removing it admits at most 11.4 percent, below the 20 percent gain floor. The row remains deferred. |
 | LX-58 | Admit JSON file results as complete for import and embed through the optional closed `complete_kinds` field. Keep scalar `complete: false` (F24, F31). | 4 / 1 / 1 | Existing bytes hold. A valid JSON result reports exactly `["embed", "import"]`. Two kind-filtered controls pass and the old all-kind COV control still stops. |
 | LX-59 | Census written Python roots from literal `package-dir` or `packages` in `pyproject.toml` or `setup.cfg`. | 4 / 2 / 2 | Ceiling under F30. Written roots unlock 0 of 1,198 closures with a missing-config stopper. Directory conventions stay outside admission. |
 | LX-60 | Restore DEP-M2 comparability for 102 FastAPI files and re-pin or re-review the COV Python Pyright driver (F27). | 4 / 2 / 2 | Both proofs run clean on main. Require zero incomparable FastAPI files and a matching reviewed Pyright digest. Until it lands, state both gaps on the first line of every Python dependency reading. |
 | LX-61 | JavaScript emits `external-unpinned` only with the TypeScript package-absence proof and a distinct code otherwise. | 4 / 2 / 2 | Prove the same-tree workspace control and the full pinned input, and recheck the 21-closure gain before changing the stopper class. |
-| LX-62 | Reserved Python top-level name absence proof with a pinned standard-library inventory. | — | Wait for LX-61 and LX-63 and both F33 notes. |
+| LX-62 | F55 Python top-level package absence proof using `outside-tree`. | Unrated | C2 floor is 617 of 3,081. Below it, close at a ceiling. At or above it, build E1–E6. E7 requires 110 of 550 C3 sites. Report the C4 standard-library estimate. Separate holdout after main. |
 | LX-63 | Admit every tracked valid UTF-8 path without control characters. Treat names as literal data. | 5 / 2 / 2 | Read the qualifying paths in the seven pins. Round-trip the names in rows, DOT and JSON. Preserve incumbent bytes. |
+| LX-65 | Grade Java unique-declaration import bindings against scip-java under F58. | Unrated | Zero disagreements on at least 1,000 graded bound sites, at least 300 on each of two subjects, and a 20 percent gain over all import sites. D3 still decides completeness. Class T uses the tracked template named by the build, counted apart, and stops the build above 1 percent. Separate commons-io and jackson-core holdout. |
 | LX-4a | Bounded Go tree reader and find under one acquired root. | 5 / 1 / 1 | Preserve the 13-pin output at both worker settings. The tree content is untrusted and the filesystem is assumed static during a read. |
 | LX-4c | Shared supervision with completed items preserved on cancel and SIGINT scoped to supervised verbs. | 4 / 2 / 3 | Exercise both child-boundary controls and the finite caller-owned pipe. Other commands keep their signal behavior. |
 | LX-4b | Annotate exact file and line positions with an unresolved state on every other input. | 5 / 2 / 3 | Witness the path under the acquired root and admit one valid line field. Both LX-4a and LX-4c precede this row. |
@@ -192,8 +200,8 @@ LX-40a introduces a general any-of prerequisite group. The graph views require `
 state of the applicable `deps` or `links` members. If neither applies, the group is inapplicable. An evidence
 entry for a view and dialect holds a reading path, reason and optional cap. Caps only lower the derived
 state. A separate view debt entry names its closing row. Fact evidence and fact debt retain their rules.
-Python, TypeScript and JavaScript graph cells are partial on the LX-40 reading. Python names the MISS and
-carries LX-56 debt. Go inherits unmeasured before GOD-4. Link-fed tools are capped unmeasured with a debt
+Python, TypeScript and JavaScript graph cells are partial on the LX-40 reading. Python names the MISS.
+After the LX-56 reader proof, the open LX-40 reread owns the Python graph-view debt. Go inherits unmeasured before GOD-4. Link-fed tools are capped unmeasured with a debt
 entry pointing to an LX-40 reread over link arcs. Configure and test these rules while the graph views are
 planned. LX-40 delivers their named reading and runnable verbs. The F19 rereads own the cap and debt changes.
 
@@ -251,7 +259,8 @@ using the fingerprints.
 | LX-R33 | Follow re-exports as a name-neighbor strategy (F44) | Unrated | Register. The census sizes this at 54 to 63 percent reach. Define the strategy exactly before grading. |
 | LX-R34 | Fingerprints for Python, TypeScript and JavaScript (F46) | Unrated | Register. Trigger: the Go holdout and a separate census for each language. |
 | LX-R35 | Java dependency resolution by unique declaration (F50) | Unrated | Register. Trigger: a comparison with a build-aware tool on at least 1,000 imports. |
-| LX-R37 | Image provenance from consumer-supplied build and deployment receipts that identify the digest and the Dockerfile (T34) | Unrated | Register. Trigger: a consumer supplies these receipts for at least two projects. |
+| LX-R36 | Rust inner doc binding (F52) | Unrated | Bind inner docs to the enclosing module in a later reading. Phase 2 leaves them unbound. |
+| LX-R37 | Image provenance from consumer-supplied build and deployment receipts that identify the digest and the Dockerfile (T34) | 3 / 3 / 2 | Register. Trigger: a consumer supplies these receipts for at least two projects. |
 | LX-R38 | Minimal vendoring for web packages, graded against a bundler's own module graph | Unrated | Register. Trigger: a consumer vendors a JavaScript or CSS package by copy. |
 | LX-R39 | Minimal vendoring for Python | Unrated | Register. Trigger: a consumer vendors a Python package by copy. |
 
@@ -262,7 +271,7 @@ parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their 
 
 1. LX-52 lands first (integrator, docs only).
 2. Substrate: LX-40a, LX-40, LX-54, LX-44, HLP-15. Then LX-41, LX-42 and the LX-55 exact slices. Then LX-43, LX-46, LX-47 and LX-49. Then LX-45, LX-50. LX-5b follows LX-43.
-   LX-48's census can run when a lane waits on review.
+   LX-48 stays at its census under F36. LX-51 stops at the T34 census ceiling.
 3. Dependency readers stay the foundation of U1 and U2 and keep their order: Go (GOD rows), Rust (LX-14), the
    Java census (LX-15) and the C family census (LX-16). Tool file-load closures are measured over links in LX-40c.
 4. Lanes. `cap`: LX-6 Phase 1 FIX, LX-40a, LX-40, LX-56, LX-54, LX-6 Phase 2, HLP-15, LX-44, LX-42, LX-43 and LX-7.
@@ -270,6 +279,30 @@ parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their 
    LX-46, LX-47, LX-49, LX-32b JSON, then the delta rebuild after LX-54 reaches main. `tools-b`: LX-4a, LX-55a, LX-4c, LX-55b, LX-4b, LX-25b, LX-50, LX-40c, LX-25c. LX-63 follows LX-4a.
    LX-25c may move earlier if a consumer needs Terraform values sooner and a and b have landed. `god`: the GOD spine stays first when unblocked. During its review waits, take LX-58, the census notes, LX-60 and LX-61 (F33)
    before LX-14, LX-15, LX-16, LX-41 and LX-45. Read the LX-40 instrument from main after it lands. A lane that runs out takes the next unowned row in the order of item 2 and says so in its status.
+
+F52 puts the byte-identity engine fold in its own bundle before LX-6 Phase 2 doc spans. F54 assigns LX-43a to a cloud lane after LX-5a and LX-44 reach main, and cap keeps LX-43b after its graph chain. F55 assigns LX-62 and LX-57 to cloud, count first. LX-57 carries a shared unknown code. F57 assigns cloud LX-41 bundle 1 and keeps the separate LX-41r Go reader fix with god after GOD-4. F58 assigns the Java binding reading LX-65 and gate-time instrument HK-5 to cloud. The separate Rust holdout uses casey/just and zellij-org/zellij, with sharkdp/bat as the substitute.
+
+For the LX-62 holdout, a separate lane pins and reads the first two eligible subjects in order: requests, httpx, click, pytest, pydantic, celery. Each must be absent from the existing calibration pins and have at least 300 `missing-config` records on main. If a reader change follows a holdout, that reading becomes development evidence and the next two names supply the holdout.
+
+T31 assigns tools-a the B2 reformat reading, B7 position reading and Go holdout. T32 started B2 on the Go fingerprints from LAND-75. T35 supersedes the earlier B7 dependency and registers the position pool separately from the move pool. Each reading has its own bundle. The separate Go 1.27.3 B2 reading passes on 17,099 of 17,099 changed spans across 1,391 files. The original 16-symbol reading stays in the record. The Go fingerprint cell stays partial until all three bars pass. LX-54b follows the readings.
+
+T33 pins the Go holdout to the newest release tags of hashicorp/raft and nats-io/nats-server. Commit each subject's
+name, URL, ref, tag object, peeled commit and file count before reading either subject. If a subject cannot be
+read, the architect names a substitute. Run B2, B3, B5 and B6 once at the development minimums. The separate
+reading states the four results, declares the subjects spent and reports aggregate sizes and outcomes by
+subject and pooled. A bar below its minimum is inconclusive. For failures, report the count and shape without
+paths. Keep the development reading and reader byte-identical.
+
+T35 preserves the [first holdout reading](../bench/readings/library-excellence/lx-54-go-holdout.md) as run. B2 failed at the whole-cohort token guard with one ungraded file and
+14,419 of 14,419 comparable symbols equal. B3 passed 1,000 of 1,000, B5 passed 1,139 of 1,139, and B6
+was inconclusive at 286 of 300 after its stated deadline. Both subjects are spent. B7 uses each development
+pin with the peeled commit of its preceding release. Grade every common key with identical span bytes and a
+different start offset, with at least 30 and all values equal. For the second holdout, pin the newest release
+of cockroachdb/pebble and etcd-io/raft before the run. Count per-symbol B2 token-guard exclusions and report
+inconclusive above 2 percent. B6 draws by seed, skips and counts symbols over 2,000 tokens and grades 300
+without a wall-clock deadline. Read B2, B3, B5 and B6 under those rules and the remaining T33 protocol.
+The second reading names the first. The Go fingerprint cell stays partial until development B2, B7 and the
+second holdout all pass. LX-54b follows the pass.
 
 F26 moves LX-54 ahead of LX-6 Phase 2. The file-level first LX-42 bundle can land while LX-5a waits.
 Keep LX-42 open until the full per-file equality and later evidence are proved.
@@ -295,7 +328,7 @@ as unable to name a tree file by the checked-in table.
   for `typeRoots`, `paths` and `baseUrl`.
 
 Both lanes used existing readers or captured data. F33 approves the graph projection and LX-61 below.
-The LX-57 rescope stays reserved.
+F33 reserved the LX-57 rescope, F55 opened the gain census, and F58 records its ceiling.
 
 F30 closes LX-59 as a census ceiling. The public Python reading contains 1,314 selected files, of which
 1,198 closures reach a `missing-config` stopper. A written package root unlocks none of them. Count a
@@ -304,8 +337,7 @@ import qualifies for absence only when the tree contains no matching Python file
 module anywhere, contains no `.pth` file, and native resolution finds no tree file. Count that precise
 class of unknowns and each subject's hypothetical tree-complete share. Separately report the written
 forms and hubs behind the 1,120 closures stopped by `dynamic-import`, including literal string calls to
-`importlib.import_module` or `__import__`. The count joins the F28 notes. LX-62 reserves a Python absence
-proof with a pinned standard-library inventory for the ruling that follows.
+`importlib.import_module` or `__import__`. The count joins the F28 notes. F55 selects the LX-62 absence census and limits standard-library work to the C4 estimate.
 
 F31 adds optional `complete_kinds` to a dependency file result. `complete: true` still attests every kind
 and omits the new field. With `complete: false`, the field is sorted and covers only kinds registered

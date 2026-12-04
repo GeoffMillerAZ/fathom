@@ -134,6 +134,71 @@ func (p *pythonPaths) resolve(ctx context.Context, out *result, raw, member stri
 	}
 }
 
+// addOwnInitializers adds the package initializers that Python runs before it
+// executes this file as a module: importing a.b.c runs a/__init__.py and
+// a/b/__init__.py. The walk starts in the file's directory and climbs while
+// each directory is a regular package (an importable name holding a regular
+// __init__.py). A file that is itself an initializer skips its own edge. Each
+// edge is Implied, carries no raw operand and has line zero.
+//
+// The package root is decidable only when no regular initializer sits above
+// the first directory that is not a package. Such an initializer (a namespace
+// gap inside a package, a script beside a package, or a repository-root
+// __init__.py) lets the file bind under two roots with different initializer
+// sets. A symlinked, native, special or unreadable initializer, an unreadable
+// directory, or a top-level package named like an interpreter module also
+// leaves the root undecided. Both read as missing-config and
+// emit no implied edge, as for a namespace import target.
+func (p *pythonPaths) addOwnInitializers(out *result) {
+	undecided := func() {
+		out.addUnknown(Unknown{Code: UnknownMissingConfig,
+			DecidableBy: []DecidableBy{DecideConfigFile, DecideDeclaration, DecideToolchain}})
+	}
+	var targets []string
+	dir := path.Dir(out.Path)
+	for ; dir != "."; dir = path.Dir(dir) {
+		regular, gap := p.ownInitializer(dir)
+		if gap {
+			undecided()
+			return
+		}
+		if !regular {
+			break
+		}
+		if !pythonIdentifier(path.Base(dir)) {
+			// importlib can still import the name and run its initializer.
+			undecided()
+			return
+		}
+		targets = append(targets, path.Join(dir, "__init__.py"))
+	}
+	// A top-level package named like an interpreter module never loads from
+	// the filesystem, so its initializer is no execution dependency.
+	if len(targets) > 0 {
+		if top := path.Dir(targets[len(targets)-1]); pythonRuntimeModule(path.Base(top)) {
+			undecided()
+			return
+		}
+	}
+	for above := dir; ; above = path.Dir(above) {
+		if above != dir || dir == "." {
+			regular, gap := p.ownInitializer(above)
+			if gap || regular && path.Join(above, "__init__.py") != out.Path {
+				undecided()
+				return
+			}
+		}
+		if above == "." {
+			break
+		}
+	}
+	for _, target := range targets {
+		if target != out.Path {
+			out.addEdge(Edge{Kind: KindImport, Resolution: ResolvedFile, To: target, Provenance: ProvenanceBuiltin, Implied: true})
+		}
+	}
+}
+
 // Interpreter and platform modules can bypass the filesystem search. An
 // underscore also covers platform-private built-ins that vary by CPython build.
 func pythonRuntimeModule(head string) bool {
@@ -217,6 +282,30 @@ func (p *pythonPaths) initializer(dir string, inspect bool) (regular, gap bool) 
 		gap = gap || code != "" || pythonPackagePathMayChange(string(source))
 	}
 	return true, gap
+}
+
+// ownInitializer classifies an initializer whose own edge is implied. Beyond
+// initializer, a listed regular file must open (without reading it) and a
+// special file leaves the package undecided. A special file is never opened.
+func (p *pythonPaths) ownInitializer(dir string) (regular, gap bool) {
+	regular, gap = p.initializer(dir, false)
+	entry := p.directory(dir).entries["__init__.py"]
+	switch {
+	case entry == nil || pythonSymlink(entry) || entry.IsDir():
+	case !regular:
+		gap = true
+	case !gap:
+		name := path.Join(dir, "__init__.py")
+		if info, err := p.repo.Stat(name); err != nil || !info.Mode().IsRegular() {
+			return regular, true
+		}
+		f, err := p.repo.Open(name)
+		if err != nil {
+			return regular, true
+		}
+		f.Close()
+	}
+	return regular, gap
 }
 
 func pythonPackagePathMayChange(src string) bool {

@@ -1,10 +1,12 @@
 package boundaries_test
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/boundaries"
@@ -233,5 +235,149 @@ func TestEvaluateBoundariesKeepsOutsideTree(t *testing.T) {
 		len(got[0].Unverified[0].Unknowns) != 1 || got[0].Unverified[0].Unknowns[0].Code != deps.UnknownOutsideTree ||
 		!slices.Equal(got[0].Unverified[0].Unknowns[0].DecidableBy, []deps.DecidableBy{deps.DecideLockfile, deps.DecideToolchain}) {
 		t.Fatalf("outside-tree evidence lost: %+v", got)
+	}
+}
+
+func TestBoundariesIgnoreImpliedEdges(t *testing.T) {
+	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[
+		{"id":"domain-pure","from":["app/domain/**"],"allow_only":["app/domain/**"],"reason":"Pure."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := []deps.FileDeps{{Path: "app/domain/svc.py", Measured: true, Complete: true, Edges: []deps.Edge{
+		{From: "app/domain/svc.py", Kind: deps.KindImport, Resolution: deps.ResolvedFile, To: "app/__init__.py", Provenance: deps.ProvenanceBuiltin, Implied: true},
+		{From: "app/domain/svc.py", Kind: deps.KindImport, Resolution: deps.ResolvedFile, To: "app/domain/model.py", Raw: ".", Line: 1, Provenance: deps.ProvenanceBuiltin},
+	}}}
+	got := boundaries.EvaluateBoundaries(rules, files)
+	if len(got) != 1 || got[0].Verdict != boundaries.VerdictClean || len(got[0].Violations) != 0 {
+		t.Fatalf("implied edge counted: %+v", got)
+	}
+}
+
+// domainPure reads a Python tree and judges the domain-pure allow_only rule.
+func domainPure(t *testing.T, repo fstest.MapFS, paths ...string) boundaries.Result {
+	t.Helper()
+	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[
+		{"id":"domain-pure","from":["app/domain/**"],"allow_only":["app/domain/**"],"reason":"Pure."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := make([]deps.Input, 0, len(paths))
+	for _, p := range paths {
+		inputs = append(inputs, deps.Input{Path: p})
+	}
+	files, err := reader.ReadFiles(context.Background(), repo, inputs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := boundaries.EvaluateBoundaries(rules, files)
+	if len(got) != 1 {
+		t.Fatalf("results: %+v", got)
+	}
+	return got[0]
+}
+
+func TestAllowOnlyIgnoresImpliedInitializerEdge(t *testing.T) {
+	empty := func() *fstest.MapFile { return &fstest.MapFile{} }
+	repo := fstest.MapFS{
+		"app/__init__.py":        empty(),
+		"app/domain/__init__.py": empty(),
+		"app/domain/svc.py":      {Data: []byte("from . import model\n")},
+	}
+	// model is absent, so the from-list name is an unrelated unknown: no violation.
+	got := domainPure(t, repo, "app/domain/svc.py")
+	if got.Verdict != boundaries.VerdictUnverified || len(got.Violations) != 0 || len(got.Unverified) != 1 ||
+		len(got.Unverified[0].Unknowns) != 1 || got.Unverified[0].Unknowns[0].Code != deps.UnknownDynamicImport {
+		t.Fatalf("implied app/__init__.py counted or new unknown: %+v", got)
+	}
+	// With the operand decidable the verdict is clean.
+	repo["app/domain/__init__.py"] = &fstest.MapFile{Data: []byte("from .leaf import one\n")}
+	repo["app/domain/leaf.py"] = &fstest.MapFile{Data: []byte("one = 1\n")}
+	repo["app/domain/svc.py"] = &fstest.MapFile{Data: []byte("from . import one\n")}
+	if got := domainPure(t, repo, "app/domain/svc.py"); got.Verdict != boundaries.VerdictClean || len(got.Violations) != 0 {
+		t.Fatalf("implied app/__init__.py counted: %+v", got)
+	}
+}
+
+func TestAllowOnlyJudgesWrittenImportOfImpliedTarget(t *testing.T) {
+	empty := func() *fstest.MapFile { return &fstest.MapFile{} }
+	repo := fstest.MapFS{
+		"app/__init__.py":        empty(),
+		"app/domain/__init__.py": empty(),
+		"app/domain/svc.py":      {Data: []byte("import app\n")},
+	}
+	got := domainPure(t, repo, "app/domain/svc.py")
+	if got.Verdict != boundaries.VerdictViolated || len(got.Violations) != 1 ||
+		got.Violations[0].To != "app/__init__.py" || got.Violations[0].Implied || got.Violations[0].Line != 1 {
+		t.Fatalf("written import of app not a violation: %+v", got)
+	}
+}
+
+func TestAllowOnlyDoesNotExemptContradictoryImpliedRecords(t *testing.T) {
+	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[
+		{"id":"domain-pure","from":["app/domain/**"],"allow_only":["app/domain/**"],"reason":"Pure."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := deps.Edge{From: "app/domain/svc.py", Kind: deps.KindImport, Resolution: deps.ResolvedFile, To: "app/__init__.py",
+		Provenance: deps.ProvenanceBuiltin, Implied: true}
+	for name, mutate := range map[string]func(*deps.Edge){
+		"written operand":      func(e *deps.Edge) { e.Raw = "x" },
+		"written line":         func(e *deps.Edge) { e.Line = 1 },
+		"not an initializer":   func(e *deps.Edge) { e.To = "other/mod.py" },
+		"not an ancestor":      func(e *deps.Edge) { e.To = "other/__init__.py" },
+		"sibling prefix":       func(e *deps.Edge) { e.To = "app/dom/__init__.py" },
+		"wrong resolution":     func(e *deps.Edge) { e.Resolution = deps.ResolvedDirectory; e.To = "other" },
+		"extension provenance": func(e *deps.Edge) { e.Provenance = deps.ProvenanceExtension },
+		"root initializer":     func(e *deps.Edge) { e.To = "__init__.py" },
+		"self edge":            func(e *deps.Edge) { e.To = "app/domain/svc.py" },
+		"include kind":         func(e *deps.Edge) { e.Kind = deps.KindInclude },
+		"embed kind":           func(e *deps.Edge) { e.Kind = deps.KindEmbed },
+		"build-input kind":     func(e *deps.Edge) { e.Kind = deps.KindBuildInput },
+		"exec kind":            func(e *deps.Edge) { e.Kind = deps.KindExec },
+		"config-ref kind":      func(e *deps.Edge) { e.Kind = deps.KindConfigRef },
+		"dot segment":          func(e *deps.Edge) { e.To = "app/./__init__.py" },
+		"dot segment inner":    func(e *deps.Edge) { e.To = "app/domain/./__init__.py" },
+		"dotdot segment":       func(e *deps.Edge) { e.To = "app/domain/../__init__.py" },
+		"double slash":         func(e *deps.Edge) { e.To = "app//__init__.py" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			edge := base
+			mutate(&edge)
+			got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{{Path: "app/domain/svc.py", Measured: true, Complete: true, Edges: []deps.Edge{edge}}})
+			if len(got) != 1 || got[0].Verdict == boundaries.VerdictClean {
+				t.Fatalf("contradictory implied record read clean: %+v", got)
+			}
+		})
+	}
+	// A stub or a non-Python file never carries package membership, even with
+	// no dialect named.
+	for _, file := range []string{"app/domain/svc.pyi", "app/domain/svc.ts", "app/domain/svc"} {
+		edge := base
+		edge.From = file
+		got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{{Path: file, Measured: true, Complete: true, Edges: []deps.Edge{edge}}})
+		if len(got) != 1 || got[0].Verdict == boundaries.VerdictClean {
+			t.Fatalf("%s: implied record read clean: %+v", file, got)
+		}
+	}
+	// An initializer's implied edge to itself is no membership edge.
+	const initFile = "app/domain/__init__.py"
+	selfEdge := deps.Edge{From: initFile, To: initFile, Kind: deps.KindImport, Resolution: deps.ResolvedFile, Provenance: deps.ProvenanceBuiltin, Implied: true}
+	if got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{{Path: initFile, Measured: true, Complete: true, Edges: []deps.Edge{selfEdge}}}); len(got) != 1 || got[0].Verdict == boundaries.VerdictClean {
+		t.Fatalf("initializer self edge read clean: %+v", got)
+	}
+	// A Go file never carries package membership.
+	goFile := deps.FileDeps{Path: "app/domain/svc.py", Dialect: "go", Measured: true, Complete: true, Edges: []deps.Edge{base}}
+	if got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{goFile}); len(got) != 1 || got[0].Verdict == boundaries.VerdictClean {
+		t.Fatalf("go-dialect implied record read clean: %+v", got)
+	}
+	// The valid implied-only record stays clean.
+	got := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{{Path: "app/domain/svc.py", Measured: true, Complete: true, Edges: []deps.Edge{base}}})
+	if len(got) != 1 || got[0].Verdict != boundaries.VerdictClean {
+		t.Fatalf("valid implied record: %+v", got)
 	}
 }

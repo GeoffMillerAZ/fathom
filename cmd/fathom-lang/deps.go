@@ -20,7 +20,9 @@ const depsUsage = `usage:
 
 Read direct dependencies from repository-relative slash paths. Output is a
 JSON document with per-file edges and unknowns. -export prints only the
-array of declared unit pairs. The default root is the working directory.
+array of declared unit pairs. A pair no statement wrote, such as a Python
+package initializer, carries "implied": true; leave those out with jq
+'map(select(.implied | not))'. The default root is the working directory.
 `
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
@@ -87,6 +89,10 @@ type dependencyUnit struct {
 type dependencyPair struct {
 	From dependencyUnit `json:"from"`
 	To   dependencyUnit `json:"to"`
+	// Implied marks a pair no statement wrote, such as a Python package
+	// initializer run by membership. A pair that any written edge supports
+	// carries no mark.
+	Implied bool `json:"implied,omitempty"`
 }
 
 func declaredPairs(files []deps.FileDeps) []dependencyPair {
@@ -101,12 +107,21 @@ func declaredPairs(files []deps.FileDeps) []dependencyPair {
 			default:
 				continue
 			}
-			pairs = append(pairs, dependencyPair{dependencyUnit{"repo", e.From}, to})
+			pairs = append(pairs, dependencyPair{dependencyUnit{"repo", e.From}, to, e.Implied})
 		}
 	}
 	slices.SortFunc(pairs, func(a, b dependencyPair) int {
 		return cmp.Or(cmp.Compare(a.From.Ecosystem, b.From.Ecosystem), cmp.Compare(a.From.Name, b.From.Name),
-			cmp.Compare(a.To.Ecosystem, b.To.Ecosystem), cmp.Compare(a.To.Name, b.To.Name))
+			cmp.Compare(a.To.Ecosystem, b.To.Ecosystem), cmp.Compare(a.To.Name, b.To.Name),
+			cmp.Compare(boolInt(a.Implied), boolInt(b.Implied)))
 	})
-	return slices.Compact(pairs)
+	// Written pairs sort before implied ones, so the first of a run decides.
+	return slices.CompactFunc(pairs, func(a, b dependencyPair) bool { a.Implied, b.Implied = false, false; return a == b })
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

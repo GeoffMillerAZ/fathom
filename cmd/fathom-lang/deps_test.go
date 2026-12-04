@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,5 +117,69 @@ func TestDepsNarrowOutput(t *testing.T) {
 	}
 	if got := string(runDeps("-export", "other.txt")); got != "[]\n" {
 		t.Fatalf("empty export: %q", got)
+	}
+}
+
+func TestDepsExportMarksImpliedPairs(t *testing.T) {
+	export := func(root string, paths ...string) string {
+		t.Helper()
+		var out, errw bytes.Buffer
+		args := append([]string{"deps", "-root", root, "-export"}, paths...)
+		if code := run(context.Background(), args, strings.NewReader(""), &out, &errw); code != 0 || errw.Len() != 0 {
+			t.Fatalf("exit %d: %s", code, &errw)
+		}
+		return out.String()
+	}
+	type marked struct {
+		From, To struct{ Ecosystem, Name string }
+		Implied  bool
+	}
+	decode := func(doc string) map[string]bool {
+		t.Helper()
+		var pairs []marked
+		if err := json.Unmarshal([]byte(doc), &pairs); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]bool{}
+		for _, p := range pairs {
+			out[p.From.Name+" -> "+p.To.Name] = p.Implied
+		}
+		return out
+	}
+	// Regular packages: the own initializers are kept and marked; a written
+	// import of the same target carries no mark.
+	pkg := t.TempDir()
+	write(t, pkg, "app/__init__.py", "")
+	write(t, pkg, "app/domain/__init__.py", "")
+	write(t, pkg, "app/domain/a.py", "x = 1\n")
+	write(t, pkg, "app/domain/b.py", "import app\n")
+	got := export(pkg, "app/domain/a.py", "app/domain/b.py")
+	want := map[string]bool{
+		"app/domain/a.py -> app/__init__.py":        true,
+		"app/domain/a.py -> app/domain/__init__.py": true,
+		"app/domain/b.py -> app/__init__.py":        false,
+		"app/domain/b.py -> app/domain/__init__.py": true,
+	}
+	if have := decode(got); !maps.Equal(have, want) {
+		t.Errorf("pairs %v, want %v", have, want)
+	}
+	if strings.Count(got, `"implied": true`) != 3 || strings.Contains(got, `"implied": false`) {
+		t.Errorf("marks: %s", got)
+	}
+	if again := export(pkg, "app/domain/b.py", "app/domain/a.py"); again != got {
+		t.Errorf("export depends on input order:\n%s\n%s", got, again)
+	}
+	// A Python tree without packages and a non-Python tree export no mark.
+	flat := t.TempDir()
+	write(t, flat, "m.py", "import os\n")
+	write(t, flat, "n.py", "import m\n")
+	if got := export(flat, "m.py", "n.py"); strings.Contains(got, "implied") {
+		t.Errorf("flat Python export marked: %s", got)
+	}
+	goTree := t.TempDir()
+	write(t, goTree, "go.mod", "module example.com/demo\n")
+	write(t, goTree, "main.go", "package app\nimport _ \"example.org/lib\"\n")
+	if got := export(goTree, "main.go"); strings.Contains(got, "implied") {
+		t.Errorf("Go export marked: %s", got)
 	}
 }

@@ -1,0 +1,65 @@
+{
+  "ruling": "F64",
+  "original_frozen_observations_sha256": "5c3824904768cd1f4a5c1ec9389d08014e720e29f59c66747aa13a4b7d20e719",
+  "reviewed_pyright_driver_sha256": "fdd36dc403711bd761088bf5008ae48446d24275fbde184be6a6420ffcf016a1",
+  "archived_pre_lx62": {
+    "commit": "14daad03e1a6de862c509c9363d3968d30147da3",
+    "observations_sha256": "a6df4f0df2b3120df8507df8982e0e38de901b900269113459f3ecf929f29766"
+  },
+  "lx62_parent_reference": {
+    "commit": "a1d6ca59cbffc210c88cb38f134d0704f80c68bb",
+    "observations_sha256": "72bccfbea69c90235e2e01b6d68902c9cbdf168deb7933584421f8276dd63d0a"
+  },
+  "lx56_implementation": {
+    "commit": "a18fd7315625a0049079339589780f74b0f4d5b2",
+    "observations_sha256": "3def9c5abb967d0ea2baa5ee03e8a4b88ccbdf002c40c36b076468b49116a758"
+  },
+  "frozen_to_lx62": {
+    "views": {
+      "Files": {
+        "files": 1314,
+        "files_with_replacements": 909,
+        "matched_replacements": 2317,
+        "unmatched": 0
+      },
+      "Repeat": {
+        "files": 1314,
+        "files_with_replacements": 909,
+        "matched_replacements": 2317,
+        "unmatched": 0
+      },
+      "Relocated": {
+        "files": 1314,
+        "files_with_replacements": 909,
+        "matched_replacements": 2317,
+        "unmatched": 0
+      }
+    },
+    "receipt_sha256": "90c0e991eb54d47aa3128e2dd41d04b46e8a4586faf33b04762d86bc3651d346",
+    "omission_control": "rejected"
+  },
+  "lx62_to_lx56": {
+    "views": [
+      "Files",
+      "Repeat",
+      "Relocated"
+    ],
+    "files_per_view": 1314,
+    "complete_per_view": 223,
+    "changed_written_edges_per_view": 0,
+    "implied_edges_per_view": 1104,
+    "files_with_implied_edges_per_view": 628,
+    "permitted_membership_files": [
+      "flask/src/flask/sansio/app.py",
+      "flask/src/flask/sansio/blueprints.py",
+      "flask/src/flask/sansio/scaffold.py"
+    ],
+    "closure_complete_before": 116,
+    "closure_complete_after": 110,
+    "controls": [
+      "formerly complete membership change rejected",
+      "written edge change rejected"
+    ],
+    "receipt_sha256": "485a88ffa7682318ec7c9d0b4b8536f382f7409dae4c0e5fbf4ad9cba507930c"
+  }
+}
