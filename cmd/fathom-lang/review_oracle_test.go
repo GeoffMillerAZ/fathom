@@ -36,6 +36,11 @@ type reviewGrade struct {
 	ResidualReasons                map[string]int
 	E4Entries                      map[string]int
 	Inputs, Resources              int
+	InputsUnknown                  int
+	ResourcesUnknown               int
+	Failures                       map[string]int
+	FileClasses                    map[string]int
+	Moves                          int
 	Examples                       []string
 }
 
@@ -47,7 +52,7 @@ func TestLX43ReviewPool(t *testing.T) {
 	pairs := readDeltaPairs(t, filepath.Join("..", "..", "calibration", "oracles", "lang-library", "lx43-review", "pool.tsv"))
 	g := reviewGrade{LimitsHit: map[string]int{}, Properties: map[string]map[string]int{},
 		PropertiesByLanguage: map[string]map[string]int{}, UnknownReasons: map[string]int{},
-		ResidualReasons: map[string]int{}, E4Entries: map[string]int{}}
+		ResidualReasons: map[string]int{}, E4Entries: map[string]int{}, Failures: map[string]int{}, FileClasses: map[string]int{}}
 	var revisions *bufio.Writer
 	if name := os.Getenv("FATHOM_LX43_REVISIONS"); name != "" {
 		f, err := os.Create(name)
@@ -82,7 +87,10 @@ func gradeReviewPair(ctx context.Context, t *testing.T, repos string, p deltaPai
 	materialize(t, repo, p.parent, oldRoot)
 	materialize(t, repo, p.child, newRoot)
 	defer os.RemoveAll(base)
-	doc, err := review(ctx, oldRoot, newRoot, "old", "new")
+	// The verb's tree deadline applies to each pair, as it does on the command line.
+	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	defer cancel()
+	doc, err := review(ctx, oldRoot, newRoot, "old", "new", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,6 +205,24 @@ func gradeReviewPair(ctx context.Context, t *testing.T, repos string, p deltaPai
 	}
 	g.Inputs += len(doc.Inputs)
 	g.Resources += len(doc.Resources)
+	g.InputsUnknown += len(doc.InputsUnknown)
+	g.ResourcesUnknown += len(doc.ResourcesUnknown)
+	g.Moves += len(doc.Files.Moved)
+	for _, f := range doc.Header.Failures {
+		g.Failures[f.Source+"|"+f.Reason]++
+	}
+	for _, c := range doc.Changed {
+		for _, s := range []*view.ReviewSide{c.Old, c.New} {
+			if s == nil || s.FileClass == nil {
+				continue
+			}
+			class := s.FileClass.Primary
+			if class == "" {
+				class = "unknown"
+			}
+			g.FileClasses[class]++
+		}
+	}
 	props := map[string]string{
 		"symbol_set": doc.Properties.SymbolSet, "signature_text": doc.Properties.SignatureText,
 		"dependency_edges": doc.Properties.DependencyEdges, "new_syntax_error": doc.Properties.NewSyntaxError,

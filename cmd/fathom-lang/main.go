@@ -296,7 +296,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	case "delta":
 		err = cmdDelta(ctx, args[1:], in, out)
 	case "review":
-		err = cmdReview(ctx, args[1:], out)
+		err = cmdReview(ctx, args[1:], in, out)
 	case "closure":
 		err = cmdClosure(ctx, args[1:], out)
 	case "cycles":
