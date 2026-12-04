@@ -806,3 +806,25 @@ func TestReviewDepsLimitExits(t *testing.T) {
 		t.Fatalf("exit for a finished review: %v", err)
 	}
 }
+
+// Round 3, item 2: an interrupted run skips its remaining reads as canceled,
+// says so in the header and exits 1, as links does.
+func TestReviewCanceledExits(t *testing.T) {
+	base := t.TempDir()
+	oldDir, newDir := filepath.Join(base, "old"), filepath.Join(base, "new")
+	writeReviewTree(t, oldDir, map[string]string{"fault-hang.txt": "a\n", "keep.txt": "k\n"})
+	writeReviewTree(t, newDir, map[string]string{"fault-hang.txt": "b\n", "keep.txt": "k\n"})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	timer := time.AfterFunc(2*time.Second, cancel)
+	defer timer.Stop()
+	var out, errw bytes.Buffer
+	code := run(ctx, []string{"review", oldDir, newDir}, nil, &out, &errw)
+	var rep reviewReport
+	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+		t.Fatalf("exit %d: %v\n%s", code, err, errw.String())
+	}
+	if code != 1 || !rep.Header.Canceled {
+		t.Fatalf("exit %d header %+v", code, rep.Header)
+	}
+}

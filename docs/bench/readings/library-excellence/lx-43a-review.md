@@ -100,6 +100,9 @@ Files are read in a supervised child (`review -supervised-child`), as `links` an
 `inventory` read theirs: the same `-max-memory` default, the same 30 s tree
 deadline and the same tree file and byte limits. A file past a limit is skipped
 with the limit's name, the limit is listed in `limits_hit`, and the verb exits 1.
+A dependency batch that passes the tree deadline is listed under `failures` and its
+limit in `limits_hit` too (round 3). An interrupted run skips its remaining reads as
+`canceled`, sets `header.canceled` and exits 1, as `links` does (round 3).
 
 Review's `complete` counts measured dependency readers only; dependency facts are
 read only for measured dialects, in one batch per side. `dependency_edges` reads
