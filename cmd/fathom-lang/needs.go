@@ -30,6 +30,7 @@ type needsReport struct {
 type needsRequest struct {
 	Options  deps.NeedsOptions `json:"options"`
 	Deadline time.Duration     `json:"deadline"`
+	Memory   uint64            `json:"memory"`
 }
 
 type stringList []string
@@ -76,7 +77,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return usageError{errors.New("-deadline and -max-files must be positive")}
 	}
 	req := needsRequest{Options: deps.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
-		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles}, Deadline: *deadline}
+		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles}, Deadline: *deadline, Memory: memory}
 	if req.Options.OnUnknown != deps.NeedsRefuse && req.Options.OnUnknown != deps.NeedsWiden {
 		return usageError{errors.New("-on-unknown is refuse or widen")}
 	}
@@ -125,18 +126,26 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 }
 
 // needsKilled is the report of a child that was killed: not complete, with
-// the limit that ended it as a stopper.
+// the limit that ended it as a stopper. Under -on-unknown widen the unit is
+// the provider and nothing of it was listed, which a widen-incomplete
+// stopper states.
 func needsKilled(req needsRequest, reason string) *needsReport {
 	limit := "deadline"
 	if strings.Contains(reason, "memory") {
 		limit = "max_memory"
 	}
+	stoppers := []deps.NeedsStopper{{Cause: deps.NeedsU7Limit, Detail: limit + ": " + reason}}
+	if req.Options.OnUnknown == deps.NeedsWiden {
+		stoppers = append(stoppers, deps.NeedsStopper{Cause: deps.NeedsWidenIncomplete, File: req.Options.Provider,
+			Detail: limit + ": the reader was stopped and the unit was not listed"})
+	}
 	rep := deps.NeedsReport{Provider: req.Options.Provider, Consumer: req.Options.Consumer, NoTests: req.Options.NoTests,
 		OnUnknown: req.Options.OnUnknown, Needed: []string{}, Kept: []deps.NeedsKept{},
-		Stoppers:         []deps.NeedsStopper{{Cause: deps.NeedsU7Limit, Detail: limit + ": " + reason}},
+		Stoppers:         stoppers,
 		UnresolvedListed: []deps.NeedsStopper{}, KeptWithoutProof: []deps.NeedsWidened{}, Reaches: []deps.NeedsReach{},
-		ConsumerDirs: []string{}, Skipped: []deps.NeedsSkip{},
-		Limits: deps.NeedsLimits{MaxFiles: req.Options.MaxFiles, Reached: []string{limit}}}
+		ConsumerDirs: []string{}, PassedThrough: []string{}, Skipped: []deps.NeedsSkip{},
+		Limits: deps.NeedsLimits{MaxFiles: req.Options.MaxFiles, MaxFileBytes: deps.NeedsMaxFileBytes,
+			MaxDirectoryEntries: deps.NeedsMaxDirectoryEntries, MaxMemoryBytes: req.Memory, Reached: []string{limit}}}
 	if rep.Consumer == nil {
 		rep.Consumer = []string{}
 	}
@@ -167,6 +176,7 @@ func runNeedsChild(ctx context.Context, root string, memory uint64, in io.Reader
 			if err != nil {
 				return entry[*needsReport]{Path: ".", Error: err.Error()}, nil
 			}
+			rep.Limits.MaxMemoryBytes = memory
 			if rep.Consumer == nil {
 				rep.Consumer = []string{}
 			}

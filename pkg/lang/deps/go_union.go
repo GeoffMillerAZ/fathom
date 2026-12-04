@@ -62,9 +62,6 @@ type goUnion struct {
 	packages map[[2]string]bool
 }
 
-func (u *goUnion) MaxFileBytes() int        { return maxReadBytes }
-func (u *goUnion) MaxDirectoryEntries() int { return maxPackageEntries }
-
 func (u *goUnion) Companion(name string) bool { return nativeCompanion(name) }
 
 func (u *goUnion) ValidImport(p string) bool { return module.CheckImportPath(p) == nil }
@@ -148,11 +145,20 @@ func (u *goUnion) unionPackage(dir string, importable bool) bool {
 	if code == "" {
 		for _, e := range entries {
 			name := e.Name()
-			if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") ||
+				strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
 				continue
 			}
 			f := u.File(path.Join(dir, name))
-			if f.Package == "" || !f.Admitted || f.Package == "documentation" || (importable && f.Package == "main") {
+			// A file the reader could not read, or an admitted file whose
+			// header does not parse, leaves the package undecided: the
+			// directory is a target, and expanding it states the stopper
+			// (U1, U6 or U7) instead of an unresolved import.
+			if f.Skip != "" || (f.Admitted && !f.Header) {
+				found = true
+				break
+			}
+			if !f.Admitted || f.Package == "documentation" || (importable && f.Package == "main") {
 				continue
 			}
 			found = true
@@ -182,6 +188,9 @@ func (u *goUnion) File(name string) needsGoFile {
 		f.Skip = string(code)
 		return *f
 	}
+	// The header rule needs no parse, so a file whose package clause does
+	// not parse is still admitted or not, and only a followed one is U1.
+	f.Admitted, f.Ignore = goUnionAdmits(src)
 	fset := token.NewFileSet()
 	parsed, err := parser.ParseFile(fset, name, src, parser.ImportsOnly|parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -206,7 +215,6 @@ func (u *goUnion) File(name string) needsGoFile {
 		f.Directives = goDirectiveLines(name, src)
 	}
 	f.Package = parsed.Name.Name
-	f.Admitted, f.Ignore = goUnionAdmits(src)
 	return *f
 }
 

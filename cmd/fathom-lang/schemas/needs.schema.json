@@ -19,13 +19,14 @@
     "kept_without_proof": { "type": "array", "items": { "$ref": "#/$defs/Widened" } },
     "reaches": { "type": "array", "items": { "$ref": "#/$defs/Reach" } },
     "consumer_directories": { "type": "array", "items": { "type": "string" } },
+    "passed_through_directories": { "description": "In-module directories outside the consumer and the provider whose admitted non-test Go files were followed to reach the provider. They are not kept.", "type": "array", "items": { "type": "string" } },
     "consumer_files": { "type": "integer", "minimum": 0 },
     "provider_files": { "type": "integer", "minimum": 0 },
     "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
     "limits": { "$ref": "#/$defs/Limits" },
     "deadline": { "type": "string" }
   },
-  "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
+  "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "passed_through_directories", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
   "additionalProperties": false,
   "$defs": {
     "Kind": {
@@ -55,8 +56,8 @@
       "additionalProperties": false
     },
     "Cause": {
-      "description": "A stopper's cause, U1 to U7 of the design note and a tree with no module file at its root: a closed set.",
-      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file"]
+      "description": "A stopper's cause, U1 to U7 of the design note, a tree with no module file at its root, and widen-incomplete (-on-unknown widen could not list a widened unit whole; the stopper names the unit in file and the reason in detail): a closed set.",
+      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file", "widen-incomplete"]
     },
     "Stopper": {
       "type": "object",
@@ -115,13 +116,15 @@
       "additionalProperties": false
     },
     "Limits": {
+      "description": "The bounds of the read. max_files is raised by -max-files. max_file_bytes and max_directory_entries are the Go reader's fixed bounds: no flag raises them, and a file or directory over one is a reached limit (U7). max_memory_bytes is the memory ceiling of the supervised child (-max-memory).",
       "type": "object",
       "properties": {
         "max_files": { "type": "integer", "minimum": 0 },
         "max_file_bytes": { "type": "integer", "minimum": 0 },
         "max_directory_entries": { "type": "integer", "minimum": 0 },
+        "max_memory_bytes": { "type": "integer", "minimum": 0 },
         "files_walked": { "type": "integer", "minimum": 0 },
-        "reached": { "type": "array", "items": { "enum": ["max_files", "max_directory_entries", "deadline", "max_memory"] } }
+        "reached": { "type": "array", "items": { "enum": ["max_files", "max_file_bytes", "max_directory_entries", "deadline", "max_memory"] } }
       },
       "required": ["max_files", "max_file_bytes", "max_directory_entries", "files_walked", "reached"],
       "additionalProperties": false

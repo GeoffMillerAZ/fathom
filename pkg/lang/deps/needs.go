@@ -30,6 +30,13 @@ const NeedsSchemaVersion = 1
 // DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
 const DefaultNeedsMaxFiles = 200000
 
+// The Go reader's fixed bounds, stated in every needs report: no option
+// raises them, and a file or directory over one is a reached limit (U7).
+const (
+	NeedsMaxFileBytes        = maxReadBytes
+	NeedsMaxDirectoryEntries = maxPackageEntries
+)
+
 // The -on-unknown policies.
 const (
 	NeedsRefuse = "refuse"
@@ -53,8 +60,9 @@ const (
 	NeedsPGO       = "default.pgo"
 )
 
-// The stopper causes U1 to U7 of the design note, and a tree with no module
-// file at its root: a closed set.
+// The stopper causes U1 to U7 of the design note, a tree with no module file
+// at its root, and a widened unit that could not be listed whole: a closed
+// set.
 const (
 	NeedsU1Parse      = "U1-unparsable-followed-file"
 	NeedsU2Unresolved = "U2-unresolved-provider-import"
@@ -64,6 +72,9 @@ const (
 	NeedsU6Unread     = "U6-unread-file"
 	NeedsU7Limit      = "U7-walk-limit"
 	NeedsNoModule     = "no-module-file"
+	// NeedsWidenIncomplete: -on-unknown widen could not list a widened unit
+	// whole; the stopper names the unit and the reason.
+	NeedsWidenIncomplete = "widen-incomplete"
 )
 
 // NeedsOptions selects the consumer and the provider of one module tree.
@@ -130,10 +141,17 @@ type NeedsSkip struct {
 }
 
 // NeedsLimits are the bounds the view walked under, and which were reached.
+// MaxFiles is raised by NeedsOptions.MaxFiles. MaxFileBytes and
+// MaxDirectoryEntries are the Go reader's fixed bounds: no option raises
+// them, and a file or directory over one is a reached limit (U7).
+// MaxMemoryBytes is the memory ceiling of the process that read, when the
+// caller ran the view under one (fathom-lang needs does); 0 means none was
+// stated.
 type NeedsLimits struct {
 	MaxFiles            int      `json:"max_files"`
 	MaxFileBytes        int      `json:"max_file_bytes"`
 	MaxDirectoryEntries int      `json:"max_directory_entries"`
+	MaxMemoryBytes      uint64   `json:"max_memory_bytes,omitempty"`
 	FilesWalked         int      `json:"files_walked"`
 	Reached             []string `json:"reached"`
 }
@@ -153,10 +171,14 @@ type NeedsReport struct {
 	KeptWithoutProof []NeedsWidened `json:"kept_without_proof"`
 	Reaches          []NeedsReach   `json:"reaches"`
 	ConsumerDirs     []string       `json:"consumer_directories"`
-	ConsumerFiles    int            `json:"consumer_files"`
-	ProviderFiles    int            `json:"provider_files"`
-	Skipped          []NeedsSkip    `json:"skipped"`
-	Limits           NeedsLimits    `json:"limits"`
+	// PassedThrough are the in-module directories outside the consumer and
+	// the provider whose admitted non-test Go files were followed to reach
+	// the provider. They are not kept.
+	PassedThrough []string    `json:"passed_through_directories"`
+	ConsumerFiles int         `json:"consumer_files"`
+	ProviderFiles int         `json:"provider_files"`
+	Skipped       []NeedsSkip `json:"skipped"`
+	Limits        NeedsLimits `json:"limits"`
 }
 
 // needsGoImport is one import spec, or one tool line of a module file.
@@ -224,7 +246,9 @@ type needsRun struct {
 	mod      needsGoModule
 	nested   []string
 	goFiles  map[string][]string
+	natives  map[string][]string // directory -> compiled companion file names
 	needed   map[string]bool
+	passed   map[string]bool
 	kept     map[string]NeedsKept
 	stops    map[NeedsStopper]bool
 	listed   map[NeedsStopper]bool
@@ -237,6 +261,7 @@ type needsRun struct {
 type needsItem struct {
 	dir   string
 	chain []NeedsStep
+	pass  bool // a directory outside the consumer and the provider
 }
 
 func needsUnder(dir, prefix string) bool {
@@ -303,8 +328,8 @@ func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, erro
 	n := &needsRun{
 		ctx: ctx, fsys: fsys, r: r, opt: opt,
 		rep: &NeedsReport{Provider: provider, Consumer: shown, NoTests: opt.NoTests, OnUnknown: opt.OnUnknown,
-			Limits: NeedsLimits{MaxFiles: opt.MaxFiles, MaxFileBytes: r.MaxFileBytes(), MaxDirectoryEntries: r.MaxDirectoryEntries()}},
-		goFiles: map[string][]string{}, needed: map[string]bool{}, kept: map[string]NeedsKept{},
+			Limits: NeedsLimits{MaxFiles: opt.MaxFiles, MaxFileBytes: NeedsMaxFileBytes, MaxDirectoryEntries: NeedsMaxDirectoryEntries}},
+		goFiles: map[string][]string{}, natives: map[string][]string{}, needed: map[string]bool{}, passed: map[string]bool{}, kept: map[string]NeedsKept{},
 		stops: map[NeedsStopper]bool{}, listed: map[NeedsStopper]bool{}, skipped: map[string]string{}, widen: map[string]string{},
 	}
 	n.consumer = func(dir string) bool {
@@ -357,6 +382,10 @@ func (n *needsRun) stop(cause, file string, line int, raw, detail string) {
 		if file != "" && file != "." {
 			unit = file
 		}
+	case NeedsU7Limit:
+		if detail == "max_file_bytes" && file != "" {
+			unit = file
+		}
 	}
 	if _, ok := n.widen[unit]; !ok {
 		n.widen[unit] = cause
@@ -372,6 +401,18 @@ func (n *needsRun) skip(name, reason string) {
 	if _, ok := n.skipped[name]; !ok {
 		n.skipped[name] = reason
 	}
+}
+
+// unread records a file the reader did not read: a file over the reader's
+// byte bound is a reached limit (U7), any other reason an unread file (U6).
+func (n *needsRun) unread(name, code string) {
+	n.skip(name, code)
+	if code == string(UnknownReadLimit) {
+		n.limitReached("max_file_bytes")
+		n.stop(NeedsU7Limit, name, 0, "", "max_file_bytes")
+		return
+	}
+	n.stop(NeedsU6Unread, name, 0, "", code)
 }
 
 func (n *needsRun) limitReached(which string) {
@@ -411,14 +452,11 @@ func (n *needsRun) run() {
 			full := path.Join(dir, name)
 			f := n.r.File(full)
 			if f.Skip != "" {
-				n.skip(full, f.Skip)
-				n.stop(NeedsU6Unread, full, 0, "", f.Skip)
+				n.unread(full, f.Skip)
 				continue
 			}
-			if f.Package == "" {
-				n.stop(NeedsU1Parse, full, 0, "", "no package clause")
-				continue
-			}
+			// A file the rule does not admit is not followed, so a missing
+			// package clause there is no U1; follow decides U1 otherwise.
 			if !f.Admitted {
 				continue
 			}
@@ -428,14 +466,16 @@ func (n *needsRun) run() {
 		}
 		if consumerPkg {
 			n.rep.ConsumerDirs = append(n.rep.ConsumerDirs, dir)
+			for _, name := range n.natives[dir] {
+				n.nativeIncludes(path.Join(dir, name), dir)
+			}
 		}
 	}
+	// A tool line or a linkname path outside the module path still goes
+	// through resolve, whose local replace check makes it a U2 stopper.
 	for _, tool := range n.mod.Tools {
-		if _, local := needsSuffix(tool.Raw, n.mod.Path); !local {
-			continue
-		}
-		if to, ok := n.resolve(".", tool.Raw, "go.mod", tool.Line, true); ok && n.provider(to) {
-			n.reach(NeedsStep{File: "go.mod", Line: tool.Line, Kind: NeedsTool}, to, nil)
+		if to, ok := n.resolve(".", tool.Raw, "go.mod", tool.Line, true); ok {
+			n.edge(NeedsStep{File: "go.mod", Line: tool.Line, Kind: NeedsTool}, to, nil)
 		}
 	}
 	for len(n.queue) > 0 {
@@ -446,7 +486,24 @@ func (n *needsRun) run() {
 		}
 		it := n.queue[0]
 		n.queue = n.queue[1:]
-		n.expand(it.dir, it.chain)
+		n.expand(it.dir, it.chain, it.pass)
+	}
+}
+
+// edge follows one reach. A provider directory becomes needed. An in-module
+// directory outside the consumer, the provider and any nested module is
+// passed through: its admitted non-test Go files are followed and it is
+// listed, not kept.
+func (n *needsRun) edge(from NeedsStep, to string, base []NeedsStep) {
+	switch {
+	case n.provider(to):
+		n.reach(from, to, base)
+	case !n.consumer(to) && n.inNested(to) == "":
+		if n.passed[to] {
+			return
+		}
+		n.passed[to] = true
+		n.queue = append(n.queue, needsItem{dir: to, chain: append(slices.Clone(base), from), pass: true})
 	}
 }
 
@@ -464,7 +521,7 @@ func (n *needsRun) reach(from NeedsStep, to string, base []NeedsStep) {
 	}
 	n.needed[to] = true
 	chain := append(slices.Clone(base), from)
-	n.queue = append(n.queue, needsItem{to, chain})
+	n.queue = append(n.queue, needsItem{dir: to, chain: chain})
 }
 
 // walk lists Go files per package directory as go list ./... sees them: no
@@ -508,10 +565,13 @@ func (n *needsRun) walk() {
 			return nil
 		}
 		files++
+		dir := path.Dir(name)
+		if !strings.HasPrefix(base, ".") && !strings.HasPrefix(base, "_") && n.r.Companion(base) {
+			n.natives[dir] = append(n.natives[dir], base)
+		}
 		if !strings.HasSuffix(base, ".go") || strings.HasPrefix(base, ".") || strings.HasPrefix(base, "_") {
 			return nil
 		}
-		dir := path.Dir(name)
 		if !d.Type().IsRegular() {
 			if n.consumer(dir) || n.provider(dir) {
 				n.skip(name, "irregular")
@@ -589,8 +649,8 @@ func (n *needsRun) follow(name string, f needsGoFile, base []NeedsStep, root boo
 		if imp.Raw == "C" || !n.r.ValidImport(imp.Raw) {
 			continue
 		}
-		if to, ok := n.resolve(dir, imp.Raw, name, imp.Line, false); ok && n.provider(to) && to != dir {
-			n.reach(NeedsStep{File: name, Line: imp.Line, Kind: NeedsImport}, to, base)
+		if to, ok := n.resolve(dir, imp.Raw, name, imp.Line, false); ok && to != dir {
+			n.edge(NeedsStep{File: name, Line: imp.Line, Kind: NeedsImport}, to, base)
 		}
 	}
 	for _, c := range f.Cgo {
@@ -634,11 +694,8 @@ func (n *needsRun) follow(name string, f needsGoFile, base []NeedsStep, root boo
 				continue
 			}
 			pkg := target[:slash+1+dot]
-			if _, local := needsSuffix(pkg, n.mod.Path); !local {
-				continue
-			}
-			if to, ok := n.resolve(dir, pkg, name, c.Line, false); ok && n.provider(to) && to != dir {
-				n.reach(NeedsStep{File: name, Line: c.Line, Kind: NeedsLinkname}, to, base)
+			if to, ok := n.resolve(dir, pkg, name, c.Line, false); ok && to != dir {
+				n.edge(NeedsStep{File: name, Line: c.Line, Kind: NeedsLinkname}, to, base)
 			}
 		}
 	}
@@ -668,7 +725,7 @@ func (n *needsRun) readDir(dir string) ([]fs.DirEntry, string) {
 	if !ok {
 		return nil, "missing-config"
 	}
-	limit := n.r.MaxDirectoryEntries()
+	limit := NeedsMaxDirectoryEntries
 	var entries []fs.DirEntry
 	for len(entries) <= limit {
 		more, err := d.ReadDir(limit + 1 - len(entries))
@@ -688,8 +745,9 @@ func (n *needsRun) readDir(dir string) ([]fs.DirEntry, string) {
 }
 
 // expand keeps a needed directory as one unit (E3) and follows its admitted
-// non-test Go files (E4).
-func (n *needsRun) expand(dir string, chain []NeedsStep) {
+// non-test Go files (E4). A passed-through directory is followed the same
+// way and nothing in it is kept.
+func (n *needsRun) expand(dir string, chain []NeedsStep, pass bool) {
 	entries, code := n.readDir(dir)
 	if code != "" {
 		if code == "read-limit" {
@@ -710,7 +768,9 @@ func (n *needsRun) expand(dir string, chain []NeedsStep) {
 			if strings.HasSuffix(name, "_test.go") {
 				continue
 			}
-			n.rep.ProviderFiles++
+			if !pass {
+				n.rep.ProviderFiles++
+			}
 			if !e.Type().IsRegular() {
 				n.skip(full, "irregular")
 				n.stop(NeedsU6Unread, full, 0, "", "irregular")
@@ -718,21 +778,20 @@ func (n *needsRun) expand(dir string, chain []NeedsStep) {
 			}
 			f := n.r.File(full)
 			if f.Skip != "" {
-				n.skip(full, f.Skip)
-				n.stop(NeedsU6Unread, full, 0, "", f.Skip)
+				n.unread(full, f.Skip)
 				continue
 			}
-			if f.Package == "" {
-				n.stop(NeedsU1Parse, full, 0, "", "no package clause")
-				continue
-			}
+			// A file the rule does not admit is kept, labelled and not
+			// followed, so a missing package clause there is no U1.
 			label := NeedsNoBuildSelects
 			if f.Admitted {
 				label = NeedsSelected
 			}
-			n.keep(full, dir, label, NeedsUnit, chain)
+			if !pass {
+				n.keep(full, dir, label, NeedsUnit, chain)
+			}
 			if f.Admitted {
-				n.follow(full, f, chain, false)
+				n.follow(full, f, chain, pass)
 			}
 			continue
 		}
@@ -742,7 +801,9 @@ func (n *needsRun) expand(dir string, chain []NeedsStep) {
 				n.stop(NeedsU6Unread, full, 0, "", "irregular")
 				continue
 			}
-			n.keep(full, dir, "", NeedsCompanion, chain)
+			if !pass {
+				n.keep(full, dir, "", NeedsCompanion, chain)
+			}
 			n.nativeIncludes(full, dir)
 		}
 	}
@@ -874,7 +935,10 @@ func (n *needsRun) cLine(name, dir, l string, line int, preamble bool) {
 		if target == ".." || strings.HasPrefix(target, "../") {
 			return // outside the tree
 		}
-		if _, err := n.r.Stat(target); err == nil {
+		// A target that exists reaches outside the directory; a Stat error
+		// other than not-exist (a symlink or an irregular file anywhere
+		// along the path) cannot be ruled out.
+		if _, err := n.r.Stat(target); err == nil || !errors.Is(err, fs.ErrNotExist) {
 			n.stop(NeedsU5Native, name, line, "#include \""+inc+"\"", path.Dir(target))
 		}
 		return
@@ -920,24 +984,22 @@ func (n *needsRun) cLine(name, dir, l string, line int, preamble bool) {
 		if target == dir || target == ".." || strings.HasPrefix(target, "../") {
 			continue
 		}
-		if info, err := n.r.Stat(target); err == nil && info.IsDir() {
+		if info, err := n.r.Stat(target); (err == nil && info.IsDir()) || (err != nil && !errors.Is(err, fs.ErrNotExist)) {
 			n.stop(NeedsU5Native, name, line, flag+arg, target)
 		}
 	}
 }
 
-// nativeIncludes scans a kept C, header or assembly file for quoted includes
-// that reach outside its directory.
+// nativeIncludes scans a compiled companion, by the reader's closed list,
+// for quoted includes that reach outside its directory. A .syso file is an
+// object file and holds no source line to scan.
 func (n *needsRun) nativeIncludes(name, dir string) {
-	switch strings.ToLower(path.Ext(name)) {
-	case ".c", ".h", ".s":
-	default:
+	if strings.EqualFold(path.Ext(name), ".syso") {
 		return
 	}
 	src, code := n.r.Read(name)
 	if code != "" {
-		n.skip(name, code)
-		n.stop(NeedsU6Unread, name, 0, "", code)
+		n.unread(name, code)
 		return
 	}
 	for i, l := range strings.Split(string(src), "\n") {
@@ -948,7 +1010,20 @@ func (n *needsRun) nativeIncludes(name, dir string) {
 	}
 }
 
+// widenIncomplete states that a widened unit could not be listed whole, and
+// why, so kept_without_proof is never read as the whole unit.
+func (n *needsRun) widenIncomplete(unit, at, reason string) {
+	s := NeedsStopper{Cause: NeedsWidenIncomplete, File: unit, Raw: at, Detail: reason}
+	if !n.stops[s] {
+		n.stops[s] = true
+		n.rep.Stoppers = append(n.rep.Stoppers, s)
+	}
+}
+
 // widenUnits keeps every regular file of each widened unit without proof.
+// A unit that cannot be listed whole (the deadline, the file limit, a
+// symlink or an unreadable entry) gets a widen-incomplete stopper. Only the
+// version control directories are not walked: no rule reaches into them.
 func (n *needsRun) widenUnits() {
 	units := slices.Sorted(func(yield func(string) bool) {
 		for u := range n.widen {
@@ -958,42 +1033,66 @@ func (n *needsRun) widenUnits() {
 		}
 	})
 	seen := map[string]bool{}
+	count := 0
+	list := func(q, unit, cause string) {
+		if _, ok := n.kept[q]; ok || seen[q] {
+			return
+		}
+		seen[q] = true
+		n.rep.KeptWithoutProof = append(n.rep.KeptWithoutProof, NeedsWidened{Path: q, Unit: unit, Cause: cause})
+	}
 	for _, unit := range units {
 		cause := n.widen[unit]
+		if n.ctx.Err() != nil {
+			n.widenIncomplete(unit, "", "deadline: the unit was not listed")
+			continue
+		}
 		info, err := n.r.Stat(unit)
-		if err != nil {
+		switch {
+		case err != nil && errors.Is(err, fs.ErrNotExist):
+			n.widenIncomplete(unit, "", "missing: the unit was not listed")
+			continue
+		case err != nil || (!info.Mode().IsRegular() && !info.IsDir()):
+			n.widenIncomplete(unit, "", "symlink or irregular path, not followed: the unit was not listed")
+			continue
+		case info.Mode().IsRegular():
+			list(unit, unit, cause)
 			continue
 		}
-		if info.Mode().IsRegular() {
-			if _, ok := n.kept[unit]; !ok && !seen[unit] {
-				seen[unit] = true
-				n.rep.KeptWithoutProof = append(n.rep.KeptWithoutProof, NeedsWidened{Path: unit, Unit: unit, Cause: cause})
-			}
-			continue
-		}
-		count := 0
 		_ = fs.WalkDir(n.fsys, unit, func(q string, d fs.DirEntry, err error) error {
-			if err != nil || n.ctx.Err() != nil {
+			if n.ctx.Err() != nil {
+				n.widenIncomplete(unit, q, "deadline: the listing is partial")
 				return fs.SkipAll
 			}
-			if d.IsDir() {
-				if q != unit && (d.Name() == ".git" || strings.HasPrefix(d.Name(), ".")) {
+			if err != nil {
+				n.widenIncomplete(unit, q, "unreadable entry: the listing is partial")
+				if d != nil && d.IsDir() {
 					return fs.SkipDir
 				}
 				return nil
 			}
+			if d.IsDir() {
+				switch d.Name() {
+				case ".git", ".hg", ".svn", ".bzr":
+					if q != unit {
+						return fs.SkipDir
+					}
+				}
+				return nil
+			}
+			if !n.provider(path.Dir(q)) {
+				return nil
+			}
 			if !d.Type().IsRegular() {
+				n.widenIncomplete(unit, q, "symlink or irregular file, not followed: the listing is partial")
 				return nil
 			}
 			if count >= n.opt.MaxFiles {
+				n.widenIncomplete(unit, q, fmt.Sprintf("max_files: the listing stopped at %d files", n.opt.MaxFiles))
 				return fs.SkipAll
 			}
 			count++
-			if _, ok := n.kept[q]; ok || seen[q] || !n.provider(path.Dir(q)) {
-				return nil
-			}
-			seen[q] = true
-			n.rep.KeptWithoutProof = append(n.rep.KeptWithoutProof, NeedsWidened{Path: q, Unit: unit, Cause: cause})
+			list(q, unit, cause)
 			return nil
 		})
 	}
@@ -1032,8 +1131,15 @@ func (n *needsRun) finish() NeedsReport {
 	slices.SortFunc(r.Skipped, func(a, b NeedsSkip) int { return strings.Compare(a.Path, b.Path) })
 	slices.Sort(r.ConsumerDirs)
 	slices.Sort(r.Limits.Reached)
+	r.PassedThrough = slices.Sorted(func(yield func(string) bool) {
+		for d := range n.passed {
+			if !yield(d) {
+				return
+			}
+		}
+	})
 	r.Complete = len(r.Stoppers) == 0
-	for _, s := range []*[]string{&r.Needed, &r.ConsumerDirs, &r.Limits.Reached} {
+	for _, s := range []*[]string{&r.Needed, &r.ConsumerDirs, &r.PassedThrough, &r.Limits.Reached} {
 		if *s == nil {
 			*s = []string{}
 		}
