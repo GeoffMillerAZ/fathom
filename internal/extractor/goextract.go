@@ -84,7 +84,11 @@ func (g *GoExtractor) ExtractDoor(service, relPath string, src []byte, want Door
 
 func (g *GoExtractor) extract(service, relPath string, src []byte, out *DoorOut) ([]core.SymbolNode, error) {
 	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, relPath, src, 0)
+	var mode parser.Mode
+	if out.wantsFingerprints() {
+		mode = parser.ParseComments
+	}
+	f, err := parser.ParseFile(fset, relPath, src, mode)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +144,11 @@ func (g *GoExtractor) extract(service, relPath string, src []byte, out *DoorOut)
 			}
 			nodes = append(nodes, node)
 			if out.wantsFingerprints() {
-				out.Fingerprints = append(out.Fingerprints, fp.funcFact(d))
+				site := goContextSite{keyword: token.FUNC, innerDoc: d.Doc}
+				if d.Recv == nil {
+					site.linkName = d.Name.Name
+				}
+				out.Fingerprints = append(out.Fingerprints, fp.withContext(fp.funcFact(d), site))
 			}
 
 		case *ast.GenDecl:
@@ -252,7 +260,9 @@ func (g *GoExtractor) genDeclNodes(
 				EndLine:  endPos.Line,
 				Tier:     core.TierVerified,
 			})
-			fact(func() NodeFingerprint { return fp.typeFact(ts) })
+			fact(func() NodeFingerprint {
+				return fp.withContext(fp.typeFact(ts), goContextSite{keyword: d.Tok, outerDoc: d.Doc, innerDoc: ts.Doc})
+			})
 			fields := structFieldNodes(service, relPath, fset, ts)
 			nodes = append(nodes, fields...)
 			for range fields {
@@ -261,10 +271,14 @@ func (g *GoExtractor) genDeclNodes(
 		}
 
 	case token.CONST:
-		for _, spec := range d.Specs {
+		var effective *ast.ValueSpec
+		for i, spec := range d.Specs {
 			vs, ok := spec.(*ast.ValueSpec)
 			if !ok {
 				continue
+			}
+			if len(vs.Values) != 0 {
+				effective = vs
 			}
 			endPos := fset.PositionFor(vs.End(), false)
 			for _, name := range vs.Names {
@@ -282,7 +296,13 @@ func (g *GoExtractor) genDeclNodes(
 					EndLine:  endPos.Line,
 					Tier:     core.TierVerified,
 				})
-				fact(func() NodeFingerprint { return fp.valueFact(d.Tok, vs) })
+				fact(func() NodeFingerprint {
+					site := goContextSite{keyword: d.Tok, outerDoc: d.Doc, innerDoc: vs.Doc}
+					if d.Lparen.IsValid() {
+						site.constSpec = &goConstContext{index: i, effective: effective}
+					}
+					return fp.withContext(fp.valueFact(d.Tok, vs), site)
+				})
 			}
 		}
 
@@ -308,7 +328,10 @@ func (g *GoExtractor) genDeclNodes(
 					EndLine:  endPos.Line,
 					Tier:     core.TierVerified,
 				})
-				fact(func() NodeFingerprint { return fp.valueFact(d.Tok, vs) })
+				fact(func() NodeFingerprint {
+					site := goContextSite{keyword: d.Tok, linkName: name.Name, outerDoc: d.Doc, innerDoc: vs.Doc}
+					return fp.withContext(fp.valueFact(d.Tok, vs), site)
+				})
 			}
 		}
 	}

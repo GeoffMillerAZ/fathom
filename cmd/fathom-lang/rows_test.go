@@ -432,9 +432,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	}
 }
 
-// lx54Optional is the LX-54 fingerprint fields of lang.Symbol, present only
-// when the reader has the symbol's exact node.
-var lx54Optional = map[string]bool{"body_fingerprint": true, "signature_fingerprint": true, "node": true, "fingerprint_withheld": true}
+// lx54Optional names the omit-empty Go fingerprint fields of lang.Symbol.
+var lx54Optional = map[string]bool{"body_fingerprint": true, "signature_fingerprint": true, "context": true, "node": true, "fingerprint_withheld": true}
 
 func contains(list []string, s string) bool {
 	for _, x := range list {

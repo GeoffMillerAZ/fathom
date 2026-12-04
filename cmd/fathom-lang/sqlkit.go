@@ -63,7 +63,7 @@ var kitTables = []kitTable{
 	}, Omit: []string{
 		"row",
 		// LX-54 facts stay in rows_raw until the LX-49 fingerprint query has its own proof.
-		"body_fingerprint", "signature_fingerprint", "node", "fingerprint_withheld",
+		"body_fingerprint", "signature_fingerprint", "context", "node", "fingerprint_withheld",
 		// LX-6 doc spans remain available in rows_raw.
 		"doc_line", "doc_end_line",
 	}},
