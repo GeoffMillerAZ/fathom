@@ -69,6 +69,10 @@ const (
 )
     The Snap values of a WindowPlan.
 
+const ReviewCanceled = "canceled"
+    ReviewCanceled is the reason a read or a dependency batch carries when the
+    run was interrupted before it finished.
+
 const ReviewSchemaVersion = 1
     ReviewSchemaVersion is the version of the review document. Fields are added,
     never renamed.
@@ -576,6 +580,7 @@ type ReviewHeader struct {
 	Skipped        []ReviewSkip    `json:"skipped"`
 	AmbiguousMoves int             `json:"ambiguous_moves"`
 	Failures       []ReviewFailure `json:"failures"`
+	Canceled       bool            `json:"canceled"`
 }
     ReviewHeader is E0: the trees, the delta's completeness, the refusals,
     the trust identifiers (none), the limits hit, every skipped path and every

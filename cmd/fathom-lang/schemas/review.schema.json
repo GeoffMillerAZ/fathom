@@ -94,9 +94,10 @@
         "limits_hit": { "type": "array", "items": { "type": "string" } },
         "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
         "ambiguous_moves": { "type": "integer", "minimum": 0 },
-        "failures": { "type": "array", "items": { "$ref": "#/$defs/Failure" } }
+        "failures": { "type": "array", "items": { "$ref": "#/$defs/Failure" } },
+        "canceled": { "type": "boolean" }
       },
-      "required": ["old", "new", "complete", "refused", "trust", "limits_hit", "skipped", "ambiguous_moves", "failures"],
+      "required": ["old", "new", "complete", "refused", "trust", "limits_hit", "skipped", "ambiguous_moves", "failures", "canceled"],
       "additionalProperties": false
     },
     "Identity": {

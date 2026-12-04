@@ -24,7 +24,7 @@ type reviewReport struct {
 	view.ReviewDoc
 }
 
-var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.skipped and files.residuals")
+var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
 
 // cmdReview composes the review of two directory trees from the treedelta,
 // delta, inventory, resource and fileclass views. It reads no version
@@ -54,20 +54,23 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
 	doc, err := review(ctx, flags.Arg(0), flags.Arg(1), *oldLabel, *newLabel, memory)
+	// stop cancels ctx, so read whether the run was interrupted first.
+	interrupted := errors.Is(ctx.Err(), context.Canceled)
 	stop()
 	if err != nil {
 		return err
 	}
+	doc.Header.Canceled = doc.Header.Canceled || interrupted
 	if err := writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc}); err != nil {
 		return err
 	}
 	return reviewExit(doc)
 }
 
-// reviewExit is the verb's exit: 1 when the delta was incomplete or a limit
-// was hit, as links exits.
+// reviewExit is the verb's exit: 1 when the delta was incomplete, a limit
+// was hit or the run was canceled, as links exits.
 func reviewExit(doc view.ReviewDoc) error {
-	if !doc.Header.Complete || len(doc.Header.LimitsHit) != 0 {
+	if !doc.Header.Complete || len(doc.Header.LimitsHit) != 0 || doc.Header.Canceled {
 		return errReviewIncomplete
 	}
 	return nil

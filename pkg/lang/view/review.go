@@ -33,6 +33,10 @@ const (
 	ReviewResourcesIncomplete = "resources-incomplete"
 )
 
+// ReviewCanceled is the reason a read or a dependency batch carries when the
+// run was interrupted before it finished.
+const ReviewCanceled = "canceled"
+
 // Sources a header failure names.
 const (
 	ReviewSourceDeps      = "deps"
@@ -193,6 +197,7 @@ type ReviewHeader struct {
 	Skipped        []ReviewSkip    `json:"skipped"`
 	AmbiguousMoves int             `json:"ambiguous_moves"`
 	Failures       []ReviewFailure `json:"failures"`
+	Canceled       bool            `json:"canceled"`
 }
 
 // ReviewSides holds one string per tree.
@@ -450,6 +455,12 @@ func Review(in ReviewInput) ReviewDoc {
 		if reviewLimits[f.Reason] {
 			limits[f.Reason] = true
 		}
+		doc.Header.Canceled = doc.Header.Canceled || f.Reason == ReviewCanceled
+	}
+	// An interrupted run skips its remaining reads as canceled: the header
+	// says the run was canceled.
+	for _, s := range doc.Header.Skipped {
+		doc.Header.Canceled = doc.Header.Canceled || s.Reason == ReviewCanceled
 	}
 	doc.Header.LimitsHit = slices.Sorted(maps.Keys(limits))
 	slices.SortFunc(doc.Header.Skipped, func(a, b ReviewSkip) int {

@@ -180,3 +180,29 @@ func TestReviewDepsLimitInLimitsHit(t *testing.T) {
 		t.Errorf("a failure that names no limit is in limits_hit: %v", got)
 	}
 }
+
+// Round 3, item 2: a run whose reads or dependency batch were canceled says
+// so in the header.
+func TestReviewCanceledInHeader(t *testing.T) {
+	readable := func() *ReviewRead { return reviewTestRead(t, reviewFlow, reviewFlowBody) }
+	for _, c := range []struct {
+		name string
+		in   ReviewInput
+	}{
+		{"read", reviewChangedInput(reviewFlow, readable(), &ReviewRead{Err: ReviewCanceled})},
+		{"deps", func() ReviewInput {
+			in := reviewChangedInput(reviewFlow, readable(), readable())
+			in.DepsErr = ReviewSides{Old: ReviewCanceled}
+			return in
+		}()},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if doc := Review(c.in); !doc.Header.Canceled {
+				t.Fatalf("header %+v, want canceled", doc.Header)
+			}
+		})
+	}
+	if Review(reviewChangedInput(reviewFlow, readable(), readable())).Header.Canceled {
+		t.Fatal("a finished run reads canceled")
+	}
+}
