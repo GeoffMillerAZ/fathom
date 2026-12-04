@@ -1,0 +1,487 @@
+package deps_test
+
+// LX-67 bar B10 (round 3, item 8): a differential on generated trees. Each
+// seed builds one small module tree (packages, test files, testdata and
+// underscore directories, nested modules, local and remote replace lines,
+// tool lines, build constraints, embeds) whose imports are the standard
+// library and in-module packages only. The view reads it, and so does
+// go list -deps -test, offline, on three configurations. Whenever the view
+// reads complete, its needed directories hold every provider directory the
+// toolchain lists. A seed that reads not complete is counted by stopper
+// cause, and at least 100 of the 300 must read complete, so a view that never
+// reads complete cannot pass by silence.
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+)
+
+const (
+	b10Seeds       = 300
+	b10MinComplete = 100
+	b10Module      = "example.com/m"
+)
+
+// b10Configs are the toolchain configurations the truth is the union of: a
+// GOOS/GOARCH pair and a tag list.
+var b10Configs = [][3]string{{"linux", "amd64", ""}, {"windows", "arm64", "customtag"}, {"darwin", "amd64", ""}}
+
+type b10Pkg struct {
+	dir  string
+	main bool
+	// nested is the module root holding the package when it is in a nested
+	// module, "" for the main module.
+	nested string
+}
+
+func (p b10Pkg) importPath() string { return b10Module + "/" + p.dir }
+
+func (p b10Pkg) name() string {
+	if p.main {
+		return "main"
+	}
+	return strings.TrimLeft(path.Base(p.dir), "_")
+}
+
+type b10Tree struct {
+	files map[string]string
+	opt   deps.NeedsOptions
+	tools bool
+}
+
+// b10Generate builds the tree of one seed.
+func b10Generate(seed uint64) b10Tree {
+	rng := rand.New(rand.NewPCG(seed, 0x4c5836372d423130))
+	chance := func(p float64) bool { return rng.Float64() < p }
+	files := map[string]string{}
+	var mod strings.Builder
+	mod.WriteString("module " + b10Module + "\n\ngo 1.24\n")
+	if chance(0.03) {
+		// A module file past the reader's 2 MiB bound (item 3).
+		mod.WriteString("\n// " + strings.Repeat("x", 2<<20) + "\n")
+	}
+	var requires, replaces, tools []string
+
+	// The nested modules, each in one of four states: not required,
+	// required and replaced to its local directory, required and replaced
+	// to a remote module the offline toolchain cannot load, or a module
+	// whose path is outside the main module path replaced to it.
+	nestedModule := func(root, modPath string) {
+		files[root+"/go.mod"] = "module " + modPath + "\n\ngo 1.24\n"
+		switch rng.IntN(4) {
+		case 1:
+			requires = append(requires, modPath+" v0.0.0")
+			replaces = append(replaces, modPath+" => ./"+root)
+		case 2:
+			requires = append(requires, modPath+" v0.0.0")
+			replaces = append(replaces, modPath+" => example.org/fork/"+path.Base(root)+" v1.0.0")
+		}
+	}
+
+	pkgs := []b10Pkg{{dir: "cmd/app", main: true}}
+	add := func(p float64, pkg b10Pkg) {
+		if chance(p) {
+			pkgs = append(pkgs, pkg)
+		}
+	}
+	add(0.5, b10Pkg{dir: "cmd/two", main: true})
+	add(0.5, b10Pkg{dir: "tools/x"})
+	add(0.6, b10Pkg{dir: "mid"})
+	add(0.5, b10Pkg{dir: "mid2"})
+	add(0.4, b10Pkg{dir: "testdata/fake"})
+	add(0.4, b10Pkg{dir: "_hidden/h"})
+	add(0.35, b10Pkg{dir: "sub/x", nested: "sub"})
+	pkgs = append(pkgs, b10Pkg{dir: "lib/a"})
+	add(0.7, b10Pkg{dir: "lib/b"})
+	add(0.7, b10Pkg{dir: "lib/c"})
+	add(0.5, b10Pkg{dir: "lib/d/e"})
+	add(0.3, b10Pkg{dir: "lib/_u"})
+	add(0.3, b10Pkg{dir: "lib/testdata/t"})
+	add(0.3, b10Pkg{dir: "lib/nest/n", nested: "lib/nest"})
+	for _, p := range pkgs {
+		if p.nested != "" {
+			nestedModule(p.nested, b10Module+"/"+p.nested)
+		}
+	}
+	if chance(0.4) {
+		// A tool line: a main package of the module, or a nested module
+		// replaced to its local directory (item 1), or one whose path is
+		// outside the main module path.
+		switch rng.IntN(3) {
+		case 0:
+			pkgs = append(pkgs, b10Pkg{dir: "lib/gen", main: true})
+			tools = append(tools, b10Module+"/lib/gen")
+		case 1:
+			pkgs = append(pkgs, b10Pkg{dir: "lib/gen", main: true, nested: "lib/gen"})
+			files["lib/gen/go.mod"] = "module " + b10Module + "/gen\n\ngo 1.24\n"
+			requires = append(requires, b10Module+"/gen v0.0.0")
+			replaces = append(replaces, b10Module+"/gen => ./lib/gen")
+			tools = append(tools, b10Module+"/gen")
+		case 2:
+			pkgs = append(pkgs, b10Pkg{dir: "lib/gen", main: true, nested: "lib/gen"})
+			files["lib/gen/go.mod"] = "module example.org/gen\n\ngo 1.24\n"
+			requires = append(requires, "example.org/gen v0.0.0")
+			replaces = append(replaces, "example.org/gen => ./lib/gen")
+			tools = append(tools, "example.org/gen")
+		}
+	}
+	if chance(0.3) {
+		replaces = append(replaces, "example.org/unused => example.org/fork v1.0.0")
+	}
+
+	// Imports go from earlier to later packages of a seeded order, so the
+	// graph has no cycle; a main package is never imported.
+	order := slices.Clone(pkgs[1:])
+	rng.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
+	order = append([]b10Pkg{pkgs[0]}, order...)
+	type file struct{ header, imp string }
+	body := map[string][]file{}
+	for i, p := range order {
+		var later []b10Pkg
+		for _, q := range order[i+1:] {
+			if !q.main {
+				later = append(later, q)
+			}
+		}
+		for k := rng.IntN(4); k > 0 && len(later) > 0; k-- {
+			q := later[rng.IntN(len(later))]
+			var kind string
+			switch x := rng.IntN(100); {
+			case x < 45:
+				kind = ""
+			case x < 62:
+				kind = "test"
+			case x < 70:
+				kind = "//go:build linux"
+			case x < 76:
+				kind = "suffix"
+			case x < 82:
+				kind = "//go:build customtag"
+			case x < 87:
+				kind = "//go:build ignore"
+			case x < 92:
+				kind = "//go:build !linux && !windows"
+			default:
+				kind = "// +build customtag"
+			}
+			body[p.dir] = append(body[p.dir], file{kind, q.importPath()})
+		}
+	}
+	for _, p := range pkgs {
+		files[p.dir+"/"+p.name()+".go"] = "package " + p.name() + "\n" + map[bool]string{true: "\nfunc main() {}\n"}[p.main]
+		for i, f := range body[p.dir] {
+			name := fmt.Sprintf("%s/f%d.go", p.dir, i)
+			header := f.header
+			switch f.header {
+			case "test":
+				name, header = fmt.Sprintf("%s/f%d_test.go", p.dir, i), ""
+			case "suffix":
+				name, header = fmt.Sprintf("%s/f%d_windows.go", p.dir, i), ""
+			}
+			if header != "" {
+				header += "\n\n"
+			}
+			files[name] = header + "package " + p.name() + "\n\nimport _ \"" + f.imp + "\"\n"
+		}
+		if chance(0.02) {
+			// A Go file past the reader's 2 MiB bound (item 5).
+			files[p.dir+"/pad.go"] = "package " + p.name() + "\n\n// " + strings.Repeat("x", 2<<20) + "\n"
+		}
+		if chance(0.2) {
+			// An embed line; one in ten names a file that is not there.
+			files[p.dir+"/embed.go"] = "package " + p.name() + "\n\nimport _ \"embed\"\n\n//go:embed data.txt\nvar data string\n"
+			if !chance(0.1) {
+				files[p.dir+"/data.txt"] = "data\n"
+			}
+		}
+	}
+	if len(requires) > 0 {
+		mod.WriteString("\nrequire (\n\t" + strings.Join(requires, "\n\t") + "\n)\n")
+	}
+	for _, r := range replaces {
+		mod.WriteString("\nreplace " + r + "\n")
+	}
+	for _, t := range tools {
+		mod.WriteString("\ntool " + t + "\n")
+	}
+	files["go.mod"] = mod.String()
+
+	opt := deps.NeedsOptions{Provider: "lib", NoTests: chance(0.2)}
+	switch rng.IntN(10) {
+	case 0, 1, 2:
+		opt.Consumer = []string{"cmd/app"}
+	case 3, 4, 5:
+		opt.Consumer = []string{"cmd/..."}
+	}
+	return b10Tree{files: files, opt: opt, tools: len(tools) > 0}
+}
+
+type b10Result struct {
+	Seed      uint64   `json:"seed"`
+	Complete  bool     `json:"complete"`
+	Causes    []string `json:"causes,omitempty"`
+	Missing   []string `json:"missing,omitempty"`
+	WidenMiss []string `json:"widen_missing,omitempty"`
+	Err       string   `json:"error,omitempty"`
+}
+
+func b10Go(ctx context.Context, gobin, root string, cfg [3]string, args ...string) ([]string, error) {
+	cmd := exec.CommandContext(ctx, gobin, args...)
+	cmd.Dir = root
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local",
+		"CGO_ENABLED=1", "GOOS="+cfg[0], "GOARCH="+cfg[1])
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("go %v: %v: %s", args, err, stderr.Bytes()[:min(600, stderr.Len())])
+	}
+	return strings.Fields(string(out)), nil
+}
+
+// b10Truth is the union over the configurations of the provider directories
+// go list -deps [-test] lists for the consumer's packages and the tool lines.
+func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string]bool, error) {
+	real, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, err
+	}
+	rel := func(abs string) (string, bool) {
+		r, err := filepath.Rel(real, abs)
+		if err != nil || r == ".." || strings.HasPrefix(r, "../") {
+			return "", false
+		}
+		return filepath.ToSlash(r), true
+	}
+	consumer := func(dir string) bool {
+		if len(tree.opt.Consumer) == 0 {
+			return !lx67Under(dir, tree.opt.Provider)
+		}
+		for _, c := range tree.opt.Consumer {
+			if d, sub := strings.CutSuffix(c, "/..."); sub && lx67Under(dir, d) || dir == c {
+				return true
+			}
+		}
+		return false
+	}
+	truth := map[string]bool{}
+	for _, cfg := range b10Configs {
+		lines, err := b10Go(ctx, gobin, root, cfg, "list", "-e", "-tags", cfg[2], "-f", "{{.ImportPath}}|{{.Dir}}", "./...")
+		if err != nil {
+			return nil, err
+		}
+		var roots []string
+		for _, l := range lines {
+			imp, dir, _ := strings.Cut(l, "|")
+			if r, ok := rel(dir); ok && consumer(r) {
+				roots = append(roots, imp)
+			}
+		}
+		if tree.tools {
+			roots = append(roots, "tool")
+		}
+		if len(roots) == 0 {
+			continue
+		}
+		args := []string{"list", "-e", "-deps", "-tags", cfg[2], "-f", "{{.Dir}}"}
+		if !tree.opt.NoTests {
+			args = append(args, "-test")
+		}
+		dirs, err := b10Go(ctx, gobin, root, cfg, append(args, roots...)...)
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range dirs {
+			if r, ok := rel(d); ok && lx67Under(r, tree.opt.Provider) && !consumer(r) {
+				truth[r] = true
+			}
+		}
+	}
+	return truth, nil
+}
+
+func b10Write(root string, files map[string]string) error {
+	for name, body := range files {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// b10One reads one seed with the view (refuse, and widen when not complete)
+// and with the toolchain.
+func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
+	res := b10Result{Seed: seed}
+	tree := b10Generate(seed)
+	root := filepath.Join(scratch, strconv.FormatUint(seed, 10))
+	defer os.RemoveAll(root)
+	if err := b10Write(root, tree.files); err != nil {
+		res.Err = err.Error()
+		return res
+	}
+	r, err := deps.Needs(ctx, os.DirFS(root), tree.opt)
+	if err != nil {
+		res.Err = err.Error()
+		return res
+	}
+	widenOpt := tree.opt
+	widenOpt.OnUnknown = deps.NeedsWiden
+	w, err := deps.Needs(ctx, os.DirFS(root), widenOpt)
+	if err != nil {
+		res.Err = err.Error()
+		return res
+	}
+	truth, err := b10Truth(ctx, gobin, root, tree)
+	if err != nil {
+		res.Err = err.Error()
+		return res
+	}
+	res.Complete = r.Complete
+	for _, s := range r.Stoppers {
+		res.Causes = append(res.Causes, s.Cause)
+	}
+	slices.Sort(res.Causes)
+	res.Causes = slices.Compact(res.Causes)
+	needed := map[string]bool{}
+	for _, d := range r.Needed {
+		needed[d] = true
+	}
+	if r.Complete {
+		for d := range truth {
+			if !needed[d] {
+				res.Missing = append(res.Missing, d)
+			}
+		}
+		slices.Sort(res.Missing)
+		return res
+	}
+	// Widen keeps the smallest stated unit holding every possible target: the
+	// directories it covers, unless a widened unit could not be listed whole,
+	// hold every provider directory the toolchain lists.
+	covered := map[string]bool{}
+	for _, d := range w.Needed {
+		covered[d] = true
+	}
+	partial := false
+	for _, s := range w.Stoppers {
+		partial = partial || s.Cause == deps.NeedsWidenIncomplete
+	}
+	for _, k := range w.KeptWithoutProof {
+		covered[path.Dir(k.Path)] = true
+	}
+	if !partial {
+		for d := range truth {
+			if !covered[d] {
+				res.WidenMiss = append(res.WidenMiss, d)
+			}
+		}
+		slices.Sort(res.WidenMiss)
+	}
+	return res
+}
+
+// TestNeedsB10GeneratedDifferential is bar B10. It runs in the ordinary test
+// run when a go toolchain is on PATH (about 20 seconds on four cores); set
+// FATHOM_LX67_B10_SEEDS to read more seeds, and FATHOM_LX67_OUT to keep the
+// per-seed results.
+func TestNeedsB10GeneratedDifferential(t *testing.T) {
+	if testing.Short() {
+		t.Skip("B10 runs the go toolchain on 300 generated trees")
+	}
+	gobin, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("B10 needs a go toolchain on PATH")
+	}
+	seeds := b10Seeds
+	if s := os.Getenv("FATHOM_LX67_B10_SEEDS"); s != "" {
+		if seeds, err = strconv.Atoi(s); err != nil || seeds < b10Seeds {
+			t.Fatalf("FATHOM_LX67_B10_SEEDS=%q: want a number of at least %d", s, b10Seeds)
+		}
+	}
+	start := time.Now()
+	scratch := t.TempDir()
+	results := make([]b10Result, seeds)
+	var wg sync.WaitGroup
+	next := make(chan int)
+	for range runtime.GOMAXPROCS(0) {
+		wg.Go(func() {
+			for i := range next {
+				results[i] = b10One(t.Context(), gobin, scratch, uint64(i+1))
+			}
+		})
+	}
+	for i := range seeds {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	elapsed := time.Since(start)
+
+	complete := 0
+	causes := map[string]int{}
+	var violations, widenMiss, errs []string
+	for _, r := range results {
+		switch {
+		case r.Err != "":
+			errs = append(errs, fmt.Sprintf("seed %d: %s", r.Seed, r.Err))
+		case r.Complete:
+			complete++
+			if len(r.Missing) > 0 {
+				violations = append(violations, fmt.Sprintf("seed %d complete without %v", r.Seed, r.Missing))
+			}
+		default:
+			for _, c := range r.Causes {
+				causes[c]++
+			}
+			if len(r.WidenMiss) > 0 {
+				widenMiss = append(widenMiss, fmt.Sprintf("seed %d widen without %v (causes %v)", r.Seed, r.WidenMiss, r.Causes))
+			}
+		}
+	}
+	var byCause []string
+	for c, k := range causes {
+		byCause = append(byCause, fmt.Sprintf("%s %d", c, k))
+	}
+	sort.Strings(byCause)
+	t.Logf("B10: %d seeds in %s, %d complete (%.0f%%), %d not complete; seeds by stopper cause: %s",
+		seeds, elapsed.Round(time.Second), complete, 100*float64(complete)/float64(seeds), seeds-complete, strings.Join(byCause, ", "))
+	lx67Write(t, "b10.json", results)
+	for _, e := range errs {
+		t.Error(e)
+	}
+	for _, v := range violations {
+		t.Error(v)
+	}
+	// Widen keeps the smallest unit holding the targets of each unknown,
+	// not what those targets reach in turn, so a widened reading that lacks
+	// a toolchain directory is reported, not failed.
+	t.Logf("B10 widen: %d of %d not-complete seeds keep every toolchain directory without proof or say the listing is partial",
+		seeds-complete-len(errs)-len(widenMiss), seeds-complete-len(errs))
+	for _, v := range widenMiss {
+		t.Log(v)
+	}
+	if complete < b10MinComplete {
+		t.Errorf("%d of %d seeds read complete, want at least %d", complete, seeds, b10MinComplete)
+	}
+}
