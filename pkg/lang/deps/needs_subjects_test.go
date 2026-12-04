@@ -176,12 +176,17 @@ const lx67DepsTmpl = `P	{{.Dir}}	{{.ImportPath}}	{{if .Module}}{{.Module.Path}}{
 	`{{range .TestGoFiles}}F	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .XTestGoFiles}}F	{{$d}}/{{.}}{{"\n"}}{{end}}`
 
 // B is GoFiles and CgoFiles, I IgnoredGoFiles, C the compiled lists, M
-// EmbedFiles (only for a package with no embed error, else X).
+// EmbedFiles (only for a package with no embed error, else X). The same
+// listing with -tags ignore reports b and i for the Go files only
+// (lx67IgnoreTmpl), with -find: the file lists need no import resolution,
+// and files the ignore tag admits may import modules go.mod does not name.
 const lx67FilesTmpl = `{{$d := .Dir}}{{range .GoFiles}}B	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}B	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .IgnoredGoFiles}}I	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .CFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CXXFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .MFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .HFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .FFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .SFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .SwigFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .SwigCXXFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{range .SysoFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .IgnoredOtherFiles}}C	{{$d}}/{{.}}{{"\n"}}{{end}}` +
 	`{{if .Error}}X	{{$d}}{{"\n"}}{{else}}{{range .EmbedFiles}}M	{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}`
+
+const lx67IgnoreTmpl = `{{$d := .Dir}}{{range .GoFiles}}b	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}b	{{$d}}/{{.}}{{"\n"}}{{end}}{{range .IgnoredGoFiles}}i	{{$d}}/{{.}}{{"\n"}}{{end}}`
 
 func lx67Rel(root, abs string) (string, bool) {
 	rel, err := filepath.Rel(root, abs)
@@ -351,11 +356,24 @@ func lx67Files(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, neede
 	builtOn := map[string]map[string]bool{}
 	embedOn := map[string]map[string]bool{}
 	errored, withEmbed := map[string]bool{}, map[string]bool{}
+	// The -tags ignore listing may need go.mod changes (files the ignore
+	// tag admits can import modules go.mod does not name): it reads a
+	// scratch copy of the module files, never the subject's.
+	modfile := filepath.Join(t.TempDir(), "go.mod")
+	for _, f := range []string{"go.mod", "go.sum"} {
+		if data, err := os.ReadFile(filepath.Join(root, f)); err == nil {
+			if err := os.WriteFile(filepath.Join(filepath.Dir(modfile), f), data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	for _, platform := range lx67Platforms {
 		builtOn[platform], embedOn[platform] = map[string]bool{}, map[string]bool{}
 		for i := 0; i < len(pkgs); i += 400 {
 			chunk := pkgs[i:min(i+400, len(pkgs))]
-			for _, l := range lx67GoList(t, pin, root, platform, append([]string{"-f", lx67FilesTmpl}, chunk...)...) {
+			list := lx67GoList(t, pin, root, platform, append([]string{"-f", lx67FilesTmpl}, chunk...)...)
+			list = append(list, lx67GoList(t, pin, root, platform, append([]string{"-find", "-tags", "ignore", "-mod=mod", "-modfile=" + modfile, "-f", lx67IgnoreTmpl}, chunk...)...)...)
+			for _, l := range list {
 				kind, abs, ok := strings.Cut(l, "\t")
 				if !ok {
 					continue
@@ -377,11 +395,7 @@ func lx67Files(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, neede
 			}
 		}
 	}
-	rootFS := os.DirFS(root)
-	d := lx67CompareFiles(r.Kept, needed, lines, func(rel string) bool {
-		_, ignore := deps.NeedsUnionFile(t.Context(), rootFS, rel)
-		return ignore
-	})
+	d := lx67CompareFiles(r.Kept, needed, lines)
 	// B5: the embed targets of the files a platform builds equal that
 	// platform's embed file list, on every needed package with no embed
 	// error. A target reached only from files no platform builds is listed.
@@ -534,27 +548,54 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 			t.Fatal(err)
 		}
 	}
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, _ := lx67Rel(root, p)
-		if d.IsDir() {
-			if d.Name() == ".git" {
-				return filepath.SkipDir
+	// Only the consumer directories the view reports, the directories it
+	// passed through, the module files and the kept set. A listed directory
+	// is copied with its files and its subdirectories that hold no package
+	// of their own (testdata, embed targets); a subdirectory that is a
+	// package is copied only when it is listed itself.
+	listed := map[string]bool{}
+	for _, d := range append(slices.Clone(r.ConsumerDirs), r.PassedThrough...) {
+		listed[d] = true
+	}
+	for dir := range listed {
+		top := filepath.Join(root, filepath.FromSlash(dir))
+		err := filepath.WalkDir(top, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			rel, _ := lx67Rel(root, p)
+			if d.IsDir() {
+				if p == top {
+					return nil
+				}
+				if _, err := os.Stat(filepath.Join(p, "go.mod")); err == nil {
+					return filepath.SkipDir
+				}
+				if provider(rel) && !consumer(rel) {
+					return filepath.SkipDir
+				}
+				n := d.Name()
+				if n == "testdata" || strings.HasPrefix(n, ".") || strings.HasPrefix(n, "_") {
+					return nil
+				}
+				if goFiles, _ := filepath.Glob(filepath.Join(p, "*.go")); len(goFiles) > 0 && !lx67InertDir(rel) {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if d.Type().IsRegular() {
+				copyFile(rel)
 			}
 			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-		// The consumer is every file outside the provider: for a narrowed
-		// consumer (fathom's), the directories that are neither consumer
-		// nor provider stay whole, as vendoring the provider leaves them.
-		if d.Type().IsRegular() && (!provider(path.Dir(rel)) || consumer(path.Dir(rel)) || rel == "go.mod" || rel == "go.sum") {
-			copyFile(rel)
+	}
+	for _, f := range []string{"go.mod", "go.sum"} {
+		if _, err := os.Stat(filepath.Join(root, f)); err == nil {
+			copyFile(f)
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	for _, k := range r.Kept {
 		copyFile(k.Path)
@@ -566,11 +607,26 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 			pkgs = append(pkgs, "./"+dir)
 		}
 	}
+	// go build refuses a named package that holds test files only; vet and
+	// test take it.
+	var buildPkgs []string
+	for _, p := range pkgs {
+		names, _ := filepath.Glob(filepath.Join(scratch, filepath.FromSlash(p), "*.go"))
+		for _, n := range names {
+			if !strings.HasSuffix(n, "_test.go") {
+				buildPkgs = append(buildPkgs, p)
+				break
+			}
+		}
+	}
 	var steps []lx67BuildStep
 	for _, platform := range lx67Platforms {
 		cgo := platform == "linux/amd64"
 		for _, step := range [][]string{{"build"}, {"vet"}, {"test", "-run", "^$", "-exec", "true"}} {
 			args := append(slices.Clone(step), pkgs...)
+			if step[0] == "build" {
+				args = append(slices.Clone(step), buildPkgs...)
+			}
 			cmd := lx67GoCmd(pin, scratch, platform, cgo, args...)
 			out, err := cmd.CombinedOutput()
 			s := lx67BuildStep{Platform: platform, Cgo: cgo, Step: step[0], OK: err == nil}
@@ -582,6 +638,17 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 		}
 	}
 	return steps
+}
+
+// lx67InertDir reports whether a directory below a listed one is inside a
+// tree go list does not walk (testdata, or a name starting with "." or "_").
+func lx67InertDir(rel string) bool {
+	for _, part := range strings.Split(rel, "/") {
+		if part == "testdata" || strings.HasPrefix(part, ".") || strings.HasPrefix(part, "_") {
+			return true
+		}
+	}
+	return false
 }
 
 // lx67Diff is C3. The listing comparison (every non-test Go file kept
@@ -612,9 +679,14 @@ type lx67Diff struct {
 
 // lx67CompareFiles compares the kept files of the needed directories with
 // go list lines "PLATFORM\tKIND\tPATH": B for GoFiles and CgoFiles, I for
-// IgnoredGoFiles, C for the compiled lists, M for EmbedFiles. namesIgnore
-// reports whether a Go file's header names the ignore tag.
-func lx67CompareFiles(kept []deps.NeedsKept, needed map[string]bool, lines []string, namesIgnore func(string) bool) lx67Diff {
+// IgnoredGoFiles, C for the compiled lists, M for EmbedFiles, and b and i for
+// the Go files of the same listing with -tags ignore. Whether a Go file's
+// header names the ignore tag comes from go list alone: it does when setting
+// the ignore tag moves the file between the built and the ignored lists on
+// some platform. A file that names ignore only where that changes nothing on
+// the five platforms (ignore && a tag no default build sets) reads as not
+// naming it, and would surface as a C3 difference, not be hidden.
+func lx67CompareFiles(kept []deps.NeedsKept, needed map[string]bool, lines []string) lx67Diff {
 	var diff lx67Diff
 	keptGo, keptComp, keptEmbed := map[string]string{}, map[string]bool{}, map[string]bool{}
 	for _, k := range kept {
@@ -628,6 +700,27 @@ func lx67CompareFiles(kept []deps.NeedsKept, needed map[string]bool, lines []str
 		}
 	}
 	built, ignored, truthComp, truthEmbed := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	plain, tagged := map[string]bool{}, map[string]bool{} // PLATFORM\tPATH built without and with -tags ignore
+	for _, l := range lines {
+		fields := strings.SplitN(l, "\t", 3)
+		if len(fields) != 3 {
+			continue
+		}
+		switch fields[1] {
+		case "B":
+			plain[fields[0]+"\t"+fields[2]] = true
+		case "b":
+			tagged[fields[0]+"\t"+fields[2]] = true
+		}
+	}
+	namesIgnore := func(f string) bool {
+		for _, platform := range lx67Platforms {
+			if plain[platform+"\t"+f] != tagged[platform+"\t"+f] {
+				return true
+			}
+		}
+		return false
+	}
 	for _, l := range lines {
 		fields := strings.SplitN(l, "\t", 3)
 		if len(fields) != 3 {

@@ -428,8 +428,11 @@ func TestNeedsHarnessCompareFiles(t *testing.T) {
 		"linux/amd64\tB\tp/a.go", "linux/amd64\tI\tp/b.go", "linux/amd64\tI\tp/c.go", "linux/amd64\tI\tp/d.go", "linux/amd64\tC\tp/x.c",
 		"windows/amd64\tB\tp/a.go", "windows/amd64\tB\tp/b.go", "windows/amd64\tI\tp/c.go", "windows/amd64\tI\tp/d.go",
 		"windows/amd64\tB\tq/ignored-dir.go",
+		// -tags ignore: only p/c.go moves, so only it names ignore.
+		"linux/amd64\tb\tp/a.go", "linux/amd64\ti\tp/b.go", "linux/amd64\tb\tp/c.go", "linux/amd64\ti\tp/d.go",
+		"windows/amd64\tb\tp/a.go", "windows/amd64\tb\tp/b.go", "windows/amd64\tb\tp/c.go", "windows/amd64\ti\tp/d.go",
 	}
-	d := lx67CompareFiles(kept, map[string]bool{"p": true}, lines, func(f string) bool { return f == "p/c.go" })
+	d := lx67CompareFiles(kept, map[string]bool{"p": true}, lines)
 	if !slices.Equal(d.LabelViolations, []string{"p/b.go"}) {
 		t.Errorf("label violations %v, want [p/b.go]", d.LabelViolations)
 	}
