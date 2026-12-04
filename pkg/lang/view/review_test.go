@@ -158,3 +158,25 @@ func TestReviewMovesAreRead(t *testing.T) {
 		t.Errorf("a move that is not a change leaves the properties unknown: %+v", doc.Properties)
 	}
 }
+
+// Round 3, item 1: a dependency batch that failed on a limit names the limit
+// in header.limits_hit, and its failure rows stay as they are.
+func TestReviewDepsLimitInLimitsHit(t *testing.T) {
+	old := reviewTestRead(t, "a.js", "import x from './x.js'\n")
+	new := reviewTestRead(t, "a.js", "import y from './y.js'\n")
+	in := reviewChangedInput("a.js", old, new)
+	in.DepsErr = ReviewSides{Old: "time-limit", New: "time-limit"}
+	doc := Review(in)
+	if !slices.Equal(doc.Header.LimitsHit, []string{"time-limit"}) {
+		t.Errorf("limits_hit %v, want [time-limit]", doc.Header.LimitsHit)
+	}
+	want := []ReviewFailure{{Source: ReviewSourceDeps, Side: "new", Reason: "time-limit"},
+		{Source: ReviewSourceDeps, Side: "old", Reason: "time-limit"}}
+	if !slices.Equal(doc.Header.Failures, want) {
+		t.Errorf("failures %+v, want %+v", doc.Header.Failures, want)
+	}
+	in.DepsErr = ReviewSides{New: "read-failed"}
+	if got := Review(in).Header.LimitsHit; len(got) != 0 {
+		t.Errorf("a failure that names no limit is in limits_hit: %v", got)
+	}
+}

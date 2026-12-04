@@ -444,6 +444,13 @@ func Review(in ReviewInput) ReviewDoc {
 			limits[s.Reason] = true
 		}
 	}
+	// A source read that failed on a limit (a dependency batch past the tree
+	// deadline) is a limit hit too; its failure row stays as it is.
+	for _, f := range doc.Header.Failures {
+		if reviewLimits[f.Reason] {
+			limits[f.Reason] = true
+		}
+	}
 	doc.Header.LimitsHit = slices.Sorted(maps.Keys(limits))
 	slices.SortFunc(doc.Header.Skipped, func(a, b ReviewSkip) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Side, b.Side), cmp.Compare(a.Reason, b.Reason))
