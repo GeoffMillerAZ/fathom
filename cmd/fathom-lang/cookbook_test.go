@@ -394,7 +394,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find",
 	"deps": "deps", "deps-rows": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review",
+	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -650,6 +650,8 @@ exit "$rc"
 		"paths-none":        {0, "paths", "json", func(t *testing.T, out, _ string) { checkCookbookPathsNone(t, root, out) }},
 		"review":            {0, "review", "json", func(t *testing.T, out, _ string) { checkCookbookReview(t, root, out) }},
 		"extract-json":      {0, "extract", "json", func(t *testing.T, out, _ string) { checkCookbookExtractJSON(t, out) }},
+		"needs":             {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeeds(t, out) }},
+		"needs-stopper":     {1, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsStopper(t, out) }},
 		"rows-sql-kit": {0, "", "text", func(t *testing.T, out, _ string) {
 			for _, want := range []string{"CREATE VIEW", "rows_identity_duplicates", "engine sqlite"} {
 				if !strings.Contains(out, want) {

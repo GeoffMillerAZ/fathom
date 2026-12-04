@@ -1084,3 +1084,75 @@ func checkCookbookReview(t *testing.T, root, out string) {
 		t.Errorf("a tree against itself reports a change: %s", selfOut)
 	}
 }
+
+// cookbookNeeds is the part of the needs report recipe 26 grades.
+type cookbookNeeds struct {
+	Provider string   `json:"provider"`
+	Consumer []string `json:"consumer"`
+	Complete bool     `json:"complete"`
+	Needed   []string `json:"needed_directories"`
+	Kept     []struct {
+		Path   string `json:"path"`
+		Unit   string `json:"unit"`
+		Label  string `json:"label"`
+		Reason string `json:"reason"`
+		Chain  []struct {
+			File string `json:"file"`
+			Line int    `json:"line"`
+			Kind string `json:"kind"`
+		} `json:"chain"`
+	} `json:"kept"`
+	Stoppers []struct {
+		Cause  string `json:"cause"`
+		File   string `json:"file"`
+		Line   int    `json:"line"`
+		Detail string `json:"detail"`
+	} `json:"stoppers"`
+	OutsideModules []struct {
+		Module string `json:"module"`
+	} `json:"outside_modules"`
+	ConsumerDirs []string `json:"consumer_directories"`
+}
+
+// checkCookbookNeedsKept asserts the kept set the recipe's tree makes true by construction: cmd/app/main.go imports
+// lib/a on line 3 and nothing imports lib/b, so lib/a/a.go is the one file kept, as a member of the imported unit,
+// and lib/b is not needed.
+func checkCookbookNeedsKept(t *testing.T, n cookbookNeeds, out string) {
+	t.Helper()
+	if n.Provider != "lib" || !reflect.DeepEqual(n.Needed, []string{"lib/a"}) ||
+		!reflect.DeepEqual(n.ConsumerDirs, []string{"cmd/app"}) || len(n.Kept) != 1 || len(n.OutsideModules) != 0 {
+		t.Fatalf("needs: provider %q, needed %v, consumer directories %v, %d kept, %d outside modules\n%s",
+			n.Provider, n.Needed, n.ConsumerDirs, len(n.Kept), len(n.OutsideModules), out)
+	}
+	k := n.Kept[0]
+	if k.Path != "lib/a/a.go" || k.Unit != "lib/a" || k.Label != "selected" || k.Reason != "unit member" ||
+		len(k.Chain) != 1 || k.Chain[0].File != "cmd/app/main.go" || k.Chain[0].Line != 3 || k.Chain[0].Kind != "import" {
+		t.Errorf("needs kept %+v, want lib/a/a.go, a selected unit member reached by the import on cmd/app/main.go line 3", k)
+	}
+}
+
+// checkCookbookNeeds: recipe 26, the complete reading. No -consumer flag, no replace, no go.work and no vendor
+// directory, so complete is true with no stopper.
+func checkCookbookNeeds(t *testing.T, out string) {
+	t.Helper()
+	var n cookbookNeeds
+	cookbookDecode(t, "needs", out, &n)
+	if !n.Complete || len(n.Stoppers) != 0 || len(n.Consumer) != 0 {
+		t.Errorf("needs: complete %v, stoppers %+v, consumer %v, want complete with no stopper\n%s", n.Complete, n.Stoppers, n.Consumer, out)
+	}
+	checkCookbookNeedsKept(t, n, out)
+}
+
+// checkCookbookNeedsStopper: recipe 26, the same tree read with -consumer cmd/app. The kept set is the same, and
+// the reading is not complete with exactly one stopper: outside-complete-set, naming the -consumer flag.
+func checkCookbookNeedsStopper(t *testing.T, out string) {
+	t.Helper()
+	var n cookbookNeeds
+	cookbookDecode(t, "needs", out, &n)
+	if n.Complete || len(n.Stoppers) != 1 || n.Stoppers[0].Cause != "outside-complete-set" ||
+		!strings.Contains(n.Stoppers[0].Detail, "-consumer") || !reflect.DeepEqual(n.Consumer, []string{"cmd/app"}) {
+		t.Errorf("needs -consumer: complete %v, stoppers %+v, consumer %v, want one outside-complete-set stopper naming -consumer\n%s",
+			n.Complete, n.Stoppers, n.Consumer, out)
+	}
+	checkCookbookNeedsKept(t, n, out)
+}
