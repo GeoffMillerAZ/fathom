@@ -49,7 +49,7 @@ func (o *goObserver) unknown(code UnknownCode) { o.codes = append(o.codes, strin
 // file the "any tag" rule admits.
 func (g goRead) importTarget(dir string) bool {
 	if !g.union || g.obs == nil {
-		return g.packageSources(dir, "", "")
+		return g.packageSources(dir, "", "", false)
 	}
 	return g.obs.union.unionPackage(dir, !g.obs.command)
 }

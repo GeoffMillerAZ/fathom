@@ -373,7 +373,7 @@ func TestGoModuleWorkspaceVendorAndNestedBoundariesStillRefuse(t *testing.T) {
 		name, path, data, raw string
 		code                  deps.UnknownCode
 	}{
-		{"workspace", "go.work", "go 1.26\nuse .\n", "go.work", deps.UnknownUnsupportedConstruct},
+		{"workspace", "go.work", "go 1.26\nuse .\nreplace example.org/other => ./other\n", "go.work", deps.UnknownUnsupportedConstruct},
 		{"vendor", "vendor/modules.txt", "", "vendor", deps.UnknownUnsupportedConstruct},
 		{"nested", "lib/go.mod", "module example.org/other\n", goDirectiveLocalImport, deps.UnknownUnresolvedAlias},
 	} {

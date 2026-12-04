@@ -94,9 +94,19 @@ replacement destinations, invalid remote replacement majors, invalid tool paths,
 unvalidated GODEBUG settings and a Go floor above the native oracle pin leave
 file-level unknowns. A written module version such as `v1` that needs lookup
 leaves `unresolved-alias` on `go.mod`. The built-in reader leaves repository-local
-replacements unresolved and discloses ambiguity for workspace, vendor and
-nested-module boundaries.
+replacements unresolved and discloses ambiguity for vendor and nested-module
+boundaries.
 [Go module directive reading](../bench/readings/dependency-edges/god-1.md)
+
+In a Go workspace, the built-in reader can bind a written import to a package
+directory under a module named by `use`. It requires one inspectable workspace
+whose use paths name in-tree directories with valid module files. A workspace
+replacement, incompatible configuration, or an unavailable use path keeps the
+workspace unknown. A binding needs one matching module prefix and an ordinary
+target package within that module. Other imports keep their unknowns. The
+workspace manifest, any workspace checksum file and the used module manifests
+are configuration references. The Go dialect remains unmeasured.
+[Go workspace import census](../bench/readings/dependency-edges/lx-72-count.md)
 
 For a Go import resolved within the current module, the built-in reader
 identifies the target package by its directory. The target's `_test.go`

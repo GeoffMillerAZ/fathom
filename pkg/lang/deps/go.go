@@ -35,12 +35,14 @@ type goRead struct {
 }
 
 type goConfig struct {
-	dir            string
-	manifest       *modfile.File
-	ambiguous      bool
-	blockedModules map[string]bool
-	sumsLoaded     bool
-	payloadSums    map[module.Version]string
+	dir             string
+	manifest        *modfile.File
+	ambiguous       bool
+	workspaces      []string
+	vendorAmbiguous bool
+	blockedModules  map[string]bool
+	sumsLoaded      bool
+	payloadSums     map[module.Version]string
 }
 
 func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
@@ -60,7 +62,7 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 	if readingTest && (strings.HasSuffix(packageName, "_test") || packageName == "documentation") {
 		// Go can interpret a _test clause as external and ignores documentation files.
 		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
-	} else if ordinary := g.packageSources(dir, packageName, out.Path); readingTest && !ordinary {
+	} else if ordinary := g.packageSources(dir, packageName, out.Path, false); readingTest && !ordinary {
 		// An ordinary same-package file proves this is an internal test.
 		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
 	}
@@ -69,6 +71,18 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 		g.optionalInput(KindBuildInput, path.Join(dir, "default.pgo"), ResolvedFile)
 	}
 	cfg := g.config(dir)
+	var workspace *goWorkspace
+	if resolver == nil && len(cfg.workspaces) == 1 && !cfg.vendorAmbiguous {
+		workspace = g.workspace(cfg.workspaces[0], &cfg)
+		if workspace != nil {
+			for _, name := range workspace.manifests {
+				g.edge(KindConfigRef, name, name, ResolvedFile, "", 0)
+			}
+			g.out.Unknowns = slices.DeleteFunc(g.out.Unknowns, func(u Unknown) bool {
+				return u.Code == UnknownUnsupportedConstruct && u.Raw == cfg.workspaces[0] && u.Line == 0
+			})
+		}
+	}
 
 	hasEmbed := false
 	for _, spec := range parsed.Imports {
@@ -92,6 +106,8 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 			out.resolveExtension(ctx, resolver, ResolveRequest{
 				Repo: repo, From: out.Path, Raw: raw, Kind: KindImport, Line: line,
 			})
+		} else if workspace != nil {
+			g.resolveWorkspaceImport(&cfg, workspace, dir, raw, line)
 		} else {
 			g.resolveImport(&cfg, dir, raw, line)
 		}
@@ -121,6 +137,7 @@ func (g goRead) config(start string) goConfig {
 		}
 		name := path.Join(dir, "go.work")
 		if g.optionalInput(KindConfigRef, name, ResolvedFile) {
+			cfg.workspaces = append(cfg.workspaces, name)
 			g.optionalInput(KindConfigRef, path.Join(dir, "go.work.sum"), ResolvedFile)
 			cfg.ambiguous = true
 			g.unknown(UnknownUnsupportedConstruct, name, 0, DecideToolchain, DecideConfigFile)
@@ -158,6 +175,7 @@ func (g goRead) config(start string) goConfig {
 				if g.optionalInput(KindConfigRef, vendor, ResolvedDirectory) {
 					g.optionalInput(KindConfigRef, path.Join(vendor, "modules.txt"), ResolvedFile)
 					cfg.ambiguous = true
+					cfg.vendorAmbiguous = true
 					g.unknown(UnknownUnsupportedConstruct, vendor, 0, DecideToolchain, DecideConfigFile)
 				}
 			}
@@ -513,8 +531,9 @@ func (g goRead) withinPackage(base, dir string) bool {
 
 // packageSources inspects a single package directory. When current is set it
 // records sibling build inputs. An import target needs at least one ordinary
-// non-main source file and gives its directory identity.
-func (g goRead) packageSources(dir, wantPackage, current string) bool {
+// non-main source file and gives its directory identity. Workspace targets
+// additionally refuse documentation sources, which the native loader ignores.
+func (g goRead) packageSources(dir, wantPackage, current string, workspaceTarget bool) bool {
 	entries, code := packageEntries(g.repo, dir)
 	if code != "" {
 		g.unknown(code, dir, 0, DecideObservation)
@@ -561,6 +580,10 @@ func (g goRead) packageSources(dir, wantPackage, current string) bool {
 			wantPackage = f.Name.Name
 		}
 		if readingTest && testCompanion && f.Name.Name == wantPackage+"_test" {
+			continue
+		}
+		if workspaceTarget && f.Name.Name == "documentation" {
+			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain)
 			continue
 		}
 		if hasBuildConstraint(f) || hasCgoImport(f) || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {

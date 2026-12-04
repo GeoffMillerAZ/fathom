@@ -37,6 +37,13 @@ type god5Observation struct {
 	refusals      []string
 }
 
+type god5EmptyResolver struct{}
+
+func (god5EmptyResolver) Resolve(_ context.Context, req ResolveRequest) ResolveResult {
+	return ResolveResult{Unknown: &Unknown{Code: UnknownUnresolvedAlias,
+		DecidableBy: []DecidableBy{DecideToolchain, DecideConfigFile}}}
+}
+
 func newGOD5Harness(view fs.FS) (*god5Harness, error) {
 	baseline, err := New(TrustUnmeasured("go"))
 	if err != nil {
@@ -50,8 +57,30 @@ func god5WorkspaceUnknown(u Unknown) bool {
 		slices.Equal(u.DecidableBy, []DecidableBy{DecideConfigFile, DecideToolchain})
 }
 
+// Keep the pre-LX-72 baseline for the historical F76 harness. A supplied
+// resolver disables workspace admission and reproduces the old import refusal.
+func (h *god5Harness) legacyRead(ctx context.Context, input Input, src []byte) (FileDeps, error) {
+	reader := h.baseline
+	for dir := path.Dir(input.Path); ; dir = path.Dir(dir) {
+		if _, err := h.repo.Stat(path.Join(dir, "go.work")); err == nil {
+			var createErr error
+			reader, createErr = New(TrustUnmeasured("go"), WithResolver("go", god5EmptyResolver{}))
+			if createErr != nil {
+				return FileDeps{}, createErr
+			}
+			break
+		}
+		if dir == "." {
+			break
+		}
+	}
+	before, err := reader.ReadFile(ctx, h.view, input, src)
+	before.SuppliedResolver = false
+	return before, err
+}
+
 func (h *god5Harness) read(ctx context.Context, input Input, src []byte) (god5Observation, error) {
-	before, err := h.baseline.ReadFile(ctx, h.view, input, src)
+	before, err := h.legacyRead(ctx, input, src)
 	o := god5Observation{before: before, after: before}
 	if err != nil {
 		return o, err
@@ -217,7 +246,7 @@ func (r god5Resolver) Resolve(ctx context.Context, req ResolveRequest) ResolveRe
 		}
 		scratch := newResult(req.From, "go")
 		g := goRead{ctx: ctx, repo: r.repo, out: &scratch}
-		if g.withinPackage(root, candidate) && g.packageSources(candidate, "", "") && len(scratch.Unknowns) == 0 {
+		if g.withinPackage(root, candidate) && g.packageSources(candidate, "", "", false) && len(scratch.Unknowns) == 0 {
 			if target != "" {
 				return ResolveResult{}
 			}
@@ -269,7 +298,7 @@ func TestGOD5HarnessReachability(t *testing.T) {
 			}
 		}
 	}
-	unused, err := h.baseline.ReadFile(t.Context(), view, input, []byte(source))
+	unused, err := h.legacyRead(t.Context(), input, []byte(source))
 	if err != nil {
 		t.Fatal(err)
 	}
