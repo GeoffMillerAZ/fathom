@@ -19,7 +19,7 @@
     "kept_without_proof": { "type": "array", "items": { "$ref": "#/$defs/Widened" } },
     "reaches": { "type": "array", "items": { "$ref": "#/$defs/Reach" } },
     "consumer_directories": { "type": "array", "items": { "type": "string" } },
-    "passed_through_directories": { "description": "In-module directories outside the consumer and the provider whose admitted non-test Go files were followed to reach the provider. They are not kept.", "type": "array", "items": { "type": "string" } },
+    "passed_through_directories": { "description": "In-module directories outside the provider and any nested module, not followed as consumer roots (a testdata or underscore directory the consumer pattern covers included), whose admitted non-test Go files were followed to reach the provider. They are not kept.", "type": "array", "items": { "type": "string" } },
     "consumer_files": { "type": "integer", "minimum": 0 },
     "provider_files": { "type": "integer", "minimum": 0 },
     "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
@@ -72,7 +72,7 @@
       "additionalProperties": false
     },
     "Listed": {
-      "description": "An unresolved import that does not stop the reading (outside the provider).",
+      "description": "An in-module import outside the provider and any nested module whose directory is absent or holds no Go file any build selects: no build resolves it, so it does not stop the reading (rule no package in the module).",
       "type": "object",
       "properties": {
         "cause": { "const": "unresolved" },

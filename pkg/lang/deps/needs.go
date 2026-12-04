@@ -224,6 +224,9 @@ type needsGoModule struct {
 	Tools     []needsGoImport
 	// LocalReplaces are module paths a replace line points at a local path.
 	LocalReplaces []string
+	// Broken is why a module file at Dir could not be read or parsed: the
+	// reader's code, or "unparsable"; "" when it was read.
+	Broken string
 }
 
 // needsGoResolution is the reader's answer for one import in union mode.
@@ -236,6 +239,65 @@ type needsGoResolution struct {
 
 // ErrNeedsInput identifies a malformed provider or consumer.
 var ErrNeedsInput = errors.New("needs: invalid input")
+
+// needsOutcome is what one reach target (an import, a tool line, a linkname
+// path, an embed target, an include path or a search directory) ends in.
+// The set is closed: a target is kept, followed, proven outside the tree by
+// a rule of needsOutsideRules, or a stopper. There is no fifth outcome, and
+// needs_outcomes_test.go fails if one appears.
+type needsOutcome string
+
+const (
+	// needsKeptTarget: the target is kept, or its provider directory is
+	// needed (and kept whole).
+	needsKeptTarget needsOutcome = "kept"
+	// needsFollowedTarget: the target lies in a directory outside the
+	// provider that the view follows and reports (a consumer directory or
+	// one it passed through), or is the reaching directory itself.
+	needsFollowedTarget needsOutcome = "followed"
+	// needsOutsideTarget: a rule of needsOutsideRules proves the target is
+	// no file of the tree.
+	needsOutsideTarget needsOutcome = "outside"
+	// needsStoppedTarget: the target is a stopper.
+	needsStoppedTarget needsOutcome = "stopper"
+)
+
+// needsOutcomes is the closed list of outcomes.
+var needsOutcomes = []needsOutcome{needsKeptTarget, needsFollowedTarget, needsOutsideTarget, needsStoppedTarget}
+
+// The rules that prove a target outside the tree: a closed list.
+const (
+	// needsOutsideStdlib: a path whose first element has no dot (the
+	// standard library, or cgo's "C"), outside the main module path, that
+	// no local replace covers.
+	needsOutsideStdlib = "standard library"
+	// needsOutsideModule: a module path outside the main module path, or in
+	// a nested module outside the provider, that no local replace, vendor
+	// directory or workspace file maps into the tree.
+	needsOutsideModule = "module outside the tree"
+	// needsOutsideNoPackage: a path under the main module path, outside the
+	// provider and any nested module, whose directory is absent or holds no
+	// Go file any build selects: no build resolves it (listed).
+	needsOutsideNoPackage = "no package in the module"
+	// needsOutsideSearch: an include or search path that names no file of
+	// the tree relative to its directory: the compiler's search path finds
+	// it outside the tree, or nowhere.
+	needsOutsideSearch = "search path outside the tree"
+	// needsOutsideRoot: an absolute path, or one above the root.
+	needsOutsideRoot = "absolute or above the root"
+)
+
+// needsOutsideRules is the closed list of rules.
+var needsOutsideRules = []string{needsOutsideStdlib, needsOutsideModule, needsOutsideNoPackage, needsOutsideSearch, needsOutsideRoot}
+
+// needsDecision is the outcome of one reach target, recorded for the
+// closed-list test; it is not reported.
+type needsDecision struct {
+	From    NeedsStep
+	Target  string
+	Outcome needsOutcome
+	Rule    string
+}
 
 type needsRun struct {
 	ctx      context.Context
@@ -256,6 +318,8 @@ type needsRun struct {
 	widen    map[string]string // unit -> cause
 	queue    []needsItem
 	consumer func(string) bool
+	roots    map[string]bool // consumer directories followed as roots
+	trace    []needsDecision
 }
 
 type needsItem struct {
@@ -279,9 +343,15 @@ func needsCleanPath(p string) (string, bool) {
 // replace. It reads under the reader's bounds, never follows a symlink and
 // runs no tool.
 func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, error) {
+	r, _, err := needsRead(ctx, fsys, opt)
+	return r, err
+}
+
+// needsRead is Needs with the outcome of every reach target.
+func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, []needsDecision, error) {
 	provider, ok := needsCleanPath(opt.Provider)
 	if !ok || opt.Provider == "" {
-		return NeedsReport{}, fmt.Errorf("%w: the provider must be a relative slash path", ErrNeedsInput)
+		return NeedsReport{}, nil, fmt.Errorf("%w: the provider must be a relative slash path", ErrNeedsInput)
 	}
 	type pattern struct {
 		dir     string
@@ -296,7 +366,7 @@ func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, erro
 		}
 		dir, ok := needsCleanPath(dir)
 		if !ok {
-			return NeedsReport{}, fmt.Errorf("%w: a consumer must be a relative slash path", ErrNeedsInput)
+			return NeedsReport{}, nil, fmt.Errorf("%w: a consumer must be a relative slash path", ErrNeedsInput)
 		}
 		patterns = append(patterns, pattern{dir, subtree})
 		if subtree {
@@ -306,14 +376,14 @@ func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, erro
 		}
 	}
 	if len(patterns) == 0 && provider == "." {
-		return NeedsReport{}, fmt.Errorf("%w: a provider of the whole module needs -consumer", ErrNeedsInput)
+		return NeedsReport{}, nil, fmt.Errorf("%w: a provider of the whole module needs -consumer", ErrNeedsInput)
 	}
 	switch opt.OnUnknown {
 	case "":
 		opt.OnUnknown = NeedsRefuse
 	case NeedsRefuse, NeedsWiden:
 	default:
-		return NeedsReport{}, fmt.Errorf("%w: -on-unknown is refuse or widen", ErrNeedsInput)
+		return NeedsReport{}, nil, fmt.Errorf("%w: -on-unknown is refuse or widen", ErrNeedsInput)
 	}
 	if opt.MaxFiles <= 0 {
 		opt.MaxFiles = DefaultNeedsMaxFiles
@@ -331,6 +401,7 @@ func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, erro
 			Limits: NeedsLimits{MaxFiles: opt.MaxFiles, MaxFileBytes: NeedsMaxFileBytes, MaxDirectoryEntries: NeedsMaxDirectoryEntries}},
 		goFiles: map[string][]string{}, natives: map[string][]string{}, needed: map[string]bool{}, passed: map[string]bool{}, kept: map[string]NeedsKept{},
 		stops: map[NeedsStopper]bool{}, listed: map[NeedsStopper]bool{}, skipped: map[string]string{}, widen: map[string]string{},
+		roots: map[string]bool{},
 	}
 	n.consumer = func(dir string) bool {
 		if len(patterns) == 0 {
@@ -344,10 +415,10 @@ func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, erro
 		return false
 	}
 	if info, err := r.Stat(provider); err != nil || !info.IsDir() {
-		return NeedsReport{}, fmt.Errorf("%w: the provider is not a directory of the tree", ErrNeedsInput)
+		return NeedsReport{}, nil, fmt.Errorf("%w: the provider is not a directory of the tree", ErrNeedsInput)
 	}
 	n.run()
-	return n.finish(), nil
+	return n.finish(), n.trace, nil
 }
 
 func (n *needsRun) provider(dir string) bool {
@@ -375,15 +446,17 @@ func (n *needsRun) stop(cause, file string, line int, raw, detail string) {
 			unit = d
 		}
 	case NeedsU3Nested, NeedsU5Native:
-		if detail != "" {
+		if detail != "" && n.isDir(detail) {
 			unit = detail
 		}
 	case NeedsU6Unread:
-		if file != "" && file != "." {
+		// Only a provider file is its own unit: an unread consumer or
+		// passed-through file could reach anywhere in the provider.
+		if file != "" && file != "." && n.provider(path.Dir(file)) {
 			unit = file
 		}
 	case NeedsU7Limit:
-		if detail == "max_file_bytes" && file != "" {
+		if detail == "max_file_bytes" && file != "" && n.provider(path.Dir(file)) {
 			unit = file
 		}
 	}
@@ -415,6 +488,10 @@ func (n *needsRun) unread(name, code string) {
 	n.stop(NeedsU6Unread, name, 0, "", code)
 }
 
+func (n *needsRun) decide(from NeedsStep, target string, out needsOutcome, rule string) {
+	n.trace = append(n.trace, needsDecision{From: from, Target: target, Outcome: out, Rule: rule})
+}
+
 func (n *needsRun) limitReached(which string) {
 	if !slices.Contains(n.rep.Limits.Reached, which) {
 		n.rep.Limits.Reached = append(n.rep.Limits.Reached, which)
@@ -429,6 +506,13 @@ func (n *needsRun) run() {
 		n.stop(NeedsNoModule, "go.mod", 0, "", "")
 		return
 	}
+	switch n.mod.Broken {
+	case "":
+	case "unparsable":
+		n.stop(NeedsU6Unread, "go.mod", 0, "", "the module file does not parse")
+	default:
+		n.unread("go.mod", n.mod.Broken)
+	}
 	reachedLimit := len(n.rep.Limits.Reached) > 0
 	if reachedLimit {
 		return
@@ -440,11 +524,13 @@ func (n *needsRun) run() {
 			}
 		}
 	})
+	// The roots are decided before any is followed, so an edge into a
+	// consumer directory finds it a root whatever the order.
+	rootFiles := map[string][]string{}
 	for _, dir := range dirs {
 		if !n.consumer(dir) || n.inNested(dir) != "" {
 			continue
 		}
-		consumerPkg := false
 		for _, name := range n.goFiles[dir] {
 			if n.opt.NoTests && strings.HasSuffix(name, "_test.go") {
 				continue
@@ -460,23 +546,25 @@ func (n *needsRun) run() {
 			if !f.Admitted {
 				continue
 			}
-			consumerPkg = true
-			n.rep.ConsumerFiles++
-			n.follow(full, f, nil, true)
-		}
-		if consumerPkg {
-			n.rep.ConsumerDirs = append(n.rep.ConsumerDirs, dir)
-			for _, name := range n.natives[dir] {
-				n.nativeIncludes(path.Join(dir, name), dir)
-			}
+			n.roots[dir] = true
+			rootFiles[dir] = append(rootFiles[dir], full)
 		}
 	}
-	// A tool line or a linkname path outside the module path still goes
-	// through resolve, whose local replace check makes it a U2 stopper.
-	for _, tool := range n.mod.Tools {
-		if to, ok := n.resolve(".", tool.Raw, "go.mod", tool.Line, true); ok {
-			n.edge(NeedsStep{File: "go.mod", Line: tool.Line, Kind: NeedsTool}, to, nil)
+	for _, dir := range dirs {
+		if !n.roots[dir] {
+			continue
 		}
+		n.rep.ConsumerDirs = append(n.rep.ConsumerDirs, dir)
+		for _, full := range rootFiles[dir] {
+			n.rep.ConsumerFiles++
+			n.follow(full, n.r.File(full), nil, true)
+		}
+		for _, name := range n.natives[dir] {
+			n.nativeIncludes(path.Join(dir, name), dir)
+		}
+	}
+	for _, tool := range n.mod.Tools {
+		n.goTarget(NeedsStep{File: "go.mod", Line: tool.Line, Kind: NeedsTool}, ".", tool.Raw, nil, true)
 	}
 	for len(n.queue) > 0 {
 		if n.ctx.Err() != nil {
@@ -490,21 +578,29 @@ func (n *needsRun) run() {
 	}
 }
 
-// edge follows one reach. A provider directory becomes needed. An in-module
-// directory outside the consumer, the provider and any nested module is
-// passed through: its admitted non-test Go files are followed and it is
-// listed, not kept.
-func (n *needsRun) edge(from NeedsStep, to string, base []NeedsStep) {
+// edge ends a Go reach that resolved to the module directory to. A provider
+// directory becomes needed (kept). A consumer directory followed as a root
+// is followed already. Any other in-module directory outside the provider
+// and outside a nested module is passed through: its admitted non-test Go
+// files are followed and it is listed, not kept, whether or not the
+// consumer pattern covers it (a testdata or underscore directory the walk
+// skipped).
+func (n *needsRun) edge(from NeedsStep, raw, to string, base []NeedsStep) needsOutcome {
 	switch {
 	case n.provider(to):
 		n.reach(from, to, base)
-	case !n.consumer(to) && n.inNested(to) == "":
-		if n.passed[to] {
-			return
-		}
+		return needsKeptTarget
+	case n.inNested(to) != "":
+		n.stop(NeedsU3Nested, from.File, from.Line, raw, n.inNested(to))
+		return needsStoppedTarget
+	case n.roots[to]:
+		return needsFollowedTarget
+	}
+	if !n.passed[to] {
 		n.passed[to] = true
 		n.queue = append(n.queue, needsItem{dir: to, chain: append(slices.Clone(base), from), pass: true})
 	}
+	return needsFollowedTarget
 }
 
 func needsSuffix(operand, prefix string) (string, bool) {
@@ -597,42 +693,100 @@ func (n *needsRun) inNested(dir string) string {
 	return ""
 }
 
-// resolve maps an import or tool path to a module directory through the
-// reader's own resolution in union mode. ok is false for every import outside
-// the module; a module-internal import that does not resolve is a stopper on
-// the provider's side and is listed elsewhere.
-func (n *needsRun) resolve(fromDir, raw, file string, line int, command bool) (string, bool) {
-	suffix, local := needsSuffix(raw, n.mod.Path)
-	if !local || n.mod.Path == "" {
-		for _, old := range n.mod.LocalReplaces {
-			if _, covers := needsSuffix(raw, old); covers {
-				n.stop(NeedsU2Unresolved, file, line, raw, "replace with a local path")
-				return "", false
-			}
+// goTarget ends one Go reach target (an import, a tool line or a linkname
+// package) in exactly one outcome of needsOutcomes, and records it. Every
+// branch returns an outcome: none drops the target.
+func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsStep, command bool) (out needsOutcome) {
+	rule := ""
+	defer func() { n.decide(from, raw, out, rule) }()
+	stop := func(cause, detail string) needsOutcome {
+		n.stop(cause, from.File, from.Line, raw, detail)
+		return needsStoppedTarget
+	}
+	outside := func(r string) needsOutcome {
+		rule = r
+		return needsOutsideTarget
+	}
+	// A module file that cannot be read or parsed is a stopper for every
+	// import of its module: no rule can say where any path maps.
+	if n.mod.Broken != "" {
+		return stop(NeedsU6Unread, "the module file cannot be read: "+n.mod.Broken)
+	}
+	if raw == "C" && from.Kind == NeedsImport {
+		return outside(needsOutsideStdlib)
+	}
+	if !n.r.ValidImport(raw) {
+		return stop(NeedsU2Unresolved, "not a valid import path")
+	}
+	// A local replace maps the path into the tree: checked first, for every
+	// path, a replace of the main module path itself excepted.
+	for _, old := range n.mod.LocalReplaces {
+		if old == n.mod.Path {
+			continue
 		}
-		return "", false
+		if _, covers := needsSuffix(raw, old); covers {
+			return stop(NeedsU2Unresolved, "replace with a local path")
+		}
+	}
+	suffix, local := needsSuffix(raw, n.mod.Path)
+	if !local {
+		if first, _, _ := strings.Cut(raw, "/"); !strings.Contains(first, ".") {
+			return outside(needsOutsideStdlib)
+		}
+		if n.mod.Ambiguous {
+			return stop(NeedsU2Unresolved, "a vendor directory or workspace file may map it into the tree")
+		}
+		return outside(needsOutsideModule)
 	}
 	target := path.Join(".", suffix)
 	if target == fromDir && !command {
-		return "", false
+		return needsFollowedTarget // the importing directory itself
 	}
-	res := n.r.Resolve(fromDir, raw, line, command)
+	res := n.r.Resolve(fromDir, raw, from.Line, command)
 	if res.Dir != "" {
-		return res.Dir, true
+		return n.edge(from, raw, res.Dir, base)
 	}
 	detail := strings.Join(res.Codes, ",")
-	if nested := n.inNested(target); nested != "" && n.provider(nested) {
-		n.stop(NeedsU3Nested, file, line, raw, nested)
-	} else if n.provider(target) {
-		n.stop(NeedsU2Unresolved, file, line, raw, target)
-	} else {
-		s := NeedsStopper{Cause: "unresolved", File: file, Line: line, Raw: raw, Detail: detail}
-		if !n.listed[s] {
-			n.listed[s] = true
-			n.rep.UnresolvedListed = append(n.rep.UnresolvedListed, s)
+	if n.mod.Ambiguous {
+		return stop(NeedsU2Unresolved, "a vendor directory or workspace file may map it into the tree")
+	}
+	if nested := n.inNested(target); nested != "" {
+		if n.provider(nested) {
+			return stop(NeedsU3Nested, nested)
+		}
+		// No local replace covers it (checked above), so no build maps
+		// the nested module's directory into this module.
+		return outside(needsOutsideModule)
+	}
+	if n.provider(target) {
+		return stop(NeedsU2Unresolved, target)
+	}
+	info, err := n.r.Stat(target)
+	switch {
+	case err != nil && !errors.Is(err, fs.ErrNotExist):
+		n.skip(target, "stat")
+		return stop(NeedsU6Unread, target)
+	case err == nil && info.IsDir():
+		found, code := n.r.PackageState(target, !command)
+		switch {
+		case code == string(UnknownReadLimit):
+			n.limitReached("max_directory_entries")
+			return stop(NeedsU7Limit, "max_directory_entries")
+		case code != "":
+			return stop(NeedsU6Unread, target)
+		case found:
+			// A package the reader would not resolve (a replace or exclude
+			// line, a legacy graph, an overlapping requirement): it may be
+			// built from the tree.
+			return stop(NeedsU2Unresolved, detail)
 		}
 	}
-	return "", false
+	s := NeedsStopper{Cause: "unresolved", File: from.File, Line: from.Line, Raw: raw, Detail: detail}
+	if !n.listed[s] {
+		n.listed[s] = true
+		n.rep.UnresolvedListed = append(n.rep.UnresolvedListed, s)
+	}
+	return outside(needsOutsideNoPackage)
 }
 
 // follow reads the imports, embeds, linkname lines and cgo preamble of one
@@ -646,12 +800,7 @@ func (n *needsRun) follow(name string, f needsGoFile, base []NeedsStep, root boo
 	hasEmbed := false
 	for _, imp := range f.Imports {
 		hasEmbed = hasEmbed || imp.Raw == "embed"
-		if imp.Raw == "C" || !n.r.ValidImport(imp.Raw) {
-			continue
-		}
-		if to, ok := n.resolve(dir, imp.Raw, name, imp.Line, false); ok && to != dir {
-			n.edge(NeedsStep{File: name, Line: imp.Line, Kind: NeedsImport}, to, base)
-		}
+		n.goTarget(NeedsStep{File: name, Line: imp.Line, Kind: NeedsImport}, dir, imp.Raw, base, false)
 	}
 	for _, c := range f.Cgo {
 		n.cLine(name, dir, strings.TrimSpace(c.Text), c.Line, true)
@@ -660,6 +809,7 @@ func (n *needsRun) follow(name string, f needsGoFile, base []NeedsStep, root boo
 		pgo := path.Join(dir, "default.pgo")
 		if info, err := n.r.Stat(pgo); err == nil && info.Mode().IsRegular() {
 			n.keep(pgo, dir, "", NeedsPGO, base)
+			n.decide(NeedsStep{File: name, Kind: NeedsPGO}, pgo, needsKeptTarget, "")
 		}
 	}
 	for _, c := range f.Directives {
@@ -683,20 +833,21 @@ func (n *needsRun) follow(name string, f needsGoFile, base []NeedsStep, root boo
 				n.embed(name, dir, p.Arg, c.Line, base, root)
 			}
 		case "linkname":
+			// The one-argument form names no other package: no target.
 			fields := strings.Fields(args)
-			if len(fields) != 2 {
+			if len(fields) < 2 {
 				continue
 			}
+			step := NeedsStep{File: name, Line: c.Line, Kind: NeedsLinkname}
 			target := fields[1]
 			slash := strings.LastIndexByte(target, '/')
 			dot := strings.IndexByte(target[slash+1:], '.')
-			if dot < 0 {
+			if len(fields) != 2 || dot < 0 {
+				n.stop(NeedsU2Unresolved, name, c.Line, strings.TrimSpace(args), "linkname target names no package")
+				n.decide(step, target, needsStoppedTarget, "")
 				continue
 			}
-			pkg := target[:slash+1+dot]
-			if to, ok := n.resolve(dir, pkg, name, c.Line, false); ok && to != dir {
-				n.edge(NeedsStep{File: name, Line: c.Line, Kind: NeedsLinkname}, to, base)
-			}
+			n.goTarget(step, dir, target[:slash+1+dot], base, false)
 		}
 	}
 }
@@ -812,7 +963,10 @@ func (n *needsRun) expand(dir string, chain []NeedsStep, pass bool) {
 // embed expands one pattern as cmd/go's resolveEmbed does (E5).
 func (n *needsRun) embed(file, dir, pattern string, line int, chain []NeedsStep, root bool) {
 	glob, all := strings.CutPrefix(pattern, "all:")
-	unknown := func(why string) { n.stop(NeedsU4Embed, file, line, pattern, why) }
+	unknown := func(why string) {
+		n.stop(NeedsU4Embed, file, line, pattern, why)
+		n.decide(NeedsStep{File: file, Line: line, Kind: NeedsEmbed}, pattern, needsStoppedTarget, "")
+	}
 	if glob == "." || !fs.ValidPath(glob) {
 		unknown("invalid pattern")
 		return
@@ -911,87 +1065,261 @@ func (n *needsRun) embed(file, dir, pattern string, line int, chain []NeedsStep,
 	}
 	for _, f := range list {
 		if root && !n.provider(path.Dir(f)) {
-			continue // an embed target of a root file is kept only inside the provider
+			// An embed target of a root or passed-through file is kept only
+			// inside the provider; elsewhere it is in the directory the
+			// view follows and reports.
+			n.decide(NeedsStep{File: file, Line: line, Kind: NeedsEmbed}, f, needsFollowedTarget, "")
+			continue
 		}
+		n.decide(NeedsStep{File: file, Line: line, Kind: NeedsEmbed}, f, needsKeptTarget, "")
 		n.rep.Reaches = append(n.rep.Reaches, NeedsReach{From: file, Line: line, Kind: NeedsEmbed, To: f})
 		n.keep(f, dir, "", NeedsEmbed, append(slices.Clone(chain), NeedsStep{File: file, Line: line, Kind: NeedsEmbed}))
 	}
 }
 
-// cLine checks one preamble or native source line for reach outside the
-// package directory (U5). System headers and plain library flags are not
+// cLine reads one cgo preamble line, or one line of a native file of the
+// given extension, for a reach outside the package directory (U5). Every
+// include form the view knows ends in includeTarget; a #cgo flag in
+// cgoFlags; any other directive or flag form that can name a file is a
+// stopper, never ignored. System headers and plain library flags are not
 // stoppers.
 func (n *needsRun) cLine(name, dir, l string, line int, preamble bool) {
-	if rest, ok := strings.CutPrefix(strings.TrimSpace(strings.TrimPrefix(l, "#")), "include"); ok && strings.HasPrefix(l, "#") {
-		rest = strings.TrimSpace(rest)
-		if !strings.HasPrefix(rest, "\"") {
+	l = strings.TrimSpace(l)
+	ext := strings.ToLower(path.Ext(name))
+	if preamble {
+		ext = ".c"
+	}
+	unchecked := func(form string) {
+		n.stop(NeedsU5Native, name, line, l, "a form the view does not check: "+form)
+		n.decide(NeedsStep{File: name, Line: line, Kind: "native"}, l, needsStoppedTarget, "")
+	}
+	switch ext {
+	case ".swig", ".swigcxx":
+		// SWIG: %include, %import and %extern take a quoted or angle file;
+		// %insert takes a section and, optionally, a quoted file.
+		rest, ok := strings.CutPrefix(l, "%")
+		if !ok {
+			break
+		}
+		word, arg := needsDirectiveWord(rest)
+		switch word {
+		case "include", "import", "extern":
+			n.includeArg(name, dir, arg, line, l, unchecked)
+		case "insert":
+			if _, after, found := strings.Cut(arg, ")"); found && strings.TrimSpace(after) != "" {
+				n.includeArg(name, dir, strings.TrimSpace(after), line, l, unchecked)
+			}
+		}
+		return
+	case ".f", ".for", ".f90":
+		// Fortran: an include line, as the compiler reads it, before the
+		// preprocessor's #include below.
+		if word, arg := needsDirectiveWord(l); strings.EqualFold(word, "include") && arg != "" {
+			n.includeArg(name, dir, strings.ReplaceAll(arg, "'", "\""), line, l, unchecked)
 			return
 		}
-		inc, _, _ := strings.Cut(rest[1:], "\"")
-		if inc == "" || strings.HasPrefix(inc, "/") || !strings.Contains(inc, "/") {
+	case ".s":
+		// The GNU assembler's own include and binary include.
+		if word, arg := needsDirectiveWord(strings.TrimPrefix(l, ".")); strings.HasPrefix(l, ".") && (word == "include" || word == "incbin") {
+			n.includeArg(name, dir, arg, line, l, unchecked)
 			return
 		}
-		target := path.Join(dir, inc)
-		if target == ".." || strings.HasPrefix(target, "../") {
-			return // outside the tree
+	}
+	rest, ok := strings.CutPrefix(l, "#")
+	if !ok {
+		return
+	}
+	word, arg := needsDirectiveWord(rest)
+	switch word {
+	case "include", "import", "include_next":
+		n.includeArg(name, dir, arg, line, l, unchecked)
+	case "cgo":
+		if preamble {
+			n.cgoFlags(name, dir, arg, line, l, unchecked)
 		}
-		// A target that exists reaches outside the directory; a Stat error
+	}
+}
+
+// needsDirectiveWord splits a directive into its word and the rest.
+func needsDirectiveWord(s string) (string, string) {
+	s = strings.TrimSpace(s)
+	i := strings.IndexFunc(s, func(r rune) bool { return !(r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z') })
+	if i < 0 {
+		return s, ""
+	}
+	return s[:i], strings.TrimSpace(s[i:])
+}
+
+// includeArg reads the operand of an include form: a quoted or angle name
+// goes to includeTarget, any other operand (a macro) is a stopper.
+func (n *needsRun) includeArg(name, dir, arg string, line int, raw string, unchecked func(string)) {
+	var inc string
+	switch {
+	case strings.HasPrefix(arg, "\""):
+		inc, _, _ = strings.Cut(arg[1:], "\"")
+	case strings.HasPrefix(arg, "<"):
+		inc, _, _ = strings.Cut(arg[1:], ">")
+	default:
+		unchecked("computed include")
+		return
+	}
+	n.includeTarget(name, dir, inc, line, raw)
+}
+
+// includeTarget ends one included file in exactly one outcome: a file of the
+// tree in its own directory is kept as a unit member (a compiled companion)
+// or held by the consumer or passed-through directory it is in; any other
+// file of the tree, an unkept file of a needed directory, or a path the view
+// cannot stat is a stopper; a name that is no file of the tree is found on
+// the compiler's search path outside the tree, and an absolute path or one
+// above the root names no file under the root.
+func (n *needsRun) includeTarget(name, dir, inc string, line int, raw string) {
+	step := NeedsStep{File: name, Line: line, Kind: "include"}
+	if inc == "" {
+		n.stop(NeedsU5Native, name, line, raw, "an empty include")
+		n.decide(step, inc, needsStoppedTarget, "")
+		return
+	}
+	target := path.Join(dir, inc)
+	if strings.HasPrefix(inc, "/") || target == ".." || strings.HasPrefix(target, "../") {
+		n.decide(step, inc, needsOutsideTarget, needsOutsideRoot)
+		return
+	}
+	info, err := n.r.Stat(target)
+	switch {
+	case err != nil && errors.Is(err, fs.ErrNotExist):
+		n.decide(step, inc, needsOutsideTarget, needsOutsideSearch)
+		return
+	case err == nil && path.Dir(target) == dir && info.Mode().IsRegular():
+		base := path.Base(target)
+		switch {
+		case !n.provider(dir):
+			n.decide(step, inc, needsFollowedTarget, "")
+			return
+		case n.r.Companion(base) && !strings.HasPrefix(base, ".") && !strings.HasPrefix(base, "_"):
+			n.decide(step, inc, needsKeptTarget, "")
+			return
+		}
+		n.stop(NeedsU5Native, name, line, raw, "a file of the directory the view does not keep")
+	default:
+		// A file elsewhere in the tree, a directory, or a Stat error
 		// other than not-exist (a symlink or an irregular file anywhere
 		// along the path) cannot be ruled out.
-		if _, err := n.r.Stat(target); err == nil || !errors.Is(err, fs.ErrNotExist) {
-			n.stop(NeedsU5Native, name, line, "#include \""+inc+"\"", path.Dir(target))
-		}
+		n.stop(NeedsU5Native, name, line, raw, path.Dir(target))
+	}
+	n.decide(step, inc, needsStoppedTarget, "")
+}
+
+// cgoFlags reads the flags of one #cgo line. -I and -L name a search
+// directory (searchDir); a flag of needsInertFlags names no file; any other
+// flag, or a bare operand that names a file of the tree, is a stopper.
+func (n *needsRun) cgoFlags(name, dir, rest string, line int, raw string, unchecked func(string)) {
+	head, flags, ok := strings.Cut(rest, ":")
+	if !ok {
+		unchecked("#cgo line with no variable")
 		return
 	}
-	if !preamble {
+	verb := ""
+	if f := strings.Fields(head); len(f) > 0 {
+		verb = f[len(f)-1]
+	}
+	switch verb {
+	case "pkg-config":
+		return // package names, resolved by pkg-config outside the tree
+	case "CFLAGS", "CPPFLAGS", "CXXFLAGS", "FFLAGS", "LDFLAGS":
+	default:
+		unchecked("#cgo " + verb)
 		return
 	}
-	fields := strings.Fields(l)
-	if len(fields) == 0 || fields[0] != "#cgo" {
-		return
-	}
-	for i := 1; i < len(fields); i++ {
-		f := fields[i]
-		var arg, flag string
+	fields := strings.Fields(flags)
+	for i := 0; i < len(fields); i++ {
+		f := strings.Trim(fields[i], "\"'")
 		switch {
 		case f == "-I" || f == "-L":
 			if i+1 >= len(fields) {
 				continue
 			}
-			flag, arg = f, fields[i+1]
 			i++
+			n.searchDir(name, dir, f, strings.Trim(fields[i], "\"'"), line)
 		case strings.HasPrefix(f, "-I") || strings.HasPrefix(f, "-L"):
-			flag, arg = f[:2], f[2:]
+			n.searchDir(name, dir, f[:2], f[2:], line)
+		case f == "-framework":
+			i++ // a framework name, found on the framework search path
+		case strings.HasPrefix(f, "-"):
+			if !needsInertFlag(f) {
+				unchecked(f)
+			}
 		default:
-			continue
-		}
-		arg = strings.Trim(arg, "\"'")
-		if rel, ok := strings.CutPrefix(arg, "${SRCDIR}"); ok {
-			rel = strings.TrimPrefix(rel, "/")
-			if rel == ".." || strings.HasPrefix(rel, "../") || strings.Contains(rel, "/..") {
-				n.stop(NeedsU5Native, name, line, flag+arg, n.opt.Provider)
-				continue
-			}
-			arg = rel
-			if arg == "" {
-				continue
-			}
-		}
-		if arg == "" || strings.HasPrefix(arg, "/") {
-			continue
-		}
-		target := path.Join(dir, arg)
-		if target == dir || target == ".." || strings.HasPrefix(target, "../") {
-			continue
-		}
-		if info, err := n.r.Stat(target); (err == nil && info.IsDir()) || (err != nil && !errors.Is(err, fs.ErrNotExist)) {
-			n.stop(NeedsU5Native, name, line, flag+arg, target)
+			// A bare operand is a file the linker or compiler reads.
+			n.includeTarget(name, dir, strings.ReplaceAll(f, "${SRCDIR}", "."), line, raw)
 		}
 	}
 }
 
+// needsInertFlags are the flag prefixes that name no file, unless a value
+// after "=" or "," holds a path.
+var needsInertFlags = []string{"-D", "-U", "-O", "-W", "-f", "-m", "-g", "-std=", "-l", "-pthread", "-pedantic",
+	"-ansi", "-static", "-shared", "-rdynamic", "-s", "-w"}
+
+func needsInertFlag(f string) bool {
+	if strings.Contains(f, "/") || strings.Contains(f, "${SRCDIR}") {
+		return false
+	}
+	for _, p := range needsInertFlags {
+		if strings.HasPrefix(f, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// searchDir ends one -I or -L directory in one outcome: the package
+// directory itself (its companions are kept with it), a directory of the
+// tree outside it or a path the view cannot stat (a stopper), or a path
+// that names no directory under the root.
+func (n *needsRun) searchDir(name, dir, flag, arg string, line int) {
+	step := NeedsStep{File: name, Line: line, Kind: "search directory"}
+	raw := flag + arg
+	if rel, ok := strings.CutPrefix(arg, "${SRCDIR}"); ok {
+		rel = strings.TrimPrefix(rel, "/")
+		if rel == ".." || strings.HasPrefix(rel, "../") || strings.Contains(rel, "/..") {
+			n.stop(NeedsU5Native, name, line, raw, n.opt.Provider)
+			n.decide(step, raw, needsStoppedTarget, "")
+			return
+		}
+		arg = rel
+		if arg == "" {
+			arg = "."
+		}
+	}
+	if arg == "" || strings.HasPrefix(arg, "/") {
+		n.decide(step, raw, needsOutsideTarget, needsOutsideRoot)
+		return
+	}
+	target := path.Join(dir, arg)
+	switch {
+	case target == dir:
+		if n.provider(dir) {
+			n.decide(step, raw, needsKeptTarget, "")
+		} else {
+			n.decide(step, raw, needsFollowedTarget, "")
+		}
+		return
+	case target == ".." || strings.HasPrefix(target, "../"):
+		n.decide(step, raw, needsOutsideTarget, needsOutsideRoot)
+		return
+	}
+	info, err := n.r.Stat(target)
+	if err != nil && errors.Is(err, fs.ErrNotExist) || err == nil && !info.IsDir() {
+		n.decide(step, raw, needsOutsideTarget, needsOutsideSearch)
+		return
+	}
+	n.stop(NeedsU5Native, name, line, raw, target)
+	n.decide(step, raw, needsStoppedTarget, "")
+}
+
 // nativeIncludes scans a compiled companion, by the reader's closed list,
-// for quoted includes that reach outside its directory. A .syso file is an
+// for every form that can reach outside its directory. A .syso file is an
 // object file and holds no source line to scan.
 func (n *needsRun) nativeIncludes(name, dir string) {
 	if strings.EqualFold(path.Ext(name), ".syso") {
@@ -1003,8 +1331,7 @@ func (n *needsRun) nativeIncludes(name, dir string) {
 		return
 	}
 	for i, l := range strings.Split(string(src), "\n") {
-		l = strings.TrimSpace(l)
-		if strings.HasPrefix(l, "#") {
+		if l = strings.TrimSpace(l); l != "" {
 			n.cLine(name, dir, l, i+1, false)
 		}
 	}
