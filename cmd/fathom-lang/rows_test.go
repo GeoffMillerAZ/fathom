@@ -124,7 +124,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths"}
+var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "needs"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -182,7 +182,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]"} {
+	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|needs]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}

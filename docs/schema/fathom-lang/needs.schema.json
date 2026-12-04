@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/needs.schema.json",
+  "title": "fathom-lang needs (provisional)",
+  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. Sorted and byte-identical across runs and checkout paths.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "module": { "type": "string" },
+    "provider": { "type": "string", "minLength": 1 },
+    "consumer": { "type": "array", "items": { "type": "string" } },
+    "no_tests": { "type": "boolean" },
+    "on_unknown": { "enum": ["refuse", "widen"] },
+    "complete": { "type": "boolean" },
+    "needed_directories": { "type": "array", "items": { "type": "string" } },
+    "kept": { "type": "array", "items": { "$ref": "#/$defs/Kept" } },
+    "stoppers": { "type": "array", "items": { "$ref": "#/$defs/Stopper" } },
+    "unresolved_listed": { "type": "array", "items": { "$ref": "#/$defs/Listed" } },
+    "kept_without_proof": { "type": "array", "items": { "$ref": "#/$defs/Widened" } },
+    "reaches": { "type": "array", "items": { "$ref": "#/$defs/Reach" } },
+    "consumer_directories": { "type": "array", "items": { "type": "string" } },
+    "consumer_files": { "type": "integer", "minimum": 0 },
+    "provider_files": { "type": "integer", "minimum": 0 },
+    "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
+    "limits": { "$ref": "#/$defs/Limits" },
+    "deadline": { "type": "string" }
+  },
+  "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
+  "additionalProperties": false,
+  "$defs": {
+    "Kind": {
+      "description": "The reason of a kept file, and the kind of a chain step: a closed set.",
+      "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo"]
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "kind": { "enum": ["import", "embed", "tool line", "linkname"] }
+      },
+      "required": ["file", "line", "kind"],
+      "additionalProperties": false
+    },
+    "Kept": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "unit": { "type": "string" },
+        "label": { "enum": ["selected", "no build selects"] },
+        "reason": { "$ref": "#/$defs/Kind" },
+        "chain": { "type": "array", "items": { "$ref": "#/$defs/Step" } }
+      },
+      "required": ["path", "unit", "reason", "chain"],
+      "additionalProperties": false
+    },
+    "Cause": {
+      "description": "A stopper's cause, U1 to U7 of the design note and a tree with no module file at its root: a closed set.",
+      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file"]
+    },
+    "Stopper": {
+      "type": "object",
+      "properties": {
+        "cause": { "$ref": "#/$defs/Cause" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "raw": { "type": "string" },
+        "detail": { "type": "string" }
+      },
+      "required": ["cause", "file", "line"],
+      "additionalProperties": false
+    },
+    "Listed": {
+      "description": "An unresolved import that does not stop the reading (outside the provider).",
+      "type": "object",
+      "properties": {
+        "cause": { "const": "unresolved" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "raw": { "type": "string" },
+        "detail": { "type": "string" }
+      },
+      "required": ["cause", "file", "line"],
+      "additionalProperties": false
+    },
+    "Widened": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "unit": { "type": "string" },
+        "cause": { "$ref": "#/$defs/Cause" }
+      },
+      "required": ["path", "unit", "cause"],
+      "additionalProperties": false
+    },
+    "Reach": {
+      "description": "One edge into a needed directory, or one embed line to a kept file.",
+      "type": "object",
+      "properties": {
+        "from": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "kind": { "enum": ["import", "embed", "tool line", "linkname"] },
+        "to": { "type": "string" }
+      },
+      "required": ["from", "line", "kind", "to"],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "reason": { "type": "string" }
+      },
+      "required": ["path", "reason"],
+      "additionalProperties": false
+    },
+    "Limits": {
+      "type": "object",
+      "properties": {
+        "max_files": { "type": "integer", "minimum": 0 },
+        "max_file_bytes": { "type": "integer", "minimum": 0 },
+        "max_directory_entries": { "type": "integer", "minimum": 0 },
+        "files_walked": { "type": "integer", "minimum": 0 },
+        "reached": { "type": "array", "items": { "enum": ["max_files", "max_directory_entries", "deadline", "max_memory"] } }
+      },
+      "required": ["max_files", "max_file_bytes", "max_directory_entries", "files_walked", "reached"],
+      "additionalProperties": false
+    }
+  }
+}
