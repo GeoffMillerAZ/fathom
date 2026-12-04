@@ -183,3 +183,38 @@ func TestLX67U1HeaderOnly(t *testing.T) {
 		}
 	})
 }
+
+// C3 as the note defines it: kept `selected` Go files against GoFiles,
+// CgoFiles and the ignored Go files that do not name ignore, over the
+// platforms; a file labelled `no build selects` is in no platform's GoFiles
+// or CgoFiles.
+func TestLX67CompareFiles(t *testing.T) {
+	kept := []lx67Kept{
+		{Path: "p/a.go", Reason: lx67KindUnit, Label: lx67LabelSel},
+		{Path: "p/b.go", Reason: lx67KindUnit, Label: lx67LabelNone}, // built on one platform: a label violation
+		{Path: "p/c.go", Reason: lx67KindUnit, Label: lx67LabelNone}, // names ignore
+		{Path: "p/d.go", Reason: lx67KindUnit, Label: lx67LabelSel},  // selected, no platform builds it
+		{Path: "p/x.c", Reason: lx67KindComp},
+	}
+	lines := []string{
+		"linux/amd64\tB\tp/a.go", "linux/amd64\tI\tp/b.go", "linux/amd64\tI\tp/c.go", "linux/amd64\tI\tp/d.go", "linux/amd64\tC\tp/x.c",
+		"windows/amd64\tB\tp/a.go", "windows/amd64\tB\tp/b.go", "windows/amd64\tI\tp/c.go", "windows/amd64\tI\tp/d.go",
+		"windows/amd64\tB\tq/ignored-dir.go",
+	}
+	d := lx67CompareFiles(kept, map[string]bool{"p": true}, lines, func(f string) bool { return f == "p/c.go" })
+	if !slices.Equal(d.LabelViolations, []string{"p/b.go"}) {
+		t.Errorf("label violations %v, want [p/b.go]", d.LabelViolations)
+	}
+	if d.OnlyKept != 0 || d.OnlyTruth != 1 || d.DirsDiffer != 1 {
+		t.Errorf("C3 only kept %d only in go list %d dirs differing %d, want 0 1 1", d.OnlyKept, d.OnlyTruth, d.DirsDiffer)
+	}
+	if d.SelectedNotBuilt != 1 || !slices.Equal(d.SelectedNotBuiltFiles, []string{"p/d.go"}) {
+		t.Errorf("selected not built %d %v, want 1 [p/d.go]", d.SelectedNotBuilt, d.SelectedNotBuiltFiles)
+	}
+	if d.ListingOnlyKept != 0 || d.ListingOnlyGoList != 0 {
+		t.Errorf("listing differences %d %d, want 0 0", d.ListingOnlyKept, d.ListingOnlyGoList)
+	}
+	if d.Dirs != 1 || d.CompKept != 1 || d.CompTruth != 1 || d.CompDiffers != 0 {
+		t.Errorf("dirs %d companions %d/%d differ %d", d.Dirs, d.CompKept, d.CompTruth, d.CompDiffers)
+	}
+}
