@@ -19,7 +19,8 @@ the reader could not see can change the answer. Found: a stopper on the target o
 on a node nearer the start than the path's length keeps the answer incomplete,
 since a hidden arc there could give a shorter path. Not found: a stopper on any
 node reachable from the start keeps the answer incomplete, since a hidden arc
-could give a path. A directory import ends at its
+could give a path. "tree_complete" is true when no stopper's "class" is may,
+so no hidden arc can change the answer for a tree node. A directory import ends at its
 unexpanded directory node: a search that reaches one reads incomplete
 (directory-dependency). -deps-kinds sets the
 deps edge kinds followed (default import, embed, build-input; see closure);
@@ -34,6 +35,7 @@ type pathsReport struct {
 	DepsKinds     []string          `json:"deps_kinds"`
 	Found         bool              `json:"found"`
 	Complete      bool              `json:"complete"`
+	TreeComplete  bool              `json:"tree_complete"`
 	Arcs          []graphArcOut     `json:"arcs"`
 	Stoppers      []graphStopperOut `json:"stoppers"`
 	Trusted       []string          `json:"trusted"`
@@ -71,7 +73,7 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	report := pathsReport{
-		SchemaVersion: schemaVersion, From: from, To: to, Kinds: run.kinds.names(), DepsKinds: run.kinds.followedDepsKinds(), Found: p.Found, Complete: p.Complete,
+		SchemaVersion: schemaVersion, From: from, To: to, Kinds: run.kinds.names(), DepsKinds: run.kinds.followedDepsKinds(), Found: p.Found, Complete: p.Complete, TreeComplete: b.treeComplete(p.Stoppers),
 		Arcs: b.arcsOut(p.Arcs), Stoppers: b.stoppersOut(p.Stoppers), Trusted: b.trusted,
 		FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}

@@ -41,10 +41,12 @@
     }
   ],
   "complete": false,
+  "tree_complete": false,
   "depth_cut": false,
   "stoppers": [
     {
       "id": "d:lib/",
+      "class": "may",
       "stops": [
         {
           "code": "directory-dependency",

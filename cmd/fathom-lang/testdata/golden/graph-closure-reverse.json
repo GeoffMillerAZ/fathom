@@ -41,10 +41,12 @@
     }
   ],
   "complete": false,
+  "tree_complete": false,
   "depth_cut": false,
   "stoppers": [
     {
       "id": "d:lib/",
+      "class": "may",
       "stops": [
         {
           "code": "directory-dependency",
@@ -56,6 +58,7 @@
     },
     {
       "id": "f:.github/workflows/ci.yml",
+      "class": "may",
       "stops": [
         {
           "code": "unmeasured-reader",
@@ -73,6 +76,7 @@
     },
     {
       "id": "f:go.mod",
+      "class": "may",
       "stops": [
         {
           "code": "unmeasured-reader",
@@ -90,6 +94,7 @@
     },
     {
       "id": "f:py/a.py",
+      "class": "may",
       "stops": [
         {
           "code": "missing-config",
@@ -101,6 +106,7 @@
     },
     {
       "id": "f:py/b.py",
+      "class": "may",
       "stops": [
         {
           "code": "missing-config",
@@ -112,6 +118,7 @@
     },
     {
       "id": "f:py/c.py",
+      "class": "may",
       "stops": [
         {
           "code": "missing-config",
@@ -123,6 +130,7 @@
     },
     {
       "id": "f:ts/index.ts",
+      "class": "may",
       "stops": [
         {
           "code": "dynamic-import",

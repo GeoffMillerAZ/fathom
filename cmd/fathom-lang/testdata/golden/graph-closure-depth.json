@@ -41,10 +41,12 @@
     }
   ],
   "complete": false,
+  "tree_complete": false,
   "depth_cut": false,
   "stoppers": [
     {
       "id": "f:ts/index.ts",
+      "class": "may",
       "stops": [
         {
           "code": "dynamic-import",

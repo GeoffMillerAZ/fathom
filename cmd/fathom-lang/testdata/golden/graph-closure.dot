@@ -1,4 +1,5 @@
 // deps_kinds=build-input,embed,import
+// tree_complete=false
 // complete=false stoppers=1 depth_cut=false
 digraph closure {
   "d:lib/" [label="lib/", style=dashed, tooltip="directory-dependency"];

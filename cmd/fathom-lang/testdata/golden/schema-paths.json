@@ -46,6 +46,10 @@
     "complete": {
       "type": "boolean"
     },
+    "tree_complete": {
+      "type": "boolean",
+      "description": "True when every stopper is classed cannot, so no hidden arc can give a shorter path, or any path, to a node of the tree. complete implies tree_complete."
+    },
     "arcs": {
       "type": "array",
       "items": {
@@ -86,6 +90,7 @@
     "deps_kinds",
     "found",
     "complete",
+    "tree_complete",
     "arcs",
     "stoppers",
     "trusted",
@@ -193,7 +198,7 @@
     },
     "Stop": {
       "type": "object",
-      "description": "Why a node's arcs may be missing. inward is true when the missing arcs may point at a node of the tree. A reverse walk and a cycle search stop only on inward stops.",
+      "description": "Why a node's arcs may be missing. inward is true when the stop counts for reverse walks and cycle searches: its class is may, or it is outside-tree, held inward for the scalar answers although it is classed cannot (F75). A reverse walk and a cycle search stop only on inward stops.",
       "properties": {
         "code": {
           "type": "string",
@@ -244,6 +249,13 @@
           "type": "string",
           "minLength": 3
         },
+        "class": {
+          "enum": [
+            "cannot",
+            "may"
+          ],
+          "description": "may when at least one stop has a code the stop table classes may (its missing arcs may name a node of the tree, F17-R5), cannot otherwise, save for a dependency read that is incomplete, has no unknown classed may and has a followed kind its complete_kinds misses (K401): its stopper is may when the read is not explained (measured or trusted, with unknowns and no complete_kinds, in a dialect whose complete covers every kind), even when every stop is classed cannot, and its unmeasured-reader stop does not make it may when the read is explained. The class is not the inward flag: an outside-tree stop is classed cannot and counts inward. tree_complete is true exactly when no stopper is may."
+        },
         "stops": {
           "type": "array",
           "minItems": 1,
@@ -254,6 +266,7 @@
       },
       "required": [
         "id",
+        "class",
         "stops"
       ],
       "additionalProperties": false

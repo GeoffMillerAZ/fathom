@@ -149,7 +149,7 @@
       ],
       "output": {
         "format": "json",
-        "schema": ""
+        "schema": "deps"
       },
       "exit_codes": {
         "0": "Every file was read. Read complete before relying on the edges.",

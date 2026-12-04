@@ -41,7 +41,15 @@ var goldenCases = []struct {
 	{"graph-cycles.json", []string{"cycles", "-root", graphRoot}, 0},
 	{"graph-paths.json", []string{"paths", "-root", graphRoot, "py/c.py", "py/b.py"}, 0},
 	{"graph-paths-none.json", []string{"paths", "-root", graphRoot, "ts/util.ts", "py/a.py"}, 0},
+	// LX-40d (K405): b.py imports a.py, and each imports only names the Python
+	// reader proved outside the tree (outside-tree, classed cannot): complete
+	// false, tree_complete true, every stopper class cannot.
+	{"graph-closure-outsidetree.json", []string{"closure", "-root", outsideTreeRoot, "b.py"}, 0},
+	{"graph-closure-outsidetree.dot", []string{"closure", "-root", outsideTreeRoot, "-format", "dot", "b.py"}, 0},
+	{"graph-paths-outsidetree.json", []string{"paths", "-root", outsideTreeRoot, "b.py", "a.py"}, 0},
 }
+
+var outsideTreeRoot = filepath.Join("testdata", "graph-outsidetree")
 
 func TestGraphVerbsGolden(t *testing.T) {
 	for _, c := range goldenCases {

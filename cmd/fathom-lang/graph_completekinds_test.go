@@ -79,10 +79,13 @@ func TestGraphStopsFileWhoseCompleteKindsMissAFollowedKind(t *testing.T) {
 	// read that carries an outward unknown (a code classed cannot) arrives
 	// with complete false and no complete_kinds. Its unknown does not stop it
 	// inward, and it certifies no kind: every followed kind, even import
-	// alone, still stops it inward with unmeasured-reader.
+	// alone, still stops it inward with unmeasured-reader. The control is a
+	// code whose scalar direction is outward (order-unmodelled): outside-tree
+	// is classed cannot but counts inward for the scalar answers, so commit 1
+	// adds no stop for it (its tree reading is TestTreeRefusesUnexplainedRead).
 	cannot := ""
 	for _, row := range graphStopCodes {
-		if row.Class == classCannot {
+		if row.Class == classCannot && !stopInward(row.Code) {
 			cannot = row.Code
 			break
 		}

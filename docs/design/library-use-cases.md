@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, U19, LX-R38, LX-R39, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, U19, LX-R38, LX-R39, LX-R40, and ADR-119.
 
 ## 1. Owner direction
 
@@ -263,6 +263,7 @@ using the fingerprints.
 | LX-R37 | Image provenance from consumer-supplied build and deployment receipts that identify the digest and the Dockerfile (T34) | 3 / 3 / 2 | Register. Trigger: a consumer supplies these receipts for at least two projects. |
 | LX-R38 | Minimal vendoring for web packages, graded against a bundler's own module graph | Unrated | Register. Trigger: a consumer vendors a JavaScript or CSS package by copy. |
 | LX-R39 | Minimal vendoring for Python | Unrated | Register. Trigger: a consumer vendors a Python package by copy. |
+| LX-R40 | Let the scalar reverse closure use the cannot class of `outside-tree` (F75) | Unrated | Register. Trigger: the tree-completeness interface is on main and its Python reading with package-context truth has been read. |
 
 T16 reserves LX-53 for the TypeScript and Dockerfile grammar work after LX-3. F24 adds the three fp-ts
 parse-error cases, including `src/Either.ts`, each stopping 189 closures. Their grammar cause is undiagnosed.
@@ -350,14 +351,18 @@ still needs configuration evidence. First land LX-40 and LX-58. The test covers 
 reached by 38 `require` sites.
 
 F33 adds separate `tree_complete` and its table-classed stoppers after that commit. Both directions keep
-scalar `complete`. Over import and embed arcs, observed complete shares and the counterfactual upper
-bounds are TypeScript 34 to at most 209 of 1,224, JavaScript 130 to at most 205 of 1,508, Python 116 to
-176 of 1,314, and Go zero before admission and at most 220 to 403 of 1,391 after admission at file
-granularity. The tree-complete populations in the census agree with native tree-file closure. An unknown
-in a hub can stop every closure reaching it. Cap counts M7 from existing data. Report pooled and median
-native-item recall per language and the share of emitted items that are native. Publish M7 in the reading
-and docs beside the complete share.
-Keep Go package-granularity evidence in LX-40b and LX-41.
+scalar `complete`. Over import and embed arcs, observed complete shares and the counterfactual upper bounds
+are TypeScript 34 to at most 209 of 1,224, JavaScript 130 to at most 205 of 1,508, Python 116 to 176 of 1,314,
+and Go zero before admission and at most 220 to 403 of 1,391 after admission at file granularity. These are
+F33's proposal counts (2026-12-02), a projection that assumes the base before LX-56 (no implied initializer
+arcs) and before LX-62 (no `outside-tree` emitter), with the 2,317 of 3,081 `missing-config` records whose
+tree-file absence pinned CPython confirmed counted as unable to name a tree file; the census then found the
+tree-complete populations agreeing with native tree-file closure. F75 records beside them the Python figures
+measured on the exact LX-40d stack (LX-56's implied initializer arcs included): 148 of 1,314 tree-complete,
+110 of them scalar-complete and 38 tree-only, and 126 of those 148 equal native closure (MISS, F75-R3). An
+unknown in a hub can stop every closure reaching it. Cap counts M7 from existing data. Report pooled and
+median native-item recall per language and the share of emitted items that are native. Publish M7 in the
+reading and docs beside the complete share. Keep Go package-granularity evidence in LX-40b and LX-41.
 
 The seven TS and JS pins include 56 regular paths and 20 directories outside the current path grammar,
 along with three symlinks and four Git links. Four pins have at least one of those conditions. Admitting
