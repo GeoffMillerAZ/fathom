@@ -20,6 +20,42 @@ bytes to the caller.
 CONSTANTS
 
 const (
+	NeedsRefuse = "refuse"
+	NeedsWiden  = "widen"
+)
+    The -on-unknown policies.
+
+const (
+	NeedsSelected       = "selected"
+	NeedsNoBuildSelects = "no build selects"
+)
+    The labels of a kept Go file (design N4).
+
+const (
+	NeedsImport    = "import"
+	NeedsUnit      = "unit member"
+	NeedsEmbed     = "embed"
+	NeedsCompanion = "compiled companion"
+	NeedsTool      = "tool line"
+	NeedsLinkname  = "linkname"
+	NeedsPGO       = "default.pgo"
+)
+    The reasons of a kept file and the kinds of a chain step: a closed set.
+
+const (
+	NeedsU1Parse      = "U1-unparsable-followed-file"
+	NeedsU2Unresolved = "U2-unresolved-provider-import"
+	NeedsU3Nested     = "U3-nested-module-in-provider"
+	NeedsU4Embed      = "U4-embed-unknown"
+	NeedsU5Native     = "U5-native-reach-outside-directory"
+	NeedsU6Unread     = "U6-unread-file"
+	NeedsU7Limit      = "U7-walk-limit"
+	NeedsNoModule     = "no-module-file"
+)
+    The stopper causes U1 to U7 of the design note, and a tree with no module
+    file at its root: a closed set.
+
+const (
 	ReviewYes     = "yes"
 	ReviewNo      = "no"
 	ReviewUnknown = "unknown"
@@ -69,6 +105,12 @@ const (
 )
     The Snap values of a WindowPlan.
 
+const DefaultNeedsMaxFiles = 200000
+    DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
+
+const NeedsSchemaVersion = 1
+    NeedsSchemaVersion is the version of the needs report's JSON shape.
+
 const ReviewCanceled = "canceled"
     ReviewCanceled is the reason a read or a dependency batch carries when the
     run was interrupted before it finished.
@@ -79,6 +121,12 @@ const ReviewSchemaVersion = 1
 
 const RowsVersion = 2
     RowsVersion is the version of the row shape. Provisional (CH-D6).
+
+
+VARIABLES
+
+var ErrNeedsInput = errors.New("needs: invalid input")
+    ErrNeedsInput identifies a malformed provider or consumer.
 
 
 FUNCTIONS
@@ -387,6 +435,184 @@ type LinkEnd struct {
 	Key  string `json:"key"`
 }
     LinkEnd names an endpoint. Key is empty for a file-level endpoint.
+
+type NeedsGo interface {
+	File(name string) NeedsGoFile
+	Module(dir string) NeedsGoModule
+	// Resolve resolves raw from a file in fromDir. command admits a main
+	// package as the target (a tool line).
+	Resolve(fromDir, raw string, line int, command bool) NeedsGoResolution
+	// Read returns a regular file's bytes under the reader's bounds, or the
+	// reader's reason it could not.
+	Read(name string) ([]byte, string)
+	// Stat reports a path without following a symlink anywhere along it.
+	Stat(name string) (fs.FileInfo, error)
+	// Companion reports whether a file name is a compiled companion by the
+	// reader's own closed list of suffixes.
+	Companion(name string) bool
+	// ValidImport and ValidFileName are the module rules for an import path
+	// and a file name element.
+	ValidImport(path string) bool
+	ValidFileName(name string) bool
+	// MaxFileBytes and MaxDirectoryEntries are the reader's bounds.
+	MaxFileBytes() int
+	MaxDirectoryEntries() int
+}
+    NeedsGo is the Go dependency reader's union read of one tree (deps.GoNeeds):
+    the reader's own parse, path checks, bounded reads, module configuration
+    and import resolution, with the toolchain's "any tag" constraint rule.
+    Package view imports pkg/lang only (HLP-1), so the read is passed in.
+
+type NeedsGoComment struct {
+	Line int
+	Text string
+}
+    NeedsGoComment is one comment line with its line number.
+
+type NeedsGoFile struct {
+	// Skip is the reader's reason a file was not read ("" when it was).
+	Skip string
+	// Package is the package clause, "" when none parses.
+	Package string
+	// Header is true when the package clause and every import parsed, as
+	// the toolchain reads them (an import-only parse).
+	Header bool
+	// Admitted is the toolchain's "any tag" rule over the header. Ignore is
+	// true when the header names the ignore tag.
+	Admitted bool
+	Ignore   bool
+	Imports  []NeedsGoImport
+	// Directives is every //go: line comment of the file, by a lexical scan.
+	Directives []NeedsGoComment
+	// Cgo holds the preamble lines of import "C", each with its line.
+	Cgo []NeedsGoComment
+}
+    NeedsGoFile is what the union read of one Go file observed.
+
+type NeedsGoImport struct {
+	Raw  string
+	Line int
+}
+    NeedsGoImport is one import spec, or one tool line of a module file.
+
+type NeedsGoModule struct {
+	// Dir is the directory of the governing go.mod, "" when none.
+	Dir  string
+	Path string
+	// Ambiguous is true when a go.work or a vendor directory makes the
+	// module context undecidable from the tree.
+	Ambiguous bool
+	Tools     []NeedsGoImport
+	// LocalReplaces are module paths a replace line points at a local path.
+	LocalReplaces []string
+}
+    NeedsGoModule is the module configuration that governs a directory.
+
+type NeedsGoResolution struct {
+	// Dir is the package directory when the import resolves inside the tree.
+	Dir string
+	// Codes are the reader's unknown codes recorded while resolving.
+	Codes []string
+}
+    NeedsGoResolution is the reader's answer for one import in union mode.
+
+type NeedsKept struct {
+	Path   string      `json:"path"`
+	Unit   string      `json:"unit"`
+	Label  string      `json:"label,omitempty"`
+	Reason string      `json:"reason"`
+	Chain  []NeedsStep `json:"chain"`
+}
+    NeedsKept is one kept provider file.
+
+type NeedsLimits struct {
+	MaxFiles            int      `json:"max_files"`
+	MaxFileBytes        int      `json:"max_file_bytes"`
+	MaxDirectoryEntries int      `json:"max_directory_entries"`
+	FilesWalked         int      `json:"files_walked"`
+	Reached             []string `json:"reached"`
+}
+    NeedsLimits are the bounds the view walked under, and which were reached.
+
+type NeedsOptions struct {
+	// Provider is a slash path relative to the root ("." for the module).
+	Provider string
+	// Consumer narrows the consumer: a package directory, or DIR/... for a
+	// subtree. Empty means every package of the module outside the provider.
+	Consumer []string
+	// NoTests leaves the consumer's test files out of the roots.
+	NoTests bool
+	// OnUnknown is NeedsRefuse (the default) or NeedsWiden.
+	OnUnknown string
+	// MaxFiles is the walk limit, DefaultNeedsMaxFiles when 0.
+	MaxFiles int
+}
+    NeedsOptions selects the consumer and the provider of one module tree.
+
+type NeedsReach struct {
+	From string `json:"from"`
+	Line int    `json:"line"`
+	Kind string `json:"kind"`
+	To   string `json:"to"`
+}
+    NeedsReach is one edge into a needed directory, or one embed line to a kept
+    file (To is then the file).
+
+type NeedsReport struct {
+	Module           string         `json:"module"`
+	Provider         string         `json:"provider"`
+	Consumer         []string       `json:"consumer"`
+	NoTests          bool           `json:"no_tests"`
+	OnUnknown        string         `json:"on_unknown"`
+	Complete         bool           `json:"complete"`
+	Needed           []string       `json:"needed_directories"`
+	Kept             []NeedsKept    `json:"kept"`
+	Stoppers         []NeedsStopper `json:"stoppers"`
+	UnresolvedListed []NeedsStopper `json:"unresolved_listed"`
+	KeptWithoutProof []NeedsWidened `json:"kept_without_proof"`
+	Reaches          []NeedsReach   `json:"reaches"`
+	ConsumerDirs     []string       `json:"consumer_directories"`
+	ConsumerFiles    int            `json:"consumer_files"`
+	ProviderFiles    int            `json:"provider_files"`
+	Skipped          []NeedsSkip    `json:"skipped"`
+	Limits           NeedsLimits    `json:"limits"`
+}
+    NeedsReport is the need set of one consumer on one provider.
+
+func Needs(ctx context.Context, fsys fs.FS, src NeedsGo, opt NeedsOptions) (NeedsReport, error)
+    Needs computes the need set of opt.Consumer on opt.Provider in the module
+    tree fsys, whose root holds the module file. src is the Go dependency
+    reader's union read of the same tree (deps.GoNeeds).
+
+type NeedsSkip struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    NeedsSkip is one file the view did not read, with the reader's reason.
+
+type NeedsStep struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Kind string `json:"kind"`
+}
+    NeedsStep is one step of a chain: the line that reaches the next unit.
+
+type NeedsStopper struct {
+	Cause  string `json:"cause"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Raw    string `json:"raw,omitempty"`
+	Detail string `json:"detail,omitempty"`
+}
+    NeedsStopper is one stopper, or one unresolved import that is listed and
+    does not stop the reading.
+
+type NeedsWidened struct {
+	Path  string `json:"path"`
+	Unit  string `json:"unit"`
+	Cause string `json:"cause"`
+}
+    NeedsWidened is one file kept without proof by -on-unknown widen.
 
 type OutlineDoc struct {
 	Path       string        `json:"path"`

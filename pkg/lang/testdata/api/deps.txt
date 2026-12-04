@@ -19,6 +19,14 @@ var ErrInput = errors.New("invalid dependency input")
     caller-supplied text.
 
 
+FUNCTIONS
+
+func GoNeeds(ctx context.Context, fsys fs.FS) view.NeedsGo
+    GoNeeds returns the Go reader's union read of the tree fsys for the needs
+    view (view.Needs). It reads under the reader's bounds, never follows a
+    symlink and runs no tool. The public reader is unchanged by it.
+
+
 TYPES
 
 type DecidableBy string

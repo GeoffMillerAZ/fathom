@@ -138,7 +138,7 @@ func (g goRead) resolveWorkspaceImport(cfg *goConfig, work *goWorkspace, fromDir
 	}
 	target := path.Join(root, suffix)
 	scratch := newResult(g.out.Path, "go")
-	probe := goRead{g.ctx, g.repo, &scratch}
+	probe := goRead{ctx: g.ctx, repo: g.repo, out: &scratch}
 	if target == fromDir || !probe.withinPackage(root, target) ||
 		!probe.packageSources(target, "", "", true) || len(scratch.Unknowns) != 0 {
 		refuse()

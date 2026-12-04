@@ -115,7 +115,7 @@ func (h *god5Harness) read(ctx context.Context, input Input, src []byte) (god5Ob
 
 	sourceDir := path.Dir(input.Path)
 	scratch := newResult(input.Path, "go")
-	cfg := (goRead{ctx, h.repo, &scratch}).config(sourceDir)
+	cfg := (goRead{ctx: ctx, repo: h.repo, out: &scratch}).config(sourceDir)
 	if cfg.manifest == nil || model.modules[cfg.manifest.Module.Mod.Path] != cfg.dir {
 		o.refusals = []string{"source-outside-declared-modules"}
 		return o, nil
@@ -245,7 +245,7 @@ func (r god5Resolver) Resolve(ctx context.Context, req ResolveRequest) ResolveRe
 			continue
 		}
 		scratch := newResult(req.From, "go")
-		g := goRead{ctx, r.repo, &scratch}
+		g := goRead{ctx: ctx, repo: r.repo, out: &scratch}
 		if g.withinPackage(root, candidate) && g.packageSources(candidate, "", "", false) && len(scratch.Unknowns) == 0 {
 			if target != "" {
 				return ResolveResult{}
