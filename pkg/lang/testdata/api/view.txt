@@ -129,8 +129,8 @@ type DeltaDoc struct {
 
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
     Delta compares the exact Go fingerprints supplied by the door. It uses
-    source bytes only to attest the snapshots and refuse comparisons that need
-    context outside the landed fingerprint. Equal tokens produce no entry.
+    source bytes to attest exact occurrence positions. Equal tokens and admitted
+    context produce no entry.
 
 type DeltaDocEntry struct {
 	Kind     string        `json:"kind"`
@@ -138,7 +138,7 @@ type DeltaDocEntry struct {
 	Before   *lang.Symbol  `json:"before,omitempty"`
 	After    *lang.Symbol  `json:"after,omitempty"`
 }
-    DeltaDocEntry records one added, removed or token-changed occurrence.
+    DeltaDocEntry records one added, removed or changed occurrence.
 
 type DeltaDocResidual struct {
 	Record string `json:"record"`
@@ -727,8 +727,8 @@ type ReviewSymbols struct {
 	Unknown  []ReviewUnknownFile `json:"unknown_files"`
 }
     ReviewSymbols is E4. Entries are Delta's: added, removed and changed by
-    exact token fingerprints. Equal fingerprints read tokens-equal and carry no
-    entry; nothing here says a symbol is unchanged.
+    exact token and authored context fingerprints. Equal fingerprints carry no
+    entry.
 
 type ReviewTree struct {
 	Label string `json:"label"`

@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -67,8 +68,14 @@ func expectedNative(old, next nativeSnapshot) (map[nativeOccurrence]nativeChange
 	type stem struct{ owner, name string }
 	names := func(snapshot nativeSnapshot) map[stem]bool {
 		out := make(map[stem]bool, len(snapshot.names))
-		for id := range snapshot.names {
-			out[stem{id.owner, id.name}] = true
+		for id, group := range snapshot.names {
+			key := stem{id.owner, id.name}
+			present, seen := out[key]
+			all := !seen || present
+			for _, n := range group {
+				all = all && n.context != nil && n.refusal == "" && n.exact
+			}
+			out[key] = all
 		}
 		return out
 	}
@@ -82,10 +89,14 @@ func expectedNative(old, next nativeSnapshot) (map[nativeOccurrence]nativeChange
 	}
 	for id := range groups {
 		a, b := old.names[id], next.names[id]
+		key := stem{id.owner, id.name}
+		oldContext, oldName := beforeNames[key]
+		nextContext, nextName := afterNames[key]
+		crossKind := len(a) == 0 && oldName || len(b) == 0 && nextName
 		switch {
 		case id.owner == "":
 			count("unknown-identity", len(a), len(b))
-		case len(a) == 0 && beforeNames[stem{id.owner, id.name}] || len(b) == 0 && afterNames[stem{id.owner, id.name}]:
+		case crossKind && (!oldContext || !nextContext):
 			count("kind-changed", len(a), len(b))
 		case unresolvedOrdinal(a) || unresolvedOrdinal(b):
 			count("unknown-occurrence", len(a), len(b))
@@ -104,7 +115,11 @@ func expectedNative(old, next nativeSnapshot) (map[nativeOccurrence]nativeChange
 					want.kind = "added"
 				case after == nil:
 					want.kind = "removed"
-				case slices.Equal(before.signature, after.signature) && slices.Equal(before.body, after.body):
+				case (before.context == nil) != (after.context == nil):
+					count("context-unavailable", 1, 1)
+					continue
+				case slices.Equal(before.signature, after.signature) && slices.Equal(before.body, after.body) &&
+					equivalentContext(before.context, after.context):
 					same++
 					continue
 				default:
@@ -122,11 +137,19 @@ func unresolvedOrdinal(group []nativeNode) bool {
 		return false
 	}
 	last := -1
+	seenRepeats := map[[2]int]bool{}
 	for _, node := range group {
 		if !node.exact || node.start < last {
 			return true
 		}
 		last = node.end
+		if node.implicit {
+			lines := [2]int{node.line, node.endLine}
+			if seenRepeats[lines] {
+				return true
+			}
+			seenRepeats[lines] = true
+		}
 	}
 	return false
 }
@@ -145,12 +168,23 @@ func at(group []nativeNode, n int) *nativeNode {
 	return nil
 }
 
+var nativeDigest = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
+
 func matchesNative(got *lang.Symbol, want *nativeNode, id nativeName) bool {
 	if want == nil || got == nil {
 		return want == nil && got == nil
 	}
-	return got.Node != nil && want.start == got.Node.StartByte && want.end == got.Node.EndByte &&
-		got.Kind == id.kind && got.Name == id.name && got.Package == id.owner && got.Key == id.owner+"."+id.name
+	if got.Kind != id.kind || got.Name != id.name || got.Package != id.owner || got.Key != id.owner+"."+id.name {
+		return false
+	}
+	if want.context != nil && !nativeDigest.MatchString(got.ContextFingerprint) {
+		return false
+	}
+	if want.implicit {
+		return got.Node == nil && got.FingerprintWithheld == "implicit-repeat" &&
+			got.Line == want.line && got.EndLine == want.endLine
+	}
+	return got.Node != nil && want.start == got.Node.StartByte && want.end == got.Node.EndByte
 }
 
 func grade(rev revision, left, right lang.Result, doc view.DeltaDoc) reading {

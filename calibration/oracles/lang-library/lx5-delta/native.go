@@ -2,12 +2,9 @@ package main
 
 import (
 	"go/ast"
-	"go/build/constraint"
 	"go/parser"
 	"go/scanner"
 	"go/token"
-	"strconv"
-	"strings"
 )
 
 type nativeName struct{ kind, name, owner string }
@@ -18,11 +15,14 @@ type nativeToken struct {
 }
 
 type nativeNode struct {
-	start, end int
-	exact      bool
-	refusal    string
-	signature  []nativeToken
-	body       []nativeToken
+	start, end    int
+	exact         bool
+	refusal       string
+	signature     []nativeToken
+	body          []nativeToken
+	context       *nativeContext
+	implicit      bool
+	line, endLine int
 }
 
 type nativeSnapshot struct {
@@ -68,14 +68,9 @@ func parseNative(src []byte) (nativeSnapshot, error) {
 	}
 	off := fset.File(file.Pos()).Offset
 	pkg := file.Name.Name
-	fileRestricted := nativeFileRestricted(file)
-	read := func(n ast.Node, signatureEnd, bodyStart, bodyEnd token.Pos, blocked string, attached ...*ast.CommentGroup) nativeNode {
-		if fileRestricted {
-			blocked = "file-context"
-		} else if nativeHasDirective(attached...) {
-			blocked = "attached-directive"
-		}
-		row := nativeNode{start: off(n.Pos()), end: off(n.End()), exact: true, refusal: blocked}
+	contexts := authoredContext(file, src, off)
+	read := func(n ast.Node, signatureEnd, bodyStart, bodyEnd token.Pos, scope *nativeContext) nativeNode {
+		row := nativeNode{start: off(n.Pos()), end: off(n.End()), exact: true, context: scope}
 		row.signature = nativeTokens(src[row.start:off(signatureEnd)])
 		if bodyStart.IsValid() && bodyEnd.IsValid() {
 			row.body = nativeTokens(src[off(bodyStart):off(bodyEnd)])
@@ -98,10 +93,15 @@ func parseNative(src []byte) (nativeSnapshot, error) {
 			if node.Body != nil {
 				b, e = node.Body.Pos(), node.Body.End()
 			}
-			add(id, read(node, node.Type.End(), b, e, "", node.Doc))
+			linkName := ""
+			if node.Recv == nil {
+				linkName = node.Name.Name
+			}
+			add(id, read(node, node.Type.End(), b, e, contexts.decl(token.FUNC, linkName, -1, nil, node.Doc)))
 		case *ast.GenDecl:
-			constGroup := node.Tok == token.CONST && node.Lparen.IsValid() && nativeConstRestricted(node)
-			for _, spec := range node.Specs {
+			constGroup := node.Tok == token.CONST && node.Lparen.IsValid()
+			var effective *ast.ValueSpec
+			for index, spec := range node.Specs {
 				switch s := spec.(type) {
 				case *ast.TypeSpec:
 					kind := "GoType"
@@ -115,7 +115,7 @@ func parseNative(src []byte) (nativeSnapshot, error) {
 					if s.Assign.IsValid() {
 						end = s.Assign + 1
 					}
-					add(nativeName{kind, s.Name.Name, pkg}, read(s, end, s.Type.Pos(), s.Type.End(), "", node.Doc, s.Doc, s.Comment))
+					add(nativeName{kind, s.Name.Name, pkg}, read(s, end, s.Type.Pos(), s.Type.End(), contexts.decl(node.Tok, "", -1, nil, node.Doc, s.Doc)))
 					if st, ok := s.Type.(*ast.StructType); ok && !s.Assign.IsValid() {
 						for _, field := range st.Fields.List {
 							if len(field.Names) == 0 {
@@ -135,6 +135,13 @@ func parseNative(src []byte) (nativeSnapshot, error) {
 					if node.Tok == token.CONST {
 						kind = "GoConst"
 					}
+					if len(s.Values) != 0 {
+						effective = s
+					}
+					groupIndex := -1
+					if constGroup {
+						groupIndex = index
+					}
 					for _, name := range s.Names {
 						if name.Name == "_" {
 							continue
@@ -144,7 +151,15 @@ func parseNative(src []byte) (nativeSnapshot, error) {
 						case len(s.Names) > 1:
 							add(id, nativeNode{refusal: "no-fingerprint"})
 						case node.Tok == token.CONST && len(s.Values) == 0:
-							add(id, nativeNode{refusal: "const-group-context"})
+							scope := contexts.decl(node.Tok, "", groupIndex, effective, node.Doc, s.Doc)
+							if groupIndex < 0 || scope == nil {
+								add(id, nativeNode{refusal: "const-group-context"})
+								continue
+							}
+							row := nativeNode{start: off(s.Pos()), end: off(s.End()), exact: true,
+								implicit: true, context: scope,
+								line: fset.PositionFor(name.Pos(), false).Line, endLine: fset.PositionFor(s.End(), false).Line}
+							add(id, row)
 						default:
 							end := s.End()
 							var b, e token.Pos
@@ -152,11 +167,12 @@ func parseNative(src []byte) (nativeSnapshot, error) {
 								b, e = s.Values[0].Pos(), s.Values[len(s.Values)-1].End()
 								end = b
 							}
-							reason := ""
-							if constGroup {
-								reason = "const-group-context"
+							linkName := ""
+							if node.Tok == token.VAR {
+								linkName = name.Name
 							}
-							add(id, read(s, end, b, e, reason, node.Doc, s.Doc, s.Comment))
+							scope := contexts.decl(node.Tok, linkName, groupIndex, effective, node.Doc, s.Doc)
+							add(id, read(s, end, b, e, scope))
 						}
 					}
 				}
@@ -191,51 +207,4 @@ func nativeBaseName(expr ast.Expr, field bool) string {
 			return ""
 		}
 	}
-}
-
-func nativeFileRestricted(file *ast.File) bool {
-	for _, group := range file.Comments {
-		if group.End() <= file.Package && nativeHasDirective(group) {
-			return true
-		}
-	}
-	for _, x := range file.Imports {
-		name, _ := strconv.Unquote(x.Path.Value)
-		if name == "C" {
-			return true
-		}
-	}
-	return false
-}
-
-func nativeHasDirective(groups ...*ast.CommentGroup) bool {
-	for _, group := range groups {
-		if group != nil {
-			for _, comment := range group.List {
-				s := comment.Text
-				if constraint.IsPlusBuild(s) || strings.HasPrefix(s, "//go:") ||
-					strings.HasPrefix(s, "//line ") || strings.HasPrefix(s, "/*line ") {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
-func nativeConstRestricted(group *ast.GenDecl) bool {
-	for _, spec := range group.Specs {
-		value := spec.(*ast.ValueSpec)
-		if len(value.Values) == 0 {
-			return true
-		}
-		for _, expression := range value.Values {
-			for node := range ast.Preorder(expression) {
-				if id, ok := node.(*ast.Ident); ok && id.Name == "iota" {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }

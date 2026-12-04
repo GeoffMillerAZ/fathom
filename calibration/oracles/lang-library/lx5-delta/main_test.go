@@ -56,8 +56,8 @@ func TestGradeRejectsWrongOccurrenceAndMissingChange(t *testing.T) {
 
 func TestGradeRejectsInventedResidualCount(t *testing.T) {
 	rev := revision{
-		Path: "group.go", Before: []byte("package p; const (A = iota; B)"),
-		After: []byte("package p; const (A = iota + 1; B)"),
+		Path: "group.go", Before: []byte("package p; const (A, B = 1, 2)"),
+		After: []byte("package p; const (A, B = 3, 2)"),
 	}
 	left, right, doc := nativeControl(t, rev)
 	initial := grade(rev, left, right, doc)
@@ -86,4 +86,20 @@ func nativeControl(t *testing.T, rev revision) (lang.Result, lang.Result, view.D
 	}
 	left, right := extract(rev.Before), extract(rev.After)
 	return left, right, view.Delta(rev.Path, left, right, view.Sources{Before: rev.Before, After: rev.After})
+}
+
+func TestGradeRejectsLostContextOnlyChange(t *testing.T) {
+	rev := revision{
+		Path: "group.go", Before: []byte("package p; const (A int = iota; B)"),
+		After: []byte("package p; const (A int64 = iota; B)"),
+	}
+	left, right, doc := nativeControl(t, rev)
+	baseline := grade(rev, left, right, doc)
+	if baseline.Changed != 2 || baseline.InvalidEntries != 0 || baseline.MissingEntries != 0 || baseline.ResidualMismatch {
+		t.Fatalf("native context and product differ: %+v", baseline)
+	}
+	doc.Entries = slices.DeleteFunc(doc.Entries, func(e view.DeltaDocEntry) bool { return e.Identity.Name == "B" })
+	if got := grade(rev, left, right, doc); got.MissingEntries != 1 {
+		t.Fatalf("graded across an omitted context-only change: %+v", got)
+	}
 }

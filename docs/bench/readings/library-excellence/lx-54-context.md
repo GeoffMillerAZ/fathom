@@ -38,3 +38,42 @@ The reader added 17,233 contexts, including 134 implicit const repeats.
 
 Extraction, at, find and symbol rows admit the same optional digest.
 The SQL kit keeps fingerprint fields in the raw rows.
+
+## T31 file delta
+
+T31 file delta verdict: PASS
+
+The Go file delta compares the context digest alongside the signature
+and body fingerprints for an exact identity. A kind boundary yields a
+removal and an addition when every same-name occurrence on both sides
+has exact contextual evidence. A uniquely located implicit repeat
+uses its physical const-spec order and the reader's context digest.
+The original body and signature withholds on that record remain.
+One-sided context and ambiguous repeats stay residuals. The proof
+compares written changes and does not evaluate their runtime effects.
+
+The independent native grader compares normalized token lists and
+authored context structures in both directions. The frozen LX-5a
+history contains 1,027 file revisions from 200 pinned Go commits.
+The original [LX-5a reading](lx-5-delta.md) records the pre-context
+baseline. The T31 replay uses the same input population.
+
+| Measure | T31 replay |
+| --- | ---: |
+| File revisions / complete file revisions | 1,027 / 1,027 |
+| Added / removed / changed entries | 4,399 / 140 / 933 |
+| Pairs with equal tokens and admitted context | 9,945 |
+| Native occurrences, before / after | 18,816 / 25,351 |
+| Residual symbol occurrences, before / after | 7,798 / 10,074 |
+| Missing / invalid entries | 0 / 0 |
+| Residual / population / native parse disagreements | 0 / 0 / 0 |
+
+The replay JSON Lines SHA-256 is
+`e900c67e3e47f7e9941f9edd00806dc9e4d482dc9085af92193cb741053ae62f`.
+The CLI and library Go goldens carry the optional context field.
+The other 16 ring 1 library goldens are byte-identical to the base.
+
+Under T37, review E4 follows the contextual delta. Review E9 retains
+its context-free comparison on the same two snapshots until LX-43c
+grades the wider admission. Both preregistered Go signature labels
+still read unknown.

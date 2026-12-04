@@ -249,6 +249,50 @@ func TestReviewIdenticalTrees(t *testing.T) {
 	}
 }
 
+func TestReviewBinaryEmptyChangeMatchesPrintedSchema(t *testing.T) {
+	dir := t.TempDir()
+	writeReviewTree(t, dir, map[string]string{"p.go": "package p\nfunc F() {}\n"})
+	bin := filepath.Join(buildLangBinary(t), "fathom-lang")
+	out, errw, code := runIn(dir, bin, "review", dir, dir)
+	if code != 0 {
+		t.Fatalf("review exit %d: %s", code, errw)
+	}
+	schema, errw, code := runIn(dir, bin, "schema", "review")
+	if code != 0 {
+		t.Fatalf("schema review exit %d: %s", code, errw)
+	}
+	if err := schemaChecker(t, "review", []byte(schema))([]byte(out)); err != nil {
+		t.Errorf("raw review output does not match the printed schema: %v", err)
+	}
+
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, group := range []struct{ section, arrays string }{
+		{"", "changed_files inputs inputs_unknown resources resources_unknown"},
+		{"header", "trust limits_hit skipped failures"},
+		{"files", "added removed changed moved groups residuals"},
+		{"symbols", "files residual unknown_files"},
+	} {
+		fields := doc
+		prefix := ""
+		if group.section != "" {
+			fields = nil
+			if err := json.Unmarshal(doc[group.section], &fields); err != nil {
+				t.Fatalf("%s: %v", group.section, err)
+			}
+			prefix = group.section + "."
+		}
+		for _, name := range strings.Fields(group.arrays) {
+			var values []json.RawMessage
+			if err := json.Unmarshal(fields[name], &values); err != nil || values == nil || len(values) != 0 {
+				t.Errorf("%s%s = %s, want an empty array", prefix, name, fields[name])
+			}
+		}
+	}
+}
+
 // The document is byte-identical on two runs and from a second root path.
 func TestReviewDeterministic(t *testing.T) {
 	old := map[string]string{"p.go": reviewGoOld, "Dockerfile": "FROM a:1\n", "x/y.txt": "y\n"}
@@ -264,6 +308,29 @@ func TestReviewDeterministic(t *testing.T) {
 }
 
 // B9: each section equals its source view's output on the same trees.
+func TestReviewContextualDeltaKeepsSignatureVerdictUnknown(t *testing.T) {
+	old := goFile("const (A int = iota; B)\n")
+	next := goFile("const (A int64 = iota; B)\n")
+	rep, _, code := runReview(t, old, next)
+	if code != 0 {
+		t.Fatalf("review exit %d", code)
+	}
+	if rep.Properties.SignatureText != view.ReviewUnknown {
+		t.Errorf("signature_text = %q, want unknown", rep.Properties.SignatureText)
+	}
+	for _, file := range rep.Symbols.Files {
+		for _, entry := range file.Entries {
+			if entry.Identity.Name == "B" && entry.Kind == "changed" &&
+				entry.Before != nil && entry.After != nil &&
+				entry.Before.ContextFingerprint != entry.After.ContextFingerprint &&
+				entry.Before.SignatureFingerprint == "" && entry.After.SignatureFingerprint == "" {
+				return
+			}
+		}
+	}
+	t.Fatal("E4 omitted the context change on implicit repeat B")
+}
+
 func TestReviewSectionsEqualSourceViews(t *testing.T) {
 	old := map[string]string{"p.go": reviewGoOld, "Dockerfile": "FROM a:1\n", "m/a.txt": "m\n"}
 	new := map[string]string{"p.go": reviewGoNew, "Dockerfile": "FROM a\n", "n/a.txt": "m\n"}
