@@ -1,0 +1,266 @@
+[
+ {
+  "key": "Shapes.Shapes",
+  "line": 7,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "license-header-gap",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget",
+  "line": 10,
+  "doc_line": 9,
+  "doc_end_line": 9,
+  "shape": "class-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.PlainBlock",
+  "line": 13,
+  "doc_line": 12,
+  "doc_end_line": 12,
+  "shape": "plain-block-above",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Gap",
+  "line": 17,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "blank-line-gap",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.MultiLine",
+  "line": 23,
+  "doc_line": 19,
+  "doc_end_line": 22,
+  "shape": "multi-line-block",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Attributed",
+  "line": 27,
+  "doc_line": 25,
+  "doc_end_line": 25,
+  "shape": "attribute-between-doc-and-declaration",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.InsidePrefix",
+  "line": 31,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.aboveTrailing",
+  "line": 33,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.AfterTrailing",
+  "line": 34,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-line-above",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.DeclTrailing",
+  "line": 36,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.OnLine",
+  "line": 38,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-ending-on-declaration-line",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.twoA",
+  "line": 41,
+  "doc_line": 40,
+  "doc_end_line": 40,
+  "shape": "two-declarations-on-one-line-first",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.twoB",
+  "line": 41,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-declarations-on-one-line-second",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.DirectiveBetween",
+  "line": 45,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "directive-line-between",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.QuadSlash",
+  "line": 49,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-quad-slash",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.LineForm",
+  "line": 52,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-line-form",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.BlockForm",
+  "line": 55,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-block-form",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.sharedA",
+  "line": 58,
+  "doc_line": 57,
+  "doc_end_line": 57,
+  "shape": "shared-declaration-first",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.sharedB",
+  "line": 58,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "shared-declaration-second",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Count",
+  "line": 61,
+  "doc_line": 60,
+  "doc_end_line": 60,
+  "shape": "property-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Changed",
+  "line": 64,
+  "doc_line": 63,
+  "doc_end_line": 63,
+  "shape": "event-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Widget",
+  "line": 67,
+  "doc_line": 66,
+  "doc_end_line": 66,
+  "shape": "constructor-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Inner",
+  "line": 70,
+  "doc_line": 69,
+  "doc_end_line": 69,
+  "shape": "nested-struct-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Inner.Value",
+  "line": 73,
+  "doc_line": 72,
+  "doc_end_line": 72,
+  "shape": "nested-field-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Widget.Undocumented",
+  "line": 76,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Color",
+  "line": 80,
+  "doc_line": 79,
+  "doc_end_line": 79,
+  "shape": "enum-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Color.Red",
+  "line": 83,
+  "doc_line": 82,
+  "doc_end_line": 82,
+  "shape": "enum-member-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Color.Green",
+  "line": 84,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "enum-member-no-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.IApi",
+  "line": 88,
+  "doc_line": 87,
+  "doc_end_line": 87,
+  "shape": "interface-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.IApi.Call",
+  "line": 91,
+  "doc_line": 90,
+  "doc_end_line": 90,
+  "shape": "interface-method-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Handler",
+  "line": 95,
+  "doc_line": 94,
+  "doc_end_line": 94,
+  "shape": "delegate-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Indented",
+  "line": 98,
+  "doc_line": 97,
+  "doc_end_line": 97,
+  "shape": "class-doc",
+  "truth": "native:roslyn@5.9.0.0"
+ },
+ {
+  "key": "Shapes.Indented.InsidePrefix",
+  "line": 103,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix-indented",
+  "truth": "native:roslyn@5.9.0.0"
+ }
+]

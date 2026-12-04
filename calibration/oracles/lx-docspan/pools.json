@@ -1,0 +1,411 @@
+{
+ "protocol": "lx-6 docspan pools v1 (F52-R3, F52-R4): every pinned subject is read whole over its selection; the selection digest is SHA-256 over the byte-sorted selected paths, each followed by NUL",
+ "selection": "Tracked regular files (git ls-files -s mode 100644 or 100755) at the pinned commit whose path ends in one of `suffixes` and starts with one of `prefixes` (every path when prefixes is empty). No exclusion by native or reader output.",
+ "subjects": [
+  {
+   "dialect": "c",
+   "name": "libuv/libuv",
+   "url": "https://github.com/libuv/libuv",
+   "commit": "840404ce8ba7cc0204be52389a6cfff9f2c90fb6",
+   "manifest": "calibration/corpus.d/c.yaml repos",
+   "suffixes": [
+    ".c",
+    ".h"
+   ],
+   "prefixes": [],
+   "flags": [
+    "-Iinclude",
+    "-Isrc",
+    "-Isrc/unix"
+   ],
+   "selectionSHA256": "1be420cae656a314f38b720d2dc9aee8c9881b247f19be014dc5730b3418534b"
+  },
+  {
+   "dialect": "c",
+   "name": "curl/curl",
+   "url": "https://github.com/curl/curl",
+   "commit": "01346829096c61b372692f6dc43ffa778c6caccd",
+   "manifest": "calibration/corpus.d/c.yaml repos",
+   "suffixes": [
+    ".c",
+    ".h"
+   ],
+   "prefixes": [],
+   "flags": [
+    "-Iinclude",
+    "-Ilib",
+    "-DBUILDING_LIBCURL",
+    "-DHAVE_SYS_SOCKET_H",
+    "-DCURL_HIDDEN_SYMBOLS",
+    "-DCURL_EXTERN_SYMBOL=__attribute__((visibility(\"default\")))"
+   ],
+   "selectionSHA256": "8645d470721b5b0cfb5c02ae0cff6b6c0225e62c5a983415b0ba20ad37e0071f"
+  },
+  {
+   "dialect": "c",
+   "name": "libevent/libevent",
+   "url": "https://github.com/libevent/libevent",
+   "commit": "79ddfb460847999b807cba76d04e73891f29c6ee",
+   "manifest": "calibration/corpus.d/c.yaml holdout",
+   "suffixes": [
+    ".c",
+    ".h"
+   ],
+   "prefixes": [],
+   "flags": [
+    "-Iinclude",
+    "-I.",
+    "-Icompat",
+    "-Devent_shared_EXPORTS"
+   ],
+   "selectionSHA256": "254e02dc86f22de7b7c8154192d5b71ebe4517fd14d9493875d9b36777aedf18"
+  },
+  {
+   "dialect": "cpp",
+   "name": "fmtlib/fmt",
+   "url": "https://github.com/fmtlib/fmt",
+   "commit": "1be298e1bd68957e4cd352e1f676f00e07dcfb57",
+   "manifest": "calibration/corpus.d/cpp.yaml repos",
+   "suffixes": [
+    ".cc",
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hh",
+    ".hpp"
+   ],
+   "prefixes": [],
+   "flags": [
+    "-std=c++20",
+    "-Iinclude",
+    "-Itest"
+   ],
+   "selectionSHA256": "16e50087710207b549c69406a8497440a4bfc781eea0bd65868f2b1db45f019a"
+  },
+  {
+   "dialect": "cpp",
+   "name": "nlohmann/json",
+   "url": "https://github.com/nlohmann/json",
+   "commit": "55f93686c01528224f448c19128836e7df245f72",
+   "manifest": "calibration/corpus.d/cpp.yaml repos",
+   "suffixes": [
+    ".cc",
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hh",
+    ".hpp"
+   ],
+   "prefixes": [],
+   "flags": [
+    "-std=c++17",
+    "-Iinclude",
+    "-Itests/thirdparty/doctest"
+   ],
+   "selectionSHA256": "4fdba691579fccf7767072ee632fa5ba9ebdbd6fcf1973a36e31d3aba26bb6e3"
+  },
+  {
+   "dialect": "cpp",
+   "name": "gabime/spdlog",
+   "url": "https://github.com/gabime/spdlog",
+   "commit": "79524ddd08a4ec981b7fea76afd08ee05f83755d",
+   "manifest": "calibration/corpus.d/cpp.yaml repos",
+   "suffixes": [
+    ".cc",
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hh",
+    ".hpp"
+   ],
+   "prefixes": [],
+   "flags": [
+    "-std=c++17",
+    "-Iinclude",
+    "-DSPDLOG_COMPILED_LIB"
+   ],
+   "selectionSHA256": "6fd0bc151433d350ca336d39abe0336d0f749a96c0d5da4b846e5fc310807e5e"
+  },
+  {
+   "dialect": "java",
+   "name": "google/guava",
+   "url": "https://github.com/google/guava",
+   "commit": "c5b5a383a1f7f4a84c17de910f61181011c95908",
+   "manifest": "calibration/corpus.d/java.yaml repos",
+   "suffixes": [
+    ".java"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "97cf70fc32244355008dd1b99cd34b6bc186d11055801f26bfc02e5c9f344729"
+  },
+  {
+   "dialect": "java",
+   "name": "square/retrofit",
+   "url": "https://github.com/square/retrofit",
+   "commit": "3ab0f1a2c18666adb79ebf4eacef6fbc40d3e801",
+   "manifest": "calibration/corpus.d/java.yaml repos",
+   "suffixes": [
+    ".java"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "4af729d66a5e318b5d4e0d47232fe266b82e89ec73b57cb83dbb5197f7c0eb8f"
+  },
+  {
+   "dialect": "java",
+   "name": "apache/maven",
+   "url": "https://github.com/apache/maven.git",
+   "commit": "2bdd9fddda4b155ebf8000e807eb73fd829a51d5",
+   "manifest": "calibration/corpus.d/maven.yaml repos",
+   "suffixes": [
+    ".java"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "86470b5ab65f138712dd0654eead94770d2f818214f8085456f9d878375ade85"
+  },
+  {
+   "dialect": "csharp",
+   "name": "JamesNK/Newtonsoft.Json",
+   "url": "https://github.com/JamesNK/Newtonsoft.Json",
+   "commit": "4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a",
+   "manifest": "calibration/corpus.d/csharp.yaml repos",
+   "suffixes": [
+    ".cs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "a99998d4b5b9193c1c3903a3dccc26294077ab35862c6b9609a3d96b697a103b"
+  },
+  {
+   "dialect": "csharp",
+   "name": "App-vNext/Polly",
+   "url": "https://github.com/App-vNext/Polly",
+   "commit": "9ad5ae9b4ff9beb4321b0762249ce173b984f817",
+   "manifest": "calibration/corpus.d/csharp.yaml repos",
+   "suffixes": [
+    ".cs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "5921c24bb68685a9dd0e59e4272461a134245d7e943d6f611b67bc9d984d708a"
+  },
+  {
+   "dialect": "csharp",
+   "name": "UnityCommunity/UnityLibrary",
+   "url": "https://github.com/UnityCommunity/UnityLibrary",
+   "commit": "e82df4c7b82f6316dfb962ce46cf4faa169d5b8c",
+   "manifest": "calibration/corpus.d/csharp.yaml repos",
+   "suffixes": [
+    ".cs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "6e036e57945d12ee489e4a4e7e96339803c0adc75527952c9fafcd90ff8dee1d"
+  },
+  {
+   "dialect": "javascript",
+   "name": "eslint/eslint",
+   "url": "https://github.com/eslint/eslint.git",
+   "commit": "a438ec39512c3381f4785a1f3058982ce9845970",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cjs",
+    ".js",
+    ".jsx",
+    ".mjs"
+   ],
+   "prefixes": [
+    "lib/"
+   ],
+   "selectionSHA256": "c53187bac639f4936d262263f2f78b102ac88fdbff64c051805434a278b1e524"
+  },
+  {
+   "dialect": "javascript",
+   "name": "openlayers/openlayers",
+   "url": "https://github.com/openlayers/openlayers.git",
+   "commit": "88fc44564552176b761dbb9531f9977386d041c0",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cjs",
+    ".js",
+    ".jsx",
+    ".mjs"
+   ],
+   "prefixes": [
+    "src/"
+   ],
+   "selectionSHA256": "dbd3eaa03dc4b34ac34951dacf051bcbff4f5f57443c65e63b8171528c3a9567"
+  },
+  {
+   "dialect": "javascript",
+   "name": "webpack/webpack",
+   "url": "https://github.com/webpack/webpack.git",
+   "commit": "5a106753839fd7e1b86138c3a5f6b348341147a7",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cjs",
+    ".js",
+    ".jsx",
+    ".mjs"
+   ],
+   "prefixes": [
+    "lib/"
+   ],
+   "selectionSHA256": "94c078c579f1162de58e38bb677d318012a80770825ea539bd34461c4c0dca5f"
+  },
+  {
+   "dialect": "typescript",
+   "name": "gcanti/fp-ts",
+   "url": "https://github.com/gcanti/fp-ts.git",
+   "commit": "669cd3ed7cb5726024331a7a1cf35125669feb30",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cts",
+    ".mts",
+    ".ts",
+    ".tsx"
+   ],
+   "prefixes": [
+    "src/",
+    "test/"
+   ],
+   "selectionSHA256": "99a0d2969b016f8ecbfe9b1495548d16037b99cdf6f2884a56d17c8600f915df"
+  },
+  {
+   "dialect": "typescript",
+   "name": "ReactiveX/rxjs",
+   "url": "https://github.com/ReactiveX/rxjs.git",
+   "commit": "72bc92191ab959e27a969dc4476e14d95416573f",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cts",
+    ".mts",
+    ".ts",
+    ".tsx"
+   ],
+   "prefixes": [
+    "src/",
+    "spec/",
+    "spec-dtslint/"
+   ],
+   "selectionSHA256": "96581ca12364b1247407385da8e2d07d2b4027e6182bfd9ede2a661fad24e068"
+  },
+  {
+   "dialect": "typescript",
+   "name": "react-bootstrap/react-bootstrap",
+   "url": "https://github.com/react-bootstrap/react-bootstrap.git",
+   "commit": "8b1cb721001cb1a47b068002d1bed12d12b8d88b",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cts",
+    ".mts",
+    ".ts",
+    ".tsx"
+   ],
+   "prefixes": [
+    "src/",
+    "test/",
+    "tests/"
+   ],
+   "selectionSHA256": "bf3d134145c8d943e005f3cd388a71ba2fb23687b6b95def5787439f3e9b71ee"
+  },
+  {
+   "dialect": "typescript",
+   "name": "tailwindlabs/headlessui",
+   "url": "https://github.com/tailwindlabs/headlessui",
+   "commit": "d13526d02a2de92c4ad7b62c15cd980636543fe2",
+   "manifest": "calibration/oracles/deps-tsjs/pins.json",
+   "suffixes": [
+    ".cts",
+    ".mts",
+    ".ts",
+    ".tsx"
+   ],
+   "prefixes": [
+    "packages/@headlessui-react/src/",
+    "packages/@headlessui-react/types/"
+   ],
+   "selectionSHA256": "e0ce54fbac2d399937ed46bfd69e474f3b9d521b8ebfcfdf4b2ff1c72140f3fb"
+  },
+  {
+   "dialect": "rust",
+   "name": "BurntSushi/ripgrep",
+   "url": "https://github.com/BurntSushi/ripgrep",
+   "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+   "manifest": "calibration/corpus.d/rust.yaml repos",
+   "suffixes": [
+    ".rs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "d30486d71972aa786310c1941a321978b5d3e34f6af5788d02de4b2ad13b204d"
+  },
+  {
+   "dialect": "rust",
+   "name": "clap-rs/clap",
+   "url": "https://github.com/clap-rs/clap",
+   "commit": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a",
+   "manifest": "calibration/corpus.d/rust.yaml repos",
+   "suffixes": [
+    ".rs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "455d448f758d33e82d4a65ae669ff5c5d20ab62b305642b68de0e356602df70d"
+  },
+  {
+   "dialect": "rust",
+   "name": "crossbeam-rs/crossbeam",
+   "url": "https://github.com/crossbeam-rs/crossbeam",
+   "commit": "2920c984290229ab4e0ca0452ef09e48a82063f3",
+   "manifest": "calibration/corpus.d/rust.yaml holdout",
+   "suffixes": [
+    ".rs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "d6a339c59df09f06630436c9a8822497dd62e95f33691a60381753440d838b8b"
+  },
+  {
+   "dialect": "rust",
+   "name": "rust-lang/regex",
+   "url": "https://github.com/rust-lang/regex",
+   "commit": "2b527599eb9eea0dcc288c704584f242f26a5c61",
+   "manifest": "calibration/corpus.d/rust.yaml holdout",
+   "suffixes": [
+    ".rs"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "237500b1bafcc98d1ba2210f4085c651c9fbfcb314fb083f8db5e3ff5a377936"
+  },
+  {
+   "dialect": "python",
+   "name": "fastapi/fastapi",
+   "url": "https://github.com/fastapi/fastapi.git",
+   "commit": "864b569cf8453654fc3bc2c64108c0f644e2918c",
+   "manifest": "calibration/oracles/deps-python/pins.json",
+   "suffixes": [
+    ".py"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "e2234bfe9fe9672354e03779e18e393d178b6d1566cea53ae52ab660d451d848"
+  },
+  {
+   "dialect": "python",
+   "name": "pallets/flask",
+   "url": "https://github.com/pallets/flask.git",
+   "commit": "22d924701a6ae2e4cd01e9a15bbaf3946094af65",
+   "manifest": "calibration/oracles/deps-python/pins.json",
+   "suffixes": [
+    ".py"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "ea99047683ff71e873b9d734ed00f6771ef648c804af0ff618a0af5d039bb730"
+  },
+  {
+   "dialect": "python",
+   "name": "python-attrs/attrs",
+   "url": "https://github.com/python-attrs/attrs.git",
+   "commit": "c8bb9bfaa2843e7844b5bb13bed4370b51feec4f",
+   "manifest": "calibration/oracles/deps-python/pins.json",
+   "suffixes": [
+    ".py"
+   ],
+   "prefixes": [],
+   "selectionSHA256": "5c2462530f6e93260483f20ea9b7c74fbc51b5d13f60b830b3917652b707bcfc"
+  }
+ ]
+}

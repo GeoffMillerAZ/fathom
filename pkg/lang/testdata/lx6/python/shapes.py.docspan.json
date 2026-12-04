@@ -1,0 +1,170 @@
+[
+ {
+  "key": "shapes.<module>",
+  "line": 1,
+  "doc_line": 1,
+  "doc_end_line": 1,
+  "shape": "module-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.plain",
+  "line": 7,
+  "doc_line": 8,
+  "doc_end_line": 8,
+  "shape": "one-line-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.multi_line",
+  "line": 12,
+  "doc_line": 13,
+  "doc_end_line": 15,
+  "shape": "multi-line-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.hash_above",
+  "line": 20,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "hash-comment-above-not-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.comment_before_docstring",
+  "line": 24,
+  "doc_line": 26,
+  "doc_end_line": 26,
+  "shape": "comment-before-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.not_first",
+  "line": 30,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "string-not-first-statement",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.decorated",
+  "line": 37,
+  "doc_line": 38,
+  "doc_end_line": 38,
+  "shape": "decorated-def",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.coroutine",
+  "line": 42,
+  "doc_line": 43,
+  "doc_end_line": 43,
+  "shape": "async-def",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.one_line",
+  "line": 47,
+  "doc_line": 47,
+  "doc_end_line": 47,
+  "shape": "one-line-def-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.Widget",
+  "line": 50,
+  "doc_line": 51,
+  "doc_end_line": 51,
+  "shape": "class-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.Widget.count",
+  "line": 53,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "class-variable-no-docstring",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.Widget.method",
+  "line": 55,
+  "doc_line": 56,
+  "doc_end_line": 56,
+  "shape": "method-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.Widget.undocumented",
+  "line": 59,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.gap",
+  "line": 63,
+  "doc_line": 65,
+  "doc_end_line": 65,
+  "shape": "blank-line-before-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.raw_string",
+  "line": 69,
+  "doc_line": 70,
+  "doc_end_line": 70,
+  "shape": "raw-string-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.single_quoted",
+  "line": 74,
+  "doc_line": 75,
+  "doc_end_line": 75,
+  "shape": "single-quoted-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.f_string",
+  "line": 79,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "f-string-not-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.bytes_doc",
+  "line": 84,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "bytes-not-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.nested_outer",
+  "line": 89,
+  "doc_line": 90,
+  "doc_end_line": 90,
+  "shape": "nested-def-outer",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.nested_inner",
+  "line": 92,
+  "doc_line": 93,
+  "doc_end_line": 93,
+  "shape": "nested-def-inner",
+  "truth": "native:cpython-ast@3.13.17"
+ },
+ {
+  "key": "shapes.undocumented",
+  "line": 99,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-docstring",
+  "truth": "native:cpython-ast@3.13.17"
+ }
+]

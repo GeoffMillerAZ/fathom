@@ -1,0 +1,44 @@
+{
+ "hand": {
+  "shapes.java.util.List@7": {
+   "doc_end_line": 0,
+   "doc_line": 0,
+   "why": "import: not a declaration JavaParser documents; the line above is blank"
+  }
+ },
+ "shapes": {
+  "shapes.Indented.insidePrefix@109": "comment-inside-prefix-indented",
+  "shapes.Indented@105": "class-doc",
+  "shapes.Licensed@96": "license-header-no-gap",
+  "shapes.LicensedGap@102": "license-header-gap",
+  "shapes.Marker@91": "annotation-type-doc",
+  "shapes.Shapes.Api.call@75": "interface-method-doc",
+  "shapes.Shapes.Api@73": "interface-doc",
+  "shapes.Shapes.Color@66": "enum-doc",
+  "shapes.Shapes.Inner.innerMethod@62": "nested-method-doc",
+  "shapes.Shapes.Inner@60": "nested-class-doc",
+  "shapes.Shapes.Pair@79": "record-doc",
+  "shapes.Shapes.Shapes@82": "constructor-doc",
+  "shapes.Shapes.afterTrailing@34": "trailing-comment-on-line-above",
+  "shapes.Shapes.annotated@27": "annotation-between-doc-and-declaration",
+  "shapes.Shapes.declTrailing@36": "trailing-comment-on-declaration-line",
+  "shapes.Shapes.docThenLine@51": "line-comment-between-doc-and-declaration",
+  "shapes.Shapes.emptyBlock@85": "empty-block-comment",
+  "shapes.Shapes.gap@17": "blank-line-gap",
+  "shapes.Shapes.insidePrefix@31": "comment-inside-prefix",
+  "shapes.Shapes.lineForm@47": "non-doc-line-form",
+  "shapes.Shapes.multiLine@23": "multi-line-block",
+  "shapes.Shapes.onLine@38": "comment-ending-on-declaration-line",
+  "shapes.Shapes.plainBlock@13": "plain-block-above",
+  "shapes.Shapes.plainForm@44": "non-doc-block-form",
+  "shapes.Shapes.undocumented@87": "no-doc",
+  "shapes.Shapes@10": "class-doc",
+  "shapes.aboveTrailing@33": "trailing-comment-on-declaration-line",
+  "shapes.count@57": "field-doc",
+  "shapes.java.util.List@7": "import",
+  "shapes.sharedA@54": "shared-declaration-first",
+  "shapes.sharedB@54": "shared-declaration-second",
+  "shapes.twoA@41": "two-declarations-on-one-line-first",
+  "shapes.twoB@41": "two-declarations-on-one-line-second"
+ }
+}
