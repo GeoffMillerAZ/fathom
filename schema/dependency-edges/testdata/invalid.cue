@@ -36,6 +36,9 @@ package dependencyedges
 // case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["embed", "import"], edges: [], unknowns: [{from: "data.json", code: "parse-error", raw: "", line: 0, decidable_by: []}]}]}
 // case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, edges: [], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "data.json", dialect: "json", measured: true, trusted: false, complete: false, complete_kinds: ["embed", "import"], edges: [{from: "data.json", kind: "embed", raw: "asset.bin", to: "asset.bin", resolution: "file", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "p/m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "p/m.py", kind: "import", raw: "", to: "p/__init__.py", resolution: "file", version: "", line: 0, provenance: "builtin", implied: false}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "p/m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "p/m.py", kind: "import", raw: "p", to: "p/__init__.py", resolution: "file", version: "", line: 0, provenance: "builtin", implied: true}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "p/m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "p/m.py", kind: "import", raw: "", to: "p/__init__.py", resolution: "file", version: "", line: 3, provenance: "builtin", implied: true}], unknowns: []}]}
 // export: {declared_edges: []}
 // export: [{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "go", name: "https://example.org"}}]
 // export: [{from: {ecosystem: "repo", name: "../main.go"}, to: {ecosystem: "repo", name: "input.txt"}}]
@@ -45,3 +48,7 @@ package dependencyedges
 // case: {schema_version:1, files:[{path:"app.go", dialect:"go", measured:false, trusted:true, complete:true, edges:[{from:"app.go", kind:"import", raw:"lib.test/m/p", to:"go:lib.test/m+lib.test/m/p", resolution:"external", version:"v1.0.0", line:1, provenance:"extension"}], unknowns:[]}]}
 // A disclosure does not admit a package outside the Go archive grammar.
 // case: {schema_version:1, files:[{path:"app.go", dialect:"go", measured:false, trusted:true, complete:true, supplied_resolver:true, edges:[{from:"app.go", kind:"import", raw:"lib.test/m/-p", to:"go:lib.test/m+lib.test/m/-p", resolution:"external", version:"v1.0.0", line:1, provenance:"extension"}], unknowns:[]}]}
+// export: [{from: {ecosystem: "repo", name: "app/m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: false}]
+// export: [{from: {ecosystem: "repo", name: "app/m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: "yes"}]
+// export: [{from: {ecosystem: "repo", name: "../m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: true}]
+// export: [{from: {ecosystem: "repo", name: "app/m.py"}, implied: true}]

@@ -313,6 +313,32 @@ empty version. Unknown targets carry a typed reason.
 An unknown names its file, code, safe raw operand, line and possible evidence
 sources. An empty `decidable_by` grants no trust.
 
+An edge with `implied: true` was written by no statement. The language runs
+the target because of where the file sits. The field is absent otherwise, and
+an implied edge has an empty `raw` and line zero. The Python reader adds the
+`__init__.py` of each regular package that contains the file, as it does for an
+import target's ancestors. It stops at the first directory that is not a regular
+package. When a regular initializer sits above that directory (a namespace gap
+inside a package, a script beside a package, a repository-root `__init__.py`),
+or an initializer is symlinked, native, not a regular file (never opened) or
+cannot be opened, or a directory on the way cannot be read, or a regular
+initializer sits in a directory whose name is no identifier, or the topmost
+package directory, at the repository root or under a source root such as
+`src/`, is named like a module the interpreter provides (the written import
+reader's runtime-name boundary: a pinned list such as `sys` and `os`, and any
+name starting with `_`), the package root is undecidable. The
+file then carries `missing-config` and no implied edge. Only an importable `.py`
+file gets implied edges: a stub (`.pyi`) never runs, and a file read as Python
+without the suffix is no module. A `src/__init__.py` counts as a package. The
+reader owns this edge with or without a `Resolver` override. A consumer that
+wants only written dependencies leaves implied edges out. Direct import
+boundaries do so: a rule never sees an implied edge, and a record marked
+implied that is not this membership shape leaves its file unverified. Closure
+and path filters keep them, since editing `p/__init__.py` changes every module below it. The checks
+stat before they open, so a regular initializer replaced by a special file
+between the two calls can still block the open, as for any file the reader
+reads.
+
 | Field | Closed values |
 |---|---|
 | Kind | `import`, `include`, `embed`, `build-input`, `exec`, `config-ref` |
@@ -347,6 +373,12 @@ to the ecosystem and name assigned by its unit resolver, and reconciles external
 IDs with that same inventory. The closure engine rejects a pair whose source or
 target is absent from the inventory. A caller checks the file records for
 completeness before using a mapped result to skip work.
+
+Implied edges are exported as pairs with the optional field `implied: true`.
+The closure engine needs them for a sound closure. A pair that a written edge
+also supports carries no mark, and the field is absent on every other pair, so
+an export from before the field still validates and keeps its bytes. A consumer
+that wants only written pairs leaves the marked ones out.
 
 Declared-edge JSON is the sole exchange between the two libraries.
 `cmd/fathom-lang` is the sole command authorized to compose their APIs in this

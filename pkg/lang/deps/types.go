@@ -73,7 +73,11 @@ const (
 // is a logical repository path or an ecosystem:name ID for an external or
 // runtime target. Version is populated only from a lockfile or manifest pin
 // and is empty for runtime targets. Line is one-based when known and zero for
-// evidence without a source line.
+// evidence without a source line. Implied marks an edge that no statement in
+// From wrote: the language runs the target because of where From sits, such
+// as a Python package initializer of the file's own package. An implied edge
+// has Raw empty and Line zero. A consumer that wants only written dependencies
+// leaves implied edges out.
 type Edge struct {
 	From       string     `json:"from"`
 	Kind       Kind       `json:"kind"`
@@ -83,6 +87,7 @@ type Edge struct {
 	Version    string     `json:"version"`
 	Line       int        `json:"line"`
 	Provenance Provenance `json:"provenance"`
+	Implied    bool       `json:"implied,omitempty"`
 }
 
 // Unknown discloses missing evidence. Line is zero when no source line is

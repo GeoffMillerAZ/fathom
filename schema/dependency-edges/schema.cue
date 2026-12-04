@@ -258,6 +258,14 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 	V=version:  #Version
 	line:       int & >=0
 	provenance: #Provenance
+	// Implied marks an edge no statement wrote, such as a Python package
+	// initializer run by membership. It is absent otherwise, carries no raw
+	// operand and no line.
+	implied?: true
+	if implied != _|_ {
+		raw:  ""
+		line: 0
+	}
 
 	if resolution == "file" {
 		to:      #Path
@@ -397,4 +405,7 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 #DeclaredExport: [...{
 	from: #Unit
 	to:   #Unit
+	// implied marks a pair no statement wrote and no written edge supports. It
+	// is absent otherwise, so an export from before the field still validates.
+	implied?: true
 }]

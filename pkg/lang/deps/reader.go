@@ -237,6 +237,7 @@ func (r *Reader) finishWithAdmission(f *result, state admission) {
 func (r *Reader) applyDeclarations(f *result) {
 	for _, e := range r.declared[f.Path] {
 		e.Provenance = ProvenanceDeclared
+		e.Implied = false
 		f.addEdge(e)
 	}
 }

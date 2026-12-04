@@ -130,7 +130,9 @@ func compare(edges []deps.Edge, truth []TruthEdge) edgeCounts {
 	have := make(map[target]bool)
 	var out edgeCounts
 	for _, e := range edges {
-		if !isRepositoryTarget(e.Resolution) {
+		// Implied edges (ancestor initializers) carry no operand and are not
+		// direct operands, so DEP-M2 leaves them to the closure instrument.
+		if e.Implied || !isRepositoryTarget(e.Resolution) {
 			continue
 		}
 		out.observed++

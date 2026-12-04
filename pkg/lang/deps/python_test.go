@@ -215,7 +215,7 @@ func TestPythonDeclarativeFromList(t *testing.T) {
 			}
 			var targets []string
 			for _, e := range got.Edges {
-				if e.Resolution == deps.ResolvedFile {
+				if e.Resolution == deps.ResolvedFile && !e.Implied {
 					targets = append(targets, e.To)
 				}
 			}
@@ -260,7 +260,7 @@ func TestPythonDeclarativeFromListNeedsAttributableImports(t *testing.T) {
 			}
 			var targets []string
 			for _, edge := range got.Edges {
-				if edge.Resolution == deps.ResolvedFile {
+				if edge.Resolution == deps.ResolvedFile && !edge.Implied {
 					targets = append(targets, edge.To)
 				}
 			}
