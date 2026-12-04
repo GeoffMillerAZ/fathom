@@ -83,6 +83,25 @@ func BuildReadEvidence(observations []ReadObservation) ReadEvidence {
 	return out
 }
 
+// IsAbsoluteInputPath recognizes rooted classifier names from any host.
+func IsAbsoluteInputPath(name string) bool {
+	_, absolute := absoluteInputPath(name)
+	return absolute
+}
+
+func absoluteInputPath(name string) (string, bool) {
+	drive := len(name) >= 3 && ((name[0] >= 'A' && name[0] <= 'Z') ||
+		(name[0] >= 'a' && name[0] <= 'z')) && name[1] == ':' && (name[2] == '/' || name[2] == '\\')
+	switch {
+	case drive:
+		return strings.ReplaceAll(name[2:], `\`, "/"), true
+	case strings.HasPrefix(name, `\\`):
+		return strings.ReplaceAll(name, `\`, "/"), true
+	default:
+		return name, path.IsAbs(name)
+	}
+}
+
 // logicalEvidencePaths maps evidence names only; legacy resource/attribute spans
 // still name the caller's input. Relative names are already logical and stay exact.
 // Absolute names use the shortest unambiguous suffix across the whole observation
@@ -101,15 +120,8 @@ func logicalEvidencePaths(observations []ReadObservation) map[string]string {
 	counts := map[string]int{}
 	absolute := []string{}
 	for name := range names {
-		// Classifier names may use another host's absolute path syntax. Recognize
-		// rooted drive and UNC names without reinterpreting relative spellings.
-		clean := name
-		drive := len(name) >= 3 && ((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z')) && name[1] == ':' && (name[2] == '/' || name[2] == '\\')
-		if drive {
-			clean = strings.ReplaceAll(name[2:], `\`, "/")
-		} else if strings.HasPrefix(name, `\\`) {
-			clean = strings.ReplaceAll(name, `\`, "/")
-		} else if !path.IsAbs(name) {
+		clean, rooted := absoluteInputPath(name)
+		if !rooted {
 			used[name] = true
 			continue
 		}

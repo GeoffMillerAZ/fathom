@@ -1,0 +1,282 @@
+[
+ {
+  "key": "shapes.<module>",
+  "line": 1,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "module-symbol",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.licensed",
+  "line": 3,
+  "doc_line": 1,
+  "doc_end_line": 2,
+  "shape": "license-header-no-gap",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.plain_block",
+  "line": 10,
+  "doc_line": 9,
+  "doc_end_line": 9,
+  "shape": "plain-block-above",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.gap",
+  "line": 14,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "blank-line-gap",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.multi_line",
+  "line": 20,
+  "doc_line": 16,
+  "doc_end_line": 19,
+  "shape": "multi-line-block",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.mixed_run",
+  "line": 24,
+  "doc_line": 22,
+  "doc_end_line": 23,
+  "shape": "mixed-form-run",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.above_trailing",
+  "line": 26,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.after_trailing",
+  "line": 27,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-line-above",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.decl_trailing",
+  "line": 29,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.on_line",
+  "line": 31,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-ending-on-declaration-line",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.two_a",
+  "line": 34,
+  "doc_line": 33,
+  "doc_end_line": 33,
+  "shape": "two-declarations-on-one-line-first",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.two_b",
+  "line": 34,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-declarations-on-one-line-second",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.DIRECTIVE_GAP",
+  "line": 37,
+  "doc_line": 36,
+  "doc_end_line": 36,
+  "shape": "macro-under-doc-of-next",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.directive_between",
+  "line": 38,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "directive-line-between",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.MAX_ITEMS",
+  "line": 41,
+  "doc_line": 40,
+  "doc_end_line": 40,
+  "shape": "macro-doc",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.nodiscard_fn",
+  "line": 44,
+  "doc_line": 43,
+  "doc_end_line": 43,
+  "shape": "cpp-attribute-in-lead",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.identity",
+  "line": 48,
+  "doc_line": 46,
+  "doc_end_line": 46,
+  "shape": "template-in-lead",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.inside_prefix",
+  "line": 52,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns",
+  "line": 55,
+  "doc_line": 54,
+  "doc_end_line": 54,
+  "shape": "namespace-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget",
+  "line": 58,
+  "doc_line": 57,
+  "doc_end_line": 57,
+  "shape": "class-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget.size",
+  "line": 61,
+  "doc_line": 60,
+  "doc_end_line": 60,
+  "shape": "nested-method-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget.count_",
+  "line": 64,
+  "doc_line": 63,
+  "doc_end_line": 63,
+  "shape": "nested-field-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget.other_",
+  "line": 65,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "field-trailing-comment-only",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget.Kind",
+  "line": 68,
+  "doc_line": 67,
+  "doc_end_line": 67,
+  "shape": "nested-enum-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget.Kind.Small",
+  "line": 70,
+  "doc_line": 69,
+  "doc_end_line": 69,
+  "shape": "enumerator-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Widget.Kind.Large",
+  "line": 71,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "enumerator-under-sibling",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Point",
+  "line": 76,
+  "doc_line": 75,
+  "doc_end_line": 75,
+  "shape": "struct-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Point.x",
+  "line": 77,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-fields-one-declaration-first",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.ns.Point.y",
+  "line": 77,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-fields-one-declaration-second",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.Handle",
+  "line": 83,
+  "doc_line": 82,
+  "doc_end_line": 82,
+  "shape": "using-alias-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.Legacy",
+  "line": 86,
+  "doc_line": 85,
+  "doc_end_line": 85,
+  "shape": "typedef-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.counter",
+  "line": 89,
+  "doc_line": 88,
+  "doc_end_line": 88,
+  "shape": "variable-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.undocumented",
+  "line": 91,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.inside_prefix_space",
+  "line": 96,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix-indented-spaces",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ },
+ {
+  "key": "shapes.inside_prefix_tab",
+  "line": 101,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix-indented-tab",
+  "truth": "native:clang@21.0.0+clang-2100.3.34.2"
+ }
+]

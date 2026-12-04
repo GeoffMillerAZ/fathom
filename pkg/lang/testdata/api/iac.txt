@@ -113,6 +113,16 @@ type Attr struct {
 }
     Attr is one attribute of a resource.
 
+type AttributeChange struct {
+	Path   string  `json:"path"`
+	Status string  `json:"status"`
+	Before []Class `json:"before"`
+	After  []Class `json:"after"`
+	Reason string  `json:"reason,omitempty"`
+}
+    AttributeChange records source evidence by attribute path. Before and After
+    carry the classes, including repeated occurrences at one path.
+
 type Catalog struct {
 	// Has unexported fields.
 }
@@ -179,6 +189,26 @@ func (e *CatalogError) Error() string
 
 func (e *CatalogError) Is(target error) bool
     Is reports a not-found error as ErrNotFound.
+
+type ChangeSet struct {
+	Changes    []ResourceChange `json:"changes"`
+	Incomplete bool             `json:"incomplete"`
+}
+    ChangeSet compares the declaration addresses in two supplied reads.
+    Incomplete reports a read, scope, address or source obstacle. Individual
+    attribute changes may still be unknown when their classes are available.
+
+func DiffResources(before, after *ResourceSet, source ...ResourceSources) ChangeSet
+    DiffResources compares resource and attribute facts by source address. Each
+    set describes the caller's chosen collection of files. An absence requires
+    a complete read of that collection. Input names must be repository-relative
+    to establish declaration scope. Resource instances are represented by their
+    declarations.
+
+    Equal classes leave the value change unknown, including the value of a count
+    or condition. A single optional pair of CloudFormation snapshots enables
+    the IF-C4 source spelling comparison for documents supplied on both sides.
+    Attr.Value is always ignored.
 
 type Class string
     Class is how an attribute's value is known.
@@ -373,6 +403,17 @@ type Multiplicity struct {
     the count, for_each or condition expression, and is "" for MultiSingle.
     Refs names what the expression reads.
 
+type MultiplicityChange struct {
+	Status      string           `json:"status"`
+	BeforeKind  MultiplicityKind `json:"before_kind"`
+	AfterKind   MultiplicityKind `json:"after_kind"`
+	BeforeClass Class            `json:"before_class,omitempty"`
+	AfterClass  Class            `json:"after_class,omitempty"`
+	Reason      string           `json:"reason,omitempty"`
+}
+    MultiplicityChange records the written instance kinds and classes. A class
+    is empty for a single declaration without a count or condition.
+
 type MultiplicityKind string
     MultiplicityKind is how many instances a resource declares.
 
@@ -447,6 +488,25 @@ type Resource struct {
 }
     Resource is one resource, data source or module call.
 
+type ResourceAddress struct {
+	Tool  string `json:"tool"`
+	Scope string `json:"scope"`
+	Mode  string `json:"mode"`
+	Type  string `json:"type"`
+	Name  string `json:"name"`
+}
+    ResourceAddress identifies a source declaration within its module or
+    document.
+
+type ResourceChange struct {
+	Address      ResourceAddress     `json:"address"`
+	Status       string              `json:"status"`
+	Attrs        []AttributeChange   `json:"attrs"`
+	Multiplicity *MultiplicityChange `json:"multiplicity,omitempty"`
+	Reason       string              `json:"reason,omitempty"`
+}
+    ResourceChange holds the changes the supplied reads can establish.
+
 type ResourceSet struct {
 	Evidence     ReadEvidence  `json:"evidence"`
 	Resources    []Resource    `json:"resources"`
@@ -502,6 +562,15 @@ func ReadModule(ctx context.Context, fsys fs.FS, dir string, opts ...Option) (*R
     dir is an fs.ValidPath ("." for the root of fsys). The directory is refused
     with ErrLimit past 4,096 files, 2 MiB a file or 64 MiB in all. The deadline,
     busy and context rules are ReadFile's.
+
+type ResourceSources struct {
+	Before map[string][]byte
+	After  map[string][]byte
+}
+    ResourceSources supplies CloudFormation snapshots keyed by the input paths.
+    The complete declaration inventory and value-free evidence of each
+    supplied document under comparison must agree with the corresponding read.
+    The comparison retains no source bytes.
 
 type Span struct {
 	File      string `json:"file"`

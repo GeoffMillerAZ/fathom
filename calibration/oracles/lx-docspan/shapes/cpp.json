@@ -1,0 +1,56 @@
+{
+ "hand": {
+  "shapes.<module>@1": {
+   "doc_end_line": 0,
+   "doc_line": 0,
+   "why": "module symbol minted by the engine: design A case 7 reads 0"
+  },
+  "shapes.DIRECTIVE_GAP@37": {
+   "doc_end_line": 36,
+   "doc_line": 36,
+   "why": "macro: clang's AST has no macro definitions; the comment directly above the #define"
+  },
+  "shapes.MAX_ITEMS@41": {
+   "doc_end_line": 40,
+   "doc_line": 40,
+   "why": "macro: clang's AST has no macro definitions; the comment directly above the #define"
+  }
+ },
+ "shapes": {
+  "shapes.<module>@1": "module-symbol",
+  "shapes.DIRECTIVE_GAP@37": "macro-under-doc-of-next",
+  "shapes.Handle@83": "using-alias-doc",
+  "shapes.Legacy@86": "typedef-doc",
+  "shapes.MAX_ITEMS@41": "macro-doc",
+  "shapes.above_trailing@26": "trailing-comment-on-declaration-line",
+  "shapes.after_trailing@27": "trailing-comment-on-line-above",
+  "shapes.counter@89": "variable-doc",
+  "shapes.decl_trailing@29": "trailing-comment-on-declaration-line",
+  "shapes.directive_between@38": "directive-line-between",
+  "shapes.gap@14": "blank-line-gap",
+  "shapes.identity@48": "template-in-lead",
+  "shapes.inside_prefix@52": "comment-inside-prefix",
+  "shapes.inside_prefix_space@96": "comment-inside-prefix-indented-spaces",
+  "shapes.inside_prefix_tab@101": "comment-inside-prefix-indented-tab",
+  "shapes.licensed@3": "license-header-no-gap",
+  "shapes.mixed_run@24": "mixed-form-run",
+  "shapes.multi_line@20": "multi-line-block",
+  "shapes.nodiscard_fn@44": "cpp-attribute-in-lead",
+  "shapes.ns.Point.x@77": "two-fields-one-declaration-first",
+  "shapes.ns.Point.y@77": "two-fields-one-declaration-second",
+  "shapes.ns.Point@76": "struct-doc",
+  "shapes.ns.Widget.Kind.Large@71": "enumerator-under-sibling",
+  "shapes.ns.Widget.Kind.Small@70": "enumerator-doc",
+  "shapes.ns.Widget.Kind@68": "nested-enum-doc",
+  "shapes.ns.Widget.count_@64": "nested-field-doc",
+  "shapes.ns.Widget.other_@65": "field-trailing-comment-only",
+  "shapes.ns.Widget.size@61": "nested-method-doc",
+  "shapes.ns.Widget@58": "class-doc",
+  "shapes.ns@55": "namespace-doc",
+  "shapes.on_line@31": "comment-ending-on-declaration-line",
+  "shapes.plain_block@10": "plain-block-above",
+  "shapes.two_a@34": "two-declarations-on-one-line-first",
+  "shapes.two_b@34": "two-declarations-on-one-line-second",
+  "shapes.undocumented@91": "no-doc"
+ }
+}

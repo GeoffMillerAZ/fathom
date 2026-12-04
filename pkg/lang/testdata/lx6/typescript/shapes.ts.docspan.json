@@ -1,0 +1,306 @@
+[
+ {
+  "key": "shapes.<module>",
+  "line": 1,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "module-symbol",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.plainBlock",
+  "line": 8,
+  "doc_line": 7,
+  "doc_end_line": 7,
+  "shape": "plain-block-above",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.gap",
+  "line": 12,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "blank-line-gap",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.multiLine",
+  "line": 18,
+  "doc_line": 14,
+  "doc_end_line": 17,
+  "shape": "multi-line-block",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.plainForm",
+  "line": 21,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "non-doc-block-form",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.exported",
+  "line": 24,
+  "doc_line": 23,
+  "doc_end_line": 23,
+  "shape": "export-in-lead",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.arrow",
+  "line": 27,
+  "doc_line": 26,
+  "doc_end_line": 26,
+  "shape": "const-arrow-function",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.sealed",
+  "line": 29,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.log",
+  "line": 30,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget",
+  "line": 34,
+  "doc_line": 32,
+  "doc_end_line": 32,
+  "shape": "decorator-in-lead",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.size",
+  "line": 36,
+  "doc_line": 35,
+  "doc_end_line": 35,
+  "shape": "nested-method-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.count",
+  "line": 39,
+  "doc_line": 38,
+  "doc_end_line": 38,
+  "shape": "nested-field-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.decorated",
+  "line": 43,
+  "doc_line": 41,
+  "doc_end_line": 41,
+  "shape": "member-decorator-in-lead",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Widget.insidePrefix",
+  "line": 47,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Shape",
+  "line": 51,
+  "doc_line": 50,
+  "doc_end_line": 50,
+  "shape": "interface-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Shape.area",
+  "line": 53,
+  "doc_line": 52,
+  "doc_end_line": 52,
+  "shape": "interface-member-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Id",
+  "line": 57,
+  "doc_line": 56,
+  "doc_end_line": 56,
+  "shape": "type-alias-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Color",
+  "line": 60,
+  "doc_line": 59,
+  "doc_end_line": 59,
+  "shape": "enum-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Color.Red",
+  "line": 61,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "enum-member-no-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Color.Green",
+  "line": 62,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "enum-member-no-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.inner",
+  "line": 68,
+  "doc_line": 67,
+  "doc_end_line": 67,
+  "shape": "namespace-member-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.overloaded",
+  "line": 72,
+  "doc_line": 71,
+  "doc_end_line": 71,
+  "shape": "overload-signature-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.overloaded",
+  "line": 74,
+  "doc_line": 73,
+  "doc_end_line": 73,
+  "shape": "overload-signature-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.overloaded",
+  "line": 75,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "overload-implementation-no-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.aboveTrailing",
+  "line": 77,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.afterTrailing",
+  "line": 78,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-line-above",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.declTrailing",
+  "line": 80,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "trailing-comment-on-declaration-line",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.onLine",
+  "line": 82,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-ending-on-declaration-line",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.twoA",
+  "line": 85,
+  "doc_line": 84,
+  "doc_end_line": 84,
+  "shape": "two-declarations-on-one-line-first",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.twoB",
+  "line": 85,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "two-declarations-on-one-line-second",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.defaultFn",
+  "line": 88,
+  "doc_line": 87,
+  "doc_end_line": 87,
+  "shape": "export-default-in-lead",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.undocumented",
+  "line": 90,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "no-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.afterLicense",
+  "line": 96,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "license-header-with-gap",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.adjacent",
+  "line": 100,
+  "doc_line": 98,
+  "doc_end_line": 99,
+  "shape": "adjacent-doc-blocks-one-run",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.shared1",
+  "line": 103,
+  "doc_line": 102,
+  "doc_end_line": 102,
+  "shape": "shared-statement-first-declarator",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.shared2",
+  "line": 103,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "shared-statement-later-declarator",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Indented",
+  "line": 106,
+  "doc_line": 105,
+  "doc_end_line": 105,
+  "shape": "class-doc",
+  "truth": "native:typescript@6.0.3"
+ },
+ {
+  "key": "shapes.Indented.insidePrefix",
+  "line": 110,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "comment-inside-prefix-indented",
+  "truth": "native:typescript@6.0.3"
+ }
+]
