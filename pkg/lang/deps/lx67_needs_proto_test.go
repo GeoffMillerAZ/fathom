@@ -15,6 +15,7 @@ import (
 	"go/ast"
 	"go/build/constraint"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"io/fs"
 	"path"
@@ -128,9 +129,10 @@ type lx67Proto struct {
 }
 
 type lx67File struct {
-	ok       bool
-	f        *ast.File
+	ok       bool      // the header (package clause and imports) parsed
+	f        *ast.File // the header only, as the toolchain reads imports
 	fset     *token.FileSet
+	dirs     []*ast.Comment // every //go: comment of the whole file
 	admitted bool
 	ignore   bool // the header names the ignore tag
 }
@@ -200,8 +202,14 @@ func lx67Need(ctx context.Context, root fs.FS, opt lx67Options) *lx67Result {
 				continue
 			}
 			full := path.Join(dir, name)
-			pf := p.lx67Parse(full, true)
-			if pf == nil || !pf.admitted {
+			pf := p.lx67Parse(full)
+			if pf.f == nil {
+				// No package clause: whether a build admits the file is
+				// unknown, so it may be followed.
+				p.lx67Stop(lx67U1Parse, full, 0, "")
+				continue
+			}
+			if !pf.admitted {
 				continue
 			}
 			consumerPkg = true
@@ -317,8 +325,12 @@ func (p *lx67Proto) lx67Walk() {
 }
 
 // parse reads one Go file under the reader's bounds and applies the union
-// rule to its header.
-func (p *lx67Proto) lx67Parse(name string, followed bool) *lx67File {
+// rule to its header. Imports come from a header parse with import-only
+// semantics, as the toolchain reads them, so a syntax error after the
+// imports changes nothing; directives come from a scan of the file's
+// comments. No stopper is recorded here: U1 belongs to the follow site,
+// whichever call parsed the file first.
+func (p *lx67Proto) lx67Parse(name string) *lx67File {
 	if pf, ok := p.parsed[name]; ok {
 		return pf
 	}
@@ -331,23 +343,39 @@ func (p *lx67Proto) lx67Parse(name string, followed bool) *lx67File {
 		return pf
 	}
 	pf.fset = token.NewFileSet()
-	f, err := parser.ParseFile(pf.fset, name, src, parser.ParseComments|parser.SkipObjectResolution)
+	f, err := parser.ParseFile(pf.fset, name, src, parser.ImportsOnly|parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
-		if followed {
-			p.lx67Stop(lx67U1Parse, name, 0, "")
-		}
-		// The header alone decides admission for a file that is kept, not followed.
-		f, err = parser.ParseFile(pf.fset, name, src, parser.PackageClauseOnly|parser.ParseComments)
+		// The package clause alone decides admission for a file whose
+		// imports do not parse.
+		f, err = parser.ParseFile(token.NewFileSet(), name, src, parser.PackageClauseOnly|parser.ParseComments)
 		if err != nil {
 			return pf
 		}
 	} else {
 		pf.ok = true
+		pf.dirs = lx67Directives(pf.fset, name, src)
 	}
 	pf.f = f
 	pf.admitted, pf.ignore = lx67Admit(f)
 	p.res.admitted[name] = pf.admitted
 	return pf
+}
+
+// lx67Directives lists every //go: line comment of a file by a lexical scan,
+// which a syntax error does not stop.
+func lx67Directives(fset *token.FileSet, name string, src []byte) []*ast.Comment {
+	var s scanner.Scanner
+	s.Init(fset.AddFile(name, -1, len(src)), src, nil, scanner.ScanComments)
+	var out []*ast.Comment
+	for {
+		pos, tok, lit := s.Scan()
+		if tok == token.EOF {
+			return out
+		}
+		if tok == token.COMMENT && strings.HasPrefix(lit, "//go:") {
+			out = append(out, &ast.Comment{Slash: pos, Text: lit})
+		}
+	}
 }
 
 // lx67Admit applies the toolchain's "any tag" rule to the header before the
@@ -437,7 +465,7 @@ func (p *lx67Proto) lx67UnionPackage(dir string, importable bool) bool {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		pf := p.lx67Parse(path.Join(dir, name), false)
+		pf := p.lx67Parse(path.Join(dir, name))
 		if pf.f == nil || !pf.admitted || pf.f.Name.Name == "documentation" {
 			continue
 		}
@@ -513,6 +541,7 @@ func (p *lx67Proto) lx67Resolve(cfg *goConfig, fromDir, raw, file string, line i
 // admitted Go file.
 func (p *lx67Proto) lx67Follow(name string, pf *lx67File, base []lx67Step, reach func(lx67Step, string, []lx67Step), root bool) {
 	if !pf.ok {
+		p.lx67Stop(lx67U1Parse, name, 0, "")
 		return
 	}
 	dir := path.Dir(name)
@@ -542,46 +571,44 @@ func (p *lx67Proto) lx67Follow(name string, pf *lx67File, base []lx67Step, reach
 			p.lx67Keep(path.Join(dir, "default.pgo"), dir, "", lx67KindPGO, base)
 		}
 	}
-	for _, group := range pf.f.Comments {
-		for _, c := range group.List {
-			line := pf.fset.PositionFor(c.Pos(), false).Line
-			d, ok := ast.ParseDirective(c.Pos(), c.Text)
-			if !ok || d.Tool != "go" {
+	for _, c := range pf.dirs {
+		line := pf.fset.PositionFor(c.Pos(), false).Line
+		d, ok := ast.ParseDirective(c.Pos(), c.Text)
+		if !ok || d.Tool != "go" {
+			continue
+		}
+		switch d.Name {
+		case "embed":
+			if strings.HasSuffix(name, "_test.go") && !root {
 				continue
 			}
-			switch d.Name {
-			case "embed":
-				if strings.HasSuffix(name, "_test.go") && !root {
-					continue
-				}
-				args, err := d.ParseArgs()
-				if err != nil || len(args) == 0 || !hasEmbed {
-					p.lx67Stop(lx67U4Embed, name, line, "directive")
-					continue
-				}
-				for _, a := range args {
-					p.lx67Embed(name, dir, a.Arg, line, base, root)
-				}
-			case "linkname":
-				fields := strings.Fields(d.Args)
-				if len(fields) != 2 {
-					continue
-				}
-				target := fields[1]
-				slash := strings.LastIndexByte(target, '/')
-				dot := strings.IndexByte(target[slash+1:], '.')
-				if dot < 0 {
-					continue
-				}
-				pkg := target[:slash+1+dot]
-				if _, local := importSuffix(pkg, p.res.Module); !local {
-					continue
-				}
-				if to, ok := p.lx67Resolve(&cfg, dir, pkg, name, line, false); ok && p.opt.Provider(to) {
-					p.res.Sizes.LinknameProvider++
-					if to != dir {
-						reach(lx67Step{File: name, Line: line, Kind: lx67KindLink}, to, base)
-					}
+			args, err := d.ParseArgs()
+			if err != nil || len(args) == 0 || !hasEmbed {
+				p.lx67Stop(lx67U4Embed, name, line, "directive")
+				continue
+			}
+			for _, a := range args {
+				p.lx67Embed(name, dir, a.Arg, line, base, root)
+			}
+		case "linkname":
+			fields := strings.Fields(d.Args)
+			if len(fields) != 2 {
+				continue
+			}
+			target := fields[1]
+			slash := strings.LastIndexByte(target, '/')
+			dot := strings.IndexByte(target[slash+1:], '.')
+			if dot < 0 {
+				continue
+			}
+			pkg := target[:slash+1+dot]
+			if _, local := importSuffix(pkg, p.res.Module); !local {
+				continue
+			}
+			if to, ok := p.lx67Resolve(&cfg, dir, pkg, name, line, false); ok && p.opt.Provider(to) {
+				p.res.Sizes.LinknameProvider++
+				if to != dir {
+					reach(lx67Step{File: name, Line: line, Kind: lx67KindLink}, to, base)
 				}
 			}
 		}
@@ -618,8 +645,11 @@ func (p *lx67Proto) lx67Expand(dir string, chain []lx67Step, reach func(lx67Step
 				continue
 			}
 			p.res.ProviderFiles++
-			pf := p.lx67Parse(full, true)
+			pf := p.lx67Parse(full)
 			if pf.f == nil {
+				// No package clause: admission is unknown, so the file
+				// may be followed.
+				p.lx67Stop(lx67U1Parse, full, 0, "")
 				continue
 			}
 			label := lx67LabelNone
