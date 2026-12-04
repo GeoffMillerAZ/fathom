@@ -1,10 +1,10 @@
 # Agent Cookbook for the Language Library
 
-Eight jobs a coding agent does over source files, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Twenty-five jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `schema`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
-Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`deps` and `boundaries` have none, so the test checks their fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. LBK-11's cookbook links this chapter when it lands.
+Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
 ## The tree the recipes run on
 
@@ -12,9 +12,17 @@ Every command block below marked as a recipe is run by `TestAgentCookbook` in `c
 app.py          class Greeter (method hello) and main; imports os and util
 util.py         def helper
 pkg/a.go        func A calls B; func B
+ver/ver.go      func Version, with a two-line doc comment (recipe 18)
+cmd/app/main.go package main; imports example.com/fixture/pkg (recipe 17)
+svc/svc.go      package svc; imports example.com/fixture/pkg (recipe 17)
+cmd/tool/main.go package main; imports example.com/fixture/svc, so reaches pkg in two hops (recipe 17)
+go.mod          module example.com/fixture
 web/index.ts    imports ./lib; function run
 web/lib.ts      function add
 rules.json      two boundary rules (recipe 5)
+Dockerfile, .github/workflows/ci.yml, coverage.json     an image, an action and a path filter (recipes 10, 13)
+deploy/         a kustomization naming one file that exists and one that does not (recipe 9)
+infra/main.tf   one Terraform resource (recipe 12)
 ```
 
 It is a git repository with one commit and an uncommitted change (recipe 3). Replace these paths with yours.
@@ -185,6 +193,12 @@ Stdout is one JSON document with a verdict per rule (`clean`, `violated` or `unv
 git ls-files -z -- '*.go' '*.py' '*.ts' | xargs -0 fathom-lang extract -walk -rows
 ```
 
+`extract` without `-rows` prints one nested JSON document, `{"schema_version":1,"files":[...]}`, with each file's `result` or `error`. It validates against `fathom-lang schema extract`.
+
+```sh recipe=extract-json
+fathom-lang extract pkg/a.go util.py
+```
+
 Load each line into a table with one text column, `rows(doc TEXT)`, with any loader that puts one line in one row. For a very large tree `xargs` splits the list into several runs, and each prints its own `header` row, which the views below ignore. The views read the row kinds out of that column with SQLite's JSON functions:
 
 ```sql recipe=sql-setup
@@ -210,6 +224,12 @@ References whose target is not a symbol of the same file, per file:
 ```sql recipe=sql-refs-without-target
 SELECT r.path, f.dialect, COUNT(*) FROM reference r JOIN file f ON f.path = r.path WHERE r.to_key = '' GROUP BY r.path, f.dialect ORDER BY r.path;
 ```
+
+```sh recipe=rows-sql-kit
+fathom-lang rows -engine sqlite -file rows.jsonl
+```
+
+`fathom-lang rows` prints the SQL load script and views for the export (use `-engine duckdb` for DuckDB). It opens no file: it prints SQL for you to run, with `-file` naming the export you saved from the `rows` recipe above. The views carry the same row kinds as the three above, and the script's own comment says that joins are exact only when the `rows_identity_duplicates` view is empty, so run that check first.
 
 **Unknown here.** A symbol with `end_line` 0 has no known span: the longest-symbols query leaves it out, so it never ranks, whatever its real size. A reference with an empty `to_key` has a target that is another file, a library, an ambiguous name or a construct the read did not place. It is not a proof the target does not exist, and nothing here joins across files. A `file` row with `incomplete` 1, a `skipped` reason or an `error` is a file whose rows may be partial or absent: `SELECT path, skipped, incomplete, error FROM file WHERE incomplete = 1 OR skipped != '' OR error != ''` lists them, and a result that matters should be read with that list beside it.
 
@@ -268,7 +288,288 @@ SELECT f.path, u.code, u.decidable_by FROM dep_file f JOIN dep_unknown u ON u.pa
 
 **Unknown here.** No edge row for a file is not "no dependency" unless its `file` row has `complete` 1. A file that is not complete answers `undecided`, never `no`: its edge rows are a floor. In this tree `pkg/a.go` is read by the Go reader, which is not measured, so it is `undecided` for every target. An `edge` row with `resolution` `unknown` is a dependency the reader saw and could not place, and it matches no target. `-rows` does not combine with `-export`: exit 2.
 
+## 9. Which file points at which, and which pointers are unresolved
+
+`links` joins the local files of the configuration dialects (kustomize, Kubernetes, GitHub Actions and the rest of the link families) and prints one link per pointer found. `-family ID` narrows it.
+
+```sh recipe=links
+fathom-lang links
+```
+
+Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and key, or null), a `line` and a `status` of `linked` or `unknown` with a `reason`. In this tree the kustomization links `deploy/deployment.yaml` and cannot place `missing.yaml` (`target-not-in-tree`), and the workflow's `actions/checkout` and `x/y` are `remote`. The output validates against `fathom-lang schema links`.
+
+**Unknown here.** An `unknown` link is a pointer the reader saw and could not place, not a pointer to nothing: `to` is null and `reason` says why (`remote`, `target-not-in-tree`). In a git tree `skipped` names `.git` (`vcs-metadata`) and any file no reader reads (here `notes.xyz`, `unclassified`), and a path in it was not read, so no link for it is not "points at nothing". A family with no reader for a dialect gives no link at all, and `links` does not say so, so check the dialect with recipe 15.
+
+## 10. Which external inputs are unpinned
+
+`inventory` lists the external inputs the config files declare (container images, GitHub Actions) with how far each is pinned and the line that declares it.
+
+```sh recipe=inventory
+fathom-lang inventory
+```
+
+`pin_class` is one of `digest`, `commit`, `tag`, `untagged`, `branch`, `constraint`, `unpinned` or `unknown`, and `source` names the file, entity, fact and line. `digest` and `commit` cannot move. `tag`, `untagged` (an image with no tag), `branch` and `unpinned` can move under you, and the least pinned are `untagged`, `branch` and `unpinned`. A `constraint` moves inside a version range. Filter on all the movable classes, not on `unpinned` alone. Here `golang:1.22` and `example/web:1.0` are `tag`, `alpine` is `untagged`, `x/y@main` is `branch` and `actions/checkout@v4` is `unknown`. The output validates against `fathom-lang schema inventory`.
+
+**Unknown here.** `files_read` and `skipped` bound the answer (`.git` is skipped as `vcs-metadata`, `notes.xyz` as `unclassified`): an input in a skipped file, or one built from a variable or template, is not listed, so the list is a floor. `unknown` is not unpinned and not pinned: the reader could not classify the reference.
+
+## 11. What changed between two trees, by bytes
+
+`treedelta` compares two directories file by file from bytes and modes, never from text, and prints digests and reason codes. Here the old tree is the last commit and the new one is a copy of the working tree without `.git` (a `.git` directory at a root is skipped, which makes `complete` false).
+
+```sh recipe=treedelta
+old=$(mktemp -d) && new=$(mktemp -d) && git archive HEAD | tar -x -C "$old" && tar --exclude=.git -cf - . | tar -x -C "$new" && fathom-lang treedelta "$old" "$new"; code=$?; rm -rf "$old" "$new"; exit $code
+```
+
+Each entry has a `path`, a `status` (`added`, `removed`, `changed`, or a `moves` entry) and the `sha256` of each side. Here `app.py`, `pkg/a.go` and `util.py` are `changed` and every other file is `unchanged` (add `-list-unchanged` to list them). It says nothing about what a change means: pair the paths with recipe 3 to place them in symbols.
+
+**Unknown here.** `complete` false (exit 1) says the delta is partial: `residuals` name each path it could not decide and the side and reason (`oversize`, `nested-repo`, `unreadable`, `not-regular`, `under-skip`), a root's `skipped` paths (such as `.git`) also make it false, and a root over the inventory limits is refused with nothing decided. A path in a residual is neither changed nor unchanged. A move is reported only when the identity is unique, so a copy with a changed twin is a `group`, not a move.
+
+## 12. Which attributes of a Terraform resource are literal, and which are not known
+
+`resources` reads Terraform, OpenTofu, CloudFormation and Pulumi YAML files and prints each resource with its attributes, a class for each (`literal`, `defaulted`, `reference`, `expression`, `unknown`) and a source span.
+
+```sh recipe=resources
+fathom-lang resources infra/main.tf
+```
+
+Here `aws_s3_bucket.logs` has `bucket` as a literal and `acl` as a reference to `var.acl`. No value is printed unless you pass `-values`, and a value the source marks secret never is.
+
+**Unknown here.** A `reference` or `expression` attribute has a value the file does not state: its value is decided by a variable, a module or a provider, and `resources` does not evaluate it. A file no reader reads has an `error`, not an empty resource list. `evidence.unread` and `evidence.unknowns` name what a read left out.
+
+## 13. Does a workflow's path filter cover what its entry file needs
+
+`pathfilters` takes a coverage map (which workflow job guards which entry file) and checks the workflow's `on.push.paths` and `on.pull_request.paths` against the entry and the files it imports.
+
+```sh recipe=pathfilters
+fathom-lang pathfilters --map coverage.json
+```
+
+The map is `coverage.json`: `{"schema_version":1,"coverage":[{"workflow":".github/workflows/ci.yml","job":"web","entries":["web/index.ts"]}]}`. The filter matches `web/index.ts`, and the entry imports `web/lib.ts`, so the verdict is `missed` with `missed` naming `web/lib.ts`: a change to the library would not run the job. Exit 1 means any verdict other than `covered`: `missed` (a file the filter lacks) or `unverified` (an unknown the reader could not decide), and 0 means every entry is `covered`.
+
+**Unknown here.** `covered` holds for the dependencies the reader decided: an `unknowns` entry on a result names an import it could not place, and the verdict is then `unverified`, not `covered`. A read through an unmeasured reader (Go, for one) goes ahead and adds an `unmeasured-reader` unknown, so the verdict is `unverified` unless you pass `--trust-unmeasured ID`. `unused_patterns` lists filter patterns that match no file, which is a stale filter, not a covered entry.
+
+## 14. What a provider declares for an attribute
+
+`catalog import` builds a catalog from a provider schema export you made with `tofu providers schema -json`, and `contract` reads it back. The recipe builds one from a tiny export so it needs no provider download.
+
+```sh recipe=catalog-contract
+d=$(mktemp -d)
+cat > "$d/export.json" <<'EOF'
+{"format_version":"1.0","provider_schemas":{"registry.opentofu.org/example/widget":{"provider":{"version":0,"block":{"attributes":{}}},"resource_schemas":{"widget_thing":{"version":1,"block":{"attributes":{"name":{"type":"string","required":true},"old":{"type":"string","optional":true,"deprecated":true}}}}},"data_source_schemas":{}}}}
+EOF
+fathom-lang catalog import -dir "$d/cat" -version 1.2.0 "$d/export.json" >/dev/null && fathom-lang contract -catalog "$d/cat/registry.opentofu.org_example_widget.v1.iaccat.zip" widget_thing old; code=$?; rm -rf "$d"; exit $code
+```
+
+The answer says `widget_thing.old` is optional and deprecated at provider version 1.2.0.
+
+**Unknown here.** A catalog built from an export carries attributes, required, sensitive, deprecated and upgrade impact, and `replacement_facts` is `absent`: a deprecated attribute has no named replacement (`replacement` is null), which is not a proof there is none. The contract is for the versions in the catalog only: another version, or a type the export did not include, is an error, not a default.
+
+## 15. Which dialects and capabilities can I trust in this tree
+
+`capabilities` is the matrix of what each dialect can do and how well that is shown. Each capability is `proven` (a committed test or reading shows it), `partial`, `unmeasured` (nobody has measured it), `ceiling` (the reader cannot decide it without a tool it does not run) or `not-applicable`. `dialects` adds the level and grade. Join them with the per-file read of the tree and the answer is which of this tree's **tracked** files a dialect reads whole: the recipe selects files with `git ls-files`, so a file Git does not track (a new file, or an ignored one) is not in the count, whether or not a dialect could read it.
+
+```sh recipe=capabilities
+fathom-lang capabilities
+```
+
+```sh recipe=dialects
+fathom-lang dialects
+```
+
+```sh recipe=readability-rows
+git ls-files -z | xargs -0 fathom-lang extract -walk -rows
+```
+
+Load the `readability-rows` output into `rows(doc TEXT)`, the `capabilities` output as one row of `caps(doc TEXT)` and the `dialects` output as one row of `dia(doc TEXT)`. Then the views:
+
+```sql recipe=sql-readability-setup
+CREATE VIEW rd_file AS SELECT json_extract(doc, '$.path') AS path, json_extract(doc, '$.dialect') AS dialect, json_extract(doc, '$.skipped') AS skipped, json_extract(doc, '$.incomplete') AS incomplete, json_extract(doc, '$.error') AS error FROM rows WHERE json_extract(doc, '$.row') = 'file';
+CREATE VIEW rd_cap AS SELECT json_extract(d.value, '$.id') AS dialect, json_extract(c.value, '$.name') AS capability, json_extract(c.value, '$.state') AS state FROM caps, json_each(caps.doc, '$.dialects') AS d, json_each(d.value, '$.capabilities') AS c;
+CREATE VIEW rd_level AS SELECT json_extract(d.value, '$.id') AS dialect, json_extract(d.value, '$.level') AS level, json_extract(d.value, '$.grade') AS grade FROM dia, json_each(dia.doc, '$.dialects') AS d;
+```
+
+Per dialect in this tree: the files read whole against the files read incomplete, the dialect's level and grade, and the state of its `read`, `span` and `deps` capabilities:
+
+```sql recipe=sql-readability
+SELECT f.dialect, COUNT(*) AS files, SUM(f.whole) AS whole, COUNT(*) - SUM(f.whole) AS incomplete, l.level, l.grade, r.state AS read, s.state AS span, d.state AS deps FROM (SELECT dialect, CASE WHEN incomplete = 0 AND skipped = '' AND error = '' THEN 1 ELSE 0 END AS whole FROM rd_file WHERE dialect <> '') f LEFT JOIN rd_level l ON l.dialect = f.dialect LEFT JOIN rd_cap r ON r.dialect = f.dialect AND r.capability = 'read' LEFT JOIN rd_cap s ON s.dialect = f.dialect AND s.capability = 'span' LEFT JOIN rd_cap d ON d.dialect = f.dialect AND d.capability = 'deps' GROUP BY f.dialect ORDER BY f.dialect;
+```
+
+The tracked files no dialect read, so the report does not hide them:
+
+```sql recipe=sql-readability-unread
+SELECT skipped, COUNT(*) FROM rd_file WHERE dialect = '' GROUP BY skipped ORDER BY skipped;
+```
+
+Trust a dialect for a question when its capability for that question is `proven` **and** its files are `whole`. In this tree `go` reads whole but its `deps` is `unmeasured`, so recipe 8 answers `undecided` for it.
+
+**Unknown here.** `proven` is a scoped claim: read the capability's `scope`, `coverage` and `evidence` in the `capabilities` output before you rely on it, because a share such as 66% of symbols is a partial answer. `unmeasured` means nobody measured, and it is not a failure rate. `ceiling` means a tool outside the reader decides it. A file in the unread query has no dialect, so no capability in the matrix speaks for it. A file outside the tracked population is neither counted nor listed as unread: to include one, `git add` it (or pass its path to `extract -walk -rows` yourself). The matrix describes the reader, and `whole` describes this run: neither says the source is right.
+
+## 16. Check an output's shape before parsing it
+
+`schema` prints the JSON Schema of an output (draft 2020-12), embedded in the binary, so an agent can validate what a command printed before it trusts a field.
+
+```sh recipe=schema
+fathom-lang schema inventory
+```
+
+The names `fathom-lang schema` prints are `at`, `closure`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
+
+**Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
+
+## 17. Which Go packages depend on this package, and which could not be decided
+
+`rollup` (provisional) rolls the dependency reader's file edges up to unit edges for Go: one `go-package` per directory of non-test files, one `go-test` per directory of `_test.go` files, one `go-module` per `go.mod`, and a `file` unit for a `.go` file outside all of those (a `testdata`, `vendor`, dot or underscore directory, or no `go.mod`). A unit id is `KIND:KEY`, and a package key is its import path. `-dependents UNIT` adds the transitive dependents of one unit. Go is not a measured dependency reader, so the question needs `-trust-unmeasured go`, which is your bet that the reader's Go edges are right; without it every Go unit reads incomplete.
+
+```sh recipe=rollup-dependents
+fathom-lang rollup -trust-unmeasured go -dependents go-package:example.com/fixture/pkg
+```
+
+The output is one JSON document with `units`, `edges`, `internal`, `unresolved`, `skipped` and, because of `-dependents`, a `dependents` object. In this tree:
+
+```json
+"dependents": { "of": "go-package:example.com/fixture/pkg", "units": ["go-package:example.com/fixture/cmd/app", "go-package:example.com/fixture/cmd/tool", "go-package:example.com/fixture/svc"], "complete": true }
+```
+
+`units` is the answer, transitive (`cmd/tool` imports `svc`, which imports `pkg`), and `complete` says whether it is the whole answer. Without the trust flag the same list comes back with `complete` false and `incomplete_units` counting the units that stop it:
+
+```sh recipe=rollup-untrusted
+fathom-lang rollup -dependents go-package:example.com/fixture/pkg
+```
+
+**Unknown here.** `dependents.complete` is true only when every Go unit reads complete and no edge is unresolved, anywhere in the tree, which is wider than the exact reverse rule and sound. When it is false, `units` is a floor: a package missing from it is not shown to be independent, so never answer "no" from an incomplete answer, and read `incomplete_units`, then each unit's `incomplete` list to see why. The causes include `unresolved-edge` (an import the rollup could not place, such as one into a `testdata`, `vendor`, dot or underscore directory, which stops the importer and its module), `build-constraint`, `target-suffix`, `cgo-import` and `package-clause` (a file the Go tool may or may not build), `member-incomplete` (a file the reader did not read whole) and `duplicate-import-path` (two directories derive one import path, so they share an id and the package, its test unit and every module holding either read incomplete). A `go.mod` with no `module` line gives its files `no-module-path`, so they are `file` units and no package depends on them by import path. A `go-module` with no package or test unit reads incomplete. Other `incomplete` causes you may see are `header-unread`, `skipped-member`, `skipped-manifest`, `not-read`, `duplicate-module` and `excluded-directory`: each means the rollup did not read or place something, so treat the unit as undecided. A `go-test` unit is never a dependency, so a test edge never enters the closure. External packages and non-Go targets have no edge out and are not counted. Edges inside one unit are `internal`, not dependencies.
+
+## 18. Which lines to read around a position, doc comment included
+
+`window` (provisional) plans the lines to show around each `PATH:LINE`: the extent of the largest symbol, its doc block included, that holds the line and fits `-size` lines, else `-size` lines centered on the line. It prints positions only, never the file's text, so the agent reads exactly the planned lines next. In `ver/ver.go` line 3 is the first line of the doc comment of `Version` and line 6 is in its body.
+
+```sh recipe=window
+fathom-lang window -size 20 ver/ver.go:3 ver/ver.go:6
+```
+
+Both queries answer `snap: "symbol"` with `start` 3 and `end` 7: the doc block and the whole function, five lines, under the `-size` of 20. `lines` is the line count of the bytes that were read (7), so a plan never runs past the file. `snapped` names the symbol and carries `doc_line` and `doc_end_line` (3 and 4). The two lines differ in what they are: line 6 is `status: "found"` with `Version` in the `breadcrumb`, while line 3, a doc line outside every symbol body, snaps to the symbol but is `status: "none"` with an empty breadcrumb, because it is no symbol's body. A symbol larger than `-size` is not snapped to: the plan is `centered` on the line, cut at the file's ends.
+
+**Unknown here.** A doc span is only as good as the dialect's `docspan` state: `outline -skeleton` prints it in its header (`docspan=proven` for Go), and for a dialect where it is `unmeasured` a missing doc span is unknown, not absent. A line past the end of the file or an unreadable file has a null `plan` and an `error`, and exits 1. A range is exit 2: `window` takes one line.
+
+## 19. What symbols changed between two revisions of a Go file
+
+`delta` (provisional) compares the exact tokens of every Go symbol in two snapshots of one file and reports each symbol added, removed or changed. One snapshot can come from standard input with `-path` naming its logical path, so the old revision needs no checkout: here it is `HEAD`, and the new one is the working tree.
+
+```sh recipe=delta
+git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
+```
+
+`entries` has one item per symbol whose tokens differ, with its `identity` (`dialect`, `kind`, `name`, `owner` and the `occurrence` among identical identities) and the `before` and `after` symbol records. Here `A` and `B` are `changed` and `T` (unchanged) has no entry. A symbol with equal tokens has no entry even when its lines moved, so a reformat is not a change and an edit inside a body is.
+
+**Unknown here.** The comparison is exact for Go symbols only: `residuals` counts what it did not compare, with the side counts (`reference`, `fact` and `unresolved` records are `outside-exact-scope`, here 2 references before and 3 after), so a count is an observation and not a claim of change. `partial` true means a snapshot was incomplete or skipped and the symbols were not compared (`partial-input`). Two snapshots in different dialects are `dialect-changed`, with no entries. Other dialects are not measured.
+
+## 20. One document to write a policy check from
+
+`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given.
+
+```sh recipe=facts
+fathom-lang facts
+```
+
+A check reads the section it needs. An unpinned base image is a `Dockerfile` fact `image.pin_class` that is not `digest`: here line 1 is `tag` and line 3 is `untagged`. The workflow's `actions/checkout@v4` on line 10 has `gha.uses.pin_class` `unknown`, and the same line is in that file's `unresolved` list with the reason `tag-or-branch`: a policy must treat it as unknown, and the helper that fails on a movable pin must not read it as a pass. `links` holds the three sites the reader could not place (two remote actions and the kustomize resource `missing.yaml`), and the Terraform bucket carries the classes `literal` for `bucket` and `reference` for `acl` with its value absent.
+
+**Unknown here.** `unavailable_sections` names every section the document does not carry. Today it is `checks` (`unmeasured`, `syntax-check-view-not-published`): the document has no syntax-check result, so an absent `checks` is not a clean one, and nothing here proves a file parses. `files_read` and `skipped` bound the whole document (`.git` is `vcs-metadata`, `notes.xyz` is `unclassified`), and each file's `capabilities` array gives the state of every capability for its dialect, so `deps: partial` or `unresolved: unmeasured` says how far to trust the section. A policy that reports "no violation" from a document with a stop is reporting a floor.
+
+## 21. Which third-party components does this tree declare
+
+`sbom` (provisional) writes the inventory's external inputs as a CycloneDX 1.6 document: a container image or an action is a component with the line that wrote it, and the document says which files it could not cover.
+
+```sh recipe=sbom
+fathom-lang sbom
+```
+
+On this tree: containers `golang` (1.22, `Dockerfile` line 1), `alpine` (`Dockerfile` line 3) and `example/web` (1.0, `deploy/deployment.yaml` line 10), and the actions `checkout` and `y`. Each `evidence.occurrences` entry is a file and a line that names the component. A component has a `version` only when one is written: `alpine`, `checkout` and `y` have none and a `fathom:version-reason` property of `no-exact-written-version`, instead of a guessed one.
+
+**Unknown here.** `compositions` is `incomplete` when any file is a coverage stop: the `fathom:coverage-stop` properties in `metadata` list each file with a reason (`outside-inventory-dialects` for a Python or Go file, `input-capability-unproven` for a dialect whose input read is `partial`, `unclassified` for `notes.xyz`). A component list is the components written in the files that were covered, not the whole bill of materials: language package pins, lock files and anything built from a variable are not in it.
+
+## 22. What does this file load, and what depends on it
+
+`closure` (provisional) walks dependency arcs from a file (or `PATH#KEY`, a symbol) and prints the set it reached. `complete` says whether that set is the answer or a floor. A stopper is a node whose arcs the reader could not see, with the code that says why.
+
+```sh recipe=closure
+fathom-lang closure web/index.ts
+```
+
+`web/index.ts` imports `./lib`, so the closure is `web/index.ts` and `web/lib.ts` (depth 1), `complete` is true and `stoppers` is empty: every file in it was read whole, and membership is exact. Now `app.py`:
+
+```sh recipe=closure-floor
+fathom-lang closure app.py
+```
+
+The set is `app.py` and `util.py`, and `complete` is false. The stopper is `app.py` with `outside-tree` on line 1: `import os` names something the tree cannot place, which might load more. Read the set as "at least these". Going the other way, what depends on `web/lib.ts`:
+
+```sh recipe=closure-reverse
+fathom-lang closure -reverse web/lib.ts
+```
+
+`web/index.ts` is found at depth 1, and `complete` is false. A reverse answer is incomplete while any file outside the set might import the seed, and here that is every file the readers cannot decide: Go imports (unmeasured), YAML and Terraform files, the `Dockerfile`, and two directory imports (`pkg/` and `svc/`, stopper `directory-dependency`, which end at the directory without reading the files in it). So "only `web/index.ts` imports `web/lib.ts`" is not shown. `-trust-unmeasured go` removes the Go stoppers when you accept the Go reader's edges, `-deps-kinds` picks the edge kinds, and `-kinds deps,links` (or `deps,links,order`) adds file links to the import arcs (`-kinds` replaces the default `deps`, so `-kinds links` alone drops the imports). `-format dot` prints Graphviz.
+
+**Unknown here.** Never conclude "nothing depends on this" or "this loads nothing else" from a set with `complete` false. Exit 0 means the question was answered, complete or not. Exit 1 says the tree read was incomplete or a seed was never read.
+
+## 23. Is there an import cycle
+
+`cycles` (provisional) lists every strongly connected set of files in the dependency graph. The question that matters is whether "none" can be believed, and `complete` is that answer.
+
+```sh recipe=cycles
+fathom-lang cycles
+```
+
+The whole tree has no cycle named and `complete` is false: files that were not fully read (the stoppers) could hide an arc that closes one. That is "none found", not "none". Narrowing to a directory that reads whole gives the sound answer:
+
+```sh recipe=cycles-subtree
+fathom-lang cycles -root web
+```
+
+`complete` is true with an empty `components` and no stopper, over two files read: `web/` has no import cycle. And when there is one, each component names its nodes and the arcs between them, with the line of each import. This scratch directory has `a.py` importing `b` and `b.py` importing `a`:
+
+```sh recipe=cycles-found
+d=$(mktemp -d) && printf 'import b\n' > "$d/a.py" && printf 'import a\n' > "$d/b.py" && fathom-lang cycles -root "$d"; code=$?; rm -rf "$d"; exit $code
+```
+
+One component, `f:a.py` and `f:b.py`, with the arcs `a.py -> b.py` and `b.py -> a.py`, both on line 1.
+
+**Unknown here.** A cycle in the output is a fact. An empty `components` is a fact only with `complete` true. A directory import ends at its directory node and makes any tree with one read incomplete (`directory-dependency`), so Go trees often need a narrower `-root` or `-trust-unmeasured go` plus the stoppers read one by one.
+
+## 24. How does one file reach another
+
+`paths` (provisional) prints the shortest dependency path from A to B, the one whose node ids sort first among equals. `found` says a path exists and `complete` says nothing unseen could change the answer.
+
+```sh recipe=paths
+fathom-lang paths app.py util.py
+```
+
+Found, one arc: `app.py` imports `util.py` on line 2. `complete` is false because `app.py` has the same hidden `import os` on line 1, which could in principle give a shorter path. A found path is real, and only its shortness is in doubt. The negative case:
+
+```sh recipe=paths-none
+fathom-lang paths web/index.ts util.py
+```
+
+`found` is false and `complete` is true: nothing reachable from `web/index.ts` is hidden, so there is no import chain to `util.py`. That is a sound "no".
+
+**Unknown here.** A not-found with `complete` false means only "no path seen": a stopper anywhere reachable from A could hide one. Only a not-found that is complete is an answer. `-kinds deps,links` adds link arcs (a kustomization to its resource) and `-deps-kinds` the opt-in edge kinds. Exit 0 means answered, 1 means the tree read was incomplete or an endpoint was never read.
+
+## 25. What a change between two trees touches, in one document
+
+`review` (provisional, and its own reading, LX-43a, is a MISS: do not gate on it) composes one JSON document for the change between two directory trees from the `treedelta`, `delta`, `inventory` and resource reads. It reads no version control and no network, runs no tool and never says a change is safe. Here the old tree is the last commit, and the new one is a copy of the working tree without `.git`, with one Go file added (`pkg/c.go`) and one removed (`svc/svc.go`) so the answer has all three kinds of file change.
+
+```sh recipe=review
+old=$(mktemp -d) && new=$(mktemp -d) && git archive HEAD | tar -x -C "$old" && tar --exclude=.git -cf - . | tar -x -C "$new" && printf 'package pkg\n\nfunc C() {}\n' > "$new/pkg/c.go" && rm "$new/svc/svc.go" && fathom-lang review -old-label HEAD -new-label tree "$old" "$new"; code=$?; rm -rf "$old" "$new"; exit $code
+```
+
+What it states exactly, each checked against a byte or parser comparison of the two trees:
+
+- `files`: `pkg/c.go` is `added`, `svc/svc.go` is `removed` and `app.py`, `pkg/a.go` and `util.py` are `changed` (bytes and mode, as recipe 11). `header` carries the labels, the file count of each side and the same refusal, skip and limit fields, all empty here.
+- `changed_files`: one row per changed path with its status and, per side, the dialect and `complete`.
+- `symbols`: for Go only, one entry per symbol whose tokens differ: `A` and `B` changed, `C` added and `Run` removed, each with its lines. Every other changed file (`app.py`, `util.py`) is listed in `unknown_files` as `dialect-unmeasured` and emits no symbol entry, so none is dropped without a count.
+
+Read these as partial, not as answers. `properties` gives `symbol_set`, `signature_text`, `dependency_edges`, `new_syntax_error` and `external_inputs` as `yes`, `no` or `unknown`, but the LX-43a reading did not reach its bar for them (7 of 30 Go `yes` values for `symbol_set`, none for `dependency_edges`): treat a `yes` as unproven, and never gate on one. `new_syntax_error` is always `unknown` and `dependency_edges` never reads `yes` for a non-empty change. `inputs` and `resources` are empty here because no input or resource file changed. The output validates against `fathom-lang schema review` as printed.
+
+**Unknown here.** `header.complete` false (exit 1) says the delta is partial: read `header.refused`, `header.limits_hit`, `header.canceled`, `header.skipped` (each skipped path with its side and reason), `header.failures` and `files.residuals` before trusting a list, since a path in a residual is neither changed nor unchanged. A moved file counts as a change under its path identity for symbols, inputs and resources. `symbols.residual` counts what the exact comparison did not cover, and `inputs_unknown` and `resources_unknown` name the changed paths whose input or resource read was not complete, so an empty `inputs` is a floor when they are not empty. Symbols are exact for Go only: the same change in any other dialect reads `unknown_files`. `header.trust` is empty: no unmeasured reader is trusted.
 
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (its outline, at, deps, deps -rows, boundaries, schema, find and extract -rows commands as the recipes use them), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading. Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, facts, sbom, delta, find, review, treedelta, closure, cycles, paths, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

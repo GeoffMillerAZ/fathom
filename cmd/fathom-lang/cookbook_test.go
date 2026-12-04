@@ -5,8 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -253,8 +256,25 @@ func cookbookBase(t *testing.T) (string, func(name, body string), func(args ...s
 	write("pkg/a.go", "package pkg\n\nimport \"fmt\"\n\ntype T struct{}\n\nfunc A() {\n\tB()\n\tfmt.Println()\n}\n\nfunc B() {\n}\n")
 	write("app.py", "import os\nfrom util import helper\n\nclass Greeter:\n    def hello(self, name):\n        return helper(name)\n\ndef main():\n    print(os.getcwd())\n")
 	write("util.py", "def helper(x):\n    # identity\n    return x\n")
+	// Recipe 17 asks which Go packages depend on pkg: cmd/app and svc import it, and cmd/tool reaches it through
+	// svc, so the answer has three packages and one of them is a second-hop dependent.
+	write("cmd/app/main.go", "package main\n\nimport \"example.com/fixture/pkg\"\n\nfunc main() {\n\tpkg.A()\n}\n")
+	write("svc/svc.go", "package svc\n\nimport \"example.com/fixture/pkg\"\n\nfunc Run() {\n\tpkg.A()\n}\n")
+	write("cmd/tool/main.go", "package main\n\nimport \"example.com/fixture/svc\"\n\nfunc main() {\n\tsvc.Run()\n}\n")
 	write("web/index.ts", "import { add } from \"./lib\";\n\nexport function run(): number {\n  return add(1, 2);\n}\n")
+	// Recipe 18 plans a window over a documented function.
+	write("ver/ver.go", "package ver\n\n// Version names the release.\n// It is a doc line of the symbol below.\nfunc Version() string {\n\treturn \"1\"\n}\n")
 	write("web/lib.ts", "export function add(a: number, b: number): number {\n  return a + b;\n}\n")
+	// Recipes 9 to 16 read these: a Dockerfile and a workflow with a path filter (inventory, pathfilters), a kustomize
+	// directory with one resolvable and one missing resource (links), a Terraform file (resources) and the coverage
+	// map the workflow check reads.
+	write("Dockerfile", "FROM golang:1.22\nCOPY pkg/ /src/\nFROM alpine\n")
+	write(".github/workflows/ci.yml", "name: ci\non:\n  push:\n    paths:\n      - \"web/index.ts\"\njobs:\n  web:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: x/y@refs/heads/main\n")
+	write("notes.xyz", "no dialect reads this file\n")
+	write("coverage.json", `{"schema_version":1,"coverage":[{"workflow":".github/workflows/ci.yml","job":"web","entries":["web/index.ts"]}]}`+"\n")
+	write("deploy/kustomization.yaml", "resources:\n  - deployment.yaml\n  - missing.yaml\n")
+	write("deploy/deployment.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  template:\n    spec:\n      containers:\n        - name: web\n          image: example/web:1.0\n")
+	write("infra/main.tf", "resource \"aws_s3_bucket\" \"logs\" {\n  bucket = \"example-logs\"\n  acl    = var.acl\n}\n")
 	write("rules.json", `{"schema_version":1,"rules":[`+
 		`{"id":"app-not-util","from":["app.py"],"deny":["util.py"],"reason":"app reaches util through its package"},`+
 		`{"id":"web-isolated","from":["web/**/*.ts"],"deny":["**/*.py"],"reason":"web stays out of the Python tree"}]}`+"\n")
@@ -368,6 +388,61 @@ func checkOutline(t *testing.T, out string) {
 	}
 }
 
+// schemaVerb maps each schema the binary prints to the verb whose stdout it describes. A schema that describes a
+// flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
+// `extract` document.
+var schemaVerb = map[string]string{
+	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find",
+	"deps": "deps", "deps-rows": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
+	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review",
+}
+
+// printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
+func printedSchemaNames(t *testing.T, root string) []string {
+	t.Helper()
+	_, errw, _ := runIn(root, "fathom-lang", "schema")
+	_, list, ok := strings.Cut(strings.TrimSpace(errw), "one name: ")
+	if !ok {
+		t.Fatalf("`fathom-lang schema` does not list its names: %q", errw)
+	}
+	var names []string
+	for _, n := range strings.Split(list, ",") {
+		n = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(n), "or "))
+		if n != "" {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	// Cross-check against the embedded schema files: the usage line and the files must name the same set.
+	files, err := filepath.Glob(filepath.Join("schemas", "*.schema.json"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no embedded schema files found: %v", err)
+	}
+	var fromFiles []string
+	for _, f := range files {
+		fromFiles = append(fromFiles, strings.TrimSuffix(filepath.Base(f), ".schema.json"))
+	}
+	sort.Strings(fromFiles)
+	if !reflect.DeepEqual(names, fromFiles) {
+		t.Fatalf("schema names printed by the binary %v, schema files in schemas/ %v", names, fromFiles)
+	}
+	return names
+}
+
+func checkCookbookExtractJSON(t *testing.T, out string) {
+	t.Helper()
+	var d struct {
+		SchemaVersion int `json:"schema_version"`
+		Files         []struct {
+			Path string `json:"path"`
+		} `json:"files"`
+	}
+	if err := json.Unmarshal([]byte(out), &d); err != nil || d.SchemaVersion != 1 || len(d.Files) != 2 ||
+		d.Files[0].Path != "pkg/a.go" || d.Files[1].Path != "util.py" {
+		t.Errorf("extract output: %v\n%s", err, out)
+	}
+}
+
 func checkDeps(t *testing.T, out string) {
 	t.Helper()
 	var d depsDocT
@@ -441,36 +516,82 @@ func jsonLinesCheck(t *testing.T, check func([]byte) error, out string) {
 }
 
 func TestAgentCookbook(t *testing.T) {
-	for _, tool := range []string{"sh", "git", "xargs", "awk", "sed"} {
+	for _, tool := range []string{"sh", "git", "xargs", "awk", "sed", "tar"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Fatalf("the cookbook recipes use %s and the test must run them: %v", tool, err)
 		}
 	}
 	bin := buildLangBinary(t)
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// Coverage is what a recipe ran, not what its text says: a wrapper named fathom-lang goes first on PATH, runs the
+	// built binary and appends "RECIPE VERB STATUS HELP" to a log, so a comment, an echo or a quoted string never
+	// counts, and neither does a failed call or a help call (executedFromLog).
+	wrapDir, verbLog, capDir := t.TempDir(), filepath.Join(t.TempDir(), "verbs.log"), t.TempDir()
+	// The wrapper also keeps the exact stdout bytes of each invocation (RECIPE.VERB.PID under capDir), so the
+	// validator can prove the bytes it checks are what the verb printed (rawStdout).
+	wrapper := `#!/bin/sh
+cap="$COOKBOOK_CAP_DIR/${COOKBOOK_RECIPE:-none}.${1:-}.$$"
+"$COOKBOOK_REAL_BIN" "$@" > "$cap"
+rc=$?
+cat "$cap"
+help=0
+for a in "$@"; do
+	case "$a" in -h|-help|--help|help) help=1 ;; esac
+done
+printf '%s %s %s %s\n' "${COOKBOOK_RECIPE:-}" "${1:-}" "$rc" "$help" >> "$COOKBOOK_VERB_LOG"
+exit "$rc"
+`
+	if err := os.WriteFile(filepath.Join(wrapDir, "fathom-lang"), []byte(wrapper), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("COOKBOOK_VERB_LOG", verbLog)
+	t.Setenv("COOKBOOK_CAP_DIR", capDir)
+	t.Setenv("COOKBOOK_REAL_BIN", filepath.Join(bin, "fathom-lang"))
+	t.Setenv("PATH", wrapDir+string(os.PathListSeparator)+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	root := cookbookTree(t)
 
-	// The binary's own schemas.
+	// The binary's own schemas: the names come from the binary (the usage line of `schema` with no name), not from a
+	// list kept here, so a schema added to the binary is picked up and must have a recipe (the guard below).
+	schemaNames := printedSchemaNames(t, root)
 	schemas := map[string]func([]byte) error{}
-	for _, name := range []string{"extract", "rows", "at", "window", "outline", "find", "deps-rows"} {
+	for _, name := range schemaNames {
 		out, errw, code := runIn(root, "fathom-lang", "schema", name)
 		if code != 0 {
 			t.Fatalf("fathom-lang schema %s: exit %d: %s", name, code, errw)
 		}
 		schemas[name] = schemaChecker(t, name, []byte(out))
 	}
+	// rawStdout: the bytes under validation must equal the stdout of one of the current recipe's own invocations of
+	// the verb the schema describes (the wrapper's capture). A rewrite between the run and the check, or a recipe
+	// that pipes the output through anything else, makes the bytes differ and is an error (F77-R6).
+	rawStdout := func(schema, out string) error {
+		verb, ok := schemaVerb[schema]
+		if !ok {
+			return fmt.Errorf("schema %q has no row in schemaVerb", schema)
+		}
+		files, _ := filepath.Glob(filepath.Join(capDir, os.Getenv("COOKBOOK_RECIPE")+"."+verb+".*"))
+		for _, f := range files {
+			if b, err := os.ReadFile(f); err == nil && string(b) == out {
+				return nil
+			}
+		}
+		return fmt.Errorf("the validated bytes are not the raw stdout of any %q invocation of %q (%d captured)", verb, os.Getenv("COOKBOOK_RECIPE"), len(files))
+	}
 	validate := func(t *testing.T, schema, format, out string) {
 		t.Helper()
-		switch {
-		case schema == "":
-		case format == "jsonl":
+		if schema == "" {
+			return
+		}
+		if err := rawStdout(schema, out); err != nil {
+			t.Errorf("%v", err)
+		}
+		if format == "jsonl" {
 			jsonLinesCheck(t, schemas[schema], out)
-		default:
-			if err := schemas[schema]([]byte(out)); err != nil {
-				t.Errorf("output does not validate against %q: %v\n%s", schema, err, out)
-			}
+			return
+		}
+		if err := schemas[schema]([]byte(out)); err != nil {
+			t.Errorf("output does not validate against %q: %v\n%s", schema, err, out)
 		}
 	}
 
@@ -498,11 +619,44 @@ func TestAgentCookbook(t *testing.T) {
 				t.Errorf("at-range answer (no one symbol holds a range that spans A and B, and both are touched): %+v", d.Queries)
 			}
 		}},
-		"diff-symbols": {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
-		"deps":         {0, "", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
-		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
-		"rows":         {0, "rows", "jsonl", nil},
-		"deps-rows":    {0, "deps-rows", "jsonl", nil},
+		"diff-symbols":      {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
+		"deps":              {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
+		"boundaries":        {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
+		"rows":              {0, "rows", "jsonl", nil},
+		"deps-rows":         {0, "deps-rows", "jsonl", nil},
+		"links":             {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
+		"inventory":         {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
+		"treedelta":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
+		"resources":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
+		"pathfilters":       {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
+		"catalog-contract":  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
+		"capabilities":      {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
+		"dialects":          {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
+		"readability-rows":  {0, "rows", "jsonl", nil},
+		"schema":            {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
+		"rollup-dependents": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out, true) }},
+		"rollup-untrusted":  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out, false) }},
+		"window":            {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
+		"delta":             {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},
+		"facts":             {0, "facts", "json", func(t *testing.T, out, _ string) { checkCookbookFacts(t, root, out) }},
+		"sbom":              {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSBOM(t, root, out) }},
+		"closure":           {0, "closure", "json", func(t *testing.T, out, _ string) { checkCookbookClosure(t, root, out) }},
+		"closure-floor":     {0, "closure", "json", func(t *testing.T, out, _ string) { checkCookbookClosureFloor(t, root, out) }},
+		"closure-reverse":   {0, "closure", "json", func(t *testing.T, out, _ string) { checkCookbookClosureReverse(t, root, out) }},
+		"cycles":            {0, "cycles", "json", func(t *testing.T, out, _ string) { checkCookbookCycles(t, root, out) }},
+		"cycles-subtree":    {0, "cycles", "json", func(t *testing.T, out, _ string) { checkCookbookCyclesSubtree(t, root, out) }},
+		"cycles-found":      {0, "cycles", "json", func(t *testing.T, out, _ string) { checkCookbookCyclesFound(t, out) }},
+		"paths":             {0, "paths", "json", func(t *testing.T, out, _ string) { checkCookbookPaths(t, root, out) }},
+		"paths-none":        {0, "paths", "json", func(t *testing.T, out, _ string) { checkCookbookPathsNone(t, root, out) }},
+		"review":            {0, "review", "json", func(t *testing.T, out, _ string) { checkCookbookReview(t, root, out) }},
+		"extract-json":      {0, "extract", "json", func(t *testing.T, out, _ string) { checkCookbookExtractJSON(t, out) }},
+		"rows-sql-kit": {0, "", "text", func(t *testing.T, out, _ string) {
+			for _, want := range []string{"CREATE VIEW", "rows_identity_duplicates", "engine sqlite"} {
+				if !strings.Contains(out, want) {
+					t.Errorf("the SQL kit does not contain %q:\n%s", want, out)
+				}
+			}
+		}},
 		"find": {0, "find", "jsonl", func(t *testing.T, out, _ string) {
 			lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 			if len(lines) != 2 {
@@ -521,7 +675,7 @@ func TestAgentCookbook(t *testing.T) {
 		}},
 	}
 	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target",
-		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided"}
+		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided", "sql-readability-setup", "sql-readability", "sql-readability-unread"}
 
 	t.Run("cookbook-names-match-the-test", func(t *testing.T) {
 		var have, want []string
@@ -542,6 +696,7 @@ func TestAgentCookbook(t *testing.T) {
 	outputs := map[string]string{}
 	for name, rc := range cases {
 		t.Run("recipe/"+name, func(t *testing.T) {
+			t.Setenv("COOKBOOK_RECIPE", name)
 			body, ok := recipes[name]
 			if !ok {
 				t.Fatalf("the cookbook has no recipe %q", name)
@@ -557,6 +712,133 @@ func TestAgentCookbook(t *testing.T) {
 			outputs[name] = out
 		})
 	}
+
+	// Every schema the binary prints is proven by a recipe: some executed recipe whose raw stdout validates against
+	// it (the loop above validates the raw output and nothing else, F77-R6) and whose logged verb is the verb the
+	// schema describes. A new schema with no row in schemaVerb, or with no recipe, fails here.
+	t.Run("every-schema-has-a-recipe", func(t *testing.T) {
+		logged, err := os.ReadFile(verbLog)
+		if err != nil {
+			t.Fatal(err)
+		}
+		executed := executedFromLog(string(logged))
+		for _, name := range schemaNames {
+			verb, ok := schemaVerb[name]
+			if !ok {
+				t.Errorf("schema %q is printed by the binary and has no row in schemaVerb", name)
+				continue
+			}
+			proven := false
+			for recipe, rc := range cases {
+				if rc.schema == name && executed[recipe][verb] {
+					proven = true
+				}
+			}
+			if !proven {
+				t.Errorf("schema %q (verb %q): no executed recipe validates its raw output against it", name, verb)
+			}
+		}
+		for name := range schemaVerb {
+			if _, ok := schemas[name]; !ok {
+				t.Errorf("schemaVerb names %q, which the binary does not print", name)
+			}
+		}
+		for recipe, rc := range cases {
+			if rc.schema != "" {
+				if _, ok := schemas[rc.schema]; !ok {
+					t.Errorf("recipe %q validates against %q, which the binary does not print", recipe, rc.schema)
+				}
+			}
+		}
+	})
+
+	// The raw-bytes check catches a rewrite: the exact stdout passes, the same text with one byte changed fails.
+	t.Run("validate-takes-raw-output", func(t *testing.T) {
+		t.Setenv("COOKBOOK_RECIPE", "outline-json")
+		out := outputs["outline-json"]
+		if out == "" {
+			t.Fatal("no captured output for outline-json")
+		}
+		if err := rawStdout("outline", out); err != nil {
+			t.Errorf("exact stdout rejected: %v", err)
+		}
+		if err := rawStdout("outline", out+" "); err == nil {
+			t.Error("a rewritten stdout was accepted")
+		}
+	})
+
+	// Coverage is what the recipes ran. Every published verb must have run, in the recipe mapped to it.
+	t.Run("verbs-executed", func(t *testing.T) {
+		logged, err := os.ReadFile(verbLog)
+		if err != nil {
+			t.Fatalf("no recipe ran fathom-lang: %v", err)
+		}
+		executed := executedFromLog(string(logged))
+		src, err := os.ReadFile("main.go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, err := os.ReadFile("../../docs/plans/library-excellence.md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range verbGuardProblems(verbGuardInput{
+			Usage: submatches(usageVerb, usage), Dispatch: dispatchVerbs(string(src)),
+			VerbRecipes: cookbookVerbRecipes, Pending: cookbookPendingVerbs, Recipes: recipes, Plan: string(plan), Executed: executed,
+		}) {
+			t.Error(p)
+		}
+	})
+
+	// Recipe 15 counts the files Git tracks. A file Git does not track is not in the population, readable or not.
+	t.Run("recipe/readability-tracked-population", func(t *testing.T) {
+		t.Setenv("COOKBOOK_RECIPE", "readability-tracked-population")
+		dir := cookbookTree(t)
+		const untracked = "scratch/untracked.py"
+		if err := os.MkdirAll(filepath.Join(dir, "scratch"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(untracked)), []byte("def stray():\n    return 1\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if tracked, _, _ := runIn(dir, "git", "ls-files", "--", untracked); tracked != "" {
+			t.Fatalf("the fixture file %s is tracked: %q", untracked, tracked)
+		}
+		// The file reads: with its path named, the reader returns a Python file row, so only the population drops it.
+		named, errOut, code := runIn(dir, "fathom-lang", "extract", "-walk", "-rows", untracked)
+		if code != 0 || !strings.Contains(named, `"path":"`+untracked+`"`) {
+			t.Fatalf("the reader does not read the untracked file (exit %d): %s%s", code, named, errOut)
+		}
+		out, errOut, code := runIn(dir, "sh", "-c", recipes["readability-rows"])
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, errOut)
+		}
+		listed, _, _ := runIn(dir, "git", "ls-files", "-z")
+		want := strings.Split(strings.TrimSuffix(listed, "\x00"), "\x00")
+		sort.Strings(want)
+		var got []string
+		for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+			var r struct {
+				Row  string `json:"row"`
+				Path string `json:"path"`
+			}
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatalf("row %q: %v", line, err)
+			}
+			if r.Row == "file" {
+				got = append(got, r.Path)
+			}
+		}
+		sort.Strings(got)
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("the population is %v, want exactly the tracked files %v", got, want)
+		}
+		for _, g := range got {
+			if g == untracked {
+				t.Errorf("the untracked file %s is in the counted population", untracked)
+			}
+		}
+	})
 
 	// Displayed samples are checked against what the recipe printed.
 	t.Run("samples", func(t *testing.T) {
@@ -728,8 +1010,190 @@ func TestAgentCookbook(t *testing.T) {
 		}
 	})
 
-	// Recipe 8 (HLP-15): the dependency rows loaded into SQLite, then the two queries, each held to an independent
-	// reference computed from the nested deps document of the same files.
+	// Recipe 15: the capability matrix joined with the row export, in SQLite.
+	t.Run("recipe/sql-readability", func(t *testing.T) {
+		rows := outputs["readability-rows"]
+		if rows == "" || outputs["capabilities"] == "" || outputs["dialects"] == "" {
+			t.Fatal("the readability recipes produced no output")
+		}
+		db, err := sql.Open("sqlite", ":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		db.SetMaxOpenConns(1)
+		for _, ddl := range []string{`CREATE TABLE rows (doc TEXT)`, `CREATE TABLE caps (doc TEXT)`, `CREATE TABLE dia (doc TEXT)`} {
+			if _, err := db.Exec(ddl); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, line := range strings.Split(strings.TrimSuffix(rows, "\n"), "\n") {
+			if _, err := db.Exec(`INSERT INTO rows (doc) VALUES (?)`, line); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// A document is one row: the loader must not split it on its line breaks.
+		var caps, dia bytes.Buffer
+		if err := json.Compact(&caps, []byte(outputs["capabilities"])); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Compact(&dia, []byte(outputs["dialects"])); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`INSERT INTO caps (doc) VALUES (?)`, caps.String()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`INSERT INTO dia (doc) VALUES (?)`, dia.String()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(recipes["sql-readability-setup"]); err != nil {
+			t.Fatalf("sql-readability-setup: %v", err)
+		}
+
+		// The independent reference: the same rows and matrix decoded in Go.
+		type tally struct{ files, whole int }
+		want := map[string]*tally{}
+		unread := map[string]int{}
+		for _, line := range strings.Split(strings.TrimSuffix(rows, "\n"), "\n") {
+			var r struct {
+				Row, Dialect, Skipped, Error string
+				Incomplete                   bool
+			}
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatal(err)
+			}
+			if r.Row != "file" {
+				continue
+			}
+			if r.Dialect == "" {
+				unread[r.Skipped]++
+				continue
+			}
+			tl := want[r.Dialect]
+			if tl == nil {
+				tl = &tally{}
+				want[r.Dialect] = tl
+			}
+			tl.files++
+			if !r.Incomplete && r.Skipped == "" && r.Error == "" {
+				tl.whole++
+			}
+		}
+		var cd, dd cookbookCapDoc
+		cookbookDecode(t, "capabilities", outputs["capabilities"], &cd)
+		cookbookDecode(t, "dialects", outputs["dialects"], &dd)
+		for _, d := range []string{"go", "python", "typescript"} {
+			if want[d] == nil {
+				t.Fatalf("the tree has no %s file in the row export", d)
+			}
+		}
+
+		rs, err := db.Query(recipes["sql-readability"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rs.Close()
+		got := map[string]bool{}
+		for rs.Next() {
+			var dialect, level, grade, read, span, deps sql.NullString
+			var files, whole, incomplete int
+			if err := rs.Scan(&dialect, &files, &whole, &incomplete, &level, &grade, &read, &span, &deps); err != nil {
+				t.Fatal(err)
+			}
+			got[dialect.String] = true
+			t.Logf("report %s files=%d whole=%d incomplete=%d level=%s grade=%s read=%s span=%s deps=%s", dialect.String, files, whole, incomplete, level.String, grade.String, read.String, span.String, deps.String)
+			w := want[dialect.String]
+			if w == nil || files != w.files || whole != w.whole || incomplete != w.files-w.whole {
+				t.Errorf("%s: files %d whole %d incomplete %d, want %+v", dialect.String, files, whole, incomplete, w)
+			}
+			if read.String != cd.state(dialect.String, "read") || span.String != cd.state(dialect.String, "span") || deps.String != cd.state(dialect.String, "deps") {
+				t.Errorf("%s: read/span/deps %q/%q/%q differ from the matrix", dialect.String, read.String, span.String, deps.String)
+			}
+			var wl, wg string
+			for _, di := range dd.Dialects {
+				if di.ID == dialect.String {
+					wl, wg = di.Level, di.Grade
+				}
+			}
+			if level.String != wl || grade.String != wg {
+				t.Errorf("%s: level/grade %q/%q, want %q/%q", dialect.String, level.String, grade.String, wl, wg)
+			}
+			if dialect.String == "go" && (read.String != "proven" || deps.String != "unmeasured" || whole != files) {
+				t.Errorf("go: read %q deps %q whole %d of %d", read.String, deps.String, whole, files)
+			}
+		}
+		if err := rs.Err(); err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != len(want) {
+			t.Errorf("the report has dialects %v, the rows have %d", got, len(want))
+		}
+
+		// The unread query lists every file no dialect read, by reason.
+		us, err := db.Query(recipes["sql-readability-unread"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer us.Close()
+		gotUnread := map[string]int{}
+		for us.Next() {
+			var reason string
+			var n int
+			if err := us.Scan(&reason, &n); err != nil {
+				t.Fatal(err)
+			}
+			gotUnread[reason] = n
+			t.Logf("unread %q=%d", reason, n)
+		}
+		if !reflect.DeepEqual(unread, map[string]int{"unclassified": 1}) {
+			t.Errorf("the reference should find the one file no dialect reads (notes.xyz) as unclassified, got %v", unread)
+		}
+		if !reflect.DeepEqual(gotUnread, unread) {
+			t.Errorf("unread %v, want %v", gotUnread, unread)
+		}
+	})
+
+	// The SQL kit the rows-sql-kit recipe prints, run as the recipe says: load the export into rows_raw (the
+	// sqlite3 shell's dot-commands removed, the program inserts each line), check the duplicates view first, then
+	// hold rows_file to the export's own file rows.
+	t.Run("recipe/rows-sql-kit-run", func(t *testing.T) {
+		kit, rows := outputs["rows-sql-kit"], outputs["rows"]
+		if kit == "" || rows == "" {
+			t.Fatal("the rows-sql-kit or rows recipe produced no output")
+		}
+		var script []string
+		for _, line := range strings.Split(kit, "\n") {
+			if !strings.HasPrefix(line, ".") {
+				script = append(script, line)
+			}
+		}
+		db, err := sql.Open("sqlite", ":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		db.SetMaxOpenConns(1)
+		if _, err := db.Exec(strings.Join(script, "\n")); err != nil {
+			t.Fatalf("the kit does not run: %v", err)
+		}
+		wantFiles := 0
+		for _, line := range strings.Split(strings.TrimSuffix(rows, "\n"), "\n") {
+			if _, err := db.Exec(`INSERT INTO rows_raw (line) VALUES (?)`, line); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(line, `"row":"file"`) {
+				wantFiles++
+			}
+		}
+		var dup, files int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM rows_identity_duplicates`).Scan(&dup); err != nil || dup != 0 {
+			t.Errorf("rows_identity_duplicates has %d rows (err %v), want 0", dup, err)
+		}
+		if err := db.QueryRow(`SELECT COUNT(*) FROM rows_file`).Scan(&files); err != nil || files != wantFiles || files == 0 {
+			t.Errorf("rows_file has %d rows (err %v), the export has %d file rows", files, err, wantFiles)
+		}
+	})
+
 	t.Run("recipe/sql-deps", func(t *testing.T) {
 		rows := outputs["deps-rows"]
 		if rows == "" {
@@ -902,6 +1366,7 @@ func TestAgentCookbook(t *testing.T) {
 				t.Errorf("exit_codes does not declare exit %d: %v", tc.exit, tool.ExitCodes)
 			}
 			argv := expandCommand(t, tool.Command, tool.ExampleInput)
+			t.Setenv("COOKBOOK_RECIPE", "tool-"+tool.Name)
 			out, errOut, code := runIn(root, argv[0], argv[1:]...)
 			if code != tc.exit {
 				t.Fatalf("%v: exit %d, want %d\nstdout: %s\nstderr: %s", argv, code, tc.exit, out, errOut)
@@ -1155,4 +1620,97 @@ func mustJSON(t *testing.T, v any) []byte {
 		t.Fatal(err)
 	}
 	return b
+}
+
+// checkCookbookRollup: recipe 17. The expectation is independent of the rollup: the importers of pkg are found by
+// parsing the fixture's own .go files for an import of the package, and the answer must name exactly their
+// packages. trusted is the run with `-trust-unmeasured go`; untrusted, the Go reader is unmeasured, so every Go
+// unit reads incomplete and the answer must say so instead of presenting its list as the whole.
+func checkCookbookRollup(t *testing.T, root, out string, trusted bool) {
+	t.Helper()
+	var d rollupReport
+	cookbookDecode(t, "rollup", out, &d)
+	const (
+		module = "example.com/fixture"
+		target = module + "/pkg"
+	)
+	// The oracle reads the fixture's Go imports itself: the importers of each package directory, the dependents of
+	// pkg by a reverse walk, and the units a run without the trust flag cannot decide (every Go unit).
+	listed, _, _ := runIn(root, "git", "ls-files", "-z", "--", "*.go")
+	importers := map[string][]string{} // import path -> importing package import paths
+	pkgs := map[string]bool{}
+	tests := map[string]bool{}
+	fset := token.NewFileSet()
+	for _, name := range strings.Split(strings.TrimSuffix(listed, "\x00"), "\x00") {
+		if name == "" {
+			continue
+		}
+		dir := module + "/" + path.Dir(name)
+		if strings.HasSuffix(name, "_test.go") {
+			tests[dir] = true
+			continue
+		}
+		pkgs[dir] = true
+		f, err := parser.ParseFile(fset, filepath.Join(root, filepath.FromSlash(name)), nil, parser.ImportsOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, im := range f.Imports {
+			ip := strings.Trim(im.Path.Value, `"`)
+			importers[ip] = append(importers[ip], dir)
+		}
+	}
+	if len(pkgs) == 0 {
+		t.Fatal("the fixture has no Go package")
+	}
+	seen := map[string]bool{}
+	queue := []string{target}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, from := range importers[cur] {
+			if !seen[from] {
+				seen[from] = true
+				queue = append(queue, from)
+			}
+		}
+	}
+	var want []string
+	for p := range seen {
+		want = append(want, "go-package:"+p)
+	}
+	sort.Strings(want)
+	if len(want) < 3 {
+		t.Fatalf("the fixture must hold a second-hop dependent of pkg, oracle has %v", want)
+	}
+	if d.SchemaVersion != 1 || d.Dependents == nil || d.Dependents.Of != "go-package:"+target {
+		t.Fatalf("rollup answer has no dependents of pkg: %s", out)
+	}
+	if !reflect.DeepEqual(d.Dependents.Units, want) {
+		t.Errorf("dependents %v, want the transitive closure %v", d.Dependents.Units, want)
+	}
+	// Without the trust flag every Go unit stops the answer: each package, each test unit and the one module.
+	wantIncomplete := 0
+	if !trusted {
+		wantIncomplete = len(pkgs) + len(tests) + 1
+	}
+	if d.Dependents.Complete != trusted || d.Dependents.IncompleteUnits != wantIncomplete {
+		t.Errorf("trusted=%v: complete %v, incomplete_units %d, want %d", trusted, d.Dependents.Complete, d.Dependents.IncompleteUnits, wantIncomplete)
+	}
+	gotPkgs := map[string]bool{}
+	goUnits := 0
+	for _, u := range d.Units {
+		if u.Kind == rollupGoPackage {
+			gotPkgs[strings.TrimPrefix(u.ID, "go-package:")] = true
+		}
+		if u.Kind == rollupGoPackage || u.Kind == rollupGoModule || u.Kind == rollupGoTest {
+			goUnits++
+			if u.Complete != trusted {
+				t.Errorf("trusted=%v: unit %s complete %v", trusted, u.ID, u.Complete)
+			}
+		}
+	}
+	if !reflect.DeepEqual(gotPkgs, pkgs) || goUnits != len(pkgs)+len(tests)+1 {
+		t.Errorf("rollup units: packages %v, %d Go units, want packages %v and %d Go units", gotPkgs, goUnits, pkgs, len(pkgs)+len(tests)+1)
+	}
 }
