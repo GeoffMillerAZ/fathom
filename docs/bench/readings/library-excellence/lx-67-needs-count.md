@@ -1,5 +1,5 @@
 LX-67 count: GO
-fathom truth 30, needed 30, missing 0, extra unexplained 0, complete; tailscale truth 292, needed 317, missing 0, extra unexplained 0, complete; rclone truth 289, needed 289, missing 0, extra unexplained 0, complete; cli truth 318, needed 318, missing 0, extra unexplained 0, complete; prometheus (negative control) truth 98, needed 0, missing 98, extra unexplained 0, not complete
+fathom truth 30, needed 30, missing 0, extra unexplained 0 (by construction for import edges), complete; tailscale truth 292, needed 317, missing 0, extra unexplained 0 (by construction for import edges), complete; rclone truth 289, needed 289, missing 0, extra unexplained 0 (by construction for import edges), complete; cli truth 318, needed 318, missing 0, extra unexplained 0 (by construction for import edges), complete; prometheus (negative control) truth 98, needed 0, missing 98, extra unexplained 0 (by construction for import edges), not complete
 
 # LX-67 `needs` for Go: the count before build
 
@@ -23,6 +23,14 @@ public repositories named by the architect).
   file (`linux && !linux`, admitted), a linkname edge, a glob embed keeping an `_` name, an `ignore` file kept and
   labelled `no build selects` and not followed, a C companion, a consumer-test-only import, and a provider test
   import that is never kept. `TestLX67AnyTagRule` holds the rule on 12 expressions.
+- Round 2 (after an independent review): imports come from an import-only header parse, as the toolchain
+  reads them, and directives from a lexical scan of the comments, so a body syntax error no longer hides a
+  header import; U1 is recorded where a file is followed, whichever call parsed it first
+  (`TestLX67U1HeaderOnly`, three cases written at test time because the repository's gofmt hooks refuse
+  committed files with syntax errors). Extras are listed with the reaches that start them
+  (`TestLX67ExplainExtras`, fixture `testdata/lx67-extra`), and C3 is the note's comparison with a label check
+  (`TestLX67CompareFiles`, synthetic input). The count was re-run from freshly fetched pins and toolchains; the
+  stoppers, directories and gate are unchanged from round 1.
 - Count: `pkg/lang/deps/lx67_needs_count_test.go`, opt-in (`FATHOM_LX67_COUNT=1`). `TestLX67Stoppers` lists the
   stoppers by cause; `TestLX67Count` grades against `go list`.
 - Pins: `calibration/oracles/lx-needs/pins.json`, committed and pushed before the first run. Toolchains are the
@@ -76,9 +84,9 @@ Its needed count of 0 holds by construction under `-on-unknown refuse`.
 
 Truth is `go list -e -deps -test` of the consumer packages over the five platforms, test variants folded,
 restricted to provider directories, plus in-module tool packages (none on any subject). `go list` reported no
-package error on any subject.
+package error on any package of the subject's own module; packages of other modules were not counted.
 
-| Subject | Truth | Needed | Missing | Extra | Extra explained | Extra unexplained | Complete |
+| Subject | Truth | Needed | Missing | Extra | Extra explained | Extra unexplained (by construction for import edges) | Complete |
 |---|---:|---:|---:|---:|---:|---:|---|
 | fathom | 30 | 30 | 0 | 0 | 0 | 0 | yes |
 | tailscale | 292 | 317 | 0 | 25 | 25 | 0 | yes |
@@ -86,29 +94,83 @@ package error on any subject.
 | cli | 318 | 318 | 0 | 0 | 0 | 0 | yes |
 | prometheus | 98 | 0 | 98 | 0 | 0 | 0 | no |
 
-An extra is explained when every reach into it starts at a file that none of the five platforms builds (not in
-any platform's `GoFiles`, `CgoFiles`, `TestGoFiles` or `XTestGoFiles`). Tailscale's 25 are all explained, for
-example `cmd/tailscale/cli`, reached only from `cmd/tailscaled/with_cli.go` (`//go:build ts_include_cli`): the
-union reading keeps what a non-default tag selects (R2). Missing 0 is measured against an independent oracle and
-could have been anything; extra unexplained 0 likewise.
+**Extra unexplained 0 holds by construction for import edges.** An extra counts as unexplained only when an
+edge into it starts at a file some platform builds; any import in such a file puts its target in that
+platform's `go list -deps` output, so the target is in the truth. Only a `//go:linkname` edge could make the count
+nonzero, and these subjects have no linkname line naming a provider package (section 6). It is reported, not
+evidence. Missing 0 is measured against `go list`, independently of the prototype, and could have been anything.
+
+Every extra, with the reaches that start every chain into it (origins: reaches not through another extra), and
+why no five-platform build with default tags selects that file, by `go/build` `MatchFile` on each of the five
+platforms with and without the named tag. Tailscale's 25 (the other subjects have none):
+
+| Extra | Origin file and line, and why no default build selects it | Reached through listed extras |
+|---|---|---|
+| `client/freedesktop` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `client/systray` |
+| `client/systray` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `client/tailscale` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `internal/client/tailscale`, `util/authretry` |
+| `cmd/tailscale/cli` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | direct |
+| `cmd/tailscale/cli/ffcomplete` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `cmd/tailscale/cli/ffcomplete/internal` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli/ffcomplete` |
+| `cmd/tailscale/tsdnsjsonv0` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `cmd/tailscale/tsroutecheckjsonv0` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `feature/awsparamstore` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `feature/condregister/awsparamstore` |
+| `feature/capture/dissector` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `feature/condregister/awsparamstore` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `feature/condregister/identityfederation` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `feature/condregister/oauthkey` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `feature/identityfederation` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `feature/condregister/identityfederation` |
+| `feature/oauthkey` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `feature/condregister/oauthkey` |
+| `gokrazy/mkfs` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `internal/client/tailscale` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli`, `feature/awsparamstore`, `feature/identityfederation`, `feature/oauthkey` |
+| `net/wsconn` | `control/controlhttp/client_js.go:16` platform outside the five (file name suffix js); `derp/derphttp/websocket.go:14` custom tag ts_debug_websockets | direct |
+| `tempfork/spf13/cobra` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli/ffcomplete`, `cmd/tailscale/cli/ffcomplete/internal` |
+| `util/authretry` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `feature/identityfederation`, `feature/oauthkey` |
+| `util/prompt` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `util/qrcodes` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `util/quarantine` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `cmd/tailscale/cli` |
+| `util/stringsx` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `client/systray` |
+| `wif` | `cmd/tailscaled/with_cli.go:12` custom tag ts_include_cli | `feature/identityfederation` |
+
+24 of the 25 have one origin, `cmd/tailscaled/with_cli.go:12` (`//go:build ts_include_cli`, a custom tag).
+`net/wsconn` has two, so no single file starts every reach into it: `control/controlhttp/client_js.go:16`
+(`js`, outside the five) and `derp/derphttp/websocket.go:14` (`js || ((linux || darwin) && ts_debug_websockets)`).
+The union reading keeps what a non-default tag selects (R2). The per-reach list is in the grade output
+(`extra_explained[].reaches`).
 
 ## 5. Files (C3)
 
-Per needed directory, the Go files and compiled companions E3 keeps against the union over the five platforms of
-`go list` `GoFiles`, `CgoFiles`, `IgnoredGoFiles` (test files dropped) and the compiled lists.
+**The listing comparison holds by construction.** Round 1 compared the kept Go files with the union over the five
+platforms of `GoFiles`, `CgoFiles` and `IgnoredGoFiles`, test files dropped. That union is every non-test Go file
+of the directory, and E3 keeps every such file, so its zero (954 directories, no difference) compares two
+directory listings. It is still reported (`listing_files_only_*_by_construction`, 0 on every subject) and is not
+evidence.
 
-| Subject | Directories compared | Directories with a difference | Go files only kept | Go files only in `go list` | Kept `no build selects` | Companions kept / in `go list` | Embed files kept / in `go list` |
-|---|---:|---:|---:|---:|---:|---|---|
-| fathom | 30 | 0 | 0 | 0 | 0 | 0 / 0 | 0 / 0 |
-| tailscale | 317 | 0 | 0 | 0 | 3 | 0 / 0 | 23 / 23 |
-| rclone | 289 | 0 | 0 | 0 | 6 | 0 / 0 | 145 / 145 |
-| cli | 318 | 0 | 0 | 0 | 0 | 0 / 0 | 17 / 13 |
+C3 as the note defines it compares the kept files labelled `selected` with `GoFiles`, `CgoFiles` and the
+`IgnoredGoFiles` whose header does not name `ignore`, over the five platforms. The label check is separate: a
+kept file labelled `no build selects` must be in no platform's `GoFiles` or `CgoFiles`. The last Go column counts
+the files labelled `selected` that none of the five platforms builds, which is what the union rule added.
 
-954 directories compared, zero Go-file differences. The companion zeros are agreement on directories that hold no
-companion file: the subjects do not exercise E3's companion rule. The 4 cli embed files kept and absent from
-`go list` are `internal/licenses/embed/{linux-386,linux-arm,windows-386,windows-arm64}/PLACEHOLDER`, targets of
-`embed_linux_386.go` and its siblings, files no one of the five platforms builds. The union keeps them by
-definition. Embeds are reported here, not gated; see the note on B5 below.
+| Subject | Directories | With a C3 difference | Kept `selected` | Kept `no build selects` | C3 differences | Label violations | `selected`, no platform builds | Companions kept / in `go list` | Embed files kept / in `go list` |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| fathom | 30 | 0 | 152 | 0 | 0 | 0 | 0 | 0 / 0 | 0 / 0 |
+| tailscale | 317 | 0 | 1318 | 3 | 0 | 0 | 191 | 0 / 0 | 23 / 23 |
+| rclone | 289 | 0 | 734 | 6 | 0 | 0 | 47 | 0 / 0 | 145 / 145 |
+| cli | 318 | 0 | 583 | 0 | 0 | 0 | 7 | 0 / 0 | 17 / 13 |
+
+The C3 zero is measured, but narrowly: with every non-test file kept, it can be nonzero only where the union rule
+and "the header names `ignore`" disagree, that is a header mixing `ignore` with other tags or a constraint that
+does not parse. The label check zero is measured against the toolchain's own selection on five platforms and
+could have been nonzero on any subject with `no build selects` files (tailscale 3, rclone 6; on fathom and cli,
+with none, it holds by construction). The union rule did work on three subjects: tailscale 191, rclone 47 and cli
+7 files are kept `selected` that none of the five builds (custom feature tags, `*_unsupported.go`, other
+platforms); on fathom it added none.
+
+The companion zeros are agreement on directories that hold no companion file: the subjects do not exercise E3's
+companion rule. The 4 cli embed files kept and absent from `go list` are
+`internal/licenses/embed/{linux-386,linux-arm,windows-386,windows-arm64}/PLACEHOLDER`, targets of
+`embed_linux_386.go` and its siblings, which are among cli's 7 `selected` files no one of the five builds. The
+union keeps them by definition. Embeds are reported here, not gated; see the note on B5 below.
 
 ## 6. Sizes (C4)
 
@@ -130,8 +192,10 @@ subject misses a directory where it reads complete, and the negative control rea
 read complete with zero missing; the control reads not complete. **GO.**
 
 For the build lane's bars, from this count (development pool, no holdout): B1 pooled truth 929 directories over 4
-complete subjects (minimum 200 and 2; fathom's 30 is at the 30 floor and counts), zero missing. B2 zero
-unexplained. B3 954 directories (minimum 300), zero Go-file differences.
+complete subjects (minimum 200 and 2; fathom's 30 is at the 30 floor and counts), zero missing, measured. B2 zero
+unexplained, by construction for import edges (only a linkname edge could make it nonzero; none occurs), with
+every extra listed in section 4. B3 954 directories (minimum 300): the listing comparison is zero by construction;
+C3 proper zero differences and zero label violations, measured as section 5 qualifies.
 
 ## 8. What this count does not show
 
