@@ -6,7 +6,7 @@ Holdout owed: two public repositories named by the architect, not read here. Dev
 Row LX-67 of [the library excellence plan](../../../plans/library-excellence.md), design note
 [minimal vendoring needs for Go](../../../design/minimal-vendoring-needs-go.md) (use case U19). The count before
 build is [lx-67-needs-count.md](lx-67-needs-count.md) (GO on four subjects). This reading grades the product view,
-`fathom-lang needs` (`pkg/lang/view/needs.go`, fed by the Go reader's union read `deps.GoNeeds`), on the same
+`fathom-lang needs` (`deps.Needs` in `pkg/lang/deps/needs.go`, read through the Go reader's unexported union read), on the same
 pinned subjects (`calibration/oracles/lx-needs/pins.json`) with the bars fixed by the note before this reading.
 
 ## 1. Bars
@@ -27,8 +27,8 @@ The negative control (prometheus, which has a `go.work`) reads not complete: 45 
 
 ## 2. Instrument
 
-- The view: `view.Needs(ctx, fsys, src, opt)` in `pkg/lang/view/needs.go`. Its Go facts come from
-  `deps.GoNeeds`, the Go reader's own read with a union flag and an unexported observer (`pkg/lang/deps/go_union.go`):
+- The view: `deps.Needs(ctx, fsys, opt)` in `pkg/lang/deps/needs.go`. Its Go facts come from the Go reader's own
+  read with a union flag and an unexported observer (`pkg/lang/deps/go_union.go`), which no caller can replace:
   the reader's `repositoryFS`, `readSource`, `config`, `resolveImport`, `withinPackage`, `packageEntries`,
   `nativeCompanion` and module rules, with the toolchain's "any tag" rule deciding package identity in union mode.
   The observer records the resolution at the reader's own `edge` and `unknown` sites. Every public caller leaves
@@ -36,17 +36,17 @@ The negative control (prometheus, which has a `go.work`) reads not complete: 45 
 - The verb: `fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
   [-max-files N] [-deadline DURATION] [-max-memory SIZE]`, read in the supervised child (memory ceiling 4 GiB,
   deadline 2 minutes by default). JSON `schema_version` 1, `fathom-lang schema needs`.
-- The harness: `pkg/lang/view/needs_subjects_test.go` (opt-in, `FATHOM_LX67_COUNT=1`, B9 with
-  `FATHOM_LX67_BUILD=1`) and `pkg/lang/view/needs_b4_test.go`. The toolchain runs only in the harness, offline
+- The harness: `pkg/lang/deps/needs_subjects_test.go` (opt-in, `FATHOM_LX67_COUNT=1`, B9 with
+  `FATHOM_LX67_BUILD=1`) and `pkg/lang/deps/needs_b4_test.go`. The toolchain runs only in the harness, offline
   (`GOPROXY=off`, `GOWORK=off`, `GOFLAGS=-mod=readonly`, `GOTOOLCHAIN=local`), with the version each pin names,
   over darwin/arm64, darwin/amd64, linux/amd64, linux/arm64 and windows/amd64.
-- The prototype is gone: its two test files are deleted, its fixtures moved to `pkg/lang/view/testdata/needs/`,
+- The prototype is gone: its two test files are deleted, its fixtures moved to `pkg/lang/deps/testdata/needs/`,
   and its count harness now grades the product view. No second implementation remains.
 
 Command (scratch paths elided):
 
     GOMODCACHE=... GOCACHE=... FATHOM_LX67_COUNT=1 FATHOM_LX67_BUILD=1 FATHOM_LX67_SUBJECTS=... \
-      FATHOM_LX67_GOROOTS=... go test -count=1 -run 'TestLX67(Bars|B4ConstraintRule)' ./pkg/lang/view -v
+      FATHOM_LX67_GOROOTS=... go test -count=1 -run 'TestLX67(Bars|B4ConstraintRule)' ./pkg/lang/deps -v
 
 ## 3. Subjects, limits and stoppers
 
@@ -153,11 +153,12 @@ provider are therefore built on linux/amd64 only.
 
 - D1 to D4 as ruled: consumer test files are roots, provider test files are never kept; `-on-unknown widen` ships;
   the truth uses the closure script's five platforms; a file no build selects is kept, labelled and not followed.
-- Shape deviation, needs a ruling: `pkg/lang/view` may import only `pkg/lang` and the standard library (HLP-1,
-  `TestViewClosure`). The view therefore takes the Go facts as a `view.NeedsGo` argument, and `pkg/lang/deps`
-  exports one constructor, `GoNeeds`, that returns its union read. The observer and the union flag stay unexported
-  and are off for every public caller. Proposed text for the decision record: "HLP-1 holds for the needs view: it
-  receives the Go reader's union read through `view.NeedsGo`; `deps.GoNeeds` is the one export that hands it over."
+- Shape, as the maintainer ruled in round 2: no reader interface is exported. The need set lives in `pkg/lang/deps`
+  as one function, `deps.Needs(ctx, fsys, NeedsOptions) (NeedsReport, error)`, with its result types; it reads
+  through the union read directly, so no caller can pass a reader. The observer and the union flag stay unexported
+  and are off for every public caller. Proposed text for the decision record: "The needs view is `deps.Needs`, not
+  a `pkg/lang/view` function: it needs the Go reader's own read, and HLP-1 keeps `pkg/lang/view` free of
+  `pkg/lang/deps`."
 - The capability matrix gains `needs` (needs `read` and `deps`) with a fallback cap `unmeasured` whose closing row
   is LX-69 (open), and a Go entry backed by this reading. The Go cell is derived from the Go facts as for every
   other view, so it reads what the Go `deps` fact reads; no dialect without evidence reads proven.

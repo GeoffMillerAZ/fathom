@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
-	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 // defaultNeedsDeadline is how long the needs view may walk and read.
@@ -24,12 +23,12 @@ const defaultNeedsDeadline = 2 * time.Minute
 // needsReport is the needs view's JSON: the report with its schema version.
 type needsReport struct {
 	SchemaVersion int `json:"schema_version"`
-	view.NeedsReport
+	deps.NeedsReport
 	Deadline string `json:"deadline"`
 }
 
 type needsRequest struct {
-	Options  view.NeedsOptions `json:"options"`
+	Options  deps.NeedsOptions `json:"options"`
 	Deadline time.Duration     `json:"deadline"`
 }
 
@@ -48,8 +47,8 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	var consumers stringList
 	flags.Var(&consumers, "consumer", "consumer package directory, or DIR/... for a subtree (repeatable; default: every package outside the provider)")
 	noTests := flags.Bool("no-tests", false, "leave the consumer's test files out of the roots")
-	onUnknown := flags.String("on-unknown", view.NeedsRefuse, "refuse (keep nothing more) or widen (keep the smallest unit that holds every possible target, without proof)")
-	maxFiles := flags.Int("max-files", view.DefaultNeedsMaxFiles, "walk limit; reaching it is a stopper")
+	onUnknown := flags.String("on-unknown", deps.NeedsRefuse, "refuse (keep nothing more) or widen (keep the smallest unit that holds every possible target, without proof)")
+	maxFiles := flags.Int("max-files", deps.DefaultNeedsMaxFiles, "walk limit; reaching it is a stopper")
 	deadline := flags.Duration("deadline", defaultNeedsDeadline, "how long the view may walk and read; reaching it is a stopper")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
 	child := flags.Bool("supervised-child", false, "run as the supervised child (internal)")
@@ -76,9 +75,9 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *deadline <= 0 || *maxFiles <= 0 {
 		return usageError{errors.New("-deadline and -max-files must be positive")}
 	}
-	req := needsRequest{Options: view.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
+	req := needsRequest{Options: deps.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
 		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles}, Deadline: *deadline}
-	if req.Options.OnUnknown != view.NeedsRefuse && req.Options.OnUnknown != view.NeedsWiden {
+	if req.Options.OnUnknown != deps.NeedsRefuse && req.Options.OnUnknown != deps.NeedsWiden {
 		return usageError{errors.New("-on-unknown is refuse or widen")}
 	}
 	if info, err := os.Stat(rootAbs); err != nil || !info.IsDir() {
@@ -108,7 +107,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return err
 	}
 	if result.Error != "" {
-		if strings.HasPrefix(result.Error, view.ErrNeedsInput.Error()) {
+		if strings.HasPrefix(result.Error, deps.ErrNeedsInput.Error()) {
 			return usageError{errors.New(result.Error)}
 		}
 		return errors.New(result.Error)
@@ -132,16 +131,16 @@ func needsKilled(req needsRequest, reason string) *needsReport {
 	if strings.Contains(reason, "memory") {
 		limit = "max_memory"
 	}
-	rep := view.NeedsReport{Provider: req.Options.Provider, Consumer: req.Options.Consumer, NoTests: req.Options.NoTests,
-		OnUnknown: req.Options.OnUnknown, Needed: []string{}, Kept: []view.NeedsKept{},
-		Stoppers:         []view.NeedsStopper{{Cause: view.NeedsU7Limit, Detail: limit + ": " + reason}},
-		UnresolvedListed: []view.NeedsStopper{}, KeptWithoutProof: []view.NeedsWidened{}, Reaches: []view.NeedsReach{},
-		ConsumerDirs: []string{}, Skipped: []view.NeedsSkip{},
-		Limits: view.NeedsLimits{MaxFiles: req.Options.MaxFiles, Reached: []string{limit}}}
+	rep := deps.NeedsReport{Provider: req.Options.Provider, Consumer: req.Options.Consumer, NoTests: req.Options.NoTests,
+		OnUnknown: req.Options.OnUnknown, Needed: []string{}, Kept: []deps.NeedsKept{},
+		Stoppers:         []deps.NeedsStopper{{Cause: deps.NeedsU7Limit, Detail: limit + ": " + reason}},
+		UnresolvedListed: []deps.NeedsStopper{}, KeptWithoutProof: []deps.NeedsWidened{}, Reaches: []deps.NeedsReach{},
+		ConsumerDirs: []string{}, Skipped: []deps.NeedsSkip{},
+		Limits: deps.NeedsLimits{MaxFiles: req.Options.MaxFiles, Reached: []string{limit}}}
 	if rep.Consumer == nil {
 		rep.Consumer = []string{}
 	}
-	return &needsReport{SchemaVersion: view.NeedsSchemaVersion, NeedsReport: rep, Deadline: req.Deadline.String()}
+	return &needsReport{SchemaVersion: deps.NeedsSchemaVersion, NeedsReport: rep, Deadline: req.Deadline.String()}
 }
 
 func runNeedsChild(ctx context.Context, root string, memory uint64, in io.Reader, out io.Writer) error {
@@ -164,14 +163,14 @@ func runNeedsChild(ctx context.Context, root string, memory uint64, in io.Reader
 			ctx, cancel := context.WithTimeout(ctx, req.Deadline)
 			defer cancel()
 			fsys := repo.FS()
-			rep, err := view.Needs(ctx, fsys, deps.GoNeeds(ctx, fsys), req.Options)
+			rep, err := deps.Needs(ctx, fsys, req.Options)
 			if err != nil {
 				return entry[*needsReport]{Path: ".", Error: err.Error()}, nil
 			}
 			if rep.Consumer == nil {
 				rep.Consumer = []string{}
 			}
-			return entry[*needsReport]{Path: ".", Result: &needsReport{SchemaVersion: view.NeedsSchemaVersion, NeedsReport: rep,
+			return entry[*needsReport]{Path: ".", Result: &needsReport{SchemaVersion: deps.NeedsSchemaVersion, NeedsReport: rep,
 				Deadline: req.Deadline.String()}}, nil
 		}
 		return read, func() { repo.Close() }, nil

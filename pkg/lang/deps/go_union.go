@@ -1,7 +1,7 @@
 package deps
 
 // LX-67 union read (docs/design/minimal-vendoring-needs-go.md, section Shape).
-// The needs view (pkg/lang/view) receives it from GoNeeds. It is the
+// Needs (needs.go) reads through it; it is not exported. It is the
 // reader's own Go read with two switches, the union flag and an observer, and
 // shares the reader's path checks, bounded reads, module configuration and
 // import resolution. No public caller sets either switch, so the public
@@ -21,16 +21,15 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 )
 
-// GoNeeds returns the Go reader's union read of the tree fsys for the needs
-// view (view.Needs). It reads under the reader's bounds, never follows a
-// symlink and runs no tool. The public reader is unchanged by it.
-func GoNeeds(ctx context.Context, fsys fs.FS) view.NeedsGo {
-	return &goUnion{ctx: ctx, repo: repositoryFS{view: fsys}, files: map[string]*view.NeedsGoFile{},
+// newGoUnion returns the Go reader's union read of the tree fsys for Needs.
+// It reads under the reader's bounds, never follows a symlink and runs no
+// tool. The public reader is unchanged by it.
+func newGoUnion(ctx context.Context, fsys fs.FS) *goUnion {
+	return &goUnion{ctx: ctx, repo: repositoryFS{view: fsys}, files: map[string]*needsGoFile{},
 		configs: map[string]goConfig{}, packages: map[[2]string]bool{}}
 }
 
@@ -58,7 +57,7 @@ func (g goRead) importTarget(dir string) bool {
 type goUnion struct {
 	ctx      context.Context
 	repo     repositoryFS
-	files    map[string]*view.NeedsGoFile
+	files    map[string]*needsGoFile
 	configs  map[string]goConfig
 	packages map[[2]string]bool
 }
@@ -94,9 +93,9 @@ func (u *goUnion) unionConfig(dir string) goConfig {
 	return c
 }
 
-func (u *goUnion) Module(dir string) view.NeedsGoModule {
+func (u *goUnion) Module(dir string) needsGoModule {
 	cfg := u.unionConfig(dir)
-	m := view.NeedsGoModule{Dir: cfg.dir, Ambiguous: cfg.ambiguous}
+	m := needsGoModule{Dir: cfg.dir, Ambiguous: cfg.ambiguous}
 	if cfg.manifest == nil {
 		if cfg.dir != "" {
 			if src, code := readSource(u.repo, path.Join(cfg.dir, "go.mod")); code == "" {
@@ -111,7 +110,7 @@ func (u *goUnion) Module(dir string) view.NeedsGoModule {
 		if tool.Syntax != nil {
 			line = tool.Syntax.Start.Line
 		}
-		m.Tools = append(m.Tools, view.NeedsGoImport{Raw: tool.Path, Line: line})
+		m.Tools = append(m.Tools, needsGoImport{Raw: tool.Path, Line: line})
 	}
 	for _, r := range cfg.manifest.Replace {
 		if strings.HasPrefix(r.New.Path, "./") || strings.HasPrefix(r.New.Path, "../") ||
@@ -123,18 +122,18 @@ func (u *goUnion) Module(dir string) view.NeedsGoModule {
 	return m
 }
 
-func (u *goUnion) Resolve(fromDir, raw string, line int, command bool) view.NeedsGoResolution {
+func (u *goUnion) Resolve(fromDir, raw string, line int, command bool) needsGoResolution {
 	obs := &goObserver{union: u, command: command}
 	g := u.scratch(fromDir, obs)
 	cfg := u.unionConfig(fromDir)
 	if module := cfg.manifest; module != nil {
 		if _, local := importSuffix(raw, module.Module.Mod.Path); local && cfg.refusesImport(raw) {
 			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
-			return view.NeedsGoResolution{Codes: obs.codes}
+			return needsGoResolution{Codes: obs.codes}
 		}
 	}
 	g.resolveImport(&cfg, fromDir, raw, line)
-	return view.NeedsGoResolution{Dir: obs.dir, Codes: obs.codes}
+	return needsGoResolution{Dir: obs.dir, Codes: obs.codes}
 }
 
 // unionPackage reports whether dir holds a non-test Go file the union rule
@@ -167,11 +166,11 @@ func (u *goUnion) unionPackage(dir string, importable bool) bool {
 // File reads one Go file under the reader's bounds. Imports come from an
 // import-only parse, as the toolchain reads them, so a syntax error after the
 // imports changes nothing; directives come from a lexical scan.
-func (u *goUnion) File(name string) view.NeedsGoFile {
+func (u *goUnion) File(name string) needsGoFile {
 	if f, ok := u.files[name]; ok {
 		return *f
 	}
-	f := &view.NeedsGoFile{}
+	f := &needsGoFile{}
 	u.files[name] = f
 	base := path.Base(name)
 	if strings.HasPrefix(base, ".") || strings.HasPrefix(base, "_") || !validTreePath(name) {
@@ -199,7 +198,7 @@ func (u *goUnion) File(name string) view.NeedsGoFile {
 				continue
 			}
 			line := fset.PositionFor(spec.Path.Pos(), false).Line
-			f.Imports = append(f.Imports, view.NeedsGoImport{Raw: raw, Line: line})
+			f.Imports = append(f.Imports, needsGoImport{Raw: raw, Line: line})
 			if raw == "C" {
 				f.Cgo = append(f.Cgo, cgoPreamble(parsed, spec, fset)...)
 			}
@@ -211,7 +210,7 @@ func (u *goUnion) File(name string) view.NeedsGoFile {
 	return *f
 }
 
-func cgoPreamble(f *ast.File, spec *ast.ImportSpec, fset *token.FileSet) []view.NeedsGoComment {
+func cgoPreamble(f *ast.File, spec *ast.ImportSpec, fset *token.FileSet) []needsGoComment {
 	doc := spec.Doc
 	if doc == nil {
 		for _, d := range f.Decls {
@@ -223,17 +222,17 @@ func cgoPreamble(f *ast.File, spec *ast.ImportSpec, fset *token.FileSet) []view.
 	if doc == nil {
 		return nil
 	}
-	var out []view.NeedsGoComment
+	var out []needsGoComment
 	for _, c := range doc.List {
 		start := fset.PositionFor(c.Pos(), false).Line
 		text := c.Text
 		if strings.HasPrefix(text, "//") {
-			out = append(out, view.NeedsGoComment{Line: start, Text: text[2:]})
+			out = append(out, needsGoComment{Line: start, Text: text[2:]})
 			continue
 		}
 		text = strings.TrimSuffix(strings.TrimPrefix(text, "/*"), "*/")
 		for i, l := range strings.Split(text, "\n") {
-			out = append(out, view.NeedsGoComment{Line: start + i, Text: l})
+			out = append(out, needsGoComment{Line: start + i, Text: l})
 		}
 	}
 	return out
@@ -241,19 +240,19 @@ func cgoPreamble(f *ast.File, spec *ast.ImportSpec, fset *token.FileSet) []view.
 
 // goDirectiveLines lists every //go: line comment by a lexical scan, which a
 // syntax error does not stop.
-func goDirectiveLines(name string, src []byte) []view.NeedsGoComment {
+func goDirectiveLines(name string, src []byte) []needsGoComment {
 	fset := token.NewFileSet()
 	var s scanner.Scanner
 	file := fset.AddFile(name, -1, len(src))
 	s.Init(file, src, nil, scanner.ScanComments)
-	var out []view.NeedsGoComment
+	var out []needsGoComment
 	for {
 		pos, tok, lit := s.Scan()
 		if tok == token.EOF {
 			return out
 		}
 		if tok == token.COMMENT && strings.HasPrefix(lit, "//go:") {
-			out = append(out, view.NeedsGoComment{Line: file.Line(pos), Text: lit})
+			out = append(out, needsGoComment{Line: file.Line(pos), Text: lit})
 		}
 	}
 }

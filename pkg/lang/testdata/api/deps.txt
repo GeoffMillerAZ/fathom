@@ -4,19 +4,59 @@ Package deps reads direct file dependencies using a caller-supplied repository
 view. Results disclose uncertainty so consumers can widen or run when inputs are
 incomplete. The package performs no toolchain calls, closure or hashing.
 
+CONSTANTS
+
+const (
+	NeedsRefuse = "refuse"
+	NeedsWiden  = "widen"
+)
+    The -on-unknown policies.
+
+const (
+	NeedsSelected       = "selected"
+	NeedsNoBuildSelects = "no build selects"
+)
+    The labels of a kept Go file (design N4).
+
+const (
+	NeedsImport    = "import"
+	NeedsUnit      = "unit member"
+	NeedsEmbed     = "embed"
+	NeedsCompanion = "compiled companion"
+	NeedsTool      = "tool line"
+	NeedsLinkname  = "linkname"
+	NeedsPGO       = "default.pgo"
+)
+    The reasons of a kept file and the kinds of a chain step: a closed set.
+
+const (
+	NeedsU1Parse      = "U1-unparsable-followed-file"
+	NeedsU2Unresolved = "U2-unresolved-provider-import"
+	NeedsU3Nested     = "U3-nested-module-in-provider"
+	NeedsU4Embed      = "U4-embed-unknown"
+	NeedsU5Native     = "U5-native-reach-outside-directory"
+	NeedsU6Unread     = "U6-unread-file"
+	NeedsU7Limit      = "U7-walk-limit"
+	NeedsNoModule     = "no-module-file"
+)
+    The stopper causes U1 to U7 of the design note, and a tree with no module
+    file at its root: a closed set.
+
+const DefaultNeedsMaxFiles = 200000
+    DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
+
+const NeedsSchemaVersion = 1
+    NeedsSchemaVersion is the version of the needs report's JSON shape.
+
+
 VARIABLES
 
 var ErrInput = errors.New("invalid dependency input")
     ErrInput identifies malformed arguments or options. Its errors never echo
     caller-supplied text.
 
-
-FUNCTIONS
-
-func GoNeeds(ctx context.Context, fsys fs.FS) view.NeedsGo
-    GoNeeds returns the Go reader's union read of the tree fsys for the needs
-    view (view.Needs). It reads under the reader's bounds, never follows a
-    symlink and runs no tool. The public reader is unchanged by it.
+var ErrNeedsInput = errors.New("needs: invalid input")
+    ErrNeedsInput identifies a malformed provider or consumer.
 
 
 TYPES
@@ -97,6 +137,106 @@ const (
 	KindExec       Kind = "exec"
 	KindConfigRef  Kind = "config-ref"
 )
+type NeedsKept struct {
+	Path   string      `json:"path"`
+	Unit   string      `json:"unit"`
+	Label  string      `json:"label,omitempty"`
+	Reason string      `json:"reason"`
+	Chain  []NeedsStep `json:"chain"`
+}
+    NeedsKept is one kept provider file.
+
+type NeedsLimits struct {
+	MaxFiles            int      `json:"max_files"`
+	MaxFileBytes        int      `json:"max_file_bytes"`
+	MaxDirectoryEntries int      `json:"max_directory_entries"`
+	FilesWalked         int      `json:"files_walked"`
+	Reached             []string `json:"reached"`
+}
+    NeedsLimits are the bounds the view walked under, and which were reached.
+
+type NeedsOptions struct {
+	// Provider is a slash path relative to the root ("." for the module).
+	Provider string
+	// Consumer narrows the consumer: a package directory, or DIR/... for a
+	// subtree. Empty means every package of the module outside the provider.
+	Consumer []string
+	// NoTests leaves the consumer's test files out of the roots.
+	NoTests bool
+	// OnUnknown is NeedsRefuse (the default) or NeedsWiden.
+	OnUnknown string
+	// MaxFiles is the walk limit, DefaultNeedsMaxFiles when 0.
+	MaxFiles int
+}
+    NeedsOptions selects the consumer and the provider of one module tree.
+
+type NeedsReach struct {
+	From string `json:"from"`
+	Line int    `json:"line"`
+	Kind string `json:"kind"`
+	To   string `json:"to"`
+}
+    NeedsReach is one edge into a needed directory, or one embed line to a kept
+    file (To is then the file).
+
+type NeedsReport struct {
+	Module           string         `json:"module"`
+	Provider         string         `json:"provider"`
+	Consumer         []string       `json:"consumer"`
+	NoTests          bool           `json:"no_tests"`
+	OnUnknown        string         `json:"on_unknown"`
+	Complete         bool           `json:"complete"`
+	Needed           []string       `json:"needed_directories"`
+	Kept             []NeedsKept    `json:"kept"`
+	Stoppers         []NeedsStopper `json:"stoppers"`
+	UnresolvedListed []NeedsStopper `json:"unresolved_listed"`
+	KeptWithoutProof []NeedsWidened `json:"kept_without_proof"`
+	Reaches          []NeedsReach   `json:"reaches"`
+	ConsumerDirs     []string       `json:"consumer_directories"`
+	ConsumerFiles    int            `json:"consumer_files"`
+	ProviderFiles    int            `json:"provider_files"`
+	Skipped          []NeedsSkip    `json:"skipped"`
+	Limits           NeedsLimits    `json:"limits"`
+}
+    NeedsReport is the need set of one consumer on one provider.
+
+func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, error)
+    Needs computes the need set of opt.Consumer on opt.Provider in the module
+    tree fsys, whose root holds the module file. The Go facts come from the
+    reader's own Go read in union mode (go_union.go), which no caller can
+    replace. It reads under the reader's bounds, never follows a symlink and
+    runs no tool.
+
+type NeedsSkip struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    NeedsSkip is one file the view did not read, with the reader's reason.
+
+type NeedsStep struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Kind string `json:"kind"`
+}
+    NeedsStep is one step of a chain: the line that reaches the next unit.
+
+type NeedsStopper struct {
+	Cause  string `json:"cause"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Raw    string `json:"raw,omitempty"`
+	Detail string `json:"detail,omitempty"`
+}
+    NeedsStopper is one stopper, or one unresolved import that is listed and
+    does not stop the reading.
+
+type NeedsWidened struct {
+	Path  string `json:"path"`
+	Unit  string `json:"unit"`
+	Cause string `json:"cause"`
+}
+    NeedsWidened is one file kept without proof by -on-unknown widen.
+
 type Option func(*readerOptions) error
     Option configures a Reader at construction.
 

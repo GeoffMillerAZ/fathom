@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-var needsFixture = filepath.Join("..", "..", "pkg", "lang", "view", "testdata", "needs", "fixture")
+var needsFixture = filepath.Join("..", "..", "pkg", "lang", "deps", "testdata", "needs", "fixture")
 
 // LX-67: the needs verb reads in the supervised child, prints the versioned
 // report its schema describes, and exits 0 only when the set is complete.
