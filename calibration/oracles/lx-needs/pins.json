@@ -4,16 +4,26 @@
   "rule": "the newest release tag is the highest vMAJOR.MINOR.PATCH tag with no prerelease suffix in git ls-remote --tags, peeled to its commit",
   "checks": "at each pin: one go.mod at the root, no go.work (except the negative control, which must have one), and the consumer directory is a main package",
   "truth": "go list -e -deps -test of the consumer packages with GOWORK=off, CGO_ENABLED=1, GOFLAGS=-mod=readonly, GOPROXY=off, over darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64, test variants folded, restricted to provider directories, plus the consumer's in-module tool packages",
+  "round4": {
+    "registered": "2026-12-04, before the first round 4 run (issue 430, Round 4 item 5)",
+    "rule": "for each public subject at its existing pin, the provider is the top-level directory that holds the most Go package directories, a tie going to the first by name; a Go package directory is a directory holding a .go file whose name does not start with . or _, counted as go list ./... walks (no testdata, no directory starting with . or _, no directory holding a go.mod, no symlink), the top-level directory itself included; there is no -consumer flag",
+    "truth": "go list -e -deps -test of every package of the module outside the provider directory, with the same environment and platforms as truth above, restricted to provider directories",
+    "fathom": "this repository keeps its provider third_party/agentic-kit and is read the same way, with no -consumer flag (its earlier reading passed one -consumer pattern per top-level directory outside third_party), so its consumer is every package outside the provider and its truth is the round 4 truth"
+  },
   "toolchain_rule": "the Go version the subject's go.mod names (its toolchain line when present, else its go line), installed into a scratch directory with GOTOOLCHAIN=local at run time; modules fetched once, every go list offline",
   "subjects": [
     {"name": "fathom", "repository": "this repository", "tag": "", "commit": "9b44007aa951824b5d1629880dd7394c8dae05b7", "module": "github.com/geoffmilleraz/fathom", "go": "go1.27.3",
-     "consumer": "every package directory outside third_party/ (the roots of source (a) of scripts/kit-closure.sh)", "consumer_prefixes_excluded": ["third_party"], "provider": "third_party/agentic-kit", "role": "subject"},
+     "consumer": "every package directory outside third_party/ (the roots of source (a) of scripts/kit-closure.sh)", "consumer_prefixes_excluded": ["third_party"], "provider": "third_party/agentic-kit", "role": "subject",
+     "round4_provider": "third_party/agentic-kit"},
     {"name": "tailscale", "repository": "https://github.com/tailscale/tailscale", "tag": "v1.106.3", "commit": "7e9999a533f50c39f18919e1879bc48cd963036c", "module": "tailscale.com", "go": "go1.27.4",
-     "consumer": "cmd/tailscaled", "provider": "the rest of the module", "role": "subject"},
+     "consumer": "cmd/tailscaled", "provider": "the rest of the module", "role": "subject",
+     "round4_provider": "util", "round4_package_directories": 83, "round4_runner_up": "cmd 80"},
     {"name": "rclone", "repository": "https://github.com/rclone/rclone", "tag": "v1.76.0", "commit": "e982ff36668f5130d94b4f70409babb3d964df42", "module": "github.com/rclone/rclone", "go": "go1.26.0",
-     "consumer": ".", "provider": "the rest of the module", "role": "subject"},
+     "consumer": ".", "provider": "the rest of the module", "role": "subject",
+     "round4_provider": "backend", "round4_package_directories": 119, "round4_runner_up": "cmd 92"},
     {"name": "cli", "repository": "https://github.com/cli/cli", "tag": "v2.106.1", "commit": "9171e63e7e6028db976bd064d9f65ce62c93d2ff", "module": "github.com/cli/cli/v2", "go": "go1.27.4",
-     "consumer": "cmd/gh", "provider": "the rest of the module", "role": "subject"},
+     "consumer": "cmd/gh", "provider": "the rest of the module", "role": "subject",
+     "round4_provider": "pkg", "round4_package_directories": 275, "round4_runner_up": "internal 46"},
     {"name": "prometheus", "repository": "https://github.com/prometheus/prometheus", "tag": "v3.16.0", "commit": "e2e28adeee2c5883d000fc82aca6008cfbf7e96d", "module": "github.com/prometheus/prometheus", "go": "go1.26.7",
      "consumer": "cmd/prometheus", "provider": "the rest of the module", "role": "negative control (has go.work at the pin; must read not complete)"}
   ]
