@@ -11,7 +11,7 @@
     "consumer": { "type": "array", "items": { "type": "string" } },
     "no_tests": { "type": "boolean" },
     "on_unknown": { "enum": ["refuse", "widen"] },
-    "complete": { "type": "boolean" },
+    "complete": { "description": "True only when no stopper fired. Complete covers the tree: it is read only for a consumer with no -consumer flag, no native file in a needed directory, no replace line in the module file, and no go.work file or vendor directory at the root (anything else is an outside-complete-set stopper). A module outside the tree (outside_modules) is not read, so a package of it that imports a package of this module back is not seen. The toolchain also finds a go.work file above the root, or one GOWORK names; the view does not.", "type": "boolean" },
     "needed_directories": { "type": "array", "items": { "type": "string" } },
     "kept": { "type": "array", "items": { "$ref": "#/$defs/Kept" } },
     "stoppers": { "type": "array", "items": { "$ref": "#/$defs/Stopper" } },
@@ -20,13 +20,14 @@
     "reaches": { "type": "array", "items": { "$ref": "#/$defs/Reach" } },
     "consumer_directories": { "type": "array", "items": { "type": "string" } },
     "passed_through_directories": { "description": "In-module directories outside the provider and any nested module, not followed as consumer roots (a testdata or underscore directory the consumer pattern covers included), whose admitted non-test Go files were followed to reach the provider. They are not kept.", "type": "array", "items": { "type": "string" } },
+    "outside_modules": { "description": "Each module outside the tree that a reach target ended in (the rule module outside the tree), with the first file and line that reached it, sorted by module. None is read.", "type": "array", "items": { "$ref": "#/$defs/OutsideModule" } },
     "consumer_files": { "type": "integer", "minimum": 0 },
     "provider_files": { "type": "integer", "minimum": 0 },
     "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
     "limits": { "$ref": "#/$defs/Limits" },
     "deadline": { "type": "string" }
   },
-  "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "passed_through_directories", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
+  "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "passed_through_directories", "outside_modules", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
   "additionalProperties": false,
   "$defs": {
     "Kind": {
@@ -56,8 +57,8 @@
       "additionalProperties": false
     },
     "Cause": {
-      "description": "A stopper's cause, U1 to U7 of the design note, a tree with no module file at its root, and widen-incomplete (-on-unknown widen could not list a widened unit whole; the stopper names the unit in file and the reason in detail): a closed set.",
-      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file", "widen-incomplete"]
+      "description": "A stopper's cause, U1 to U7 of the design note, a tree with no module file at its root, widen-incomplete (-on-unknown widen could not list a widened unit whole; the stopper names the unit in file and the reason in detail), and outside-complete-set (the reading lies outside the set the view reads complete; one stopper per reason, named in detail: a -consumer flag, a replace line in the module file, a go.work file or a vendor directory at the root, a native file in a needed directory): a closed set.",
+      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file", "widen-incomplete", "outside-complete-set"]
     },
     "Stopper": {
       "type": "object",
@@ -104,6 +105,16 @@
         "to": { "type": "string" }
       },
       "required": ["from", "line", "kind", "to"],
+      "additionalProperties": false
+    },
+    "OutsideModule": {
+      "type": "object",
+      "properties": {
+        "module": { "type": "string", "minLength": 1 },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["module", "file", "line"],
       "additionalProperties": false
     },
     "Skip": {

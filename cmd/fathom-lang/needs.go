@@ -143,7 +143,7 @@ func needsKilled(req needsRequest, reason string) *needsReport {
 		OnUnknown: req.Options.OnUnknown, Needed: []string{}, Kept: []deps.NeedsKept{},
 		Stoppers:         stoppers,
 		UnresolvedListed: []deps.NeedsStopper{}, KeptWithoutProof: []deps.NeedsWidened{}, Reaches: []deps.NeedsReach{},
-		ConsumerDirs: []string{}, PassedThrough: []string{}, Skipped: []deps.NeedsSkip{},
+		ConsumerDirs: []string{}, PassedThrough: []string{}, OutsideModules: []deps.NeedsOutsideModule{}, Skipped: []deps.NeedsSkip{},
 		Limits: deps.NeedsLimits{MaxFiles: req.Options.MaxFiles, MaxFileBytes: deps.NeedsMaxFileBytes,
 			MaxDirectoryEntries: deps.NeedsMaxDirectoryEntries, MaxMemoryBytes: req.Memory, Reached: []string{limit}}}
 	if rep.Consumer == nil {

@@ -19,9 +19,12 @@ import (
 	"go/token"
 	"io"
 	"io/fs"
+	"maps"
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goruntime"
 )
 
 // NeedsSchemaVersion is the version of the needs report's JSON shape.
@@ -75,6 +78,11 @@ const (
 	// NeedsWidenIncomplete: -on-unknown widen could not list a widened unit
 	// whole; the stopper names the unit and the reason.
 	NeedsWidenIncomplete = "widen-incomplete"
+	// NeedsOutsideCompleteSet: the reading lies outside the set the view
+	// can read complete (a -consumer flag, a native file in a needed
+	// directory, a replace line in the module file, a go.work file or a
+	// vendor directory at the root); the detail names the reason.
+	NeedsOutsideCompleteSet = "outside-complete-set"
 )
 
 // NeedsOptions selects the consumer and the provider of one module tree.
@@ -134,6 +142,16 @@ type NeedsReach struct {
 	To   string `json:"to"`
 }
 
+// NeedsOutsideModule is one module outside the tree that a reach target
+// ended in, with the first file and line that reached it. The view does
+// not read it, so it cannot see that module import a package of this
+// module back.
+type NeedsOutsideModule struct {
+	Module string `json:"module"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+}
+
 // NeedsSkip is one file the view did not read, with the reader's reason.
 type NeedsSkip struct {
 	Path   string `json:"path"`
@@ -158,11 +176,16 @@ type NeedsLimits struct {
 
 // NeedsReport is the need set of one consumer on one provider.
 type NeedsReport struct {
-	Module           string         `json:"module"`
-	Provider         string         `json:"provider"`
-	Consumer         []string       `json:"consumer"`
-	NoTests          bool           `json:"no_tests"`
-	OnUnknown        string         `json:"on_unknown"`
+	Module    string   `json:"module"`
+	Provider  string   `json:"provider"`
+	Consumer  []string `json:"consumer"`
+	NoTests   bool     `json:"no_tests"`
+	OnUnknown string   `json:"on_unknown"`
+	// Complete is true only when no stopper fired. It covers the tree: a
+	// reading outside the narrowed set (NeedsOutsideCompleteSet) is never
+	// complete, the modules in OutsideModules are not read, and a go.work
+	// file above the root or named by GOWORK, which the toolchain would
+	// use, is not seen.
 	Complete         bool           `json:"complete"`
 	Needed           []string       `json:"needed_directories"`
 	Kept             []NeedsKept    `json:"kept"`
@@ -174,11 +197,14 @@ type NeedsReport struct {
 	// PassedThrough are the in-module directories outside the consumer and
 	// the provider whose admitted non-test Go files were followed to reach
 	// the provider. They are not kept.
-	PassedThrough []string    `json:"passed_through_directories"`
-	ConsumerFiles int         `json:"consumer_files"`
-	ProviderFiles int         `json:"provider_files"`
-	Skipped       []NeedsSkip `json:"skipped"`
-	Limits        NeedsLimits `json:"limits"`
+	PassedThrough []string `json:"passed_through_directories"`
+	// OutsideModules are the modules outside the tree that a target ended
+	// in. Complete covers the tree: none of them is read.
+	OutsideModules []NeedsOutsideModule `json:"outside_modules"`
+	ConsumerFiles  int                  `json:"consumer_files"`
+	ProviderFiles  int                  `json:"provider_files"`
+	Skipped        []NeedsSkip          `json:"skipped"`
+	Limits         NeedsLimits          `json:"limits"`
 }
 
 // needsGoImport is one import spec, or one tool line of a module file.
@@ -224,6 +250,10 @@ type needsGoModule struct {
 	Tools     []needsGoImport
 	// LocalReplaces are module paths a replace line points at a local path.
 	LocalReplaces []string
+	// ReplaceLines are the lines of every replace line, local or not.
+	ReplaceLines []int
+	// Requires are the module paths of the require lines.
+	Requires []string
 	// Broken is why a module file at Dir could not be read or parsed: the
 	// reader's code, or "unparsable"; "" when it was read.
 	Broken string
@@ -267,9 +297,10 @@ var needsOutcomes = []needsOutcome{needsKeptTarget, needsFollowedTarget, needsOu
 
 // The rules that prove a target outside the tree: a closed list.
 const (
-	// needsOutsideStdlib: a path whose first element has no dot (the
-	// standard library, or cgo's "C"), outside the main module path, that
-	// no local replace covers.
+	// needsOutsideStdlib: a package of the reader's standard library
+	// inventory (goruntime), or cgo's "C", outside the main module path,
+	// that no local replace covers. Any other path whose first element has
+	// no dot is a U2 stopper: only a workspace or a replace resolves it.
 	needsOutsideStdlib = "standard library"
 	// needsOutsideModule: a module path outside the main module path, or in
 	// a nested module outside the provider, that no local replace, vendor
@@ -320,6 +351,7 @@ type needsRun struct {
 	consumer func(string) bool
 	roots    map[string]bool // consumer directories followed as roots
 	trace    []needsDecision
+	outside  map[string]NeedsOutsideModule
 }
 
 type needsItem struct {
@@ -401,7 +433,7 @@ func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, 
 			Limits: NeedsLimits{MaxFiles: opt.MaxFiles, MaxFileBytes: NeedsMaxFileBytes, MaxDirectoryEntries: NeedsMaxDirectoryEntries}},
 		goFiles: map[string][]string{}, natives: map[string][]string{}, needed: map[string]bool{}, passed: map[string]bool{}, kept: map[string]NeedsKept{},
 		stops: map[NeedsStopper]bool{}, listed: map[NeedsStopper]bool{}, skipped: map[string]string{}, widen: map[string]string{},
-		roots: map[string]bool{},
+		roots: map[string]bool{}, outside: map[string]NeedsOutsideModule{},
 	}
 	n.consumer = func(dir string) bool {
 		if len(patterns) == 0 {
@@ -502,6 +534,7 @@ func (n *needsRun) run() {
 	n.walk()
 	n.mod = n.r.Module(".")
 	n.rep.Module = n.mod.Path
+	n.narrow()
 	if n.mod.Dir != "." {
 		n.stop(NeedsNoModule, "go.mod", 0, "", "")
 		return
@@ -693,6 +726,45 @@ func (n *needsRun) inNested(dir string) string {
 	return ""
 }
 
+// narrow adds one NeedsOutsideCompleteSet stopper per reason the reading
+// lies outside the set the view reads complete, as far as the module file
+// and the root tell: a -consumer flag, a replace line in the module file, a
+// go.work file or a vendor directory at the root. A native file in a needed
+// directory is checked in finish.
+func (n *needsRun) narrow() {
+	if len(n.opt.Consumer) > 0 {
+		n.stop(NeedsOutsideCompleteSet, "", 0, "", "a -consumer flag: complete is read only for the whole consumer")
+	}
+	if n.mod.Dir == "." {
+		for _, line := range n.mod.ReplaceLines {
+			n.stop(NeedsOutsideCompleteSet, "go.mod", line, "", "a replace line in the module file")
+		}
+	}
+	if _, err := n.r.Stat("go.work"); err == nil || !errors.Is(err, fs.ErrNotExist) {
+		n.stop(NeedsOutsideCompleteSet, "go.work", 0, "", "a go.work file at the root")
+	}
+	if _, err := n.r.Stat("vendor"); err == nil || !errors.Is(err, fs.ErrNotExist) {
+		n.stop(NeedsOutsideCompleteSet, "vendor", 0, "", "a vendor directory at the root")
+	}
+}
+
+// outsideModule records the module outside the tree a target ended in: the
+// longest require path that holds it, else the path itself, with the first
+// file and line that reached it.
+func (n *needsRun) outsideModule(from NeedsStep, raw string) {
+	mod := raw
+	for _, req := range n.mod.Requires {
+		if _, ok := needsSuffix(raw, req); ok && (mod == raw || len(req) > len(mod)) {
+			mod = req
+		}
+	}
+	o := NeedsOutsideModule{Module: mod, File: from.File, Line: from.Line}
+	if prev, ok := n.outside[mod]; ok && cmp.Or(strings.Compare(prev.File, o.File), cmp.Compare(prev.Line, o.Line)) <= 0 {
+		return
+	}
+	n.outside[mod] = o
+}
+
 // goTarget ends one Go reach target (an import, a tool line or a linkname
 // package) in exactly one outcome of needsOutcomes, and records it. Every
 // branch returns an outcome: none drops the target.
@@ -730,12 +802,18 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 	}
 	suffix, local := needsSuffix(raw, n.mod.Path)
 	if !local {
-		if first, _, _ := strings.Cut(raw, "/"); !strings.Contains(first, ".") {
+		if goruntime.ContainsTarget("go:" + raw) {
 			return outside(needsOutsideStdlib)
+		}
+		if first, _, _ := strings.Cut(raw, "/"); !strings.Contains(first, ".") {
+			// Not a standard library package: only a workspace or a
+			// replace can map it, and either may map it into the tree.
+			return stop(NeedsU2Unresolved, "no dot in the first element and not a standard library package")
 		}
 		if n.mod.Ambiguous {
 			return stop(NeedsU2Unresolved, "a vendor directory or workspace file may map it into the tree")
 		}
+		n.outsideModule(from, raw)
 		return outside(needsOutsideModule)
 	}
 	target := path.Join(".", suffix)
@@ -756,6 +834,7 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 		}
 		// No local replace covers it (checked above), so no build maps
 		// the nested module's directory into this module.
+		n.outsideModule(from, raw)
 		return outside(needsOutsideModule)
 	}
 	if n.provider(target) {
@@ -1426,6 +1505,20 @@ func (n *needsRun) widenUnits() {
 }
 
 func (n *needsRun) finish() NeedsReport {
+	// A native file in a needed directory puts the reading outside the set
+	// the view reads complete: one stopper per needed directory, on its
+	// first native file.
+	native := map[string]string{}
+	for name, k := range n.kept {
+		if k.Reason == NeedsCompanion && n.needed[k.Unit] {
+			if prev, ok := native[k.Unit]; !ok || name < prev {
+				native[k.Unit] = name
+			}
+		}
+	}
+	for _, unit := range slices.Sorted(maps.Keys(native)) {
+		n.stop(NeedsOutsideCompleteSet, native[unit], 0, "", "a native file in a needed directory")
+	}
 	if n.opt.OnUnknown == NeedsWiden && len(n.widen) > 0 {
 		n.widenUnits()
 	}
@@ -1465,6 +1558,13 @@ func (n *needsRun) finish() NeedsReport {
 			}
 		}
 	})
+	for _, o := range n.outside {
+		r.OutsideModules = append(r.OutsideModules, o)
+	}
+	slices.SortFunc(r.OutsideModules, func(a, b NeedsOutsideModule) int { return strings.Compare(a.Module, b.Module) })
+	if r.OutsideModules == nil {
+		r.OutsideModules = []NeedsOutsideModule{}
+	}
 	r.Complete = len(r.Stoppers) == 0
 	for _, s := range []*[]string{&r.Needed, &r.ConsumerDirs, &r.PassedThrough, &r.Limits.Reached} {
 		if *s == nil {

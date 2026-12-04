@@ -5,6 +5,7 @@ import (
 
 	"encoding/json"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,13 +15,16 @@ var needsFixture = filepath.Join("..", "..", "pkg", "lang", "deps", "testdata", 
 
 // LX-67: the needs verb reads in the supervised child, prints the versioned
 // report its schema describes, and exits 0 only when the set is complete.
+// The fixture is read with -consumer and has a native file in a needed
+// directory, so since round 4 it reads not complete on exactly those two
+// reasons (exit 1); TestNeedsCommandCompleteExitsZero reads one complete.
 // Regenerate deliberately: go test ./cmd/fathom-lang -run TestNeedsCommand -args -update-golden
 func TestNeedsCommand(t *testing.T) {
 	schemaOut, _, _ := runCmd(t, "schema", "needs")
 	check := schemaChecker(t, "needs", []byte(schemaOut))
 	out, errw, code := runCmd(t, "needs", "-root", needsFixture, "-provider", "lib", "-consumer", "cmd/app")
-	if code != 0 {
-		t.Fatalf("needs exit %d: %s", code, errw)
+	if code != 1 {
+		t.Fatalf("needs exit %d, want 1: %s", code, errw)
 	}
 	if err := check([]byte(out)); err != nil {
 		t.Fatalf("the report does not validate: %v", err)
@@ -29,9 +33,17 @@ func TestNeedsCommand(t *testing.T) {
 	var rep struct {
 		SchemaVersion int  `json:"schema_version"`
 		Complete      bool `json:"complete"`
+		Stoppers      []struct {
+			Cause, File, Detail string
+		} `json:"stoppers"`
 	}
-	if err := json.Unmarshal([]byte(out), &rep); err != nil || rep.SchemaVersion != 1 || !rep.Complete {
-		t.Fatalf("schema_version %d complete %v err %v", rep.SchemaVersion, rep.Complete, err)
+	if err := json.Unmarshal([]byte(out), &rep); err != nil || rep.SchemaVersion != 1 || rep.Complete || len(rep.Stoppers) != 2 {
+		t.Fatalf("schema_version %d complete %v stoppers %+v err %v", rep.SchemaVersion, rep.Complete, rep.Stoppers, err)
+	}
+	for _, s := range rep.Stoppers {
+		if s.Cause != deps.NeedsOutsideCompleteSet {
+			t.Errorf("stopper %+v, want only %s", s, deps.NeedsOutsideCompleteSet)
+		}
 	}
 	// Two runs are byte-identical.
 	if again, _, _ := runCmd(t, "needs", "-root", needsFixture, "-provider", "lib", "-consumer", "cmd/app"); again != out {
@@ -44,6 +56,28 @@ func TestNeedsCommand(t *testing.T) {
 	}
 	if err := check([]byte(out)); err != nil {
 		t.Fatalf("the limited report does not validate: %v", err)
+	}
+}
+
+// Round 4: a tree inside the narrowed set reads complete and exits 0.
+func TestNeedsCommandCompleteExitsZero(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod":          "module example.com/m\n\ngo 1.24\n",
+		"cmd/app/main.go": "package main\n\nimport _ \"example.com/m/lib/a\"\n\nfunc main() {}\n",
+		"lib/a/a.go":      "package a\n",
+	} {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, errw, code := runCmd(t, "needs", "-root", root, "-provider", "lib")
+	if code != 0 || !strings.Contains(out, `"complete": true`) {
+		t.Fatalf("exit %d: %s\n%.600s", code, errw, out)
 	}
 }
 
@@ -65,7 +99,7 @@ func TestNeedsCommandMisuse(t *testing.T) {
 // the reader's fixed bounds.
 func TestNeedsCommandStatesTheMemoryCeiling(t *testing.T) {
 	out, errw, code := runCmd(t, "needs", "-root", needsFixture, "-provider", "lib", "-consumer", "cmd/app", "-max-memory", "1GiB")
-	if code != 0 {
+	if code != 1 {
 		t.Fatalf("needs exit %d: %s", code, errw)
 	}
 	var rep struct {

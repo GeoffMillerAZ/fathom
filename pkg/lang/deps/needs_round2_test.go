@@ -57,7 +57,7 @@ func TestNeedsPassesThroughDirectoriesOutsideConsumerAndProvider(t *testing.T) {
 		"lib/t/t.go":      "package t\n",
 	})
 	r := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-	if !r.Complete {
+	if !needsRulesComplete(r) {
 		t.Fatalf("stoppers %v", needsCauses(r))
 	}
 	if !slices.Equal(r.Needed, []string{"lib/a"}) {
@@ -260,7 +260,7 @@ func TestNeedsU1OnlyForFollowedFiles(t *testing.T) {
 		"lib/a/a.go":      "package a\n",
 		"lib/a/gen.go":    ignored,
 	}), deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-	if !r.Complete {
+	if !needsRulesComplete(r) {
 		t.Fatalf("stoppers %+v", r.Stoppers)
 	}
 	if got := needsKept(r)["lib/a/gen.go"]; got != deps.NeedsUnit+"/"+deps.NeedsNoBuildSelects {

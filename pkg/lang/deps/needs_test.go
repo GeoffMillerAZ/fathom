@@ -42,9 +42,14 @@ func needsTree(t *testing.T, files map[string]string) string {
 	return root
 }
 
+// needsCauses lists the stoppers the rules raise; the narrowing stoppers
+// of round 4 are tested on their own (needs_round4_test.go).
 func needsCauses(r deps.NeedsReport) []string {
 	var out []string
 	for _, s := range r.Stoppers {
+		if s.Cause == deps.NeedsOutsideCompleteSet {
+			continue
+		}
 		out = append(out, s.Cause+" "+s.File)
 	}
 	return out
@@ -64,7 +69,7 @@ const needsMod = "module example.com/needs\n\ngo 1.24\n"
 func TestNeedsFixtureReadsComplete(t *testing.T) {
 	opt := deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
 	got := needsRun(t, "testdata/needs/fixture", opt)
-	if !got.Complete || len(got.Stoppers) != 0 {
+	if !needsRulesComplete(got) {
 		t.Fatalf("complete = %v, stoppers %+v", got.Complete, got.Stoppers)
 	}
 	if got.Module != "example.com/needs" {
@@ -135,7 +140,7 @@ func TestNeedsU1HeaderOnly(t *testing.T) {
 			"lib/x/a.go":      "package x\n\nimport _ \"example.com/needs/lib/y\"\n\nfunc f( {}\n",
 			"lib/y/y.go":      "package y\n",
 		}), opt)
-		if !r.Complete || !slices.Equal(r.Needed, []string{"lib/x", "lib/y"}) {
+		if !needsRulesComplete(r) || !slices.Equal(r.Needed, []string{"lib/x", "lib/y"}) {
 			t.Fatalf("complete %v needed %v stoppers %v", r.Complete, r.Needed, needsCauses(r))
 		}
 	})
@@ -146,7 +151,7 @@ func TestNeedsU1HeaderOnly(t *testing.T) {
 			"lib/x/x.go":      "package x\n",
 			"lib/x/zz.go":     "//go:build ignore\n\npackage main\n\nfunc main( {}\n",
 		}), opt)
-		if !r.Complete || !slices.Equal(r.Needed, []string{"lib/x"}) {
+		if !needsRulesComplete(r) || !slices.Equal(r.Needed, []string{"lib/x"}) {
 			t.Fatalf("complete %v needed %v stoppers %v", r.Complete, r.Needed, needsCauses(r))
 		}
 		if got := needsKept(r)["lib/x/zz.go"]; got != "unit member/no build selects" {
@@ -273,7 +278,7 @@ func TestNeedsRuleFixtures(t *testing.T) {
 			if got := needsCauses(r); !slices.Equal(got, tc.stoppers) {
 				t.Errorf("stoppers %v, want %v", got, tc.stoppers)
 			}
-			if r.Complete != (len(tc.stoppers) == 0) {
+			if needsRulesComplete(r) != (len(tc.stoppers) == 0) {
 				t.Errorf("complete %v", r.Complete)
 			}
 			kept := needsKept(r)
@@ -323,7 +328,9 @@ func TestNeedsWiden(t *testing.T) {
 	var paths []string
 	for _, w := range widen.KeptWithoutProof {
 		paths = append(paths, w.Path)
-		if w.Cause != deps.NeedsU2Unresolved || w.Unit != "lib" {
+		// The unit is the provider; its first cause is the -consumer flag
+		// (round 4) or the U2 stopper.
+		if (w.Cause != deps.NeedsU2Unresolved && w.Cause != deps.NeedsOutsideCompleteSet) || w.Unit != "lib" {
 			t.Errorf("widened %+v", w)
 		}
 	}
@@ -455,7 +462,7 @@ func TestNeedsHarnessCompareFiles(t *testing.T) {
 func TestNeedsHarnessExplainExtras(t *testing.T) {
 	fsys := os.DirFS("testdata/needs/extra")
 	r := needsRun(t, "testdata/needs/extra", deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-	if !r.Complete {
+	if !needsRulesComplete(r) {
 		t.Fatalf("stoppers %v", needsCauses(r))
 	}
 	// What go list says over the five platforms: only lib/c is a dependency.
