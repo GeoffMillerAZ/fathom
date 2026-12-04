@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "module": "example.com/needs",
+  "provider": "lib",
+  "consumer": [
+    "cmd/app"
+  ],
+  "no_tests": false,
+  "on_unknown": "refuse",
+  "complete": true,
+  "needed_directories": [
+    "lib/a",
+    "lib/b",
+    "lib/c",
+    "lib/d",
+    "lib/e",
+    "lib/testonly"
+  ],
+  "kept": [
+    {
+      "path": "lib/a/a.c",
+      "unit": "lib/a",
+      "reason": "compiled companion",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/a/a.go",
+      "unit": "lib/a",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/a/a_linux.go",
+      "unit": "lib/a",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/a/a_never.go",
+      "unit": "lib/a",
+      "label": "no build selects",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/a/static/_hidden.txt",
+      "unit": "lib/a",
+      "reason": "embed",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a.go",
+          "line": 11,
+          "kind": "embed"
+        }
+      ]
+    },
+    {
+      "path": "lib/a/static/x.txt",
+      "unit": "lib/a",
+      "reason": "embed",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a.go",
+          "line": 11,
+          "kind": "embed"
+        }
+      ]
+    },
+    {
+      "path": "lib/b/b_other.go",
+      "unit": "lib/b",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a.go",
+          "line": 8,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/b/b_windows.go",
+      "unit": "lib/b",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a.go",
+          "line": 8,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/c/c.go",
+      "unit": "lib/c",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a_linux.go",
+          "line": 3,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/d/d.go",
+      "unit": "lib/d",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a.go",
+          "line": 8,
+          "kind": "import"
+        },
+        {
+          "file": "lib/b/b_windows.go",
+          "line": 4,
+          "kind": "import"
+        }
+      ]
+    },
+    {
+      "path": "lib/e/e.go",
+      "unit": "lib/e",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main.go",
+          "line": 5,
+          "kind": "import"
+        },
+        {
+          "file": "lib/a/a.go",
+          "line": 14,
+          "kind": "linkname"
+        }
+      ]
+    },
+    {
+      "path": "lib/testonly/testonly.go",
+      "unit": "lib/testonly",
+      "label": "selected",
+      "reason": "unit member",
+      "chain": [
+        {
+          "file": "cmd/app/main_test.go",
+          "line": 6,
+          "kind": "import"
+        }
+      ]
+    }
+  ],
+  "stoppers": [],
+  "unresolved_listed": [],
+  "kept_without_proof": [],
+  "reaches": [
+    {
+      "from": "cmd/app/main.go",
+      "line": 5,
+      "kind": "import",
+      "to": "lib/a"
+    },
+    {
+      "from": "lib/a/a.go",
+      "line": 11,
+      "kind": "embed",
+      "to": "lib/a/static/_hidden.txt"
+    },
+    {
+      "from": "lib/a/a.go",
+      "line": 11,
+      "kind": "embed",
+      "to": "lib/a/static/x.txt"
+    },
+    {
+      "from": "lib/a/a.go",
+      "line": 8,
+      "kind": "import",
+      "to": "lib/b"
+    },
+    {
+      "from": "lib/a/a_linux.go",
+      "line": 3,
+      "kind": "import",
+      "to": "lib/c"
+    },
+    {
+      "from": "lib/b/b_windows.go",
+      "line": 4,
+      "kind": "import",
+      "to": "lib/d"
+    },
+    {
+      "from": "lib/a/a.go",
+      "line": 14,
+      "kind": "linkname",
+      "to": "lib/e"
+    },
+    {
+      "from": "cmd/app/main_test.go",
+      "line": 6,
+      "kind": "import",
+      "to": "lib/testonly"
+    }
+  ],
+  "consumer_directories": [
+    "cmd/app"
+  ],
+  "consumer_files": 2,
+  "provider_files": 9,
+  "skipped": [],
+  "limits": {
+    "max_files": 200000,
+    "max_file_bytes": 2097152,
+    "max_directory_entries": 4096,
+    "files_walked": 19,
+    "reached": []
+  },
+  "deadline": "2m0s"
+}

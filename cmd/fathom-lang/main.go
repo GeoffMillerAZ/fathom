@@ -11,6 +11,8 @@
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
+//	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
+//	    [-max-files N] [-deadline DURATION] [-max-memory SIZE]
 //	fathom-lang review [-old-label L] [-new-label L] OLD NEW
 //	fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
@@ -18,7 +20,7 @@
 //	    [-max-memory SIZE]
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows]
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -80,6 +82,8 @@ const usage = `usage:
   fathom-lang delta [-root DIR] [-path PATH] OLD NEW
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
+  fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
+                    [-max-files N] [-deadline DURATION] [-max-memory SIZE]
   fathom-lang review [-old-label L] [-new-label L] OLD NEW
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
@@ -87,7 +91,7 @@ const usage = `usage:
                      [-max-memory SIZE]
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows]
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -293,6 +297,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdLinks(ctx, args[1:], in, out)
 	case "inventory":
 		err = cmdInventory(ctx, args[1:], out)
+	case "needs":
+		err = cmdNeeds(ctx, args[1:], in, out)
 	case "facts":
 		err = cmdFacts(ctx, args[1:], in, out)
 	case "sbom":
