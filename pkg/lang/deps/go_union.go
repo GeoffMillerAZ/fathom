@@ -1,0 +1,385 @@
+package deps
+
+// LX-67 union read (docs/design/minimal-vendoring-needs-go.md, section Shape).
+// The needs view (pkg/lang/view) receives it from GoNeeds. It is the
+// reader's own Go read with two switches, the union flag and an observer, and
+// shares the reader's path checks, bounded reads, module configuration and
+// import resolution. No public caller sets either switch, so the public
+// reader's output does not change by one byte (bar B7).
+
+import (
+	"context"
+	"go/ast"
+	"go/build/constraint"
+	"go/parser"
+	"go/scanner"
+	"go/token"
+	"io/fs"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
+)
+
+// GoNeeds returns the Go reader's union read of the tree fsys for the needs
+// view (view.Needs). It reads under the reader's bounds, never follows a
+// symlink and runs no tool. The public reader is unchanged by it.
+func GoNeeds(ctx context.Context, fsys fs.FS) view.NeedsGo {
+	return &goUnion{ctx: ctx, repo: repositoryFS{view: fsys}, files: map[string]*view.NeedsGoFile{},
+		configs: map[string]goConfig{}, packages: map[[2]string]bool{}}
+}
+
+// goObserver records what the union read observes at the reader's unknown
+// sites, and carries the union read's target rule.
+type goObserver struct {
+	union   *goUnion
+	command bool // a tool line: a main package is a target
+	codes   []string
+	dir     string // the package directory an import resolved to
+}
+
+func (o *goObserver) unknown(code UnknownCode) { o.codes = append(o.codes, string(code)) }
+
+// importTarget decides whether a module directory is an import target: the
+// public rule (packageSources), or in union mode a directory holding any Go
+// file the "any tag" rule admits.
+func (g goRead) importTarget(dir string) bool {
+	if !g.union || g.obs == nil {
+		return g.packageSources(dir, "", "")
+	}
+	return g.obs.union.unionPackage(dir, !g.obs.command)
+}
+
+type goUnion struct {
+	ctx      context.Context
+	repo     repositoryFS
+	files    map[string]*view.NeedsGoFile
+	configs  map[string]goConfig
+	packages map[[2]string]bool
+}
+
+func (u *goUnion) MaxFileBytes() int        { return maxReadBytes }
+func (u *goUnion) MaxDirectoryEntries() int { return maxPackageEntries }
+
+func (u *goUnion) Companion(name string) bool { return nativeCompanion(name) }
+
+func (u *goUnion) ValidImport(p string) bool { return module.CheckImportPath(p) == nil }
+
+func (u *goUnion) ValidFileName(name string) bool { return module.CheckFilePath(name) == nil }
+
+func (u *goUnion) Stat(name string) (fs.FileInfo, error) { return u.repo.Stat(name) }
+
+func (u *goUnion) Read(name string) ([]byte, string) {
+	src, code := readSource(u.repo, name)
+	return src, string(code)
+}
+
+func (u *goUnion) scratch(dir string, obs *goObserver) goRead {
+	out := newResult(path.Join(dir, "x.go"), "go")
+	return goRead{ctx: u.ctx, repo: u.repo, out: &out, union: true, obs: obs}
+}
+
+func (u *goUnion) unionConfig(dir string) goConfig {
+	if c, ok := u.configs[dir]; ok {
+		return c
+	}
+	g := u.scratch(dir, &goObserver{union: u})
+	c := g.config(dir)
+	u.configs[dir] = c
+	return c
+}
+
+func (u *goUnion) Module(dir string) view.NeedsGoModule {
+	cfg := u.unionConfig(dir)
+	m := view.NeedsGoModule{Dir: cfg.dir, Ambiguous: cfg.ambiguous}
+	if cfg.manifest == nil {
+		if cfg.dir != "" {
+			if src, code := readSource(u.repo, path.Join(cfg.dir, "go.mod")); code == "" {
+				m.Path = modfile.ModulePath(src)
+			}
+		}
+		return m
+	}
+	m.Path = cfg.manifest.Module.Mod.Path
+	for _, tool := range cfg.manifest.Tool {
+		line := 0
+		if tool.Syntax != nil {
+			line = tool.Syntax.Start.Line
+		}
+		m.Tools = append(m.Tools, view.NeedsGoImport{Raw: tool.Path, Line: line})
+	}
+	for _, r := range cfg.manifest.Replace {
+		if strings.HasPrefix(r.New.Path, "./") || strings.HasPrefix(r.New.Path, "../") ||
+			strings.HasPrefix(r.New.Path, "/") || r.New.Path == "." || r.New.Path == ".." {
+			m.LocalReplaces = append(m.LocalReplaces, r.Old.Path)
+		}
+	}
+	slices.Sort(m.LocalReplaces)
+	return m
+}
+
+func (u *goUnion) Resolve(fromDir, raw string, line int, command bool) view.NeedsGoResolution {
+	obs := &goObserver{union: u, command: command}
+	g := u.scratch(fromDir, obs)
+	cfg := u.unionConfig(fromDir)
+	if module := cfg.manifest; module != nil {
+		if _, local := importSuffix(raw, module.Module.Mod.Path); local && cfg.refusesImport(raw) {
+			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
+			return view.NeedsGoResolution{Codes: obs.codes}
+		}
+	}
+	g.resolveImport(&cfg, fromDir, raw, line)
+	return view.NeedsGoResolution{Dir: obs.dir, Codes: obs.codes}
+}
+
+// unionPackage reports whether dir holds a non-test Go file the union rule
+// admits; an import target also needs it not to be a main package.
+func (u *goUnion) unionPackage(dir string, importable bool) bool {
+	key := [2]string{dir, strconv.FormatBool(importable)}
+	if v, ok := u.packages[key]; ok {
+		return v
+	}
+	found := false
+	entries, code := packageEntries(u.repo, dir)
+	if code == "" {
+		for _, e := range entries {
+			name := e.Name()
+			if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+				continue
+			}
+			f := u.File(path.Join(dir, name))
+			if f.Package == "" || !f.Admitted || f.Package == "documentation" || (importable && f.Package == "main") {
+				continue
+			}
+			found = true
+			break
+		}
+	}
+	u.packages[key] = found
+	return found
+}
+
+// File reads one Go file under the reader's bounds. Imports come from an
+// import-only parse, as the toolchain reads them, so a syntax error after the
+// imports changes nothing; directives come from a lexical scan.
+func (u *goUnion) File(name string) view.NeedsGoFile {
+	if f, ok := u.files[name]; ok {
+		return *f
+	}
+	f := &view.NeedsGoFile{}
+	u.files[name] = f
+	base := path.Base(name)
+	if strings.HasPrefix(base, ".") || strings.HasPrefix(base, "_") || !validTreePath(name) {
+		f.Skip = string(UnknownUnsupportedConstruct)
+		return *f
+	}
+	src, code := readSource(u.repo, name)
+	if code != "" {
+		f.Skip = string(code)
+		return *f
+	}
+	fset := token.NewFileSet()
+	parsed, err := parser.ParseFile(fset, name, src, parser.ImportsOnly|parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		parsed, err = parser.ParseFile(token.NewFileSet(), name, src, parser.PackageClauseOnly|parser.ParseComments)
+		if err != nil {
+			return *f
+		}
+	} else {
+		f.Header = true
+		for _, spec := range parsed.Imports {
+			raw, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				f.Header = false
+				continue
+			}
+			line := fset.PositionFor(spec.Path.Pos(), false).Line
+			f.Imports = append(f.Imports, view.NeedsGoImport{Raw: raw, Line: line})
+			if raw == "C" {
+				f.Cgo = append(f.Cgo, cgoPreamble(parsed, spec, fset)...)
+			}
+		}
+		f.Directives = goDirectiveLines(name, src)
+	}
+	f.Package = parsed.Name.Name
+	f.Admitted, f.Ignore = goUnionAdmits(src)
+	return *f
+}
+
+func cgoPreamble(f *ast.File, spec *ast.ImportSpec, fset *token.FileSet) []view.NeedsGoComment {
+	doc := spec.Doc
+	if doc == nil {
+		for _, d := range f.Decls {
+			if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT && g.Pos() <= spec.Pos() && spec.End() <= g.End() && !g.Lparen.IsValid() {
+				doc = g.Doc
+			}
+		}
+	}
+	if doc == nil {
+		return nil
+	}
+	var out []view.NeedsGoComment
+	for _, c := range doc.List {
+		start := fset.PositionFor(c.Pos(), false).Line
+		text := c.Text
+		if strings.HasPrefix(text, "//") {
+			out = append(out, view.NeedsGoComment{Line: start, Text: text[2:]})
+			continue
+		}
+		text = strings.TrimSuffix(strings.TrimPrefix(text, "/*"), "*/")
+		for i, l := range strings.Split(text, "\n") {
+			out = append(out, view.NeedsGoComment{Line: start + i, Text: l})
+		}
+	}
+	return out
+}
+
+// goDirectiveLines lists every //go: line comment by a lexical scan, which a
+// syntax error does not stop.
+func goDirectiveLines(name string, src []byte) []view.NeedsGoComment {
+	fset := token.NewFileSet()
+	var s scanner.Scanner
+	file := fset.AddFile(name, -1, len(src))
+	s.Init(file, src, nil, scanner.ScanComments)
+	var out []view.NeedsGoComment
+	for {
+		pos, tok, lit := s.Scan()
+		if tok == token.EOF {
+			return out
+		}
+		if tok == token.COMMENT && strings.HasPrefix(lit, "//go:") {
+			out = append(out, view.NeedsGoComment{Line: file.Line(pos), Text: lit})
+		}
+	}
+}
+
+// goUnionAdmits applies the toolchain's "any tag" rule (cmd/go's eval with
+// the "*" tag set) to the file header, as cmd/go/internal/imports reads it:
+// the leading comments up to the package clause. A //go:build line there,
+// doc comment included, controls; where several are present the last one
+// decides (the toolchain refuses such a package). Otherwise each +build line
+// of the leading comment block that a blank line ends counts.
+func goUnionAdmits(src []byte) (admitted, ignore bool) {
+	goBuild, plus := goHeader(src)
+	var exprs []constraint.Expr
+	if goBuild != "" {
+		x, err := constraint.Parse(goBuild)
+		if err != nil {
+			return false, false
+		}
+		exprs = append(exprs, x)
+	} else {
+		for _, line := range plus {
+			if x, err := constraint.Parse(line); err == nil {
+				exprs = append(exprs, x)
+			}
+		}
+	}
+	admitted = true
+	for _, x := range exprs {
+		ignore = ignore || goNamesTag(x, "ignore")
+		admitted = admitted && goAnyTag(x, true)
+	}
+	return admitted, ignore
+}
+
+// goHeader follows cmd/go/internal/imports parseFileHeader: it returns the
+// last //go:build line of the leading comments and the +build lines of the
+// header up to the last blank line before the first non-comment text.
+func goHeader(content []byte) (string, []string) {
+	end := 0
+	p := string(content)
+	ended, inSlashStar := false, false
+	goBuild := ""
+Lines:
+	for len(p) > 0 {
+		line := p
+		if i := strings.IndexByte(line, '\n'); i >= 0 {
+			line, p = line[:i], p[i+1:]
+		} else {
+			p = ""
+		}
+		line = strings.TrimSpace(line)
+		if len(line) == 0 && !ended {
+			end = len(content) - len(p)
+			continue
+		}
+		if !strings.HasPrefix(line, "//") {
+			ended = true
+		}
+		if !inSlashStar && constraint.IsGoBuild(line) {
+			goBuild = line
+		}
+		for len(line) > 0 {
+			if inSlashStar {
+				if i := strings.Index(line, "*/"); i >= 0 {
+					inSlashStar = false
+					line = strings.TrimSpace(line[i+2:])
+					continue
+				}
+				continue Lines
+			}
+			if strings.HasPrefix(line, "//") {
+				continue Lines
+			}
+			if strings.HasPrefix(line, "/*") {
+				inSlashStar = true
+				line = strings.TrimSpace(line[2:])
+				continue
+			}
+			break Lines
+		}
+	}
+	header := string(content[:end])
+	var plus []string
+	for _, line := range strings.Split(header, "\n") {
+		line = strings.TrimSpace(line)
+		if constraint.IsPlusBuild(line) {
+			plus = append(plus, line)
+		}
+	}
+	return goBuild, plus
+}
+
+func goNamesTag(x constraint.Expr, tag string) bool {
+	switch x := x.(type) {
+	case *constraint.TagExpr:
+		return x.Tag == tag
+	case *constraint.NotExpr:
+		return goNamesTag(x.X, tag)
+	case *constraint.AndExpr:
+		return goNamesTag(x.X, tag) || goNamesTag(x.Y, tag)
+	case *constraint.OrExpr:
+		return goNamesTag(x.X, tag) || goNamesTag(x.Y, tag)
+	}
+	return false
+}
+
+// goAnyTag is cmd/go's eval with the "*" tag set: a tag other than ignore is
+// satisfied in whichever polarity the place asks for.
+func goAnyTag(x constraint.Expr, prefer bool) bool {
+	switch x := x.(type) {
+	case *constraint.TagExpr:
+		for _, c := range x.Tag {
+			if !unicode.IsLetter(c) && !unicode.IsDigit(c) && c != '_' && c != '.' {
+				return false
+			}
+		}
+		if x.Tag != "" && x.Tag != "ignore" {
+			return prefer
+		}
+		return false
+	case *constraint.NotExpr:
+		return !goAnyTag(x.X, !prefer)
+	case *constraint.AndExpr:
+		return goAnyTag(x.X, prefer) && goAnyTag(x.Y, prefer)
+	case *constraint.OrExpr:
+		return goAnyTag(x.X, prefer) || goAnyTag(x.Y, prefer)
+	}
+	return false
+}

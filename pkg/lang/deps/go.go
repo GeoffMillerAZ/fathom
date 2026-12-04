@@ -27,6 +27,11 @@ type goRead struct {
 	ctx  context.Context
 	repo repositoryFS
 	out  *result
+	// union and obs are the LX-67 union read (go_union.go): the "any tag"
+	// constraint rule for package identity, and an observer of the unknown
+	// sites. Every public read leaves them false and nil.
+	union bool
+	obs   *goObserver
 }
 
 type goConfig struct {
@@ -39,7 +44,7 @@ type goConfig struct {
 }
 
 func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
-	g := goRead{ctx, repo, out}
+	g := goRead{ctx: ctx, repo: repo, out: out}
 	pos := token.NewFileSet()
 	parsed, err := parser.ParseFile(pos, out.Path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -95,10 +100,16 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 }
 
 func (g goRead) unknown(code UnknownCode, raw string, line int, sources ...DecidableBy) {
+	if g.obs != nil {
+		g.obs.unknown(code)
+	}
 	g.out.addUnknown(Unknown{Code: code, Raw: raw, Line: line, DecidableBy: sources})
 }
 
 func (g goRead) edge(kind Kind, raw, to string, res Resolution, version string, line int) {
+	if g.obs != nil && kind == KindImport && res == ResolvedDirectory {
+		g.obs.dir = to
+	}
 	g.out.addEdge(Edge{Kind: kind, Raw: raw, To: to, Resolution: res, Version: version, Line: line, Provenance: ProvenanceBuiltin})
 }
 
@@ -383,7 +394,7 @@ func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 			}
 		}
 		target := path.Join(cfg.dir, suffix)
-		if target != fromDir && g.withinPackage(cfg.dir, target) && g.packageSources(target, "", "") {
+		if target != fromDir && g.withinPackage(cfg.dir, target) && g.importTarget(target) {
 			g.edge(KindImport, raw, target, ResolvedDirectory, "", line)
 		} else {
 			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
