@@ -462,7 +462,7 @@ func Review(in ReviewInput) ReviewDoc {
 	for _, s := range doc.Header.Skipped {
 		doc.Header.Canceled = doc.Header.Canceled || s.Reason == ReviewCanceled
 	}
-	doc.Header.LimitsHit = slices.Sorted(maps.Keys(limits))
+	doc.Header.LimitsHit = nonNil(slices.Sorted(maps.Keys(limits)))
 	slices.SortFunc(doc.Header.Skipped, func(a, b ReviewSkip) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Side, b.Side), cmp.Compare(a.Reason, b.Reason))
 	})
