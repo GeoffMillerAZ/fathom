@@ -1,4 +1,4 @@
-LX-67 needs: B1 PASS 0 missing of 929 truth directories over 4 complete subjects; B2 PASS 0 unexplained, 25 extras listed; B3 PASS 0 differences on 954 directories, 0 label violations; B4 PASS 0 differences on 636 expressions; B5 PASS 0 differences; B6 PASS 0 failures on 752 files, 1,798 steps; B7 PASS byte-identical on 12,271 files and the goldens; B8 PASS; B9 PASS on rclone and cli (15 of 15 each) and tailscale (its one vet failure is upstream's own); fathom: vet and test pass on four platforms, no step fails on a missing file, windows/amd64 not measured (section 9)
+LX-67 needs: fathom B9 build, vet and test pass on darwin/arm64, darwin/amd64, linux/amd64 and linux/arm64 from a tree of only the reported consumer and passed-through directories, the module files and the kept set (windows/amd64 not measured: unmodified fathom does not compile for Windows); on every subject four of the five platforms built with cgo off (cgo on linux/amd64 only); the tailscale windows/amd64 vet comparison with unmodified upstream was a manual run (same 9 findings at the same positions). B1 PASS 0 missing of 929 truth directories over 4 complete subjects; B2 PASS 0 unexplained, 25 extras listed; B3 PASS 0 differences on 954 directories, 0 label violations, ignore split by go list alone; B4 PASS 0 differences on 636 expressions; B5 PASS 0 differences; B6 PASS 0 failures on 752 files, 1,798 steps; B7 PASS byte-identical on 12,271 files and the goldens; B8 PASS; B9 PASS rclone and cli 15 of 15, tailscale 14 of 15 (upstream's own vet findings), fathom 12 of 15 (windows/amd64 not measured)
 Holdout owed: two public repositories named by the architect, not read here. Development pool only.
 
 # LX-67 `needs` for Go: the build reading
@@ -15,13 +15,13 @@ pinned subjects (`calibration/oracles/lx-needs/pins.json`) with the bars fixed b
 |---|---|---|---|
 | B1 sufficiency | 2 complete subjects, 200 truth directories | 4 complete subjects, 929 truth directories (fathom 30, tailscale 292, rclone 289, cli 318), 0 missing | PASS |
 | B2 no unexplained extra | zero | 25 extras (tailscale), each listed with its reaches and why no five-platform default build selects the start; 0 unexplained | PASS |
-| B3 files | 300 directories | 954 directories, 0 C3 differences, 0 label violations | PASS |
+| B3 files | 300 directories | 954 directories, 0 C3 differences, 0 label violations; whether a file names `ignore` is decided from `go list` alone (section 5) | PASS |
 | B4 constraint rule | 500 expressions | 636 expressions (130 distinct constraints, seed 674), 592 vendored, 0 differences against `go mod vendor` | PASS |
 | B5 embeds | every needed package with an embed line and no error | 0 differences per platform on 32 packages with embed files (fathom 0, tailscale 8, rclone 16, cli 8; the needed packages' `EmbedFiles`) | PASS |
 | B6 reasons | 200 drawn files per subject (seed 67) | 752 files (fathom has 152 kept files, all drawn), 1,798 chain steps, 0 failures | PASS |
-| B7 public reader unchanged | goldens and the development pool | `fathom-lang deps` over all 12,271 Go files of the five pinned trees: identical bytes before and after (sha256 per subject); the deps and fathom-lang goldens pass | PASS |
+| B7 public reader unchanged | goldens and the development pool | `fathom-lang deps` over all 12,271 Go files of the five pinned trees, built from `origin/main` (before) and from this branch after round 2 (after): identical bytes (sha256 per subject); the deps and fathom-lang goldens pass | PASS |
 | B8 determinism | two runs, second path | byte-identical on two runs of every subject; the fixture is byte-identical from a second checkout path (`TestNeedsDeterministic`) | PASS |
-| B9 the build proves it | each complete subject, five platforms | rclone 15 of 15, cli 15 of 15, tailscale 14 of 15 (the failing step is `go vet` on windows/amd64: nine `composites` findings the unmodified upstream tree reports identically), fathom: `go vet` and `go test -run '^$'` pass on darwin/arm64, darwin/amd64, linux/amd64 and linux/arm64; no failing step names a missing package or file (section 9) | PASS; fathom windows/amd64 not measured |
+| B9 the build proves it | each complete subject, five platforms | rclone 15 of 15, cli 15 of 15, tailscale 14 of 15 (the failing step is `go vet` on windows/amd64: nine `composites` findings that a manual run of the same vet on the unmodified upstream tree reports at the same nine positions), fathom 12 of 15: `go build`, `go vet` and `go test -run '^$'` pass on darwin/arm64, darwin/amd64, linux/amd64 and linux/arm64; cgo on linux/amd64 only for every subject; no failing step names a missing package or file (section 9) | PASS; fathom windows/amd64 not measured |
 
 The negative control (prometheus, which has a `go.work`) reads not complete: 45 U2 stoppers, nothing kept.
 
@@ -35,7 +35,8 @@ The negative control (prometheus, which has a `go.work`) reads not complete: 45 
   the flag false and the observer nil.
 - The verb: `fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
   [-max-files N] [-deadline DURATION] [-max-memory SIZE]`, read in the supervised child (memory ceiling 4 GiB,
-  deadline 2 minutes by default). JSON `schema_version` 1, `fathom-lang schema needs`.
+  deadline 2 minutes by default). JSON `schema_version` 1, `fathom-lang schema needs`. `limits` states
+  `max_files`, the reader's fixed `max_file_bytes` and `max_directory_entries`, and the child's `max_memory_bytes`.
 - The harness: `pkg/lang/deps/needs_subjects_test.go` (opt-in, `FATHOM_LX67_COUNT=1`, B9 with
   `FATHOM_LX67_BUILD=1`) and `pkg/lang/deps/needs_b4_test.go`. The toolchain runs only in the harness, offline
   (`GOPROXY=off`, `GOWORK=off`, `GOFLAGS=-mod=readonly`, `GOTOOLCHAIN=local`), with the version each pin names,
@@ -58,12 +59,18 @@ Command (scratch paths elided):
 | cli | 1,312 | 0 | none | 0 | 583 / 17 | yes |
 | prometheus | 1,250 | 0 | U2 45 | 0 | 0 / 0 | no (control) |
 
-Limits stated in every report: 200,000 files walked, 2 MiB per file and 4,096 entries per directory (the reader's),
-the deadline and memory ceiling of the child. None was reached. The view's cause values are a new closed set, listed
-in the schema: `U1-unparsable-followed-file`, `U2-unresolved-provider-import`, `U3-nested-module-in-provider`,
-`U4-embed-unknown`, `U5-native-reach-outside-directory`, `U6-unread-file`, `U7-walk-limit`, `no-module-file`. The
-reasons are another: `import`, `unit member`, `embed`, `compiled companion`, `tool line`, `linkname`,
-`default.pgo`.
+Limits stated in every report: 200,000 files walked (`-max-files` raises it), 2 MiB per file and 4,096 entries per
+directory (the Go reader's fixed bounds: no flag raises them, and a file or directory over one is U7 with
+`max_file_bytes` or `max_directory_entries` in `limits.reached`), the deadline and the child's memory ceiling
+(`limits.max_memory_bytes`). None was reached. The view's cause values are a new closed set, listed in the schema:
+`U1-unparsable-followed-file`, `U2-unresolved-provider-import`, `U3-nested-module-in-provider`, `U4-embed-unknown`,
+`U5-native-reach-outside-directory`, `U6-unread-file`, `U7-walk-limit`, `no-module-file`, `widen-incomplete` (a
+widened unit that could not be listed whole, naming the unit and the reason). The reasons are another: `import`,
+`unit member`, `embed`, `compiled companion`, `tool line`, `linkname`, `default.pgo`.
+
+`passed_through_directories` lists the in-module directories outside the consumer and the provider whose admitted
+non-test Go files were followed to reach the provider; they are not kept. Only fathom has any: 23, all under
+`third_party/app-kit` and `third_party/scip`, and following them adds no needed directory (30 before and after).
 
 ## 4. B1 and B2: directories
 
@@ -75,12 +82,19 @@ measured against the toolchain. The 25 tailscale extras are the count's 25 (24 s
 `ts_debug_websockets`); the full list with every reach is the grade's `b2_extra_explained`. As the brief's correction
 (a) says, the unexplained count is zero by construction for import edges; only a linkname edge can make it nonzero,
 and `TestNeedsRuleFixtures` shows a linkname edge reaching a provider package from a root and from a provider file.
+`TestNeedsHarnessLinknameExtraIsUnexplained` runs the B2 harness on the fixture's linkname reach (`lib/a/a.go`, which
+every platform builds, to `lib/e`) with a truth that lacks `lib/e`, and the harness counts one unexplained extra.
 
 ## 5. B3 and B5: files and embeds
 
 B3 compares, per needed directory, the kept Go files labelled `selected` with `GoFiles`, `CgoFiles` and the
 `IgnoredGoFiles` whose header does not name `ignore`, over the five platforms, and the kept compiled companions with
 the compiled lists. The label check: a file labelled `no build selects` is in no platform's `GoFiles` or `CgoFiles`.
+Whether a header names `ignore` comes from `go list` alone, not from the product: a second listing with
+`-find -tags ignore` (against a scratch copy of the module files, since files the tag admits may import modules
+`go.mod` does not name), and a file names `ignore` when the tag moves it between the built and the ignored lists on
+some platform. A file that names `ignore` only where that changes nothing on the five platforms would read as not
+naming it and show as a difference; none did.
 
 | Subject | Directories | Kept `selected` | Kept `no build selects` | C3 differences | Label violations | Companions kept / in `go list` |
 |---|---:|---:|---:|---:|---:|---|
@@ -131,23 +145,37 @@ directory nothing needs) and U5 (a quoted include outside the directory, `-I${SR
 two fields, a native `.c` include, and system headers, `-lm` and same-directory includes that are not stoppers). U1
 on the header only, U4 and U6 on symlinks, U7 on a reached limit and `-on-unknown widen` have their own tests.
 
+Round 2 added a fixture test per defect the review found (`pkg/lang/deps/needs_round2_test.go`): a directory
+outside the consumer and the provider passed through with its chain; `widen-incomplete` on a deadline, on
+`max_files`, on a symlinked unit, and dot directories walked inside a unit; a tool line and a linkname path behind a
+local `replace` as U2; a symlink along an include path or a `-I`/`-L` directory as U5; a 3 MiB Go file as U7
+`max_file_bytes`; `.cc`, `.cpp`, `.m`, `.hpp` companions and a consumer `.c` file scanned for U5; a file with no
+package clause that is not followed raising no U1. The subjects exercise none of these.
+
 ## 9. B9 on fathom
 
-The first fathom B9 run built a scratch tree from the consumer as the count narrowed it (every directory outside
-`third_party/`) and the kept set of `third_party/agentic-kit`; it failed on every platform because consumer packages
-import `third_party/scip` and `third_party/app-kit`, which are neither consumer nor provider. That is a harness
-defect, not a kept-set defect: the harness now keeps every file outside the provider and drops only the provider's
-unkept files, which is what vendoring the provider leaves.
+The scratch tree holds only the consumer directories the view reports (212), the directories it passed through
+(23), each with its subdirectories that hold no package of their own (testdata, embed targets), the module files
+and the 152 kept files. A package subdirectory is copied only when the view lists it, so a directory the view failed
+to follow cannot be hidden by the copy. Round 1 copied every file outside the provider instead; that hid the
+pass-through defect the review found, and round 2 reverted it.
 
-The rerun: `go vet` and `go test -run '^$' -exec true` of the 212 consumer packages pass on darwin/arm64,
-darwin/amd64, linux/amd64 (cgo on) and linux/arm64. `go build` fails on every platform with one error only: three
-consumer directories (`rules`, `schema/dependency-boundaries`, `schema/dependency-edges`) hold test files only, and
-`go build` refuses such a package when the harness names it; the unmodified tree fails the same way. On
-windows/amd64 every step fails in the consumer's own Unix-only files (`syscall.Flock`, `syscall.Kill`,
-`syscall.Access`), which the unmodified tree also fails to compile: fathom does not build for Windows, so that
-platform reads not measured for this subject. No failing step names a provider package or a missing file.
-Cross-compiled platforms run with cgo off, because no C cross-compiler is installed here; the cgo files of the
-provider are therefore built on linux/amd64 only.
+`go build`, `go vet` and `go test -run '^$' -exec true` of the 212 consumer packages pass on darwin/arm64,
+darwin/amd64, linux/amd64 (cgo on) and linux/arm64. The three consumer directories that hold test files only
+(`rules`, `schema/dependency-boundaries`, `schema/dependency-edges`) are left out of the `go build` arguments, which
+refuse such a package, and stay in vet and test. On windows/amd64 every step fails in the consumer's own Unix-only
+files (`syscall.Flock`, `syscall.O_NOFOLLOW`, `syscall.Stat_t`); a manual `go build` of those packages on the
+unmodified pinned tree fails the same way, so fathom does not compile for Windows and that platform reads not
+measured. No failing step names a provider package or a missing file.
+
+Cgo: on every subject four of the five platforms (darwin/arm64, darwin/amd64, linux/arm64, windows/amd64) built with
+cgo off, because no C cross-compiler is installed here; the cgo files of each provider are built on linux/amd64 only.
+The tailscale windows/amd64 `go vet` failure was compared with unmodified upstream by a manual run, not by the
+harness: the same nine `composites` findings at the same nine positions.
+
+Round 2 refetched every pin, toolchain and module cache into a scratch directory outside the repository. `go mod
+download all` there added lines to the scratch trees' `go.sum` files (never to `go.mod`); the trees are otherwise at
+their pins.
 
 ## 10. Decisions applied and deviations
 
@@ -162,5 +190,7 @@ provider are therefore built on linux/amd64 only.
 - The capability matrix gains `needs` (needs `read` and `deps`) with a fallback cap `unmeasured` whose closing row
   is LX-69 (open), and a Go entry backed by this reading. The Go cell is derived from the Go facts as for every
   other view, so it reads what the Go `deps` fact reads; no dialect without evidence reads proven.
+- Round 2 (the maintainer's review of pull request 431), one row per item, is in the pull request body; every item
+  is applied and none changes a bar's verdict.
 - Not done: a holdout (owed), `vendor/` and workspace providers (R1, LX-67b), references that are not Go imports
   (LX-69), the check (LX-68), and narrowing B5's exclusion from any `go list` error to an embed error.
