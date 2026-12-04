@@ -143,7 +143,7 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		views = append(views, v.Name)
 		switch v.Name {
 		case "delta", "treedelta", "review":
-			if !slices.Contains(v.Needs, "fingerprint") {
+			if !slices.Contains(v.Needs, "fingerprint") && !slices.ContainsFunc(v.AnyOf, func(g []string) bool { return slices.Contains(g, "fingerprint") }) {
 				t.Errorf("%s misses its fingerprint prerequisite", v.Name)
 			}
 		}
@@ -287,4 +287,26 @@ func TestCapabilitiesTerraformStructuralSignature(t *testing.T) {
 		}
 	}
 	t.Fatal("the locals declaration did not retain its structural signature")
+}
+
+// TestCapabilitiesReviewNeedsWhatItComposes: review composes the read with
+// any of fingerprint, inputs, resources and deps (LX-43a round 2), so a
+// dialect with one of them runs review and reads unmeasured under the
+// fallback cap; no dialect reads proven or partial for it.
+func TestCapabilitiesReviewNeedsWhatItComposes(t *testing.T) {
+	matrix := newReader(t).CapabilityMatrix()
+	for _, id := range []string{"go", "dockerfile", "github-actions"} {
+		row := dialectCapability(t, matrix, id)
+		i := slices.IndexFunc(row.Views, func(v lang.ViewCapability) bool { return v.Name == "review" })
+		if i < 0 || row.Views[i].State != "unmeasured" {
+			t.Errorf("%s/review: want unmeasured, got %+v", id, row.Views[max(i, 0)])
+		}
+	}
+	for _, row := range matrix.Dialects {
+		for _, v := range row.Views {
+			if v.Name == "review" && (v.State == "proven" || v.State == "partial") {
+				t.Errorf("%s/review reads %s", row.ID, v.State)
+			}
+		}
+	}
 }

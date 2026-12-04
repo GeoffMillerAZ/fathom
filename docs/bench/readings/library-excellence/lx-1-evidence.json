@@ -108,7 +108,8 @@
     },
     {
       "name": "review",
-      "needs": ["read", "span", "signature", "refline", "unresolved", "check", "deps", "links", "inputs", "resources", "fingerprint"],
+      "needs": ["read"],
+      "any_of": [["fingerprint", "inputs", "resources", "deps"]],
       "delivery": "shipped"
     },
     {
@@ -1713,6 +1714,237 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "review",
+      "dialect": "ansible",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "bash",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "c",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "cloudformation",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "cpp",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "csharp",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "cue",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "docker-compose",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "dockerfile",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "github-actions",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "gitlab-ci",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "go",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "helm",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "javascript",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "jenkinsfile",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "justfile",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "kotlin",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "kubernetes",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "kustomize",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "makefile",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "openapi",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "php",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "protobuf",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "python",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "ruby",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "sql",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "swift",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "taskfile",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "terraform",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "timoni",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "typescript",
+      "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+      "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+      "cap": "unmeasured"
+    },
     {
       "view": "closure",
       "dialect": "rust",
