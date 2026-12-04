@@ -1,7 +1,10 @@
 LX-43a verdict: MISS (B7 not reached: Go symbol_set has 7 yes values against a minimum of 30, dependency_edges has 0; B1, B2, B3, B8 and B9 PASS with zero mismatches)
+Unknown share: 5,186 of 5,567 changed files (93.2%) read unknown in E4; only 381 Go files are compared against an oracle.
+B8 holds by construction for those 5,186 files: each is listed in `unknown_files` with a reason and emits no symbol entry, so none can carry an uncounted change.
 
 The exact core of `fathom-lang review` is built: sections E0, E1, E2, E4, E7, E8,
-E9 and E10 of the LX-43 design note. E3 (syntax) is left out until the check verb
+E9 and E10 of the LX-43 design note. Round 2 (an independent review of pull
+request 428) re-read the pool after the fixes listed under "Round 2" below. E3 (syntax) is left out until the check verb
 is on main, and E5 and E6 belong to LX-43b. The row LX-43 stays open. No holdout
 was run; one is owed.
 
@@ -80,13 +83,23 @@ in `cmd/fathom-lang/review.go`:
 
 | Section | Source view | Coverage |
 |---|---|---|
-| E0 header | `treedelta` roots, door skips | every skipped or residual path with side and reason, `read-deadline` and `oversize` included; trust list empty |
+| E0 header | `treedelta` roots, door skips, source reads | every skipped or residual path with side and reason, `read-deadline`, `oversize` and the supervised read limits included; every failed dependency batch and resource read under `failures` with source and reason; trust list empty |
 | E1 files | `treedelta` | added, removed, changed (mode-only and symlink changes included), moved, ambiguous groups, residuals |
-| E2 changed files | door read per side | dialect and `complete` per side; a symlink side is skipped `not-regular`. File class is left out: `fileclass` (LX-44) is not on main, so the field is added when it lands |
+| E2 changed files | door read per side, `fileclass` (LX-44, `internal/repofacts`) per side | dialect, `complete` and `file_class` per side; a symlink side is skipped `not-regular`. The fileclass fact passes through unchanged (undecided, and unknown with its reason); a side whose tree listing left a subtree unread reads unknown |
 | E4 symbols | `delta` (LX-5a, LX-54 fingerprints) | Go only. Every other dialect reads `dialect-unmeasured` in `unknown_files`. Residuals are summed by reason at document scope. Equal fingerprints carry no entry (tokens-equal), never "unchanged" |
-| E7 inputs | `inventory` per side | identity kind, path, entity, fact, occurrence; `weakened` from the checked-in order (image digest over tag over untagged, action commit over tag over branch); unknown or unranked (constraint) reads unknown |
-| E8 resources | static resource read per side | attribute classes before and after, no values, no rank (D5) |
+| E7 inputs | `inventory` per side | identity kind, path, entity, fact, occurrence; `weakened` from the checked-in order (image digest over tag over untagged, action commit over tag over branch); unknown or unranked (constraint) reads unknown. Rows only when every present side read complete; otherwise the path is in `inputs_unknown` with the side and reason |
+| E8 resources | static resource read per side | attribute classes before and after, no values, no rank (D5). Rows only when every present side read complete and its resource read neither failed nor was incomplete; otherwise the path is in `resources_unknown` |
 | E9 properties | the sections above | yes, no or unknown each; `new_syntax_error` reads unknown until E3 exists |
+
+Moves are read on both paths. A move whose paths route to different dialects,
+or whose sides carry symbols, inputs or resources, or that was not read complete,
+counts as a change under its path identity (old path removed, new path added) for
+E4, E7 and E8. Any other move leaves `symbol_set` and `external_inputs` unknown.
+
+Files are read in a supervised child (`review -supervised-child`), as `links` and
+`inventory` read theirs: the same `-max-memory` default, the same 30 s tree
+deadline and the same tree file and byte limits. A file past a limit is skipped
+with the limit's name, the limit is listed in `limits_hit`, and the verb exits 1.
 
 Review's `complete` counts measured dependency readers only; dependency facts are
 read only for measured dialects, in one batch per side. `dependency_edges` reads
@@ -113,8 +126,8 @@ does, against git 2.43.0.
 | B2 constructed moves and ambiguous groups | 20 and 20 | 20 moves read moved, 20 groups (2:2, 1:2, 2:1, unchanged holder) read not moved; 0 false moves (`TestReviewB2ConstructedMoves`) | PASS |
 | B3 E4 against the LX-5 native span oracle, files read complete on both sides | 100 files, 10 per ring 1 dialect with a pinned oracle (Go only) | 381 Go file revisions: 174 added, 77 removed, 619 changed entries, 8,368 tokens-equal pairs; 0 missing, 0 invalid, 0 residual or population mismatches | PASS |
 | B7 zero false yes in E9 | 30 yes per pinned property per language, and 50 fixtures | false yes 0. symbol_set: 7 Go yes, all on pairs the native grader confirms. dependency_edges: 0 yes. signature_text and external_inputs: 50 hand-labelled fixtures (`TestReviewB7LabelledFixtures`), 0 false yes, 0 wrong definite answers, 2 withheld as unknown | MISS: not reached for symbol_set (7 of 30) and dependency_edges (0 of 30) |
-| B8 every native change not emitted is counted | all pool pairs | 5,567 changed files: 381 compared, 5,186 counted unknown with a reason, 0 uncounted; native missing entries 0 | PASS |
-| B9 each section equals its source view | all pool pairs and fixtures | 484 pairs: E1 equals `treedelta` and E4 equals `delta` on every compared file, 0 mismatches; E7 and E8 are diffs of the `inventory` and resource outputs, checked on fixtures | PASS |
+| B8 every native change not emitted is counted | all pool pairs | 5,567 changed files: 381 compared, 5,186 counted unknown with a reason (by construction, see line 3), 0 uncounted; native missing entries 0 | PASS |
+| B9 each section equals its source view | all pool pairs and fixtures | 484 pairs: E1 equals `treedelta`; for every changed path, E2 dialect and completeness equal a fresh door read of each side, E4 equals `delta`, E7 equals the diff of a fresh `view.Inventory` read of each side and E8 the diff of a fresh `iac.ReadFile` of each side; 0 mismatches. `TestReviewB9CatchesWrongSections` shows a wrong E2, E7 or E8 row fails the check. Moved paths are not in B9's domain (the pool has no move) | PASS |
 
 E9 over the pool:
 
@@ -122,9 +135,17 @@ E9 over the pool:
 |---|---:|---:|---:|
 | symbol_set | 7 | 42 | 435 |
 | signature_text | 9 | 18 | 457 |
-| dependency_edges | 0 | 6 | 478 |
+| dependency_edges | 0 | 7 | 477 |
 | new_syntax_error | 0 | 0 | 484 |
 | external_inputs | 339 | 6 | 139 |
+
+Round 2 re-read, against the same pool and the same bare clones fetched again
+outside the repository: `inputs` 33 rows, `inputs_unknown` 499 and
+`resources_unknown` 499 paths, `failures` none, resources 0. File classes over
+present sides of changed paths: undecided 8,250, test 89, generated 2, unknown 483.
+The pool holds no move. One more pair reads `dependency_edges` no than in round 1
+(main moved between the reads); a `no` is not graded by any bar of this lane.
+The B3 input and reading are byte-identical to round 1.
 
 Unknown file reasons in E4: `dialect-unmeasured` 4,925, `unclassified` 234,
 `generated` 24, `binary` 3. Symbol residuals (both sides): `no-fingerprint` 8,791,
@@ -155,4 +176,20 @@ go build -o "$SCRATCH/lx5-delta" ../../calibration/oracles/lang-library/lx5-delt
 - B7 minimums: 30 yes values per pinned property per language need a pool with
   more Go pairs whose changed files are all fingerprinted without residual, and a
   reverse view (LX-43b) before `dependency_edges` can say yes on a non-empty change.
-- E3 when the check verb is on main; the file class when `fileclass` (LX-44) is.
+- E3 when the check verb is on main.
+- A grade of `dependency_edges` no values against the native oracles.
+- Moved paths in B9 on a pool that holds moves.
+
+## Round 2
+
+Fixes after an independent review of pull request 428, each with a failing test
+first: moves read on both paths (`TestReviewMovesAreRead`,
+`TestReviewMovedFilesAreRead`); a skipped, unreadable or incomplete side is
+unknown, never absent (`TestReviewUnreadSideIsNotAbsent`,
+`TestReviewBinaryOldSideIsNotAbsent`); failed dependency and resource reads in E0
+(`TestReviewDepsFailureInHeader`, `TestReviewResourceFailureInHeader`); the file
+class per side (`TestReviewFileClassPerSide`); B9 over E2, E7 and E8
+(`TestReviewB9CatchesWrongSections`); supervised reads with limits
+(`TestReviewSupervisedLimits`); and the review view's needs in the capability
+matrix (`TestCapabilitiesReviewNeedsWhatItComposes`): go, dockerfile and
+github-actions read unmeasured, no dialect reads proven or partial.
