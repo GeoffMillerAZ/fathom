@@ -61,6 +61,7 @@ type lx40Item struct {
 
 type lx40Stopper struct {
 	ID    string   `json:"id"`
+	Class string   `json:"class"`
 	Codes []string `json:"codes"`
 }
 
@@ -70,6 +71,7 @@ type lx40File struct {
 	FileComplete   bool          `json:"file_complete"`
 	Measured       bool          `json:"measured"`
 	ClosureCompl   bool          `json:"closure_complete"`
+	TreeComplete   bool          `json:"tree_complete"`
 	OwnCodes       []string      `json:"own_codes"`
 	Stoppers       []lx40Stopper `json:"stoppers"`
 	Nodes          int           `json:"nodes"`
@@ -221,7 +223,7 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f := lx40File{Path: p, Dialect: fd.Dialect, FileComplete: fd.Complete, Measured: fd.Measured, ClosureCompl: reach.Complete, Nodes: len(reach.Nodes), Stoppers: []lx40Stopper{}, OwnCodes: []string{}}
+		f := lx40File{Path: p, Dialect: fd.Dialect, FileComplete: fd.Complete, Measured: fd.Measured, ClosureCompl: reach.Complete, TreeComplete: b.treeComplete(reach.Stoppers), Nodes: len(reach.Nodes), Stoppers: []lx40Stopper{}, OwnCodes: []string{}}
 		for _, u := range fd.Unknowns {
 			f.OwnCodes = append(f.OwnCodes, string(u.Code))
 		}
@@ -231,7 +233,7 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 				codes = append(codes, c.Code)
 			}
 			slices.Sort(codes)
-			f.Stoppers = append(f.Stoppers, lx40Stopper{ID: st.ID, Codes: slices.Compact(codes)})
+			f.Stoppers = append(f.Stoppers, lx40Stopper{ID: st.ID, Class: b.stopperClass(st), Codes: slices.Compact(codes)})
 		}
 		lib := lx40Project(s.Lang, p, reach)
 		f.LibItems = len(lib)

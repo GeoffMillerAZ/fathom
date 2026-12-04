@@ -1,0 +1,8 @@
+// deps_kinds=build-input,embed,import
+// tree_complete=true
+// complete=false stoppers=2 depth_cut=false
+digraph closure {
+  "f:a.py" [label="a.py", style=dashed, tooltip="outside-tree"];
+  "f:b.py" [label="b.py", peripheries=2, style=dashed, tooltip="outside-tree"];
+  "f:b.py" -> "f:a.py" [label="deps:1"];
+}

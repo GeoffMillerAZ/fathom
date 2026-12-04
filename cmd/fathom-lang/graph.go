@@ -170,6 +170,17 @@ type graphBuild struct {
 	// that is not a call, resolved or not: that reference may order symbols,
 	// so its symbols carry order-unresolved (class may) instead.
 	unmodelledRef map[string]bool
+	// treeRefused and treeExplained are the tree reading of a dependency read
+	// where it parts from the scalar stops (K401, F75-R2; see addDeps): a
+	// refused file's stopper is classed may whatever its stops. treeExplained
+	// is keyed by stop (stopKey), not by file (K471): it holds true while every
+	// add of that stop was the unmeasured-reader stop addDeps adds for an
+	// explained read, and such a stop does not count toward the class. Any
+	// other add of the same stop (depgraph merges equal stops), such as a
+	// second read of the path carrying that unknown, sets it false. Neither
+	// changes a stop, so the scalar answers never see them.
+	treeRefused   map[string]bool
+	treeExplained map[string]bool
 }
 
 func newGraphBuild() *graphBuild {
@@ -188,6 +199,9 @@ func newGraphBuild() *graphBuild {
 		unmodelled: map[string]string{},
 
 		unmodelledRef: map[string]bool{},
+
+		treeRefused:   map[string]bool{},
+		treeExplained: map[string]bool{},
 	}
 }
 
@@ -236,8 +250,22 @@ func (b *graphBuild) declare(id string) {
 }
 
 func (b *graphBuild) stop(id, code string, line int, reason string) {
+	b.addStop(id, code, line, reason, false)
+}
+
+// addStop adds a stop. explained marks the unmeasured-reader stop addDeps adds
+// for an explained read (K401): the stop's treeExplained entry is true only
+// while every add of it was so marked (K471).
+func (b *graphBuild) addStop(id, code string, line int, reason string, explained bool) {
 	b.declare(id)
-	b.nodes[id] = append(b.nodes[id], depgraph.Stop{Code: code, Line: line, Outward: !stopInward(code)})
+	st := depgraph.Stop{Code: code, Line: line, Outward: !stopInward(code)}
+	key := stopKey(id, code, line)
+	if only, seen := b.treeExplained[key]; explained && !seen {
+		b.treeExplained[key] = !slices.Contains(b.nodes[id], st)
+	} else if only && !explained {
+		b.treeExplained[key] = false
+	}
+	b.nodes[id] = append(b.nodes[id], st)
 	if reason != "" {
 		if _, ok := b.reasons[stopKey(id, code, line)]; !ok {
 			b.reasons[stopKey(id, code, line)] = reason
@@ -293,6 +321,17 @@ func (b *graphBuild) dirNode(dir string) string {
 	return id
 }
 
+// depsKindScopedDialect reports whether the deps reader scopes a dialect's
+// completeness by kind: it reports complete false for every read and certifies
+// kinds only through complete_kinds, which it sets only when the read has no
+// unknown (pkg/lang/deps reader.go finishWithAdmission; today JSON, LX-58).
+// For such a dialect an incomplete read is never explained by its unknowns.
+// TestDepsKindScopedDialectPinnedByReader reads fixtures through the deps
+// reader and fails when another dialect comes back kind-scoped.
+func depsKindScopedDialect(dialect string) bool {
+	return dialect == "json"
+}
+
 func (b *graphBuild) addDeps(files []deps.FileDeps) {
 	follows := b.kinds.depsKindFilter()
 	followed := b.kinds.followedDepsKinds()
@@ -312,16 +351,41 @@ func (b *graphBuild) addDeps(files []deps.FileDeps) {
 		// A file already stopped inward by one of its unknowns needs nothing
 		// more; an incomplete file whose unknowns all stop only outward (a
 		// code classed cannot) still stops here for an uncovered kind (K381).
-		if !fd.Complete && !slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return stopInward(string(u.Code)) }) {
-			var missing []string
-			for _, k := range followed {
-				if !slices.Contains(fd.CompleteKinds, deps.Kind(k)) {
-					missing = append(missing, k)
-				}
+		// This is commit 1's scalar rule for every read (F75-R2): it reads the
+		// scalar direction, so an outside-tree unknown stops the file inward
+		// and no unmeasured-reader stop is added.
+		var missing []string
+		for _, k := range followed {
+			if !slices.Contains(fd.CompleteKinds, deps.Kind(k)) {
+				missing = append(missing, k)
 			}
-			if len(missing) > 0 {
-				b.stop(from, "unmeasured-reader", 0, "the dependency read is incomplete (complete false) and complete_kinds does not cover "+strings.Join(missing, ", ")+", so an edge of that kind may name a tree file")
-			}
+		}
+		scalarStop := !fd.Complete && !slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return stopInward(string(u.Code)) }) && len(missing) > 0
+		// The tree reading (K401) tests the class where the scalar rule tests
+		// the direction. A measured or trusted read of a dialect whose complete
+		// is all-kind, with every unknown classed cannot, is explained: those
+		// unknowns are why it is incomplete, and each says its missing arc
+		// names no tree node (LX-40d). A kind-scoped dialect is never explained
+		// this way: its complete is false even with no unknown, and its reader
+		// withholds complete_kinds once any unknown exists. An unexplained
+		// incomplete read with no unknown classed may and an uncovered kind is
+		// refused for the tree (treeRefused), with or without the scalar stop:
+		// an unexplained read whose only unknowns are outside-tree gets no
+		// scalar stop but reads may. An explained read the scalar rule stopped
+		// (every unknown classed cannot, none held inward) adds its
+		// unmeasured-reader stop marked explained, and that stop does not make
+		// it may unless another read of the path, or any other cause, adds the
+		// same stop (treeExplained, K471).
+		// On the reads the readers produce neither case arises
+		// (TestDepsKindScopedDialectPinnedByReader): the refusal comes with the
+		// scalar stop and no read is marked explained.
+		explained := !depsKindScopedDialect(fd.Dialect) && fd.CompleteKinds == nil && len(fd.Unknowns) > 0 && (fd.Measured || fd.Trusted)
+		treeStop := !fd.Complete && !explained && !slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return stopClassMay(string(u.Code)) }) && len(missing) > 0
+		if treeStop {
+			b.treeRefused[from] = true
+		}
+		if scalarStop {
+			b.addStop(from, "unmeasured-reader", 0, "the dependency read is incomplete (complete false) and complete_kinds does not cover "+strings.Join(missing, ", ")+", so an edge of that kind may name a tree file", explained)
 		}
 		for _, e := range fd.Edges {
 			// An arc of an unfollowed kind is not in this graph: its target is
@@ -666,6 +730,7 @@ type graphStopOut struct {
 
 type graphStopperOut struct {
 	ID    string         `json:"id"`
+	Class string         `json:"class"`
 	Stops []graphStopOut `json:"stops"`
 }
 
@@ -680,7 +745,7 @@ func (b *graphBuild) arcsOut(arcs []depgraph.Arc) []graphArcOut {
 func (b *graphBuild) stoppersOut(ss []depgraph.Stopper) []graphStopperOut {
 	out := make([]graphStopperOut, 0, len(ss))
 	for _, s := range ss {
-		o := graphStopperOut{ID: s.ID, Stops: []graphStopOut{}}
+		o := graphStopperOut{ID: s.ID, Class: b.stopperClass(s), Stops: []graphStopOut{}}
 		for _, st := range s.Stops {
 			o.Stops = append(o.Stops, graphStopOut{Code: st.Code, Line: st.Line, Reason: b.reason(s.ID, st), Inward: !st.Outward})
 		}

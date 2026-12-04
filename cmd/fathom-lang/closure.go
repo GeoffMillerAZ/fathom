@@ -20,26 +20,35 @@ Walk the dependency graph of the tree from each PATH (or PATH#KEY, a symbol) and
 print the reached set as JSON, or as Graphviz DOT with -format dot. The set is a
 lower bound unless "complete" is true: every stopper lists a node whose arcs the
 reader could not see. -reverse walks to what depends on the seeds, and then only
-a stop that may name a tree file counts. -depth N stops at N arcs (0 is
-unbounded). -kinds picks the arc sources (default deps). -deps-kinds picks the
-deps edge kinds followed (import, embed, config-ref, build-input, include,
-exec; default import, embed, build-input, the load arcs; config-ref, include and
-exec are opt-in; refused without deps in -kinds). "deps_kinds" in the answer
-names them. Forward, "complete" is judged over the files those kinds reach.
-Reverse, any tree file outside the set whose reader unknown may name a tree
-file still stops the answer. A reader unknown carries no kind, so it does not
-say which kind of arc it hides. A directory import ends at its directory node,
-unexpanded: that node hides the arcs to the files under it, so any answer that
-reaches one, and every reverse answer in a tree where an edge names one, reads
-incomplete (directory-dependency). Going forward, a stopper at a seed or at
-the -depth limit keeps the answer incomplete. In reverse only an inward stopper
-counts, so an inside seed or an inside node at the depth limit counts only through
-the next rule: a bounded -reverse counts a stopper inside the set that an unreached
-node reaches within the bound minus one arc, since a hidden arc to a seed would
-bring that node inside the bound. Each node's depth is the length of a known
-path, an upper bound on the true distance. When "complete" is true, membership
-is exact. A symbol id writes % and # in the path and in the key as %25 and %23.
-A PATH#KEY spelling that names a file and a symbol, or two symbols, is refused (exit 2).
+an inward stop counts (see class). -depth N stops at N arcs (0 is unbounded).
+-kinds picks the arc sources (default deps). -deps-kinds picks the deps edge
+kinds followed (import, embed, config-ref, build-input, include, exec; default
+import, embed, build-input, the load arcs; config-ref, include and exec are
+opt-in; refused without deps in -kinds). "deps_kinds" in the answer names them.
+Forward, "complete" is judged over the files those kinds reach. Reverse, any
+tree file outside the set with an inward stop (an unknown that may name a tree
+file, or outside-tree) still stops the answer. A reader unknown carries no kind,
+so it does not say which kind of arc it hides. A directory import ends at its
+directory node, unexpanded: that node hides the arcs to the files under it, so
+any answer that reaches one, and every reverse answer in a tree where an edge
+names one, reads incomplete (directory-dependency). Going forward, a stopper at
+a seed or at the -depth limit keeps the answer incomplete. In reverse only an
+inward stopper counts, so an inside seed or an inside node at the depth limit
+counts only through the next rule: a bounded -reverse counts a stopper inside
+the set that an unreached node reaches within the bound minus one arc, since a
+hidden arc to a seed would bring that node inside the bound. Each node's depth
+is the length of a known path, an upper bound on the true distance. When
+"complete" is true, membership is exact. Each stopper's "class" is may when one
+of its stops may name a tree file, cannot otherwise, save for a dependency read
+that is incomplete with no unknown classed may and a followed kind
+complete_kinds misses (K401): may when the read is not explained (measured or
+trusted, with unknowns and no complete_kinds, in a dialect whose complete covers
+every kind), and its unmeasured-reader stop does not count when it is.
+"tree_complete" is true when no stopper is may, so the tree files in the set are
+exact. The class does not move "complete": an outside-tree stop is classed
+cannot and still stops a reverse walk. A symbol id writes % and # in the path
+and in the key as %25 and %23. A PATH#KEY spelling that names a file and a
+symbol, or two symbols, is refused (exit 2).
 `
 
 type closureReport struct {
@@ -52,6 +61,7 @@ type closureReport struct {
 	Nodes         []graphNodeOut    `json:"nodes"`
 	Arcs          []graphArcOut     `json:"arcs"`
 	Complete      bool              `json:"complete"`
+	TreeComplete  bool              `json:"tree_complete"`
 	DepthCut      bool              `json:"depth_cut"`
 	Stoppers      []graphStopperOut `json:"stoppers"`
 	Trusted       []string          `json:"trusted"`
@@ -169,7 +179,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		for _, n := range reach.Nodes {
 			labels[n.ID] = b.label(n.ID)
 		}
-		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n", strings.Join(run.kinds.followedDepsKinds(), ",")); err != nil {
+		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n// tree_complete=%t\n", strings.Join(run.kinds.followedDepsKinds(), ","), b.treeComplete(reach.Stoppers)); err != nil {
 			return err
 		}
 		if err := depgraph.WriteDOTLabeled(out, reach, labels); err != nil {
@@ -189,7 +199,7 @@ func newClosureReport(b *graphBuild, tree graphTree, kinds graphKinds, seeds []s
 	report := closureReport{
 		SchemaVersion: schemaVersion, Seeds: seeds, Reverse: reverse, Depth: depth, Kinds: kinds.names(), DepsKinds: kinds.followedDepsKinds(),
 		Nodes: make([]graphNodeOut, 0, len(reach.Nodes)), Arcs: b.arcsOut(reach.Arcs),
-		Complete: reach.Complete, DepthCut: reach.DepthCut, Stoppers: b.stoppersOut(reach.Stoppers),
+		Complete: reach.Complete, TreeComplete: b.treeComplete(reach.Stoppers), DepthCut: reach.DepthCut, Stoppers: b.stoppersOut(reach.Stoppers),
 		Trusted: b.trusted, FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}
 	if report.Trusted == nil {

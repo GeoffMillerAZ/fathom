@@ -1,4 +1,5 @@
 // deps_kinds=import
+// tree_complete=true
 // complete=true stoppers=0 depth_cut=false
 digraph closure {
   "f:src/a.ts" [label="src/a.ts", peripheries=2];

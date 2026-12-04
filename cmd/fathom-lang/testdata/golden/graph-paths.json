@@ -12,6 +12,7 @@
   ],
   "found": true,
   "complete": false,
+  "tree_complete": false,
   "arcs": [
     {
       "from": "f:py/c.py",
@@ -31,6 +32,7 @@
   "stoppers": [
     {
       "id": "f:py/a.py",
+      "class": "may",
       "stops": [
         {
           "code": "missing-config",
@@ -42,6 +44,7 @@
     },
     {
       "id": "f:py/b.py",
+      "class": "may",
       "stops": [
         {
           "code": "missing-config",
@@ -53,6 +56,7 @@
     },
     {
       "id": "f:py/c.py",
+      "class": "may",
       "stops": [
         {
           "code": "missing-config",

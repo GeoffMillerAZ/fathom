@@ -1,6 +1,10 @@
 package main
 
-import "github.com/geoffmilleraz/fathom/pkg/depgraph"
+import (
+	"slices"
+
+	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+)
 
 // Stop classes. A stop says a node's outgoing arcs may be missing. The class
 // says where those missing arcs may point.
@@ -9,12 +13,22 @@ import "github.com/geoffmilleraz/fathom/pkg/depgraph"
 //     reverse walk (what depends on the seeds) and a cycle search must stop on
 //     it, because such an arc could enter the answer.
 //   - cannot: a missing arc cannot name a tree node. A reverse walk and a cycle
-//     search ignore it. A forward walk still stops on it (LU-D3): the closure
-//     read through that node is no longer the whole closure.
+//     search ignore it, unless scalarHeldInward holds its code. A forward walk
+//     still stops on it (LU-D3): the closure read through that node is no
+//     longer the whole closure.
 //
 // A code with no clear argument is classed may. external-unpinned is may, not
 // cannot, until every emitter proves the package absent from the tree (see the
-// reason in the table). outside-tree is may until LX-40d decides its class.
+// reason in the table).
+//
+// Two readings of one table (F28-R3, F33-R2, F40-R4). The class gives
+// tree_complete and each stopper's class: an answer is tree_complete when
+// every stop of every stopper has a code classed cannot, save addDeps's tree
+// reading of a dependency read (K401, graphBuild.stopperClass). The scalar
+// answers (complete, the stoppers and each stop's inward flag) read the
+// direction stopInward gives, which is the class except for scalarHeldInward,
+// so they keep the meaning they had before the class of outside-tree was
+// decided.
 const (
 	classMay    = "may"
 	classCannot = "cannot"
@@ -47,7 +61,7 @@ var graphStopCodes = []stopCodeClass{
 	{"parse-error", classMay, "the parts of the file that failed to parse may name tree files"},
 	{"unmeasured-reader", classMay, "no admitted reader reads this file, or its dependency read is incomplete with no unknown that says why and its complete_kinds misses a followed kind (LX-58, F31-R4), so a construct in it may name a tree file"},
 	{"external-unpinned", classMay, "an external package spec that needs the proof that the package is absent from the tree: the TypeScript and JavaScript resolvers run that proof (LX-61, a same-tree workspace package reads as unresolved-alias), but other emitters do not all prove it yet, so the stop may be the only trace of an importer; TestGraphStopTableExternalUnpinnedWorkspaceControl pins the JavaScript refusal"},
-	{"outside-tree", classMay, "class decided in LX-40d under its proof contract (F40, F45): the reader proved no tracked file supplies the name (the Python reader produces it since LX-62); until LX-40d decides it, it stays a stopper both ways"},
+	{"outside-tree", classCannot, "the reader proved that no tracked file supplies the name (LX-64's evidence contract: a proved absence of tracked source, decided by a build or a lockfile; the Python reader produces it since LX-62), so the missing arc names a node outside the tree (LX-40d)"},
 	{"read-limit", classMay, "the file was not read in full, so the rest of it may name tree files"},
 	{depgraph.StopNotRead, classMay, "a tree file that was skipped or never read may hold any edge"},
 	{"directory-dependency", classMay, "the graph ends at a directory a dependency names and does not expand it: the directory hides the arcs to its files going forward, and going backward it may name any file under it"},
@@ -66,9 +80,49 @@ var graphStopClass = func() map[string]stopCodeClass {
 	return m
 }()
 
-// stopInward reports whether a stop with this code may hide an arc to a tree
-// node. An unclassed code does: that is the sound default.
+// scalarHeldInward lists the codes classed cannot whose stops still count
+// inward for the scalar answers. outside-tree was classed may when those
+// answers were defined, and F28-R3 and F33-R2 keep them, so its cannot class
+// (F40-R4) reaches tree_complete and the stopper class only: a reverse walk
+// and a cycle search still stop on it. TestGraphStopScalarDirectionIsCommitOnes
+// pins every code's scalar direction.
+var scalarHeldInward = map[string]bool{"outside-tree": true}
+
+// stopInward reports whether a stop with this code counts inward for the
+// scalar answers (depgraph's Outward is its negation): its code is classed may
+// or held inward. An unclassed code counts inward: that is the sound default.
 func stopInward(code string) bool {
+	return stopClassMay(code) || scalarHeldInward[code]
+}
+
+// stopClassMay reports whether the table classes a code may: a stop with it may
+// hide an arc to a tree node. An unclassed code is may.
+func stopClassMay(code string) bool {
 	row, ok := graphStopClass[code]
 	return !ok || row.Class == classMay
+}
+
+// stopperClass is a stopper's class: may when one of its stops has a code
+// the table classes may, cannot otherwise. It does not read the scalar
+// direction. A dependency read's tree reading overrides the stops (K401,
+// F75-R2): a file addDeps refused for the tree is may whatever its stops, and
+// a stop only explained reads added (their unmeasured-reader stop, line 0)
+// does not count (K471: keyed by stop, so another add of it counts). A
+// graphBuild with no dependency read is the table alone.
+func (b *graphBuild) stopperClass(s depgraph.Stopper) string {
+	if b.treeRefused[s.ID] {
+		return classMay
+	}
+	if slices.ContainsFunc(s.Stops, func(st depgraph.Stop) bool {
+		return stopClassMay(st.Code) && !b.treeExplained[stopKey(s.ID, st.Code, st.Line)]
+	}) {
+		return classMay
+	}
+	return classCannot
+}
+
+// treeComplete reports whether every stopper is classed cannot: the arcs the
+// readers could not see name no node of the tree.
+func (b *graphBuild) treeComplete(ss []depgraph.Stopper) bool {
+	return !slices.ContainsFunc(ss, func(s depgraph.Stopper) bool { return b.stopperClass(s) == classMay })
 }

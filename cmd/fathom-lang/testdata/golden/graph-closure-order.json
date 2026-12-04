@@ -37,10 +37,12 @@
     }
   ],
   "complete": false,
+  "tree_complete": false,
   "depth_cut": false,
   "stoppers": [
     {
       "id": "s:.github/workflows/ci.yml#ci.build",
+      "class": "may",
       "stops": [
         {
           "code": "capability-unmeasured",
@@ -52,6 +54,7 @@
     },
     {
       "id": "s:.github/workflows/ci.yml#ci.test",
+      "class": "may",
       "stops": [
         {
           "code": "capability-unmeasured",

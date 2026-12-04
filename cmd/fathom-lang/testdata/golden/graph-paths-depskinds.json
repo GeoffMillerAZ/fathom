@@ -10,6 +10,7 @@
   ],
   "found": false,
   "complete": true,
+  "tree_complete": true,
   "arcs": [],
   "stoppers": [],
   "trusted": [],

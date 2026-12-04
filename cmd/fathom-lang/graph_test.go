@@ -72,7 +72,7 @@ func TestGraphStopCodeTableIsClosed(t *testing.T) {
 			t.Errorf("code %q is unclassed", code)
 		}
 	}
-	// Only order-unmodelled is classed cannot: the directory stop is class may,
+	// Only order-unmodelled and outside-tree are classed cannot: the directory stop is class may,
 	// and so is every code that hides an arc a reverse answer could need.
 	var cannot []string
 	for _, row := range graphStopCodes {
@@ -81,13 +81,14 @@ func TestGraphStopCodeTableIsClosed(t *testing.T) {
 		}
 	}
 	slices.Sort(cannot)
-	if !slices.Equal(cannot, []string{"order-unmodelled"}) {
-		t.Errorf("cannot class = %v, want [order-unmodelled]", cannot)
+	if !slices.Equal(cannot, []string{"order-unmodelled", "outside-tree"}) {
+		t.Errorf("cannot class = %v, want [order-unmodelled outside-tree]", cannot)
 	}
-	// outside-tree (produced by the Python reader since LX-62) has its class
-	// decided in LX-40d under its proof contract (F40, F45): until then it stays a stopper both ways.
-	if row := graphStopClass["outside-tree"]; row.Class != classMay || !strings.Contains(row.Reason, "LX-40d") {
-		t.Errorf("outside-tree row = %+v, want class may with the LX-40d decision recorded", row)
+	// outside-tree (produced by the Python reader since LX-62) is a proved
+	// absence of tracked source (LX-64's evidence contract): LX-40d classes it
+	// cannot and records the decision.
+	if row := graphStopClass["outside-tree"]; row.Class != classCannot || !strings.Contains(row.Reason, "LX-40d") {
+		t.Errorf("outside-tree row = %+v, want class cannot with the LX-40d decision recorded", row)
 	}
 	// An unclassed code is treated as one that may name a tree file.
 	if !stopInward("some-future-code") {

@@ -14,7 +14,8 @@ const cyclesUsage = `usage:
 Find every cycle in the tree's dependency graph: each strongly connected set of
 more than one node, and each node that depends on itself. "complete" is false
 when a node the reader could not fully see might hide an arc that closes a cycle
-(a stop that cannot name a tree file does not count). A directory import ends at its
+(order-unmodelled does not count; outside-tree does). "tree_complete" is true
+when every stopper is classed cannot (the class: see closure). A directory import ends at its
 unexpanded directory node, which may hide arcs, so every run in a tree where an
 edge names a directory reads incomplete (directory-dependency). -deps-kinds sets the deps edge kinds
 followed (default import, embed, build-input; see closure); "deps_kinds" in the
@@ -32,6 +33,7 @@ type cyclesReport struct {
 	DepsKinds     []string          `json:"deps_kinds"`
 	Components    []cycleOut        `json:"components"`
 	Complete      bool              `json:"complete"`
+	TreeComplete  bool              `json:"tree_complete"`
 	Stoppers      []graphStopperOut `json:"stoppers"`
 	Trusted       []string          `json:"trusted"`
 	FilesRead     int               `json:"files_read"`
@@ -61,7 +63,7 @@ func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
 	}
 	report := cyclesReport{
 		SchemaVersion: schemaVersion, Kinds: run.kinds.names(), DepsKinds: run.kinds.followedDepsKinds(), Components: make([]cycleOut, 0, len(scc.Components)),
-		Complete: scc.Complete, Stoppers: b.stoppersOut(scc.Stoppers), Trusted: b.trusted,
+		Complete: scc.Complete, TreeComplete: b.treeComplete(scc.Stoppers), Stoppers: b.stoppersOut(scc.Stoppers), Trusted: b.trusted,
 		FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}
 	if report.Trusted == nil {

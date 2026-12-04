@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "from": "f:b.py",
+  "to": "f:a.py",
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "found": true,
+  "complete": false,
+  "tree_complete": true,
+  "arcs": [
+    {
+      "from": "f:b.py",
+      "to": "f:a.py",
+      "kind": "deps",
+      "detail": "import",
+      "line": 1
+    }
+  ],
+  "stoppers": [
+    {
+      "id": "f:a.py",
+      "class": "cannot",
+      "stops": [
+        {
+          "code": "outside-tree",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:b.py",
+      "class": "cannot",
+      "stops": [
+        {
+          "code": "outside-tree",
+          "line": 2,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 2,
+  "skipped": []
+}

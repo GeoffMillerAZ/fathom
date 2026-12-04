@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:b.py"
+  ],
+  "reverse": false,
+  "depth": 0,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "nodes": [
+    {
+      "id": "f:a.py",
+      "kind": "file",
+      "path": "a.py",
+      "key": "",
+      "name": "a.py",
+      "depth": 1
+    },
+    {
+      "id": "f:b.py",
+      "kind": "file",
+      "path": "b.py",
+      "key": "",
+      "name": "b.py",
+      "depth": 0
+    }
+  ],
+  "arcs": [
+    {
+      "from": "f:b.py",
+      "to": "f:a.py",
+      "kind": "deps",
+      "detail": "import",
+      "line": 1
+    }
+  ],
+  "complete": false,
+  "tree_complete": true,
+  "depth_cut": false,
+  "stoppers": [
+    {
+      "id": "f:a.py",
+      "class": "cannot",
+      "stops": [
+        {
+          "code": "outside-tree",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:b.py",
+      "class": "cannot",
+      "stops": [
+        {
+          "code": "outside-tree",
+          "line": 2,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 2,
+  "skipped": []
+}

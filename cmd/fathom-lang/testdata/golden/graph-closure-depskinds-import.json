@@ -39,6 +39,7 @@
     }
   ],
   "complete": true,
+  "tree_complete": true,
   "depth_cut": false,
   "stoppers": [],
   "trusted": [],
