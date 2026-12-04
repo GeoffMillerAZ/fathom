@@ -71,10 +71,13 @@ func TestCapabilitiesDispatch(t *testing.T) {
 		t.Fatal("missing Go")
 	}
 	foundFingerprint := slices.ContainsFunc(report.Dialects[goIndex].Capabilities, func(fact capability) bool {
-		return fact.Name == "fingerprint" && fact.State == "partial" && len(fact.Evidence) > 0
+		return fact.Name == "fingerprint" && fact.State == "proven" &&
+			slices.ContainsFunc(fact.Evidence, func(evidence struct{ Path, Test string }) bool {
+				return evidence.Path == "docs/bench/readings/library-excellence/lx-54-go-holdout2.md"
+			})
 	})
 	if !foundFingerprint {
-		t.Fatal("Go fingerprint lacks its partial evidence")
+		t.Fatal("Go fingerprint lacks its proven holdout evidence")
 	}
 	for _, name := range []string{"find", "rows"} {
 		i := slices.IndexFunc(report.Dialects[goIndex].Views, func(v struct {

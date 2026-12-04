@@ -144,14 +144,23 @@
         "go"
       ],
       "name": "fingerprint",
-      "state": "partial",
-      "reason": "Go reports exact-node token fingerprints. The B2 reformat sample has 16 of the 300 required symbols, and the B7 sealed move pool has not been read.",
+      "state": "proven",
+      "reason": "Go exact-node token fingerprints meet the development reformat and position bars and the second holdout under T35.",
       "scope": "Go AST eligibility across 1,391 files on three registered pins. The ratio measures eligible symbols, with field symbols included in the emitted total.",
       "reading": "fingerprint_eligible_symbols",
       "count_match": "(?m)^\\| \\*\\*with fields\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| ratio [0-9.]+ \\|$",
       "evidence": [
         {
           "path": "docs/bench/readings/library-excellence/lx-54-fingerprints.md"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54-b2.md"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54-b7.md"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54-go-holdout2.md"
         },
         {
           "path": "pkg/lang/fingerprint_test.go",
