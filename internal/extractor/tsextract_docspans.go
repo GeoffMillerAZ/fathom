@@ -1,0 +1,800 @@
+package extractor
+
+import (
+	"bytes"
+	"cmp"
+	"slices"
+	"sort"
+	"sync/atomic"
+	"unicode/utf8"
+
+	"github.com/geoffmilleraz/fathom/internal/core"
+	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
+)
+
+// The doc-span binder (LX-6 Phase 2, the F15-R4 rule) runs only for the
+// standalone door's DocSpans want, never on the product path (F52-R2). It
+// reads, per definition, the run of own-line comments that ends on the line
+// directly above the definition's lead, in the dialect's doc form:
+//
+//   - R1 a run is own-line comments (a comment before one on its line is not
+//     code) with no blank line inside;
+//   - R2 its last line is the line directly above the lead, the earliest start
+//     of the definition and its wrappers: a template, attributes, annotations,
+//     decorators, export/default and the const/let/var keyword;
+//   - R3 a comment of another form ends the run, and nothing binds when it is
+//     the one directly above the lead;
+//   - R4 a comment after code on its line ends the run, and one on the lead
+//     line before the lead makes the definition read 0;
+//   - R5 a doc-form own-line comment in the prefix, after the lead line and up
+//     to the name, outside any (...) or {...}, makes it read 0, and so does
+//     one the compiler reports there (prefix_doc_line): for csharp any doc
+//     trivia after the first token that leads a token before the name, for
+//     rust any outer doc comment after the lead at the item's level (not in
+//     an attribute's tokens), on the lead line too, own-line or not;
+//   - R6 one run binds one definition, the first by lead line, lead column,
+//     name line, name column, then name.
+//
+// Python binds its docstring instead: the string that is the first statement
+// of a module, class or def body. A module symbol the engine mints for
+// javascript, typescript or cpp, and every definition of an injected range,
+// reads 0 (design A cases 7 and 8).
+
+// tsDocSpanQueryRuns counts the doc-span query runs in this process and
+// tsDocSpanReads the binder runs (a dialect whose rule needs no query still
+// reads the text). The product path runs neither (F52-R2); a test reads both.
+var (
+	tsDocSpanQueryRuns atomic.Int64
+	tsDocSpanReads     atomic.Int64
+)
+
+// tsDocRule is one dialect's doc-span rule: the doc form (nil reads the
+// docstring) and the query of its lead wrappers, prefix nodes and docstrings
+// ("" runs none).
+//
+// The query's captures: @doc.lead with @doc.of in one match is a wrapper whose
+// start leads the node it wraps (the chain walk of tsSignatureLeads, keyed by
+// start byte); a lone @doc.prefix is a node (an attribute, a decorator) that
+// leads the node after it when only white space and comments lie between;
+// @doc.owner with @doc.body is a python body, @doc.stmt with @doc.string (and
+// each @doc.part of a concatenated string) a statement that may be its
+// docstring; a lone @doc.comment is a comment R5's native half reads.
+type tsDocRule struct {
+	form  func(text []byte) bool
+	query string
+}
+
+const tsDocJSQuery = `
+(export_statement declaration: (_) @doc.of) @doc.lead
+(export_statement value: (_) @doc.of) @doc.lead
+(lexical_declaration (variable_declarator) @doc.of) @doc.lead
+(variable_declaration (variable_declarator) @doc.of) @doc.lead
+(decorator) @doc.prefix
+`
+
+var tsDocRules = map[string]*tsDocRule{
+	"c":          {form: docFormAny},
+	"cpp":        {form: docFormAny, query: `(template_declaration (_) @doc.of) @doc.lead`},
+	"java":       {form: docFormJavadoc},
+	"csharp":     {form: docFormSlashOrStar, query: tsDocCSharpQuery},
+	"javascript": {form: docFormJavadoc, query: tsDocJSQuery},
+	"typescript": {form: docFormJavadoc, query: tsDocJSQuery + `(ambient_declaration (_) @doc.of) @doc.lead`},
+	"rust":       {form: docFormSlashOrStar, query: `(attribute_item) @doc.prefix (line_comment) @doc.comment (block_comment) @doc.comment`},
+	"python":     {query: tsDocPythonQuery},
+}
+
+const tsDocCSharpQuery = `
+(comment) @doc.comment
+(field_declaration (variable_declaration (variable_declarator) @doc.of)) @doc.lead
+(event_field_declaration (variable_declaration (variable_declarator) @doc.of)) @doc.lead
+`
+
+const tsDocPythonQuery = `
+(function_definition body: (block) @doc.body) @doc.owner
+(class_definition body: (block) @doc.body) @doc.owner
+(expression_statement (string) @doc.string) @doc.stmt
+(expression_statement (concatenated_string (string) @doc.part) @doc.string) @doc.stmt
+(expression_statement (parenthesized_expression (string) @doc.string)) @doc.stmt
+(expression_statement (parenthesized_expression (concatenated_string (string) @doc.part) @doc.string)) @doc.stmt
+`
+
+// tsDocSpanDialect reports whether the dialect has a doc-span rule: the eight
+// tree-sitter dialects of LX-6 Phase 2. Go binds in pkg/lang (Phase 1).
+func tsDocSpanDialect(id string) bool { return tsDocRules[id] != nil }
+
+// docFormAny is c and cpp: every comment is a doc form.
+func docFormAny([]byte) bool { return true }
+
+// docFormJavadoc is java, javascript and typescript: /** */, not /**/ (I6: /***
+// is a doc form).
+func docFormJavadoc(t []byte) bool {
+	return bytes.HasPrefix(t, []byte("/**")) && !bytes.HasPrefix(t, []byte("/**/"))
+}
+
+// docFormSlashOrStar is csharp and rust: /// (not ////) and /** */ (not /***,
+// not /**/). Rust's inner //! and /*! */ are neither.
+func docFormSlashOrStar(t []byte) bool {
+	if bytes.HasPrefix(t, []byte("///")) {
+		return !bytes.HasPrefix(t, []byte("////"))
+	}
+	return bytes.HasPrefix(t, []byte("/**")) && !bytes.HasPrefix(t, []byte("/***")) && !bytes.HasPrefix(t, []byte("/**/"))
+}
+
+// readTSDocSpans is the doc span of each definition, indexed like defs, read
+// from the parse text src and its tree. Caller holds e.mu.
+func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRules, src []byte, defs []*tsDef) ([]DocSpan, error) {
+	tsDocSpanReads.Add(1)
+	spans := make([]DocSpan, len(defs))
+	rule := tsDocRules[rules.id]
+	if rule == nil || len(defs) == 0 {
+		return spans, nil
+	}
+	var matches []tsengine.Match
+	if rule.query != "" {
+		key := "doc-spans:" + rules.id
+		q, ok := p.Cached(key).(*tsengine.Query)
+		if !ok {
+			var err error
+			if q, err = p.CompileQuery(rule.query); err != nil {
+				return nil, err
+			}
+			p.SetCached(key, q)
+		}
+		tsDocSpanQueryRuns.Add(1)
+		var err error
+		if matches, err = q.Run(tree); err != nil {
+			return nil, err
+		}
+	}
+	text := newDocText(src)
+	if rule.form == nil {
+		bindPythonDocstrings(spans, defs, matches, src, text, rules)
+		return spans, nil
+	}
+	leads := newDocLeads(matches, src)
+	type cand struct {
+		i                 int
+		leadLine, leadCol int
+		nameLine, nameCol int
+		first, last       int
+		name              string
+	}
+	var bound []cand
+	for i, d := range defs {
+		// I4: the minted module symbol starts at byte 0, so nothing is above
+		// its lead and it reads 0 by the rule itself (K494: no skip needed).
+		lead := leads.leadOf(d.start)
+		leadLine, leadCol := text.pos(lead)
+		nameLine, nameCol := text.pos(d.nameStart)
+		first, last := text.rule(rule.form, leadLine, leadCol, nameLine, nameCol)
+		if first == 0 || leads.nativePrefixDoc(rules.id, rule.form, lead, d) {
+			continue
+		}
+		bound = append(bound, cand{i, leadLine, leadCol, nameLine, nameCol, first, last, d.name})
+	}
+	// R6: of the definitions one run binds, the first by start keeps it.
+	slices.SortFunc(bound, func(a, b cand) int {
+		return cmp.Or(cmp.Compare(a.first, b.first), cmp.Compare(a.last, b.last),
+			cmp.Compare(a.leadLine, b.leadLine), cmp.Compare(a.leadCol, b.leadCol),
+			cmp.Compare(a.nameLine, b.nameLine), cmp.Compare(a.nameCol, b.nameCol),
+			cmp.Compare(a.name, b.name), cmp.Compare(a.i, b.i))
+	})
+	for k, c := range bound {
+		if k > 0 && bound[k-1].first == c.first && bound[k-1].last == c.last {
+			continue
+		}
+		spans[c.i] = DocSpan{Line: c.first, EndLine: c.last}
+	}
+	return spans, nil
+}
+
+// isMintedModule reports whether d is the module symbol mintTSModule made.
+func isMintedModule(d *tsDef, rules *tsDialectRules) bool {
+	return rules.moduleKind != nil && d.kind == rules.moduleKind.Kind && d.name == core.ModuleSymbolName && d.start == 0
+}
+
+// docLeads is a dialect's lead wrappers (by the start byte of the node each
+// wraps) and its prefix nodes (sorted by end).
+type docLeads struct {
+	wrapperOf map[uint32]uint32
+	prefixes  []tsengine.Node
+	comments  []tsengine.Node // sorted by start
+	src       []byte
+}
+
+func newDocLeads(matches []tsengine.Match, src []byte) docLeads {
+	l := docLeads{src: src}
+	for _, m := range matches {
+		if p, ok := tsCaptureOf(m, "doc.prefix"); ok {
+			l.prefixes = append(l.prefixes, p)
+			continue
+		}
+		if c, ok := tsCaptureOf(m, "doc.comment"); ok {
+			l.comments = append(l.comments, c)
+			continue
+		}
+		lead, okLead := tsCaptureOf(m, "doc.lead")
+		of, okOf := tsCaptureOf(m, "doc.of")
+		if !okLead || !okOf || lead.StartByte >= of.StartByte {
+			continue
+		}
+		if l.wrapperOf == nil {
+			l.wrapperOf = map[uint32]uint32{}
+		}
+		if w, seen := l.wrapperOf[of.StartByte]; !seen || lead.StartByte < w {
+			l.wrapperOf[of.StartByte] = lead.StartByte
+		}
+	}
+	slices.SortFunc(l.prefixes, func(a, b tsengine.Node) int {
+		return cmp.Or(cmp.Compare(a.EndByte, b.EndByte), cmp.Compare(a.StartByte, b.StartByte))
+	})
+	slices.SortFunc(l.comments, func(a, b tsengine.Node) int {
+		return cmp.Or(cmp.Compare(a.StartByte, b.StartByte), cmp.Compare(a.EndByte, b.EndByte))
+	})
+	return l
+}
+
+// nativePrefixDoc is R5's native half (K491): whether the dialect's compiler
+// reports a doc comment inside d's prefix (the filter's prefix_doc_line).
+// Roslyn (csharp) reports the first doc trivia in the leading trivia of a
+// token after the declaration's first token and before its name: a doc
+// comment after the lead whose next token is not the name, on any line, at
+// any depth, own-line or not. rustc reports an outer doc comment that starts
+// after the lead and belongs to the item's attributes: one between the lead
+// and the item's own start that no attribute's tokens hold.
+func (l docLeads) nativePrefixDoc(dialect string, form func([]byte) bool, lead uint32, d *tsDef) bool {
+	var end uint32
+	switch dialect {
+	case "csharp":
+		end = d.nameStart
+	case "rust":
+		end = d.start
+	default:
+		return false
+	}
+	k := sort.Search(len(l.comments), func(i int) bool { return l.comments[i].StartByte > lead })
+	for ; k < len(l.comments) && l.comments[k].StartByte < end; k++ {
+		c := l.comments[k]
+		if c.EndByte > uint32(len(l.src)) || !form(l.src[c.StartByte:c.EndByte]) {
+			continue
+		}
+		if dialect == "csharp" && nextTokenAt(l.src, c.EndByte) < d.nameStart {
+			return true // the name's own leading trivia is not the prefix
+		}
+		if dialect == "rust" && !l.inPrefixNode(c) {
+			return true
+		}
+	}
+	return false
+}
+
+// inPrefixNode reports whether a prefix node (a rust attribute) holds c.
+func (l docLeads) inPrefixNode(c tsengine.Node) bool {
+	k := sort.Search(len(l.prefixes), func(i int) bool { return l.prefixes[i].EndByte >= c.EndByte })
+	return k < len(l.prefixes) && l.prefixes[k].StartByte <= c.StartByte
+}
+
+// nextTokenAt is the offset of the first byte at or after from that is not
+// white space or a comment: the start of the next token.
+func nextTokenAt(src []byte, from uint32) uint32 {
+	i := int(from)
+	for i < len(src) {
+		switch {
+		case src[i] == ' ' || src[i] == '\t' || src[i] == '\n' || src[i] == '\r' || src[i] == '\f' || src[i] == '\v':
+			i++
+		case bytes.HasPrefix(src[i:], []byte("//")):
+			e := bytes.IndexByte(src[i:], '\n')
+			if e < 0 {
+				return uint32(len(src))
+			}
+			i += e + 1
+		case bytes.HasPrefix(src[i:], []byte("/*")):
+			e := bytes.Index(src[i+2:], []byte("*/"))
+			if e < 0 {
+				return uint32(len(src))
+			}
+			i += 2 + e + 2
+		default:
+			return uint32(i)
+		}
+	}
+	return uint32(i)
+}
+
+// leadOf is the earliest start of the chain of wrappers and prefix nodes that
+// ends at start.
+func (l docLeads) leadOf(start uint32) uint32 {
+	s := start
+	for {
+		if w, ok := l.wrapperOf[s]; ok && w < s {
+			s = w
+			continue
+		}
+		// the prefix node nearest before s, when only white space and comments lie between
+		k := sort.Search(len(l.prefixes), func(i int) bool { return l.prefixes[i].EndByte > s }) - 1
+		if k >= 0 && l.prefixes[k].StartByte < s && onlySpaceOrComments(l.src[l.prefixes[k].EndByte:s]) {
+			s = l.prefixes[k].StartByte
+			continue
+		}
+		return s
+	}
+}
+
+// onlySpaceOrComments reports whether b holds nothing but white space, //
+// comments and closed /* */ comments.
+func onlySpaceOrComments(b []byte) bool {
+	for i := 0; i < len(b); {
+		switch {
+		case b[i] == ' ' || b[i] == '\t' || b[i] == '\n' || b[i] == '\r' || b[i] == '\f' || b[i] == '\v':
+			i++
+		case bytes.HasPrefix(b[i:], []byte("//")):
+			e := bytes.IndexByte(b[i:], '\n')
+			if e < 0 {
+				return true
+			}
+			i += e + 1
+		case bytes.HasPrefix(b[i:], []byte("/*")):
+			e := bytes.Index(b[i+2:], []byte("*/"))
+			if e < 0 {
+				return false
+			}
+			i += 2 + e + 2
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// docText is a source's lines (split on \n, one trailing \r dropped from each)
+// and the byte offset of each line's start.
+type docText struct {
+	lines  [][]byte
+	starts []int
+}
+
+func newDocText(src []byte) docText {
+	var t docText
+	start := 0
+	for {
+		t.starts = append(t.starts, start)
+		e := bytes.IndexByte(src[start:], '\n')
+		if e < 0 {
+			t.lines = append(t.lines, bytes.TrimSuffix(src[start:], []byte("\r")))
+			return t
+		}
+		t.lines = append(t.lines, bytes.TrimSuffix(src[start:start+e], []byte("\r")))
+		start += e + 1
+	}
+}
+
+// pos is the 1-based line and byte column of offset b.
+func (t docText) pos(b uint32) (line, col int) {
+	k := sort.Search(len(t.starts), func(i int) bool { return t.starts[i] > int(b) })
+	return k, int(b) - t.starts[k-1] + 1
+}
+
+// line is the 1-based line of offset b.
+func (t docText) line(b uint32) int {
+	l, _ := t.pos(b)
+	return l
+}
+
+// isPySpace is Python's str.isspace, the white space the filter's strip()
+// drops: ASCII white space, the four separator controls, U+0085, U+00A0 and
+// the Unicode space and line separators.
+func isPySpace(r rune) bool {
+	switch {
+	case r == ' ' || (r >= '\t' && r <= '\r') || (r >= 0x1c && r <= 0x1f):
+		return true
+	case r < utf8.RuneSelf:
+		return false
+	}
+	switch r {
+	case 0x85, 0xa0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000:
+		return true
+	}
+	return r >= 0x2000 && r <= 0x200a
+}
+
+// pyStrip and pyRStrip trim white space as Python's str.strip() and
+// str.rstrip() do.
+func pyStrip(b []byte) []byte  { return bytes.TrimFunc(b, isPySpace) }
+func pyRStrip(b []byte) []byte { return bytes.TrimRightFunc(b, isPySpace) }
+
+// rule is the R1-R5 run of one definition: its first and last line, 0, 0 when
+// nothing binds.
+func (t docText) rule(form func([]byte) bool, leadLine, leadCol, nameLine, nameCol int) (first, last int) {
+	if leadLine < 1 || leadLine > len(t.lines) {
+		return 0, 0
+	}
+	leadText := t.lines[leadLine-1]
+	before := leadText[:min(max(0, leadCol-1), len(leadText))]
+	if bytes.Contains(before, []byte("/*")) || bytes.Contains(before, []byte("//")) {
+		return 0, 0 // R4: a comment on the lead line before the lead
+	}
+	if t.prefixDocComment(form, leadLine, leadCol, nameLine, nameCol) {
+		return 0, 0 // R5
+	}
+	if leadLine-1 < 1 {
+		return 0, 0
+	}
+	for _, u := range t.unitsAbove(leadLine - 1) {
+		if !u.own || !form(u.text) {
+			break // R3, R4: the run ends; directly above the lead, nothing binds
+		}
+		first = u.first
+		if last == 0 {
+			last = u.last
+		}
+	}
+	return first, last
+}
+
+// docUnit is one comment above a lead: its first and last line, its text from
+// the opener, and whether no code is before it on its first line.
+type docUnit struct {
+	first, last int
+	text        []byte
+	own         bool
+}
+
+// unitsAbove is the comments that end at or above line L, bottom first, up to
+// a blank line, a line of code or a directive, or the top of the file.
+func (t docText) unitsAbove(L int) []docUnit {
+	var units []docUnit
+	j := L
+	for j >= 1 {
+		st := pyStrip(t.lines[j-1])
+		switch {
+		case len(st) == 0:
+			return units
+		case bytes.HasPrefix(st, []byte("//")):
+			units = append(units, docUnit{j, j, st, true})
+			j--
+			continue
+		case bytes.HasSuffix(st, []byte("*/")):
+			end := bytes.LastIndex(pyRStrip(t.lines[j-1]), []byte("*/"))
+			last := j
+			for {
+				k, col, ok := t.blockOpen(last, end)
+				if !ok {
+					return units // an unterminated block: stop
+				}
+				line := t.lines[k-1]
+				text := line[col:]
+				prefix := pyRStrip(line[:col])
+				if len(prefix) == 0 {
+					units = append(units, docUnit{k, j, text, true})
+					j = k - 1
+					break
+				}
+				if bytes.HasSuffix(prefix, []byte("*/")) {
+					// another block on the same line, before this one: this one is own-line
+					units = append(units, docUnit{k, j, text, true})
+					j, last, end = k, k, bytes.LastIndex(prefix, []byte("*/"))
+					continue
+				}
+				return append(units, docUnit{k, j, text, false}) // code before it
+			}
+			continue
+		case bytes.HasPrefix(st, []byte("/*")):
+			line := t.lines[j-1]
+			if parts := ownLineComments(line); len(parts) > 0 {
+				// `/* a */ // b`: every comment on the line is own-line; bottom first
+				for k := len(parts) - 1; k >= 0; k-- {
+					units = append(units, docUnit{j, j, line[parts[k]:], true})
+				}
+				j--
+				continue
+			}
+		}
+		return units // code or a directive
+	}
+	return units
+}
+
+// blockOpen is the line and column of the /* that opens the block comment
+// whose */ starts at column end of line j (1-based line, 0-based column): the
+// first /* after the last earlier */, looking upward line by line (at most
+// 5000 lines). Once an opener is found, a line above it that holds a /* no */
+// closes is the same comment's earlier part (C comments do not nest), so the
+// search goes on; otherwise it stops.
+func (t docText) blockOpen(j, end int) (line, col int, ok bool) {
+	for k := j; k >= 1 && j-k <= 5000; k-- {
+		text := t.lines[k-1]
+		if k == j {
+			text = text[:min(max(0, end), len(text))]
+		}
+		q := bytes.LastIndex(text, []byte("*/"))
+		from := 0
+		if q >= 0 {
+			from = q + 2
+		}
+		if o := bytes.Index(text[from:], []byte("/*")); o >= 0 {
+			line, col, ok = k, from+o, true
+		}
+		if q >= 0 {
+			break
+		}
+		if ok {
+			var above []byte
+			if k > 1 {
+				above = t.lines[k-2]
+			}
+			if unclosedOpen(above) < 0 {
+				break
+			}
+		}
+	}
+	return line, col, ok
+}
+
+// unclosedOpen is the column of a /* in text that no */ on the line closes,
+// left to right (a // before it makes the rest a line comment); -1 when none.
+func unclosedOpen(text []byte) int {
+	for i := 0; i < len(text); {
+		if bytes.HasPrefix(text[i:], []byte("//")) {
+			return -1
+		}
+		if bytes.HasPrefix(text[i:], []byte("/*")) {
+			e := bytes.Index(text[i+2:], []byte("*/"))
+			if e < 0 {
+				return i
+			}
+			i += 2 + e + 2
+			continue
+		}
+		i++
+	}
+	return -1
+}
+
+// ownLineComments is the opening column of each comment of a line made only of
+// closed block comments ending in a // comment (`/* a */ // b`), left to
+// right; nil when the line holds anything else.
+func ownLineComments(text []byte) []int {
+	var out []int
+	i := 0
+	for {
+		for i < len(text) && (text[i] == ' ' || text[i] == '\t') {
+			i++
+		}
+		if bytes.HasPrefix(text[i:], []byte("//")) {
+			return append(out, i)
+		}
+		if bytes.HasPrefix(text[i:], []byte("/*")) {
+			e := bytes.Index(text[i+2:], []byte("*/"))
+			if e < 0 {
+				return nil
+			}
+			out = append(out, i)
+			i += 2 + e + 2
+			continue
+		}
+		return nil
+	}
+}
+
+// prefixDocComment is R5: whether an own-line doc-form comment sits in the
+// prefix, from the lead to the name, below the lead line, outside any (...)
+// or {...}. White space is not code, so indentation never hides a comment. A
+// body and an argument list are not the prefix (I12); a template parameter
+// list is (I14).
+func (t docText) prefixDocComment(form func([]byte) bool, leadLine, leadCol, nameLine, nameCol int) bool {
+	last := min(nameLine, len(t.lines))
+	depth, inBlock := 0, false
+	for k := leadLine; k <= last; k++ {
+		line := t.lines[k-1]
+		i := 0
+		if k == leadLine {
+			i = max(0, leadCol-1)
+		}
+		end := len(line)
+		if k == nameLine {
+			end = min(max(0, nameCol-1), len(line))
+		}
+		code := false
+		for i < end {
+			if inBlock {
+				e := bytes.Index(line[i:], []byte("*/"))
+				if e < 0 {
+					break
+				}
+				i, inBlock = i+e+2, false
+				continue
+			}
+			if bytes.HasPrefix(line[i:], []byte("//")) {
+				if depth == 0 && k > leadLine && !code && form(line[i:]) {
+					return true
+				}
+				break
+			}
+			if bytes.HasPrefix(line[i:], []byte("/*")) {
+				if depth == 0 && k > leadLine && !code && form(line[i:]) {
+					return true
+				}
+				inBlock, i = true, i+2
+				continue
+			}
+			c := line[i]
+			if c == ' ' || c == '\t' || c == '\f' || c == '\v' {
+				i++
+				continue
+			}
+			code = true
+			switch c {
+			case '"':
+				i++
+				for i < end && line[i] != '"' {
+					if line[i] == '\\' {
+						i += 2
+					} else {
+						i++
+					}
+				}
+			case '\'':
+				if e := charLitEnd(line, i); e >= 0 {
+					i = e
+				}
+			case '(', '{':
+				depth++
+			case ')', '}':
+				depth = max(0, depth-1)
+			}
+			i++
+		}
+	}
+	return false
+}
+
+// charLitEnd is the index of the closing quote of a character literal opening
+// at t[i] ('x' or '\...'), -1 when none: the filter's '(?:\\.[^']*|[^\\'])'.
+func charLitEnd(t []byte, i int) int {
+	j := i + 1
+	if j >= len(t) {
+		return -1
+	}
+	if t[j] == '\\' {
+		j++
+		if j >= len(t) {
+			return -1
+		}
+		_, n := utf8.DecodeRune(t[j:])
+		j += n
+		if k := bytes.IndexByte(t[j:], '\''); k >= 0 {
+			return j + k
+		}
+		return -1
+	}
+	if t[j] == '\'' {
+		return -1
+	}
+	_, n := utf8.DecodeRune(t[j:])
+	j += n
+	if j < len(t) && t[j] == '\'' {
+		return j
+	}
+	return -1
+}
+
+// bindPythonDocstrings sets each module, class and def's span to its
+// docstring's lines: the str constant (not an f-string, not bytes) that is the
+// first statement of its body, comments and blank lines aside, as CPython's
+// ast reads it.
+func bindPythonDocstrings(spans []DocSpan, defs []*tsDef, matches []tsengine.Match, src []byte, text docText, rules *tsDialectRules) {
+	bodyOf := map[uint32]uint32{}
+	type docstring struct {
+		str   tsengine.Node
+		parts []tsengine.Node
+		ok    bool
+	}
+	stmts := map[uint32]*docstring{}
+	for _, m := range matches {
+		if owner, ok := tsCaptureOf(m, "doc.owner"); ok {
+			if body, ok := tsCaptureOf(m, "doc.body"); ok {
+				bodyOf[owner.StartByte] = body.StartByte
+			}
+			continue
+		}
+		stmt, okStmt := tsCaptureOf(m, "doc.stmt")
+		str, okStr := tsCaptureOf(m, "doc.string")
+		if !okStmt || !okStr {
+			continue
+		}
+		ds := stmts[stmt.StartByte]
+		if ds == nil {
+			ds = &docstring{str: str, ok: pyStatementIsOne(src, stmt, str)}
+			stmts[stmt.StartByte] = ds
+		} else if ds.str != str {
+			ds.ok = false // two expressions in one statement: a tuple
+		}
+		if part, ok := tsCaptureOf(m, "doc.part"); ok {
+			ds.parts = append(ds.parts, part)
+		}
+	}
+	for i, d := range defs {
+		var body uint32
+		switch {
+		case isMintedModule(d, rules):
+			body = 0
+		case d.kind == "PythonClass" || d.kind == "PythonFunc":
+			b, ok := bodyOf[d.start]
+			if !ok {
+				continue
+			}
+			body = b
+		default:
+			continue // a variable, a field, a type alias: the rule never binds
+		}
+		ds := stmts[pyFirstCode(src, body)]
+		if ds == nil || !ds.ok {
+			continue
+		}
+		strs := ds.parts
+		if len(strs) == 0 {
+			strs = []tsengine.Node{ds.str}
+		}
+		if !slices.ContainsFunc(strs, func(n tsengine.Node) bool { return !pyStrConstant(n.Text(src)) }) {
+			spans[i] = DocSpan{Line: text.line(ds.str.StartByte), EndLine: text.line(ds.str.EndByte - 1)}
+		}
+	}
+}
+
+// pyStatementIsOne reports whether the expression statement is the string
+// alone: its bytes run from the string (or the parentheses around it) to its
+// end, with nothing after but white space.
+func pyStatementIsOne(src []byte, stmt, str tsengine.Node) bool {
+	if stmt.EndByte <= stmt.StartByte || int(stmt.EndByte) > len(src) {
+		return false
+	}
+	inner := src[stmt.StartByte:stmt.EndByte]
+	if str.StartByte == stmt.StartByte && str.EndByte == stmt.EndByte {
+		return true
+	}
+	// (string): the statement is the parentheses, white space and the string
+	lo, hi := int(str.StartByte-stmt.StartByte), int(str.EndByte-stmt.StartByte)
+	if lo < 0 || hi > len(inner) {
+		return false
+	}
+	head := bytes.TrimSpace(inner[:lo])
+	tail := bytes.TrimSpace(inner[hi:])
+	return string(head) == "(" && string(tail) == ")"
+}
+
+// pyStrConstant reports whether a string literal is a str constant: its prefix
+// names no f (an f-string is JoinedStr), no t and no b (bytes).
+func pyStrConstant(lit string) bool {
+	for i := 0; i < len(lit); i++ {
+		switch lit[i] {
+		case '"', '\'':
+			return true
+		case 'f', 'F', 'b', 'B', 't', 'T':
+			return false
+		}
+	}
+	return false
+}
+
+// pyFirstCode is the offset of the first byte at or after from that is not
+// white space, a line continuation or a # comment.
+func pyFirstCode(src []byte, from uint32) uint32 {
+	i := int(from)
+	for i < len(src) {
+		switch c := src[i]; {
+		case c == ' ' || c == '\t' || c == '\f' || c == '\r' || c == '\n':
+			i++
+		case c == '\\' && i+1 < len(src) && (src[i+1] == '\n' || src[i+1] == '\r'):
+			i += 2
+		case c == '#':
+			e := bytes.IndexByte(src[i:], '\n')
+			if e < 0 {
+				return uint32(len(src))
+			}
+			i += e + 1
+		default:
+			return uint32(i)
+		}
+	}
+	return uint32(i)
+}

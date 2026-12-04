@@ -77,7 +77,8 @@ func (g *GoExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 // by the returned nodes: call lines, and the LX-54 fingerprint facts (computed
 // only when asked).
 func (g *GoExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
-	out := DoorOut{Want: want}
+	// Go's doc spans are pkg/lang's (go/ast, LX-6 Phase 1): this engine yields none.
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, Fingerprints: want.Fingerprints}}
 	nodes, err := g.extract(service, relPath, src, &out)
 	return nodes, out, "", err
 }

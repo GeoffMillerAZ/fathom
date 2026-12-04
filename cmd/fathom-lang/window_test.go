@@ -250,3 +250,32 @@ func TestWindowUsageMarksProvisional(t *testing.T) {
 		t.Fatal("usage has no window paragraph marked provisional")
 	}
 }
+
+// LX-6 Phase 2 (K492): on the eight tree-sitter doc-span dialects window widens a symbol's extent to its bound
+// doc comment, as it does for Go: a line inside a doc block now snaps to the symbol it documents where it used
+// to centre (c/shapes.c:3, inside licensed's license block, and :19, inside line_run's run), and a symbol's own
+// line snaps with its doc line (:12). Pinned on the frozen C fixture, read in place.
+// Regenerate deliberately: go test ./cmd/fathom-lang -run TestWindowDocSpanTreeSitterGolden -args -update-golden
+func TestWindowDocSpanTreeSitterGolden(t *testing.T) {
+	args := []string{"-root", filepath.Join("..", "..", "pkg", "lang", "testdata", "lx6"), "-size", "5", "c/shapes.c:3", "c/shapes.c:19", "c/shapes.c:12"}
+	out, errw, code := runWindow(t, args...)
+	if code != 0 {
+		t.Fatalf("window exit %d: %s", code, errw)
+	}
+	checkGolden(t, "window-docspan-c.json", []byte(out))
+	var doc windowDoc
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []struct {
+		key        string
+		start, end int
+	}{{"shapes.licensed", 1, 5}, {"shapes.line_run", 18, 20}, {"shapes.plain_block", 11, 12}} {
+		if p := doc.Queries[i].Plan; p == nil || p.Snap != "symbol" || p.Snapped == nil || p.Snapped.Key != want.key || p.Start != want.start || p.End != want.end {
+			t.Errorf("query %d should snap to %s over %d-%d with its doc block: %+v", i, want.key, want.start, want.end, doc.Queries[i].Plan)
+		}
+	}
+	if inProc, _, code := runWindow(t, append([]string{"-in-process"}, args...)...); code != 0 || inProc != out {
+		t.Errorf("supervised and -in-process output differ (exit %d)", code)
+	}
+}

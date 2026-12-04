@@ -628,9 +628,11 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
 // indexed by the returned nodes. Python, TypeScript and JavaScript supply
 // exact-node fingerprints. JSX and TSX cuts return explicit withholds.
+// A DocSpans want is claimed only for a dialect with a doc-span rule
+// (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
-	out := DoorOut{Want: DoorWant{CallLines: want.CallLines}}
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans}}
 	switch dialect {
 	case "python", "typescript", "javascript":
 		out.Want.Fingerprints = want.Fingerprints
@@ -641,6 +643,9 @@ func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want Door
 
 func (e *TSExtractor) extractReport(service, relPath string, src []byte, out *DoorOut) ([]core.SymbolNode, string, error) {
 	variant := e.variantFor(relPath, src)
+	if out != nil && out.Want.DocSpans && !tsDocSpanDialect(variant.rules.id) {
+		out.Want.DocSpans = false
+	}
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -822,6 +827,15 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		attachTSCalls(defs, calls, locations, attaches...)
 	}
 	defs = mintTSModule(defs, calls, attaches, src, rules, withInjections, locations) // K18: the file's module symbol (tsextract_module.go); no-op without module_symbol and for an injected range
+	var docs []DocSpan
+	if out.wantsDocSpans() && withInjections && lineOffset == 0 {
+		// LX-6: the file's own definitions; an injected range's read 0 (tsextract_docspans.go)
+		docs, err = readTSDocSpans(p, tree, rules, src, defs)
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: doc spans: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+	}
 
 	pkg := pkgFromPath(relPath)
 	switch {
@@ -880,6 +894,13 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			case "python":
 				out.Fingerprints = append(out.Fingerprints, python.fingerprint(d))
 			}
+		}
+		if out.wantsDocSpans() {
+			var span DocSpan
+			if docs != nil {
+				span = docs[len(nodes)-1]
+			}
+			out.DocSpans = append(out.DocSpans, span)
 		}
 	}
 	return nodes, injected, nil
@@ -1060,6 +1081,7 @@ type tsDef struct {
 	calls       []string
 	pattern     uint16 // the query pattern that named it (oneDefPerNode)
 	parts       int    // name.part captures the name was joined from (tsNameParts), 0 for a plain @name
+	nameStart   uint32 // the name node's first byte (the doc-span binder's prefix end, LX-6)
 }
 
 type tsCallSite struct {
@@ -1513,12 +1535,13 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			// store (a wrong find_symbol/references location) and
 			// against ctags, which reports each selector's real line
 			// (design section 1.4's matching tolerance is |line delta| <= 2).
-			line:    nameNode.Line(),
-			defLine: defNode.Line(),
-			spanEnd: spanEnd,
-			parent:  -1,
-			pattern: m.PatternIndex,
-			parts:   parts,
+			line:      nameNode.Line(),
+			defLine:   defNode.Line(),
+			spanEnd:   spanEnd,
+			parent:    -1,
+			pattern:   m.PatternIndex,
+			parts:     parts,
+			nameStart: nameNode.StartByte,
 		}
 		// @end: a grammar that puts a callable's body in a sibling of its
 		// signature (tree-sitter-dart) has no node spanning both, so the match

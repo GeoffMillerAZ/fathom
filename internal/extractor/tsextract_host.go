@@ -197,6 +197,9 @@ func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []
 			if capture != nil {
 				door.CallLines = append(door.CallLines, capture.CallLines[i])
 			}
+			if door.wantsDocSpans() {
+				door.DocSpans = append(door.DocSpans, DocSpan{}) // a hosted range's definitions read 0
+			}
 		}
 		if sp != nil {
 			switch {

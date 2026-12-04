@@ -13,6 +13,7 @@ import (
 type DoorWant struct {
 	CallLines    bool
 	Fingerprints bool
+	DocSpans     bool
 }
 
 // DoorOut is the standalone door's side channel (F15-R3): one struct for every
@@ -22,10 +23,12 @@ type DoorOut struct {
 	Want         DoorWant
 	CallLines    []CallLines
 	Fingerprints []NodeFingerprint
+	DocSpans     []DocSpan
 }
 
 func (o *DoorOut) wantsCallLines() bool    { return o != nil && o.Want.CallLines }
 func (o *DoorOut) wantsFingerprints() bool { return o != nil && o.Want.Fingerprints }
+func (o *DoorOut) wantsDocSpans() bool     { return o != nil && o.Want.DocSpans }
 
 // aligned reports the first wanted sidecar whose length is not the node count:
 // a shifted index would bind one symbol's fact to another's.
@@ -35,6 +38,9 @@ func (o *DoorOut) aligned(nodes int) error {
 	}
 	if o.wantsFingerprints() && len(o.Fingerprints) != nodes {
 		return fmt.Errorf("fingerprint sidecar has %d entries for %d nodes", len(o.Fingerprints), nodes)
+	}
+	if o.wantsDocSpans() && len(o.DocSpans) != nodes {
+		return fmt.Errorf("doc-span sidecar has %d entries for %d nodes", len(o.DocSpans), nodes)
 	}
 	return nil
 }

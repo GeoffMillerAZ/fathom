@@ -21,7 +21,10 @@ type Extraction struct {
 	// Fingerprints is present only on the standalone door, indexed by Nodes,
 	// for an extractor with exact source ranges (LX-54).
 	Fingerprints []extractor.NodeFingerprint
-	ToolKind     ToolKind
+	// DocSpans is present only on the standalone door, indexed by Nodes, for a
+	// dialect with a doc-span rule (LX-6: the eight tree-sitter dialects).
+	DocSpans []extractor.DocSpan
+	ToolKind ToolKind
 	// Skipped names why no extractor ran: "binary", "oversize", "generated",
 	// "ambiguous", "unclassified" or "no-extractor"; "" when one did.
 	Skipped string
@@ -117,6 +120,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 	var nodes []core.SymbolNode
 	var callLines []extractor.CallLines
 	var fingerprints []extractor.NodeFingerprint
+	var docSpans []extractor.DocSpan
 	var err error
 	var doc *extractor.DocResult
 	var incomplete string
@@ -138,8 +142,8 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
 	} else if de, door := e.(extractor.DoorExtractor); wantDoc && door {
 		var out extractor.DoorOut
-		nodes, out, incomplete, err = de.ExtractDoor(serviceID, relPath, content, extractor.DoorWant{CallLines: true, Fingerprints: true})
-		callLines, fingerprints = out.CallLines, out.Fingerprints
+		nodes, out, incomplete, err = de.ExtractDoor(serviceID, relPath, content, extractor.DoorWant{CallLines: true, Fingerprints: true, DocSpans: true})
+		callLines, fingerprints, docSpans = out.CallLines, out.Fingerprints, out.DocSpans
 	} else if re, located := e.(extractor.CallLineExtractor); wantDoc && located {
 		nodes, callLines, incomplete, err = re.ExtractCallLines(serviceID, relPath, content)
 	} else if re, reports := e.(extractor.ReportingExtractor); wantDoc && reports {
@@ -152,7 +156,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 			return Extraction{}, serr
 		}
 	}
-	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
+	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, DocSpans: docSpans, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
 	if counts {
 		out.TypeRefs = int(tr.TypeRefs() - before)
 	}

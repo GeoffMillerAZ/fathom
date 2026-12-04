@@ -539,6 +539,10 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 				seed.bodyTokens[i] = fp.BodyTokenCount
 			}
 		}
+		if i < len(ex.DocSpans) && !res.Incomplete {
+			// LX-6: an incomplete read binds no doc span (design A, PR step 4)
+			sym.DocLine, sym.DocEndLine = ex.DocSpans[i].Line, ex.DocSpans[i].EndLine
+		}
 		res.Symbols = append(res.Symbols, sym)
 	}
 	// A document dialect's same-file references carry the edge it declared and

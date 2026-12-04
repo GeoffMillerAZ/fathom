@@ -227,3 +227,62 @@ func TestDoorBranchFillsEverySidecarTheExtractorHas(t *testing.T) {
 		}
 	}
 }
+
+// TestDoorBranchAsksForDocSpans (LX-6 Phase 2, F15-R1): the door branch asks
+// for doc spans and carries them indexed by node for a dialect with a doc-span
+// rule, with the same nodes and other sidecars as before; Go binds in pkg/lang
+// and carries none here, and the product route carries none for any file.
+func TestDoorBranchAsksForDocSpans(t *testing.T) {
+	r, err := NewRouter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	for _, f := range []struct {
+		path, src string
+		spans     bool
+		line      int // the documented node's doc line
+	}{
+		{"a.go", "package a\n\n// F is documented.\nfunc F() {}\n", false, 0},
+		{"a.c", "/* f is documented. */\nint f(void) { return 0; }\n", true, 1},
+		{"a.h", "namespace n {\n// W is documented.\nclass W {};\n}\n", true, 2},
+		{"a.js", "/** f is documented. */\nfunction f() {}\n", true, 1},
+		{"a.ts", "/** f is documented. */\nexport function f(): void {}\n", true, 1},
+		{"p.py", "def f():\n    \"\"\"f is documented.\"\"\"\n", true, 2},
+		{"A.java", "/** A is documented. */\nclass A {}\n", true, 1},
+		{"A.cs", "/// <summary>A is documented.</summary>\nclass A {}\n", true, 1},
+		{"a.rs", "/// f is documented.\nfn f() {}\n", true, 1},
+		{"p.html", "<html>\n<script>\n/** f */\nfunction f() {}\n</script>\n</html>\n", false, 0},
+	} {
+		prod, err := r.ExtractFile(nil, "_", nil, f.path, []byte(f.src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if prod.DocSpans != nil {
+			t.Errorf("%s: the product route carries doc spans", f.path)
+		}
+		door, err := r.ExtractFileDoc("_", nil, f.path, []byte(f.src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !f.spans {
+			if door.DocSpans != nil {
+				t.Errorf("%s: doc spans from an engine without a doc-span rule: %+v", f.path, door.DocSpans)
+			}
+			continue
+		}
+		if len(door.Nodes) == 0 || len(door.DocSpans) != len(door.Nodes) || len(door.CallLines) != len(door.Nodes) {
+			t.Errorf("%s: %d doc spans and %d call lines for %d nodes", f.path, len(door.DocSpans), len(door.CallLines), len(door.Nodes))
+			continue
+		}
+		bound := false
+		for _, s := range door.DocSpans {
+			if s.Line == f.line && s.Line != 0 {
+				bound = true
+			}
+		}
+		if !bound {
+			t.Errorf("%s: no node reads its doc at line %d: %+v", f.path, f.line, door.DocSpans)
+		}
+	}
+}

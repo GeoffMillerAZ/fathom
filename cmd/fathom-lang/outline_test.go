@@ -239,3 +239,21 @@ func TestOutlineSkeletonRejectsJSON(t *testing.T) {
 		t.Errorf("exit %d, stdout %q, stderr %q: want exit 2, no output, a message naming -skeleton", code, out, errw)
 	}
 }
+
+// LX-6 Phase 2 (K492): on the eight tree-sitter doc-span dialects -skeleton prints each bound doc span where it
+// printed doc=-, as it does for Go. Pinned on the frozen C fixture, read in place.
+// Regenerate deliberately: go test ./cmd/fathom-lang -run TestOutlineSkeletonTreeSitterGolden -args -update-golden
+func TestOutlineSkeletonTreeSitterGolden(t *testing.T) {
+	args := []string{"-skeleton", "-root", filepath.Join("..", "..", "pkg", "lang", "testdata", "lx6"), "c/shapes.c"}
+	out, errw, code := runOutline(t, args...)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	if !strings.Contains(out, "5-5 doc=1-4 function licensed ") || !strings.Contains(out, "16-16 doc=- function gap ") {
+		t.Errorf("the C skeleton does not carry the bound spans (licensed doc=1-4, gap doc=-):\n%s", out)
+	}
+	checkGolden(t, "outline-skeleton-c.txt", normalize(t, docspanText.ReplaceAllString(out, "docspan=<state>"), levelText, "level=<level>"))
+	if inProc, _, code := runOutline(t, append([]string{"-in-process"}, args...)...); code != 0 || inProc != out {
+		t.Errorf("supervised and -in-process skeleton differ (exit %d)", code)
+	}
+}

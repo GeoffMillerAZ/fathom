@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "queries": [
+    {
+      "path": "c/shapes.c",
+      "line": 3,
+      "size": 5,
+      "lines": 104,
+      "plan": {
+        "line": 3,
+        "size": 5,
+        "start": 1,
+        "end": 5,
+        "snap": "symbol",
+        "snapped": {
+          "key": "shapes.licensed",
+          "name": "licensed",
+          "package": "shapes",
+          "kind": "CFunc",
+          "canonical": "function",
+          "line": 5,
+          "end_line": 5,
+          "doc_line": 1,
+          "doc_end_line": 4,
+          "signature": "",
+          "tier": "verified"
+        },
+        "status": "none",
+        "breadcrumb": []
+      },
+      "error": ""
+    },
+    {
+      "path": "c/shapes.c",
+      "line": 19,
+      "size": 5,
+      "lines": 104,
+      "plan": {
+        "line": 19,
+        "size": 5,
+        "start": 18,
+        "end": 20,
+        "snap": "symbol",
+        "snapped": {
+          "key": "shapes.line_run",
+          "name": "line_run",
+          "package": "shapes",
+          "kind": "CFunc",
+          "canonical": "function",
+          "line": 20,
+          "end_line": 20,
+          "doc_line": 18,
+          "doc_end_line": 19,
+          "signature": "",
+          "tier": "verified"
+        },
+        "status": "none",
+        "breadcrumb": []
+      },
+      "error": ""
+    },
+    {
+      "path": "c/shapes.c",
+      "line": 12,
+      "size": 5,
+      "lines": 104,
+      "plan": {
+        "line": 12,
+        "size": 5,
+        "start": 11,
+        "end": 12,
+        "snap": "symbol",
+        "snapped": {
+          "key": "shapes.plain_block",
+          "name": "plain_block",
+          "package": "shapes",
+          "kind": "CFunc",
+          "canonical": "function",
+          "line": 12,
+          "end_line": 12,
+          "doc_line": 11,
+          "doc_end_line": 11,
+          "signature": "",
+          "tier": "verified"
+        },
+        "status": "found",
+        "breadcrumb": [
+          {
+            "key": "shapes.plain_block",
+            "name": "plain_block",
+            "package": "shapes",
+            "kind": "CFunc",
+            "canonical": "function",
+            "line": 12,
+            "end_line": 12,
+            "doc_line": 11,
+            "doc_end_line": 11,
+            "signature": "",
+            "tier": "verified"
+          }
+        ]
+      },
+      "error": ""
+    }
+  ]
+}
