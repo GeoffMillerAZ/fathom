@@ -109,7 +109,7 @@
     {
       "name": "review",
       "needs": ["read", "span", "signature", "refline", "unresolved", "check", "deps", "links", "inputs", "resources", "fingerprint"],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "neighbors",
@@ -1678,6 +1678,12 @@
   ],
   "optional_dialects": ["cue", "timoni"],
   "view_fallback": [
+    {
+      "view": "review",
+      "reason": "The review composes the exact sections of LX-43a. Only Go symbols are compared (LX-5a), and no dialect has a review reading beyond the LX-43a pool, so no cell reads proven for review.",
+      "cap": "unmeasured",
+      "row": "LX-43"
+    },
     {
       "view": "rows",
       "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
