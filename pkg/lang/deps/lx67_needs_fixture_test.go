@@ -1,8 +1,10 @@
 package deps
 
 import (
+	"fmt"
 	"go/build/constraint"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -216,5 +218,54 @@ func TestLX67CompareFiles(t *testing.T) {
 	}
 	if d.Dirs != 1 || d.CompKept != 1 || d.CompTruth != 1 || d.CompDiffers != 0 {
 		t.Errorf("dirs %d companions %d/%d differ %d", d.Dirs, d.CompKept, d.CompTruth, d.CompDiffers)
+	}
+}
+
+// C2: each extra is listed with every file and line that starts a reach into
+// it and why no five-platform build with default tags selects that file.
+func TestLX67ExplainExtras(t *testing.T) {
+	fsys := os.DirFS("testdata/lx67-extra")
+	r := lx67Need(t.Context(), fsys, lx67Options{
+		Consumer: func(dir string) bool { return dir == "cmd/app" },
+		Provider: func(dir string) bool { return strings.HasPrefix(dir, "lib/") },
+	})
+	if !r.Complete {
+		t.Fatalf("stoppers %v", lx67Causes(r))
+	}
+	// What go list says over the five platforms: only lib/c is a dependency.
+	truth := map[string]bool{"lib/c": true}
+	built := map[string]bool{"cmd/app/main.go": true, "lib/c/c.go": true}
+	got := map[string]string{}
+	extras, unexplained := lx67ExplainExtras(r, truth, built, fsys)
+	if len(unexplained) != 0 {
+		t.Errorf("unexplained %v", unexplained)
+	}
+	for _, x := range extras {
+		var parts []string
+		for _, s := range x.Reaches {
+			parts = append(parts, fmt.Sprintf("%s:%d %s", s.File, s.Line, s.Why))
+		}
+		got[x.Dir] = strings.Join(parts, "; ")
+	}
+	want := map[string]string{
+		"lib/tagged": "cmd/app/tagged.go:5 custom tag fixture_tag",
+		"lib/plan9":  "cmd/app/app_plan9.go:3 platform outside the five (file name suffix plan9)",
+		"lib/deeper": "lib/tagged/tagged.go:3 reached only through listed extra lib/tagged",
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("extras\n got %v\nwant %v", got, want)
+	}
+	// Origins: the reaches that start every chain into an extra, through
+	// other extras.
+	origins := map[string]string{}
+	for _, x := range extras {
+		var parts []string
+		for _, s := range x.Origins {
+			parts = append(parts, fmt.Sprintf("%s:%d %s", s.File, s.Line, s.Why))
+		}
+		origins[x.Dir] = strings.Join(parts, "; ")
+	}
+	if o := origins["lib/deeper"]; o != want["lib/tagged"] {
+		t.Errorf("origins of lib/deeper = %q, want %q", o, want["lib/tagged"])
 	}
 }
