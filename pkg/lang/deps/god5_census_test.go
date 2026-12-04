@@ -25,11 +25,8 @@ type god5SubjectCount struct {
 	NewlyComplete     []deps.FileDeps
 }
 
-func TestGOD5WorkspaceCensus(t *testing.T) {
-	if os.Getenv("FATHOM_GOD5_CENSUS") != "1" {
-		t.Skip("opt-in five-subject GOD-5 census")
-	}
-	root := requiredPythonEnv(t, "FATHOM_GOD5_ROOT")
+func god5SpentPins(t *testing.T) []covGoPin {
+	t.Helper()
 	spentBytes, err := os.ReadFile(filepath.Join(covOracleDir, "god_holdout_pins.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -38,19 +35,85 @@ func TestGOD5WorkspaceCensus(t *testing.T) {
 	if err := json.Unmarshal(spentBytes, &spent); err != nil || len(spent.Subjects) != 2 {
 		t.Fatal("invalid GOD-5 former-holdout pins")
 	}
-	pins := append(covGoPins(t), spent.Subjects...)
+	return spent.Subjects
+}
+
+func god5Subject(t *testing.T, root string, pin covGoPin) (covSubject, string) {
+	t.Helper()
+	primary := filepath.Join(root, pin.Subject, "primary")
+	url, err := exec.CommandContext(t.Context(), "git", "-C", primary, "remote", "get-url", "origin").Output()
+	if err != nil {
+		t.Fatal("GOD-5 checkout origin unavailable")
+	}
+	return covSubject{tsjsSubject: tsjsSubject{
+		Name: pin.Subject, URL: strings.TrimSpace(string(url)), Commit: pin.Commit,
+		Dialect: "go", Prefixes: []string{""}, Suffixes: []string{".go"},
+		Files: pin.Files, SelectionSHA256: pin.SelectionSHA256,
+	}}, primary
+}
+
+func god5Remaining(file deps.GOD5HarnessFile) map[string]bool {
+	remaining := map[string]bool{}
+	if file.Rejected {
+		remaining["rejected-input"] = true
+		return remaining
+	}
+	for _, reason := range file.Refusals {
+		remaining[reason] = true
+	}
+	for _, unknown := range file.Modeled.Unknowns {
+		if unknown.Code == deps.UnknownUnsupportedConstruct && unknown.Line == 0 && path.Base(unknown.Raw) == "go.work" {
+			if len(file.Refusals) == 0 {
+				remaining["workspace-other"] = true
+			}
+		} else {
+			remaining[string(unknown.Code)] = true
+		}
+	}
+	return remaining
+}
+
+func TestGOD5F76EtcdReachability(t *testing.T) {
+	if os.Getenv("FATHOM_GOD5_WITNESS") != "1" {
+		t.Skip("opt-in F76 real-workspace reachability preflight")
+	}
+	root := requiredPythonEnv(t, "FATHOM_GOD5_ROOT")
+	for _, pin := range god5SpentPins(t) {
+		if pin.Subject != "etcd" {
+			continue
+		}
+		subject, primary := god5Subject(t, root, pin)
+		tree, selected := covFreeze(t, subject, primary)
+		view := covView(tree)
+		stoppers := map[string]int{}
+		for _, name := range selected {
+			files, err := deps.ReadGOD5Harness(t.Context(), view, []deps.Input{{Path: name, Dialect: "go"}})
+			if err != nil || len(files) != 1 {
+				t.Fatal("F76 real-workspace reachability read failed")
+			}
+			file := files[0]
+			if file.Modeled.Complete && !file.Baseline.Complete {
+				t.Logf("F76 reachability: etcd %s reads complete under the amended model and incomplete with the baseline reader", name)
+				return
+			}
+			for reason := range god5Remaining(file) {
+				stoppers[reason]++
+			}
+		}
+		t.Fatalf("F76 reachability failed on etcd; files stopped by construct: %v", stoppers)
+	}
+	t.Fatal("F76 workspace subject was absent from the pins")
+}
+
+func TestGOD5WorkspaceCensus(t *testing.T) {
+	if os.Getenv("FATHOM_GOD5_CENSUS") != "1" {
+		t.Skip("opt-in five-subject GOD-5 census")
+	}
+	root := requiredPythonEnv(t, "FATHOM_GOD5_ROOT")
+	pins := append(covGoPins(t), god5SpentPins(t)...)
 	var subjects []god5SubjectCount
 	for _, pin := range pins {
-		primary := filepath.Join(root, pin.Subject, "primary")
-		url, err := exec.CommandContext(t.Context(), "git", "-C", primary, "remote", "get-url", "origin").Output()
-		if err != nil {
-			t.Fatal("GOD-5 checkout origin unavailable")
-		}
-		subject := covSubject{tsjsSubject: tsjsSubject{
-			Name: pin.Subject, URL: strings.TrimSpace(string(url)), Commit: pin.Commit,
-			Dialect: "go", Prefixes: []string{""}, Suffixes: []string{".go"},
-			Files: pin.Files, SelectionSHA256: pin.SelectionSHA256,
-		}}
+		subject, primary := god5Subject(t, root, pin)
 		tree, selected := covFreeze(t, subject, primary)
 		inputs := make([]deps.Input, len(selected))
 		for i, file := range selected {
@@ -81,20 +144,7 @@ func TestGOD5WorkspaceCensus(t *testing.T) {
 				}
 			}
 			row.ImportsNewlyBound += file.Bindings
-			remaining := map[string]bool{}
-			for _, reason := range file.Refusals {
-				remaining[reason] = true
-			}
-			for _, unknown := range file.Modeled.Unknowns {
-				if unknown.Code == deps.UnknownUnsupportedConstruct && unknown.Line == 0 && path.Base(unknown.Raw) == "go.work" {
-					if len(file.Refusals) == 0 {
-						remaining["workspace-other"] = true
-					}
-				} else {
-					remaining[string(unknown.Code)] = true
-				}
-			}
-			for reason := range remaining {
+			for reason := range god5Remaining(file) {
 				row.Remaining[reason]++
 			}
 		}
