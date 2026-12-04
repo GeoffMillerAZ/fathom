@@ -161,7 +161,7 @@ func (e *TSExtractor) hostedLease(v tsVariant) tsVariant {
 // extraction faults is skipped, as without the field; one whose specs could not
 // be read leaves sp not ok (the caller asks ExtractFileSpecs, which reproduces
 // the answer or the fault). Caller holds e.mu.
-func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, pkg string, host []core.SymbolNode, sp *tsSpecsOut, lines *[]CallLines) []core.SymbolNode {
+func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []tsInjection, service, relPath string, src []byte, pkg string, host []core.SymbolNode, sp *tsSpecsOut, door *DoorOut) []core.SymbolNode {
 	var out []core.SymbolNode
 	var top []string
 	var topLines CallLines
@@ -171,10 +171,9 @@ func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []
 		if sp != nil {
 			isp = &tsSpecsOut{}
 		}
-		var rangeLines []CallLines
-		var capture *[]CallLines
-		if lines != nil {
-			capture = &rangeLines
+		var capture *DoorOut
+		if door.wantsCallLines() {
+			capture = &DoorOut{Want: DoorWant{CallLines: true}}
 		}
 		nodes, _, err := e.extractLocked(v, service, relPath, src[inj.start:inj.end], pkg, inj.row, true, isp, capture)
 		if err != nil {
@@ -184,19 +183,19 @@ func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []
 		for i, n := range nodes {
 			if n.IsModuleSymbol() && n.Kind == v.rules.moduleKind.Kind {
 				top = append(top, n.Calls...)
-				if capture != nil && len(rangeLines[i]) != 0 {
+				if capture != nil && len(capture.CallLines[i]) != 0 {
 					if topLines == nil {
 						topLines = make(CallLines)
 					}
-					for target, sites := range rangeLines[i] {
+					for target, sites := range capture.CallLines[i] {
 						topLines[target] = append(topLines[target], sites...)
 					}
 				}
 				continue
 			}
 			out = append(out, n)
-			if lines != nil {
-				*lines = append(*lines, rangeLines[i])
+			if capture != nil {
+				door.CallLines = append(door.CallLines, capture.CallLines[i])
 			}
 		}
 		if sp != nil {
@@ -215,10 +214,10 @@ func (e *TSExtractor) extractHostedInjections(rules *tsDialectRules, injected []
 				slices.Sort(calls)
 				host[i].Calls = slices.Compact(calls)
 				if len(topLines) != 0 {
-					owner := (*lines)[i]
+					owner := door.CallLines[i]
 					if owner == nil {
 						owner = make(CallLines)
-						(*lines)[i] = owner
+						door.CallLines[i] = owner
 					}
 					for target, sites := range topLines {
 						owner[target] = append(owner[target], sites...)

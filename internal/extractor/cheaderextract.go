@@ -73,7 +73,14 @@ func (h *CHeaderExtractor) Extract(service, relPath string, src []byte) ([]core.
 
 // ExtractCallLines uses the same header route as Extract.
 func (h *CHeaderExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
-	return extractCallLines(h.Route(src), service, relPath, src)
+	nodes, out, why, err := h.ExtractDoor(service, relPath, src, DoorWant{CallLines: true})
+	return nodes, out.CallLines, why, err
+}
+
+// ExtractDoor reads through the same header route as Extract, whichever
+// grammar (C, C++ or Objective-C) it picks.
+func (h *CHeaderExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
+	return extractDoor(h.Route(src), service, relPath, src, want)
 }
 
 // cppSignalWords are keywords that never appear in C source as keywords.

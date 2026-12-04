@@ -77,8 +77,9 @@ type span struct{ start, end int }
 
 type declaration struct {
 	span
-	kind, name string
-	hasBody    bool
+	kind, name      string
+	hasBody         bool
+	signature, body span
 }
 
 func declarations(src []byte) ([]declaration, error) {
@@ -89,9 +90,7 @@ func declarations(src []byte) ([]declaration, error) {
 	}
 	raw := set.File(f.Pos()).Offset
 	var result []declaration
-	add := func(node ast.Node, kind, name string, hasBody bool) {
-		result = append(result, declaration{span{raw(node.Pos()), raw(node.End())}, kind, name, hasBody})
-	}
+	nodeSpan := func(from, to token.Pos) span { return span{raw(from), raw(to)} }
 	for _, decl := range f.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
@@ -99,17 +98,38 @@ func declarations(src []byte) ([]declaration, error) {
 			if d.Recv != nil {
 				kind = "method"
 			}
-			add(d, kind, d.Name.Name, d.Body != nil)
+			n := declaration{span: nodeSpan(d.Pos(), d.End()), kind: kind, name: d.Name.Name,
+				signature: nodeSpan(d.Pos(), d.Type.End()), hasBody: d.Body != nil}
+			if d.Body != nil {
+				n.body = nodeSpan(d.Body.Pos(), d.Body.End())
+			}
+			result = append(result, n)
 		case *ast.GenDecl:
 			for _, spec := range d.Specs {
 				switch s := spec.(type) {
 				case *ast.TypeSpec:
-					add(s, "type", s.Name.Name, true)
-				case *ast.ValueSpec:
-					if len(s.Names) == 1 && s.Names[0].Name != "_" &&
-						(d.Tok != token.CONST || len(s.Values) != 0) {
-						add(s, d.Tok.String(), s.Names[0].Name, len(s.Values) != 0)
+					end := s.Name.End()
+					if s.TypeParams != nil {
+						end = s.TypeParams.End()
 					}
+					if s.Assign.IsValid() {
+						end = s.Assign + 1
+					}
+					result = append(result, declaration{span: nodeSpan(s.Pos(), s.End()), kind: "type",
+						name: s.Name.Name, signature: nodeSpan(s.Pos(), end), hasBody: true,
+						body: nodeSpan(s.Type.Pos(), s.Type.End())})
+				case *ast.ValueSpec:
+					if len(s.Names) != 1 || s.Names[0].Name == "_" ||
+						(d.Tok == token.CONST && len(s.Values) == 0) {
+						continue
+					}
+					n := declaration{span: nodeSpan(s.Pos(), s.End()), kind: d.Tok.String(),
+						name: s.Names[0].Name, signature: nodeSpan(s.Pos(), s.End()), hasBody: len(s.Values) != 0}
+					if n.hasBody {
+						n.signature = nodeSpan(s.Pos(), s.Values[0].Pos())
+						n.body = nodeSpan(s.Values[0].Pos(), s.Values[len(s.Values)-1].End())
+					}
+					result = append(result, n)
 				}
 			}
 		}

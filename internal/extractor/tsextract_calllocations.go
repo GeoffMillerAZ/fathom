@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
@@ -40,6 +41,10 @@ const tsInvocationQuery = jsInvocationQuery + `(ERROR) @error`
 // callee. Look for those boundaries inside actual parser ERROR nodes.
 var recoveryBoundary = regexp.MustCompile(`(?m);[\t ]*(?:\\[\t ]*)?\r?\n|^[\t ]*#|\b(?:class|struct)[\t ]+\w+[\t ]*\{`)
 
+// tsCallLocationQueries counts the call-location query runs in this process.
+// The product path runs none (F52-R2); a test reads it.
+var tsCallLocationQueries atomic.Int64
+
 type tsCallRange struct{ start, end uint32 }
 
 type tsCallLocations struct {
@@ -62,7 +67,7 @@ func readTSCallLocations(p *tsengine.Parser, tree *tsengine.Tree, dialect string
 	default:
 		return tsCallLocations{}, nil
 	}
-	key := "call-locations"
+	key := "call-locations:" + dialect // one query per dialect, never shared by key
 	if dialect == "cpp" {
 		key = "errors" // also used by the C++ preprocessor
 	}
@@ -75,6 +80,7 @@ func readTSCallLocations(p *tsengine.Parser, tree *tsengine.Tree, dialect string
 		}
 		p.SetCached(key, q)
 	}
+	tsCallLocationQueries.Add(1)
 	matches, err := q.Run(tree)
 	if err != nil {
 		return tsCallLocations{}, err

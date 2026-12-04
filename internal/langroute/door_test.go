@@ -181,3 +181,49 @@ func TestDialectOfContentNamesTheHeaderDialect(t *testing.T) {
 		}
 	}
 }
+
+// TestDoorBranchFillsEverySidecarTheExtractorHas (F15-R3, F52-R2): the router's
+// one door branch asks for every door-only output and fills what the extractor
+// computes, indexed by node. Go has call lines and fingerprints, the tags
+// dialects call lines alone; the product route carries neither, for any of them.
+func TestDoorBranchFillsEverySidecarTheExtractorHas(t *testing.T) {
+	r, err := NewRouter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	files := []struct {
+		path, src string
+		prints    bool
+	}{
+		{"a.go", "package a\nfunc F() { G() }\nfunc G() {}\nvar V = 1\n", true},
+		{"a.c", "int g(void) { return 0; }\nint f(void) { return g(); }\n", false},
+		{"a.js", "function f() { g(); }\nfunction g() {}\n", false},
+		{"p.py", "def f():\n    g()\n\ndef g():\n    pass\n", false},
+	}
+	for _, f := range files {
+		prod, err := r.ExtractFile(nil, "_", nil, f.path, []byte(f.src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if prod.CallLines != nil || prod.Fingerprints != nil {
+			t.Errorf("%s: product route carries door sidecars", f.path)
+		}
+		door, err := r.ExtractFileDoc("_", nil, f.path, []byte(f.src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (f.path == "a.go" || f.path == "p.py") && !reflect.DeepEqual(prod.Nodes, door.Nodes) {
+			t.Errorf("%s: door nodes differ from product nodes", f.path)
+		}
+		if len(door.Nodes) == 0 || len(door.CallLines) != len(door.Nodes) {
+			t.Errorf("%s: %d call-line entries for %d nodes", f.path, len(door.CallLines), len(door.Nodes))
+		}
+		if f.prints && len(door.Fingerprints) != len(door.Nodes) {
+			t.Errorf("%s: %d fingerprints for %d nodes", f.path, len(door.Fingerprints), len(door.Nodes))
+		}
+		if !f.prints && door.Fingerprints != nil {
+			t.Errorf("%s: fingerprints from an extractor with no exact nodes", f.path)
+		}
+	}
+}

@@ -128,8 +128,10 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		var res extractor.DocResult
 		res, err = dr.ExtractDoc(serviceID, relPath, content)
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
-	} else if fe, exact := e.(extractor.FingerprintExtractor); wantDoc && exact {
-		nodes, callLines, fingerprints, incomplete, err = fe.ExtractFingerprints(serviceID, relPath, content)
+	} else if de, door := e.(extractor.DoorExtractor); wantDoc && door {
+		var out extractor.DoorOut
+		nodes, out, incomplete, err = de.ExtractDoor(serviceID, relPath, content, extractor.DoorWant{CallLines: true, Fingerprints: true})
+		callLines, fingerprints = out.CallLines, out.Fingerprints
 	} else if re, located := e.(extractor.CallLineExtractor); wantDoc && located {
 		nodes, callLines, incomplete, err = re.ExtractCallLines(serviceID, relPath, content)
 	} else if re, reports := e.(extractor.ReportingExtractor); wantDoc && reports {

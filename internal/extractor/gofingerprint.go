@@ -61,10 +61,8 @@ type FingerprintExtractor interface {
 
 // ExtractFingerprints is ExtractCallLines plus each node's fingerprint fact.
 func (g *GoExtractor) ExtractFingerprints(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, []NodeFingerprint, string, error) {
-	var lines []CallLines
-	var facts []NodeFingerprint
-	nodes, err := g.extractSidecars(service, relPath, src, &lines, &facts)
-	return nodes, lines, facts, "", err
+	nodes, out, why, err := g.ExtractDoor(service, relPath, src, DoorWant{CallLines: true, Fingerprints: true})
+	return nodes, out.CallLines, out.Fingerprints, why, err
 }
 
 // goFingerprinter computes facts from one parse of one file's bytes.

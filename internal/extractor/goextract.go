@@ -2,6 +2,7 @@ package extractor
 
 import (
 	"bytes"
+	"fmt"
 	"go/ast"
 	"go/format"
 	"go/parser"
@@ -67,26 +68,27 @@ func (g *GoExtractor) Extract(service, relPath string, src []byte) ([]core.Symbo
 }
 
 func (g *GoExtractor) ExtractCallLines(service, relPath string, src []byte) ([]core.SymbolNode, []CallLines, string, error) {
-	var lines []CallLines
-	nodes, err := g.extract(service, relPath, src, &lines)
-	return nodes, lines, "", err
+	nodes, out, why, err := g.ExtractDoor(service, relPath, src, DoorWant{CallLines: true})
+	return nodes, out.CallLines, why, err
 }
 
-func (g *GoExtractor) extract(service, relPath string, src []byte, lines *[]CallLines) ([]core.SymbolNode, error) {
-	return g.extractSidecars(service, relPath, src, lines, nil)
+// ExtractDoor is Extract and the door-only outputs want asks for, each indexed
+// by the returned nodes: call lines, and the LX-54 fingerprint facts (computed
+// only when asked).
+func (g *GoExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
+	out := DoorOut{Want: want}
+	nodes, err := g.extract(service, relPath, src, &out)
+	return nodes, out, "", err
 }
 
-// extractSidecars is extract with the door's optional sidecars, each indexed
-// by the returned nodes: call lines when lines is not nil, and the LX-54
-// fingerprint facts when facts is not nil (computed only then).
-func (g *GoExtractor) extractSidecars(service, relPath string, src []byte, lines *[]CallLines, facts *[]NodeFingerprint) ([]core.SymbolNode, error) {
+func (g *GoExtractor) extract(service, relPath string, src []byte, out *DoorOut) ([]core.SymbolNode, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, relPath, src, 0)
 	if err != nil {
 		return nil, err
 	}
 	var fp *goFingerprinter
-	if facts != nil {
+	if out.wantsFingerprints() {
 		fp = newGoFingerprinter(fset, f, src)
 	}
 
@@ -120,25 +122,25 @@ func (g *GoExtractor) extractSidecars(service, relPath string, src []byte, lines
 				continue
 			}
 			var record func(string, token.Pos)
-			if lines != nil {
+			if out.wantsCallLines() {
 				sites := make(CallLines)
 				record = func(target string, pos token.Pos) {
 					sites[target] = append(sites[target], fset.PositionFor(pos, false).Line)
 				}
-				*lines = append(*lines, sites)
+				out.CallLines = append(out.CallLines, sites)
 			}
 			node := g.funcNode(service, pkgName, relPath, fset, d, localFuncs, imports, record)
 			nodes = append(nodes, node)
-			if facts != nil {
-				*facts = append(*facts, fp.funcFact(d))
+			if out.wantsFingerprints() {
+				out.Fingerprints = append(out.Fingerprints, fp.funcFact(d))
 			}
 
 		case *ast.GenDecl:
-			ns := g.genDeclNodes(service, pkgName, relPath, fset, d, fp, facts)
+			ns := g.genDeclNodes(service, pkgName, relPath, fset, d, fp, out)
 			nodes = append(nodes, ns...)
-			if lines != nil {
+			if out.wantsCallLines() {
 				for range ns {
-					*lines = append(*lines, nil)
+					out.CallLines = append(out.CallLines, nil)
 				}
 			}
 		}
@@ -153,7 +155,9 @@ func (g *GoExtractor) extractSidecars(service, relPath string, src []byte, lines
 	}
 
 	// Sort nodes for determinism: by Line, then Name.
-	sortNodesWithSidecars(nodes, lines, facts)
+	if err := sortNodesWithSidecars(nodes, out); err != nil {
+		return nil, fmt.Errorf("goextract %s: %w", relPath, err)
+	}
 
 	return nodes, nil
 }
@@ -207,13 +211,13 @@ func (g *GoExtractor) genDeclNodes(
 	fset *token.FileSet,
 	d *ast.GenDecl,
 	fp *goFingerprinter,
-	facts *[]NodeFingerprint,
+	out *DoorOut,
 ) []core.SymbolNode {
 	var nodes []core.SymbolNode
 	// fact appends one fingerprint fact per node appended, when asked.
 	fact := func(f func() NodeFingerprint) {
-		if facts != nil {
-			*facts = append(*facts, f())
+		if out.wantsFingerprints() {
+			out.Fingerprints = append(out.Fingerprints, f())
 		}
 	}
 
