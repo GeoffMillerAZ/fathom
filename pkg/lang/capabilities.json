@@ -249,6 +249,14 @@
         "links"
       ],
       "delivery": "planned"
+    },
+    {
+      "name": "needs",
+      "needs": [
+        "read",
+        "deps"
+      ],
+      "delivery": "shipped"
     }
   ],
   "defaults": [
@@ -4257,6 +4265,13 @@
         "cap": "unmeasured"
       }
     ],
+    "go": [
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+        "reason": "LX-67 grades the Go need set against go list, go mod vendor and a scratch build on four development subjects; a holdout is owed. The cell follows the Go deps fact."
+      }
+    ],
     "javascript": [
       {
         "view": "closure",
@@ -4402,6 +4417,11 @@
       "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
       "cap": "unmeasured",
       "row": "LX-40"
+    },
+    "needs": {
+      "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",
+      "cap": "unmeasured",
+      "row": "LX-69"
     },
     "paths": {
       "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
