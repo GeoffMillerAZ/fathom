@@ -4150,30 +4150,6 @@
     ]
   },
   "view_evidence": {
-    "ansible": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "bash": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "c": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
     "cloudformation": [
       {
         "view": "closure",
@@ -4191,36 +4167,6 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
-        "cap": "unmeasured"
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "cpp": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "csharp": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "cue": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
         "cap": "unmeasured"
       }
     ],
@@ -4246,7 +4192,7 @@
       {
         "view": "review",
         "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+        "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
         "cap": "unmeasured"
       }
     ],
@@ -4272,7 +4218,7 @@
       {
         "view": "review",
         "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+        "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
         "cap": "unmeasured"
       }
     ],
@@ -4298,39 +4244,7 @@
       {
         "view": "review",
         "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "gitlab-ci": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "go": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "helm": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "java": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
+        "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
         "cap": "unmeasured"
       }
     ],
@@ -4349,36 +4263,6 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the JavaScript dependency arcs: over every kind no file closure reads complete (0 of 1,508), over the default kinds import, embed and build-input 130 do, and the 448 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "jenkinsfile": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "justfile": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "kotlin": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
       }
     ],
     "kubernetes": [
@@ -4398,12 +4282,6 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
-        "cap": "unmeasured"
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
         "cap": "unmeasured"
       }
     ],
@@ -4425,44 +4303,6 @@
         "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
         "cap": "unmeasured"
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "makefile": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "openapi": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "php": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "protobuf": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
       }
     ],
     "python": [
@@ -4483,20 +4323,6 @@
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
         "cap": "partial"
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "ruby": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
       }
     ],
     "rust": [
@@ -4516,36 +4342,6 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
         "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
-        "cap": "unmeasured"
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "sql": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "swift": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "taskfile": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
         "cap": "unmeasured"
       }
     ],
@@ -4567,20 +4363,6 @@
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
         "cap": "unmeasured"
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
-      }
-    ],
-    "timoni": [
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
       }
     ],
     "typescript": [
@@ -4598,12 +4380,6 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
-      },
-      {
-        "view": "review",
-        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
-        "reason": "LX-43a reads review on its pool with a MISS on B7, and only Go symbols meet an oracle, so no dialect reads above unmeasured for review.",
-        "cap": "unmeasured"
       }
     ]
   },
