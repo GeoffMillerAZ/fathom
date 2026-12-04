@@ -30,7 +30,7 @@ import (
 // tool. The public reader is unchanged by it.
 func newGoUnion(ctx context.Context, fsys fs.FS) *goUnion {
 	return &goUnion{ctx: ctx, repo: repositoryFS{view: fsys}, files: map[string]*needsGoFile{},
-		configs: map[string]goConfig{}, packages: map[[2]string]bool{}}
+		configs: map[string]goConfig{}, packages: map[[2]string]bool{}, listing: map[string]string{}}
 }
 
 // goObserver records what the union read observes at the reader's unknown
@@ -60,6 +60,7 @@ type goUnion struct {
 	files    map[string]*needsGoFile
 	configs  map[string]goConfig
 	packages map[[2]string]bool
+	listing  map[string]string // directory -> packageEntries code
 }
 
 func (u *goUnion) Companion(name string) bool { return nativeCompanion(name) }
@@ -95,8 +96,12 @@ func (u *goUnion) Module(dir string) needsGoModule {
 	m := needsGoModule{Dir: cfg.dir, Ambiguous: cfg.ambiguous}
 	if cfg.manifest == nil {
 		if cfg.dir != "" {
-			if src, code := readSource(u.repo, path.Join(cfg.dir, "go.mod")); code == "" {
+			src, code := readSource(u.repo, path.Join(cfg.dir, "go.mod"))
+			if code == "" {
 				m.Path = modfile.ModulePath(src)
+				m.Broken = "unparsable"
+			} else {
+				m.Broken = string(code)
 			}
 		}
 		return m
@@ -136,12 +141,20 @@ func (u *goUnion) Resolve(fromDir, raw string, line int, command bool) needsGoRe
 // unionPackage reports whether dir holds a non-test Go file the union rule
 // admits; an import target also needs it not to be a main package.
 func (u *goUnion) unionPackage(dir string, importable bool) bool {
+	found, _ := u.PackageState(dir, importable)
+	return found
+}
+
+// PackageState is unionPackage with the reader's code when the directory
+// cannot be listed whole ("" when it was).
+func (u *goUnion) PackageState(dir string, importable bool) (bool, string) {
 	key := [2]string{dir, strconv.FormatBool(importable)}
 	if v, ok := u.packages[key]; ok {
-		return v
+		return v, u.listing[dir]
 	}
 	found := false
 	entries, code := packageEntries(u.repo, dir)
+	u.listing[dir] = string(code)
 	if code == "" {
 		for _, e := range entries {
 			name := e.Name()
@@ -166,7 +179,7 @@ func (u *goUnion) unionPackage(dir string, importable bool) bool {
 		}
 	}
 	u.packages[key] = found
-	return found
+	return found, string(code)
 }
 
 // File reads one Go file under the reader's bounds. Imports come from an
