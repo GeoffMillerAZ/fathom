@@ -1,8 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Six jobs a coding agent does over source files, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Eight jobs a coding agent does over source files, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `find`, `schema`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `schema`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`deps` and `boundaries` have none, so the test checks their fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. LBK-11's cookbook links this chapter when it lands.
 
@@ -238,7 +238,37 @@ fathom-lang find -kind function -dialect go -max 10 A
 
 Check the last row for skipped paths and truncation.
 
+## 8. Which files depend on this file, and which could not be decided
+
+`deps -rows` (provisional) prints the direct dependencies of [recipe 4](#4-what-a-file-depends-on-and-what-is-unknown) as JSON Lines, one `file` row per file with `complete`, `measured` and `trusted`, one `edge` row per edge and one `unknown` row per unknown, so a cross-file question is one SQL join.
+
+```sh recipe=deps-rows
+git ls-files -z -- '*.go' '*.py' '*.ts' | xargs -0 fathom-lang deps -rows
+```
+
+For a very large tree `xargs` splits the list into several runs, and each prints its own `header` row and sorts only its own files. Load each line into a table with one text column, `rows(doc TEXT)`, then read the three row kinds out of it:
+
+```sql recipe=sql-deps-setup
+CREATE VIEW dep_file AS SELECT json_extract(doc, '$.path') AS path, json_extract(doc, '$.dialect') AS dialect, json_extract(doc, '$.complete') AS complete, json_extract(doc, '$.measured') AS measured, json_extract(doc, '$.trusted') AS trusted FROM rows WHERE json_extract(doc, '$.row') = 'file';
+CREATE VIEW dep_edge AS SELECT json_extract(doc, '$.path') AS path, json_extract(doc, '$.i') AS i, json_extract(doc, '$.to') AS dst, json_extract(doc, '$.resolution') AS resolution, json_extract(doc, '$.kind') AS kind, json_extract(doc, '$.line') AS line FROM rows WHERE json_extract(doc, '$.row') = 'edge';
+CREATE VIEW dep_unknown AS SELECT json_extract(doc, '$.path') AS path, json_extract(doc, '$.i') AS i, json_extract(doc, '$.code') AS code, json_extract(doc, '$.line') AS line, json_extract(doc, '$.decidable_by') AS decidable_by FROM rows WHERE json_extract(doc, '$.row') = 'unknown';
+```
+
+Which files depend on `util.py`, with a third answer for a file the read could not decide:
+
+```sql recipe=sql-deps-dependents
+SELECT f.path, CASE WHEN EXISTS (SELECT 1 FROM dep_edge e WHERE e.path = f.path AND e.dst = 'util.py' AND e.resolution = 'file') THEN 'depends' WHEN f.complete = 1 THEN 'no' ELSE 'undecided' END AS answer FROM dep_file f ORDER BY f.path;
+```
+
+The files that could not be decided, with what stopped the read and what would settle it:
+
+```sql recipe=sql-deps-undecided
+SELECT f.path, u.code, u.decidable_by FROM dep_file f JOIN dep_unknown u ON u.path = f.path WHERE f.complete = 0 AND NOT EXISTS (SELECT 1 FROM dep_edge e WHERE e.path = f.path AND e.dst = 'util.py' AND e.resolution = 'file') ORDER BY f.path, u.i;
+```
+
+**Unknown here.** No edge row for a file is not "no dependency" unless its `file` row has `complete` 1. A file that is not complete answers `undecided`, never `no`: its edge rows are a floor. In this tree `pkg/a.go` is read by the Go reader, which is not measured, so it is `undecided` for every target. An `edge` row with `resolution` `unknown` is a dependency the reader saw and could not place, and it matches no target. `-rows` does not combine with `-export`: exit 2.
+
 
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (its outline, at, deps, boundaries, schema, find and extract -rows commands as the six recipes use them), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading. Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (its outline, at, deps, deps -rows, boundaries, schema, find and extract -rows commands as the recipes use them), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading. Update it when these change.

@@ -93,7 +93,7 @@ Record a miss as a miss. The program closes when all four helper rows are proven
 
 ## Follow-on helper rows (outside the LP-8 build)
 
-- [ ] HLP-15 Row export for dependency edges: `deps -rows` prints one row per edge and one per unknown, copying the HLP-3 row contract, so cross-file questions are one SQL join. Scheduled after HLP-3 and LX-2 are proven [HLP-15] {id: HLP-15, oracle: lexical, path: docs/bench/readings/library-roadmap/hlp-15-deps-rows.md, pattern: "^HLP-15 verdict: PASS$", needs: "HLP-3,library-excellence.md#LX-2"}
+- [x] HLP-15 Row export for dependency edges: `deps -rows` prints one row per edge and one per unknown, copying the HLP-3 row contract, so cross-file questions are one SQL join. Scheduled after HLP-3 and LX-2 are proven [HLP-15] {id: HLP-15, oracle: lexical, path: docs/bench/readings/library-roadmap/hlp-15-deps-rows.md, pattern: "^HLP-15 verdict: PASS$", needs: "HLP-3,library-excellence.md#LX-2"}
 
 ## Register: futures with their triggers
 

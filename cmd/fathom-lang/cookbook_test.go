@@ -454,7 +454,7 @@ func TestAgentCookbook(t *testing.T) {
 
 	// The binary's own schemas.
 	schemas := map[string]func([]byte) error{}
-	for _, name := range []string{"extract", "rows", "at", "window", "outline", "find"} {
+	for _, name := range []string{"extract", "rows", "at", "window", "outline", "find", "deps-rows"} {
 		out, errw, code := runIn(root, "fathom-lang", "schema", name)
 		if code != 0 {
 			t.Fatalf("fathom-lang schema %s: exit %d: %s", name, code, errw)
@@ -502,6 +502,7 @@ func TestAgentCookbook(t *testing.T) {
 		"deps":         {0, "", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
 		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"rows":         {0, "rows", "jsonl", nil},
+		"deps-rows":    {0, "deps-rows", "jsonl", nil},
 		"find": {0, "find", "jsonl", func(t *testing.T, out, _ string) {
 			lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 			if len(lines) != 2 {
@@ -519,7 +520,8 @@ func TestAgentCookbook(t *testing.T) {
 			}
 		}},
 	}
-	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target"}
+	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target",
+		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided"}
 
 	t.Run("cookbook-names-match-the-test", func(t *testing.T) {
 		var have, want []string
@@ -723,6 +725,131 @@ func TestAgentCookbook(t *testing.T) {
 		sort.Slice(want3, func(i, j int) bool { return want3[i][0].(string) < want3[j][0].(string) })
 		if got := query("sql-refs-without-target"); len(want3) == 0 || !reflect.DeepEqual(got, want3) {
 			t.Errorf("references without an in-file target:\n got %v\nwant %v (and at least one file)", got, want3)
+		}
+	})
+
+	// Recipe 8 (HLP-15): the dependency rows loaded into SQLite, then the two queries, each held to an independent
+	// reference computed from the nested deps document of the same files.
+	t.Run("recipe/sql-deps", func(t *testing.T) {
+		rows := outputs["deps-rows"]
+		if rows == "" {
+			t.Fatal("the deps-rows recipe produced no output")
+		}
+		db, err := sql.Open("sqlite", ":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		db.SetMaxOpenConns(1)
+		if _, err := db.Exec(`CREATE TABLE rows (doc TEXT)`); err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(strings.TrimSuffix(rows, "\n"), "\n") {
+			if _, err := db.Exec(`INSERT INTO rows (doc) VALUES (?)`, line); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.Exec(recipes["sql-deps-setup"]); err != nil {
+			t.Fatalf("sql-deps-setup: %v", err)
+		}
+		list, _, _ := runIn(root, "git", "ls-files", "-z", "--", "*.go", "*.py", "*.ts")
+		files := strings.Split(strings.TrimSuffix(list, "\x00"), "\x00")
+		nested, errw, code := runIn(root, "fathom-lang", append([]string{"deps"}, files...)...)
+		if code != 0 {
+			t.Fatalf("deps: exit %d: %s", code, errw)
+		}
+		var doc struct {
+			Files []struct {
+				Path     string `json:"path"`
+				Complete bool   `json:"complete"`
+				Edges    []struct {
+					To         string `json:"to"`
+					Resolution string `json:"resolution"`
+				} `json:"edges"`
+				Unknowns []struct {
+					Code        string   `json:"code"`
+					DecidableBy []string `json:"decidable_by"`
+				} `json:"unknowns"`
+			} `json:"files"`
+		}
+		if err := json.Unmarshal([]byte(nested), &doc); err != nil {
+			t.Fatal(err)
+		}
+		const target = "util.py"
+		var wantAnswers, wantUndecided [][]any
+		counts := map[string]int{}
+		for _, f := range doc.Files {
+			depends := false
+			for _, e := range f.Edges {
+				if e.To == target && e.Resolution == "file" {
+					depends = true
+				}
+			}
+			answer := "undecided"
+			switch {
+			case depends:
+				answer = "depends"
+			case f.Complete:
+				answer = "no"
+			}
+			counts[answer]++
+			wantAnswers = append(wantAnswers, []any{f.Path, answer})
+			if answer == "undecided" {
+				for _, u := range f.Unknowns {
+					by, _ := json.Marshal(u.DecidableBy)
+					wantUndecided = append(wantUndecided, []any{f.Path, u.Code, string(by)})
+				}
+			}
+		}
+		scan := func(name string) [][]any {
+			rs, err := db.Query(recipes[name])
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			defer rs.Close()
+			cols, _ := rs.Columns()
+			var all [][]any
+			for rs.Next() {
+				vals := make([]any, len(cols))
+				ptrs := make([]any, len(cols))
+				for i := range vals {
+					ptrs[i] = &vals[i]
+				}
+				if err := rs.Scan(ptrs...); err != nil {
+					t.Fatal(err)
+				}
+				for i, v := range vals {
+					if b, ok := v.([]byte); ok {
+						vals[i] = string(b)
+					}
+				}
+				all = append(all, vals)
+			}
+			return all
+		}
+		if got := scan("sql-deps-dependents"); !reflect.DeepEqual(got, wantAnswers) {
+			t.Errorf("dependents of %s:\n got %v\nwant %v", target, got, wantAnswers)
+		}
+		// The fixture proves the refusal: a file with no edge to the target that is not complete is undecided, and
+		// never "no".
+		if counts["depends"] == 0 || counts["undecided"] == 0 || counts["no"] == 0 {
+			t.Errorf("the fixture must hold a dependent, an undecided and a no file, got %v", counts)
+		}
+		for _, r := range wantAnswers {
+			if r[1] == "no" {
+				var complete bool
+				for _, f := range doc.Files {
+					if f.Path == r[0] {
+						complete = f.Complete
+					}
+				}
+				if !complete {
+					t.Errorf("%v answered no for a file that is not complete", r)
+				}
+			}
+		}
+		if got := scan("sql-deps-undecided"); len(wantUndecided) == 0 || !reflect.DeepEqual(got, wantUndecided) {
+			t.Errorf("undecided files:\n got %v\nwant %v (and at least one)", got, wantUndecided)
 		}
 	})
 

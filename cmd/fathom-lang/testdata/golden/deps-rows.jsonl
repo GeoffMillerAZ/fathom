@@ -1,0 +1,8 @@
+{"row":"header","rows_version":1,"schema_version":1}
+{"row":"file","path":"lib/lib.go","dialect":"go","measured":false,"trusted":false,"complete":false}
+{"row":"edge","path":"lib/lib.go","i":0,"from":"lib/lib.go","kind":"config-ref","raw":"go.mod","to":"go.mod","resolution":"file","version":"","line":0,"provenance":"builtin"}
+{"row":"unknown","path":"lib/lib.go","i":0,"from":"lib/lib.go","code":"unmeasured-reader","raw":"","line":0,"decidable_by":[]}
+{"row":"file","path":"main.go","dialect":"go","measured":false,"trusted":false,"complete":false}
+{"row":"edge","path":"main.go","i":0,"from":"main.go","kind":"config-ref","raw":"go.mod","to":"go.mod","resolution":"file","version":"","line":0,"provenance":"builtin"}
+{"row":"edge","path":"main.go","i":1,"from":"main.go","kind":"import","raw":"example.com/control/lib","to":"lib","resolution":"directory","version":"","line":3,"provenance":"builtin"}
+{"row":"unknown","path":"main.go","i":0,"from":"main.go","code":"unmeasured-reader","raw":"","line":0,"decidable_by":[]}

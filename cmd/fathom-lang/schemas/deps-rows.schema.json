@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/deps-rows.schema.json",
+  "title": "fathom-lang deps -rows, one line (provisional)",
+  "description": "One line of fathom-lang deps -rows. Provisional: the shape may change in a minor release. A file row carries complete, measured and trusted: a consumer that finds no edge for a file whose complete is false has not found that the file has no dependency.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/HeaderRow"
+    },
+    {
+      "$ref": "#/$defs/FileRow"
+    },
+    {
+      "$ref": "#/$defs/EdgeRow"
+    },
+    {
+      "$ref": "#/$defs/UnknownRow"
+    }
+  ],
+  "$defs": {
+    "HeaderRow": {
+      "description": "The first line: the row shape version and the schema_version of the nested document the rows mirror.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "header"
+        },
+        "rows_version": {
+          "const": 1
+        },
+        "schema_version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "row",
+        "rows_version",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    "FileRow": {
+      "description": "One file, with every field of the nested file except its two arrays, which are the edge and unknown rows that follow. complete_kinds, when present, is a list in the file row.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "file"
+        },
+        "path": {
+          "type": "string"
+        },
+        "dialect": {
+          "type": "string"
+        },
+        "measured": {
+          "type": "boolean"
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "complete_kinds": {
+          "description": "The edge kinds proved complete although complete is false, sorted by wire value, each once. Absent when none is. Today only a measured JSON file lists any: embed and import.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "import",
+              "include",
+              "embed",
+              "build-input",
+              "exec",
+              "config-ref"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "supplied_resolver": {
+          "description": "True only when the read invoked a consumer-supplied resolver. Absent otherwise.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row",
+        "path",
+        "dialect",
+        "measured",
+        "trusted",
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeRow": {
+      "description": "One edge, at position i of the file's edges.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "edge"
+        },
+        "path": {
+          "type": "string"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "import",
+            "include",
+            "embed",
+            "build-input",
+            "exec",
+            "config-ref"
+          ]
+        },
+        "raw": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "file",
+            "directory",
+            "external",
+            "runtime",
+            "unknown"
+          ]
+        },
+        "version": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "enum": [
+            "builtin",
+            "pack",
+            "extension",
+            "declared"
+          ]
+        },
+        "implied": {
+          "description": "True only when no statement in from wrote the edge: the language runs the target because of where from sits, such as a Python package initializer of the file's own package. raw is then empty and line 0. Absent otherwise; a consumer that wants only written dependencies leaves implied edges out.",
+          "const": true
+        }
+      },
+      "required": [
+        "row",
+        "path",
+        "i",
+        "from",
+        "kind",
+        "raw",
+        "to",
+        "resolution",
+        "version",
+        "line",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "UnknownRow": {
+      "description": "One unknown, at position i of the file's unknowns. decidable_by stays an array.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "unknown"
+        },
+        "path": {
+          "type": "string"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from": {
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "dynamic-import",
+            "computed-path",
+            "unresolved-alias",
+            "missing-config",
+            "unbounded-glob",
+            "unsupported-construct",
+            "parse-error",
+            "unmeasured-reader",
+            "external-unpinned",
+            "read-limit",
+            "outside-tree"
+          ]
+        },
+        "raw": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decidable_by": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "toolchain",
+              "lockfile",
+              "config-file",
+              "observation",
+              "declaration"
+            ]
+          }
+        }
+      },
+      "required": [
+        "row",
+        "path",
+        "i",
+        "from",
+        "code",
+        "raw",
+        "line",
+        "decidable_by"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

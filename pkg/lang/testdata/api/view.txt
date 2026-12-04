@@ -100,6 +100,11 @@ func WriteJSONLines(w io.Writer, rows []Row) error
     WriteJSONLines writes each row as its MarshalJSON line followed by a
     newline: JSON Lines. It is what fathom-lang extract -rows prints.
 
+func WriteLines[R json.Marshaler](w io.Writer, rows []R) error
+    WriteLines writes each row as its MarshalJSON line followed by a newline:
+    JSON Lines. It is the one writer of row exports: WriteJSONLines is its form
+    for Row, and the dependency rows of pkg/lang/deps use it too.
+
 
 TYPES
 

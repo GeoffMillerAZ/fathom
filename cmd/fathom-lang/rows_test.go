@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -124,7 +125,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "review"}
+var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -182,7 +183,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]"} {
+	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
@@ -271,7 +272,7 @@ func TestSchemaFixturePairs(t *testing.T) {
 		}
 	}
 	// The faults the row says the schema rejects are all present.
-	for _, want := range []string{"rows.missing-required-field.json", "rows.wrong-type.json", "rows.unknown-row-kind.json", "extract.missing-required-field.json", "extract.wrong-type.json", "at.missing-required-field.json", "at.wrong-type.json", "outline.missing-required-field.json", "outline.wrong-type.json"} {
+	for _, want := range []string{"rows.missing-required-field.json", "rows.wrong-type.json", "rows.unknown-row-kind.json", "extract.missing-required-field.json", "extract.wrong-type.json", "at.missing-required-field.json", "at.wrong-type.json", "outline.missing-required-field.json", "outline.wrong-type.json", "deps.missing-required-field.json", "deps.wrong-type.json", "deps-rows.missing-required-field.json", "deps-rows.wrong-type.json", "deps-rows.unknown-row-kind.json", "deps-rows.wrong-rows-version.json", "deps.wrong-schema-version.json", "deps.negative-schema-version.json", "deps-rows.wrong-schema-version.json", "deps-rows.negative-schema-version.json"} {
 		if _, err := os.Stat(filepath.Join("testdata", "schema", "invalid", want)); err != nil {
 			t.Errorf("missing invalid fixture %s", want)
 		}
@@ -293,6 +294,19 @@ func jsonTags(v any) []string {
 		tag := strings.Split(rt.Field(i).Tag.Get("json"), ",")[0]
 		if tag != "" && tag != "-" {
 			out = append(out, tag)
+		}
+	}
+	return out
+}
+
+// omitemptyTags returns the JSON tags of v's struct that carry omitempty or omitzero: the properties a schema must not require.
+func omitemptyTags(v any) []string {
+	var out []string
+	rt := reflect.TypeOf(v)
+	for i := 0; i < rt.NumField(); i++ {
+		name, opts, _ := strings.Cut(rt.Field(i).Tag.Get("json"), ",")
+		if name != "" && name != "-" && (slices.Contains(strings.Split(opts, ","), "omitempty") || slices.Contains(strings.Split(opts, ","), "omitzero")) {
+			out = append(out, name)
 		}
 	}
 	return out

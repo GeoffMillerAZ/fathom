@@ -82,12 +82,12 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
                    [-max-memory SIZE]
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
-fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]
+fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
-fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export] PATH...
+fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
 fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
 fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
 fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
@@ -203,7 +203,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
 
-`schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, or the `outline -format json` document, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -222,6 +222,8 @@ A reference with no in-file target may still resolve in another file: the rows h
 unknowns. Read `complete` before using the edges for skip decisions. `-export` writes unit
 pairs for the declared-edge exchange. See the [dependency-edge contract](../contracts/dependency-edges.md)
 for the output and trust rules.
+
+`deps -rows` (provisional) prints JSON Lines in place of the nested document, from the same reads, flags and exit codes, so a cross-file question is one SQL join. The first line is `{"row":"header","rows_version":1,"schema_version":1}`. Each file then has one `file` row (every field of the nested file except its two arrays: `path`, `dialect`, `measured`, `trusted`, `complete`, and when present `complete_kinds` and `supplied_resolver`) followed by its `edge` rows and then its `unknown` rows, in array order. An `edge` or `unknown` row has `path`, `i` (the zero-based position in its array) and every field of the nested object under its JSON name, and `decidable_by` stays an array. `complete`, `measured` and `trusted` are on every `file` row, so a query can refuse to conclude that a file has no dependency when its `complete` is false: no edge row for such a file means the read did not find one, not that none exists. A file that could not be read has a `file` row with `complete` false and a `missing-config` or `read-limit` unknown, and the run exits 1. `-rows` with `-export` has no row meaning and exits 2. The rows carry nothing the nested document withholds, and a field added to the nested file, edge or unknown appears in its row under the same name. From Go, `deps.Header(schemaVersion)` and `deps.Rows(fileDeps)` give the same rows and `view.WriteLines` the same bytes. The shape may change in a minor release until the LP-8 readings pass and one release has shipped. The agent cookbook's recipe 8 runs one executed example in SQLite. The `fathom-lang rows` SQL kit reads extract rows only, not these.
 
 `pathfilters` checks whether each known file in a declared entry's dependency
 closure passes a GitHub Actions workflow's `push` and `pull_request` path filters
@@ -530,4 +532,4 @@ file reading starts. The usual Ctrl-C behavior resumes before the command writes
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, closure, cycles, paths, dialects, resources, deps, pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, closure, cycles, paths, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
