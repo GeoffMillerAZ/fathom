@@ -114,7 +114,16 @@ func (u *goUnion) Module(dir string) needsGoModule {
 		}
 		m.Tools = append(m.Tools, needsGoImport{Raw: tool.Path, Line: line})
 	}
+	for _, r := range cfg.manifest.Require {
+		m.Requires = append(m.Requires, r.Mod.Path)
+	}
+	slices.Sort(m.Requires)
 	for _, r := range cfg.manifest.Replace {
+		line := 0
+		if r.Syntax != nil {
+			line = r.Syntax.Start.Line
+		}
+		m.ReplaceLines = append(m.ReplaceLines, line)
 		if strings.HasPrefix(r.New.Path, "./") || strings.HasPrefix(r.New.Path, "../") ||
 			strings.HasPrefix(r.New.Path, "/") || r.New.Path == "." || r.New.Path == ".." {
 			m.LocalReplaces = append(m.LocalReplaces, r.Old.Path)

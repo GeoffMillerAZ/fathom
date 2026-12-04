@@ -48,6 +48,11 @@ const (
 	// NeedsWidenIncomplete: -on-unknown widen could not list a widened unit
 	// whole; the stopper names the unit and the reason.
 	NeedsWidenIncomplete = "widen-incomplete"
+	// NeedsOutsideCompleteSet: the reading lies outside the set the view
+	// can read complete (a -consumer flag, a native file in a needed
+	// directory, a replace line in the module file, a go.work file or a
+	// vendor directory at the root); the detail names the reason.
+	NeedsOutsideCompleteSet = "outside-complete-set"
 )
     The stopper causes U1 to U7 of the design note, a tree with no module file
     at its root, and a widened unit that could not be listed whole: a closed
@@ -215,6 +220,15 @@ type NeedsOptions struct {
 }
     NeedsOptions selects the consumer and the provider of one module tree.
 
+type NeedsOutsideModule struct {
+	Module string `json:"module"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+}
+    NeedsOutsideModule is one module outside the tree that a reach target ended
+    in, with the first file and line that reached it. The view does not read it,
+    so it cannot see that module import a package of this module back.
+
 type NeedsReach struct {
 	From string `json:"from"`
 	Line int    `json:"line"`
@@ -225,11 +239,16 @@ type NeedsReach struct {
     file (To is then the file).
 
 type NeedsReport struct {
-	Module           string         `json:"module"`
-	Provider         string         `json:"provider"`
-	Consumer         []string       `json:"consumer"`
-	NoTests          bool           `json:"no_tests"`
-	OnUnknown        string         `json:"on_unknown"`
+	Module    string   `json:"module"`
+	Provider  string   `json:"provider"`
+	Consumer  []string `json:"consumer"`
+	NoTests   bool     `json:"no_tests"`
+	OnUnknown string   `json:"on_unknown"`
+	// Complete is true only when no stopper fired. It covers the tree: a
+	// reading outside the narrowed set (NeedsOutsideCompleteSet) is never
+	// complete, the modules in OutsideModules are not read, and a go.work
+	// file above the root or named by GOWORK, which the toolchain would
+	// use, is not seen.
 	Complete         bool           `json:"complete"`
 	Needed           []string       `json:"needed_directories"`
 	Kept             []NeedsKept    `json:"kept"`
@@ -241,11 +260,14 @@ type NeedsReport struct {
 	// PassedThrough are the in-module directories outside the consumer and
 	// the provider whose admitted non-test Go files were followed to reach
 	// the provider. They are not kept.
-	PassedThrough []string    `json:"passed_through_directories"`
-	ConsumerFiles int         `json:"consumer_files"`
-	ProviderFiles int         `json:"provider_files"`
-	Skipped       []NeedsSkip `json:"skipped"`
-	Limits        NeedsLimits `json:"limits"`
+	PassedThrough []string `json:"passed_through_directories"`
+	// OutsideModules are the modules outside the tree that a target ended
+	// in. Complete covers the tree: none of them is read.
+	OutsideModules []NeedsOutsideModule `json:"outside_modules"`
+	ConsumerFiles  int                  `json:"consumer_files"`
+	ProviderFiles  int                  `json:"provider_files"`
+	Skipped        []NeedsSkip          `json:"skipped"`
+	Limits         NeedsLimits          `json:"limits"`
 }
     NeedsReport is the need set of one consumer on one provider.
 

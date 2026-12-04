@@ -7,7 +7,7 @@
   ],
   "no_tests": false,
   "on_unknown": "refuse",
-  "complete": true,
+  "complete": false,
   "needed_directories": [
     "lib/a",
     "lib/b",
@@ -211,7 +211,20 @@
       ]
     }
   ],
-  "stoppers": [],
+  "stoppers": [
+    {
+      "cause": "outside-complete-set",
+      "file": "",
+      "line": 0,
+      "detail": "a -consumer flag: complete is read only for the whole consumer"
+    },
+    {
+      "cause": "outside-complete-set",
+      "file": "lib/a/a.c",
+      "line": 0,
+      "detail": "a native file in a needed directory"
+    }
+  ],
   "unresolved_listed": [],
   "kept_without_proof": [],
   "reaches": [
@@ -268,6 +281,7 @@
     "cmd/app"
   ],
   "passed_through_directories": [],
+  "outside_modules": [],
   "consumer_files": 2,
   "provider_files": 9,
   "skipped": [],

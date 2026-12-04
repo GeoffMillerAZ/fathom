@@ -79,7 +79,7 @@ func TestNeedsPassesThroughSkippedConsumerDirectories(t *testing.T) {
 					"lib/a/a.go":           "package a\n",
 				})
 				r := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: consumer})
-				if !r.Complete {
+				if !needsRulesComplete(r) {
 					t.Fatalf("stoppers %v", needsCauses(r))
 				}
 				if !slices.Equal(r.Needed, []string{"lib/a"}) {
@@ -225,7 +225,7 @@ func TestNeedsUncheckedNativeFormsAreStoppers(t *testing.T) {
 		"lib/a/x.s": "#include \"textflag.h\"\n",
 	})
 	r := needsRun(t, root, deps.NeedsOptions{Provider: "lib"})
-	if !r.Complete {
+	if !needsRulesComplete(r) {
 		t.Fatalf("inert forms stopped the reading: %v", r.Stoppers)
 	}
 }
