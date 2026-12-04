@@ -1,4 +1,4 @@
-package view_test
+package deps_test
 
 import (
 	"bytes"
@@ -12,13 +12,12 @@ import (
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
-	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-func needsRun(t *testing.T, root string, opt view.NeedsOptions) view.NeedsReport {
+func needsRun(t *testing.T, root string, opt deps.NeedsOptions) deps.NeedsReport {
 	t.Helper()
 	fsys := os.DirFS(root)
-	r, err := view.Needs(t.Context(), fsys, deps.GoNeeds(t.Context(), fsys), opt)
+	r, err := deps.Needs(t.Context(), fsys, opt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +42,7 @@ func needsTree(t *testing.T, files map[string]string) string {
 	return root
 }
 
-func needsCauses(r view.NeedsReport) []string {
+func needsCauses(r deps.NeedsReport) []string {
 	var out []string
 	for _, s := range r.Stoppers {
 		out = append(out, s.Cause+" "+s.File)
@@ -51,7 +50,7 @@ func needsCauses(r view.NeedsReport) []string {
 	return out
 }
 
-func needsKept(r view.NeedsReport) map[string]string {
+func needsKept(r deps.NeedsReport) map[string]string {
 	out := map[string]string{}
 	for _, k := range r.Kept {
 		out[k.Path] = k.Reason + "/" + k.Label
@@ -63,7 +62,7 @@ const needsMod = "module example.com/needs\n\ngo 1.24\n"
 
 // The reachability fixture (LX-67 count, section 1) read by the product view.
 func TestNeedsFixtureReadsComplete(t *testing.T) {
-	opt := view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
+	opt := deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
 	got := needsRun(t, "testdata/needs/fixture", opt)
 	if !got.Complete || len(got.Stoppers) != 0 {
 		t.Fatalf("complete = %v, stoppers %+v", got.Complete, got.Stoppers)
@@ -128,7 +127,7 @@ func mapsEqual(a, b map[string]string) bool {
 // U1 is decided by the header alone, as the toolchain reads imports, and only
 // for a followed file, whichever call parsed the file first.
 func TestNeedsU1HeaderOnly(t *testing.T) {
-	opt := view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
+	opt := deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
 	t.Run("body error, header imports followed", func(t *testing.T) {
 		r := needsRun(t, needsTree(t, map[string]string{
 			"go.mod":          needsMod,
@@ -161,7 +160,7 @@ func TestNeedsU1HeaderOnly(t *testing.T) {
 			"lib/h/h.go":      "package h\n\nimport (\n\t_ \"example.com/needs/lib/y\n",
 			"lib/y/y.go":      "package y\n",
 		}), opt)
-		if r.Complete || !slices.Contains(needsCauses(r), view.NeedsU1Parse+" lib/h/h.go") {
+		if r.Complete || !slices.Contains(needsCauses(r), deps.NeedsU1Parse+" lib/h/h.go") {
 			t.Fatalf("complete %v stoppers %v, want U1 on lib/h/h.go", r.Complete, needsCauses(r))
 		}
 	})
@@ -172,7 +171,7 @@ func TestNeedsU1HeaderOnly(t *testing.T) {
 // fixtures written from scratch, at least three per rule.
 func TestNeedsRuleFixtures(t *testing.T) {
 	app := "package main\n\nfunc main() {}\n"
-	opt := view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
+	opt := deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
 	cases := []struct {
 		name       string
 		files      map[string]string
@@ -186,7 +185,7 @@ func TestNeedsRuleFixtures(t *testing.T) {
 		{name: "tool line reaches a provider command",
 			files: map[string]string{"go.mod": needsMod + "\ntool example.com/needs/lib/gen\n", "cmd/app/main.go": app,
 				"lib/gen/main.go": "package main\n\nimport _ \"example.com/needs/lib/util\"\n\nfunc main() {}\n", "lib/util/u.go": "package util\n"},
-			needed: []string{"lib/gen", "lib/util"}, chainKinds: map[string]string{"lib/gen/main.go": view.NeedsTool, "lib/util/u.go": view.NeedsTool}},
+			needed: []string{"lib/gen", "lib/util"}, chainKinds: map[string]string{"lib/gen/main.go": deps.NeedsTool, "lib/util/u.go": deps.NeedsTool}},
 		{name: "tool line keeps default.pgo of the provider main package",
 			files: map[string]string{"go.mod": needsMod + "\ntool example.com/needs/lib/gen\n", "cmd/app/main.go": app,
 				"lib/gen/main.go": "package main\n\nfunc main() {}\n", "lib/gen/default.pgo": "pgo\n"},
@@ -196,13 +195,13 @@ func TestNeedsRuleFixtures(t *testing.T) {
 			needed: []string{}},
 		{name: "tool line to a missing provider package is a stopper",
 			files:  map[string]string{"go.mod": needsMod + "\ntool example.com/needs/lib/missing\n", "cmd/app/main.go": app, "lib/k/k.go": "package k\n"},
-			needed: []string{}, stoppers: []string{view.NeedsU2Unresolved + " go.mod"}},
+			needed: []string{}, stoppers: []string{deps.NeedsU2Unresolved + " go.mod"}},
 		// Linkname lines (E6).
 		{name: "linkname from a root reaches a provider package",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"unsafe\"\n\n//go:linkname f example.com/needs/lib/l.F\nfunc f()\n\nfunc main() {}\n",
 				"lib/l/l.go":      "package l\n\nfunc F() {}\n"},
-			needed: []string{"lib/l"}, chainKinds: map[string]string{"lib/l/l.go": view.NeedsLinkname}},
+			needed: []string{"lib/l"}, chainKinds: map[string]string{"lib/l/l.go": deps.NeedsLinkname}},
 		{name: "linkname from a provider file reaches another provider package",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"example.com/needs/lib/a\"\n\nfunc main() {}\n",
@@ -217,7 +216,7 @@ func TestNeedsRuleFixtures(t *testing.T) {
 		{name: "linkname naming a missing provider package is a stopper",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"unsafe\"\n\n//go:linkname f example.com/needs/lib/gone.F\nfunc f()\n\nfunc main() {}\n", "lib/k/k.go": "package k\n"},
-			needed: []string{}, stoppers: []string{view.NeedsU2Unresolved + " cmd/app/main.go"}},
+			needed: []string{}, stoppers: []string{deps.NeedsU2Unresolved + " cmd/app/main.go"}},
 		// Compiled companions (E3).
 		{name: "companions of a needed directory are kept",
 			files: map[string]string{"go.mod": needsMod,
@@ -242,22 +241,22 @@ func TestNeedsRuleFixtures(t *testing.T) {
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"example.com/needs/lib/cg\"\n\nfunc main() {}\n",
 				"lib/cg/cg.go":    "package cg\n\n// #include \"../inc/x.h\"\nimport \"C\"\n", "lib/inc/x.h": "int x;\n"},
-			needed: []string{"lib/cg"}, stoppers: []string{view.NeedsU5Native + " lib/cg/cg.go"}},
+			needed: []string{"lib/cg"}, stoppers: []string{deps.NeedsU5Native + " lib/cg/cg.go"}},
 		{name: "preamble include path with SRCDIR and ..",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"example.com/needs/lib/cg\"\n\nfunc main() {}\n",
 				"lib/cg/cg.go":    "package cg\n\n// #cgo CFLAGS: -I${SRCDIR}/../inc\n// #include <x.h>\nimport \"C\"\n", "lib/inc/x.h": "int x;\n"},
-			needed: []string{"lib/cg"}, stoppers: []string{view.NeedsU5Native + " lib/cg/cg.go"}},
+			needed: []string{"lib/cg"}, stoppers: []string{deps.NeedsU5Native + " lib/cg/cg.go"}},
 		{name: "preamble include path written as two fields",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"example.com/needs/lib/cg\"\n\nfunc main() {}\n",
 				"lib/cg/cg.go":    "package cg\n\n// #cgo CFLAGS: -I ../inc\nimport \"C\"\n", "lib/inc/x.h": "int x;\n"},
-			needed: []string{"lib/cg"}, stoppers: []string{view.NeedsU5Native + " lib/cg/cg.go"}},
+			needed: []string{"lib/cg"}, stoppers: []string{deps.NeedsU5Native + " lib/cg/cg.go"}},
 		{name: "native file quoted include outside the directory",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"example.com/needs/lib/cg\"\n\nfunc main() {}\n",
 				"lib/cg/cg.go":    "package cg\n", "lib/cg/cg.c": "#include \"../inc/x.h\"\n", "lib/inc/x.h": "int x;\n"},
-			needed: []string{"lib/cg"}, stoppers: []string{view.NeedsU5Native + " lib/cg/cg.c"}},
+			needed: []string{"lib/cg"}, stoppers: []string{deps.NeedsU5Native + " lib/cg/cg.c"}},
 		{name: "system headers, plain library flags and same-directory includes are not stoppers",
 			files: map[string]string{"go.mod": needsMod,
 				"cmd/app/main.go": "package main\n\nimport _ \"example.com/needs/lib/cg\"\n\nfunc main() {}\n",
@@ -313,18 +312,18 @@ func TestNeedsWiden(t *testing.T) {
 		"lib/plain/p.go":   "package plain\n",
 	}
 	root := needsTree(t, files)
-	refuse := needsRun(t, root, view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-	if refuse.Complete || len(refuse.KeptWithoutProof) != 0 || !slices.Contains(needsCauses(refuse), view.NeedsU2Unresolved+" cmd/app/main.go") {
+	refuse := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
+	if refuse.Complete || len(refuse.KeptWithoutProof) != 0 || !slices.Contains(needsCauses(refuse), deps.NeedsU2Unresolved+" cmd/app/main.go") {
 		t.Fatalf("refuse: complete %v stoppers %v widened %v", refuse.Complete, needsCauses(refuse), refuse.KeptWithoutProof)
 	}
-	widen := needsRun(t, root, view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, OnUnknown: view.NeedsWiden})
+	widen := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, OnUnknown: deps.NeedsWiden})
 	if widen.Complete {
 		t.Fatal("widen reads complete")
 	}
 	var paths []string
 	for _, w := range widen.KeptWithoutProof {
 		paths = append(paths, w.Path)
-		if w.Cause != view.NeedsU2Unresolved || w.Unit != "lib" {
+		if w.Cause != deps.NeedsU2Unresolved || w.Unit != "lib" {
 			t.Errorf("widened %+v", w)
 		}
 	}
@@ -335,7 +334,7 @@ func TestNeedsWiden(t *testing.T) {
 
 // U7: a walk limit that is reached is a stopper and is stated.
 func TestNeedsLimitIsAStopper(t *testing.T) {
-	r := needsRun(t, "testdata/needs/fixture", view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, MaxFiles: 3})
+	r := needsRun(t, "testdata/needs/fixture", deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, MaxFiles: 3})
 	if r.Complete || !slices.Equal(r.Limits.Reached, []string{"max_files"}) || r.Limits.MaxFiles != 3 {
 		t.Fatalf("complete %v limits %+v stoppers %v", r.Complete, r.Limits, needsCauses(r))
 	}
@@ -360,9 +359,9 @@ func TestNeedsSymlinksAreNotFollowed(t *testing.T) {
 	if err := os.Symlink(filepath.Join(root, "outside.go"), filepath.Join(root, "lib/s/link.go")); err != nil {
 		t.Skip(err)
 	}
-	r := needsRun(t, root, view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
+	r := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
 	causes := needsCauses(r)
-	if r.Complete || !slices.Contains(causes, view.NeedsU4Embed+" lib/s/s.go") || !slices.Contains(causes, view.NeedsU6Unread+" lib/s/link.go") {
+	if r.Complete || !slices.Contains(causes, deps.NeedsU4Embed+" lib/s/s.go") || !slices.Contains(causes, deps.NeedsU6Unread+" lib/s/link.go") {
 		t.Fatalf("stoppers %v", causes)
 	}
 	if _, ok := needsKept(r)["lib/s/data.txt"]; ok {
@@ -372,7 +371,7 @@ func TestNeedsSymlinksAreNotFollowed(t *testing.T) {
 
 // B8: sorted, byte-identical on two runs and from a second checkout path.
 func TestNeedsDeterministic(t *testing.T) {
-	opt := view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
+	opt := deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}}
 	encode := func(root string) []byte {
 		r := needsRun(t, root, opt)
 		b, err := json.Marshal(r)
@@ -398,7 +397,7 @@ func TestNeedsDeterministic(t *testing.T) {
 }
 
 func TestNeedsRefusesBadInput(t *testing.T) {
-	for _, opt := range []view.NeedsOptions{
+	for _, opt := range []deps.NeedsOptions{
 		{Provider: ""},
 		{Provider: "../x"},
 		{Provider: "."},
@@ -407,7 +406,7 @@ func TestNeedsRefusesBadInput(t *testing.T) {
 		{Provider: "nowhere"},
 	} {
 		fsys := os.DirFS("testdata/needs/fixture")
-		if _, err := view.Needs(t.Context(), fsys, deps.GoNeeds(t.Context(), fsys), opt); err == nil {
+		if _, err := deps.Needs(t.Context(), fsys, opt); err == nil {
 			t.Errorf("%+v: no error", opt)
 		}
 	}
@@ -418,12 +417,12 @@ func TestNeedsRefusesBadInput(t *testing.T) {
 // platforms; a file labelled `no build selects` is in no platform's GoFiles
 // or CgoFiles.
 func TestNeedsHarnessCompareFiles(t *testing.T) {
-	kept := []view.NeedsKept{
-		{Path: "p/a.go", Reason: view.NeedsUnit, Label: view.NeedsSelected},
-		{Path: "p/b.go", Reason: view.NeedsUnit, Label: view.NeedsNoBuildSelects}, // built on one platform: a label violation
-		{Path: "p/c.go", Reason: view.NeedsUnit, Label: view.NeedsNoBuildSelects}, // names ignore
-		{Path: "p/d.go", Reason: view.NeedsUnit, Label: view.NeedsSelected},       // selected, no platform builds it
-		{Path: "p/x.c", Reason: view.NeedsCompanion},
+	kept := []deps.NeedsKept{
+		{Path: "p/a.go", Reason: deps.NeedsUnit, Label: deps.NeedsSelected},
+		{Path: "p/b.go", Reason: deps.NeedsUnit, Label: deps.NeedsNoBuildSelects}, // built on one platform: a label violation
+		{Path: "p/c.go", Reason: deps.NeedsUnit, Label: deps.NeedsNoBuildSelects}, // names ignore
+		{Path: "p/d.go", Reason: deps.NeedsUnit, Label: deps.NeedsSelected},       // selected, no platform builds it
+		{Path: "p/x.c", Reason: deps.NeedsCompanion},
 	}
 	lines := []string{
 		"linux/amd64\tB\tp/a.go", "linux/amd64\tI\tp/b.go", "linux/amd64\tI\tp/c.go", "linux/amd64\tI\tp/d.go", "linux/amd64\tC\tp/x.c",
@@ -452,7 +451,7 @@ func TestNeedsHarnessCompareFiles(t *testing.T) {
 // it and why no five-platform build with default tags selects that file.
 func TestNeedsHarnessExplainExtras(t *testing.T) {
 	fsys := os.DirFS("testdata/needs/extra")
-	r := needsRun(t, "testdata/needs/extra", view.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
+	r := needsRun(t, "testdata/needs/extra", deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
 	if !r.Complete {
 		t.Fatalf("stoppers %v", needsCauses(r))
 	}

@@ -1,4 +1,4 @@
-package view
+package deps
 
 // needs.go -- LX-67, the Go part of use case U19 (minimal vendoring): for a
 // consumer and a provider inside one module tree, the provider files the
@@ -6,10 +6,9 @@ package view
 // defines it, each with a reason and one shortest chain, and the stoppers
 // that keep the set from being proven complete. Design note:
 // docs/design/minimal-vendoring-needs-go.md. The Go facts come from the Go
-// dependency reader's own union read, which the caller passes in as a
-// NeedsGo (deps.GoNeeds): this package imports pkg/lang and the standard
-// library only (HLP-1). Nothing here runs a tool, uses the network or
-// follows a symlink.
+// dependency reader's own union read (go_union.go), unexported: the public
+// surface is Needs, its options and its result types. Nothing here runs a
+// tool, uses the network or follows a symlink.
 
 import (
 	"cmp"
@@ -160,20 +159,20 @@ type NeedsReport struct {
 	Limits           NeedsLimits    `json:"limits"`
 }
 
-// NeedsGoImport is one import spec, or one tool line of a module file.
-type NeedsGoImport struct {
+// needsGoImport is one import spec, or one tool line of a module file.
+type needsGoImport struct {
 	Raw  string
 	Line int
 }
 
-// NeedsGoComment is one comment line with its line number.
-type NeedsGoComment struct {
+// needsGoComment is one comment line with its line number.
+type needsGoComment struct {
 	Line int
 	Text string
 }
 
-// NeedsGoFile is what the union read of one Go file observed.
-type NeedsGoFile struct {
+// needsGoFile is what the union read of one Go file observed.
+type needsGoFile struct {
 	// Skip is the reader's reason a file was not read ("" when it was).
 	Skip string
 	// Package is the package clause, "" when none parses.
@@ -185,60 +184,32 @@ type NeedsGoFile struct {
 	// true when the header names the ignore tag.
 	Admitted bool
 	Ignore   bool
-	Imports  []NeedsGoImport
+	Imports  []needsGoImport
 	// Directives is every //go: line comment of the file, by a lexical scan.
-	Directives []NeedsGoComment
+	Directives []needsGoComment
 	// Cgo holds the preamble lines of import "C", each with its line.
-	Cgo []NeedsGoComment
+	Cgo []needsGoComment
 }
 
-// NeedsGoModule is the module configuration that governs a directory.
-type NeedsGoModule struct {
+// needsGoModule is the module configuration that governs a directory.
+type needsGoModule struct {
 	// Dir is the directory of the governing go.mod, "" when none.
 	Dir  string
 	Path string
 	// Ambiguous is true when a go.work or a vendor directory makes the
 	// module context undecidable from the tree.
 	Ambiguous bool
-	Tools     []NeedsGoImport
+	Tools     []needsGoImport
 	// LocalReplaces are module paths a replace line points at a local path.
 	LocalReplaces []string
 }
 
-// NeedsGoResolution is the reader's answer for one import in union mode.
-type NeedsGoResolution struct {
+// needsGoResolution is the reader's answer for one import in union mode.
+type needsGoResolution struct {
 	// Dir is the package directory when the import resolves inside the tree.
 	Dir string
 	// Codes are the reader's unknown codes recorded while resolving.
 	Codes []string
-}
-
-// NeedsGo is the Go dependency reader's union read of one tree
-// (deps.GoNeeds): the reader's own parse, path checks, bounded reads, module
-// configuration and import resolution, with the toolchain's "any tag"
-// constraint rule. Package view imports pkg/lang only (HLP-1), so the read is
-// passed in.
-type NeedsGo interface {
-	File(name string) NeedsGoFile
-	Module(dir string) NeedsGoModule
-	// Resolve resolves raw from a file in fromDir. command admits a main
-	// package as the target (a tool line).
-	Resolve(fromDir, raw string, line int, command bool) NeedsGoResolution
-	// Read returns a regular file's bytes under the reader's bounds, or the
-	// reader's reason it could not.
-	Read(name string) ([]byte, string)
-	// Stat reports a path without following a symlink anywhere along it.
-	Stat(name string) (fs.FileInfo, error)
-	// Companion reports whether a file name is a compiled companion by the
-	// reader's own closed list of suffixes.
-	Companion(name string) bool
-	// ValidImport and ValidFileName are the module rules for an import path
-	// and a file name element.
-	ValidImport(path string) bool
-	ValidFileName(name string) bool
-	// MaxFileBytes and MaxDirectoryEntries are the reader's bounds.
-	MaxFileBytes() int
-	MaxDirectoryEntries() int
 }
 
 // ErrNeedsInput identifies a malformed provider or consumer.
@@ -247,10 +218,10 @@ var ErrNeedsInput = errors.New("needs: invalid input")
 type needsRun struct {
 	ctx      context.Context
 	fsys     fs.FS
-	r        NeedsGo
+	r        *goUnion
 	opt      NeedsOptions
 	rep      *NeedsReport
-	mod      NeedsGoModule
+	mod      needsGoModule
 	nested   []string
 	goFiles  map[string][]string
 	needed   map[string]bool
@@ -278,9 +249,11 @@ func needsCleanPath(p string) (string, bool) {
 }
 
 // Needs computes the need set of opt.Consumer on opt.Provider in the module
-// tree fsys, whose root holds the module file. src is the Go dependency
-// reader's union read of the same tree (deps.GoNeeds).
-func Needs(ctx context.Context, fsys fs.FS, src NeedsGo, opt NeedsOptions) (NeedsReport, error) {
+// tree fsys, whose root holds the module file. The Go facts come from the
+// reader's own Go read in union mode (go_union.go), which no caller can
+// replace. It reads under the reader's bounds, never follows a symlink and
+// runs no tool.
+func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, error) {
 	provider, ok := needsCleanPath(opt.Provider)
 	if !ok || opt.Provider == "" {
 		return NeedsReport{}, fmt.Errorf("%w: the provider must be a relative slash path", ErrNeedsInput)
@@ -326,10 +299,7 @@ func Needs(ctx context.Context, fsys fs.FS, src NeedsGo, opt NeedsOptions) (Need
 	if shown == nil {
 		shown = []string{}
 	}
-	if src == nil {
-		return NeedsReport{}, fmt.Errorf("%w: no Go union read", ErrNeedsInput)
-	}
-	r := src
+	r := newGoUnion(ctx, fsys)
 	n := &needsRun{
 		ctx: ctx, fsys: fsys, r: r, opt: opt,
 		rep: &NeedsReport{Provider: provider, Consumer: shown, NoTests: opt.NoTests, OnUnknown: opt.OnUnknown,
@@ -607,7 +577,7 @@ func (n *needsRun) resolve(fromDir, raw, file string, line int, command bool) (s
 
 // follow reads the imports, embeds, linkname lines and cgo preamble of one
 // admitted Go file.
-func (n *needsRun) follow(name string, f NeedsGoFile, base []NeedsStep, root bool) {
+func (n *needsRun) follow(name string, f needsGoFile, base []NeedsStep, root bool) {
 	if !f.Header {
 		n.stop(NeedsU1Parse, name, 0, "", "imports do not parse")
 		return

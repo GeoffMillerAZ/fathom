@@ -1,8 +1,9 @@
-package view_test
+package deps_test
 
 import (
 	"fmt"
 	"go/build/constraint"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -120,13 +121,13 @@ func TestLX67B4ConstraintRule(t *testing.T) {
 			vendored[l] = true
 		}
 	}
-	reader := deps.GoNeeds(t.Context(), os.DirFS(dep))
+	depFS := os.DirFS(dep)
 	var diffs []string
 	forms := map[string]int{}
 	for _, it := range items {
 		forms[it.form]++
 		base := filepath.Base(it.file)
-		admitted := !strings.HasPrefix(base, "_") && !strings.HasPrefix(base, ".") && reader.File(it.file).Admitted
+		admitted := !strings.HasPrefix(base, "_") && !strings.HasPrefix(base, ".") && lx67Admitted(t, depFS, it.file)
 		if admitted != vendored[it.imp] {
 			diffs = append(diffs, fmt.Sprintf("%s [%s] %s: view %v, go mod vendor %v", it.file, it.form, it.expr, admitted, vendored[it.imp]))
 		}
@@ -141,4 +142,9 @@ func TestLX67B4ConstraintRule(t *testing.T) {
 	for _, d := range diffs {
 		t.Error(d)
 	}
+}
+
+func lx67Admitted(t *testing.T, fsys fs.FS, name string) bool {
+	admitted, _ := deps.NeedsUnionFile(t.Context(), fsys, name)
+	return admitted
 }

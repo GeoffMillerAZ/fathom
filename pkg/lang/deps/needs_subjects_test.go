@@ -1,4 +1,4 @@
-package view_test
+package deps_test
 
 // LX-67 bars on the pinned subjects (calibration/oracles/lx-needs/pins.json),
 // the product view graded against the Go toolchain. Opt-in, skipped without
@@ -35,7 +35,6 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
-	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 	"golang.org/x/mod/modfile"
 )
 
@@ -91,7 +90,7 @@ func lx67Under(dir, prefix string) bool { return dir == prefix || strings.HasPre
 
 // lx67Subject checks the pin and returns the tree, the view's options and
 // the classifiers they mean.
-func lx67Subject(t *testing.T, pin lx67Pin) (root string, opt view.NeedsOptions, consumer, provider func(string) bool) {
+func lx67Subject(t *testing.T, pin lx67Pin) (root string, opt deps.NeedsOptions, consumer, provider func(string) bool) {
 	t.Helper()
 	root = filepath.Join(os.Getenv("FATHOM_LX67_SUBJECTS"), pin.Name)
 	out, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
@@ -104,7 +103,7 @@ func lx67Subject(t *testing.T, pin lx67Pin) (root string, opt view.NeedsOptions,
 	if len(pin.Excluded) > 0 {
 		// Every package directory outside the excluded prefixes: the root
 		// package and each other top-level directory as a subtree.
-		opt = view.NeedsOptions{Provider: pin.Provider, Consumer: []string{"."}}
+		opt = deps.NeedsOptions{Provider: pin.Provider, Consumer: []string{"."}}
 		entries, err := os.ReadDir(root)
 		if err != nil {
 			t.Fatal(err)
@@ -126,20 +125,20 @@ func lx67Subject(t *testing.T, pin lx67Pin) (root string, opt view.NeedsOptions,
 		}
 		provider = func(d string) bool { return lx67Under(d, pin.Provider) }
 	} else {
-		opt = view.NeedsOptions{Provider: ".", Consumer: []string{pin.Consumer}}
+		opt = deps.NeedsOptions{Provider: ".", Consumer: []string{pin.Consumer}}
 		consumer = func(d string) bool { return d == pin.Consumer }
 		provider = func(d string) bool { return d != pin.Consumer }
 	}
 	return root, opt, consumer, provider
 }
 
-func lx67Run(t *testing.T, root string, opt view.NeedsOptions) (view.NeedsReport, time.Duration) {
+func lx67Run(t *testing.T, root string, opt deps.NeedsOptions) (deps.NeedsReport, time.Duration) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Minute)
 	defer cancel()
 	start := time.Now()
 	fsys := os.DirFS(root)
-	r, err := view.Needs(ctx, fsys, deps.GoNeeds(ctx, fsys), opt)
+	r, err := deps.Needs(ctx, fsys, opt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +198,7 @@ type lx67Grade struct {
 	Go               string           `json:"go"`
 	Complete         bool             `json:"complete"`
 	Seconds          float64          `json:"seconds"`
-	Limits           view.NeedsLimits `json:"limits"`
+	Limits           deps.NeedsLimits `json:"limits"`
 	StoppersByCause  map[string]int   `json:"stoppers_by_cause"`
 	Listed           int              `json:"unresolved_listed"`
 	TruthDirs        int              `json:"truth_directories"`
@@ -342,7 +341,7 @@ func TestLX67Bars(t *testing.T) {
 
 // lx67Files is B3 (C3 as the note defines it, with the label check) and B5
 // (embed expansion per platform over the files that platform builds).
-func lx67Files(t *testing.T, pin lx67Pin, root string, r view.NeedsReport, needed map[string]bool) (lx67Diff, lx67EmbedGrade) {
+func lx67Files(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, needed map[string]bool) (lx67Diff, lx67EmbedGrade) {
 	var pkgs []string
 	for _, n := range r.Needed {
 		pkgs = append(pkgs, path.Join(r.Module, n))
@@ -378,14 +377,17 @@ func lx67Files(t *testing.T, pin lx67Pin, root string, r view.NeedsReport, neede
 			}
 		}
 	}
-	reader := deps.GoNeeds(t.Context(), os.DirFS(root))
-	d := lx67CompareFiles(r.Kept, needed, lines, func(rel string) bool { return reader.File(rel).Ignore })
+	rootFS := os.DirFS(root)
+	d := lx67CompareFiles(r.Kept, needed, lines, func(rel string) bool {
+		_, ignore := deps.NeedsUnionFile(t.Context(), rootFS, rel)
+		return ignore
+	})
 	// B5: the embed targets of the files a platform builds equal that
 	// platform's embed file list, on every needed package with no embed
 	// error. A target reached only from files no platform builds is listed.
 	embedFrom := map[string][]string{}
 	for _, e := range r.Reaches {
-		if e.Kind == view.NeedsEmbed {
+		if e.Kind == deps.NeedsEmbed {
 			embedFrom[e.To] = append(embedFrom[e.To], e.From)
 		}
 	}
@@ -447,7 +449,7 @@ func embedPkg(f string, embedFrom map[string][]string) string {
 // chain is an import, embed, tool or linkname line at the stated file and
 // line, starting at a consumer root and continuing from the unit the
 // previous step reached.
-func lx67Reasons(t *testing.T, root string, r view.NeedsReport, consumer func(string) bool) lx67ReasonGrade {
+func lx67Reasons(t *testing.T, root string, r deps.NeedsReport, consumer func(string) bool) lx67ReasonGrade {
 	const seed = 67
 	g := lx67ReasonGrade{Seed: seed}
 	rng := rand.New(rand.NewPCG(seed, seed))
@@ -486,26 +488,26 @@ func lx67Reasons(t *testing.T, root string, r view.NeedsReport, consumer func(st
 				want = r.Module
 			}
 			switch s.Kind {
-			case view.NeedsImport:
+			case deps.NeedsImport:
 				if !strings.Contains(text, `"`+want+`"`) {
 					fail(fmt.Sprintf("step %d %s:%d does not import %s", i, s.File, s.Line, want))
 				}
-			case view.NeedsLinkname:
+			case deps.NeedsLinkname:
 				if !strings.Contains(text, "//go:linkname") || !strings.Contains(text, want+".") {
 					fail(fmt.Sprintf("step %d %s:%d is no linkname to %s", i, s.File, s.Line, want))
 				}
-			case view.NeedsTool:
+			case deps.NeedsTool:
 				if s.File != "go.mod" || !strings.Contains(text, want) {
 					fail(fmt.Sprintf("step %d go.mod:%d is no tool line for %s", i, s.Line, want))
 				}
-			case view.NeedsEmbed:
+			case deps.NeedsEmbed:
 				if i != len(k.Chain)-1 || !strings.Contains(text, "//go:embed") {
 					fail(fmt.Sprintf("step %d %s:%d is no embed line", i, s.File, s.Line))
 				}
 			default:
 				fail("unknown step kind " + s.Kind)
 			}
-			if i == 0 && s.Kind != view.NeedsTool && !consumer(path.Dir(s.File)) {
+			if i == 0 && s.Kind != deps.NeedsTool && !consumer(path.Dir(s.File)) {
 				fail("chain does not start at a consumer root: " + s.File)
 			}
 		}
@@ -516,7 +518,7 @@ func lx67Reasons(t *testing.T, root string, r view.NeedsReport, consumer func(st
 // lx67Build is B9: a scratch tree holding only the consumer, the module
 // files and the kept set passes go build, go vet and go test -run '^$' of the
 // consumer on the five platforms (cgo on where the host compiles it).
-func lx67Build(t *testing.T, pin lx67Pin, root string, r view.NeedsReport, consumer, provider func(string) bool) []lx67BuildStep {
+func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consumer, provider func(string) bool) []lx67BuildStep {
 	scratch := filepath.Join(t.TempDir(), "tree")
 	copyFile := func(rel string) {
 		src := filepath.Join(root, filepath.FromSlash(rel))
@@ -612,16 +614,16 @@ type lx67Diff struct {
 // go list lines "PLATFORM\tKIND\tPATH": B for GoFiles and CgoFiles, I for
 // IgnoredGoFiles, C for the compiled lists, M for EmbedFiles. namesIgnore
 // reports whether a Go file's header names the ignore tag.
-func lx67CompareFiles(kept []view.NeedsKept, needed map[string]bool, lines []string, namesIgnore func(string) bool) lx67Diff {
+func lx67CompareFiles(kept []deps.NeedsKept, needed map[string]bool, lines []string, namesIgnore func(string) bool) lx67Diff {
 	var diff lx67Diff
 	keptGo, keptComp, keptEmbed := map[string]string{}, map[string]bool{}, map[string]bool{}
 	for _, k := range kept {
 		switch k.Reason {
-		case view.NeedsUnit:
+		case deps.NeedsUnit:
 			keptGo[k.Path] = k.Label
-		case view.NeedsCompanion:
+		case deps.NeedsCompanion:
 			keptComp[k.Path] = true
-		case view.NeedsEmbed:
+		case deps.NeedsEmbed:
 			keptEmbed[k.Path] = true
 		}
 	}
@@ -669,7 +671,7 @@ func lx67CompareFiles(kept []view.NeedsKept, needed map[string]bool, lines []str
 			diff.ListingOnlyKept++
 		}
 		switch label {
-		case view.NeedsSelected:
+		case deps.NeedsSelected:
 			diff.Selected++
 			if !note[f] {
 				diff.OnlyKept++
@@ -693,7 +695,7 @@ func lx67CompareFiles(kept []view.NeedsKept, needed map[string]bool, lines []str
 		}
 	}
 	for _, f := range slices.Sorted(maps.Keys(note)) {
-		if keptGo[f] != view.NeedsSelected {
+		if keptGo[f] != deps.NeedsSelected {
 			diff.OnlyTruth++
 			differ[path.Dir(f)] = true
 			example("in go list, not kept selected: " + f)
@@ -766,16 +768,16 @@ var lx67KnownTags = func() map[string]bool {
 // a file no platform builds is explained, each reach with its reason: a
 // named custom tag, a platform outside the five, or a reach only through
 // another listed extra. Any other extra is unexplained.
-func lx67ExplainExtras(r view.NeedsReport, truth, built map[string]bool, fsys fs.FS) (explained []lx67Extra, unexplained []string) {
+func lx67ExplainExtras(r deps.NeedsReport, truth, built map[string]bool, fsys fs.FS) (explained []lx67Extra, unexplained []string) {
 	extra := map[string]bool{}
 	for _, n := range r.Needed {
 		if !truth[n] {
 			extra[n] = true
 		}
 	}
-	reaches := map[string][]view.NeedsReach{}
+	reaches := map[string][]deps.NeedsReach{}
 	for _, e := range r.Reaches {
-		if e.Kind != view.NeedsEmbed && extra[e.To] {
+		if e.Kind != deps.NeedsEmbed && extra[e.To] {
 			reaches[e.To] = append(reaches[e.To], e)
 		}
 	}
