@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"slices"
 	"sort"
+	"strings"
 	"sync/atomic"
 	"unicode/utf8"
 
@@ -160,6 +161,7 @@ func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRul
 		name              string
 	}
 	var bound []cand
+	var macros map[string]bool // c, cpp: built on the first folded macro line
 	for i, d := range defs {
 		// I4: the minted module symbol starts at byte 0, so nothing is above
 		// its lead and it reads 0 by the rule itself (K494: no skip needed).
@@ -167,7 +169,8 @@ func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRul
 		leadLine, leadCol := text.pos(lead)
 		nameLine, nameCol := text.pos(d.nameStart)
 		first, last := text.rule(rule.form, leadLine, leadCol, nameLine, nameCol)
-		if first == 0 || leads.nativePrefixDoc(rules.id, rule.form, lead, d) {
+		if first == 0 || leads.nativePrefixDoc(rules.id, rule.form, lead, d) ||
+			text.preprocessorBreak(rules.id, leadLine, leadCol, nameLine, nameCol, nameToken(src, d.nameStart), &macros) {
 			continue
 		}
 		bound = append(bound, cand{i, leadLine, leadCol, nameLine, nameCol, first, last, d.name})
@@ -797,4 +800,365 @@ func pyFirstCode(src []byte, from uint32) uint32 {
 		}
 	}
 	return uint32(i)
+}
+
+// preprocessorBreak is the LX-6 W2b reader-only correction for c, cpp and
+// csharp. The native tools read the source after the preprocessor (Clang
+// under the census flags, Roslyn under its defined symbols), and their lead
+// is the first token they keep. The reader cannot run the preprocessor, so
+// where the tree-sitter start may hold text the native tool drops it reads 0,
+// never a binding across it (a shortfall, never a wrong binding):
+//
+//   - a directive line (#if, #ifdef, #else, #endif, #define, #pragma, ...)
+//     from the lead down to the line above the name makes the definition read
+//     0. tree-sitter-c-sharp puts an #if that wraps an attribute list inside
+//     the declaration, so its start is the #if line, and tree-sitter-c may
+//     fold an #endif into a function_definition as an ERROR. The scan runs to
+//     the name, not only to the first token, so that #endif is seen; it never
+//     reaches a directive in a body past the name, nor one inside a (...) or
+//     {...} before it (I12: a typedef'd enum body is not the prefix). A
+//     directive that wraps the whole definition starts above the lead, and the
+//     run ends at it as before (R1-R2);
+//   - in c and cpp an own-line macro-like line (an identifier, or a call,
+//     alone on its line) that the parse folds into the start, ahead of the
+//     type or specifiers, makes the definition read 0, unless every #define
+//     of that name in the same file expands to attributes only
+//     (__attribute__, __declspec, [[...]]): I9, an export macro joins the
+//     lead only when Clang sees it expand to an attribute, and tree shape
+//     alone cannot tell such a macro from an empty one. A macro defined only
+//     in a header (an export macro such as UV_EXTERN or CURL_EXTERN) is
+//     therefore a shortfall. A type alone on the line above the name
+//     (size_t, a typedef'd return type), a specifier keyword and an own-line
+//     [[nodiscard]] are not macro lines and still bind.
+//
+// macros caches the same-file #define table (name to attribute-only).
+func (t docText) preprocessorBreak(dialect string, leadLine, leadCol, nameLine, nameCol int, name []byte, macros *map[string]bool) bool {
+	cfamily := dialect == "c" || dialect == "cpp"
+	if !cfamily && dialect != "csharp" {
+		return false
+	}
+	lines := t.prefixCode(leadLine, leadCol, nameLine, nameCol)
+	for k, pl := range lines[:max(0, len(lines)-1)] { // the name's own line is not scanned
+		if pl.inComment || pl.depth != 0 {
+			continue // I12: a body or an argument list is not the prefix
+		}
+		if bytes.HasPrefix(pl.code, []byte("#")) {
+			return true
+		}
+		if !cfamily {
+			continue
+		}
+		macro := macroLine(pl.code)
+		if macro == "" || cKeywords[macro] {
+			continue
+		}
+		var rest []byte
+		for _, r := range lines[k+1:] {
+			rest = append(append(rest, ' '), r.code...)
+		}
+		if typeLineBefore(rest, name) {
+			continue // the type of the definition, alone on the line above its declarator
+		}
+		if *macros == nil {
+			*macros = t.attributeMacros()
+		}
+		if !(*macros)[macro] {
+			return true
+		}
+	}
+	return false
+}
+
+// prefixLine is one line of a definition's prefix: its code with comments
+// removed and trimmed (from the lead on the lead line, up to the name on the
+// name line), the (...) and {...} depth at its start, and whether it starts
+// inside a block comment.
+type prefixLine struct {
+	code      []byte
+	depth     int
+	inComment bool
+}
+
+// prefixCode is the prefix from the lead line to the name line, one entry per
+// line.
+func (t docText) prefixCode(leadLine, leadCol, nameLine, nameCol int) []prefixLine {
+	var out []prefixLine
+	depth, inBlock := 0, false
+	for k := leadLine; k >= 1 && k <= min(nameLine, len(t.lines)); k++ {
+		line := t.lines[k-1]
+		i, end := 0, len(line)
+		if k == leadLine {
+			i = min(max(0, leadCol-1), len(line))
+		}
+		if k == nameLine {
+			end = min(max(i, nameCol-1), len(line))
+		}
+		pl := prefixLine{depth: depth, inComment: inBlock}
+		var code []byte
+		for i < end {
+			if inBlock {
+				e := bytes.Index(line[i:end], []byte("*/"))
+				if e < 0 {
+					i = end
+					break
+				}
+				i, inBlock = i+e+2, false
+				code = append(code, ' ')
+				continue
+			}
+			if bytes.HasPrefix(line[i:end], []byte("//")) {
+				break
+			}
+			if bytes.HasPrefix(line[i:end], []byte("/*")) {
+				inBlock, i = true, i+2
+				continue
+			}
+			c := line[i]
+			j := i + 1
+			switch c {
+			case '"':
+				for j < end && line[j] != '"' {
+					if line[j] == '\\' {
+						j++
+					}
+					j++
+				}
+				j = min(j+1, end)
+			case '\'':
+				if e := charLitEnd(line[:end], i); e >= 0 {
+					j = e + 1
+				}
+			case '(', '{':
+				depth++
+			case ')', '}':
+				depth = max(0, depth-1)
+			}
+			code = append(code, line[i:j]...)
+			i = j
+		}
+		pl.code = bytes.TrimSpace(code)
+		out = append(out, pl)
+	}
+	return out
+}
+
+// macroLine is the name of a macro-like line: an identifier, or an
+// identifier and one balanced (...), alone; "" for anything else.
+func macroLine(code []byte) string {
+	n := identLen(code)
+	if n == 0 {
+		return ""
+	}
+	rest := bytes.TrimSpace(code[n:])
+	if len(rest) > 0 {
+		if rest[0] != '(' || balancedEnd(rest, '(', ')') != len(rest) {
+			return ""
+		}
+	}
+	return string(code[:n])
+}
+
+// identLen is the length of the C identifier that starts b, 0 when none.
+func identLen(b []byte) int {
+	i := 0
+	for i < len(b) && (b[i] == '_' || b[i] >= 'a' && b[i] <= 'z' || b[i] >= 'A' && b[i] <= 'Z' || i > 0 && b[i] >= '0' && b[i] <= '9') {
+		i++
+	}
+	return i
+}
+
+// balancedEnd is the offset just past the close that balances the open at
+// b[0], -1 when it is not closed.
+func balancedEnd(b []byte, open, close byte) int {
+	depth := 0
+	for i, c := range b {
+		switch c {
+		case open:
+			depth++
+		case close:
+			if depth--; depth == 0 {
+				return i + 1
+			}
+		}
+	}
+	return -1
+}
+
+// cKeywords are the c and cpp keywords (and compiler keywords) a definition's
+// prefix may hold alone on a line: specifiers, qualifiers, type keywords and
+// attribute keywords. None is a macro.
+var cKeywords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, k := range bytes.Fields([]byte(`static extern inline __inline __inline__ __forceinline const volatile
+		restrict __restrict __restrict__ register auto signed unsigned __signed__ short long int char float
+		double void bool _Bool _Complex wchar_t char8_t char16_t char32_t struct union enum class typename
+		typedef template virtual explicit friend constexpr consteval constinit mutable thread_local
+		_Thread_local __thread _Noreturn noexcept export __attribute__ __attribute __declspec alignas
+		_Alignas asm __asm __asm__ __extension__ decltype __cdecl __stdcall __fastcall __vectorcall
+		__thiscall operator`)) {
+		m[string(k)] = true
+	}
+	return m
+}()
+
+// typeLineBefore reports whether the code between a line and the name is only
+// declarator glue (*, &, (, cv-qualifiers, name qualifiers such as A:: or
+// A<T>::), so that the line is the definition's type. A constructor or
+// destructor has no type, so a line above one is never its type.
+func typeLineBefore(rest, name []byte) bool {
+	var quals []string
+	for i := 0; i < len(rest); {
+		c := rest[i]
+		switch {
+		case c == ' ' || c == '\t' || c == '*' || c == '&' || c == '(':
+			i++
+		case c == '~':
+			return false // a destructor
+		case c == ':' && i+1 < len(rest) && rest[i+1] == ':':
+			i += 2
+		case identLen(rest[i:]) > 0:
+			n := identLen(rest[i:])
+			w := string(rest[i : i+n])
+			j := i + n
+			for j < len(rest) && (rest[j] == ' ' || rest[j] == '\t') {
+				j++
+			}
+			if j < len(rest) && rest[j] == '<' {
+				e := balancedEnd(rest[j:], '<', '>')
+				if e < 0 {
+					return false
+				}
+				for j += e; j < len(rest) && (rest[j] == ' ' || rest[j] == '\t'); j++ {
+				}
+			}
+			switch {
+			case w == "const" || w == "volatile" || w == "restrict" || w == "__restrict" || w == "__restrict__":
+			case bytes.HasPrefix(rest[j:], []byte("::")):
+				quals = append(quals, w)
+			default:
+				return false // another specifier or type: the line is not the type
+			}
+			i = j
+		default:
+			return false
+		}
+	}
+	segs := append(quals, strings.Split(string(name), "::")...)
+	if n := len(segs); n >= 2 && (segs[n-1] == segs[n-2] || strings.HasPrefix(segs[n-1], "~")) {
+		return false // a constructor or destructor
+	}
+	return true
+}
+
+// nameToken is the qualified name at b: identifier characters, :: and ~.
+func nameToken(src []byte, b uint32) []byte {
+	i := int(b)
+	j := i
+	for j < len(src) && (src[j] == '_' || src[j] == ':' || src[j] == '~' || src[j] >= 'a' && src[j] <= 'z' || src[j] >= 'A' && src[j] <= 'Z' || src[j] >= '0' && src[j] <= '9') {
+		j++
+	}
+	return src[min(i, len(src)):j]
+}
+
+// attributeMacros is each macro name #defined in the file, true when every
+// one of its #defines expands to attributes only (__attribute__((...)),
+// __declspec(...), [[...]]). A name defined empty, as anything else, or
+// conditionally both ways is false.
+func (t docText) attributeMacros() map[string]bool {
+	out := map[string]bool{}
+	for k := 0; k < len(t.lines); k++ {
+		st := bytes.TrimSpace(t.lines[k])
+		if !bytes.HasPrefix(st, []byte("#")) {
+			continue
+		}
+		st = bytes.TrimSpace(st[1:])
+		if !bytes.HasPrefix(st, []byte("define")) {
+			continue
+		}
+		st = st[len("define"):]
+		if len(st) == 0 || (st[0] != ' ' && st[0] != '\t') {
+			continue
+		}
+		st = bytes.TrimSpace(st)
+		n := identLen(st)
+		if n == 0 {
+			continue
+		}
+		name, body := string(st[:n]), st[n:]
+		if len(body) > 0 && body[0] == '(' { // a function-like macro's parameters
+			e := balancedEnd(body, '(', ')')
+			if e < 0 {
+				out[name] = false
+				continue
+			}
+			body = body[e:]
+		}
+		repl := append([]byte(nil), body...)
+		for bytes.HasSuffix(bytes.TrimRight(repl, " \t"), []byte(`\`)) && k+1 < len(t.lines) {
+			repl = bytes.TrimSuffix(bytes.TrimRight(repl, " \t"), []byte(`\`))
+			k++
+			repl = append(append(repl, ' '), t.lines[k]...)
+		}
+		attr := attributesOnly(stripComments(repl))
+		if prev, seen := out[name]; seen {
+			attr = attr && prev
+		}
+		out[name] = attr
+	}
+	return out
+}
+
+// stripComments replaces each // and /* */ comment in b with a space.
+func stripComments(b []byte) []byte {
+	var out []byte
+	for i := 0; i < len(b); {
+		switch {
+		case bytes.HasPrefix(b[i:], []byte("//")):
+			return append(out, ' ')
+		case bytes.HasPrefix(b[i:], []byte("/*")):
+			e := bytes.Index(b[i+2:], []byte("*/"))
+			if e < 0 {
+				return append(out, ' ')
+			}
+			out, i = append(out, ' '), i+2+e+2
+		default:
+			out, i = append(out, b[i]), i+1
+		}
+	}
+	return out
+}
+
+// attributesOnly reports whether b is one or more attribute forms and white
+// space: __attribute__((...)), __attribute((...)), __declspec(...), [[...]].
+func attributesOnly(b []byte) bool {
+	b = bytes.TrimSpace(b)
+	if len(b) == 0 {
+		return false
+	}
+	for len(b) > 0 {
+		var e int
+		switch {
+		case bytes.HasPrefix(b, []byte("[[")):
+			e = balancedEnd(b, '[', ']')
+		default:
+			n := identLen(b)
+			switch string(b[:n]) {
+			case "__attribute__", "__attribute", "__declspec":
+			default:
+				return false
+			}
+			p := bytes.TrimLeft(b[n:], " \t")
+			if len(p) == 0 || p[0] != '(' {
+				return false
+			}
+			if e = balancedEnd(p, '(', ')'); e >= 0 {
+				e += len(b) - len(p)
+			}
+		}
+		if e < 0 {
+			return false
+		}
+		b = bytes.TrimSpace(b[e:])
+	}
+	return true
 }
