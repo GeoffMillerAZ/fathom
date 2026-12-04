@@ -7,6 +7,13 @@ incomplete. The package performs no toolchain calls, closure or hashing.
 CONSTANTS
 
 const (
+	NeedsMaxFileBytes        = maxReadBytes
+	NeedsMaxDirectoryEntries = maxPackageEntries
+)
+    The Go reader's fixed bounds, stated in every needs report: no option raises
+    them, and a file or directory over one is a reached limit (U7).
+
+const (
 	NeedsRefuse = "refuse"
 	NeedsWiden  = "widen"
 )
@@ -38,9 +45,13 @@ const (
 	NeedsU6Unread     = "U6-unread-file"
 	NeedsU7Limit      = "U7-walk-limit"
 	NeedsNoModule     = "no-module-file"
+	// NeedsWidenIncomplete: -on-unknown widen could not list a widened unit
+	// whole; the stopper names the unit and the reason.
+	NeedsWidenIncomplete = "widen-incomplete"
 )
-    The stopper causes U1 to U7 of the design note, and a tree with no module
-    file at its root: a closed set.
+    The stopper causes U1 to U7 of the design note, a tree with no module file
+    at its root, and a widened unit that could not be listed whole: a closed
+    set.
 
 const DefaultNeedsMaxFiles = 200000
     DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
@@ -178,10 +189,16 @@ type NeedsLimits struct {
 	MaxFiles            int      `json:"max_files"`
 	MaxFileBytes        int      `json:"max_file_bytes"`
 	MaxDirectoryEntries int      `json:"max_directory_entries"`
+	MaxMemoryBytes      uint64   `json:"max_memory_bytes,omitempty"`
 	FilesWalked         int      `json:"files_walked"`
 	Reached             []string `json:"reached"`
 }
     NeedsLimits are the bounds the view walked under, and which were reached.
+    MaxFiles is raised by NeedsOptions.MaxFiles. MaxFileBytes and
+    MaxDirectoryEntries are the Go reader's fixed bounds: no option raises them,
+    and a file or directory over one is a reached limit (U7). MaxMemoryBytes is
+    the memory ceiling of the process that read, when the caller ran the view
+    under one (fathom-lang needs does); 0 means none was stated.
 
 type NeedsOptions struct {
 	// Provider is a slash path relative to the root ("." for the module).
@@ -221,10 +238,14 @@ type NeedsReport struct {
 	KeptWithoutProof []NeedsWidened `json:"kept_without_proof"`
 	Reaches          []NeedsReach   `json:"reaches"`
 	ConsumerDirs     []string       `json:"consumer_directories"`
-	ConsumerFiles    int            `json:"consumer_files"`
-	ProviderFiles    int            `json:"provider_files"`
-	Skipped          []NeedsSkip    `json:"skipped"`
-	Limits           NeedsLimits    `json:"limits"`
+	// PassedThrough are the in-module directories outside the consumer and
+	// the provider whose admitted non-test Go files were followed to reach
+	// the provider. They are not kept.
+	PassedThrough []string    `json:"passed_through_directories"`
+	ConsumerFiles int         `json:"consumer_files"`
+	ProviderFiles int         `json:"provider_files"`
+	Skipped       []NeedsSkip `json:"skipped"`
+	Limits        NeedsLimits `json:"limits"`
 }
     NeedsReport is the need set of one consumer on one provider.
 
