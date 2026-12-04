@@ -17,6 +17,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"go/build"
+	"go/build/constraint"
+	"go/parser"
+	"go/token"
+	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -201,7 +207,7 @@ type lx67Grade struct {
 	Needed           int                `json:"needed_directories"`
 	Missing          []string           `json:"missing"`
 	Extra            int                `json:"extra"`
-	ExtraExplained   []string           `json:"extra_explained"`
+	ExtraExplained   []lx67Extra        `json:"extra_explained"`
 	ExtraUnexplained []string           `json:"extra_unexplained"`
 	GoListErrors     int                `json:"go_list_packages_with_errors"`
 	ConsumerPkgs     int                `json:"consumer_packages"`
@@ -327,25 +333,17 @@ func TestLX67Count(t *testing.T) {
 					g.Missing = append(g.Missing, d)
 				}
 			}
-			// C2: an extra is explained when no reach into it starts at a
-			// file some platform builds.
-			supported := map[string]bool{}
-			for _, e := range r.Edges {
-				if e.From == "go.mod" || built[e.From] {
-					supported[e.To] = true
-				}
-			}
+			// C2: an extra is unexplained when a reach into it starts at a
+			// file some platform builds. For an import edge that is zero by
+			// construction (the importing package is in that platform's
+			// go list -deps, so its import is too); only a linkname edge
+			// could make it nonzero.
 			for _, n := range r.Needed {
-				if truth[n] {
-					continue
-				}
-				g.Extra++
-				if supported[n] {
-					g.ExtraUnexplained = append(g.ExtraUnexplained, n)
-				} else {
-					g.ExtraExplained = append(g.ExtraExplained, n)
+				if !truth[n] {
+					g.Extra++
 				}
 			}
+			g.ExtraExplained, g.ExtraUnexplained = lx67ExplainExtras(r, truth, built, os.DirFS(root))
 			// C3: kept Go files and companions per needed directory against go list.
 			g.Files = lx67Files(t, pin, root, r, needed)
 			lx67Write(t, "grade-"+pin.Name+".json", g)
@@ -512,6 +510,178 @@ func lx67CompareFiles(kept []lx67Kept, needed map[string]bool, lines []string, n
 	return diff
 }
 
+// lx67Extra is one needed directory outside the truth, with every file and
+// line that starts a reach into it and why no five-platform build with
+// default tags selects that file.
+type lx67Extra struct {
+	Dir     string        `json:"dir"`
+	Reaches []lx67ReachBy `json:"reaches"`
+	// Origins are the reaches, not through another extra, that start
+	// every chain into Dir; one origin is the one file and line that
+	// starts every reach.
+	Origins []lx67ReachBy `json:"origins"`
+}
+
+type lx67ReachBy struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Kind string `json:"kind"`
+	Why  string `json:"why"`
+}
+
+// lx67KnownTags are the tags a default build may set: operating systems,
+// architectures and the toolchain's own (go/build syslist and matchTag).
+var lx67KnownTags = func() map[string]bool {
+	m := map[string]bool{"unix": true, "cgo": true, "gc": true, "gccgo": true, "ignore": true}
+	for _, t := range strings.Fields("aix android darwin dragonfly freebsd hurd illumos ios js linux nacl netbsd openbsd plan9 solaris wasip1 windows zos " +
+		"386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm") {
+		m[t] = true
+	}
+	return m
+}()
+
+// lx67ExplainExtras lists the extras. An extra whose every reach starts at
+// a file no platform builds is explained, each reach with its reason: a
+// named custom tag, a platform outside the five, or a reach only through
+// another listed extra. Any other extra is unexplained.
+func lx67ExplainExtras(r *lx67Result, truth, built map[string]bool, fsys fs.FS) (explained []lx67Extra, unexplained []string) {
+	extra := map[string]bool{}
+	for _, n := range r.Needed {
+		if !truth[n] {
+			extra[n] = true
+		}
+	}
+	reaches := map[string][]lx67Edge{}
+	for _, e := range r.Edges {
+		if extra[e.To] {
+			reaches[e.To] = append(reaches[e.To], e)
+		}
+	}
+	for _, dir := range slices.Sorted(maps.Keys(extra)) {
+		x := lx67Extra{Dir: dir}
+		supported := false
+		seen := map[string]bool{}
+		for _, e := range reaches[dir] {
+			if e.From == "go.mod" || built[e.From] {
+				supported = true
+				continue
+			}
+			key := fmt.Sprintf("%s:%d", e.From, e.Line)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			why := "reached only through listed extra " + path.Dir(e.From)
+			if !extra[path.Dir(e.From)] {
+				why = lx67WhyUnbuilt(fsys, e.From)
+				if strings.HasPrefix(why, "matched by ") {
+					supported = true
+				}
+			}
+			x.Reaches = append(x.Reaches, lx67ReachBy{File: e.From, Line: e.Line, Kind: e.Kind, Why: why})
+		}
+		slices.SortFunc(x.Reaches, func(a, b lx67ReachBy) int {
+			return strings.Compare(fmt.Sprintf("%s\x00%09d", a.File, a.Line), fmt.Sprintf("%s\x00%09d", b.File, b.Line))
+		})
+		if supported {
+			unexplained = append(unexplained, dir)
+		} else {
+			explained = append(explained, x)
+		}
+	}
+	byDir := map[string]*lx67Extra{}
+	for i := range explained {
+		byDir[explained[i].Dir] = &explained[i]
+	}
+	for i := range explained {
+		seen := map[string]bool{}
+		var walk func(x *lx67Extra)
+		walk = func(x *lx67Extra) {
+			if seen[x.Dir] {
+				return
+			}
+			seen[x.Dir] = true
+			for _, rb := range x.Reaches {
+				if from, ok := byDir[path.Dir(rb.File)]; ok && strings.HasPrefix(rb.Why, "reached only through listed extra ") {
+					walk(from)
+				} else if !slices.Contains(explained[i].Origins, rb) {
+					explained[i].Origins = append(explained[i].Origins, rb)
+				}
+			}
+		}
+		walk(&explained[i])
+		slices.SortFunc(explained[i].Origins, func(a, b lx67ReachBy) int {
+			return strings.Compare(fmt.Sprintf("%s\x00%09d", a.File, a.Line), fmt.Sprintf("%s\x00%09d", b.File, b.Line))
+		})
+	}
+	return explained, unexplained
+}
+
+// lx67WhyUnbuilt says why no five-platform build with default tags selects
+// a file, by the toolchain's own matching (go/build MatchFile).
+func lx67WhyUnbuilt(fsys fs.FS, file string) string {
+	ctx := func(platform string, tags []string) *build.Context {
+		goos, goarch, _ := strings.Cut(platform, "/")
+		c := build.Default
+		c.GOOS, c.GOARCH, c.CgoEnabled, c.BuildTags = goos, goarch, true, tags
+		c.JoinPath = path.Join
+		c.OpenFile = func(p string) (io.ReadCloser, error) { return fsys.Open(p) }
+		return &c
+	}
+	match := func(tags []string) string {
+		for _, platform := range lx67Platforms {
+			if ok, err := ctx(platform, tags).MatchFile(path.Dir(file), path.Base(file)); err == nil && ok {
+				return platform
+			}
+		}
+		return ""
+	}
+	if p := match(nil); p != "" {
+		return "matched by " + p + " with default tags, yet not built: unexplained"
+	}
+	var custom []string
+	var expr string
+	if src, err := fs.ReadFile(fsys, file); err == nil {
+		if f, err := parser.ParseFile(token.NewFileSet(), file, src, parser.PackageClauseOnly|parser.ParseComments); err == nil {
+			for _, group := range f.Comments {
+				if group.Pos() >= f.Package {
+					break
+				}
+				for _, c := range group.List {
+					x, err := constraint.Parse(c.Text)
+					if err != nil {
+						continue
+					}
+					if expr == "" || constraint.IsGoBuild(c.Text) {
+						expr = x.String()
+					}
+					x.Eval(func(tag string) bool {
+						if !lx67KnownTags[tag] && !strings.HasPrefix(tag, "go1.") && !strings.HasPrefix(tag, "goexperiment.") && !slices.Contains(custom, tag) {
+							custom = append(custom, tag)
+						}
+						return false
+					})
+				}
+			}
+		}
+	}
+	slices.Sort(custom)
+	if len(custom) > 0 && match(custom) != "" {
+		return "custom tag " + strings.Join(custom, ", ")
+	}
+	base := strings.TrimSuffix(strings.TrimSuffix(path.Base(file), ".go"), "_test")
+	parts := strings.Split(base, "_")
+	for i := max(1, len(parts)-2); i < len(parts); i++ {
+		if lx67KnownTags[parts[i]] && parts[i] != "unix" && parts[i] != "cgo" && parts[i] != "gc" && parts[i] != "gccgo" && parts[i] != "ignore" {
+			return "platform outside the five (file name suffix " + strings.Join(parts[i:], "_") + ")"
+		}
+	}
+	if expr != "" {
+		return "platform outside the five (constraint " + expr + ")"
+	}
+	return "not selected by any of the five platforms: reason not classified"
+}
+
 // lx67Gate applies the note's gate, fixed before the reading.
 func lx67Gate(grades []lx67Grade) [2]string {
 	completeClean, completeMissing, controlComplete := 0, 0, false
@@ -531,7 +701,7 @@ func lx67Gate(grades []lx67Grade) [2]string {
 		if g.Complete {
 			c = "complete"
 		}
-		parts = append(parts, fmt.Sprintf("%s truth %d, needed %d, missing %d, extra unexplained %d, %s",
+		parts = append(parts, fmt.Sprintf("%s truth %d, needed %d, missing %d, extra unexplained %d (by construction for import edges), %s",
 			g.Subject, g.TruthDirs, g.Needed, len(g.Missing), len(g.ExtraUnexplained), c))
 	}
 	first := "LX-67 count: CEILING"
