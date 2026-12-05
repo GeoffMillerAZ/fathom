@@ -198,7 +198,13 @@ tasks:
     # cmd/fathom shards; `pkgs:K` part K of the packages. The package formula
     # and its split live in scripts/test-pkgs.sh (`parts` lists the values CI
     # must run, each once; scripts/ci-jobs_test.sh holds the workflow to it).
+    # Round 2: go-task reads TEST_PART from the environment as well as from
+    # the command line, so a set TEST_PART always says so: one line names
+    # the part and calls the run partial, and the part is recorded, so the
+    # gate-time summary says the same (the leased `validate` refuses to start
+    # with TEST_PART set at all; scripts/test-pkgs_test.sh proves the three).
     cmds:
+      - {cmd: "[ -z '{{.TEST_PART}}' ] || { echo \"task test: TEST_PART={{.TEST_PART}}: a partial run, only this part of the test step, not the whole gate\"; {{.GATE_REC}} part '{{.TEST_PART}}'; }", silent: true}
       - {cmd: "[ '{{.TEST_PART}}' = none ] || {{.GATE_REC}} begin test", silent: true}
       - {defer: "[ '{{.TEST_PART}}' = none ] || {{.GATE_REC}} end test {{.EXIT_CODE}}", silent: true}
       - "case '{{.TEST_PART}}' in '' | shards) {{.GO}} vet -tags=fathom_grammar_audit ./internal/extractor/tsengine ./calibration/oracles/scip-clang/cpp-screen ;; esac"
@@ -428,6 +434,13 @@ tasks:
     # (~/.fathom/locks/gate.lock; FATHOM_GATE_LOCK overrides) and run under
     # nice -n 10 (FATHOM_GATE_NICE=off opts out; =background is macOS
     # taskpolicy -b, ~3x slower — see scripts/gate-lease.sh).
+    # HK-9 round 2: TEST_PART (command line or environment) picks a part of
+    # the test step for CI's parallel jobs; a gate under the lease, the one
+    # the pre-push hook runs and the one that writes a gate receipt, is
+    # always the whole gate, so it refuses to start with TEST_PART set.
+    preconditions:
+      - sh: "[ -z '{{.TEST_PART}}' ] && [ -z \"${TEST_PART:-}\" ]"
+        msg: "task validate refuses to start: TEST_PART is set (to '{{.TEST_PART}}', by the command line or the environment), and a TEST_PART run tests only a part, so its pass would not be the whole gate; unset TEST_PART (CI's parallel jobs run task validate:unleased and task test with it)"
     cmds: ["bash scripts/gate-log.sh validate bash scripts/gate-lease.sh task validate:unleased"]
 
   validate:unleased:
