@@ -33,6 +33,10 @@ const (
 	NeedsTool      = "tool line"
 	NeedsLinkname  = "linkname"
 	NeedsPGO       = "default.pgo"
+	// NeedsEntry is the first step of the chain of a file kept through an
+	// -entry directory (LX-68), and the kind of the entry's reach. It is never
+	// a reason: an entry's files are kept as unit members.
+	NeedsEntry = "entry"
 )
     The reasons of a kept file and the kinds of a chain step: a closed set.
 
@@ -57,6 +61,19 @@ const (
     The stopper causes U1 to U7 of the design note, a tree with no module file
     at its root, and a widened unit that could not be listed whole: a closed
     set.
+
+const (
+	// NeedsPass: the reading is complete once absent targets are set aside,
+	// and nothing is absent, unexplained or a failed declaration.
+	NeedsPass = "pass"
+	// NeedsFail: the reading is complete once absent targets are set aside,
+	// and something is absent, unexplained or a failed declaration.
+	NeedsFail = "fail"
+	// NeedsUnproven: a stopper other than an absent target remains. The
+	// stoppers say why, and nothing is called unexplained.
+	NeedsUnproven = "unproven"
+)
+    The verdicts of a check.
 
 const DefaultNeedsMaxFiles = 200000
     DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
@@ -181,6 +198,67 @@ const (
 	KindExec       Kind = "exec"
 	KindConfigRef  Kind = "config-ref"
 )
+type NeedsAbsent struct {
+	Path string `json:"path"`
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Kind string `json:"kind"`
+}
+    NeedsAbsent is one target the tree lacks, with the line that reaches it.
+    Kind is the kind of that line's step (import, embed, tool line, linkname or
+    entry).
+
+type NeedsCheck struct {
+	Verdict string           `json:"verdict"`
+	Counts  NeedsCheckCounts `json:"counts"`
+	// Unexplained are the provider's regular files neither proven nor
+	// declared, irregular files, and symlinks whose target is or holds no
+	// proven or declared file; empty when the verdict is unproven.
+	Unexplained []string `json:"unexplained"`
+	// Absent are the targets the tree lacks: a provider import whose
+	// directory is missing or holds no non-test Go file, a provider embed
+	// pattern that matches nothing, and a missing entry. Absent uses the
+	// any-tag rule, so it can name an import no build selects.
+	Absent []NeedsAbsent `json:"absent"`
+	// Declared are the declared files not proven, with their reason and line.
+	Declared []NeedsDeclaration `json:"declared"`
+	// DeclaredGo are the declared Go files among Declared, counted apart.
+	DeclaredGo []string `json:"declared_go"`
+	// RedundantDeclarations declare a proven file: reported as proven.
+	RedundantDeclarations []NeedsDeclaration       `json:"redundant_declarations"`
+	FailedDeclarations    []NeedsFailedDeclaration `json:"failed_declarations"`
+}
+    NeedsCheck is the check of one provider (NeedsOptions.Check).
+
+type NeedsCheckCounts struct {
+	Files              int `json:"files"`
+	Symlinks           int `json:"symlinks"`
+	Proven             int `json:"proven"`
+	Declared           int `json:"declared"`
+	DeclaredGo         int `json:"declared_go"`
+	Redundant          int `json:"redundant"`
+	Unexplained        int `json:"unexplained"`
+	Absent             int `json:"absent"`
+	FailedDeclarations int `json:"failed_declarations"`
+}
+    NeedsCheckCounts are the counts of a check. Files and Symlinks are what the
+    check's walk listed under the provider.
+
+type NeedsDeclaration struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+	Line   int    `json:"line"`
+}
+    NeedsDeclaration is one line of the declared file.
+
+type NeedsFailedDeclaration struct {
+	Line int    `json:"line"`
+	Path string `json:"path"`
+	Why  string `json:"why"`
+}
+    NeedsFailedDeclaration is a line of the declared file that fails the check,
+    with why.
+
 type NeedsKept struct {
 	Path   string      `json:"path"`
 	Unit   string      `json:"unit"`
@@ -217,6 +295,22 @@ type NeedsOptions struct {
 	OnUnknown string
 	// MaxFiles is the walk limit, DefaultNeedsMaxFiles when 0.
 	MaxFiles int
+	// Entries (-entry, LX-68) are package directories inside the provider,
+	// relative to the root, seeded as needed directories: no tests, embeds
+	// kept inside the provider, default.pgo for a main package. Their files
+	// are kept as unit members, each chain starting with a step of kind
+	// NeedsEntry. A path outside the provider, or one that is not a
+	// directory, is ErrNeedsInput; a missing entry, or one with no non-test
+	// Go file, is absent under Check and a U2 stopper without it.
+	Entries []string
+	// Declared (-declared, LX-68) is the content of a declared file: one
+	// line per provider file kept by declaration, a clean slash path
+	// relative to the root, a tab, and a reason to the end of the line. A
+	// declared file is reported, not read. It needs Check.
+	Declared []byte
+	// Check (-check, LX-68) lists the provider with its own walk and calls
+	// every regular file proven, declared or unexplained (NeedsCheck).
+	Check bool
 }
     NeedsOptions selects the consumer and the provider of one module tree.
 
@@ -268,6 +362,10 @@ type NeedsReport struct {
 	ProviderFiles  int                  `json:"provider_files"`
 	Skipped        []NeedsSkip          `json:"skipped"`
 	Limits         NeedsLimits          `json:"limits"`
+	// Check is the check of the tree as it is, present only under
+	// NeedsOptions.Check. Under it, an absent target is listed there and
+	// not as a stopper, so Complete is read with absent targets set aside.
+	Check *NeedsCheck `json:"check,omitempty"`
 }
     NeedsReport is the need set of one consumer on one provider.
 

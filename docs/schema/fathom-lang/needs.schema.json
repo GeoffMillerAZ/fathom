@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/needs.schema.json",
   "title": "fathom-lang needs (provisional)",
-  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. Sorted and byte-identical across runs and checkout paths.",
+  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. Without them the document is the same as before. Sorted and byte-identical across runs and checkout paths.",
   "type": "object",
   "properties": {
     "schema_version": { "const": 1 },
@@ -11,7 +11,7 @@
     "consumer": { "type": "array", "items": { "type": "string" } },
     "no_tests": { "type": "boolean" },
     "on_unknown": { "enum": ["refuse", "widen"] },
-    "complete": { "description": "True only when no stopper fired. Complete covers the tree: it is read only for a consumer with no -consumer flag, no native file in a needed directory, no replace line in the module file, and no go.work file or vendor directory at the root (anything else is an outside-complete-set stopper). A module outside the tree (outside_modules) is not read, so a package of it that imports a package of this module back is not seen. The toolchain also finds a go.work file above the root, or one GOWORK names; the view does not.", "type": "boolean" },
+    "complete": { "description": "True only when no stopper fired. Complete covers the tree: it is read only for a consumer with no -consumer flag, no native file in a needed directory, no replace line in the module file, and no go.work file or vendor directory at the root (anything else is an outside-complete-set stopper). Under -check an absent target is listed in check.absent and not as a stopper, so complete is read with absent targets set aside. A module outside the tree (outside_modules) is not read, so a package of it that imports a package of this module back is not seen. The toolchain also finds a go.work file above the root, or one GOWORK names; the view does not.", "type": "boolean" },
     "needed_directories": { "type": "array", "items": { "type": "string" } },
     "kept": { "type": "array", "items": { "$ref": "#/$defs/Kept" } },
     "stoppers": { "type": "array", "items": { "$ref": "#/$defs/Stopper" } },
@@ -25,21 +25,22 @@
     "provider_files": { "type": "integer", "minimum": 0 },
     "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
     "limits": { "$ref": "#/$defs/Limits" },
-    "deadline": { "type": "string" }
+    "deadline": { "type": "string" },
+    "check": { "$ref": "#/$defs/Check" }
   },
   "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "passed_through_directories", "outside_modules", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
   "additionalProperties": false,
   "$defs": {
     "Kind": {
-      "description": "The reason of a kept file, and the kind of a chain step: a closed set.",
-      "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo"]
+      "description": "The reason of a kept file, and the kind of a chain step: a closed set. entry (LX-68) is the first step of the chain of a file kept through an -entry directory, and the kind of its reach; it is never a reason (an entry's files are unit members).",
+      "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo", "entry"]
     },
     "Step": {
       "type": "object",
       "properties": {
         "file": { "type": "string" },
         "line": { "type": "integer", "minimum": 0 },
-        "kind": { "enum": ["import", "embed", "tool line", "linkname"] }
+        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry"] }
       },
       "required": ["file", "line", "kind"],
       "additionalProperties": false
@@ -101,7 +102,7 @@
       "properties": {
         "from": { "type": "string" },
         "line": { "type": "integer", "minimum": 0 },
-        "kind": { "enum": ["import", "embed", "tool line", "linkname"] },
+        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry"] },
         "to": { "type": "string" }
       },
       "required": ["from", "line", "kind", "to"],
@@ -124,6 +125,69 @@
         "reason": { "type": "string" }
       },
       "required": ["path", "reason"],
+      "additionalProperties": false
+    },
+    "Check": {
+      "description": "LX-68 -check: the needs report computed on the tree as it is, then the provider listed with the check's own walk, which skips no directory (dot, underscore, testdata, nested module) and follows no symbolic link. Each regular file is proven (kept by the view), declared (a line of -declared, reported and not read), or unexplained. A symbolic link is explained when the target it names, resolved inside the provider, is or holds a proven or declared file. verdict pass: the reading is complete once absent targets are set aside, and nothing is absent, unexplained or a failed declaration; unproven: a stopper other than an absent target remains (the stoppers say why, and unexplained is empty); fail otherwise. Exit 0 on pass, 1 otherwise. The check cannot see a file removed from a directory that still exists (the view's unit is the directory as found), what a declared file needs (it is not read), anything complete does not cover (a module outside the tree importing back, a go.work above the root), or a reference that is not a Go import (declared, not proven). It writes, deletes and copies nothing.",
+      "type": "object",
+      "properties": {
+        "verdict": { "enum": ["pass", "fail", "unproven"] },
+        "counts": { "$ref": "#/$defs/CheckCounts" },
+        "unexplained": { "type": "array", "items": { "type": "string" } },
+        "absent": { "description": "Targets the tree lacks: a provider import whose directory is missing or holds no non-test Go file, a provider embed pattern that matches nothing, and a missing -entry. Absent uses the any-tag rule, so it can name an import that no build on the five platforms selects.", "type": "array", "items": { "$ref": "#/$defs/Absent" } },
+        "declared": { "description": "Declared files not proven, with their reason and line.", "type": "array", "items": { "$ref": "#/$defs/Declaration" } },
+        "declared_go": { "description": "The declared Go files among declared, counted apart.", "type": "array", "items": { "type": "string" } },
+        "redundant_declarations": { "description": "Declarations of a proven file: the file is reported as proven.", "type": "array", "items": { "$ref": "#/$defs/Declaration" } },
+        "failed_declarations": { "description": "Lines of -declared that fail the check: a carriage return, no reason, a path that is not clean or not under the provider, a duplicate, a directory, a path through a symbolic link, or no provider file.", "type": "array", "items": { "$ref": "#/$defs/FailedDeclaration" } }
+      },
+      "required": ["verdict", "counts", "unexplained", "absent", "declared", "declared_go", "redundant_declarations", "failed_declarations"],
+      "additionalProperties": false
+    },
+    "CheckCounts": {
+      "type": "object",
+      "properties": {
+        "files": { "type": "integer", "minimum": 0 },
+        "symlinks": { "type": "integer", "minimum": 0 },
+        "proven": { "type": "integer", "minimum": 0 },
+        "declared": { "type": "integer", "minimum": 0 },
+        "declared_go": { "type": "integer", "minimum": 0 },
+        "redundant": { "type": "integer", "minimum": 0 },
+        "unexplained": { "type": "integer", "minimum": 0 },
+        "absent": { "type": "integer", "minimum": 0 },
+        "failed_declarations": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["files", "symlinks", "proven", "declared", "declared_go", "redundant", "unexplained", "absent", "failed_declarations"],
+      "additionalProperties": false
+    },
+    "Absent": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry"] }
+      },
+      "required": ["path", "file", "line", "kind"],
+      "additionalProperties": false
+    },
+    "Declaration": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "reason": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["path", "reason", "line"],
+      "additionalProperties": false
+    },
+    "FailedDeclaration": {
+      "type": "object",
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 },
+        "path": { "type": "string" },
+        "why": { "type": "string", "minLength": 1 }
+      },
+      "required": ["line", "path", "why"],
       "additionalProperties": false
     },
     "Limits": {
