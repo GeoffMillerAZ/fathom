@@ -183,6 +183,15 @@ func (n *needsRun) seedEntries() {
 	}
 }
 
+// needsDeclaredUnreadable is the why of a declared path Stat refuses for a
+// reason other than not-exist.
+const needsDeclaredUnreadable = "a symbolic link, an irregular file, or a path the reader cannot read"
+
+// needsDeclaredUnlisted is the why of a declared path Stat accepts but the
+// check's walk lists no regular file under: another spelling on a
+// case-insensitive file system, for one.
+const needsDeclaredUnlisted = "the check's walk listed no regular file under that spelling"
+
 // parseDeclared reads the declared file (E2) against the tree.
 func (n *needsRun) parseDeclared() {
 	seen := map[string]int{}
@@ -220,16 +229,18 @@ func (n *needsRun) parseDeclared() {
 			continue
 		}
 		seen[p] = line
+		// The reader's Stat refuses a symlink anywhere on the path, an
+		// irregular file and a path it cannot read alike, so one why covers
+		// every error but not-exist; a mode it returns is a directory or a
+		// regular file.
 		info, err := n.r.Stat(p)
 		switch {
 		case err != nil && errors.Is(err, fs.ErrNotExist):
 			fail(line, p, "no provider file")
 		case err != nil:
-			fail(line, p, "a symbolic link, or a path through one")
+			fail(line, p, needsDeclaredUnreadable)
 		case info.IsDir():
 			fail(line, p, "a directory, not a file")
-		case !info.Mode().IsRegular():
-			fail(line, p, "not a regular file")
 		default:
 			n.declared = append(n.declared, NeedsDeclaration{Path: p, Reason: reason, Line: line})
 		}
@@ -242,10 +253,6 @@ func (n *needsRun) checkProvider() {
 	c := &NeedsCheck{}
 	n.rep.Check = c
 	n.parseDeclared()
-	declared := map[string]NeedsDeclaration{}
-	for _, d := range n.declared {
-		declared[d.Path] = d
-	}
 	type link struct{ name, target string }
 	var files []string
 	var links []link
@@ -288,6 +295,20 @@ func (n *needsRun) checkProvider() {
 		}
 		return nil
 	})
+	// A declaration names a file only under a spelling the walk listed:
+	// any other is a failed declaration, never dropped from every list.
+	listed := map[string]bool{}
+	for _, f := range files {
+		listed[f] = true
+	}
+	declared := map[string]NeedsDeclaration{}
+	for _, d := range n.declared {
+		if !listed[d.Path] {
+			n.failed = append(n.failed, NeedsFailedDeclaration{Line: d.Line, Path: d.Path, Why: needsDeclaredUnlisted})
+			continue
+		}
+		declared[d.Path] = d
+	}
 	explained := map[string]bool{}
 	var unexplained []string
 	for _, f := range files {
