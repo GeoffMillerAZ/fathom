@@ -194,6 +194,25 @@ $tests
 want
 $want"
 
+# skips (HK-9): the top-level tests each go test step skipped, from its
+# JSON, step and package and test sorted; a skipped subtest is not listed.
+printf '%s\n' '{"Action":"skip","Package":"x/slow","Test":"TestNeedsCue","Elapsed":0}' \
+  '{"Action":"skip","Package":"x/slow","Test":"TestSlow/skipped","Elapsed":0}' \
+  '{"Action":"skip","Package":"x/empty","Elapsed":0}' >>"$rec/test.1.json"
+printf '%s\n' '{"Action":"skip","Package":"example/cmd/fathom","Test":"TestAlsoNeedsTask","Elapsed":0}' >>"$rec/test.shard-2.json"
+got="$(bash "$GT" skips "$rec")"
+want="$(printf '%s\n' \
+  'gate-time: skipped top-level tests (2)' \
+  'gate-time: skip test example/cmd/fathom TestAlsoNeedsTask' \
+  'gate-time: skip test x/slow TestNeedsCue')"
+[ "$got" = "$want" ] || fail "skips:
+$got
+want
+$want"
+[ "$(FATHOM_GATE_TIME_DIR="$rec" bash "$GT" skips)" = "$want" ] || fail "skips: without DIR it must read the record directory"
+[ "$(FATHOM_GATE_TIME=off bash "$GT" skips)" = "" ] || fail "skips: with recording off it must print nothing"
+[ -d "$rec" ] || fail "skips must keep the records for the summary"
+
 # Without jq records (gotest ran with jq missing), the step table alone.
 printf 'nojq\ttest\n' >>"$rec/events"
 grep -q '^gate-time: jq is not installed' <<<"$(bash "$GT" report "$rec")" || fail "report: no jq note"
