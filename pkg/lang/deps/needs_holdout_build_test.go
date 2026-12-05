@@ -210,3 +210,38 @@ func TestLX67eHoldoutBuild(t *testing.T) {
 		})
 	}
 }
+
+// TestLX67KeptTreeSkipsVCS: a consumer at the module root does not carry the
+// subject's version-control metadata into the scratch tree, which would make
+// the toolchain's VCS stamping read a partial repository.
+func TestLX67KeptTreeSkipsVCS(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.17\n",
+		"main.go":       "package main\n\nfunc main() {}\n",
+		".git/HEAD":     "ref: refs/heads/main\n",
+		"assets/a.txt":  "a\n",
+		"sub/.hg/store": "x\n",
+	} {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scratch := filepath.Join(t.TempDir(), "tree")
+	r := deps.NeedsReport{ConsumerDirs: []string{"."}}
+	lx67KeptTree(t, root, scratch, r, func(string) bool { return true }, func(string) bool { return false })
+	for _, want := range []string{"go.mod", "main.go", "assets/a.txt"} {
+		if _, err := os.Stat(filepath.Join(scratch, want)); err != nil {
+			t.Errorf("%s not copied: %v", want, err)
+		}
+	}
+	for _, vcs := range []string{".git", "sub/.hg"} {
+		if _, err := os.Stat(filepath.Join(scratch, vcs)); err == nil {
+			t.Errorf("%s copied into the scratch tree", vcs)
+		}
+	}
+}
