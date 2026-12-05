@@ -623,5 +623,165 @@
     "dialect": "github-actions",
     "view": "review",
     "row": "LX-43"
+  },
+  {
+    "dialect": "ansible",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "bash",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "c",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "cloudformation",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "cpp",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "csharp",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "cue",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "gitlab-ci",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "helm",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "java",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "javascript",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "jenkinsfile",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "justfile",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "kotlin",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "makefile",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "openapi",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "php",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "protobuf",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "python",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "ruby",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "rust",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "sql",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "swift",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "taskfile",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "terraform",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "timoni",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "typescript",
+    "view": "occurrences",
+    "row": "LX-55"
   }
 ]

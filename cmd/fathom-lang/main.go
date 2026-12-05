@@ -20,7 +20,9 @@
 //	    [-max-memory SIZE]
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]
+//	fathom-lang occurrences [-root DIR] NAME
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
+//	    occurrences]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -91,7 +93,9 @@ const usage = `usage:
                      [-max-memory SIZE]
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]
+  fathom-lang occurrences [-root DIR] NAME
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
+                      occurrences]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -202,9 +206,12 @@ the answer is incomplete. Going forward it hides the arcs to the files in it, go
 under it. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.
+fathom-lang occurrences (provisional) prints exact Go identifier ranges in JSON Lines.
+The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
+
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
 -rows), at, window, outline (the JSON form), links, inventory, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), or review, embedded in the binary. The same files are under
+deps document), deps-rows (one line of deps -rows), review or occurrences, embedded in the binary. The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
@@ -289,6 +296,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdAt(ctx, args[1:], out)
 	case "find":
 		err = cmdFind(ctx, args[1:], out)
+	case "occurrences":
+		err = cmdOccurrences(ctx, args[1:], out)
 	case "window":
 		err = cmdWindow(ctx, args[1:], in, out)
 	case "outline":

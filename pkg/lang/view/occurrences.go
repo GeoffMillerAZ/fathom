@@ -1,0 +1,171 @@
+package view
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"go/scanner"
+	"go/token"
+	"io/fs"
+	"path"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+)
+
+// OccurrenceResult gives authored ranges of a written identifier and
+// separate counts of that spelling in comments and strings.
+type OccurrenceResult struct {
+	Ranges         []lang.SourceRange `json:"ranges"`
+	CommentMatches int                `json:"comment_matches"`
+	StringMatches  int                `json:"string_matches"`
+}
+
+// OccurrenceFile holds one complete lexical read and its logical path.
+type OccurrenceFile struct {
+	Path    string `json:"path"`
+	Dialect string `json:"dialect"`
+	OccurrenceResult
+}
+
+// OccurrenceTreeResult lists completed lexical reads and the admitted files
+// that could not be read.
+type OccurrenceTreeResult struct {
+	Files     []OccurrenceFile `json:"files"`
+	FilesRead int              `json:"files_read"`
+	Skipped   []TreeSkip       `json:"skipped"`
+}
+
+// SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
+const SkipUnmeasuredDialect = "unmeasured-dialect"
+
+// ReadOccurrences finds exact identifier spellings in a bounded tree of Go
+// sources and reports files outside its lexical scope as skips. The tree
+// uses the same inventory, time and data bounds as ReadTree.
+func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
+	skipFile := func(name string) string {
+		if path.Ext(name) != ".go" {
+			return SkipUnmeasuredDialect
+		}
+		return ""
+	}
+	scanned := scanTree(ctx, fsys, opts, skipFile, func() (treeReader[OccurrenceResult], func(), error) {
+		return func(_ context.Context, file lang.File) (*OccurrenceResult, string) {
+			result, err := readGoOccurrences(file.Src, name)
+			if err != nil {
+				return nil, "unreadable"
+			}
+			return &result, ""
+		}, func() {}, nil
+	})
+	result := OccurrenceTreeResult{
+		Files: make([]OccurrenceFile, 0, scanned.filesRead), FilesRead: scanned.filesRead, Skipped: scanned.skipped,
+	}
+	for _, file := range scanned.files {
+		if file.result != nil {
+			result.Files = append(result.Files, OccurrenceFile{Path: file.path, Dialect: "go", OccurrenceResult: *file.result})
+		}
+	}
+	return result
+}
+
+func readGoOccurrences(source []byte, name string) (OccurrenceResult, error) {
+	out := OccurrenceResult{Ranges: []lang.SourceRange{}}
+	index := lang.NewSourceIndex(source)
+	err := scanGoTokens(source, func(kind token.Token, start, end int) {
+		text := source[start:end]
+		switch kind {
+		case token.IDENT:
+			if string(text) == name {
+				span, _ := index.Range(start, end)
+				out.Ranges = append(out.Ranges, span)
+			}
+		case token.COMMENT:
+			out.CommentMatches += spellingCount(string(text), name)
+		case token.STRING:
+			out.StringMatches += spellingCount(string(text), name)
+		}
+	})
+	if err != nil {
+		return OccurrenceResult{}, err
+	}
+	return out, nil
+}
+
+func scanGoTokens(source []byte, visit func(token.Token, int, int)) error {
+	set := token.NewFileSet()
+	file := set.AddFile("", -1, len(source))
+	var lex scanner.Scanner
+	invalidTokens := false
+	lex.Init(file, source, func(pos token.Position, message string) {
+		// An invalid encoding occupies one authored byte. The lexer can
+		// still recognize other tokens without changing their offsets.
+		if message == "illegal UTF-8 encoding" {
+			return
+		}
+		// The scanner also reports an illegal replacement rune when the
+		// invalid byte is outside a comment or literal.
+		if message == "illegal character U+FFFD '�'" && pos.Offset < len(source) {
+			if char, width := utf8.DecodeRune(source[pos.Offset:]); char == utf8.RuneError && width == 1 {
+				return
+			}
+		}
+		invalidTokens = true
+	}, scanner.ScanComments)
+	for {
+		pos, kind, written := lex.Scan()
+		switch kind {
+		case token.EOF:
+			if invalidTokens {
+				return errors.New("Go source could not be lexed")
+			}
+			return nil
+		case token.IDENT, token.COMMENT, token.STRING:
+			start := file.Offset(pos)
+			end := start + goTokenLength(source[start:], kind, written)
+			if end > start && end <= len(source) {
+				visit(kind, start, end)
+			}
+		}
+	}
+}
+
+func goTokenLength(source []byte, kind token.Token, written string) int {
+	switch {
+	case kind == token.COMMENT && bytes.HasPrefix(source, []byte("//")):
+		if i := bytes.IndexByte(source, '\n'); i >= 0 {
+			return i
+		}
+		return len(source)
+	case kind == token.COMMENT && bytes.HasPrefix(source, []byte("/*")):
+		if i := bytes.Index(source[2:], []byte("*/")); i >= 0 {
+			return i + 4
+		}
+	case kind == token.STRING && len(source) != 0 && source[0] == '`':
+		if i := bytes.IndexByte(source[1:], '`'); i >= 0 {
+			return i + 2
+		}
+	}
+	return len(written)
+}
+
+func spellingCount(text, name string) int {
+	count, start := 0, -1
+	for i, r := range text {
+		if r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if start < 0 {
+				start = i
+			}
+			continue
+		}
+		if start >= 0 && text[start:i] == name {
+			count++
+		}
+		start = -1
+	}
+	if start >= 0 && text[start:] == name {
+		count++
+	}
+	return count
+}

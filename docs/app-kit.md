@@ -21,6 +21,12 @@ JSON Lines, explicit partial results and existing help and exit conventions.
 The cookbook and closed schema prove the command output. The existing
 closure budget governs dependencies.
 
+CLI contribution review for LX-55a used `cli.output` at catalog revision
+`3ee2c1f`. Occurrences uses the standalone versioned JSON Lines convention, a
+closed advertised schema and explicit skip summaries. The cookbook runs the
+compiled verb and validates its output. Lexical ranges and dialect evidence
+belong to the library. Contribution disposition is no candidate.
+
 CLI contribution review (T1-R4 links): the `cli.output` capability covers terminal
 tables and NDJSON. This command follows the existing versioned JSON envelope and
 standard-library flags for the standalone binary. The tree walk and its

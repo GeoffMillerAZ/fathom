@@ -359,7 +359,9 @@ func TestLX4TreeStopsAfterCanceledMetadata(t *testing.T) {
 	}}
 	finished := make(chan struct{})
 	go func() {
-		readTreeJobs(ctx, fsys, opts.limits(), []string{"a.go"}, func(treeReply) {})
+		readTreeJobs(ctx, fsys, opts.limits(), []string{"a.go"}, func() (treeReader[lang.Result], func(), error) {
+			return openLanguageReader(opts.Read)
+		}, func(treeReply[lang.Result]) {})
 		close(finished)
 	}()
 	select {

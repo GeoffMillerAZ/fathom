@@ -80,6 +80,9 @@ const ReviewSchemaVersion = 1
 const RowsVersion = 2
     RowsVersion is the version of the row shape. Provisional (CH-D6).
 
+const SkipUnmeasuredDialect = "unmeasured-dialect"
+    SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
+
 
 FUNCTIONS
 
@@ -387,6 +390,34 @@ type LinkEnd struct {
 	Key  string `json:"key"`
 }
     LinkEnd names an endpoint. Key is empty for a file-level endpoint.
+
+type OccurrenceFile struct {
+	Path    string `json:"path"`
+	Dialect string `json:"dialect"`
+	OccurrenceResult
+}
+    OccurrenceFile holds one complete lexical read and its logical path.
+
+type OccurrenceResult struct {
+	Ranges         []lang.SourceRange `json:"ranges"`
+	CommentMatches int                `json:"comment_matches"`
+	StringMatches  int                `json:"string_matches"`
+}
+    OccurrenceResult gives authored ranges of a written identifier and separate
+    counts of that spelling in comments and strings.
+
+type OccurrenceTreeResult struct {
+	Files     []OccurrenceFile `json:"files"`
+	FilesRead int              `json:"files_read"`
+	Skipped   []TreeSkip       `json:"skipped"`
+}
+    OccurrenceTreeResult lists completed lexical reads and the admitted files
+    that could not be read.
+
+func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult
+    ReadOccurrences finds exact identifier spellings in a bounded tree of Go
+    sources and reports files outside its lexical scope as skips. The tree uses
+    the same inventory, time and data bounds as ReadTree.
 
 type OutlineDoc struct {
 	Path       string        `json:"path"`

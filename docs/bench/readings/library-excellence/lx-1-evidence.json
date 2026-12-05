@@ -129,8 +129,8 @@
     },
     {
       "name": "occurrences",
-      "needs": ["read", "refline"],
-      "delivery": "planned"
+      "needs": ["read"],
+      "delivery": "shipped"
     },
     {
       "name": "pathrefs",
@@ -1697,6 +1697,12 @@
   "optional_dialects": ["cue", "timoni"],
   "view_fallback": [
     {
+      "view": "occurrences",
+      "reason": "LX-55a supplies Go lexical occurrences. This dialect awaits a native T21 identifier range reading.",
+      "cap": "unmeasured",
+      "row": "LX-55"
+    },
+    {
       "view": "needs",
       "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",
       "cap": "unmeasured",
@@ -1734,6 +1740,236 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "occurrences",
+      "dialect": "ansible",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "bash",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "c",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "cloudformation",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "cpp",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "csharp",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "cue",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "docker-compose",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "dockerfile",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "github-actions",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "gitlab-ci",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "go",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "The standard Go lexer matched all 905,149 identifier ranges across 1,391 pinned Go files."
+    },
+    {
+      "view": "occurrences",
+      "dialect": "helm",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "javascript",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "The T21 precheck matched every identifier range in 542 of 1,508 JavaScript files. The native range bar remains open.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "jenkinsfile",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "justfile",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "kotlin",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "kubernetes",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "kustomize",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "makefile",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "openapi",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "php",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "protobuf",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "python",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "The T21 precheck matched every identifier range in 1,075 of 1,314 Python files. The native range bar remains open.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "ruby",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "sql",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "swift",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "taskfile",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "terraform",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "timoni",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "typescript",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "The T21 precheck matched every identifier range in 828 of 1,224 TypeScript files. The native range bar remains open.",
+      "cap": "unmeasured"
+    },
     {
       "view": "needs",
       "dialect": "go",

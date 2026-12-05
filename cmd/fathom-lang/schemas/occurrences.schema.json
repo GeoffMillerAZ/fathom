@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/occurrences.schema.json",
+  "title": "fathom-lang occurrences row (provisional)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/File"
+    },
+    {
+      "$ref": "#/$defs/Summary"
+    }
+  ],
+  "$defs": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "file"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dialect": {
+          "const": "go"
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceRange"
+          }
+        },
+        "comment_matches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "string_matches": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "path",
+        "dialect",
+        "ranges",
+        "comment_matches",
+        "string_matches"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "summary"
+        },
+        "files_read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "files_read",
+        "files_skipped",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRange": {
+      "description": "Byte offsets identify the half-open range in one file. Line and column coordinates describe those same offsets. LF starts a new line. A byte order mark, CR and invalid UTF-8 bytes occupy their authored byte positions.",
+      "type": "object",
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "col",
+        "end_line",
+        "end_col"
+      ],
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based inclusive start byte offset."
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based exclusive end byte offset."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the inclusive start offset."
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the inclusive start offset."
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the exclusive end offset."
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the exclusive end offset."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "path_bytes": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Original pathname bytes when path uses an escaped display for invalid UTF-8."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

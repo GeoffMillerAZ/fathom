@@ -39,28 +39,33 @@ type findSummary struct {
 	Skipped       []linkSkip `json:"skipped"`
 }
 
-// MarshalJSON keeps raw skip identity for names JSON cannot represent.
-func (s findSummary) MarshalJSON() ([]byte, error) {
-	type summary findSummary
-	type skip struct {
-		linkSkip
-		PathBytes []byte `json:"path_bytes,omitempty"`
+type treeSkipWire struct {
+	linkSkip
+	PathBytes []byte `json:"path_bytes,omitempty"`
+}
+
+func treeSkipDisplay(skipped []linkSkip) []treeSkipWire {
+	var wire []treeSkipWire
+	if skipped != nil {
+		wire = make([]treeSkipWire, len(skipped))
 	}
-	var wire []skip
-	if s.Skipped != nil {
-		wire = make([]skip, len(s.Skipped))
-	}
-	for i, item := range s.Skipped {
+	for i, item := range skipped {
 		wire[i].linkSkip = item
 		if !utf8.ValidString(item.Path) {
 			wire[i].Path = strconv.Quote(item.Path)
 			wire[i].PathBytes = []byte(item.Path)
 		}
 	}
+	return wire
+}
+
+// MarshalJSON keeps raw skip identity for names JSON cannot represent.
+func (s findSummary) MarshalJSON() ([]byte, error) {
+	type summary findSummary
 	return json.Marshal(struct {
 		summary
-		Skipped []skip `json:"skipped"`
-	}{summary(s), wire})
+		Skipped []treeSkipWire `json:"skipped"`
+	}{summary(s), treeSkipDisplay(s.Skipped)})
 }
 
 func cmdFind(ctx context.Context, args []string, out io.Writer) error {

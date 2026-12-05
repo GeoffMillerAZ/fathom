@@ -79,13 +79,72 @@ func (o TreeOptions) limits() TreeOptions {
 // When a directory cannot be enumerated the result discloses its subtree.
 // The filesystem is assumed unchanged for the duration of one read.
 func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
+	scanned := scanTree(ctx, fsys, opts, nil, func() (treeReader[lang.Result], func(), error) {
+		return openLanguageReader(opts.Read)
+	})
+	out := TreeResult{Files: make([]FileResult, len(scanned.files)), Skipped: scanned.skipped, FilesRead: scanned.filesRead}
+	for i, entry := range scanned.files {
+		file := FileResult{Path: entry.path, Err: entry.reason}
+		if entry.result != nil {
+			file.Err, file.Result = "", *entry.result
+		}
+		out.Files[i] = file
+	}
+	return out
+}
+
+type treeReader[T any] func(context.Context, lang.File) (*T, string)
+
+type treeFile[T any] struct {
+	path   string
+	result *T
+	reason string
+}
+
+type treeReport[T any] struct {
+	files     []treeFile[T]
+	filesRead int
+	skipped   []TreeSkip
+}
+
+func openLanguageReader(read func(context.Context, lang.File) (*lang.Result, error)) (treeReader[lang.Result], func(), error) {
+	closeReader := func() {}
+	if read == nil {
+		reader, err := lang.New()
+		if err != nil {
+			return nil, nil, err
+		}
+		closeReader = func() { reader.Close() }
+		read = func(ctx context.Context, file lang.File) (*lang.Result, error) {
+			result, err := reader.Extract(ctx, file)
+			return &result, err
+		}
+	}
+	return func(ctx context.Context, file lang.File) (*lang.Result, string) {
+		result, err := read(ctx, file)
+		switch {
+		case err != nil || result == nil:
+			return nil, "unreadable"
+		case result.Skipped == lang.SkipDeadline:
+			return result, lang.SkipDeadline
+		case result.Incomplete:
+			return result, "unreadable"
+		default:
+			return result, result.Skipped
+		}
+	}, closeReader, nil
+}
+
+func scanTree[T any](ctx context.Context, fsys fs.FS, opts TreeOptions, skipFile func(string) string,
+	openReader func() (treeReader[T], func(), error),
+) treeReport[T] {
 	opts = opts.limits()
 	if opts.Workers < 1 || opts.MaxEntries < 1 || opts.MaxFiles < 1 ||
 		opts.MaxBytes < 1 || opts.MaxFileBytes < 1 || opts.Timeout < 0 {
-		return refusedTree("invalid-limits")
+		return refusedTree[T]("invalid-limits")
 	}
 	if fsys == nil {
-		return refusedTree("unreadable")
+		return refusedTree[T]("unreadable")
 	}
 	if ctx == nil {
 		ctx = context.Background()
@@ -94,18 +153,18 @@ func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
 	defer cancel()
 
 	if ctx.Err() != nil {
-		return refusedTree("time-limit")
+		return refusedTree[T]("time-limit")
 	}
 	// Canceled callers may leave an uninterruptible filesystem open. Keep
 	// that call's slot until its producer and workers have all returned.
 	if activeTreeReads.Add(1) > int64(max(4, runtime.GOMAXPROCS(0))) {
 		activeTreeReads.Add(-1)
-		return refusedTree(lang.SkipBusy)
+		return refusedTree[T](lang.SkipBusy)
 	}
 	var scan struct {
 		mu      sync.Mutex
 		listed  *treeInventory
-		replies []treeReply
+		replies []treeReply[T]
 	}
 	done := make(chan struct{})
 	var worker sync.WaitGroup
@@ -113,11 +172,21 @@ func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
 		defer close(done)
 		defer activeTreeReads.Add(-1)
 		listed := listTree(ctx, fsys, opts.MaxEntries)
+		if skipFile != nil {
+			listed.paths = slices.DeleteFunc(listed.paths, func(name string) bool {
+				reason := skipFile(name)
+				if reason == "" {
+					return false
+				}
+				listed.skipped = append(listed.skipped, TreeSkip{Path: name, Reason: reason})
+				return true
+			})
+		}
 		scan.mu.Lock()
 		scan.listed = &listed
-		scan.replies = make([]treeReply, len(listed.paths))
+		scan.replies = make([]treeReply[T], len(listed.paths))
 		scan.mu.Unlock()
-		readTreeJobs(ctx, fsys, opts, listed.paths, func(reply treeReply) {
+		readTreeJobs(ctx, fsys, opts, listed.paths, openReader, func(reply treeReply[T]) {
 			scan.mu.Lock()
 			defer scan.mu.Unlock()
 			if ctx.Err() == nil {
@@ -138,30 +207,31 @@ func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
 	listed, replies := scan.listed, slices.Clone(scan.replies)
 	scan.mu.Unlock()
 	if listed == nil {
-		return refusedTree("time-limit")
+		return refusedTree[T]("time-limit")
 	}
 
-	out := TreeResult{Files: make([]FileResult, len(listed.paths), len(listed.paths)+len(listed.skipped)), Skipped: listed.skipped}
+	out := treeReport[T]{
+		files:   make([]treeFile[T], len(listed.paths), len(listed.paths)+len(listed.skipped)),
+		skipped: listed.skipped,
+	}
 	for i, name := range listed.paths {
 		reply := replies[i]
 		if !reply.received {
 			reply.reason = "time-limit"
 		}
-		file := FileResult{Path: name, Err: reply.reason}
 		if reply.result != nil {
-			file.Err, file.Result = "", *reply.result
-			out.FilesRead++
+			out.filesRead++
 		}
 		if reply.reason != "" {
-			out.Skipped = append(out.Skipped, TreeSkip{Path: name, Reason: reply.reason})
+			out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: reply.reason})
 		}
-		out.Files[i] = file
+		out.files[i] = treeFile[T]{path: name, result: reply.result, reason: reply.reason}
 	}
 	for _, skip := range listed.skipped {
-		out.Files = append(out.Files, FileResult{Path: skip.Path, Err: skip.Reason})
+		out.files = append(out.files, treeFile[T]{path: skip.Path, reason: skip.Reason})
 	}
-	slices.SortStableFunc(out.Files, func(a, b FileResult) int { return cmp.Compare(a.Path, b.Path) })
-	slices.SortFunc(out.Skipped, func(a, b TreeSkip) int {
+	slices.SortStableFunc(out.files, func(a, b treeFile[T]) int { return cmp.Compare(a.path, b.path) })
+	slices.SortFunc(out.skipped, func(a, b TreeSkip) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
 	})
 	return out
@@ -171,11 +241,15 @@ func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
 // caller has returned.
 var activeTreeReads atomic.Int64
 
-func refusedTree(reason string) TreeResult {
-	return TreeResult{
-		Files:   []FileResult{{Path: ".", Err: reason}},
-		Skipped: []TreeSkip{{Path: ".", Reason: reason, Subtree: true}},
+func refusedTree[T any](reason string) treeReport[T] {
+	return treeReport[T]{
+		files:   []treeFile[T]{{path: ".", reason: reason}},
+		skipped: []TreeSkip{treeRefusal(reason)},
 	}
+}
+
+func treeRefusal(reason string) TreeSkip {
+	return TreeSkip{Path: ".", Reason: reason, Subtree: true}
 }
 
 type treeInventory struct {
@@ -209,7 +283,7 @@ func listTreeMode(ctx context.Context, fsys fs.FS, maxEntries int, delta bool) t
 	}
 	for len(dirs) != 0 {
 		if ctx.Err() != nil {
-			return treeInventory{skipped: refusedTree("time-limit").Skipped}
+			return treeInventory{skipped: []TreeSkip{treeRefusal("time-limit")}}
 		}
 		dir := dirs[len(dirs)-1]
 		dirs = dirs[:len(dirs)-1]
@@ -228,13 +302,13 @@ func listTreeMode(ctx context.Context, fsys fs.FS, maxEntries int, delta bool) t
 		for {
 			if ctx.Err() != nil {
 				file.Close()
-				return treeInventory{skipped: refusedTree("time-limit").Skipped}
+				return treeInventory{skipped: []TreeSkip{treeRefusal("time-limit")}}
 			}
 			batch, err := entries.ReadDir(min(127, maxEntries-visited) + 1)
 			visited += len(batch)
 			if visited > maxEntries {
 				file.Close()
-				return treeInventory{skipped: refusedTree("inventory-limit").Skipped}
+				return treeInventory{skipped: []TreeSkip{treeRefusal("inventory-limit")}}
 			}
 			listed = append(listed, batch...)
 			if err != nil || len(batch) == 0 {
@@ -284,32 +358,27 @@ type treeJob struct {
 	data  []byte
 }
 
-type treeReply struct {
+type treeReply[T any] struct {
 	index    int
-	result   *lang.Result
+	result   *T
 	reason   string
 	received bool
 }
 
-func readTreeJobs(ctx context.Context, fsys fs.FS, opts TreeOptions, paths []string, say func(treeReply)) {
+func readTreeJobs[T any](ctx context.Context, fsys fs.FS, opts TreeOptions, paths []string,
+	openReader func() (treeReader[T], func(), error), say func(treeReply[T]),
+) {
 	if len(paths) == 0 {
 		return
 	}
-	read := opts.Read
-	if read == nil {
-		reader, err := lang.New()
-		if err != nil {
-			for i := range paths {
-				say(treeReply{index: i, reason: "reader-unavailable"})
-			}
-			return
+	read, closeReader, err := openReader()
+	if err != nil {
+		for i := range paths {
+			say(treeReply[T]{index: i, reason: "reader-unavailable"})
 		}
-		defer reader.Close()
-		read = func(ctx context.Context, f lang.File) (*lang.Result, error) {
-			result, err := reader.Extract(ctx, f)
-			return &result, err
-		}
+		return
 	}
+	defer closeReader()
 
 	workers := min(opts.Workers, opts.MaxFiles, len(paths))
 	jobs := make(chan treeJob, workers)
@@ -323,13 +392,13 @@ func readTreeJobs(ctx context.Context, fsys fs.FS, opts TreeOptions, paths []str
 			}
 			switch {
 			case i >= opts.MaxFiles:
-				say(treeReply{index: i, reason: "file-limit"})
+				say(treeReply[T]{index: i, reason: "file-limit"})
 			case budget.remaining == 0:
-				say(treeReply{index: i, reason: "byte-limit"})
+				say(treeReply[T]{index: i, reason: "byte-limit"})
 			default:
 				data, reason := budget.readFile(ctx, fsys, name)
 				if reason != "" {
-					say(treeReply{index: i, reason: reason})
+					say(treeReply[T]{index: i, reason: reason})
 					continue
 				}
 				select {
@@ -353,19 +422,11 @@ func readTreeJobs(ctx context.Context, fsys fs.FS, opts TreeOptions, paths []str
 					}
 					job = next
 				}
-				result, err := read(ctx, lang.File{Path: paths[job.index], Src: job.data, Siblings: paths})
-				switch {
-				case ctx.Err() != nil:
+				result, reason := read(ctx, lang.File{Path: paths[job.index], Src: job.data, Siblings: paths})
+				if ctx.Err() != nil {
 					return
-				case err != nil || result == nil:
-					say(treeReply{index: job.index, reason: "unreadable"})
-				case result.Skipped == lang.SkipDeadline:
-					say(treeReply{index: job.index, result: result, reason: lang.SkipDeadline})
-				case result.Incomplete:
-					say(treeReply{index: job.index, result: result, reason: "unreadable"})
-				default:
-					say(treeReply{index: job.index, result: result, reason: result.Skipped})
 				}
+				say(treeReply[T]{index: job.index, result: result, reason: reason})
 			}
 		})
 	}

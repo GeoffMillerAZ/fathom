@@ -21,6 +21,7 @@ var cookbookVerbRecipes = map[string]string{
 	"links":        "links",
 	"inventory":    "inventory",
 	"find":         "find",
+	"occurrences":  "occurrences",
 	"treedelta":    "treedelta",
 	"schema":       "schema",
 	"rows":         "rows-sql-kit",
@@ -331,7 +332,7 @@ func TestDispatchVerbsReader(t *testing.T) {
 }
 
 // numberWords is the cookbook intro's count of jobs.
-var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six"}
+var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven"}
 
 func TestCookbookIntroCountsItsJobs(t *testing.T) {
 	b, err := os.ReadFile(cookbookDoc)

@@ -236,10 +236,9 @@
     {
       "name": "occurrences",
       "needs": [
-        "read",
-        "refline"
+        "read"
       ],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "pathrefs",
@@ -4167,6 +4166,30 @@
     ]
   },
   "view_evidence": {
+    "ansible": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "bash": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "c": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
     "cloudformation": [
       {
         "view": "closure",
@@ -4184,6 +4207,36 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "cpp": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "csharp": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "cue": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
       }
     ],
@@ -4211,6 +4264,12 @@
         "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
         "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "dockerfile": [
@@ -4236,6 +4295,12 @@
         "view": "review",
         "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
         "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
       }
     ],
@@ -4263,13 +4328,48 @@
         "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
         "reason": "LX-43a reads review on its pool with a MISS on B7, and the inputs this dialect carries meet no review oracle, so its review cell reads unmeasured, not partial.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "gitlab-ci": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "go": [
       {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "The standard Go lexer matched all 905,149 identifier ranges across 1,391 pinned Go files."
+      },
+      {
         "view": "needs",
         "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
         "reason": "LX-67 grades the Go need set against go list, go mod vendor and a scratch build on four development subjects; a holdout is owed. The cell follows the Go deps fact."
+      }
+    ],
+    "helm": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "java": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "javascript": [
@@ -4287,6 +4387,36 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the JavaScript dependency arcs: over every kind no file closure reads complete (0 of 1,508), over the default kinds import, embed and build-input 130 do, and the 448 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "The T21 precheck matched every identifier range in 542 of 1,508 JavaScript files. The native range bar remains open.",
+        "cap": "unmeasured"
+      }
+    ],
+    "jenkinsfile": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "justfile": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "kotlin": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "kubernetes": [
@@ -4306,6 +4436,12 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
       }
     ],
@@ -4327,6 +4463,44 @@
         "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "makefile": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "openapi": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "php": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "protobuf": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "python": [
@@ -4347,6 +4521,20 @@
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
         "cap": "partial"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "The T21 precheck matched every identifier range in 1,075 of 1,314 Python files. The native range bar remains open.",
+        "cap": "unmeasured"
+      }
+    ],
+    "ruby": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "rust": [
@@ -4366,6 +4554,36 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
         "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "sql": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "swift": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "taskfile": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
       }
     ],
@@ -4387,6 +4605,20 @@
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "timoni": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
       }
     ],
     "typescript": [
@@ -4404,6 +4636,12 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+      },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "The T21 precheck matched every identifier range in 828 of 1,224 TypeScript files. The native range bar remains open.",
+        "cap": "unmeasured"
       }
     ]
   },
@@ -4422,6 +4660,11 @@
       "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",
       "cap": "unmeasured",
       "row": "LX-69"
+    },
+    "occurrences": {
+      "reason": "LX-55a supplies Go lexical occurrences. This dialect awaits a native T21 identifier range reading.",
+      "cap": "unmeasured",
+      "row": "LX-55"
     },
     "paths": {
       "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",

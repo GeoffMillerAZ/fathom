@@ -567,12 +567,16 @@ func realRead(t *testing.T, input map[string]any, debt []debtFileEntry) readSour
 	return read
 }
 
+func isPythonGraphDebt(row debtFileEntry) bool {
+	return row.Dialect == "python" && slices.Contains([]string{"closure", "cycles", "paths"}, row.View)
+}
+
 // pythonGraphDebt pins the Python view debt after the F27 reader proof. LX-40
 // owns the native reread of Python closure, cycles and paths.
 func pythonGraphDebt(rows []debtFileEntry) error {
 	got := map[string]string{}
 	for _, row := range rows {
-		if row.Dialect == "python" && row.View != "" {
+		if isPythonGraphDebt(row) {
 			if prev, dup := got[row.View]; dup {
 				return fmt.Errorf("python/%s: two debts (%s, %s)", row.View, prev, row.Row)
 			}
@@ -605,7 +609,7 @@ func TestViewPythonGraphDebtPinned(t *testing.T) {
 	others := []string{"LX-40c", "LX-40d"}
 	checked := 0
 	for i, row := range rows {
-		if row.Dialect != "python" || row.View == "" {
+		if !isPythonGraphDebt(row) {
 			continue
 		}
 		removed := append(slices.Clone(rows[:i]), rows[i+1:]...)

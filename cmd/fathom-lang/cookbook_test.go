@@ -392,7 +392,7 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
-	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find",
+	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs",
 }
@@ -673,6 +673,32 @@ exit "$rc"
 			if err := json.Unmarshal([]byte(lines[1]), &summary); err != nil || summary.Row != "summary" || summary.Truncated ||
 				summary.FilesRead == 0 {
 				t.Errorf("unexpected find summary: %s (%v)", lines[1], err)
+			}
+		}},
+		"occurrences": {0, "occurrences", "jsonl", func(t *testing.T, out, _ string) {
+			lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+			want := []struct {
+				path string
+				line uint64
+			}{
+				{"cmd/app/main.go", 6},
+				{"pkg/a.go", 7},
+				{"svc/svc.go", 6},
+			}
+			if len(lines) != len(want)+1 {
+				t.Fatalf("expected three lexical file rows and a summary: %s", out)
+			}
+			for i, match := range want {
+				var row occurrenceFileRow
+				if err := json.Unmarshal([]byte(lines[i]), &row); err != nil || row.Path != match.path ||
+					len(row.Ranges) != 1 || row.Ranges[0].Line != match.line || row.Ranges[0].Col != 6 {
+					t.Errorf("unexpected authored range: %s (%v)", lines[i], err)
+				}
+			}
+			last := lines[len(want)]
+			var summary occurrenceSummaryRow
+			if err := json.Unmarshal([]byte(last), &summary); err != nil || summary.FilesRead != 5 {
+				t.Errorf("unexpected lexical summary: %s (%v)", last, err)
 			}
 		}},
 	}

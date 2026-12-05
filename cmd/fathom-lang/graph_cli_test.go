@@ -357,7 +357,7 @@ func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	out, _, _ := runGraph(t, "help")
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
-		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs]",
+		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|\n                      occurrences]",
 		"which is not expanded",
 	} {
 		if !strings.Contains(out, want) {
