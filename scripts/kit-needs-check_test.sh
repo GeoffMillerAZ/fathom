@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+#
+# kit-needs-check_test.sh — shell-level test for scripts/kit-needs-check.sh
+# (LX-68 bar B3). On one scratch tree of the tracked module files and the two
+# reduced kit mirrors (the mutations are of a mirror; the consumer is then
+# the mirror's own command, read through -entry, and the reading of fathom's
+# own packages stays kit-needs-check.sh's, in scripts-check), each mirror
+# first passes; then each mutation, applied alone and undone, must
+# flip the verdict from pass, with the signal it should raise: a deleted
+# needed directory an import chain reaches and a deleted entry are absent; a
+# stray non-Go file and a stray _test.go in a kept directory, a stray file in
+# a new directory and one under .claude/ are unexplained; a declared line
+# for a path that does not exist is a failed declaration; a replace line in
+# the module file and a go.work at the root read unproven. One stated
+# non-flip: a stray non-test Go file in a needed directory is proven by the
+# unit rule (R1). Directories are chosen by SEED below, from sorted lists.
+#
+# The test declares every keep-list path (a proven one is a redundant
+# declaration, never a failure), so it needs no five-platform listing;
+# kit-needs-check.sh itself, run by scripts-check, reads kit-closure.sh's
+# reasons.
+#
+# Usage:
+#   bash scripts/kit-needs-check_test.sh
+
+set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
+cd "${REPO_ROOT}"
+
+# The seed that picks the mutated directories.
+SEED=68
+
+fail() {
+  echo "FAIL: $1" >&2
+  exit 1
+}
+pass=0
+ok() {
+  pass=$((pass + 1))
+  echo "ok — $1"
+}
+
+start=$(date +%s)
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/kit-needs-check-test.XXXXXX")"
+trap 'rm -rf "${TMP}"' EXIT
+TREE="${TMP}/tree"
+STASH="${TMP}/stash"
+mkdir -p "${TREE}" "${STASH}" "${TMP}/out"
+git ls-files -z -- go.mod go.sum third_party/app-kit third_party/agentic-kit \
+  | while IFS= read -r -d '' f; do [ -e "${f}" ] || [ -L "${f}" ] && printf '%s\0' "${f}"; done > "${TMP}/tracked"
+rsync -a --from0 --files-from="${TMP}/tracked" . "${TREE}/"
+GOWORK=off go build -o "${TMP}/fathom-lang" ./cmd/fathom-lang
+
+# pick <n> <i>: a seeded index in [1, n] for the i-th choice.
+pick() {
+  local h
+  h="$(printf '%s-%s' "${SEED}" "$2" | cksum | cut -d' ' -f1)"
+  echo $((h % $1 + 1))
+}
+# nth <file> <i>: the seeded line of a sorted list.
+nth() {
+  local n
+  n="$(wc -l < "$1" | tr -d ' ')"
+  [ "${n}" -gt 0 ] || fail "$1 is empty"
+  sed -n "$(pick "${n}" "$2")p" "$1"
+}
+
+# run <kit> [reasons]: the check on the scratch tree; sets verdict and report.
+run() {
+  local kit="$1" reasons="${2:-${TMP}/${1}.reasons}"
+  set +e
+  bash scripts/kit-needs-check.sh --kit "${kit}" --tree "${TREE}" --reasons "${reasons}" --bin "${TMP}/fathom-lang" --out "${TMP}/out" > "${TMP}/run.log" 2>&1
+  code=$?
+  set -e
+  report="${TMP}/out/${kit}.json"
+  verdict="$(jq -r '.check.verdict' "${report}")"
+}
+# expect <kit> <verdict> <jq filter that must be true> <name>
+expect() {
+  local kit="$1" want="$2" filter="$3" name="$4"
+  run "${kit}"
+  [ "${verdict}" = "${want}" ] || { cat "${TMP}/run.log" >&2; fail "${kit} ${name}: verdict ${verdict}, want ${want}"; }
+  if [ "${want}" = pass ]; then [ "${code}" -eq 0 ] || fail "${kit} ${name}: exit ${code} on pass"; else [ "${code}" -eq 1 ] || fail "${kit} ${name}: exit ${code}, want 1"; fi
+  jq -e "${filter}" "${report}" > /dev/null || { jq '.check | del(.declared, .redundant_declarations)' "${report}" >&2; fail "${kit} ${name}: ${filter} does not hold"; }
+  ok "${kit} ${name}: ${verdict}"
+}
+stash() { mkdir -p "${STASH}/$(dirname "$1")"; mv "${TREE}/$1" "${STASH}/$1"; }
+unstash() { mv "${STASH}/$1" "${TREE}/$1"; }
+
+flips=0
+for kit in app-kit agentic-kit; do
+  mirror="third_party/${kit}"
+  # Every keep-list path declared, as if each carried reason include.
+  awk '{ print "include\t" $0 "\ttest: every keep-list path" }' "third_party/${kit}.keep" > "${TMP}/${kit}.reasons"
+  expect "${kit}" pass '.check.counts.unexplained == 0 and .check.counts.absent == 0' "baseline"
+  entry="$(jq -r '[.reaches[] | select(.kind == "entry") | .to][0]' "${report}")"
+  [ -n "${entry}" ] && [ "${entry}" != null ] || fail "${kit}: no entry reach in the baseline"
+  # needed: the needed directories an import chain reaches (the entry's own
+  # excepted); needed-all: with the entry.
+  jq -r --arg e "${entry}" '.needed_directories[] | select(. != $e)' "${report}" | LC_ALL=C sort > "${TMP}/needed"
+  jq -r '.needed_directories[]' "${report}" | LC_ALL=C sort > "${TMP}/needed-all"
+  sed 's|/[^/]*$||' "third_party/${kit}.keep" | LC_ALL=C sort -u > "${TMP}/kept-dirs"
+  # Kept directories that are not needed: a stray non-test Go file there is
+  # not a unit member of a needed directory.
+  LC_ALL=C comm -23 "${TMP}/kept-dirs" "${TMP}/needed-all" > "${TMP}/kept-not-needed"
+
+  # Two needed directories an import chain reaches, deleted: absent. On this
+  # tree agentic-kit's command reaches no other mirror package, so only
+  # app-kit's are deleted.
+  [ -s "${TMP}/needed" ] || { [ "${kit}" = agentic-kit ] || fail "${kit}: the entry reaches no needed directory"; }
+  for i in 1 2; do
+    [ -s "${TMP}/needed" ] || break
+    d="$(nth "${TMP}/needed" "${kit}-needed-${i}")"
+    stash "${d}"
+    expect "${kit}" fail "[.check.absent[] | select(.path == \"${d}\")] | length > 0" "delete needed ${d}"
+    unstash "${d}"
+    flips=$((flips + 1))
+  done
+  # Two stray non-Go files in kept directories: unexplained.
+  for i in 1 2; do
+    d="$(nth "${TMP}/kept-dirs" "${kit}-stray-${i}")"
+    printf 'stray\n' > "${TREE}/${d}/zz-stray-${i}.txt"
+    expect "${kit}" fail ".check.unexplained == [\"${d}/zz-stray-${i}.txt\"]" "stray file in ${d}"
+    rm "${TREE}/${d}/zz-stray-${i}.txt"
+    flips=$((flips + 1))
+  done
+  # A stray _test.go in a needed directory: unexplained (tests are never kept).
+  d="$(nth "${TMP}/needed-all" "${kit}-test")"
+  printf 'package x\n' > "${TREE}/${d}/zz_stray_test.go"
+  expect "${kit}" fail ".check.unexplained == [\"${d}/zz_stray_test.go\"]" "stray _test.go in ${d}"
+  rm "${TREE}/${d}/zz_stray_test.go"
+  flips=$((flips + 1))
+  # A stray file in a new directory, and one under .claude/: unexplained.
+  # Only what the mutation created is removed: the mirror may hold .claude/.
+  for p in "${mirror}/zz-new/n.txt" "${mirror}/.claude/zz-new/zz.md"; do
+    top="${mirror}/${p#"${mirror}/"}"
+    top="${top%/*}"
+    [ -d "${TREE}/${mirror}/.claude" ] && had_claude=1 || had_claude=0
+    mkdir -p "${TREE}/${top}"
+    printf 'stray\n' > "${TREE}/${p}"
+    expect "${kit}" fail ".check.unexplained == [\"${p}\"]" "stray ${p}"
+    rm -r "${TREE}/${top}"
+    [ "${had_claude}" -eq 1 ] || [ "${p}" = "${mirror}/zz-new/n.txt" ] || rmdir "${TREE}/${mirror}/.claude"
+    flips=$((flips + 1))
+  done
+  # The entry directory deleted: absent, of kind entry.
+  stash "${entry}"
+  expect "${kit}" fail "[.check.absent[] | select(.kind == \"entry\" and .path == \"${entry}\")] | length == 1" "delete entry ${entry}"
+  unstash "${entry}"
+  flips=$((flips + 1))
+  # A declared line for a path that does not exist: a failed declaration.
+  cp "${TMP}/${kit}.reasons" "${TMP}/${kit}.reasons.bak"
+  printf 'include\t%s/zz-missing.txt\ttest\n' "${mirror}" >> "${TMP}/${kit}.reasons"
+  expect "${kit}" fail '[.check.failed_declarations[] | select(.why == "no provider file")] | length == 1' "declared missing path"
+  mv "${TMP}/${kit}.reasons.bak" "${TMP}/${kit}.reasons"
+  flips=$((flips + 1))
+  # A replace line in the module file, and a go.work at the root: unproven.
+  cp "${TREE}/go.mod" "${TMP}/go.mod.bak"
+  printf '\nreplace example.org/zz => ./zz\n' >> "${TREE}/go.mod"
+  expect "${kit}" unproven '.check.unexplained == [] and ([.stoppers[] | select(.cause == "outside-complete-set")] | length > 0)' "replace line"
+  cp "${TMP}/go.mod.bak" "${TREE}/go.mod"
+  flips=$((flips + 1))
+  printf 'go 1.26\n\nuse .\n' > "${TREE}/go.work"
+  expect "${kit}" unproven '[.stoppers[] | select(.file == "go.work")] | length == 1' "go.work at the root"
+  rm "${TREE}/go.work"
+  flips=$((flips + 1))
+  # The stated non-flip (R1): a stray non-test Go file in a needed directory
+  # is a member of its unit, so the check still passes.
+  d="$(nth "${TMP}/needed-all" "${kit}-go")"
+  pkg="$(sed -n 's/^package \([A-Za-z0-9_]*\).*/\1/p' "$(find "${TREE}/${d}" -maxdepth 1 -name '*.go' ! -name '*_test.go' | LC_ALL=C sort | head -n 1)" | head -n 1)"
+  printf 'package %s\n' "${pkg}" > "${TREE}/${d}/zz_stray.go"
+  expect "${kit}" pass '.check.counts.unexplained == 0' "stray non-test Go file in ${d} is proven (R1, not a flip)"
+  rm "${TREE}/${d}/zz_stray.go"
+  # And a stray Go file in a kept directory that is not needed is not.
+  if [ -s "${TMP}/kept-not-needed" ]; then
+    d="$(nth "${TMP}/kept-not-needed" "${kit}-go-unneeded")"
+    printf 'package x\n' > "${TREE}/${d}/zz_stray.go"
+    expect "${kit}" fail ".check.unexplained == [\"${d}/zz_stray.go\"]" "stray Go file in ${d}, not needed"
+    rm "${TREE}/${d}/zz_stray.go"
+    flips=$((flips + 1))
+  fi
+  # The tree is back to the baseline.
+  expect "${kit}" pass '.check.counts.unexplained == 0' "restored"
+done
+[ "${flips}" -ge 20 ] || fail "${flips} mutations flipped pass, want at least 20"
+echo "kit-needs-check_test: ${pass} checks passed, ${flips} mutations flipped pass, in $(( $(date +%s) - start ))s"
