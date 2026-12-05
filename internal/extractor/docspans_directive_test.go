@@ -165,3 +165,66 @@ func TestDocSpansFoldedMacroSourceOrder(t *testing.T) {
 		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
 	}
 }
+
+// TestDocSpansFoldedMacroResets (LX-6 W2 FIX 1 round 2): source order is
+// evidence only for what the file shows. An attribute-only #define stops
+// being evidence at the use when
+//
+//   - an #include, #include_next, #import, or a #pragma push_macro or
+//     pop_macro sits after the macro's latest #define or #undef and before
+//     the use: a header or a restored definition may change it (unknown);
+//   - an identifier of the expansion (the attribute keyword, an attribute
+//     name or argument, or an argument at the use) is the subject of a
+//     #define or #undef anywhere in the file before the use (ambiguous).
+//
+// Each red case is one the run-3 critic found (or its generalization); the
+// door bound it on the FIX 1 reader and Clang reads 0. The controls bind.
+func TestDocSpansFoldedMacroResets(t *testing.T) {
+	for _, tc := range []struct {
+		dialect, path, src string
+		want               map[string]DocSpan
+	}{
+		// K521: pop_macro restores the earlier empty definition.
+		{"c", "popmacro.c", "#define W2_API\n#pragma push_macro(\"W2_API\")\n#undef W2_API\n#define W2_API __attribute__((used))\n#pragma pop_macro(\"W2_API\")\n\n" +
+			"/// Doc after pop_macro restores the empty definition.\nW2_API\nint b1(void) { return 0; }\n", // 7-9
+			map[string]DocSpan{"b1@9": {}}},
+		// K522: an #include after the attribute #define may redefine it.
+		{"c", "inc-after.c", "#define W2_API __attribute__((used))\n#include \"redef.h\"\n\n" +
+			"/// Doc after an include that redefines the macro empty.\nW2_API\nint a1(void) { return 0; }\n", // 4-6
+			map[string]DocSpan{"a1@6": {}}},
+		{"c", "inc-nexts.c", "#include \"flags.h\"\n#undef W2_API\n#define W2_API __attribute__((used))\n#include \"redef.h\"\n\n" +
+			"/// Doc, include between attribute define and use.\nW2_API\nint p3(void) { return 0; }\n", // 6-8
+			map[string]DocSpan{"p3@8": {}}},
+		{"c", "incnext.c", "#define W2_API __attribute__((used))\n#include_next <redef.h>\n\n/* n */\nW2_API\nint fn(void) { return 0; }\n",
+			map[string]DocSpan{"fn@6": {}}},
+		{"c", "import.c", "#define W2_API __attribute__((used))\n#import \"redef.h\"\n\n/* m */\nW2_API\nint fm(void) { return 0; }\n",
+			map[string]DocSpan{"fm@6": {}}},
+		// K523: the attribute keyword itself #defined in the file.
+		{"c", "declspec.c", "#define __declspec(x)\n#define W2_API __declspec(dllexport)\n\n" +
+			"/// Doc, __declspec defined empty.\nW2_API\nint k1(void) { return 0; }\n", // 4-6
+			map[string]DocSpan{"k1@6": {}}},
+		{"c", "attrempty.c", "#define __attribute__(x)\n#define W2_API __attribute__((used))\n\n" +
+			"/// Doc, __attribute__ defined empty.\nW2_API\nint k2(void) { return 0; }\n", // 4-6
+			map[string]DocSpan{"k2@6": {}}},
+		// R-b: an attribute name or argument token #defined or #undefined
+		// before the use, after or before the attribute #define.
+		{"c", "argtoken.c", "#define W2_API __attribute__((used))\n#define used\n\n/* a */\nW2_API\nint fa(void) { return 0; }\n",
+			map[string]DocSpan{"fa@6": {}}},
+		{"c", "argundef.c", "#undef dllexport\n#define W2_API __declspec(dllexport)\n\n/* u */\nW2_API\nint fu(void) { return 0; }\n",
+			map[string]DocSpan{"fu@6": {}}},
+		{"c", "useargs.c", "#define W2_API(x) __attribute__((x))\n#define dllexport\n\n/* d */\nW2_API(dllexport)\nint fd(void) { return 0; }\n",
+			map[string]DocSpan{"fd@6": {}}},
+		{"cpp", "brackets.cpp", "#define nodiscard\n#define EXP [[nodiscard]]\n\n// b\nEXP\nint fb(int x) { return x; }\n",
+			map[string]DocSpan{"fb@6": {}}},
+		// Controls: an #include or push_macro before the attribute #define, a
+		// pop_macro after the use, and an unrelated #define all leave it
+		// attribute, so the doc binds.
+		{"c", "before.c", "#include \"flags.h\"\n#pragma push_macro(\"W2_API\")\n#undef W2_API\n#define W2_API __attribute__((used))\n#define UNRELATED 1\n\n" +
+			"/* c */\nW2_API\nint fc(void) { return 0; }\n#pragma pop_macro(\"W2_API\")\n", // 7-9
+			map[string]DocSpan{"fc@9": {7, 7}}},
+		{"cpp", "brackets-ok.cpp", "#include <string>\n#define EXP [[gnu::visibility(\"default\")]]\n\n// e\nEXP\nint fe(int x) { return x; }\n",
+			map[string]DocSpan{"fe@6": {4, 4}}},
+	} {
+		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
+	}
+}

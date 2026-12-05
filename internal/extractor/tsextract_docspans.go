@@ -807,8 +807,9 @@ func pyFirstCode(src []byte, from uint32) uint32 {
 // csharp. The native tools read the source after the preprocessor (Clang
 // under the census flags, Roslyn under its defined symbols), and their lead
 // is the first token they keep. The reader cannot run the preprocessor, so
-// where the tree-sitter start may hold text the native tool drops it reads 0,
-// never a binding across it (a shortfall, never a wrong binding):
+// where the tree-sitter start may hold text the native tool drops it reads 0
+// rather than bind across it (a shortfall; the limit of that guarantee is in
+// macroEvents.stateAt):
 //
 //   - a directive line (#if, #ifdef, #else, #endif, #define, #pragma, ...)
 //     from the lead down to the line above the name makes the definition read
@@ -827,14 +828,17 @@ func pyFirstCode(src []byte, from uint32) uint32 {
 //     macro joins the lead only when Clang sees it expand to an attribute,
 //     and tree shape alone cannot tell such a macro from an empty one. The
 //     state comes from the file's directives in source order up to the use
-//     (LX-6 W2 FIX 1): a #define after the use, one undone by #undef, or one
-//     inside a conditional block is no evidence. A macro defined only in a
-//     header (an export macro such as UV_EXTERN or CURL_EXTERN) is unknown
-//     and therefore a shortfall. A type alone on the line above the name
-//     (size_t, a typedef'd return type), a specifier keyword and an own-line
-//     [[nodiscard]] are not macro lines and still bind.
+//     (LX-6 W2 FIX 1): a #define after the use, one undone by #undef, one
+//     inside a conditional block, one followed by an #include or a
+//     push_macro/pop_macro pragma before the use, and one whose expansion
+//     names an identifier the file #defines or #undefs is no evidence. A
+//     macro defined only in a header (an export macro such as UV_EXTERN or
+//     CURL_EXTERN) is unknown and therefore a shortfall. A type alone on the
+//     line above the name (size_t, a typedef'd return type), a specifier
+//     keyword and an own-line [[nodiscard]] are not macro lines and still
+//     bind.
 //
-// macros caches the file's #define and #undef events.
+// macros caches the file's #define and #undef events and its reset lines.
 func (t docText) preprocessorBreak(dialect string, leadLine, leadCol, nameLine, nameCol int, name []byte, macros *macroEvents) bool {
 	cfamily := dialect == "c" || dialect == "cpp"
 	if !cfamily && dialect != "csharp" {
@@ -862,10 +866,10 @@ func (t docText) preprocessorBreak(dialect string, leadLine, leadCol, nameLine, 
 		if typeLineBefore(rest, name) {
 			continue // the type of the definition, alone on the line above its declarator
 		}
-		if *macros == nil {
+		if macros.names == nil {
 			*macros = t.macroEvents()
 		}
-		if macros.stateAt(macro, leadLine+k) != macroAttribute {
+		if macros.stateAt(macro, pl.code[len(macro):], leadLine+k) != macroAttribute {
 			return true
 		}
 	}
@@ -1075,36 +1079,110 @@ const (
 	macroAmbiguous                   // a #define or #undef inside a conditional block
 )
 
-// macroEvent is one #define or #undef of a name: its line and the state it
-// sets.
+// macroEvent is one #define or #undef of a name: its line, the state it
+// sets and, for an attribute #define, the identifiers of its expansion.
 type macroEvent struct {
-	line  int
-	state macroState
+	line   int
+	state  macroState
+	idents []string
 }
 
 // macroEvents is each macro name's #define and #undef events in source
-// order.
-type macroEvents map[string][]macroEvent
+// order, and the file's reset lines in source order: each #include,
+// #include_next and #import, and each #pragma that names push_macro or
+// pop_macro.
+type macroEvents struct {
+	names  map[string][]macroEvent
+	resets []int
+}
 
-// stateAt is the name's state at line L (LX-6 W2 FIX 1). It starts unknown,
-// because a header may define the name; walking the events above L in
-// source order, an unconditional #define of attributes only
-// (__attribute__((...)), __declspec(...), [[...]]) makes it attribute, any
-// other unconditional #define makes it other, #undef makes it undefined, and
-// a #define or #undef inside a conditional block (#if, #ifdef, #ifndef,
-// #elif or #else, up to the matching #endif) makes it ambiguous until a
-// later unconditional #define or #undef. Only attribute keeps a folded
-// macro's doc; every other state reads 0, a shortfall, never a wrong
-// binding.
-func (m macroEvents) stateAt(name string, L int) macroState {
-	s := macroUnknown
-	for _, e := range m[name] {
+// stateAt is the name's state at the use on line L, args being the use's text
+// after the name (LX-6 W2 FIX 1 and its round 2). It starts unknown, because
+// a header may define the name; walking the events above L in source order,
+// an unconditional #define of attributes only (__attribute__((...)),
+// __declspec(...), [[...]]) makes it attribute, any other unconditional
+// #define makes it other, #undef makes it undefined, and a #define or #undef
+// inside a conditional block (#if, #ifdef, #ifndef, #elif or #else, up to the
+// matching #endif) makes it ambiguous until a later unconditional #define or
+// #undef. Then, in round 2:
+//
+//   - a reset line after the name's latest event and before L makes it
+//     unknown: the header an #include, #include_next or #import reads may
+//     redefine it, and a pop_macro may restore an earlier definition (a
+//     push_macro is a reset too);
+//   - an attribute state becomes ambiguous when any identifier of the
+//     expansion (the attribute keyword, an attribute name or argument, one
+//     inside [[...]], a function-like macro's parameter) or of args is the
+//     subject of a #define or #undef anywhere in the file above L.
+//
+// Only attribute keeps a folded macro's doc; every other state reads 0, a
+// shortfall. What that guarantees is bounded by what the reader sees: no
+// wrong binding follows from any in-file evidence the rule models (the
+// directives above, in source order, outside string literals and comments).
+// What a header does is invisible to the reader. A header read after the
+// attribute #define is caught only through the #include line that reads it
+// (the reset above). A header read before the use that #defines the
+// attribute keyword or an attribute name or argument (one an earlier
+// #include reads, or one the build forces in) is not seen, so a kept doc can
+// still be wrong there. The frozen LX-6 pool holds no wrong binding.
+func (m *macroEvents) stateAt(name string, args []byte, L int) macroState {
+	s, last := macroUnknown, 0
+	var idents []string
+	for _, e := range m.names[name] {
 		if e.line >= L {
 			break
 		}
-		s = e.state
+		s, last, idents = e.state, e.line, e.idents
+	}
+	for _, r := range m.resets {
+		if r > last && r < L {
+			return macroUnknown
+		}
+	}
+	if s != macroAttribute {
+		return s
+	}
+	for _, id := range slices.Concat(idents, expansionIdents(args)) {
+		if ev := m.names[id]; len(ev) > 0 && ev[0].line < L {
+			return macroAmbiguous
+		}
 	}
 	return s
+}
+
+// expansionIdents is the identifiers of a macro expansion or of a use's
+// arguments, skipping string and character literals and numbers.
+func expansionIdents(b []byte) []string {
+	var out []string
+	for i := 0; i < len(b); {
+		c := b[i]
+		switch {
+		case c == '"' || c == '\'':
+			j := i + 1
+			for j < len(b) && b[j] != c {
+				if b[j] == '\\' {
+					j++
+				}
+				j++
+			}
+			i = j + 1
+		case c >= '0' && c <= '9':
+			j := i + 1
+			for j < len(b) && (b[j] == '_' || b[j] == '.' || b[j] >= '0' && b[j] <= '9' || b[j] >= 'a' && b[j] <= 'z' || b[j] >= 'A' && b[j] <= 'Z') {
+				j++
+			}
+			i = j
+		default:
+			n := identLen(b[i:])
+			if n == 0 {
+				i++
+				continue
+			}
+			out = append(out, string(b[i:i+n]))
+			i += n
+		}
+	}
+	return out
 }
 
 // ppDirective is one logical line of code: its first line and, for a
@@ -1141,7 +1219,7 @@ func (t docText) macroEvents() macroEvents {
 		dirs = append(dirs, ppDirective{line: line, kw: c[:n], rest: bytes.TrimSpace(c[n:])})
 	}
 	guard := includeGuard(dirs)
-	out := macroEvents{}
+	out := macroEvents{names: map[string][]macroEvent{}}
 	depth := 0 // conditional blocks open, the include guard's excluded
 	for i, d := range dirs {
 		switch string(d.kw) {
@@ -1153,6 +1231,15 @@ func (t docText) macroEvents() macroEvents {
 			if !(guard && i == len(dirs)-1) {
 				depth = max(0, depth-1)
 			}
+		case "include", "include_next", "import":
+			out.resets = append(out.resets, d.line)
+		case "pragma":
+			for _, id := range expansionIdents(d.rest) {
+				if id == "push_macro" || id == "pop_macro" {
+					out.resets = append(out.resets, d.line)
+					break
+				}
+			}
 		case "define", "undef":
 			n := identLen(d.rest)
 			if n == 0 {
@@ -1160,6 +1247,7 @@ func (t docText) macroEvents() macroEvents {
 			}
 			name, body := string(d.rest[:n]), d.rest[n:]
 			st := macroUndefined
+			var idents []string
 			if string(d.kw) == "define" {
 				st = macroOther
 				if len(body) > 0 && body[0] == '(' { // a function-like macro's parameters
@@ -1170,13 +1258,13 @@ func (t docText) macroEvents() macroEvents {
 					}
 				}
 				if attributesOnly(body) {
-					st = macroAttribute
+					st, idents = macroAttribute, expansionIdents(body)
 				}
 			}
 			if depth > 0 {
 				st = macroAmbiguous
 			}
-			out[name] = append(out[name], macroEvent{d.line, st})
+			out.names[name] = append(out.names[name], macroEvent{d.line, st, idents})
 		}
 	}
 	return out
