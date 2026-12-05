@@ -308,15 +308,15 @@ func TestReviewDeterministic(t *testing.T) {
 }
 
 // B9: each section equals its source view's output on the same trees.
-func TestReviewContextualDeltaKeepsSignatureVerdictUnknown(t *testing.T) {
+func TestReviewContextualDeltaReportsWrittenSignatureChange(t *testing.T) {
 	old := goFile("const (A int = iota; B)\n")
 	next := goFile("const (A int64 = iota; B)\n")
 	rep, _, code := runReview(t, old, next)
 	if code != 0 {
 		t.Fatalf("review exit %d", code)
 	}
-	if rep.Properties.SignatureText != view.ReviewUnknown {
-		t.Errorf("signature_text = %q, want unknown", rep.Properties.SignatureText)
+	if rep.Properties.SignatureText != view.ReviewNo {
+		t.Errorf("signature_text = %q, want no", rep.Properties.SignatureText)
 	}
 	for _, file := range rep.Symbols.Files {
 		for _, entry := range file.Entries {

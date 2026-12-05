@@ -1,6 +1,10 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -40,8 +44,8 @@ var signatureTextFixtures = []reviewLabel{
 	{"python body", map[string]string{"m.py": "def a():\n    return 1\n"}, map[string]string{"m.py": "def a():\n    return 2\n"}, "unknown"},
 	{"typescript param", map[string]string{"m.ts": "export function a(x: number) {}\n"}, map[string]string{"m.ts": "export function a(x: string) {}\n"}, "unknown"},
 	{"go and python", map[string]string{"p.go": "package p\n\nfunc A() {}\n", "m.py": "x = 1\n"}, map[string]string{"p.go": "package p\n\nfunc A() { println() }\n", "m.py": "x = 2\n"}, "unknown"},
-	{"iota group", goFile("const (\n\tA = iota\n\tB\n)\n"), goFile("const (\n\tA = iota\n\tB\n\tC\n)\n"), "unknown"},
-	{"build constraint file", map[string]string{"p.go": "//go:build linux\n\npackage p\n\nfunc A() {}\n"}, map[string]string{"p.go": "//go:build linux\n\npackage p\n\nfunc A(x int) {}\n"}, "unknown"},
+	{"iota group", goFile("const (\n\tA = iota\n\tB\n)\n"), goFile("const (\n\tA = iota\n\tB\n\tC\n)\n"), "yes"},
+	{"build constraint file", map[string]string{"p.go": "//go:build linux\n\npackage p\n\nfunc A() {}\n"}, map[string]string{"p.go": "//go:build linux\n\npackage p\n\nfunc A(x int) {}\n"}, "no"},
 	{"symlink beside go", map[string]string{"p.go": "package p\n\nfunc A() {}\n", "l": "->p.go"}, map[string]string{"p.go": "package p\n\nfunc A() { println() }\n", "l": "->q.go"}, "unknown"},
 }
 
@@ -107,5 +111,48 @@ func TestReviewB7LabelledFixtures(t *testing.T) {
 				t.Logf("%s %q: unknown, label %s (withheld)", set.property, c.name, c.want)
 			}
 		}
+	}
+}
+
+// F85 uses the prospectively labelled T37 controls as committed before LX-43d.
+func TestReviewGoContextPreregisteredProperties(t *testing.T) {
+	data, err := os.ReadFile("../../calibration/oracles/lang-library/lx43c-review/labels.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var labels []struct {
+		ID            string `json:"id"`
+		Before        string `json:"before"`
+		After         string `json:"after"`
+		SymbolSet     string `json:"symbol_set"`
+		SignatureText string `json:"signature_text"`
+	}
+	if err := json.Unmarshal(data, &labels); err != nil {
+		t.Fatal(err)
+	}
+	if len(labels) != 10 {
+		t.Fatalf("got %d preregistered pairs, want 10", len(labels))
+	}
+	for _, label := range labels {
+		t.Run(label.ID, func(t *testing.T) {
+			root := t.TempDir()
+			oldDir, newDir := filepath.Join(root, "old"), filepath.Join(root, "new")
+			writeReviewTree(t, oldDir, map[string]string{"p.go": label.Before})
+			writeReviewTree(t, newDir, map[string]string{"p.go": label.After})
+			ctx := context.Background()
+			doc, err := review(ctx, oldDir, newDir, "old", "new", 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := doc.Properties.SymbolSet; got != label.SymbolSet {
+				t.Errorf("symbol_set = %q, want %q", got, label.SymbolSet)
+			}
+			if got := doc.Properties.SignatureText; got != label.SignatureText {
+				t.Errorf("signature_text = %q, want %q", got, label.SignatureText)
+			}
+			if problems := reviewSourceMismatches(ctx, doc, oldDir, newDir); len(problems) != 0 {
+				t.Fatal(problems)
+			}
+		})
 	}
 }
