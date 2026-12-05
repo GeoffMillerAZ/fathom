@@ -802,7 +802,9 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 	}
 	suffix, local := needsSuffix(raw, n.mod.Path)
 	if !local {
-		if goruntime.ContainsTarget("go:" + raw) {
+		// A workspace or vendor directory can supply a package on a port
+		// where the standard library does not provide it.
+		if goruntime.ContainsOnAnyPort(raw) && (!n.mod.Ambiguous || goruntime.ContainsTarget("go:"+raw)) {
 			return outside(needsOutsideStdlib)
 		}
 		if first, _, _ := strings.Cut(raw, "/"); !strings.Contains(first, ".") {
