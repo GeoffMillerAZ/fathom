@@ -191,22 +191,36 @@ tasks:
     # The go test line stays literal in this task: the test-run hook
     # (cmd/fathom/testrunhook_declared.go) reads the declared test commands
     # from this Taskfile.
+    # HK-9: TEST_PART picks a part of this step, so Linux CI runs it as
+    # parallel jobs (.github/workflows/ci.yml): unset (every local gate) runs
+    # all of it as above; `none` runs nothing (the CI job that runs
+    # validate:unleased's other steps); `shards` the vet line and the
+    # cmd/fathom shards; `pkgs:K` part K of the packages. The package formula
+    # and its split live in scripts/test-pkgs.sh (`parts` lists the values CI
+    # must run, each once; scripts/ci-jobs_test.sh holds the workflow to it).
     cmds:
-      - {cmd: "{{.GATE_REC}} begin test", silent: true}
-      - {defer: "{{.GATE_REC}} end test {{.EXIT_CODE}}", silent: true}
-      - "{{.GO}} vet -tags=fathom_grammar_audit ./internal/extractor/tsengine ./calibration/oracles/scip-clang/cpp-screen"
+      - {cmd: "[ '{{.TEST_PART}}' = none ] || {{.GATE_REC}} begin test", silent: true}
+      - {defer: "[ '{{.TEST_PART}}' = none ] || {{.GATE_REC}} end test {{.EXIT_CODE}}", silent: true}
+      - "case '{{.TEST_PART}}' in '' | shards) {{.GO}} vet -tags=fathom_grammar_audit ./internal/extractor/tsengine ./calibration/oracles/scip-clang/cpp-screen ;; esac"
       - |
         export CGO_ENABLED=1
+        part='{{.TEST_PART}}'
+        [ "$part" != none ] || exit 0
         rc=0
-        pkgs=$({{.GO}} list ./... | grep -v '/cmd/fathom$' | grep -v '/internal/fusion/perfgate$' | grep -v /third_party/) || exit 1
+        pkgs=$(bash scripts/test-pkgs.sh select "$part") || exit 1
         mkdir -p workspace/tmp
         shardout=$(mktemp workspace/tmp/test-shards-out.XXXXXX)
-        FATHOM_TEST_SHARDS_JSON_DIR=$({{.GATE_TIME}} dir) bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh >"$shardout" 2>&1 & shards=$!
+        shards=""
+        if [ -z "$part" ] || [ "$part" = shards ]; then
+          FATHOM_TEST_SHARDS_JSON_DIR=$({{.GATE_TIME}} dir) bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh >"$shardout" 2>&1 & shards=$!
+        fi
         pkgout=$(mktemp workspace/tmp/test-pkgs-out.XXXXXX)
         rcfile=$(mktemp workspace/tmp/test-pkgs-rc.XXXXXX)
-        { {{.GATE_TIME}} gotest test -- bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh {{.GO}} test -race -p 4 $pkgs 2>&1; echo $? >"$rcfile"; } | tee "$pkgout"
-        [ "$(cat "$rcfile")" = 0 ] || rc=1
-        wait $shards || rc=1
+        if [ -n "$pkgs" ]; then
+          { {{.GATE_TIME}} gotest test -- bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh {{.GO}} test -race -p 4 $pkgs 2>&1; echo $? >"$rcfile"; } | tee "$pkgout"
+          [ "$(cat "$rcfile")" = 0 ] || rc=1
+        fi
+        [ -z "$shards" ] || wait $shards || rc=1
         cat "$shardout"
         # TQ-37 (ADR-090): a failing suite scores the local selection, one
         # advisory line; it never changes this step's verdict.
@@ -562,6 +576,10 @@ tasks:
 
   build:
     desc: Build the fathom CLI to bin/fathom — the path every wiring mechanism expects (post-commit rebuild hook, init's baked-in hook commands, the daemon-install pattern; see docs/adoption/claude-code.md)
+    # HK-9 (the HK-5 reading's option 5): four validate:unleased steps depend
+    # on build, and go-task ran it once for each (gate-time showed runs 4);
+    # once per gate is enough, the four wait on the one run.
+    run: once
     # Pure Go off darwin, whatever the shell exports (ADR-066); darwin follows
     # CGO_ENABLED (default 1, for the two proc readers).
     cmds:
