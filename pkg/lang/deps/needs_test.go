@@ -2,6 +2,7 @@ package deps_test
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -500,5 +501,79 @@ func TestNeedsHarnessExplainExtras(t *testing.T) {
 	}
 	if o := origins["lib/deeper"]; o != want["lib/tagged"] {
 		t.Errorf("origins of lib/deeper = %q, want %q", o, want["lib/tagged"])
+	}
+}
+
+func TestNeedsStandardPackagesAcrossPorts(t *testing.T) {
+	for _, tc := range []struct {
+		operand, source, tag string
+		listed               bool
+	}{
+		{operand: "encoding/json/jsontext", source: "jsontext.go", listed: true},
+		{operand: "encoding/json/v2", source: "jsonv2.go", listed: true},
+		{operand: "runtime/cgo", source: "cgo.go", tag: "//go:build cgo\n\n", listed: true},
+		{operand: "syscall/js", source: "web_js.go", listed: true},
+		{operand: "internal/abi", source: "private.go"},
+		{operand: "syscall/jss", source: "unknown.go"},
+	} {
+		t.Run(tc.operand, func(t *testing.T) {
+			public := readGoDirective(t, goDirectiveModule, tc.operand, nil)
+			assertGoDirectiveUnknown(t, public, deps.UnknownUnresolvedAlias, tc.operand)
+			if slices.ContainsFunc(public.Edges, func(edge deps.Edge) bool {
+				return edge.Kind == deps.KindImport && edge.Raw == tc.operand
+			}) {
+				t.Fatalf("public reader claimed an import: %+v", public.Edges)
+			}
+			wire, err := json.Marshal(public)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("public deps wire SHA-256 for %s: %x", tc.operand, sha256.Sum256(wire))
+
+			source := "cmd/app/" + tc.source
+			root := needsTree(t, map[string]string{
+				"go.mod":          needsMod,
+				"cmd/app/main.go": "package main\nimport _ \"example.com/needs/lib/a\"\nfunc main() {}\n",
+				source:            tc.tag + "package main\nimport _ " + fmt.Sprintf("%q", tc.operand) + "\n",
+				"lib/a/a.go":      "package a\n",
+			})
+			got := needsRun(t, root, deps.NeedsOptions{Provider: "lib"})
+			if !slices.Equal(got.Needed, []string{"lib/a"}) || len(got.OutsideModules) != 0 {
+				t.Fatalf("unexpected directory or module targets: %+v", got)
+			}
+			if tc.listed {
+				if !got.Complete || len(got.Stoppers) != 0 {
+					t.Fatalf("listed standard package stopped needs: %+v", got.Stoppers)
+				}
+			} else if got.Complete || !slices.Equal(needsCauses(got), []string{deps.NeedsU2Unresolved + " " + source}) {
+				t.Fatalf("unadmitted package needs an unresolved-alias stopper: %+v", got.Stoppers)
+			}
+		})
+	}
+}
+
+func TestNeedsPortStdlibKeepsContextStoppers(t *testing.T) {
+	for _, tc := range []struct {
+		name, config, body, detail string
+	}{
+		{name: "local namespace", config: "go.mod", body: "module syscall\n\ngo 1.24\n"},
+		{name: "local replace", config: "go.mod", body: needsMod + "replace syscall/js => ./js\n", detail: "replace with a local path"},
+		{name: "workspace", config: "go.work", body: "go 1.24\n\nuse .\n"},
+		{name: "vendor", config: "vendor/modules.txt"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{
+				"go.mod":            needsMod,
+				"cmd/app/web_js.go": "package main\nimport _ \"syscall/js\"\nfunc main() {}\n",
+				"js/a.go":           "package js\n",
+			}
+			files[tc.config] = tc.body
+			got := needsRun(t, needsTree(t, files), deps.NeedsOptions{Provider: "js"})
+			const source = "cmd/app/web_js.go"
+			if !needsHasStop(got, deps.NeedsU2Unresolved, source, tc.detail) ||
+				got.Complete || len(got.OutsideModules) != 0 {
+				t.Fatalf("expected syscall/js to stop needs: %+v", got)
+			}
+		})
 	}
 }
