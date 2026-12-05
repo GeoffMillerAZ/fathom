@@ -82,7 +82,8 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
                    [-max-memory SIZE]
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
-fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|occurrences]
+fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
+                    occurrences|annotate]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
@@ -193,6 +194,28 @@ when omitted. Other scoped references require a declared namespace. A dropped
 expression can carry a note without making an otherwise readable document incomplete.
 
 
+### Annotate search hits
+
+```sh
+rg --color never --no-heading -n -H 'Build' src | fathom-lang annotate
+fathom-lang schema annotate
+```
+
+The command reads one `PATH:LINE[:TEXT]` record at a time and emits JSON Lines
+in input order. A hit with exactly one witnessed file and line carries the
+root-relative path, line, authored hit text and enclosure status. A found
+enclosure includes the symbol's key, kind, span and signature. A complete
+read with no enclosing symbol reports `none`.
+
+An unresolved row has `status: "unknown"` and an error. Its text preserves the
+entire input record, excluding its line terminator. If the record contains
+invalid UTF-8, decode `input_bytes` from base64 for the original bytes.
+Absolute spellings must name the acquired root at a directory prefix.
+The command checks the remaining path components under that root before
+reading any file. A written `..` component in that suffix yields
+`unwitnessed-path`. Repeated hits on the same root-relative file reuse its read.
+The command exits 1 if any row is unresolved.
+
 ### Find written symbol names
 
 `find` reports symbols with exact or prefix name matches, or uses a shell-style glob when you pass a quoted pattern such as `'Build*'`. It can filter by canonical kind and dialect. Each JSON line names the logical path and carries the source symbol, including its span and signature. The final summary reports files read, skipped entries with their reasons, and whether matching symbols were omitted by `-max` (default 1000). A skipped name with invalid UTF-8 includes an escaped display path and base64 path_bytes. Find emits written name matches from complete file reads. Incomplete files remain in the skip summary. Check skipped paths and the dialect evidence before relying on coverage. Exit 1 indicates a failed or interrupted tree read. The stream is provisional.
@@ -203,7 +226,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
 
-`schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|occurrences]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -560,4 +583,4 @@ file reading starts. The usual Ctrl-C behavior resumes before the command writes
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, find, occurrences, closure, cycles, paths, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, closure, cycles, paths, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

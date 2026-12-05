@@ -43,6 +43,7 @@ var cookbookVerbRecipes = map[string]string{
 	"paths":        "paths",
 	"review":       "review",
 	"needs":        "needs",
+	"annotate":     "annotate-hits",
 }
 
 // cookbookPendingVerbs names the verbs the plan promises that are in neither the usage text nor the dispatch switch
@@ -51,8 +52,7 @@ var cookbookVerbRecipes = map[string]string{
 // sbom are verbs of their own (the usage text and the dispatch switch name both), so each has a recipe above and no
 // entry here.
 var cookbookPendingVerbs = map[string]string{
-	"check":    "LX-3",
-	"annotate": "LX-4b",
+	"check": "LX-3",
 }
 
 var usageVerb = regexp.MustCompile(`(?m)^  fathom-lang ([a-z][a-z0-9-]*)`)
@@ -332,7 +332,7 @@ func TestDispatchVerbsReader(t *testing.T) {
 }
 
 // numberWords is the cookbook intro's count of jobs.
-var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven"}
+var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven", 28: "Twenty-eight"}
 
 func TestCookbookIntroCountsItsJobs(t *testing.T) {
 	b, err := os.ReadFile(cookbookDoc)

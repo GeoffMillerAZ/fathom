@@ -125,7 +125,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review", "needs", "occurrences"}
+var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review", "needs", "occurrences", "annotate"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -183,7 +183,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|\n                      occurrences]"} {
+	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|\n                      occurrences|annotate]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
@@ -362,7 +362,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					t.Errorf("%s schema $defs.%s lacks property %q", which, s.def, tag)
 				}
 				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
-					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow")
+					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow") ||
+					tag == "input_bytes" && s.def == "Unknown"
 				// LX-6: the doc span is additive and omitted when 0 (none or unknown).
 				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
 					optional = true
@@ -411,6 +412,9 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"Plan", jsonTags(view.WindowPlan{})},
 		{"Query", jsonTags(windowAnswer{})},
 		{"Symbol", windowSymbolTags},
+	})
+	check("annotate", loadSchemaDoc(t, "annotate"), []shape{
+		{"Symbol", jsonTags(lang.Symbol{})}, {"Unknown", jsonTags(annotationRow{})},
 	})
 	// The outline schema carries view.OutlineDoc and view.OutlineNode, and every lang.Symbol tag is either a node
 	// field or named here as one an outline does not carry (CH-D4: an outline adds no text and drops what is not

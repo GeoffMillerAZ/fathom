@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/annotate.schema.json",
+  "title": "fathom-lang annotate JSON Lines record (provisional)",
+  "description": "An annotation of a uniquely witnessed hit or an unresolved input record.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Found"
+    },
+    {
+      "$ref": "#/$defs/None"
+    },
+    {
+      "$ref": "#/$defs/Unknown"
+    }
+  ],
+  "$defs": {
+    "Found": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "status": {
+          "const": "found"
+        },
+        "enclosing": {
+          "$ref": "#/$defs/Symbol"
+        }
+      },
+      "required": [
+        "schema_version",
+        "path",
+        "line",
+        "text",
+        "status",
+        "enclosing"
+      ],
+      "additionalProperties": false
+    },
+    "None": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "status": {
+          "const": "none"
+        },
+        "enclosing": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "schema_version",
+        "path",
+        "line",
+        "text",
+        "status",
+        "enclosing"
+      ],
+      "additionalProperties": false
+    },
+    "Unknown": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "status": {
+          "const": "unknown"
+        },
+        "enclosing": {
+          "type": "null"
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_bytes": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "path",
+        "line",
+        "text",
+        "status",
+        "enclosing",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "Symbol": {
+      "description": "One definition. end_line is 0 when the extractor does not compute it.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "canonical": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "end_line": {
+          "type": "integer"
+        },
+        "doc_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First line of the comment block or docstring bound to the symbol; omitted when none or unknown."
+        },
+        "doc_end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Last line of the bound comment block or docstring; omitted when none or unknown."
+        },
+        "signature": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "body_fingerprint": {
+          "description": "LX-54: v1 SHA-256 of the body's normalized token stream inside the symbol's own syntax node. Absent when unknown or when there is no body; absence is never equality.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
+        "signature_fingerprint": {
+          "description": "LX-54: v1 SHA-256 of the signature's normalized token stream inside the symbol's own syntax node. Absent when unknown.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
+        "context": {
+          "description": "LX-54b: v1 SHA-256 of Go's authored declaration context. May be present on an implicit const repeat whose body and signature are withheld.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
+        "node": {
+          "description": "LX-54: the byte range of the symbol's own syntax node, lines raw (a //line directive does not move it). Absent when no exact node is known.",
+          "type": "object",
+          "required": [
+            "start_byte",
+            "end_byte",
+            "line",
+            "col",
+            "end_line",
+            "end_col"
+          ],
+          "properties": {
+            "start_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "col": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_col": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "fingerprint_withheld": {
+          "description": "LX-54: why a Go symbol carries no fingerprint.",
+          "type": "string",
+          "enum": [
+            "field",
+            "shared-spec",
+            "implicit-repeat",
+            "no-exact-node"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "package",
+        "kind",
+        "canonical",
+        "line",
+        "end_line",
+        "signature",
+        "tier"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

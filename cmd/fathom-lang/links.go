@@ -137,15 +137,9 @@ func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory
 	return readTreeFilesFrom(ctx, repo, paths, skipped, limits, memory)
 }
 
-// readTreeFilesFrom reads the files of an inventory the caller already took.
-func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipped []linkSkip, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
-	if len(paths) == 0 {
-		return nil, skipped, 0
-	}
-	filesRead := 0
-	skippedPaths := skipped
-	sup := supervisor[*lang.Result]{
-		deadline: linksDeadline, memory: memory, sibs: paths,
+func newTreeSupervisor(memory uint64, siblings []string) supervisor[*lang.Result] {
+	return supervisor[*lang.Result]{
+		deadline: linksDeadline, memory: memory, sibs: siblings,
 		task: task[*lang.Result]{
 			childArgs: func(_ string, memory uint64) []string {
 				return []string{"links", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
@@ -153,6 +147,16 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 			killed: killedResult, abandoned: abandoned,
 		},
 	}
+}
+
+// readTreeFilesFrom reads the files of an inventory the caller already took.
+func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipped []linkSkip, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
+	if len(paths) == 0 {
+		return nil, skipped, 0
+	}
+	filesRead := 0
+	skippedPaths := skipped
+	sup := newTreeSupervisor(memory, paths)
 	defer sup.kill()
 	results := make([]view.FileResult, 0, len(paths))
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
