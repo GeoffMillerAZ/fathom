@@ -387,6 +387,8 @@ tasks:
         bash scripts/commit-msg-check_test.sh
         bash scripts/boundary-hooks_test.sh
         bash scripts/ci-boundary_test.sh
+        bash scripts/ci-jobs_test.sh
+        bash scripts/ci-aggregate_test.sh
         bash scripts/targeted-tasks_test.sh
         bash scripts/test-affected_test.sh
         bash scripts/build-cache_test.sh
