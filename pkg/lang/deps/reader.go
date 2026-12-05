@@ -136,7 +136,7 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 	}
 	switch f.Dialect {
 	case "go":
-		readGo(ctx, repo, src, r.resolvers[f.Dialect], &f)
+		readGo(ctx, repo, src, r.resolvers[f.Dialect], &f, r.trusted[f.Dialect])
 	case "python":
 		readPythonDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "java":

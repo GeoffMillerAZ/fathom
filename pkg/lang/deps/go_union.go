@@ -47,8 +47,11 @@ func (o *goObserver) unknown(code UnknownCode) { o.codes = append(o.codes, strin
 // importTarget decides whether a module directory is an import target: the
 // public rule (packageSources), or in union mode a directory holding any Go
 // file the "any tag" rule admits.
-func (g goRead) importTarget(dir string) bool {
-	if !g.union || g.obs == nil {
+func (g goRead) importTarget(dir string, pending *[]string) bool {
+	if !g.union {
+		return g.scanPackageSources(dir, "", "", false, pending)
+	}
+	if g.obs == nil {
 		return g.packageSources(dir, "", "", false)
 	}
 	return g.obs.union.unionPackage(dir, !g.obs.command)

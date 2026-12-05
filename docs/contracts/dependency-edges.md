@@ -115,6 +115,15 @@ file-level unknowns to the importer. This applies to imports written in
 ordinary source and in test source.
 [Go target package test proof](../bench/readings/library-excellence/lx-41r-go-import-target-tests.md)
 
+With explicit Go trust, an existing in-module directory import clears the
+target's file-level unknown for a parseable regular Go source with a build
+comment, platform filename or `import "C"`. The target's package-clause
+selection stays the same. Unconditional clause mismatches, `main` and
+`documentation` clauses, unreadable sources and other target evidence keep
+their existing handling. Sibling scans and workspace probes retain their
+own unknowns.
+[Go target constraint reading](../bench/readings/library-excellence/lx-73a-go-target-constraints.md)
+
 Portable Go toolchain imports have resolution `runtime`, a `go:PACKAGE`
 identity and an empty version. The pinned inventory covers the 177 packages
 common to all 47 Go 1.27.4 non-cgo ports in default and nojsonv2 modes.
