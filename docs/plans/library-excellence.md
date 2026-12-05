@@ -146,6 +146,7 @@ Bind open evidence rows to exact contracts as the implementations land. LX-59 is
 - [x] Read pinned Go standard-library packages across shipped ports in the `needs` outside rule [F82] {id: LX-67d, symbol: ContainsOnAnyPort, package: pkg/lang/deps/internal/goruntime, reachable_from: goTarget}
 - [ ] LX-68 Minimal vendoring (U19): `needs -check`, and its adoption here as a second reading beside `kit-closure.sh`. 4 / 2 / 2 [LX-68] {id: LX-68, symbol: checkProvider, package: pkg/lang/deps, needs: LX-67}
 - [ ] LX-69 Minimal vendoring (U19): references that are not Go imports: paths written in documents, scripts and configuration, CUE imports, stylesheet imports. 3 / 3 / 3 [LX-69] {id: LX-69, needs: "LX-67,LX-55"}
+- [ ] LX-69a Minimal vendoring (U19), first slice of LX-69: `needs -written` and `-written-exclude` keep a non-Go provider file a file outside the provider names from the tree root, with the naming line as its chain; a Go file is listed, never kept; directories, patterns, missing names and links are listed, never kept. `kit-needs-check.sh` passes it and its test pins 17 and 7 redundant declarations. Reading `lx-69a-written-paths.md`. 2 / 2 / 1 [LX-69a] {id: LX-69a, symbol: written, package: pkg/lang/deps, needs: LX-68}
 - [ ] LX-70 Minimal vendoring (U19): the exposure report. 3 / 3 / 2 [LX-70] {id: LX-70, needs: "LX-67,LX-41"}
 
 ## Landed reader audit
