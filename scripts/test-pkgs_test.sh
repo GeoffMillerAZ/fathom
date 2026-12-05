@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# test-pkgs_test.sh — scripts/test-pkgs.sh, the package list of `task test`
+# and its TEST_PART split (HK-9). Proves: `parts` names none, shards and every
+# pkgs:K; a fixture list splits deterministically (whatever order it arrives
+# in) into parts that are disjoint and whose union is the list, by the
+# measured seconds, a package missing from the weights weighing the median;
+# `select` answers every part and refuses an unknown one; the weights refresh
+# keeps the `test` step's `ok` lines of a CI log only and names its run; and
+# on the real tree the parts of the formula's output are disjoint and their
+# union is the formula's output. Run by `task scripts-check`.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
+PKGS="${SCRIPT_DIR}/test-pkgs.sh"
+
+fail() {
+  echo "test-pkgs test: $*" >&2
+  exit 1
+}
+
+[ -f "$PKGS" ] || fail "scripts/test-pkgs.sh is missing"
+
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/fathom-test-pkgs-test.XXXXXX")"
+trap 'rm -rf "$scratch"' EXIT
+export LC_ALL=C
+
+# 1. The parts CI must cover, one per line.
+parts="$(bash "$PKGS" parts)" || fail "parts failed"
+want="$(printf '%s\n' none shards)"
+n="$(bash "$PKGS" count)" || fail "count failed"
+case "$n" in '' | *[!0-9]* | 0) fail "count printed '$n', want a positive integer" ;; esac
+k=1
+while [ "$k" -le "$n" ]; do
+  want="$(printf '%s\npkgs:%d' "$want" "$k")"
+  k=$((k + 1))
+done
+[ "$parts" = "$want" ] || fail "parts printed:
+$parts
+want:
+$want"
+
+# 2. A fixture split: deterministic, disjoint, a cover, balanced by seconds.
+weights="${scratch}/weights.tsv"
+cat >"$weights" <<'W'
+# fixture weights: median of 1 2 4 8 50 300 is 4 s (the lower median, as test-shards.sh plan)
+example.test/a	300
+example.test/b	50
+example.test/c	8
+example.test/d	4
+example.test/e	2
+example.test/f	1
+example.test/gone	9000
+W
+printf '%s\n' example.test/c example.test/new example.test/a example.test/f example.test/b example.test/e example.test/d >"${scratch}/list1"
+sort -r "${scratch}/list1" >"${scratch}/list2"
+sort "${scratch}/list1" >"${scratch}/list.sorted"
+: >"${scratch}/union"
+k=1
+while [ "$k" -le 2 ]; do
+  bash "$PKGS" part "${scratch}/list1" "$weights" 2 "$k" >"${scratch}/p1.$k" || fail "part $k failed"
+  bash "$PKGS" part "${scratch}/list2" "$weights" 2 "$k" >"${scratch}/p2.$k" || fail "part $k (reordered) failed"
+  cmp -s "${scratch}/p1.$k" "${scratch}/p2.$k" || fail "part $k depends on the list's order"
+  sort -c "${scratch}/p1.$k" 2>/dev/null || fail "part $k is not sorted"
+  cat "${scratch}/p1.$k" >>"${scratch}/union"
+  k=$((k + 1))
+done
+sort "${scratch}/union" >"${scratch}/union.sorted"
+[ -z "$(uniq -d "${scratch}/union.sorted")" ] || fail "a package is in both parts: $(uniq -d "${scratch}/union.sorted")"
+cmp -s "${scratch}/union.sorted" "${scratch}/list.sorted" || fail "the parts do not cover the list exactly:
+$(diff "${scratch}/list.sorted" "${scratch}/union.sorted")"
+# a (300 s) alone in part 1; everything else (and the unmeasured `new`, the median) in part 2.
+[ "$(cat "${scratch}/p1.1")" = example.test/a ] || fail "part 1 is '$(tr '\n' ' ' <"${scratch}/p1.1")', want example.test/a alone"
+grep -qx example.test/new "${scratch}/p1.2" || fail "the unmeasured package is in no part"
+if bash "$PKGS" part "${scratch}/list1" "$weights" 2 3 >/dev/null 2>&1; then fail "part 3 of 2 must be refused"; fi
+if bash "$PKGS" part "${scratch}/list1" "$weights" 2 0 >/dev/null 2>&1; then fail "part 0 must be refused"; fi
+
+# 3. select: the packages a TEST_PART value runs (TEST_PKGS_LIST stands in for go list).
+export TEST_PKGS_LIST="${scratch}/list1" TEST_PKGS_WEIGHTS="$weights" TEST_PKGS_PARTS=2
+[ "$(bash "$PKGS" select '')" = "$(cat "${scratch}/list1")" ] || fail "select '' must print the whole formula, in its order"
+[ -z "$(bash "$PKGS" select shards)" ] || fail "select shards must print nothing"
+[ -z "$(bash "$PKGS" select none)" ] || fail "select none must print nothing"
+[ "$(bash "$PKGS" select pkgs:1)" = "$(cat "${scratch}/p1.1")" ] || fail "select pkgs:1 is not part 1"
+[ "$(bash "$PKGS" select pkgs:2)" = "$(cat "${scratch}/p1.2")" ] || fail "select pkgs:2 is not part 2"
+for bad in pkgs:3 pkgs:0 pkgs: pkgs:x all shard; do
+  if bash "$PKGS" select "$bad" >/dev/null 2>&1; then fail "select '$bad' must be refused"; fi
+done
+unset TEST_PKGS_LIST TEST_PKGS_WEIGHTS TEST_PKGS_PARTS
+
+# 4. weights: the `test` step's ok lines of a CI log (timestamps, ANSI and the
+# step prefix), never another step's, a shard line, or a cached package.
+esc="$(printf '\033')"
+cat >"${scratch}/ci.log" <<LOG
+2026-12-04T23:21:41.0149663Z [${esc}[93mtenancy-lint${esc}[0m] ok  	example.test/a	22.594s
+2026-12-04T23:40:00.0000000Z [${esc}[31mtest${esc}[0m] ok  	example.test/a	301.5s
+2026-12-04T23:40:01.0000000Z [${esc}[31mtest${esc}[0m] ok  	example.test/b	(cached)
+2026-12-04T23:40:02.0000000Z [${esc}[31mtest${esc}[0m] ok  	example.test/c	8.25s
+2026-12-04T23:40:03.0000000Z [${esc}[31mtest${esc}[0m] ok  	example.test/fathom	818.420s	shard 1/4 (670 tests, planned 90.9s)
+2026-12-04T23:40:04.0000000Z [${esc}[31mtest${esc}[0m] ok  	example.test/e	0.010s	coverage: 50.0% of statements
+2026-12-04T23:40:05.0000000Z ok  	example.test/d	4.000s
+LOG
+bash "$PKGS" weights 12345 "${scratch}/out.tsv" "${scratch}/ci.log" >/dev/null || fail "weights failed"
+grep -q '^# .*run 12345' "${scratch}/out.tsv" || fail "the weights header must name the run"
+grep -q '^# .*test-pkgs.sh weights' "${scratch}/out.tsv" || fail "the weights header must name the refresh command"
+got="$(grep -v '^#' "${scratch}/out.tsv")"
+want="$(printf 'example.test/a\t301.5\nexample.test/c\t8.25\nexample.test/d\t4\nexample.test/e\t0.01')"
+[ "$got" = "$want" ] || fail "weights wrote:
+$got
+want:
+$want"
+if bash "$PKGS" weights 12345 "${scratch}/empty.tsv" /dev/null >/dev/null 2>&1; then fail "a log with no ok lines must be refused"; fi
+
+# 5. The real tree: the parts of the formula's output are disjoint and cover it.
+# (CGO_ENABLED=1 as the test task exports it before its pkgs= line.)
+export CGO_ENABLED=1
+(cd "$ROOT" && bash "$PKGS" select '') >"${scratch}/all" || fail "select '' failed on the tree"
+[ -s "${scratch}/all" ] || fail "the formula printed no package"
+grep -q '/cmd/fathom$' "${scratch}/all" && fail "the formula must leave cmd/fathom to the shards"
+grep -q '/internal/fusion/perfgate$' "${scratch}/all" && fail "the formula must leave perfgate to its own step"
+grep -q '/third_party/' "${scratch}/all" && fail "the formula must leave the kit mirrors out"
+: >"${scratch}/real.union"
+k=1
+n="$(bash "$PKGS" count)"
+while [ "$k" -le "$n" ]; do
+  (cd "$ROOT" && bash "$PKGS" select "pkgs:$k") >"${scratch}/real.$k" || fail "select pkgs:$k failed on the tree"
+  [ -s "${scratch}/real.$k" ] || fail "pkgs:$k is empty on the tree"
+  cat "${scratch}/real.$k" >>"${scratch}/real.union"
+  k=$((k + 1))
+done
+sort "${scratch}/real.union" >"${scratch}/real.union.sorted"
+sort "${scratch}/all" >"${scratch}/all.sorted"
+[ -z "$(uniq -d "${scratch}/real.union.sorted")" ] || fail "a package is in two parts: $(uniq -d "${scratch}/real.union.sorted")"
+cmp -s "${scratch}/real.union.sorted" "${scratch}/all.sorted" || fail "the parts do not cover the formula exactly:
+$(diff "${scratch}/all.sorted" "${scratch}/real.union.sorted")"
+
+echo "test-pkgs test: ok ($(wc -l <"${scratch}/all" | tr -d ' ') packages in $n parts: $(for f in "${scratch}"/real.[0-9]*; do wc -l <"$f" | tr -d ' '; done | paste -sd/ -))"
