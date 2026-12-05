@@ -16,7 +16,10 @@
 #      of the tracked tree (an untracked go.work and the ignored workspace/
 #      are not read), <cmd> being the command kit-closure.sh's CMDS names;
 #   4. fails unless the verdict is pass, printing the unexplained and absent
-#      lists when it is not.
+#      lists when it is not, and fails unless at least one path is kept only
+#      for a or b and the check's proven count is at least that many: a
+#      reading where the view proves nothing it is required to prove is no
+#      second reading.
 #
 # What stays independent: the view's proof, without a toolchain, of every
 # file kept only for reason a or b, and absent under the any-tag rule. Files
@@ -140,8 +143,14 @@ for k in "${kits[@]}"; do
   verdict="$(jq -r '.check.verdict' "${report}")"
   counts="$(jq -r '.check.counts | "files \(.files), symlinks \(.symlinks), proven \(.proven), declared \(.declared) (Go \(.declared_go)), redundant \(.redundant), unexplained \(.unexplained), absent \(.absent), failed declarations \(.failed_declarations)"' "${report}")"
   ab="$(awk -F'\t' '$1 == "a" || $1 == "b" { print $2 }' "${WORK}/${k}.reasons" | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(cut -f1 "${WORK}/${k}.declared") | wc -l | tr -d ' ')"
+  proven="$(jq -r '.check.counts.proven' "${report}")"
   if [ "${verdict}" = "pass" ] && [ "${code}" -eq 0 ]; then
-    echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b"
+    if [ "${ab}" -ge 1 ] && [ "${proven}" -ge "${ab}" ]; then
+      echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b"
+      continue
+    fi
+    rc=1
+    echo "kit-needs-check: ${mirror} reads pass but proves too little: ${ab} kept only for a or b (want at least 1), proven ${proven} (want at least ${ab})" >&2
     continue
   fi
   rc=1
