@@ -7745,3 +7745,19 @@ list, with nothing to judge; provider `none` is the only path.
 
 **Revisit when.** agentic-kit is published publicly (require its tagged module; the mirror goes), or the include list
 grows past a handful of lines (the directory references it serves need a rule of their own).
+
+**Addendum 2026-12-05 (LX-68, issue 433): a second reading beside the closure.** `scripts/kit-needs-check.sh`,
+run by `task scripts-check` after both `kit-closure.sh --check` runs, reads each reduced mirror with `fathom-lang
+needs -check` on a scratch copy of the tracked tree: the mirror is the provider, the command fathom runs out of it
+(`cmd/release-notes`, `cmd/appkit`) is an `-entry`, and every path `kit-closure.sh --reasons` keeps for a reason
+among (c), (d), (e) or include is a `-declared` line with those reasons. It fails unless the verdict is `pass`: the
+reading is complete, nothing is absent, every file is proven or declared, and every declaration names a provider
+file. What stays independent: the view's proof, without a toolchain, of every file kept only for reason a or b, and
+absent under the any-tag rule. Files with reasons c, d, e or include are trusted from `kit-closure.sh`: for them the
+check says only that they exist. Nothing is committed beside the keep list, and `kit-closure.sh` is not changed. What
+it does not see: a file removed from a directory that still exists (the view's unit is the directory as found;
+`kit-closure.sh --check` catches it here, since the tree lacks a manifest file); what a declared file needs (it is
+not read); anything `complete` does not cover (a module outside the tree importing back, a `go.work` above the
+root); and a reference that is not a Go import, declared and not proven until LX-69. Reading:
+`docs/bench/readings/library-excellence/lx-68-needs-check.md`. Decision models: none applies; every answer is a set
+comparison over files the view read.
