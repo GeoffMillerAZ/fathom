@@ -33,9 +33,10 @@ packages, 5,439 and 5,439 measured test-seconds.
 - **Wall time** is the run's `created_at` to the aggregator job's `completed_at`. Queue time is
   a job's `started_at` minus its `created_at`. The host line is each job's own
   `gate-time: host:` line.
-- **The tree measured and the final tree.** The runs measured `7329131`. The branch's final
-  tree adds this reading and the HK-9 plan row (documents only); that push starts a fourth run,
-  named in the pull request, not in the bar.
+- **The tree measured and the final tree.** Runs 1 to 3 measured the tree at the workflow
+  commit `7329131`. The fourth run, 47480709477, measured the final tree `77d78ac`: `7329131`
+  plus this reading and the HK-9 plan row (documents only on top). The bar is read on runs 1
+  to 3, as fixed; the fourth is given beside it and does not change the verdict.
 
 ## Runs
 
@@ -44,6 +45,12 @@ packages, 5,439 and 5,439 measured test-seconds.
 | 47468143104 | `ef749bd94` | 1,802 s (30.0 min) | green |
 | 47471900965 | `ef749bd94` | 1,521 s (25.4 min) | green |
 | 47474334249 | `4b3dfae0c` | 1,685 s (28.1 min) | green |
+| 47480709477 (run 4, final tree) | `03d35f375` | 1,428 s (23.8 min) | green |
+
+Run 4 per job (queue s / duration s / host): steps 2 / 584 / AMD EPYC 9V74; shards 2 / 484 /
+AMD EPYC 9V45; pkgs:1 2 / 1,096 / AMD EPYC 9V45; pkgs:2 2 / 1,416 / AMD EPYC 9V45; validate
+1 / 8. Test-step wall: shards 341 s, pkgs:1 948 s, pkgs:2 1,253 s; `build` ran once in `steps`;
+no job saved the Go cache.
 
 Per job (queue s / duration s / host):
 
@@ -65,7 +72,10 @@ restore, the pinned tools and the fathom binary.
 step said "Cache hit occurred on the primary key …, not saving cache" in all four gate jobs of
 every run.
 
-**The bar.** Median 28.1 minutes (bar 35), largest 30.0 (bar 45): met. Three runs are a small
+**The bar.** Median 28.1 minutes (bar 35), largest 30.0 (bar 45): met. With the fourth run
+(the final tree) beside them, the median of the four is 26.7 minutes (1,603 s, the mean of
+1,521 and 1,685 s) against 28.1 for the three, and the largest is still 30.0; the verdict does
+not change. Three runs are a small
 sample against runners that varied by a factor of 1.7 in the HK-5 reading, and each job draws
 its own runner: the three runs drew five CPU models across their twelve gate jobs. The critical
 path is a package part in every run (pkgs:1 twice, pkgs:2 once); the shards job finished 12 to
