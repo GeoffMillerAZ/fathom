@@ -15,10 +15,13 @@
 # non-flip: a stray non-test Go file in a needed directory is proven by the
 # unit rule (R1). Directories are chosen by SEED below, from sorted lists.
 #
-# The test declares every keep-list path (a proven one is a redundant
-# declaration, never a failure), so it needs no five-platform listing;
-# kit-needs-check.sh itself, run by scripts-check, reads kit-closure.sh's
-# reasons.
+# The test declares every keep-list path but the entry's non-test Go files
+# (a proven one is a redundant declaration, never a failure), which it gives
+# reason b alone, so the view has something it is required to prove; it
+# needs no five-platform listing. kit-needs-check.sh itself, run by
+# scripts-check, reads kit-closure.sh's reasons. The grouping is pinned: a
+# path with reasons a and c is declared, a path with reason a alone is not,
+# and a reasons file with no a or b line fails although the check passes.
 #
 # Usage:
 #   bash scripts/kit-needs-check_test.sh
@@ -91,13 +94,43 @@ stash() { mkdir -p "${STASH}/$(dirname "$1")"; mv "${TREE}/$1" "${STASH}/$1"; }
 unstash() { mv "${STASH}/$1" "${TREE}/$1"; }
 
 flips=0
+# cmd_of <kit>: the command kit-closure.sh's CMDS names for the kit, as
+# kit-needs-check.sh reads it.
+cmd_of() {
+  awk -v k="  $1)" '$0 == k { f = 1; next } f && /CMDS=\(/ { sub(/.*CMDS=\(/, ""); sub(/\).*/, ""); print; exit }' scripts/kit-closure.sh
+}
+# reasons_with <kit> <reason>: every keep-list path declared as include, the
+# entry's non-test Go files given <reason> alone instead.
+reasons_with() {
+  awk -v e="$2" -v r="$3" '{
+    d = $0; sub(/\/[^\/]*$/, "", d)
+    if (d == e && $0 ~ /\.go$/ && $0 !~ /_test\.go$/) print r "\t" $0 "\ttest: the entry"
+    else print "include\t" $0 "\ttest: every keep-list path"
+  }' "third_party/$1.keep"
+}
+
 for kit in app-kit agentic-kit; do
   mirror="third_party/${kit}"
-  # Every keep-list path declared, as if each carried reason include.
+  entry="${mirror}/$(cmd_of "${kit}")"
+  [ -d "${TREE}/${entry}" ] || fail "${kit}: no entry directory ${entry}"
+  # The grouping: no a or b line at all fails, although the check passes.
   awk '{ print "include\t" $0 "\ttest: every keep-list path" }' "third_party/${kit}.keep" > "${TMP}/${kit}.reasons"
+  run "${kit}"
+  { [ "${verdict}" = pass ] && [ "${code}" -eq 1 ] && grep -q 'proves too little' "${TMP}/run.log"; } \
+    || { cat "${TMP}/run.log" >&2; fail "${kit} no a or b line: verdict ${verdict} exit ${code}, want pass and exit 1"; }
+  ok "${kit} no a or b line: fails"
+  # A path with reason a alone is not declared, and is proven.
+  reasons_with "${kit}" "${entry}" a > "${TMP}/${kit}.reasons"
+  first="$(awk -F'\t' '$1 == "a" { print $2; exit }' "${TMP}/${kit}.reasons")"
+  [ -n "${first}" ] || fail "${kit}: the entry ${entry} holds no non-test Go file in the keep list"
+  expect "${kit}" pass "([.check.declared[], .check.redundant_declarations[] | select(.path == \"${first}\")] | length == 0) and ([.kept[] | select(.path == \"${first}\")] | length == 1)" "reason a alone is not declared"
+  # A path with reasons a and c is declared (a redundant declaration).
+  printf 'c\t%s\ttest: also written in a file\n' "${first}" >> "${TMP}/${kit}.reasons"
+  expect "${kit}" pass "[.check.redundant_declarations[] | select(.path == \"${first}\")] | length == 1" "reasons a and c are declared"
+  # The baseline: the entry's Go files kept for b alone.
+  reasons_with "${kit}" "${entry}" b > "${TMP}/${kit}.reasons"
   expect "${kit}" pass '.check.counts.unexplained == 0 and .check.counts.absent == 0' "baseline"
-  entry="$(jq -r '[.reaches[] | select(.kind == "entry") | .to][0]' "${report}")"
-  [ -n "${entry}" ] && [ "${entry}" != null ] || fail "${kit}: no entry reach in the baseline"
+  grep -q 'kept only for a or b' "${TMP}/run.log" || fail "${kit} baseline: no a or b count in the log"
   # needed: the needed directories an import chain reaches (the entry's own
   # excepted); needed-all: with the entry.
   jq -r --arg e "${entry}" '.needed_directories[] | select(. != $e)' "${report}" | LC_ALL=C sort > "${TMP}/needed"
