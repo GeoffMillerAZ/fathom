@@ -1,0 +1,82 @@
+[
+  {
+    "id": "add-implicit-repeat",
+    "before": "package p\nconst (A = iota; B)\n",
+    "after": "package p\nconst (A = iota; B; C)\n",
+    "symbol_set": "no",
+    "signature_text": "yes",
+    "reason": "C is a new written const. The matched A and B retain their written signatures."
+  },
+  {
+    "id": "signature-under-build-constraint",
+    "before": "//go:build linux\n\npackage p\nfunc A() {}\n",
+    "after": "//go:build linux\n\npackage p\nfunc A(x int) {}\n",
+    "symbol_set": "yes",
+    "signature_text": "no",
+    "reason": "The same file build constraint applies to both sides. The only identity is A, whose written parameter list changes."
+  },
+  {
+    "id": "embed-operand",
+    "before": "package p\nimport _ \"embed\"\n//go:embed a.txt\nvar A string\n",
+    "after": "package p\nimport _ \"embed\"\n//go:embed b.txt\nvar A string\n",
+    "symbol_set": "yes",
+    "signature_text": "yes",
+    "reason": "The written embed operand changes. A retains its identity and declaration signature."
+  },
+  {
+    "id": "linkname-target",
+    "before": "package p\nimport _ \"unsafe\"\n//go:linkname A p.first\nfunc A()\n",
+    "after": "package p\nimport _ \"unsafe\"\n//go:linkname A p.second\nfunc A()\n",
+    "symbol_set": "yes",
+    "signature_text": "yes",
+    "reason": "The link target changes. The written local declaration keeps its identity and signature."
+  },
+  {
+    "id": "build-constraint-only",
+    "before": "//go:build linux\n\npackage p\nfunc A() {}\n",
+    "after": "//go:build darwin\n\npackage p\nfunc A() {}\n",
+    "symbol_set": "yes",
+    "signature_text": "yes",
+    "reason": "The authored build condition changes. The function identity and written signature remain equal."
+  },
+  {
+    "id": "cgo-preamble",
+    "before": "package p\n/* typedef int T; */\nimport \"C\"\nfunc A() {}\n",
+    "after": "package p\n/* typedef long T; */\nimport \"C\"\nfunc A() {}\n",
+    "symbol_set": "yes",
+    "signature_text": "yes",
+    "reason": "The authored C preamble changes. The Go declaration keeps its identity and written signature."
+  },
+  {
+    "id": "implicit-repeat-effective-type",
+    "before": "package p\nconst (A int = iota; B)\n",
+    "after": "package p\nconst (A int64 = iota; B)\n",
+    "symbol_set": "yes",
+    "signature_text": "no",
+    "reason": "Both identities remain. The written type in matched A changes. B has an authored context change with the same written name."
+  },
+  {
+    "id": "iota-group-order",
+    "before": "package p\nconst (A = iota; B = iota)\n",
+    "after": "package p\nconst (B = iota; A = iota)\n",
+    "symbol_set": "yes",
+    "signature_text": "yes",
+    "reason": "Each name still occurs once, with the same written signature. Only its const-group position changes."
+  },
+  {
+    "id": "declaration-kind-boundary",
+    "before": "package p\nvar A = 1\nfunc Keep() {}\n",
+    "after": "package p\nconst A = 1\nfunc Keep() {}\n",
+    "symbol_set": "no",
+    "signature_text": "yes",
+    "reason": "GoVar A is removed and GoConst A added. The matched function Keep retains its written signature."
+  },
+  {
+    "id": "ambiguous-implicit-occurrence",
+    "before": "package p\nconst (A = 1; B; C = 2; B)\n",
+    "after": "package p\nconst (A = 1; B; C = 3; B)\n",
+    "symbol_set": "unknown",
+    "signature_text": "unknown",
+    "reason": "Two B declarations share physical line bounds. Their source occurrences cannot be assigned to the returned B records."
+  }
+]
