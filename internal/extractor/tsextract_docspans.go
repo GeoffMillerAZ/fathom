@@ -350,15 +350,16 @@ func onlySpaceOrComments(b []byte) bool {
 	return true
 }
 
-// docText is a source's lines (split on \n, one trailing \r dropped from each)
-// and the byte offset of each line's start.
+// docText is a source's lines (split on \n, one trailing \r dropped from each),
+// the byte offset of each line's start, and the raw source.
 type docText struct {
 	lines  [][]byte
 	starts []int
+	src    []byte
 }
 
 func newDocText(src []byte) docText {
-	var t docText
+	t := docText{src: src}
 	start := 0
 	for {
 		t.starts = append(t.starts, start)
@@ -831,11 +832,9 @@ func pyFirstCode(src []byte, from uint32) uint32 {
 //     (LX-6 W2 FIX 1): a #define after the use, one undone by #undef, one
 //     inside a conditional block, one followed by an #include before the
 //     use, and one whose expansion names an identifier the file #defines or
-//     #undefs is no evidence, and a file that holds a preprocessor form the
-//     reader does not model (a digraph directive, ??=, a spliced directive
-//     or identifier, _Pragma or __pragma, push_macro or pop_macro) keeps no
-//     folded macro's doc at all (round 3). A
-//     macro defined only in a header (an export macro such as UV_EXTERN or
+//     #undefs is no evidence, and a file that is not lexically plain
+//     (docLexicallyPlain) keeps no folded macro's doc at all. A macro
+//     defined only in a header (an export macro such as UV_EXTERN or
 //     CURL_EXTERN) is unknown and therefore a shortfall. A type alone on the
 //     line above the name (size_t, a typedef'd return type), a specifier
 //     keyword and an own-line [[nodiscard]] are not macro lines and still
@@ -1075,12 +1074,12 @@ func nameToken(src []byte, b uint32) []byte {
 type macroState uint8
 
 const (
-	macroUnknown    macroState = iota // no directive yet: a header may define it
-	macroAttribute                    // an unconditional #define of attributes only
-	macroOther                        // any other unconditional #define
-	macroUndefined                    // an unconditional #undef
-	macroAmbiguous                    // a #define or #undef inside a conditional block
-	macroUnmodelled                   // the file holds a preprocessor form the reader does not model
+	macroUnknown   macroState = iota // no directive yet: a header may define it
+	macroAttribute                   // an unconditional #define of attributes only
+	macroOther                       // any other unconditional #define
+	macroUndefined                   // an unconditional #undef
+	macroAmbiguous                   // a #define or #undef inside a conditional block
+	macroNotPlain                    // the file is not lexically plain (docLexicallyPlain)
 )
 
 // macroEvent is one #define or #undef of a name: its line, the state it
@@ -1093,20 +1092,18 @@ type macroEvent struct {
 
 // macroEvents is each macro name's #define and #undef events in source
 // order, the file's reset lines in source order (each #include,
-// #include_next and #import), and whether the file holds a preprocessor form
-// the reader does not model (docText.unmodelledPreprocessor).
+// #include_next and #import), and whether the file is not lexically plain
+// (docLexicallyPlain), in which case it holds no events.
 type macroEvents struct {
-	names      map[string][]macroEvent
-	resets     []int
-	unmodelled bool
+	names    map[string][]macroEvent
+	resets   []int
+	notPlain bool
 }
 
 // stateAt is the name's state at the use on line L, args being the use's text
-// after the name (LX-6 W2 FIX 1 and its rounds 2 and 3). In a file that holds
-// any preprocessor form the reader does not model it is unmodelled at every
-// use (round 3, docText.unmodelledPreprocessor lists the forms). Otherwise it
-// starts unknown, because
-// a header may define the name; walking the events above L in source order,
+// after the name (LX-6 W2 FIX 1 and its rounds). In a file that is not
+// lexically plain (docLexicallyPlain) it is macroNotPlain at every use.
+// Otherwise it starts unknown, because a header may define the name; walking the events above L in source order,
 // an unconditional #define of attributes only (__attribute__((...)),
 // __declspec(...), [[...]]) makes it attribute, any other unconditional
 // #define makes it other, #undef makes it undefined, and a #define or #undef
@@ -1117,25 +1114,22 @@ type macroEvents struct {
 //   - a reset line after the name's latest event and before L makes it
 //     unknown: the header an #include, #include_next or #import reads may
 //     redefine it (a push_macro or pop_macro, which round 2 also reset at,
-//     now turns the rule off for the file);
+//     makes the file not plain);
 //   - an attribute state becomes ambiguous when any identifier of the
 //     expansion (the attribute keyword, an attribute name or argument, one
 //     inside [[...]], a function-like macro's parameter) or of args is the
 //     subject of a #define or #undef anywhere in the file above L.
 //
 // Only attribute keeps a folded macro's doc; every other state reads 0, a
-// shortfall. The guarantee: the exception fires only in files free of the
-// unmodelled forms, and there it binds only on modelled in-file evidence (the
-// directives above the use, in source order, outside string literals and
-// comments). What a header does is invisible to the reader. A header read
-// after the attribute #define is caught only through the #include line that
-// reads it (the reset above). A header read before the use that #defines the
+// shortfall. The guarantee is docLexicallyPlain's. A header read after the
+// attribute #define is caught only through the #include line that reads it
+// (the reset above). A header read before the use that #defines the
 // attribute keyword or an attribute name or argument (one an earlier
 // #include reads, or one the build forces in) is not seen, so a kept doc can
 // still be wrong there.
 func (m *macroEvents) stateAt(name string, args []byte, L int) macroState {
-	if m.unmodelled {
-		return macroUnmodelled
+	if m.notPlain {
+		return macroNotPlain
 	}
 	s, last := macroUnknown, 0
 	var idents []string
@@ -1209,8 +1203,8 @@ type ppDirective struct {
 // and the #endif that closes that #ifndef, with no #else or #elif of its
 // own, is the last code in the file) is not a conditional block.
 func (t docText) macroEvents() macroEvents {
-	if t.unmodelledPreprocessor() {
-		return macroEvents{names: map[string][]macroEvent{}, unmodelled: true}
+	if !docLexicallyPlain(t.src) {
+		return macroEvents{names: map[string][]macroEvent{}, notPlain: true}
 	}
 	code := t.prefixCode(1, 1, len(t.lines), math.MaxInt)
 	var dirs []ppDirective
@@ -1277,83 +1271,59 @@ func (t docText) macroEvents() macroEvents {
 	return out
 }
 
-// unmodelledPreprocessor reports whether the file holds a preprocessor form
-// the reader does not model (LX-6 W2 FIX 1 round 3). Any one of these turns
-// the folded-macro attribute exception off for the whole c or cpp file, so
-// every folded own-line macro reads 0:
+// docLexicallyPlain is the one gate of the folded-macro attribute exception
+// in c and cpp (LX-6 W2 FIX 1 final round, F85-R5): R-a, R-b and the
+// source-order rule (macroEvents.stateAt) read evidence only in a lexically
+// plain file; in any other file every folded own-line macro reads 0, a
+// shortfall. It reads the raw bytes, comments and string literals included.
+// A file is plain only if all of these hold:
 //
-//	(a) a line whose first non-blank characters are %: (a digraph directive);
-//	(b) the trigraph ??=;
-//	(c) a backslash at the end of a line (white space after it allowed) on a
-//	    line that is, or continues, a directive: any line of a run joined by
-//	    line splices that starts with # or %:, including a line a // comment
-//	    swallows; or a line splice inside an identifier (an identifier
-//	    character, $ or a non-ASCII byte on both sides of the splice);
-//	(d) the text _Pragma or __pragma anywhere in the file;
-//	(e) the text push_macro or pop_macro anywhere in the file.
+//  1. no UTF-8 BOM;
+//  2. every CR byte is immediately followed by LF (CRLF line ends are plain,
+//     a lone CR is not);
+//  3. no line ends in a backslash, before LF, CRLF, a lone CR or the end of
+//     the file, blanks between the backslash and the line end included (Clang
+//     and GCC splice those too);
+//  4. no ##;
+//  5. no %:;
+//  6. no ?? (every trigraph);
+//  7. none of _Pragma, __pragma, push_macro, pop_macro;
+//  8. no NUL byte.
 //
-// The checks read the raw lines, comments and string literals included, so
-// they err toward turning the exception off.
-func (t docText) unmodelledPreprocessor() bool {
-	for _, line := range t.lines {
-		if bytes.HasPrefix(bytes.TrimLeft(line, " \t\f\v"), []byte("%:")) {
-			return true // (a)
-		}
-		for _, w := range []string{"??=", "_Pragma", "__pragma", "push_macro", "pop_macro"} {
-			if bytes.Contains(line, []byte(w)) {
-				return true // (b), (d), (e)
+// The guarantee: the exception fires only in lexically plain files, as
+// listed, and there binds only on in-file #define/#undef/#include/#pragma
+// evidence read in source order. Header contents, forced includes and
+// command-line macros are invisible. Constructs outside this model may still
+// bind wrongly; none occurs in the frozen pool, where the exception fires on
+// no use.
+func docLexicallyPlain(src []byte) bool {
+	if bytes.HasPrefix(src, []byte("\xef\xbb\xbf")) {
+		return false // 1
+	}
+	for i, c := range src {
+		switch c {
+		case '\r':
+			if i+1 == len(src) || src[i+1] != '\n' {
+				return false // 2
 			}
+		case '\\':
+			j := i + 1
+			for j < len(src) && (src[j] == ' ' || src[j] == '\t' || src[j] == '\f' || src[j] == '\v') {
+				j++
+			}
+			if j == len(src) || src[j] == '\n' || src[j] == '\r' {
+				return false // 3
+			}
+		case 0:
+			return false // 8
 		}
 	}
-	for k := 0; k < len(t.lines); k++ {
-		if !endsInSplice(t.lines[k]) {
-			continue
+	for _, w := range []string{"##", "%:", "??", "_Pragma", "__pragma", "push_macro", "pop_macro"} {
+		if bytes.Contains(src, []byte(w)) {
+			return false // 4-7
 		}
-		j := k // lines k..j are one run of splices, j the first line that does not end in one
-		for j+1 < len(t.lines) && endsInSplice(t.lines[j]) {
-			j++
-		}
-		var joined []byte
-		var at []int
-		for i := k; i <= j; i++ {
-			if ppDirectiveLine(t.lines[i]) {
-				return true // (c) a directive line or a continued line that reads as one
-			}
-			if i < j {
-				l := bytes.TrimRight(t.lines[i], " \t\f\v")
-				joined = append(joined, l[:len(l)-1]...)
-				at = append(at, len(joined))
-			} else {
-				joined = append(joined, t.lines[i]...)
-			}
-		}
-		for _, p := range at {
-			if p > 0 && p < len(joined) && spliceIdentByte(joined[p-1]) && spliceIdentByte(joined[p]) {
-				return true // (c) a splice inside an identifier
-			}
-		}
-		k = j
 	}
-	return false
-}
-
-// ppDirectiveLine reports whether a line's first non-blank characters are #
-// or %:.
-func ppDirectiveLine(line []byte) bool {
-	l := bytes.TrimLeft(line, " \t\f\v")
-	return bytes.HasPrefix(l, []byte("#")) || bytes.HasPrefix(l, []byte("%:"))
-}
-
-// endsInSplice reports whether a line ends in a backslash, white space after
-// it allowed (Clang and GCC splice it with a warning).
-func endsInSplice(line []byte) bool {
-	return bytes.HasSuffix(bytes.TrimRight(line, " \t\f\v"), []byte(`\`))
-}
-
-// spliceIdentByte reports whether c may be part of an identifier at a line
-// splice: a letter, digit, _, $, or a byte of a non-ASCII character.
-func spliceIdentByte(c byte) bool {
-	return c == '_' || c == '$' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c >= 0x80
+	return true
 }
 
 // includeGuard reports whether the logical lines are wrapped by a strict

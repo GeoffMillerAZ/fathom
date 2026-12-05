@@ -218,9 +218,9 @@ func TestDocSpansFoldedMacroResets(t *testing.T) {
 			map[string]DocSpan{"fb@6": {}}},
 		// Controls: an #include before the attribute #define and an unrelated
 		// #define leave it attribute, so the doc binds. (Round 2 also had a
-		// push_macro before and a pop_macro after the use here; since round 3
-		// either word turns the exception off for the file, see
-		// TestDocSpansFoldedMacroUnmodelledFile.)
+		// push_macro before and a pop_macro after the use here; either word
+		// makes the file not lexically plain, see
+		// TestDocSpansFoldedMacroLexicallyPlain.)
 		{"c", "before.c", "#include \"flags.h\"\n#undef W2_API\n#define W2_API __attribute__((used))\n#define UNRELATED 1\n\n" +
 			"/* c */\nW2_API\nint fc(void) { return 0; }\n", // 6-8
 			map[string]DocSpan{"fc@8": {6, 6}}},
@@ -231,18 +231,10 @@ func TestDocSpansFoldedMacroResets(t *testing.T) {
 	}
 }
 
-// TestDocSpansFoldedMacroUnmodelledFile (LX-6 W2 FIX 1 round 3): the reader
-// models the directives it can read, so in c and cpp the folded-macro
-// attribute exception is off for the whole file (every folded own-line macro
-// reads 0) when the file holds any preprocessor form the reader does not
-// model:
-//
-//   - a line whose first non-blank characters are %: (a digraph directive);
-//   - the trigraph ??=;
-//   - a backslash at the end of a line that is, or continues, a directive,
-//     or a line splice inside an identifier;
-//   - the text _Pragma or __pragma;
-//   - the text push_macro or pop_macro.
+// TestDocSpansFoldedMacroUnmodelledFile (LX-6 W2 FIX 1 round 3): the round 2
+// critic's preprocessor forms the reader does not model. Each file is not
+// lexically plain (docLexicallyPlain, TestDocSpansFoldedMacroLexicallyPlain),
+// so every folded own-line macro in it reads 0.
 //
 // Each red case is one the round 2 critic found (K551, K552) or its
 // generalization; the door bound it on the round 2 reader and Clang reads 0.
@@ -298,10 +290,78 @@ func TestDocSpansFoldedMacroUnmodelledFile(t *testing.T) {
 		// the use are no evidence at the use, so the doc binds.
 		{"c", "undef-after.c", "#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint q4(void) { return 0; }\n#undef __attribute__\n#include \"redef.h\"\n",
 			map[string]DocSpan{"q4@5": {3, 3}}},
-		// Control: a backslash continuation outside any directive and away
-		// from an identifier leaves the exception on.
-		{"c", "cont-ok.c", "#define K5_API __attribute__((used))\nint z0 = 1 + \\\n  2;\n\n/// Doc.\nK5_API\nint c1(void) { return 0; }\n",
-			map[string]DocSpan{"c1@7": {5, 5}}},
+	} {
+		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
+	}
+}
+
+// TestDocSpansFoldedMacroLexicallyPlain (LX-6 W2 FIX 1 final round, F85-R5):
+// in c and cpp the folded-macro attribute exception fires only in a lexically
+// plain file (docLexicallyPlain holds the one list); in any other file every
+// folded own-line macro reads 0, a shortfall.
+//
+// The K57 cases are the round 3 critic's: the door bound them on the round 3
+// reader and Clang reads 0 (K571 a line splice that moves a comment or string
+// boundary, K572 _Pragma and push_macro built by ## pasting, K573 a lone CR
+// and a UTF-8 BOM). Each clause case breaks exactly one clause of the list in
+// an otherwise plain file that binds, so a reader without that clause binds
+// it. The controls are plain and bind, CRLF line ends included.
+func TestDocSpansFoldedMacroLexicallyPlain(t *testing.T) {
+	const plain = "#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint f(void) { return 0; }\n" // f@5, doc 3-3
+	withheld := map[string]DocSpan{"f@5": {}}
+	crlf := strings.ReplaceAll(plain, "\n", "\r\n")
+	const plainCpp = "#define EXP [[gnu::visibility(\"default\")]]\n\n// b\nEXP\nint fb(int x) { return x; }\n" // fb@5, doc 3-3
+	for _, tc := range []struct {
+		dialect, path, src string
+		want               map[string]DocSpan
+	}{
+		// K571: a backslash-newline splice that closes or opens a comment or
+		// a string literal, so the #undef and #define below it are live code
+		// to Clang and dead text to the reader (or the reverse).
+		{"c", "k571-s2-close.c", "#define K5_API __attribute__((used))\n/* x *\\\n/\n#undef K5_API\n#define K5_API\n/* y */\n\n/// Doc.\nK5_API\nint f_s2(void) { return 0; }\n",
+			map[string]DocSpan{"f_s2@10": {}}},
+		{"c", "k571-s3-lc-swallow-open.c", "#define K5_API __attribute__((used))\n// x \\\n/* y\n#undef K5_API\n#define K5_API\n// */\n\n/// Doc.\nK5_API\nint f_s3(void) { return 0; }\n",
+			map[string]DocSpan{"f_s3@10": {}}},
+		{"c", "k571-s4-str-splice-open.c", "#define K5_API __attribute__((used))\nconst char *s = \"x\\\n/* y\";\n#undef K5_API\n#define K5_API\n// */\n\n/// Doc.\nK5_API\nint f_s4(void) { return 0; }\n",
+			map[string]DocSpan{"f_s4@10": {}}},
+		{"c", "k571-m5-guard.c", "#ifndef G_H\n#define G_H\n#define K5_API __attribute__((used))\n/* x *\\\n/\n#undef K5_API\n#define K5_API\n/* y */\n\n/// Doc.\nK5_API\nint f_m5(void) { return 0; }\n#endif\n",
+			map[string]DocSpan{"f_m5@12": {}}},
+		// K572: _Pragma("push_macro") and _Pragma("pop_macro") built by ##.
+		{"c", "k572-tp3-semi.c", "#define K5_API\n#define CAT(a,b) a##b\n#define PR(s) CAT(_Pra,gma)(#s)\n#define PRX(s) PR(s)\nPRX(CAT(push_,macro)(\"K5_API\"));\n#undef K5_API\n#define K5_API __attribute__((used))\nPRX(CAT(pop_,macro)(\"K5_API\"));\n\n/// Doc.\nK5_API\nint f_tp3(void) { return 0; }\n",
+			map[string]DocSpan{"f_tp3@12": {}}},
+		{"c", "k572-tp4-body.c", "#define K5_API\n#define CAT(a,b) a##b\n#define PR(s) CAT(_Pra,gma)(#s)\n#define PRX(s) PR(s)\nvoid g1(void) {\nPRX(CAT(push_,macro)(\"K5_API\"))\n}\n#undef K5_API\n#define K5_API __attribute__((used))\nvoid g2(void) {\nPRX(CAT(pop_,macro)(\"K5_API\"))\n}\n\n/// Doc.\nK5_API\nint f_tp4(void) { return 0; }\n",
+			map[string]DocSpan{"f_tp4@16": {}}},
+		// K573: a lone CR is a line break to Clang, so a directive after it
+		// is live; a BOM hides the #if from the reader.
+		{"c", "k573-l1-cr.c", "#define K5_API __attribute__((used))\nint z0;\r#undef K5_API\r#define K5_API\n\n/// Doc.\nK5_API\nint f_l1(void) { return 0; }\n",
+			map[string]DocSpan{"f_l1@6": {}}},
+		{"c", "k573-l2-bom.c", "\ufeff#if 1\n#define K5_API\n#else\n#define K5_API __attribute__((used))\n#endif\n\n/// Doc.\nK5_API\nint f_l2(void) { return 0; }\n",
+			map[string]DocSpan{"f_l2@9": {}}},
+		{"c", "k573-l3-cr-if.c", "int z0;\r#if 1\n#define K5_API\n#else\n#define K5_API __attribute__((used))\n#endif\n\n/// Doc.\nK5_API\nint f_l3(void) { return 0; }\n",
+			map[string]DocSpan{"f_l3@9": {}}},
+		// One clause each: the only reason the file is not plain.
+		{"c", "clause-bom.c", "\ufeff/* bom */\n" + plain, map[string]DocSpan{"f@6": {}}},
+		{"c", "clause-lone-cr.c", plain + "int z0;\rint z1;\n", withheld},
+		{"c", "clause-splice-lf.c", plain + "int z0 = 1 + \\\n  2;\n", withheld},
+		{"c", "clause-splice-crlf.c", crlf + "int z0 = 1 + \\\r\n  2;\r\n", withheld},
+		{"c", "clause-splice-blank.c", plain + "int z0 = 1 + \\ \n  2;\n", withheld},
+		{"c", "clause-splice-comment.c", plain + "// x \\\n// y\n", withheld},
+		{"c", "clause-splice-string.c", plain + "const char *s = \"x \\\n y\";\n", withheld},
+		{"c", "clause-splice-eof.c", plain + "int z0; // x \\", withheld},
+		{"c", "clause-paste.c", plain + "#define CAT(a, b) a##b\n", withheld},
+		{"c", "clause-percent-colon.c", plain + "const char *p = \"%:\";\n", withheld},
+		{"c", "clause-question.c", plain + "const char *q = \"a??b\";\n", withheld},
+		{"c", "clause-pragma-op.c", plain + "/* _Pragma */\n", withheld},
+		{"c", "clause-msvc-pragma.c", plain + "/* __pragma */\n", withheld},
+		{"c", "clause-push-macro.c", plain + "/* push_macro */\n", withheld},
+		{"c", "clause-pop-macro.c", plain + "/* pop_macro */\n", withheld},
+		{"c", "clause-nul.c", plain + "/* \x00 */\n", withheld},
+		{"cpp", "clause-paste.cpp", plainCpp + "#define CAT(a, b) a##b\n", map[string]DocSpan{"fb@5": {}}},
+		// Controls: plain files bind, CRLF line ends included.
+		{"c", "plain.c", plain, map[string]DocSpan{"f@5": {3, 3}}},
+		{"c", "plain-crlf.c", crlf, map[string]DocSpan{"f@5": {3, 3}}},
+		{"cpp", "plain.cpp", plainCpp, map[string]DocSpan{"fb@5": {3, 3}}},
+		{"cpp", "plain-crlf.cpp", strings.ReplaceAll(plainCpp, "\n", "\r\n"), map[string]DocSpan{"fb@5": {3, 3}}},
 	} {
 		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
 	}
