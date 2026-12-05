@@ -75,11 +75,38 @@ const (
 )
     The verdicts of a check.
 
+const (
+	NeedsWrittenOverBytes  = "max_file_bytes"
+	NeedsWrittenNUL        = "nul byte"
+	NeedsWrittenUnreadable = "unreadable"
+	NeedsWrittenMaxFiles   = "max_files"
+	NeedsWrittenDeadline   = "deadline"
+)
+    The reasons of a file the written walk did not read (written_unread).
+    None is a stopper and none enters limits.reached: an unread naming file can
+    only leave a provider file unexplained, never falsely proven.
+
+const (
+	NeedsWrittenGlob   = "holds * or ?"
+	NeedsWrittenCut    = "the run ended at [, { or $"
+	NeedsWrittenDotDot = "a .. segment"
+)
+    The whys of a written pattern (written_patterns).
+
 const DefaultNeedsMaxFiles = 200000
     DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
 
 const NeedsSchemaVersion = 1
     NeedsSchemaVersion is the version of the needs report's JSON shape.
+
+const NeedsWrittenIrregular = "an irregular file, not a regular one"
+    NeedsWrittenIrregular is the why of a written name that reaches an irregular
+    file (a device, a pipe or a socket): listed in written_missing, since it
+    names no regular file.
+
+const NeedsWrittenPath = "written path"
+    NeedsWrittenPath is the reason of a file kept by a written path, and the
+    kind of its one chain step (LX-69a). It never appears in reaches.
 
 const RowsVersion = 1
     RowsVersion is the version of the dependency row shape. It is its own
@@ -240,6 +267,9 @@ type NeedsCheckCounts struct {
 	Unexplained        int `json:"unexplained"`
 	Absent             int `json:"absent"`
 	FailedDeclarations int `json:"failed_declarations"`
+	// ProvenWritten (LX-69a, only under -written) are the files among
+	// Proven proven only by a written path: the weaker proof (W5, W6).
+	ProvenWritten *int `json:"proven_written,omitempty"`
 }
     NeedsCheckCounts are the counts of a check. Files and Symlinks are what the
     check's walk listed under the provider.
@@ -311,6 +341,17 @@ type NeedsOptions struct {
 	// Check (-check, LX-68) lists the provider with its own walk and calls
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
+	// Written (-written, LX-69a) reads every regular file under the root
+	// outside the provider and WrittenExclude, after the check's walk, and
+	// keeps each regular non-Go provider file one of them names from the
+	// root, with reason NeedsWrittenPath (needs_written.go). It changes no
+	// stopper, complete value, needed directory or absent rule. A provider
+	// of "." is ErrNeedsInput.
+	Written bool
+	// WrittenExclude (-written-exclude, LX-69a) are paths relative to the
+	// root, files or directories, the written walk does not read. It needs
+	// Written; a path outside the root is ErrNeedsInput.
+	WrittenExclude []string
 }
     NeedsOptions selects the consumer and the provider of one module tree.
 
@@ -366,6 +407,9 @@ type NeedsReport struct {
 	// NeedsOptions.Check. Under it, an absent target is listed there and
 	// not as a stopper, so Complete is read with absent targets set aside.
 	Check *NeedsCheck `json:"check,omitempty"`
+	// NeedsWritten is present only under NeedsOptions.Written: its fields
+	// are top-level keys of the report (written_*).
+	*NeedsWritten
 }
     NeedsReport is the need set of one consumer on one provider.
 
@@ -405,6 +449,38 @@ type NeedsWidened struct {
 	Cause string `json:"cause"`
 }
     NeedsWidened is one file kept without proof by -on-unknown widen.
+
+type NeedsWritten struct {
+	// WrittenExclude echoes -written-exclude, cleaned and sorted.
+	WrittenExclude     []string           `json:"written_exclude"`
+	WrittenRead        NeedsWrittenRead   `json:"written_read"`
+	WrittenGo          []NeedsWrittenName `json:"written_go"`
+	WrittenDirectories []NeedsWrittenName `json:"written_directories"`
+	WrittenPatterns    []NeedsWrittenName `json:"written_patterns"`
+	WrittenMissing     []NeedsWrittenName `json:"written_missing"`
+	WrittenLinks       []NeedsWrittenName `json:"written_links"`
+	WrittenUnread      []NeedsSkip        `json:"written_unread"`
+}
+    NeedsWritten is the part of the report -written adds; nil without it,
+    so the report is the same bytes as before.
+
+type NeedsWrittenName struct {
+	Path string `json:"path"`
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Why  string `json:"why,omitempty"`
+}
+    NeedsWrittenName is one occurrence that keeps nothing: its text (the
+    provider path, a slash, the run, trailing dots and slashes removed),
+    the file and line that hold it, and why, for a pattern.
+
+type NeedsWrittenRead struct {
+	Scope string `json:"scope"`
+	Files int    `json:"files"`
+	Bytes int64  `json:"bytes"`
+}
+    NeedsWrittenRead is what the written walk read: its scope in words,
+    the files read whole and their bytes.
 
 type Option func(*readerOptions) error
     Option configures a Reader at construction.

@@ -118,6 +118,17 @@ type NeedsOptions struct {
 	// Check (-check, LX-68) lists the provider with its own walk and calls
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
+	// Written (-written, LX-69a) reads every regular file under the root
+	// outside the provider and WrittenExclude, after the check's walk, and
+	// keeps each regular non-Go provider file one of them names from the
+	// root, with reason NeedsWrittenPath (needs_written.go). It changes no
+	// stopper, complete value, needed directory or absent rule. A provider
+	// of "." is ErrNeedsInput.
+	Written bool
+	// WrittenExclude (-written-exclude, LX-69a) are paths relative to the
+	// root, files or directories, the written walk does not read. It needs
+	// Written; a path outside the root is ErrNeedsInput.
+	WrittenExclude []string
 }
 
 // NeedsStep is one step of a chain: the line that reaches the next unit.
@@ -229,6 +240,9 @@ type NeedsReport struct {
 	// NeedsOptions.Check. Under it, an absent target is listed there and
 	// not as a stopper, so Complete is read with absent targets set aside.
 	Check *NeedsCheck `json:"check,omitempty"`
+	// NeedsWritten is present only under NeedsOptions.Written: its fields
+	// are top-level keys of the report (written_*).
+	*NeedsWritten
 }
 
 // needsGoImport is one import spec, or one tool line of a module file.
@@ -477,6 +491,9 @@ func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, 
 		return NeedsReport{}, nil, fmt.Errorf("%w: the provider is not a directory of the tree", ErrNeedsInput)
 	}
 	if err := n.checkInput(); err != nil {
+		return NeedsReport{}, nil, err
+	}
+	if err := n.writtenInput(); err != nil {
 		return NeedsReport{}, nil, err
 	}
 	n.run()
@@ -1585,8 +1602,11 @@ func (n *needsRun) finish() NeedsReport {
 	for _, unit := range slices.Sorted(maps.Keys(native)) {
 		n.stop(NeedsOutsideCompleteSet, native[unit], 0, "", "a native file in a needed directory")
 	}
-	if n.opt.Check {
-		n.checkProvider()
+	switch {
+	case n.opt.Check:
+		n.checkProvider() // runs the written walk after its own (W1)
+	case n.opt.Written:
+		n.written()
 	}
 	if n.opt.OnUnknown == NeedsWiden && len(n.widen) > 0 {
 		n.widenUnits()

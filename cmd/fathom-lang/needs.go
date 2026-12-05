@@ -56,6 +56,9 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	flags.Var(&entries, "entry", "a package directory inside the provider that nothing imports, seeded as a needed directory (repeatable)")
 	declaredFile := flags.String("declared", "", "a file of provider paths kept by declaration, each a tab and a reason (needs -check)")
 	check := flags.Bool("check", false, "check the provider as it is: every file proven, declared or unexplained (exit 0 only on pass)")
+	written := flags.Bool("written", false, "also read every file outside the provider and keep each non-Go provider file one names from the root (a written path: named, not shown to be used)")
+	var writtenExclude stringList
+	flags.Var(&writtenExclude, "written-exclude", "a file or directory, relative to -root, the -written walk does not read (repeatable; exclude any file that lists the provider's files)")
 	child := flags.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
@@ -92,8 +95,15 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	for i, e := range entries {
 		entries[i] = filepath.ToSlash(e)
 	}
+	if len(writtenExclude) > 0 && !*written {
+		return usageError{errors.New("-written-exclude needs -written")}
+	}
+	for i, e := range writtenExclude {
+		writtenExclude[i] = filepath.ToSlash(e)
+	}
 	req := needsRequest{Options: deps.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
-		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles, Entries: entries, Declared: declared, Check: *check},
+		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles, Entries: entries, Declared: declared, Check: *check,
+		Written: *written, WrittenExclude: writtenExclude},
 		Deadline: *deadline, Memory: memory}
 	if req.Options.OnUnknown != deps.NeedsRefuse && req.Options.OnUnknown != deps.NeedsWiden {
 		return usageError{errors.New("-on-unknown is refuse or widen")}
@@ -194,6 +204,23 @@ func needsKilled(req needsRequest, reason string) *needsReport {
 		rep.Check = &deps.NeedsCheck{Verdict: deps.NeedsUnproven, Unexplained: []string{}, Absent: []deps.NeedsAbsent{},
 			Declared: []deps.NeedsDeclaration{}, DeclaredGo: []string{}, RedundantDeclarations: []deps.NeedsDeclaration{},
 			FailedDeclarations: []deps.NeedsFailedDeclaration{}}
+		if req.Options.Written {
+			zero := 0
+			rep.Check.Counts.ProvenWritten = &zero
+		}
+	}
+	if req.Options.Written {
+		// The child was stopped: nothing it read is reported, so the written
+		// walk read nothing.
+		exclude := req.Options.WrittenExclude
+		if exclude == nil {
+			exclude = []string{}
+		}
+		rep.NeedsWritten = &deps.NeedsWritten{WrittenExclude: exclude,
+			WrittenRead: deps.NeedsWrittenRead{Scope: "nothing: the reader was stopped"},
+			WrittenGo:   []deps.NeedsWrittenName{}, WrittenDirectories: []deps.NeedsWrittenName{},
+			WrittenPatterns: []deps.NeedsWrittenName{}, WrittenMissing: []deps.NeedsWrittenName{},
+			WrittenLinks: []deps.NeedsWrittenName{}, WrittenUnread: []deps.NeedsSkip{}}
 	}
 	return &needsReport{SchemaVersion: deps.NeedsSchemaVersion, NeedsReport: rep, Deadline: req.Deadline.String()}
 }
