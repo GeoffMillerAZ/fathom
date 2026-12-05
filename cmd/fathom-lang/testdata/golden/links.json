@@ -14,7 +14,20 @@
       },
       "strategy": "repo-path",
       "line": 2,
-      "status": "linked"
+      "status": "linked",
+      "operands": [
+        {
+          "role": "path",
+          "range": {
+            "start_byte": 13,
+            "end_byte": 38,
+            "line": 2,
+            "col": 5,
+            "end_line": 2,
+            "end_col": 30
+          }
+        }
+      ]
     },
     {
       "family": "docker-compose",
@@ -27,7 +40,20 @@
       "strategy": "repo-path",
       "line": 3,
       "status": "unknown",
-      "reason": "target-not-in-tree"
+      "reason": "target-not-in-tree",
+      "operands": [
+        {
+          "role": "path",
+          "range": {
+            "start_byte": 43,
+            "end_byte": 69,
+            "line": 3,
+            "col": 5,
+            "end_line": 3,
+            "end_col": 31
+          }
+        }
+      ]
     }
   ],
   "files_read": 2,

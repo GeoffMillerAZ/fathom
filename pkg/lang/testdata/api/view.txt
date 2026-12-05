@@ -368,6 +368,12 @@ type Link struct {
 	Status   string      `json:"status"`
 	Reason   string      `json:"reason,omitempty"`
 	Checks   []LinkCheck `json:"checks,omitempty"`
+	// Operands are the written local path operands the link's target was
+	// computed from (LX-55b), in the order the reader combines them, each
+	// with its authored byte range or the reason it is withheld. Nil when
+	// the link has no local operand (a remote reference) or the family
+	// records none (Kubernetes, Kustomize).
+	Operands []LinkOperand `json:"operands,omitempty"`
 }
     Link is a cross-file candidate supported by the supplied source results.
     An unknown has a nil To and carries a reason. A linked candidate names the
@@ -390,6 +396,17 @@ type LinkEnd struct {
 	Key  string `json:"key"`
 }
     LinkEnd names an endpoint. Key is empty for a file-level endpoint.
+
+type LinkOperand struct {
+	Role     string            `json:"role"`
+	Range    *lang.SourceRange `json:"range,omitempty"`
+	Withheld string            `json:"withheld,omitempty"`
+}
+    LinkOperand is one operand of a link. Role is path (an include, an extends
+    file, a uses value), context or dockerfile. Exactly one of Range and
+    Withheld is set: Range is the operand's authored bytes, between the quotes
+    of a quoted scalar, and no operand text is copied (a consumer reads the
+    bytes); Withheld is one of the lang.Range reasons.
 
 type OccurrenceFile struct {
 	Path    string `json:"path"`
