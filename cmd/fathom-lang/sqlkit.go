@@ -71,15 +71,17 @@ var kitTables = []kitTable{
 		col("path", kitText), col("i", kitInt), col("from", kitText), col("to", kitText), col("to_key", kitText),
 		col("edge", kitText), col("raw", kitText), col("strategy", kitText), lineCol("line"),
 		col("to_i", kitInt), col("from_i", kitInt),
-	}, Omit: []string{"row", "lines"}}, // lines are the site rows
+	}, Omit: []string{"row", "lines",
+		// LX-55b operand ranges remain available in rows_raw.
+		"range", "range_withheld"}}, // lines are the site rows
 	{Name: "rows_unresolved", Kind: view.KindUnresolved, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("from", kitText), col("edge", kitText), col("raw", kitText),
 		col("reason", kitText), lineCol("line"), col("from_i", kitInt),
-	}, Omit: []string{"row"}},
+	}, Omit: []string{"row", "range", "range_withheld"}}, // LX-55b ranges remain in rows_raw
 	{Name: "rows_fact", Kind: view.KindFact, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("entity", kitText), col("key", kitText), col("value", kitText),
 		lineCol("line"), col("entity_i", kitInt),
-	}, Omit: []string{"row"}},
+	}, Omit: []string{"row", "range", "range_withheld"}}, // LX-55b ranges remain in rows_raw
 	{Name: "rows_note", Kind: view.KindNote, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("note", kitText),
 	}, Omit: []string{"row"}},

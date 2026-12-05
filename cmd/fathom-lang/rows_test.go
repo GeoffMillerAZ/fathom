@@ -368,6 +368,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
 					optional = true
 				}
+				// LX-55b: the operand range carrier is additive and omitted when empty.
+				if (tag == "range" || tag == "range_withheld") && !strings.HasPrefix(s.def, "Symbol") {
+					optional = true
+				}
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}

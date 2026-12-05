@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/core"
 	"gopkg.in/yaml.v3"
 )
 
@@ -31,8 +32,142 @@ func (x *GitHubActionsDocExtractor) ExtractDoorDoc(service, relPath string, src 
 	if err == nil {
 		uses := addGitHubActionsFacts(&result, src)
 		discloseGHAReferenceShapes(&result, uses)
+		addGHAOperandRanges(&result, src)
 	}
 	return result, err
+}
+
+// ghaOperandSite is one written uses value: its owner (the job, or the
+// composite action), its edge, the line of its key, and its raw node.
+type ghaOperandSite struct {
+	owner, edge string
+	keyLine     int
+	raw         *yaml.Node
+	value       string
+	used        bool
+}
+
+// ghaLocalOperand reports whether a uses value is a written local path
+// operand (LX-55b R1): a local spelling, or an expression the reader marks.
+// A remote value names no local path.
+func ghaLocalOperand(value string) bool {
+	return strings.HasPrefix(value, "./") || strings.HasPrefix(value, "$/") ||
+		strings.HasPrefix(value, ".\\") || strings.Contains(value, "${{")
+}
+
+func ghaFollow(n *yaml.Node) *yaml.Node {
+	for depth := 0; n != nil && n.Kind == yaml.AliasNode; depth++ {
+		if depth >= 64 {
+			return nil
+		}
+		n = n.Alias
+	}
+	return n
+}
+
+// addGHAOperandRanges records, on each uses_action and calls_workflow row
+// the read produced, the authored range of its local uses value or the
+// reason it is withheld (LX-55b). It parses the file itself, so a file whose
+// declarations are unreadable still carries its operands; it changes no
+// other field and adds no row.
+func addGHAOperandRanges(result *DocResult, src []byte) {
+	var root yaml.Node
+	if yaml.Unmarshal(src, &root) != nil || len(root.Content) != 1 {
+		return
+	}
+	doc := ghaFollow(root.Content[0])
+	var action string
+	for _, node := range result.Nodes {
+		if string(node.Kind) == "GHAActionDef" {
+			action = node.Name
+		}
+	}
+	var sites []*ghaOperandSite
+	field := func(n *yaml.Node, name string) (key, value *yaml.Node) {
+		n = ghaFollow(n)
+		if n == nil || n.Kind != yaml.MappingNode {
+			return nil, nil
+		}
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if n.Content[i].Value == name {
+				return n.Content[i], n.Content[i+1]
+			}
+		}
+		return nil, nil
+	}
+	add := func(owner, edge string, key, raw *yaml.Node) {
+		if value := ghaFollow(raw); value != nil && value.Kind == yaml.ScalarNode && ghaLocalOperand(value.Value) {
+			sites = append(sites, &ghaOperandSite{owner: owner, edge: edge, keyLine: key.Line, raw: raw, value: value.Value})
+		}
+	}
+	var steps func(owner string, seq *yaml.Node, depth int)
+	steps = func(owner string, seq *yaml.Node, depth int) {
+		seq = ghaFollow(seq)
+		if seq == nil || seq.Kind != yaml.SequenceNode || depth > 64 {
+			return
+		}
+		for _, step := range seq.Content {
+			if key, use := field(step, "uses"); use != nil {
+				add(owner, "uses_action", key, use)
+			}
+			_, parallel := field(step, "parallel")
+			steps(owner, parallel, depth+1)
+		}
+	}
+	if _, jobs := field(doc, "jobs"); jobs != nil {
+		if jobs = ghaFollow(jobs); jobs != nil && jobs.Kind == yaml.MappingNode {
+			for i := 0; i+1 < len(jobs.Content); i += 2 {
+				name, job := jobs.Content[i].Value, jobs.Content[i+1]
+				if key, use := field(job, "uses"); use != nil {
+					add(name, "calls_workflow", key, use)
+				}
+				_, s := field(job, "steps")
+				steps(name, s, 0)
+			}
+		}
+	}
+	if _, runs := field(doc, "runs"); runs != nil && action != "" {
+		_, s := field(runs, "steps")
+		steps(action, s, 0)
+	}
+	if len(sites) == 0 {
+		return
+	}
+	ranges := newYAMLRanger(src)
+	match := func(from, edge, raw string, line int) (r *core.SourceRange, withheld string) {
+		for _, s := range sites {
+			if s.used || s.owner != from || s.edge != edge || (line != s.keyLine && line != s.raw.Line) ||
+				(raw != "" && raw != s.value) {
+				continue
+			}
+			s.used = true
+			if strings.Contains(s.value, "${{") {
+				return nil, RangeInterpolation
+			}
+			got, reason := ranges.scalar(s.raw)
+			if reason != "" {
+				return nil, reason
+			}
+			return &got, ""
+		}
+		return nil, ""
+	}
+	for i := range result.CrossFile {
+		ref := &result.CrossFile[i]
+		if ref.Edge == "calls_workflow" || ref.Edge == "uses_action" {
+			raw := ref.Raw
+			if raw == "" {
+				raw = ref.Target
+			}
+			ref.Range, ref.RangeWithheld = match(ref.From, ref.Edge, raw, ref.Line)
+		}
+	}
+	for i := range result.Unresolved {
+		u := &result.Unresolved[i]
+		if u.Edge == "calls_workflow" || u.Edge == "uses_action" {
+			u.Range, u.RangeWithheld = match(u.From, u.Edge, u.Raw, u.Line)
+		}
+	}
 }
 
 // addGitHubActionsFacts reads declarations for the standalone document route.

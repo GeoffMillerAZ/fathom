@@ -13,6 +13,22 @@ const (
 	SkipDeadline     = "read-deadline" // the read passed its deadline and was abandoned, so nothing it read is returned
 )
 
+// RangeWithheld reasons: the closed set Fact.RangeWithheld,
+// Reference.RangeWithheld and Unresolved.RangeWithheld hold, and a link
+// operand's withheld (LX-55b). The reader sets every reason but
+// RangeNotWritten, which the links view sets where no operand is written.
+const (
+	RangeBlockScalar   = "block-scalar"  // a literal or folded scalar
+	RangeMultiLine     = "multi-line"    // a plain or quoted scalar that continues on another line
+	RangeEscape        = "escape"        // a double-quoted scalar with a backslash
+	RangeAlias         = "alias"         // an alias: the text lives at the anchor
+	RangeProperty      = "property"      // an anchor or an explicit tag on the value
+	RangeMerge         = "merge"         // the value is inherited through a merge key
+	RangeInterpolation = "interpolation" // the reader's interpolation rule marks the value
+	RangeReadback      = "readback"      // the bytes did not read back to the value: a defect
+	RangeNotWritten    = "not-written"   // a default or a convention: no operand is written
+)
+
 // Level values Result.Level and DialectInfo.Level hold besides L1 to L4.
 const (
 	LevelUnmeasured = "unmeasured" // no reading exists for the dialect
@@ -189,6 +205,15 @@ type Reference struct {
 	// Distinct sites on one line repeat that line. Line is the first entry
 	// when present. Document references keep their individually declared Line.
 	Lines []int `json:"lines,omitempty"`
+	// Range is the authored byte range of the written operand this row's
+	// value was read from: the text between the quotes of a quoted scalar
+	// (LX-55b: the local path operands of Compose and GitHub Actions links).
+	// Its line counts LF only, so in a file with CR, NEL, LS or PS line
+	// breaks it can differ from Line. Nil when no range is stated.
+	Range *SourceRange `json:"range,omitempty"`
+	// RangeWithheld is why a written operand has no Range, one of the
+	// RangeWithheld reasons. Empty otherwise; at most one of the two is set.
+	RangeWithheld string `json:"range_withheld,omitempty"`
 }
 
 // Unresolved is a reference the Reader read and refused to guess.
@@ -198,6 +223,15 @@ type Unresolved struct {
 	Raw    string `json:"raw"`
 	Reason string `json:"reason"`
 	Line   int    `json:"line"`
+	// Range is the authored byte range of the written operand this row's
+	// value was read from: the text between the quotes of a quoted scalar
+	// (LX-55b: the local path operands of Compose and GitHub Actions links).
+	// Its line counts LF only, so in a file with CR, NEL, LS or PS line
+	// breaks it can differ from Line. Nil when no range is stated.
+	Range *SourceRange `json:"range,omitempty"`
+	// RangeWithheld is why a written operand has no Range, one of the
+	// RangeWithheld reasons. Empty otherwise; at most one of the two is set.
+	RangeWithheld string `json:"range_withheld,omitempty"`
 }
 
 // Fact is one scalar a dialect declares an entity writes.
@@ -212,6 +246,15 @@ type Fact struct {
 	// is dropped (see the package documentation).
 	Value string `json:"value"`
 	Line  int    `json:"line"`
+	// Range is the authored byte range of the written operand this row's
+	// value was read from: the text between the quotes of a quoted scalar
+	// (LX-55b: the local path operands of Compose and GitHub Actions links).
+	// Its line counts LF only, so in a file with CR, NEL, LS or PS line
+	// breaks it can differ from Line. Nil when no range is stated.
+	Range *SourceRange `json:"range,omitempty"`
+	// RangeWithheld is why a written operand has no Range, one of the
+	// RangeWithheld reasons. Empty otherwise; at most one of the two is set.
+	RangeWithheld string `json:"range_withheld,omitempty"`
 }
 
 // DialectInfo describes one dialect a Reader can read.

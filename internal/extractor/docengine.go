@@ -293,6 +293,10 @@ type DocCrossFileRef struct {
 	// ToKind: the kind an entity-name or repo-tree reference names
 	// (DocCrossRef.ToKind).
 	ToKind string
+	// Range and RangeWithheld: as on DocFact, set by a reader that records
+	// the authored operand of the link (LX-55b), never by the engine.
+	Range         *core.SourceRange
+	RangeWithheld string
 }
 
 // DocLocalRef is one same-file reference of an entity: To is the target as the
