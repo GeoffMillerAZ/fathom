@@ -22,6 +22,10 @@
 #                                    output, no last FAIL line); a non-JSON
 #                                    line passes through as it is
 #   gate-time.sh report DIR          print the summary of a record directory
+#   gate-time.sh skips [DIR]         print the top-level tests each go test
+#                                    step skipped (DIR, or the run's record
+#                                    directory), keeping the records (HK-9: a
+#                                    CI test job prints them before its summary)
 #
 # Recording is on only inside `task validate:unleased`: every task cmd runs
 # as a child of the one task process, so this script's parent process is the
@@ -286,6 +290,27 @@ report() {
   [ -z "$rows" ] || awk -F'\t' '{ printf "gate-time: %10.1f %-6s %-21s %s %s\n", $1, $2, $3, $4, $5 }' <<<"$rows"
 }
 
+# skips DIR — "step package test" of every top-level test a step skipped.
+skips() {
+  local dir="$1" f base rows n
+  [ -n "$dir" ] && [ -d "$dir" ] || return 0
+  have_jq || {
+    echo "gate-time: jq is not installed: no skipped-test list"
+    return 0
+  }
+  rows="$(for f in "$dir"/*.json; do
+    [ -e "$f" ] || continue
+    base="$(basename "$f" .json)"
+    jq -R -r --arg step "${base%%.*}" '
+      fromjson? | select(type == "object" and .Action == "skip" and (.Test | type) == "string" and (.Test | contains("/") | not))
+      | [$step, (.Package // ""), .Test] | join(" ")' "$f"
+  done | sort -u)"
+  n=0
+  [ -z "$rows" ] || n="$(wc -l <<<"$rows" | tr -d ' ')"
+  echo "gate-time: skipped top-level tests ($n)"
+  [ -z "$rows" ] || sed 's/^/gate-time: skip /' <<<"$rows"
+}
+
 # failed_and_settled DIR — "yes" when a step other than test failed and
 # every step that began has ended.
 failed_and_settled() {
@@ -357,5 +382,9 @@ case "${1:-}" in
     [ "$#" -eq 2 ] || die "usage: gate-time.sh report DIR"
     report "$2"
     ;;
-  *) die "usage: gate-time.sh begin|end|gotest|dir|summary|render|report (see the header)" ;;
+  skips)
+    [ "$#" -le 2 ] || die "usage: gate-time.sh skips [DIR]"
+    if [ "$#" -eq 2 ]; then skips "$2"; else skips "$(record_dir)"; fi
+    ;;
+  *) die "usage: gate-time.sh begin|end|gotest|dir|summary|render|report|skips (see the header)" ;;
 esac
