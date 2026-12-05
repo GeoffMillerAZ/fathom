@@ -605,8 +605,48 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "Run 7 of the frozen LX-6 pools (reader 4c959cf01, which reads every pool symbol as run 6 at 28f71337d, run 5 at 37518fb4f, run 4 at 129fb2de9, run 3 at c9ac5ba08 and run 2 at db06d911f; runs 2 to 7 are reader-only corrections of run 1 at 2f14645cc, which read FAIL on 1 wrong binding): 2403/3609 would-bind symbols read their label, with 0 wrong bindings, 0 inconclusive and 1206 shortfalls over 3 subjects; the clean files read 267/400 with 0 wrong. Every shortfall is a miss: 444 positives under libevent's own-line EVENT2_EXPORT_SYMBOL have no function symbol, and the rest are enumerators read as fields, struct members under a field macro and Clang error-recovery records. Where the reader cannot see what the preprocessor keeps (a directive line between the comment and the name, or in c and cpp an own-line macro that the file's directives, read in source order up to its use, do not show defined as attributes only, or where an #include, #include_next or #import follows that #define before the use, or the file #defines or #undefs an identifier of its expansion), it reads 0 rather than bind across, a shortfall. In c and cpp the folded-macro attribute exception fires only in a lexically plain file, and in any other file every folded own-line macro reads 0: a file is plain only if it has no UTF-8 BOM, every CR is followed by LF, no line ends in a backslash, and it holds no ##, no %:, no ??, none of _Pragma, __pragma, push_macro or pop_macro, and no NUL byte. The guarantee: the exception fires only in lexically plain files, as listed, and there binds only on in-file #define/#undef/#include/#pragma evidence read in source order. Header contents, forced includes and command-line macros are invisible. Constructs outside this model may still bind wrongly; none occurs in the frozen pool, where the exception fires on no use. A push_macro and pop_macro pair that leaves the attribute in place (round 3's before.c control) reads 0 where Clang binds, a shortfall only. Truth: Clang under the census flags through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (176): 0 native parser rejections, 0 outside dialect dispatch, 176 compared with a mismatch.",
+        "scope": "The frozen LX-6 c population (curl, libevent and libuv at their pinned commits: 1542 files, 21283 in-scope declarations, 3609 would-bind, 400 of them in files Clang read without error) and the committed c fixture, which binds exactly.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1366,
+          "denominator": 1542,
+          "share": 0.8858625162127107
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroExtendedIdentifier"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroLexicallyPlain"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroResets"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroSourceOrder"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroUnmodelledFile"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansPreprocessorBreak"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -848,8 +888,48 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "Run 7 of the frozen LX-6 pools (reader 4c959cf01, which reads every pool symbol as run 6 at 28f71337d, run 5 at 37518fb4f, run 4 at 129fb2de9, run 3 at c9ac5ba08 and run 2 at db06d911f; runs 2 to 7 are reader-only corrections of run 1 at 2f14645cc, which read FAIL on 1 wrong binding): 3696/5024 would-bind symbols read their label, with 0 wrong bindings, 0 inconclusive and 1328 shortfalls over 3 subjects; the clean files read 2804/3890 with 0 wrong. Every shortfall is a miss: class members and functions the reader emits no joinable symbol for, leads above the name, and 84 declarations the run 2 correction gives up (an own-line JSON_HEDLEY_* or NLOHMANN_BASIC_JSON_TPL_DECLARATION macro in nlohmann/json, 82, and a gtest attribute macro in fmt, 2, none defined as attributes only at its use). Where the reader cannot see what the preprocessor keeps (a directive line between the comment and the name, or in c and cpp an own-line macro that the file's directives, read in source order up to its use, do not show defined as attributes only, or where an #include, #include_next or #import follows that #define before the use, or the file #defines or #undefs an identifier of its expansion), it reads 0 rather than bind across, a shortfall. In c and cpp the folded-macro attribute exception fires only in a lexically plain file, and in any other file every folded own-line macro reads 0: a file is plain only if it has no UTF-8 BOM, every CR is followed by LF, no line ends in a backslash, and it holds no ##, no %:, no ??, none of _Pragma, __pragma, push_macro or pop_macro, and no NUL byte. The guarantee: the exception fires only in lexically plain files, as listed, and there binds only on in-file #define/#undef/#include/#pragma evidence read in source order. Header contents, forced includes and command-line macros are invisible. Constructs outside this model may still bind wrongly; none occurs in the frozen pool, where the exception fires on no use. A cpp own-line macro #defined cleanly as [[nodiscard]] reads 0 where Clang binds (K554), a shortfall only. Truth: Clang under the census flags through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (87): 0 native parser rejections, 0 outside dialect dispatch, 87 compared with a mismatch.",
+        "scope": "The frozen LX-6 cpp population (fmt, spdlog and nlohmann/json at their pinned commits: 694 files, 19296 in-scope declarations, 5024 would-bind, 3890 of them in files Clang read without error) and the committed cpp fixture, which binds exactly.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 607,
+          "denominator": 694,
+          "share": 0.8746397694524496
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroExtendedIdentifier"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroLexicallyPlain"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroResets"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroSourceOrder"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansFoldedMacroUnmodelledFile"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansPreprocessorBreak"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -989,8 +1069,28 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "proven",
+        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08, which reads every pool symbol as run 2 at db06d911f; runs 2 and 3 are reader-only corrections of run 1 at 2f14645cc, which read FAIL on 12 wrong bindings across #if, [Serializable] and #endif): every would-bind symbol reads its label, 3697/3697, with 0 wrong bindings, 0 shortfalls and 0 inconclusive over 3 subjects, and every pool file agrees. A directive line between the doc run and the name reads 0. Truth: Roslyn through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "The frozen LX-6 csharp population (Polly, Newtonsoft.Json and UnityLibrary at their pinned commits: 1890 files, 24515 in-scope declarations, 3697 would-bind) and the committed csharp fixture, which binds exactly.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1890,
+          "denominator": 1890,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "internal/extractor/docspans_directive_test.go",
+            "test": "TestDocSpansPreprocessorBreak"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -2041,8 +2141,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08; the run 2 and run 3 corrections touch c, cpp and csharp only, and this dialect reads as in run 1 at 2f14645cc): 18451/18500 would-bind symbols read their label, with 0 wrong bindings, 0 inconclusive and 49 shortfalls over 3 subjects. Every shortfall is a missing symbol: the reader emits no symbol for interface constants and annotation type elements. Truth: JavaParser through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (37): 0 native parser rejections, 2 outside dialect dispatch, 35 compared with a mismatch.",
+        "scope": "The frozen LX-6 java population (guava, maven and retrofit at their pinned commits: 4563 files, 92172 in-scope declarations, 18500 would-bind; 2 generated files skipped, with no positive) and the committed java fixture, which binds exactly.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 4526,
+          "denominator": 4563,
+          "share": 0.9918912995836072
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -2198,8 +2314,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08; the run 2 and run 3 corrections touch c, cpp and csharp only, and this dialect reads as in run 1 at 2f14645cc): 12094/12258 would-bind symbols read their label, with 0 wrong bindings, 0 inconclusive and 164 shortfalls over 3 subjects. Every shortfall is a missing symbol: the reader emits no symbol for object-literal method shorthand and getters. Truth: the TypeScript compiler's JSDoc through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (27): 0 native parser rejections, 0 outside dialect dispatch, 27 compared with a mismatch.",
+        "scope": "The frozen LX-6 javascript population (eslint, openlayers and webpack at their pinned commits: 1508 files, 18946 in-scope declarations, 12258 would-bind) and the committed javascript fixture, which binds exactly.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1481,
+          "denominator": 1508,
+          "share": 0.9820954907161804
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -3205,8 +3337,28 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "proven",
+        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08; the run 2 and run 3 corrections touch c, cpp and csharp only, and this dialect reads as in run 1 at 2f14645cc): every would-bind symbol reads its label, 1360/1360, with 0 wrong bindings, 0 shortfalls and 0 inconclusive over 3 subjects, and every pool file agrees. Truth: CPython ast through the frozen F15-R4 filter. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "The frozen LX-6 python population (fastapi, flask and attrs at their pinned commits: 1314 files, 9458 in-scope declarations, 1360 would-bind) and the committed python fixture, which binds exactly. Variables, fields and type aliases never bind and read 0.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1314,
+          "denominator": 1314,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpansNeverBindKinds"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -3476,8 +3628,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08; the run 2 and run 3 corrections touch c, cpp and csharp only, and this dialect reads as in run 1 at 2f14645cc): 7367/7368 would-bind symbols read their label, with 0 wrong bindings and 0 inconclusive over 4 subjects. The 1 shortfall is ripgrep's r#async: the reader's span is the label, but its name keeps r#, so the frozen join misses it. Truth: the rustc AST through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (2): 0 native parser rejections, 1 outside dialect dispatch, 1 compared with a mismatch.",
+        "scope": "The frozen LX-6 rust population (ripgrep, clap, crossbeam and regex at their pinned commits: 768 files, 23442 in-scope declarations, 7368 would-bind; 1 generated file skipped, with no positive) and the committed rust fixture, which binds exactly. Inner docs (//!) bind nothing.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 766,
+          "denominator": 768,
+          "share": 0.9973958333333334
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -4098,8 +4266,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08; the run 2 and run 3 corrections touch c, cpp and csharp only, and this dialect reads as in run 1 at 2f14645cc): 4660/4715 would-bind symbols read their label after one label correction (4660/4716 as graded), with 0 wrong bindings, 0 inconclusive and 55 shortfalls over 4 subjects, all missing symbols. 50 are in four fp-ts files where the reader loses the declarations after an interface of generic call signatures while the file reads complete; the reading discloses that silent misread. Truth: the TypeScript compiler's JSDoc through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (8): 0 native parser rejections, 0 outside dialect dispatch, 8 compared with a mismatch.",
+        "scope": "The frozen LX-6 typescript population (fp-ts, rxjs, react-bootstrap and headlessui at their pinned commits: 1224 files, 12666 in-scope declarations, 4716 would-bind, 4715 after the correction) and the committed typescript fixture, which binds exactly.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1216,
+          "denominator": 1224,
+          "share": 0.9934640522875817
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_ts_test.go",
+            "test": "TestLX6DocSpanFixtures"
+          }
+        ]
       },
       {
         "name": "fingerprint",
