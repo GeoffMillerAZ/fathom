@@ -1247,8 +1247,15 @@
             "path": "docs/bench/readings/library-excellence/lx-22-compose.md"
           },
           {
+            "path": "docs/bench/readings/library-excellence/lx-55b-path-operands.md"
+          },
+          {
             "path": "pkg/lang/docker_compose_semantic_test.go",
             "test": "TestLX22ComposeTreeUsesDeclaredBuildAndLayerPaths"
+          },
+          {
+            "path": "pkg/lang/view/lx55b_operands_test.go",
+            "test": "TestLX55bOperandFixtures"
           }
         ]
       },
@@ -1545,8 +1552,15 @@
             "path": "docs/bench/readings/library-excellence/lx-26-actions.md"
           },
           {
+            "path": "docs/bench/readings/library-excellence/lx-55b-path-operands.md"
+          },
+          {
             "path": "pkg/lang/view/links_github_actions_test.go",
             "test": "TestLX26ReusableWorkflowJoin"
+          },
+          {
+            "path": "pkg/lang/view/lx55b_operands_test.go",
+            "test": "TestLX55bOperandFixtures"
           }
         ]
       },
