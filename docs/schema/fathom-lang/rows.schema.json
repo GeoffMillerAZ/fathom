@@ -165,6 +165,11 @@
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
+        "body_token_count": {
+          "description": "Number of normalized Go tokens hashed by body_fingerprint. Absent when no count was read.",
+          "type": "integer",
+          "minimum": 1
+        },
         "signature_fingerprint": {
           "description": "LX-54: v1 SHA-256 of the signature's normalized token stream inside the symbol's own syntax node. Absent when unknown.",
           "type": "string",

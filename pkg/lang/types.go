@@ -68,10 +68,10 @@ type Result struct {
 	// the result. Empty when nothing did. A note carries a reason and a line,
 	// never the file's text.
 	Notes []string `json:"notes"`
-	// Joins holds the positions that join this Result's arrays exactly, for
-	// the row export (rows version 2). It is not part of the JSON document:
-	// a Result decoded from JSON, or built by hand, has none, and every
-	// position then reads unknown. Nil when the Reader did not compute it.
+	// Joins holds exact positions and position-indexed body token counts
+	// for the row export. It is not part of the JSON document: a Result
+	// decoded from JSON, or built by hand, has none. Nil when the Reader
+	// did not compute it.
 	Joins *Joins `json:"-"`
 }
 

@@ -130,3 +130,24 @@ SELECT f.path, f.reader_failed, f.skipped, 1 - f.has_result AS unread,
 FROM rows_file f
 WHERE f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0
   OR EXISTS (SELECT 1 FROM rows_unresolved u WHERE u.path = f.path);
+-- Q14 token-identical Go bodies of at least 50 normalized tokens. Judge whether to remove duplication.
+CREATE VIEW q14_identical_go_bodies AS
+WITH go_files AS MATERIALIZED (SELECT path FROM rows_file WHERE dialect = 'go'),
+bodies AS (
+  SELECT f.path, json_extract(r.line, '$.i') AS i, json_extract(r.line, '$.key') AS "key",
+    json_extract(r.line, '$.body_fingerprint') AS body_fingerprint,
+    json_extract(r.line, '$.body_token_count') AS body_token_count
+  FROM (SELECT DISTINCT line FROM rows_raw) r
+  JOIN go_files f ON f.path = json_extract(r.line, '$.path')
+  WHERE json_extract(r.line, '$.row') = 'symbol'
+    AND json_extract(r.line, '$.body_fingerprint') <> ''
+), grouped AS (
+  SELECT *, count(*) OVER (PARTITION BY body_fingerprint, body_token_count) AS member_count
+  FROM bodies WHERE typeof(body_token_count) = 'integer' AND body_token_count >= 50
+)
+SELECT path, i, "key", body_fingerprint, body_token_count, member_count,
+  CASE WHEN (SELECT lower_bound FROM rows_scope) = 1
+    OR EXISTS (SELECT 1 FROM bodies WHERE typeof(body_token_count) <> 'integer' OR body_token_count <= 0)
+  THEN 1 ELSE 0 END AS lower_bound
+FROM grouped
+WHERE member_count >= 2 AND NOT EXISTS (SELECT 1 FROM rows_identity_duplicates);

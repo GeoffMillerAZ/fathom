@@ -178,6 +178,16 @@ A file read error produces a `file` row with `error` and `has_result: false`. `n
 
 `fathom-lang rows [-engine sqlite|duckdb] [-file PATH]` prints a SQL load script and views for a rows v2 export. The default engine is SQLite and the default input name is `rows.jsonl`. Run the script in your SQL engine. Check `rows_identity_duplicates` for repeated row positions before relying on the query views, and check each answer's `lower_bound` for incomplete evidence.
 
+The SQLite view `q14_identical_go_bodies` returns each Go symbol in groups
+of at least two bodies with identical LX-54a normalized tokens and at least
+50 tokens per body. Each row has the symbol's `path`, `i` and `key`, the
+body fingerprint, `body_token_count`, `member_count` and `lower_bound`.
+Group by the body fingerprint and count. Use fresh `extract -rows` output
+for Q14. A legacy body hash without a count is withheld, and the remaining
+answers read `lower_bound`. The view withholds results when row identities
+conflict. Decide from the source whether the repeated body is worth
+changing.
+
 `treedelta OLD NEW` (provisional) compares two directory trees by path, content digest, executable bit and symlink target. It reports added, removed and changed paths, exact moves and groups of identical files. The command exits 1 for an incomplete comparison. Read `refused`, `skipped` and `residuals` before using the result to rule out changes. An unreadable or partly listed root refuses the comparison. A skip other than a root `.git` entry, or a residual other than an oversize file, withholds every move.
 
 `links` walks `-root` and emits versioned JSON with source-based cross-file candidates. Use `-family docker-compose` for Compose includes or `-family kustomize` for Kustomize file endpoints. Every link names its strategy and source line. A linked row can carry checks with the subject, name and outcome of each declaration comparison. An unknown link carries a reason and a null target. The CLI parses the bounded source in a supervised child. The walk lists skipped paths and identifies a wholly skipped directory with `subtree: true`. The default limits are 16,384 directory entries, 4,096 files, 64 MiB total, 2 MiB per file and 30 seconds. Exit 1 signals an incomplete tree read. An ordinary unknown link can appear in a successful report.
