@@ -53,6 +53,9 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 				if link.To != nil {
 					link.Status = "linked"
 				}
+				if link.Reason != "remote" {
+					link.Operands = composeOperands(facts, "context", "compose.build.context", "dockerfile", "compose.build.dockerfile")
+				}
 				out = append(out, link)
 			}
 		}
@@ -76,10 +79,34 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 			if link.To != nil {
 				link.Status = "linked"
 			}
+			if link.Reason != "remote" {
+				link.Operands = composeOperands(facts, "path", "compose.extends.file")
+			}
 			out = append(out, link)
 		}
 	}
 	return out
+}
+
+// composeOperands reads each role's operand from its facts, given as role
+// and fact key pairs in the order the reader combines them: the value
+// fact's range or withheld reason, else the class fact's withheld reason,
+// else not-written for a defaulted value. A role with no written value and
+// no default (an extends with no file, a value of another type) has none.
+func composeOperands(facts map[string]lang.Fact, pairs ...string) []LinkOperand {
+	var ops []LinkOperand
+	for i := 0; i+1 < len(pairs); i += 2 {
+		role, key := pairs[i], pairs[i+1]
+		value, class := facts[key], facts[key+"_class"]
+		if op, ok := linkOperand(role, value.Range, value.RangeWithheld); ok {
+			ops = append(ops, op)
+		} else if op, ok := linkOperand(role, nil, class.RangeWithheld); ok {
+			ops = append(ops, op)
+		} else if class.Value == "defaulted" {
+			ops = append(ops, LinkOperand{Role: role, Withheld: lang.RangeNotWritten})
+		}
+	}
+	return ops
 }
 
 // composeOverrideFile reports Compose's auto-loaded override file names

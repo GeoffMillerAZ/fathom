@@ -396,6 +396,18 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 		r.Symbols[i].FingerprintWithheld = "field"
 	}
 	r.Symbols[1].DocLine, r.Symbols[1].DocEndLine = 5, 6 // omitempty: the last symbol row must show the keys
+	// The LX-55b carrier is omitted when empty, and a reader sets at most one of its two fields; this guard
+	// checks keys only, so every reference, unresolved and fact row carries both.
+	span := &lang.SourceRange{StartByte: 0, EndByte: 1, Line: 1, Col: 1, EndLine: 1, EndCol: 2}
+	for i := range r.References {
+		r.References[i].Range, r.References[i].RangeWithheld = span, lang.RangeAlias
+	}
+	for i := range r.Unresolved {
+		r.Unresolved[i].Range, r.Unresolved[i].RangeWithheld = span, lang.RangeAlias
+	}
+	for i := range r.Facts {
+		r.Facts[i].Range, r.Facts[i].RangeWithheld = span, lang.RangeAlias
+	}
 	rows := linesOf(t, view.Rows("a.go", "", r))
 	keysByKind := map[string]map[string]bool{}
 	for _, line := range rows {

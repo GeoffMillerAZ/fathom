@@ -49,6 +49,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		return
 	}
 	root := document.Content[0]
+	ranges := newYAMLRanger(src)
 	result.CrossFile = slices.DeleteFunc(result.CrossFile, func(ref DocCrossFileRef) bool {
 		return ref.Edge == "build_dockerfile"
 	})
@@ -64,6 +65,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 	}
 	if include := composeField(root, "include"); include != nil {
 		composeUnknown(result, owner, "compose.merge", "merged-configuration", include.Line)
+		composeIncludeOperands(result, ranges, include)
 	}
 	services := composeField(root, "services")
 	if services == nil || services.Kind != yaml.MappingNode {
@@ -86,13 +88,13 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 			composeUnknown(result, name, "compose.merge", "merged-configuration", merge.Line)
 		}
 		if extends := composeField(c, "extends"); extends != nil {
-			readComposeExtends(result, name, extends)
+			readComposeExtends(result, ranges, name, extends)
 		}
 		if image := composeField(c, "image"); image != nil {
 			readComposeImage(result, name, image)
 		}
 		if build := composeField(c, "build"); build != nil {
-			readComposeBuild(result, relPath, name, build)
+			readComposeBuild(result, ranges, relPath, name, build, composeRawField(c, "build"))
 		}
 		if depends := composeField(c, "depends_on"); depends != nil {
 			readComposeDepends(result, name, depends)
@@ -110,6 +112,21 @@ func composeField(node *yaml.Node, key string) *yaml.Node {
 		name := node.Content[i]
 		if name.Value == key {
 			return composeNode(node.Content[i+1], name.Line)
+		}
+	}
+	return nil
+}
+
+// composeRawField returns the value node of key as written: an alias is not
+// followed and no line is rewritten (LX-55b R3a). It reads only a mapping's
+// own entries.
+func composeRawField(node *yaml.Node, key string) *yaml.Node {
+	if node == nil || node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == key {
+			return node.Content[i+1]
 		}
 	}
 	return nil
@@ -134,16 +151,17 @@ func composeString(node *yaml.Node) bool {
 	return node != nil && node.Kind == yaml.ScalarNode && node.Tag == "!!str" && node.Value != ""
 }
 
-func readComposeExtends(result *DocResult, owner string, extends *yaml.Node) {
+func readComposeExtends(result *DocResult, ranges *yamlRanger, owner string, extends *yaml.Node) {
 	composeUnknown(result, owner, "compose.merge", "merged-configuration", extends.Line)
 	if extends.Kind != yaml.MappingNode {
-		readComposePath(result, owner, "compose.extends.service", extends, "", 0, nil)
+		readComposePath(result, owner, "compose.extends.service", extends, "", 0, nil, nil)
 		return
 	}
 	merge := composeField(extends, "<<")
-	readComposePath(result, owner, "compose.extends.file", composeField(extends, "file"), "", 0, merge)
+	readComposePath(result, owner, "compose.extends.file", composeField(extends, "file"), "", 0, merge,
+		&composeOperand{ranges, composeRawField(extends, "file")})
 	if target := composeField(extends, "service"); target != nil || merge != nil {
-		readComposePath(result, owner, "compose.extends.service", target, "", 0, merge)
+		readComposePath(result, owner, "compose.extends.service", target, "", 0, merge, nil)
 	} else {
 		composeFact(result, owner, "compose.extends.service_class", "unknown", extends.Line)
 		composeUnknown(result, owner, "compose.extends.service", "missing-service", extends.Line)
@@ -169,18 +187,19 @@ func readComposeImage(result *DocResult, owner string, image *yaml.Node) {
 	appendContainerImageFacts(result, owner, parts, class, image.Line)
 }
 
-func readComposeBuild(result *DocResult, relPath, owner string, build *yaml.Node) {
+func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner string, build, raw *yaml.Node) {
 	const contextKey = "compose.build.context"
 	const dockerfileKey = "compose.build.dockerfile"
 	var context, dockerfile string
 	line := build.Line
 	switch {
 	case composeString(build):
-		context = readComposePath(result, owner, contextKey, build, "", 0, nil)
-		dockerfile = readComposePath(result, owner, dockerfileKey, nil, "Dockerfile", build.Line, nil)
+		context = readComposePath(result, owner, contextKey, build, "", 0, nil, &composeOperand{ranges, raw})
+		dockerfile = readComposePath(result, owner, dockerfileKey, nil, "Dockerfile", build.Line, nil, nil)
 	case build.Kind == yaml.MappingNode:
 		merge := composeField(build, "<<")
-		context = readComposePath(result, owner, contextKey, composeField(build, "context"), ".", build.Line, merge)
+		context = readComposePath(result, owner, contextKey, composeField(build, "context"), ".", build.Line, merge,
+			&composeOperand{ranges, composeRawField(build, "context")})
 		if inline := composeField(build, "dockerfile_inline"); inline != nil {
 			class := "inline"
 			if inline.Kind != yaml.ScalarNode || inline.Tag != "!!str" {
@@ -194,7 +213,8 @@ func readComposeBuild(result *DocResult, relPath, owner string, build *yaml.Node
 		if declared != nil {
 			line = declared.Line
 		}
-		dockerfile = readComposePath(result, owner, dockerfileKey, declared, "Dockerfile", build.Line, merge)
+		dockerfile = readComposePath(result, owner, dockerfileKey, declared, "Dockerfile", build.Line, merge,
+			&composeOperand{ranges, composeRawField(build, "dockerfile")})
 	default:
 		composeFact(result, owner, contextKey+"_class", "unknown", build.Line)
 		composeUnknown(result, owner, "compose.build", "unsupported-build-shape", build.Line)
@@ -226,11 +246,25 @@ func composeRootedPath(value string) bool {
 	return false
 }
 
-func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defaultValue string, defaultLine int, merge *yaml.Node) string {
+// composeOperand is a written local path operand (LX-55b R1): the raw value
+// node the reader reads the path from, and the file's ranges.
+type composeOperand struct {
+	ranges *yamlRanger
+	raw    *yaml.Node
+}
+
+// readComposePath reads one path field. A non-nil op is a local path
+// operand: its value fact carries the authored range, or the class fact the
+// reason it is withheld (merge, interpolation). A defaulted value carries
+// neither; the links view states it not written.
+func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defaultValue string, defaultLine int, merge *yaml.Node, op *composeOperand) string {
 	switch {
 	case node == nil:
 		if merge != nil {
 			composeFact(result, owner, key+"_class", "unknown", merge.Line)
+			if op != nil {
+				result.Facts[len(result.Facts)-1].RangeWithheld = RangeMerge
+			}
 			composeUnknown(result, owner, key, "merged-configuration", merge.Line)
 		} else if defaultLine > 0 {
 			composeFact(result, owner, key, defaultValue, defaultLine)
@@ -242,13 +276,94 @@ func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defa
 		composeUnknown(result, owner, key, "unsupported-source-shape", node.Line)
 	case strings.Contains(node.Value, "$"):
 		composeFact(result, owner, key+"_class", "expression", node.Line)
+		if op != nil {
+			result.Facts[len(result.Facts)-1].RangeWithheld = RangeInterpolation
+		}
 		composeUnknown(result, owner, key, "interpolation", node.Line)
 	default:
 		composeFact(result, owner, key, node.Value, node.Line)
+		if op != nil && !(strings.HasSuffix(key, ".context") && composeRemoteContext(node.Value)) {
+			fact := &result.Facts[len(result.Facts)-1]
+			if r, withheld := op.ranges.scalar(op.raw); withheld != "" {
+				fact.RangeWithheld = withheld
+			} else {
+				fact.Range = &r
+			}
+		}
 		composeFact(result, owner, key+"_class", "literal", node.Line)
 		return node.Value
 	}
 	return ""
+}
+
+// composeIncludeOperands records the authored range of each include path on
+// the reference the document engine read from it. A site is matched by its
+// value and by a line the engine may have recorded for it: the item's, the
+// path key's or the value's own.
+func composeIncludeOperands(result *DocResult, ranges *yamlRanger, include *yaml.Node) {
+	type site struct {
+		raw   *yaml.Node
+		value string
+		lines []int
+		used  bool
+	}
+	var sites []*site
+	add := func(raw *yaml.Node, lines ...int) {
+		if value := composeNode(raw, 0); value != nil && value.Kind == yaml.ScalarNode {
+			sites = append(sites, &site{raw: raw, value: value.Value, lines: append(lines, raw.Line, value.Line)})
+		}
+	}
+	if include.Kind != yaml.SequenceNode {
+		return
+	}
+	for _, item := range include.Content {
+		entry := composeNode(item, 0)
+		if entry == nil || entry.Kind != yaml.MappingNode {
+			add(item)
+			continue
+		}
+		for i := 0; i+1 < len(entry.Content); i += 2 {
+			if entry.Content[i].Value != "path" {
+				continue
+			}
+			keyLine, paths := entry.Content[i].Line, composeNode(entry.Content[i+1], 0)
+			if paths != nil && paths.Kind == yaml.SequenceNode {
+				for _, p := range paths.Content {
+					add(p, item.Line, keyLine)
+				}
+			} else {
+				add(entry.Content[i+1], item.Line, keyLine)
+			}
+		}
+	}
+	for i := range result.CrossFile {
+		ref := &result.CrossFile[i]
+		if ref.Edge != "includes" {
+			continue
+		}
+		raw := ref.Raw
+		if raw == "" {
+			raw = ref.Target
+		}
+		for _, s := range sites {
+			if s.used || s.value != raw || !slices.Contains(s.lines, ref.Line) {
+				continue
+			}
+			s.used = true
+			switch {
+			case strings.Contains(raw, "$"):
+				ref.RangeWithheld = RangeInterpolation
+			case composeRemoteContext(raw):
+			default:
+				if r, withheld := ranges.scalar(s.raw); withheld != "" {
+					ref.RangeWithheld = withheld
+				} else {
+					ref.Range = &r
+				}
+			}
+			break
+		}
+	}
 }
 
 func readComposeDepends(result *DocResult, owner string, depends *yaml.Node) {

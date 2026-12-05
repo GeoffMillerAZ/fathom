@@ -269,7 +269,9 @@ func cookbookBase(t *testing.T) (string, func(name, body string), func(args ...s
 	// directory with one resolvable and one missing resource (links), a Terraform file (resources) and the coverage
 	// map the workflow check reads.
 	write("Dockerfile", "FROM golang:1.22\nCOPY pkg/ /src/\nFROM alpine\n")
-	write(".github/workflows/ci.yml", "name: ci\non:\n  push:\n    paths:\n      - \"web/index.ts\"\njobs:\n  web:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: x/y@refs/heads/main\n")
+	write(".github/workflows/ci.yml", "name: ci\non:\n  push:\n    paths:\n      - \"web/index.ts\"\njobs:\n  web:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: x/y@refs/heads/main\n      - uses: './.github/actions/setup'\n")
+	// Recipe 29 lists the bytes that name the local action, for a rename.
+	write(".github/actions/setup/action.yml", "name: setup\ndescription: set up the tree\nruns:\n  using: composite\n  steps:\n    - run: echo setup\n      shell: bash\n")
 	write("notes.xyz", "no dialect reads this file\n")
 	write("coverage.json", `{"schema_version":1,"coverage":[{"workflow":".github/workflows/ci.yml","job":"web","entries":["web/index.ts"]}]}`+"\n")
 	write("deploy/kustomization.yaml", "resources:\n  - deployment.yaml\n  - missing.yaml\n")
@@ -638,6 +640,7 @@ exit "$rc"
 			}
 		}},
 		"links":             {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
+		"link-operands":     {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
 		"inventory":         {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
 		"treedelta":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
 		"resources":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},

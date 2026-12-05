@@ -37,6 +37,34 @@ type Link struct {
 	Status   string      `json:"status"`
 	Reason   string      `json:"reason,omitempty"`
 	Checks   []LinkCheck `json:"checks,omitempty"`
+	// Operands are the written local path operands the link's target was
+	// computed from (LX-55b), in the order the reader combines them, each
+	// with its authored byte range or the reason it is withheld. Nil when
+	// the link has no local operand (a remote reference) or the family
+	// records none (Kubernetes, Kustomize).
+	Operands []LinkOperand `json:"operands,omitempty"`
+}
+
+// LinkOperand is one operand of a link. Role is path (an include, an
+// extends file, a uses value), context or dockerfile. Exactly one of Range
+// and Withheld is set: Range is the operand's authored bytes, between the
+// quotes of a quoted scalar, and no operand text is copied (a consumer
+// reads the bytes); Withheld is one of the lang.Range reasons.
+type LinkOperand struct {
+	Role     string            `json:"role"`
+	Range    *lang.SourceRange `json:"range,omitempty"`
+	Withheld string            `json:"withheld,omitempty"`
+}
+
+// linkOperand builds an operand from a reader's carrier, or reports none.
+func linkOperand(role string, r *lang.SourceRange, withheld string) (LinkOperand, bool) {
+	switch {
+	case r != nil:
+		return LinkOperand{Role: role, Range: r}, true
+	case withheld != "":
+		return LinkOperand{Role: role, Withheld: withheld}, true
+	}
+	return LinkOperand{}, false
 }
 
 // LinkCheck records a comparison of named declarations on a linked candidate.
@@ -115,7 +143,25 @@ func compareLinks(a, b Link) int {
 		cmp.Compare(a.Status, b.Status), cmp.Compare(a.Reason, b.Reason),
 		cmp.Compare(at.Path, bt.Path), cmp.Compare(at.Key, bt.Key),
 		slices.CompareFunc(a.Checks, b.Checks, compareLinkChecks),
+		compareFirstOperand(a.Operands, b.Operands),
 	)
+}
+
+// compareFirstOperand breaks a tie on the first operand's start byte, then
+// its role, so two equal links on one line keep a stable order.
+func compareFirstOperand(a, b []LinkOperand) int {
+	start := func(ops []LinkOperand) (int, string) {
+		if len(ops) == 0 {
+			return -1, ""
+		}
+		if ops[0].Range == nil {
+			return -1, ops[0].Role
+		}
+		return ops[0].Range.StartByte, ops[0].Role
+	}
+	as, ar := start(a)
+	bs, br := start(b)
+	return cmp.Or(cmp.Compare(as, bs), cmp.Compare(ar, br))
 }
 
 func compareLinkChecks(a, b LinkCheck) int {
@@ -132,14 +178,28 @@ func composeIncludeLinks(file FileResult, byPath map[string][]FileResult, out []
 		if source == "" {
 			source = ref.To
 		}
-		out = append(out, composeIncludeLink(file, document, byPath, ref.From, source, ref.To, ref.Line))
+		link := composeIncludeLink(file, document, byPath, ref.From, source, ref.To, ref.Line)
+		out = append(out, withPathOperand(link, ref.Range, ref.RangeWithheld))
 	}
 	for _, unresolved := range file.Result.Unresolved {
 		if unresolved.Edge == "includes" && unresolved.Reason == "no-target" {
-			out = append(out, composeIncludeLink(file, document, byPath, unresolved.From, unresolved.Raw, "", unresolved.Line))
+			link := composeIncludeLink(file, document, byPath, unresolved.From, unresolved.Raw, "", unresolved.Line)
+			out = append(out, withPathOperand(link, unresolved.Range, unresolved.RangeWithheld))
 		}
 	}
 	return out
+}
+
+// withPathOperand adds the reader's path operand to a link whose one
+// operand is its path. A remote link has none.
+func withPathOperand(link Link, r *lang.SourceRange, withheld string) Link {
+	if link.Reason == "remote" {
+		return link
+	}
+	if op, ok := linkOperand("path", r, withheld); ok {
+		link.Operands = []LinkOperand{op}
+	}
+	return link
 }
 
 func composeIncludeLink(file FileResult, document *LinkEnd, byPath map[string][]FileResult, from, source, target string, line int) Link {

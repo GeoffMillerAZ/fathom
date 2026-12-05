@@ -1470,6 +1470,13 @@
         {
           "path": "pkg/lang/docker_compose_semantic_test.go",
           "test": "TestLX22ComposeTreeUsesDeclaredBuildAndLayerPaths"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-55b-path-operands.md"
+        },
+        {
+          "path": "pkg/lang/view/lx55b_operands_test.go",
+          "test": "TestLX55bOperandFixtures"
         }
       ],
       "reading": "resolved_link_sites",
@@ -1670,6 +1677,13 @@
         {
           "path": "pkg/lang/view/links_github_actions_test.go",
           "test": "TestLX26ReusableWorkflowJoin"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-55b-path-operands.md"
+        },
+        {
+          "path": "pkg/lang/view/lx55b_operands_test.go",
+          "test": "TestLX55bOperandFixtures"
         }
       ],
       "reading": "resolved_link_sites",
