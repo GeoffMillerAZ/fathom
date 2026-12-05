@@ -141,3 +141,63 @@ func TestNeedsKilledWidenIsIncomplete(t *testing.T) {
 		t.Errorf("the killed report does not validate: %v", err)
 	}
 }
+
+// LX-68: needs -check with -entry and -declared. A tree whose every provider
+// file is proven or declared passes (exit 0); a stray file is unexplained
+// (exit 1); a usage error exits 2. Every output validates against the
+// printed schema.
+func TestNeedsCommandCheck(t *testing.T) {
+	schemaOut, _, _ := runCmd(t, "schema", "needs")
+	check := schemaChecker(t, "needs", []byte(schemaOut))
+	root := t.TempDir()
+	write := func(name, body string) {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/m\n\ngo 1.24\n")
+	write("cmd/app/main.go", "package main\n\nimport _ \"example.com/m/lib/a\"\n\nfunc main() {}\n")
+	write("lib/a/a.go", "package a\n")
+	write("lib/tool/main.go", "package main\n\nimport _ \"example.com/m/lib/c\"\n\nfunc main() {}\n")
+	write("lib/c/c.go", "package c\n")
+	write("lib/README.md", "r\n")
+	declared := filepath.Join(t.TempDir(), "declared.tsv")
+	if err := os.WriteFile(declared, []byte("lib/README.md\tread by people\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"needs", "-root", root, "-provider", "lib", "-entry", "lib/tool", "-check", "-declared", declared}
+	out, errw, code := runCmd(t, args...)
+	if code != 0 || !strings.Contains(out, `"verdict": "pass"`) {
+		t.Fatalf("exit %d: %s\n%.800s", code, errw, out)
+	}
+	if err := check([]byte(out)); err != nil {
+		t.Fatalf("the check does not validate: %v", err)
+	}
+	if again, _, _ := runCmd(t, args...); again != out {
+		t.Error("two runs differ")
+	}
+	write("lib/a/stray.txt", "s\n")
+	out, errw, code = runCmd(t, args...)
+	if code != 1 || !strings.Contains(out, `"verdict": "fail"`) || !strings.Contains(out, `"lib/a/stray.txt"`) {
+		t.Fatalf("a stray file: exit %d\n%.800s", code, out)
+	}
+	if !strings.Contains(errw, "the verdict is fail") || strings.Contains(errw, "could not be read") {
+		t.Errorf("a failed check states %q, want the verdict and no unread file", errw)
+	}
+	if err := check([]byte(out)); err != nil {
+		t.Fatalf("the failed check does not validate: %v", err)
+	}
+	for name, bad := range map[string][]string{
+		"entry outside the provider": {"needs", "-root", root, "-provider", "lib", "-entry", "cmd/app", "-check"},
+		"entry is a file":            {"needs", "-root", root, "-provider", "lib", "-entry", "lib/a/a.go", "-check"},
+		"declared without check":     {"needs", "-root", root, "-provider", "lib", "-declared", declared},
+	} {
+		if _, errw, code := runCmd(t, bad...); code != 2 {
+			t.Errorf("%s: exit %d, want 2: %s", name, code, errw)
+		}
+	}
+}

@@ -1156,3 +1156,39 @@ func checkCookbookNeedsStopper(t *testing.T, out string) {
 	}
 	checkCookbookNeedsKept(t, n, out)
 }
+
+// checkCookbookNeedsCheck: recipe 26, the check (LX-68). Every provider file of the recipe's tree is proven or
+// declared by construction: lib/a/a.go by the consumer's import, lib/tool/main.go through -entry (its chain starts
+// with an entry step), lib/c/c.go through the entry's import, and lib/README.md by its declared line.
+func checkCookbookNeedsCheck(t *testing.T, out string) {
+	t.Helper()
+	var n struct {
+		cookbookNeeds
+		Check struct {
+			Verdict string `json:"verdict"`
+			Counts  struct {
+				Files, Proven, Declared, Unexplained, Absent int
+			} `json:"counts"`
+			Declared []struct {
+				Path   string `json:"path"`
+				Reason string `json:"reason"`
+				Line   int    `json:"line"`
+			} `json:"declared"`
+		} `json:"check"`
+	}
+	cookbookDecode(t, "needs -check", out, &n)
+	c := n.Check
+	if c.Verdict != "pass" || c.Counts.Files != 4 || c.Counts.Proven != 3 || c.Counts.Declared != 1 || c.Counts.Unexplained != 0 ||
+		c.Counts.Absent != 0 || len(c.Declared) != 1 || c.Declared[0].Path != "lib/README.md" || c.Declared[0].Line != 1 {
+		t.Fatalf("needs -check: %+v\n%s", c, out)
+	}
+	entry := false
+	for _, k := range n.Kept {
+		if k.Path == "lib/tool/main.go" {
+			entry = k.Reason == "unit member" && len(k.Chain) == 1 && k.Chain[0].Kind == "entry" && k.Chain[0].File == "lib/tool"
+		}
+	}
+	if !entry || !n.Complete {
+		t.Errorf("needs -check: complete %v, kept %+v, want lib/tool/main.go a unit member whose chain is one entry step", n.Complete, n.Kept)
+	}
+}

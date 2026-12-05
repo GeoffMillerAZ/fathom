@@ -52,6 +52,10 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	maxFiles := flags.Int("max-files", deps.DefaultNeedsMaxFiles, "walk limit; reaching it is a stopper")
 	deadline := flags.Duration("deadline", defaultNeedsDeadline, "how long the view may walk and read; reaching it is a stopper")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
+	var entries stringList
+	flags.Var(&entries, "entry", "a package directory inside the provider that nothing imports, seeded as a needed directory (repeatable)")
+	declaredFile := flags.String("declared", "", "a file of provider paths kept by declaration, each a tab and a reason (needs -check)")
+	check := flags.Bool("check", false, "check the provider as it is: every file proven, declared or unexplained (exit 0 only on pass)")
 	child := flags.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
@@ -76,8 +80,21 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *deadline <= 0 || *maxFiles <= 0 {
 		return usageError{errors.New("-deadline and -max-files must be positive")}
 	}
+	var declared []byte
+	if *declaredFile != "" {
+		if !*check {
+			return usageError{errors.New("-declared needs -check")}
+		}
+		if declared, err = readDeclared(*declaredFile); err != nil {
+			return usageError{err}
+		}
+	}
+	for i, e := range entries {
+		entries[i] = filepath.ToSlash(e)
+	}
 	req := needsRequest{Options: deps.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
-		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles}, Deadline: *deadline, Memory: memory}
+		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles, Entries: entries, Declared: declared, Check: *check},
+		Deadline: *deadline, Memory: memory}
 	if req.Options.OnUnknown != deps.NeedsRefuse && req.Options.OnUnknown != deps.NeedsWiden {
 		return usageError{errors.New("-on-unknown is refuse or widen")}
 	}
@@ -119,10 +136,34 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err := writeJSON(out, result.Result); err != nil {
 		return err
 	}
+	if c := result.Result.Check; c != nil {
+		if c.Verdict != deps.NeedsPass {
+			// The reason is the verdict, never an unread file it did not see.
+			return fmt.Errorf("needs -check: the verdict is %s; see check and stoppers", c.Verdict)
+		}
+		return nil
+	}
 	if !result.Result.Complete {
 		return errUnreadable
 	}
 	return nil
+}
+
+// readDeclared reads a -declared file under the reader's byte bound.
+func readDeclared(name string) ([]byte, error) {
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, fmt.Errorf("-declared: %w", err)
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, int64(deps.NeedsMaxFileBytes)+1))
+	if err != nil {
+		return nil, fmt.Errorf("-declared: %w", err)
+	}
+	if len(b) > deps.NeedsMaxFileBytes {
+		return nil, fmt.Errorf("-declared: the file is over %d bytes", deps.NeedsMaxFileBytes)
+	}
+	return b, nil
 }
 
 // needsKilled is the report of a child that was killed: not complete, with
@@ -148,6 +189,11 @@ func needsKilled(req needsRequest, reason string) *needsReport {
 			MaxDirectoryEntries: deps.NeedsMaxDirectoryEntries, MaxMemoryBytes: req.Memory, Reached: []string{limit}}}
 	if rep.Consumer == nil {
 		rep.Consumer = []string{}
+	}
+	if req.Options.Check {
+		rep.Check = &deps.NeedsCheck{Verdict: deps.NeedsUnproven, Unexplained: []string{}, Absent: []deps.NeedsAbsent{},
+			Declared: []deps.NeedsDeclaration{}, DeclaredGo: []string{}, RedundantDeclarations: []deps.NeedsDeclaration{},
+			FailedDeclarations: []deps.NeedsFailedDeclaration{}}
 	}
 	return &needsReport{SchemaVersion: deps.NeedsSchemaVersion, NeedsReport: rep, Deadline: req.Deadline.String()}
 }
