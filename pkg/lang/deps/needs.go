@@ -650,13 +650,13 @@ func (n *needsRun) run() {
 // consumer pattern covers it (a testdata or underscore directory the walk
 // skipped).
 func (n *needsRun) edge(from NeedsStep, raw, to string, base []NeedsStep) needsOutcome {
-	switch {
+	switch nested := n.nestedModule(to); {
+	case nested != "":
+		n.stop(NeedsU3Nested, from.File, from.Line, raw, nested)
+		return needsStoppedTarget
 	case n.provider(to):
 		n.reach(from, to, base)
 		return needsKeptTarget
-	case n.inNested(to) != "":
-		n.stop(NeedsU3Nested, from.File, from.Line, raw, n.inNested(to))
-		return needsStoppedTarget
 	case n.roots[to]:
 		return needsFollowedTarget
 	}
@@ -752,6 +752,29 @@ func (n *needsRun) inNested(dir string) string {
 	for _, d := range n.nested {
 		if dir == d || strings.HasPrefix(dir, d+"/") {
 			return d
+		}
+	}
+	return ""
+}
+
+// nestedModule answers whether dir is inside a nested module: the
+// outermost directory from the root (excluded) down to dir itself that
+// holds a go.mod, "" when none does. It finds a nested module the walk
+// skipped with its directory (an underscore, a dot or testdata), which
+// inNested does not know; every place that keeps or follows a provider
+// directory, or seeds an entry, asks it (LX-68 round 2).
+func (n *needsRun) nestedModule(dir string) string {
+	if d := n.inNested(dir); d != "" {
+		return d
+	}
+	if dir == "." || dir == "" {
+		return ""
+	}
+	at := ""
+	for part := range strings.SplitSeq(dir, "/") {
+		at = path.Join(at, part)
+		if _, err := n.r.Stat(path.Join(at, "go.mod")); err == nil {
+			return at
 		}
 	}
 	return ""
@@ -861,7 +884,7 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 	if n.mod.Ambiguous {
 		return stop(NeedsU2Unresolved, "a vendor directory or workspace file may map it into the tree")
 	}
-	if nested := n.inNested(target); nested != "" {
+	if nested := n.nestedModule(target); nested != "" {
 		if n.provider(nested) {
 			return stop(NeedsU3Nested, nested)
 		}

@@ -165,9 +165,9 @@ func (n *needsRun) markAbsent(target string, from NeedsStep) {
 func (n *needsRun) seedEntries() {
 	for _, e := range n.opt.Entries {
 		step := NeedsStep{File: e, Kind: NeedsEntry}
-		switch {
-		case n.inNested(e) != "":
-			n.stop(NeedsU3Nested, e, 0, "", n.inNested(e))
+		switch nested := n.nestedModule(e); {
+		case nested != "":
+			n.stop(NeedsU3Nested, e, 0, "", nested)
 			n.decide(step, e, needsStoppedTarget, "")
 		case n.noGoFile(e):
 			if n.opt.Check {
