@@ -18,6 +18,13 @@ package deps_test
 // are drawn inside the narrowed set, three in twenty carry a go.work file and a module
 // with a dotless path, read by the toolchain with the workspace on, and the
 // rest are drawn as in round 3.
+//
+// LX-68 bar B4 (issue 433): entry seeds, a new range from 301 on, in the
+// narrowed family. Each holds a main package inside the provider that
+// nothing imports, read with -entry, and the truth is extended by go list
+// -deps of that directory. Seeds 1 to 300 are generated as before, byte for
+// byte, so the LX-67 reading reproduces. At least 30 entry seeds must read
+// complete, and none falsely.
 
 import (
 	"bytes"
@@ -44,6 +51,11 @@ const (
 	b10Seeds       = 300
 	b10MinComplete = 100
 	b10Module      = "example.com/m"
+	// The entry seeds (LX-68 B4): b10EntrySeeds seeds from b10EntryFirst.
+	b10EntryFirst       = 301
+	b10EntrySeeds       = 80
+	b10EntryMinComplete = 30
+	b10EntryDir         = "lib/run"
 )
 
 // b10Configs are the toolchain configurations the truth is the union of: a
@@ -74,6 +86,9 @@ type b10Tree struct {
 	// work is true when the tree has a go.work file: the toolchain reads it
 	// with the workspace on.
 	work bool
+	// pkgs are the tree's packages; entry is true for an entry seed.
+	pkgs  []b10Pkg
+	entry bool
 }
 
 // The seed families of round 4.
@@ -95,11 +110,65 @@ func b10Family(seed uint64) string {
 	return b10General
 }
 
-// b10Generate builds the tree of one seed.
+// b10Generate builds the tree of one seed: an entry seed from
+// b10EntryFirst on, the seeds before it as in LX-67.
 func b10Generate(seed uint64) b10Tree {
+	if seed >= b10EntryFirst {
+		return b10GenerateEntry(seed)
+	}
+	return b10GenerateFamily(seed, b10Family(seed))
+}
+
+// b10GenerateEntry is an entry seed (LX-68 B4): a narrowed tree with a main
+// package b10EntryDir inside the provider that nothing imports, importing
+// some of the tree's packages under the same header kinds, sometimes with an
+// embed and a default.pgo, read with -entry. Its draws use a stream of
+// their own, so the tree under it is the narrowed tree of the same seed.
+func b10GenerateEntry(seed uint64) b10Tree {
+	tree := b10GenerateFamily(seed, b10Narrowed)
+	rng := rand.New(rand.NewPCG(seed, 0x4c5836382d423420))
+	chance := func(p float64) bool { return rng.Float64() < p }
+	var targets []b10Pkg
+	for _, p := range tree.pkgs {
+		if !p.main {
+			targets = append(targets, p)
+		}
+	}
+	files := tree.files
+	files[b10EntryDir+"/main.go"] = "package main\n\nfunc main() {}\n"
+	for i, k := 0, 1+rng.IntN(3); i < k && len(targets) > 0; i++ {
+		q := targets[rng.IntN(len(targets))]
+		name, header := fmt.Sprintf("%s/r%d.go", b10EntryDir, i), ""
+		switch x := rng.IntN(10); {
+		case x < 6:
+		case x < 7:
+			name = fmt.Sprintf("%s/r%d_test.go", b10EntryDir, i) // a test file: never followed
+		case x < 8:
+			header = "//go:build linux\n\n"
+		case x < 9:
+			header = "//go:build customtag\n\n"
+		default:
+			header = "//go:build ignore\n\n"
+		}
+		files[name] = header + "package main\n\nimport _ \"" + q.importPath() + "\"\n"
+	}
+	if chance(0.3) {
+		files[b10EntryDir+"/embed.go"] = "package main\n\nimport _ \"embed\"\n\n//go:embed data.txt\nvar data string\n"
+		files[b10EntryDir+"/data.txt"] = "data\n"
+	}
+	if chance(0.3) {
+		files[b10EntryDir+"/default.pgo"] = "pgo\n"
+	}
+	tree.opt.Entries = []string{b10EntryDir}
+	tree.entry = true
+	tree.pkgs = append(tree.pkgs, b10Pkg{dir: b10EntryDir, main: true})
+	return tree
+}
+
+// b10GenerateFamily builds the tree of one seed in one family.
+func b10GenerateFamily(seed uint64, family string) b10Tree {
 	rng := rand.New(rand.NewPCG(seed, 0x4c5836372d423130))
 	chance := func(p float64) bool { return rng.Float64() < p }
-	family := b10Family(seed)
 	// A narrowed or workspace seed has no replace line in its module file
 	// and no -consumer flag; a nested module it holds is never required.
 	general := family == b10General
@@ -311,12 +380,13 @@ func b10Generate(seed uint64) b10Tree {
 	case k < 6:
 		opt.Consumer = []string{"cmd/..."}
 	}
-	return b10Tree{files: files, opt: opt, tools: len(tools) > 0, work: work}
+	return b10Tree{files: files, opt: opt, tools: len(tools) > 0, work: work, pkgs: pkgs}
 }
 
 type b10Result struct {
 	Seed      uint64   `json:"seed"`
 	Family    string   `json:"family"`
+	Entry     bool     `json:"entry,omitempty"`
 	Complete  bool     `json:"complete"`
 	Causes    []string `json:"causes,omitempty"`
 	Missing   []string `json:"missing,omitempty"`
@@ -382,14 +452,19 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 				roots = append(roots, imp)
 			}
 		}
-		// A tool package counts with its dependencies, never its tests (D1).
+		// A tool package counts with its dependencies, never its tests (D1),
+		// and so does an entry (LX-68 B4).
 		var dirs []string
-		for _, call := range [][]string{roots, {"tool"}} {
+		calls := [][]string{roots, {"tool"}}
+		for _, e := range tree.opt.Entries {
+			calls = append(calls, []string{"./" + e})
+		}
+		for _, call := range calls {
 			if len(call) == 0 || call[0] == "tool" && !tree.tools {
 				continue
 			}
 			args := []string{"list", "-e", "-deps", "-tags", cfg[2], "-f", "{{.Dir}}"}
-			if !tree.opt.NoTests && call[0] != "tool" {
+			if !tree.opt.NoTests && call[0] != "tool" && !strings.HasPrefix(call[0], "./") {
 				args = append(args, "-test")
 			}
 			more, err := b10Go(ctx, gobin, root, tree.work, cfg, append(args, call...)...)
@@ -425,6 +500,9 @@ func b10Write(root string, files map[string]string) error {
 func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
 	res := b10Result{Seed: seed, Family: b10Family(seed)}
 	tree := b10Generate(seed)
+	if tree.entry {
+		res.Family, res.Entry = b10Narrowed, true
+	}
 	root := filepath.Join(scratch, strconv.FormatUint(seed, 10))
 	defer os.RemoveAll(root)
 	if err := b10Write(root, tree.files); err != nil {
@@ -492,15 +570,13 @@ func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
 	return res
 }
 
-// TestNeedsB10GeneratedDifferential is bar B10. Since round 4 it takes
-// about 32 seconds on four cores (the workspace seeds add toolchain runs),
-// over the 30 seconds an ordinary test run allows it, so it runs only with
-// FATHOM_LX67_B10=1 and a go toolchain on PATH; set FATHOM_LX67_B10_SEEDS to
-// read more seeds, and FATHOM_LX67_OUT to keep the per-seed results.
+// TestNeedsB10GeneratedDifferential is bar B10, with the entry seeds of
+// LX-68 B4. LX-68 measured it under -race at 28 seconds (C7), under the 180
+// seconds that keep it in the ordinary test run, so it runs whenever a go
+// toolchain is on PATH, skipped only under -short. Set FATHOM_LX67_B10_SEEDS
+// to read more seeds before the entry range, and FATHOM_LX67_OUT to keep the
+// per-seed results.
 func TestNeedsB10GeneratedDifferential(t *testing.T) {
-	if os.Getenv("FATHOM_LX67_B10") != "1" {
-		t.Skip("opt-in B10 (about 32 s): set FATHOM_LX67_B10=1")
-	}
 	if testing.Short() {
 		t.Skip("B10 runs the go toolchain on 300 generated trees")
 	}
@@ -510,34 +586,41 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 	}
 	seeds := b10Seeds
 	if s := os.Getenv("FATHOM_LX67_B10_SEEDS"); s != "" {
-		if seeds, err = strconv.Atoi(s); err != nil || seeds < b10Seeds {
-			t.Fatalf("FATHOM_LX67_B10_SEEDS=%q: want a number of at least %d", s, b10Seeds)
+		if seeds, err = strconv.Atoi(s); err != nil || seeds < b10Seeds || seeds >= b10EntryFirst {
+			t.Fatalf("FATHOM_LX67_B10_SEEDS=%q: want a number of at least %d, before the entry seeds at %d", s, b10Seeds, b10EntryFirst)
 		}
+	}
+	list := make([]uint64, 0, seeds+b10EntrySeeds)
+	for i := range seeds {
+		list = append(list, uint64(i+1))
+	}
+	for i := range b10EntrySeeds {
+		list = append(list, uint64(b10EntryFirst+i))
 	}
 	start := time.Now()
 	scratch := t.TempDir()
-	results := make([]b10Result, seeds)
+	results := make([]b10Result, len(list))
 	var wg sync.WaitGroup
 	next := make(chan int)
 	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
 			for i := range next {
-				results[i] = b10One(t.Context(), gobin, scratch, uint64(i+1))
+				results[i] = b10One(t.Context(), gobin, scratch, list[i])
 			}
 		})
 	}
-	for i := range seeds {
+	for i := range list {
 		next <- i
 	}
 	close(next)
 	wg.Wait()
 	elapsed := time.Since(start)
 
-	complete := 0
+	complete, entryComplete := 0, 0
 	causes := map[string]int{}
 	families := map[string][2]int{} // family -> seeds, complete
 	var violations, widenMiss, errs []string
-	for _, r := range results {
+	for _, r := range results[:seeds] {
 		f := families[r.Family]
 		f[0]++
 		if r.Complete {
@@ -566,8 +649,36 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 		byCause = append(byCause, fmt.Sprintf("%s %d", c, k))
 	}
 	sort.Strings(byCause)
+	// The entry seeds (B4): no false complete, at least b10EntryMinComplete
+	// complete.
+	entryCauses := map[string]int{}
+	for _, r := range results[seeds:] {
+		switch {
+		case r.Err != "":
+			errs = append(errs, fmt.Sprintf("entry seed %d: %s", r.Seed, r.Err))
+		case r.Complete:
+			entryComplete++
+			if len(r.Missing) > 0 {
+				violations = append(violations, fmt.Sprintf("entry seed %d complete without %v", r.Seed, r.Missing))
+			}
+		default:
+			for _, c := range r.Causes {
+				entryCauses[c]++
+			}
+			if len(r.WidenMiss) > 0 {
+				widenMiss = append(widenMiss, fmt.Sprintf("entry seed %d widen without %v (causes %v)", r.Seed, r.WidenMiss, r.Causes))
+			}
+		}
+	}
+	var byEntryCause []string
+	for c, k := range entryCauses {
+		byEntryCause = append(byEntryCause, fmt.Sprintf("%s %d", c, k))
+	}
+	sort.Strings(byEntryCause)
 	t.Logf("B10: %d seeds in %s, %d complete (%.0f%%), %d not complete; seeds by stopper cause: %s",
 		seeds, elapsed.Round(time.Second), complete, 100*float64(complete)/float64(seeds), seeds-complete, strings.Join(byCause, ", "))
+	t.Logf("B4 entry seeds %d to %d: %d complete, %d not complete; seeds by stopper cause: %s",
+		b10EntryFirst, b10EntryFirst+b10EntrySeeds-1, entryComplete, b10EntrySeeds-entryComplete, strings.Join(byEntryCause, ", "))
 	for _, name := range []string{b10General, b10Narrowed, b10Workspace} {
 		t.Logf("B10 family %s: %d seeds, %d complete", name, families[name][0], families[name][1])
 	}
@@ -582,11 +693,14 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 	// not what those targets reach in turn, so a widened reading that lacks
 	// a toolchain directory is reported, not failed.
 	t.Logf("B10 widen: %d of %d not-complete seeds keep every toolchain directory without proof or say the listing is partial",
-		seeds-complete-len(errs)-len(widenMiss), seeds-complete-len(errs))
+		len(list)-complete-entryComplete-len(errs)-len(widenMiss), len(list)-complete-entryComplete-len(errs))
 	for _, v := range widenMiss {
 		t.Log(v)
 	}
 	if complete < b10MinComplete {
 		t.Errorf("%d of %d seeds read complete, want at least %d", complete, seeds, b10MinComplete)
+	}
+	if entryComplete < b10EntryMinComplete {
+		t.Errorf("%d of %d entry seeds read complete, want at least %d", entryComplete, b10EntrySeeds, b10EntryMinComplete)
 	}
 }
