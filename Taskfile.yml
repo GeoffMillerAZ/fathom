@@ -392,6 +392,8 @@ tasks:
         bash scripts/kit-closure_test.sh
         bash scripts/kit-closure.sh --check
         bash scripts/kit-closure.sh --kit agentic-kit --check
+        bash scripts/kit-needs-check.sh
+        bash scripts/kit-needs-check_test.sh
         bash calibration/clone_test.sh
         bash third_party/agentic-kit/fathom-pack/scripts/push-check_test.sh
         bash third_party/agentic-kit/fathom-pack/scripts/push-http_test.sh
