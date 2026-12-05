@@ -30,7 +30,7 @@ For a consumer tree and a provider tree, the smallest set of provider files the 
 1. DS-5, now: the agentic-kit mirror holds only this repository's closure, by the existing script made to serve both kits. No library work is needed for it.
 2. LX-66: count before build, on the two mirrors here and on public Go repositories that commit `vendor/`, where `vendor/modules.txt` is the native truth.
 3. LX-67: `needs` for Go packages and embeds, graded against `go list`.
-4. LX-68: `needs -check`, and its adoption here as a second reading beside `kit-closure.sh`.
+4. LX-68: `needs -check`, and its adoption here as a second reading beside `kit-closure.sh`. Built: `needs -check` with `-entry` (a command of the provider that nothing imports) and `-declared` (exact paths kept for a reason the view does not read, each with that reason), and `scripts/kit-needs-check.sh` in `task scripts-check`, which declares the paths `kit-closure.sh` keeps for reasons c, d, e or include and makes the view prove the rest (ADR-120 addendum; reading `docs/bench/readings/library-excellence/lx-68-needs-check.md`). Registered, not built: globs in the declared file, widening the complete set (LX-67c), the standard library inventory for every port (LX-67d).
 5. LX-69: references that are not Go imports: paths written in documents, scripts and configuration, CUE imports, stylesheet imports.
 6. LX-70: the exposure report.
 

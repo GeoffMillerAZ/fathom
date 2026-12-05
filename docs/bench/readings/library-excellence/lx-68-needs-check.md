@@ -1,4 +1,5 @@
 LX-68 count: GO
+LX-68 build: B1 PASS both reduced mirrors read pass: app-kit 317 files, 242 proven, 75 declared (61 Go), 77 redundant declarations, agentic-kit 244 files and 1 symbolic link (explained), 154 proven, 90 declared (38 Go), 49 redundant; on each 0 unexplained (measured), 0 absent (measured), 0 failed declarations (by construction), the reading complete (measured), every file kept only for a or b proven (165 of 165, 105 of 105, measured), the (b) files through -entry (163 of 163, 1 of 1); B2 PASS both whole mirrors read fail and unexplained equals W minus closure(W) minus the kept symbolic links in both directions (agentic-kit 2,209, app-kit 1,437; 0 differences, measured); B3 PASS 22 mutations flip pass (12 app-kit, 10 agentic-kit), the stated non-flip holds on both, 7 s; B4 PASS 0 false completes (measured) on 80 entry seeds, 49 complete (minimum 30), seeds 1 to 300 unchanged (122 complete, same causes), B10 runs ungated (34.9 s under -race); B5 PASS 10 of 10 LX-67 readings byte-identical (0 differences, measured), goldens unchanged; B6 PASS sorted, a second run byte-identical on both mirrors, limits reported. Time: the script 18.0 to 19.0 s plus its test 6.5 to 6.9 s, against the two --check runs 27.0 to 27.1 s.
 agentic-kit: C1 complete (152 kept, 30 needed directories, 0 stoppers); C2 104 of 104 a-only paths kept, 0 unproven; C3 1 a-or-b path with a b, 0 kept by the proxy, 1 in the entry directory itself (a root of the proxy), 0 unproven, no stopper other than `outside-complete-set`; C4 105 only a or b, 139 carrying c, d, e or include, 1 symbolic link, 0 none; C5 0. app-kit: C1 complete (77 kept, 22 needed directories, 0 stoppers); C2 2 of 2 kept, 0 unproven; C3 163 a-or-b paths with a b, 145 kept by the proxy, 18 in the entry directory itself, 0 unproven, no stopper other than `outside-complete-set`; C4 165 only a or b, 152 carrying c, d, e or include, 0 symbolic links, 0 none; C5 0. C6 agentic-kit W 2,454, closure(W) 244, W minus closure(W) 2,210, of those the view keeps 0; app-kit W 1,806, closure(W) 369, W minus closure(W) 1,437, the view keeps 0. C7 27.6 s (69 s wall with the race build). C8 step 1 27.4 s against the two `--check` runs 29.2 s warm (63.5 s cold).
 
 # LX-68 `needs -check`: the count before build
@@ -98,3 +99,139 @@ from closure(closure(W)). Recorded, not changed (the ruling forbids touching the
 GO needs, on both kits: C1 complete (yes, yes), C2 zero unproven (0, 0), C3 zero unproven with no stopper other
 than `outside-complete-set` (0 and none, 0 and none), and C4's last class empty (0, 0). GO: phase 2 follows in the
 same pull request.
+
+## 4. Phase 2: the build
+
+Built: E1 to E6 in `pkg/lang/deps` (`needs_check.go`; `NeedsOptions.Entries`, `.Declared`, `.Check`;
+`NeedsReport.Check`), the flags `-entry`, `-declared` and `-check` of `fathom-lang needs`, both schema copies and
+their golden, the usage text, recipe `needs-check` of cookbook recipe 26 (its raw output validates against the
+printed schema), `scripts/kit-needs-check.sh` and `scripts/kit-needs-check_test.sh` in `task scripts-check`, the
+entry seeds of B10, the ADR-120 addendum, step 4 of the design note, a change note and the plan row's contract
+(`checkProvider`, `pkg/lang/deps`). `needs` already had its recipe (26) and its `schemaVerb` row on main; no
+capability row was added.
+
+### B1: the reduced mirrors on main
+
+`bash scripts/kit-needs-check.sh` on a scratch copy of the tracked tree:
+
+| Kit | files | symbolic links | proven | declared (Go) | redundant | unexplained | absent | failed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| app-kit | 317 | 0 | 242 | 75 (61) | 77 | 0 | 0 | 0 |
+| agentic-kit | 244 | 1 | 154 | 90 (38) | 49 | 0 | 0 | 0 |
+
+By construction here: every file is in the keep list, and zero failed declarations (the lines are generated from
+existing files). Measured: the reading is complete (0 stoppers, no limit reached, 9,068 files walked), zero absent,
+and every file kept only for a or b is proven: 165 of 165 on app-kit and 105 of 105 on agentic-kit, the (b) files
+through `-entry` (163 of 163 and 1 of 1, each chain starting with a step of kind `entry`). The one symbolic link,
+`.agents/skills` to `../.claude/skills`, is explained: its target holds a declared file.
+
+### B2: the whole mirrors
+
+The check on the C6 trees, declared lines from closure(W)'s reasons c, d, e and include:
+
+| Kit | verdict | W | closure(W) | kept symbolic links | W minus closure(W) minus kept links | unexplained | differences |
+|---|---|---:|---:|---:|---:|---:|---:|
+| agentic-kit | fail | 2,454 | 244 | 1 | 2,209 | 2,209 | 0 |
+| app-kit | fail | 1,806 | 369 | 0 | 1,437 | 1,437 | 0 |
+
+Both directions are equal. The whole app-kit reads `fail`, not `unproven`: its two nested modules and two native
+files are not reached, so no stopper fires (C6).
+
+### B3: mutations
+
+`bash scripts/kit-needs-check_test.sh`, seed 68 (directories picked from sorted lists by `cksum` of the seed and the
+choice). Its scratch tree is the tracked module files and the two mirrors, so the consumer is each mirror's own
+command through `-entry`, and every keep-list path is declared (a proven one is a redundant declaration); the reading
+of fathom's own packages is the script's, in B1. Each mutation is applied alone, read, and undone, and the tree reads
+pass again at the end. On app-kit: two needed directories deleted (absent, each named), two stray non-Go files in
+kept directories, one stray `_test.go` in a needed directory, one stray file in a new directory, one under `.claude/`,
+one stray Go file in a kept directory that is not needed (unexplained), the entry deleted (absent, kind `entry`), a
+declared line for a missing path (failed declaration), a `replace` line and a `go.work` file (unproven, nothing called
+unexplained): 12 flips. On agentic-kit the same but the two deletions: its command reaches no other mirror package on
+this tree, so a needed directory an import chain reaches exists only on app-kit: 10 flips. 22 in all, at least 20.
+The stated non-flip holds on both: a stray non-test Go file in a needed directory is proven by the unit rule (R1).
+Time: 6.5 to 6.9 s. The first version read the whole tracked tree (24 flips, 43 to 53 s) and broke the time ceiling
+with the script; the narrower tree keeps every mutation of a mirror.
+
+### B4: entry seeds
+
+`TestNeedsB10GeneratedDifferential` gains seeds 301 to 380, in the narrowed family: the narrowed tree of the seed
+plus a `main` package `lib/run` that nothing imports, importing one to three of the tree's packages under the same
+header kinds (a test file, `linux`, `customtag`, `ignore`), with an embed and a `default.pgo` three times in ten,
+read with `-entry lib/run`; the truth adds `go list -e -deps` of `./lib/run` on the three configurations. Seeds 1 to
+300 are generated by the same function and draws (122 complete; U2 73, U3 37, U4 36, U7 31, outside-complete-set 110,
+as in the LX-67 reading). Entry seeds: 49 complete, 0 false completes (measured), 31 not complete (U3 14, U4 12,
+U7 8). C7 read 27.6 s, at most 180, so B10 lost its environment gate: it runs whenever a Go toolchain is on the
+path, skipped only under `-short`. With the entry seeds it took 34.9 s under `-race` with the gate's symlinked
+TMPDIR and GOTMPDIR.
+
+### B5: byte-identical without the flags
+
+The product binary of main and this branch's, on the LX-67 subjects at their pins (fetched into scratch) and this
+tree, without `-check`, `-entry` and `-declared`: fathom with provider `third_party/agentic-kit` and with
+`third_party/app-kit`, tailscale (`util`; and `.` for `cmd/tailscaled`; and `util` widened), rclone (`backend`; and
+`.` for `.`), cli (`pkg`; and `.` for `cmd/gh`), prometheus (`.` for `cmd/prometheus`). 10 of 10 outputs and exit
+codes byte-identical. The `needs` goldens (`needs.json`, the cookbook recipes) are unchanged.
+
+### B6: determinism and limits
+
+The lists are sorted (paths, then file and line), two runs of the script give the same bytes on both mirrors
+(231,680 and 164,269), and `TestNeedsCheckDeterministic` holds it on a generated tree. The check's own walk is bound
+by `-max-files` and the deadline; reaching either is a U7 stopper and the verdict reads `unproven`
+(`TestNeedsCheckWalkLimit`). The report states its limits as LX-67's does, and the check's counts state how many
+files and symbolic links its walk listed.
+
+### Time
+
+| Run | first | second |
+|---|---:|---:|
+| `kit-closure.sh --check` app-kit + agentic-kit | 14.7 + 12.4 = 27.1 s | 14.5 + 12.5 = 27.0 s |
+| `kit-needs-check.sh` (both kits) | 18.0 s | 19.0 s |
+| `kit-needs-check_test.sh` | 6.5 s | 6.9 s |
+
+The script runs the two `--reasons` listings side by side while it builds the view and copies the tree; together
+with its test it adds 24.5 to 25.9 s, inside the ceiling of the two `--check` runs. `kit-closure.sh` is unchanged.
+
+## 5. What stays independent
+
+The view's proof, without a toolchain, of every file kept only for reason a or b, and absent under the any-tag
+rule. Files with reasons c, d, e or include are trusted from `kit-closure.sh`. For them the check says only that
+they exist. Nothing is committed beside the keep list, and `kit-closure.sh` is not changed.
+
+## 6. What the check cannot see
+
+- R1 A file removed from a directory that still exists. The view's unit is the directory as found. Here
+  `kit-closure.sh --check` catches it (the tree lacks a manifest file). `scripts/vendor-check.sh` compares content
+  with the source only where the source checkout is present, which it is not in CI.
+- R2 A declared file is not read. If it needs another file, nothing shows it.
+- R3 Everything LX-67 states: complete covers the tree, a module outside the tree importing back is not read, a
+  workspace file above the root is not seen.
+- R4 A reference that is not a Go import is declared, not proven, until LX-69.
+
+## 7. Decisions applied
+
+- Each "Decision for the architect" ruled as its first recommendation; the issue's rulings bind (no change to
+  `kit-closure.sh`, the vendor scripts, the keep lists or either mirror; `Taskfile.yml` gains only the two lines).
+- E1: an `-entry` outside the provider, or an existing path that is not a directory (a file, or a path through a
+  symbolic link), is a usage error (exit 2); a missing entry is not, since E3 names it absent.
+- E2: lines are exact paths relative to the root, under the provider; an empty line is skipped. `-declared` without
+  `-check` is a usage error. The file is read under the reader's 2 MiB bound.
+- E4: a symbolic link's target is resolved one hop; a target that is itself a link, absolute, or outside the
+  provider is unexplained. An irregular file is unexplained. On `unproven` the unexplained list is empty.
+- `entry` joins the closed sets of step kinds and reach kinds (and the kind set the schema states as their union);
+  it is never a reason.
+- The CLI states a failed or unproven check as "the verdict is ...", not as an unread file.
+
+## 8. Holdout
+
+Not owed: the check adds no new definite statement about a tree it has not read. B4's generated seeds are its
+independent evidence.
+
+## 9. Wanted, not done
+
+- Globs in the declared file, widening the complete set (LX-67c), the standard library inventory for every port
+  (LX-67d), references that are not Go imports (LX-69) and the exposure report (LX-70): registered, not built.
+- The `kit-closure.sh` finding of C6 (closure(W) is not closure(closure(W)) on app-kit: 52 `testdata/` and
+  literal-named files of tests kept by reason c) is recorded, not changed.
+- Outside this lane: `fathom-lang needs` without `-check` states a not-complete reading on stderr as "one or more
+  files could not be read", which is not its reason.
