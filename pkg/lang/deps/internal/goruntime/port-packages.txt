@@ -1,0 +1,4 @@
+encoding/json/jsontext
+encoding/json/v2
+runtime/cgo
+syscall/js
