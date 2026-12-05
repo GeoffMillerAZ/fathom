@@ -394,7 +394,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs",
+	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -619,11 +619,24 @@ exit "$rc"
 				t.Errorf("at-range answer (no one symbol holds a range that spans A and B, and both are touched): %+v", d.Queries)
 			}
 		}},
-		"diff-symbols":      {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
-		"deps":              {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
-		"boundaries":        {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
-		"rows":              {0, "rows", "jsonl", nil},
-		"deps-rows":         {0, "deps-rows", "jsonl", nil},
+		"diff-symbols": {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
+		"deps":         {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
+		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
+		"rows":         {0, "rows", "jsonl", nil},
+		"deps-rows":    {0, "deps-rows", "jsonl", nil},
+		"annotate-hits": {0, "annotate", "jsonl", func(t *testing.T, out, _ string) {
+			lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+			if len(lines) != 2 {
+				t.Fatalf("expected one row per search hit: %s", out)
+			}
+			for i, want := range []string{"A", "B"} {
+				var row annotationRow
+				if err := json.Unmarshal([]byte(lines[i]), &row); err != nil || row.Path != "pkg/a.go" ||
+					row.Status != "found" || row.Enclosing == nil || row.Enclosing.Name != want {
+					t.Errorf("annotation %d = %s, want %s (%v)", i, lines[i], want, err)
+				}
+			}
+		}},
 		"links":             {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
 		"inventory":         {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
 		"treedelta":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},

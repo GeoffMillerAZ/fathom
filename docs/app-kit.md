@@ -1326,3 +1326,9 @@ guides the versioned standalone JSON and explicit partial-read exit. The
 facts composition and policy proof are specific to fathom's reader
 contracts. The app-kit MCP surface was unavailable, so this read used the
 pinned local adoption guidance and existing JSON commands.
+
+The `annotate` stream follows the `cli.output` contract at revision `3ee2c1f`.
+Redirected stdout stays JSON Lines and the command owns its exit codes and
+evidence states. The acquired-root witness, error reasons and schema belong
+to fathom. The executed annotation recipe and schema fixtures check the
+consumer behavior. No reusable kit candidate was identified in this row.

@@ -9,6 +9,7 @@
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
 //	    [-max-memory SIZE] [-in-process] PATH...
 //	fathom-lang links [-root DIR] [-family ID]
+//	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
@@ -22,7 +23,7 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
-//	    occurrences]
+//	    occurrences|annotate]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -82,6 +83,7 @@ const usage = `usage:
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR]
   fathom-lang delta [-root DIR] [-path PATH] OLD NEW
+  fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
   fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
@@ -95,7 +97,7 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
-                      occurrences]
+                      occurrences|annotate]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -191,6 +193,9 @@ A path it cannot decide is a residual naming its side and reason (oversize, nest
 not-regular, unreadable,
 under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
 refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
+fathom-lang annotate (provisional) reads PATH:LINE[:TEXT] records on stdin and emits one JSON line per record.
+It attaches an enclosing symbol to a uniquely parsed hit on a witnessed file under -root. Unresolved records
+retain the input and carry an error. Any unresolved record results in a diagnostic on stderr and exit 1.
 fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and
 skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
 unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
@@ -211,7 +216,8 @@ The per-file rows count spelling matches in comments and strings separately. The
 
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
 -rows), at, window, outline (the JSON form), links, inventory, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), review or occurrences, embedded in the binary. The same files are under
+deps document), deps-rows (one line of deps -rows), review, occurrences, or annotate, embedded in the binary.
+The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
@@ -300,6 +306,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdOccurrences(ctx, args[1:], out)
 	case "window":
 		err = cmdWindow(ctx, args[1:], in, out)
+	case "annotate":
+		err = cmdAnnotate(ctx, args[1:], in, out)
 	case "outline":
 		err = cmdOutline(ctx, args[1:], out)
 	case "links":

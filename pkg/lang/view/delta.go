@@ -76,10 +76,6 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	if len(sources) != 0 {
 		src = sources[0]
 	}
-	return compareFileDelta(path, before, after, src, true)
-}
-
-func compareFileDelta(path string, before, after lang.Result, src Sources, includeContext bool) DeltaDoc {
 	doc := DeltaDoc{
 		Path: path, Partial: before.Incomplete || after.Incomplete || before.Skipped != "" || after.Skipped != "",
 		Entries: []DeltaDocEntry{}, Residuals: []DeltaDocResidual{},
@@ -95,7 +91,7 @@ func compareFileDelta(path string, before, after lang.Result, src Sources, inclu
 	case before.Dialect != after.Dialect && len(src.Before) != 0 && len(src.After) != 0:
 		doc.residual("symbol", "dialect-changed", len(before.Symbols), len(after.Symbols))
 	default:
-		doc.compare(deltaRead(before, src.Before, includeContext), deltaRead(after, src.After, includeContext))
+		doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
 	}
 	slices.SortFunc(doc.Entries, func(a, b DeltaDocEntry) int {
 		x, y := a.Identity, b.Identity
@@ -108,7 +104,7 @@ func compareFileDelta(path string, before, after lang.Result, src Sources, inclu
 	return doc
 }
 
-func deltaRead(result lang.Result, src []byte, includeContext bool) deltaSnapshot {
+func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 	snapshot := deltaSnapshot{groups: map[DeltaIdentity][]deltaObservation{}, names: map[deltaName]bool{}}
 	var scopes deltaScopes
 	if result.Dialect == "go" && len(result.Symbols) != 0 {
@@ -121,9 +117,6 @@ func deltaRead(result lang.Result, src []byte, includeContext bool) deltaSnapsho
 			continue
 		}
 		id := DeltaIdentity{Dialect: result.Dialect, Kind: symbol.Kind, Name: symbol.Name, Owner: symbol.Package}
-		if !includeContext {
-			symbol.ContextFingerprint = ""
-		}
 		observation := deltaReadOccurrence(symbol, result.Dialect, scopes)
 		name := deltaName{id.Owner, id.Name}
 		hasContext := observation.hasContext()

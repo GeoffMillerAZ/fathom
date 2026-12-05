@@ -1,0 +1,47 @@
+{
+  "bar": "zero missing directories on each complete subject and at least 60 pooled truth directories from complete subjects",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/amd64",
+    "linux/arm64",
+    "windows/amd64"
+  ],
+  "protocol": "LX-67 F82 independent holdout",
+  "provider_rule": "top-level directory with most Go package directories; alphabetical tie",
+  "reader_commit": "74dedaadaa7a1f975e43d5f25ee75bfa3226f9f1",
+  "subjects": [
+    {
+      "commit": "8346aaa55e7161f7c547212d0a87f01367976727",
+      "no_consumer_flag": true,
+      "preflight": {
+        "root_go_mod": true,
+        "root_go_work": false,
+        "root_replace": false,
+        "root_vendor": false
+      },
+      "provider": "pkg",
+      "provider_go_package_directories": 42,
+      "release": "v4.3.2",
+      "repository": "helm/helm",
+      "root_go_mod_sha256": "9bd54fd2c532fedead8c34bdc5d77361f24d5b995037deb40d776225ca7493e2",
+      "tree": "0910063842a434e48911460ff38f39afa1e18d6d"
+    },
+    {
+      "commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+      "no_consumer_flag": true,
+      "preflight": {
+        "root_go_mod": true,
+        "root_go_work": false,
+        "root_replace": false,
+        "root_vendor": false
+      },
+      "provider": "pkg",
+      "provider_go_package_directories": 68,
+      "release": "v0.33.0",
+      "repository": "kubernetes-sigs/kind",
+      "root_go_mod_sha256": "0c4aa7c970155d6420d2fc07ad007b85549d330672ac8f00bca598957f849027",
+      "tree": "6c1ab6df3158c83701e2b353e4690b8cf739dab7"
+    }
+  ]
+}
