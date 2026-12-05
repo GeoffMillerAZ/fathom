@@ -3,6 +3,7 @@ package extractor
 import (
 	"bytes"
 	"cmp"
+	"math"
 	"slices"
 	"sort"
 	"strings"
@@ -161,7 +162,7 @@ func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRul
 		name              string
 	}
 	var bound []cand
-	var macros map[string]bool // c, cpp: built on the first folded macro line
+	var macros macroEvents // c, cpp: built on the first folded macro line
 	for i, d := range defs {
 		// I4: the minted module symbol starts at byte 0, so nothing is above
 		// its lead and it reads 0 by the rule itself (K494: no skip needed).
@@ -821,18 +822,20 @@ func pyFirstCode(src []byte, from uint32) uint32 {
 //     run ends at it as before (R1-R2);
 //   - in c and cpp an own-line macro-like line (an identifier, or a call,
 //     alone on its line) that the parse folds into the start, ahead of the
-//     type or specifiers, makes the definition read 0, unless every #define
-//     of that name in the same file expands to attributes only
-//     (__attribute__, __declspec, [[...]]): I9, an export macro joins the
-//     lead only when Clang sees it expand to an attribute, and tree shape
-//     alone cannot tell such a macro from an empty one. A macro defined only
-//     in a header (an export macro such as UV_EXTERN or CURL_EXTERN) is
-//     therefore a shortfall. A type alone on the line above the name
+//     type or specifiers, makes the definition read 0 unless the macro's
+//     state at that line is attribute (macroEvents.stateAt): I9, an export
+//     macro joins the lead only when Clang sees it expand to an attribute,
+//     and tree shape alone cannot tell such a macro from an empty one. The
+//     state comes from the file's directives in source order up to the use
+//     (LX-6 W2 FIX 1): a #define after the use, one undone by #undef, or one
+//     inside a conditional block is no evidence. A macro defined only in a
+//     header (an export macro such as UV_EXTERN or CURL_EXTERN) is unknown
+//     and therefore a shortfall. A type alone on the line above the name
 //     (size_t, a typedef'd return type), a specifier keyword and an own-line
 //     [[nodiscard]] are not macro lines and still bind.
 //
-// macros caches the same-file #define table (name to attribute-only).
-func (t docText) preprocessorBreak(dialect string, leadLine, leadCol, nameLine, nameCol int, name []byte, macros *map[string]bool) bool {
+// macros caches the file's #define and #undef events.
+func (t docText) preprocessorBreak(dialect string, leadLine, leadCol, nameLine, nameCol int, name []byte, macros *macroEvents) bool {
 	cfamily := dialect == "c" || dialect == "cpp"
 	if !cfamily && dialect != "csharp" {
 		return false
@@ -860,9 +863,9 @@ func (t docText) preprocessorBreak(dialect string, leadLine, leadCol, nameLine, 
 			continue // the type of the definition, alone on the line above its declarator
 		}
 		if *macros == nil {
-			*macros = t.attributeMacros()
+			*macros = t.macroEvents()
 		}
-		if !(*macros)[macro] {
+		if macros.stateAt(macro, leadLine+k) != macroAttribute {
 			return true
 		}
 	}
@@ -1060,72 +1063,157 @@ func nameToken(src []byte, b uint32) []byte {
 	return src[min(i, len(src)):j]
 }
 
-// attributeMacros is each macro name #defined in the file, true when every
-// one of its #defines expands to attributes only (__attribute__((...)),
-// __declspec(...), [[...]]). A name defined empty, as anything else, or
-// conditionally both ways is false.
-func (t docText) attributeMacros() map[string]bool {
-	out := map[string]bool{}
-	for k := 0; k < len(t.lines); k++ {
-		st := bytes.TrimSpace(t.lines[k])
-		if !bytes.HasPrefix(st, []byte("#")) {
+// macroState is a c or cpp macro name's state at a line, from the file's
+// directives in source order.
+type macroState uint8
+
+const (
+	macroUnknown   macroState = iota // no directive yet: a header may define it
+	macroAttribute                   // an unconditional #define of attributes only
+	macroOther                       // any other unconditional #define
+	macroUndefined                   // an unconditional #undef
+	macroAmbiguous                   // a #define or #undef inside a conditional block
+)
+
+// macroEvent is one #define or #undef of a name: its line and the state it
+// sets.
+type macroEvent struct {
+	line  int
+	state macroState
+}
+
+// macroEvents is each macro name's #define and #undef events in source
+// order.
+type macroEvents map[string][]macroEvent
+
+// stateAt is the name's state at line L (LX-6 W2 FIX 1). It starts unknown,
+// because a header may define the name; walking the events above L in
+// source order, an unconditional #define of attributes only
+// (__attribute__((...)), __declspec(...), [[...]]) makes it attribute, any
+// other unconditional #define makes it other, #undef makes it undefined, and
+// a #define or #undef inside a conditional block (#if, #ifdef, #ifndef,
+// #elif or #else, up to the matching #endif) makes it ambiguous until a
+// later unconditional #define or #undef. Only attribute keeps a folded
+// macro's doc; every other state reads 0, a shortfall, never a wrong
+// binding.
+func (m macroEvents) stateAt(name string, L int) macroState {
+	s := macroUnknown
+	for _, e := range m[name] {
+		if e.line >= L {
+			break
+		}
+		s = e.state
+	}
+	return s
+}
+
+// ppDirective is one logical line of code: its first line and, for a
+// directive, its keyword and the text after it, with comments removed and
+// continuations joined.
+type ppDirective struct {
+	line     int
+	kw, rest []byte
+}
+
+// macroEvents walks the file's directives in source order. A strict
+// file-wide include guard (the first code is #ifndef X, the next #define X,
+// and the #endif that closes that #ifndef, with no #else or #elif of its
+// own, is the last code in the file) is not a conditional block.
+func (t docText) macroEvents() macroEvents {
+	code := t.prefixCode(1, 1, len(t.lines), math.MaxInt)
+	var dirs []ppDirective
+	for k := 0; k < len(code); k++ {
+		c := code[k].code
+		if len(c) == 0 {
 			continue
 		}
-		st = bytes.TrimSpace(st[1:])
-		if !bytes.HasPrefix(st, []byte("define")) {
+		line := k + 1
+		for bytes.HasSuffix(c, []byte(`\`)) && k+1 < len(code) { // a continued line
+			k++
+			c = slices.Concat(bytes.TrimSuffix(c, []byte(`\`)), []byte(" "), code[k].code)
+		}
+		if !bytes.HasPrefix(c, []byte("#")) {
+			dirs = append(dirs, ppDirective{line: line})
 			continue
 		}
-		st = st[len("define"):]
-		if len(st) == 0 || (st[0] != ' ' && st[0] != '\t') {
-			continue
-		}
-		st = bytes.TrimSpace(st)
-		n := identLen(st)
-		if n == 0 {
-			continue
-		}
-		name, body := string(st[:n]), st[n:]
-		if len(body) > 0 && body[0] == '(' { // a function-like macro's parameters
-			e := balancedEnd(body, '(', ')')
-			if e < 0 {
-				out[name] = false
+		c = bytes.TrimSpace(c[1:])
+		n := identLen(c)
+		dirs = append(dirs, ppDirective{line: line, kw: c[:n], rest: bytes.TrimSpace(c[n:])})
+	}
+	guard := includeGuard(dirs)
+	out := macroEvents{}
+	depth := 0 // conditional blocks open, the include guard's excluded
+	for i, d := range dirs {
+		switch string(d.kw) {
+		case "if", "ifdef", "ifndef":
+			if !(guard && i == 0) {
+				depth++
+			}
+		case "endif":
+			if !(guard && i == len(dirs)-1) {
+				depth = max(0, depth-1)
+			}
+		case "define", "undef":
+			n := identLen(d.rest)
+			if n == 0 {
 				continue
 			}
-			body = body[e:]
+			name, body := string(d.rest[:n]), d.rest[n:]
+			st := macroUndefined
+			if string(d.kw) == "define" {
+				st = macroOther
+				if len(body) > 0 && body[0] == '(' { // a function-like macro's parameters
+					if e := balancedEnd(body, '(', ')'); e >= 0 {
+						body = body[e:]
+					} else {
+						body = nil
+					}
+				}
+				if attributesOnly(body) {
+					st = macroAttribute
+				}
+			}
+			if depth > 0 {
+				st = macroAmbiguous
+			}
+			out[name] = append(out[name], macroEvent{d.line, st})
 		}
-		repl := append([]byte(nil), body...)
-		for bytes.HasSuffix(bytes.TrimRight(repl, " \t"), []byte(`\`)) && k+1 < len(t.lines) {
-			repl = bytes.TrimSuffix(bytes.TrimRight(repl, " \t"), []byte(`\`))
-			k++
-			repl = append(append(repl, ' '), t.lines[k]...)
-		}
-		attr := attributesOnly(stripComments(repl))
-		if prev, seen := out[name]; seen {
-			attr = attr && prev
-		}
-		out[name] = attr
 	}
 	return out
 }
 
-// stripComments replaces each // and /* */ comment in b with a space.
-func stripComments(b []byte) []byte {
-	var out []byte
-	for i := 0; i < len(b); {
-		switch {
-		case bytes.HasPrefix(b[i:], []byte("//")):
-			return append(out, ' ')
-		case bytes.HasPrefix(b[i:], []byte("/*")):
-			e := bytes.Index(b[i+2:], []byte("*/"))
-			if e < 0 {
-				return append(out, ' ')
+// includeGuard reports whether the logical lines are wrapped by a strict
+// include guard: #ifndef X, then #define X (object-like), and the #endif
+// that closes that #ifndef, with no #else or #elif at its level, last.
+func includeGuard(dirs []ppDirective) bool {
+	if len(dirs) < 3 || string(dirs[0].kw) != "ifndef" || string(dirs[1].kw) != "define" {
+		return false
+	}
+	x := dirs[0].rest
+	n := identLen(x)
+	if n == 0 || n != len(x) {
+		return false
+	}
+	def := dirs[1].rest
+	if identLen(def) != n || !bytes.Equal(def[:n], x) || len(def) > n && def[n] != ' ' && def[n] != '\t' {
+		return false
+	}
+	depth := 0
+	for i, d := range dirs {
+		switch string(d.kw) {
+		case "if", "ifdef", "ifndef":
+			depth++
+		case "else", "elif", "elifdef", "elifndef":
+			if depth == 1 {
+				return false
 			}
-			out, i = append(out, ' '), i+2+e+2
-		default:
-			out, i = append(out, b[i]), i+1
+		case "endif":
+			if depth--; depth == 0 {
+				return i == len(dirs)-1
+			}
 		}
 	}
-	return out
+	return false
 }
 
 // attributesOnly reports whether b is one or more attribute forms and white
