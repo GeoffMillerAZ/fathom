@@ -51,7 +51,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 		t.Fatal("missing TypeScript")
 	}
 	d := report.Dialects[ts]
-	var span, deps, planned bool
+	var span, deps, planned, annotate bool
 	for _, fact := range d.Capabilities {
 		switch fact.Name {
 		case "span":
@@ -62,7 +62,10 @@ func TestCapabilitiesDispatch(t *testing.T) {
 		}
 	}
 	for _, view := range d.Views {
-		if view.Name == "annotate" {
+		switch view.Name {
+		case "annotate":
+			annotate = view.Runnable && view.State == "partial"
+		case "pathrefs":
 			planned = !view.Runnable && view.State != ""
 		}
 	}
@@ -79,7 +82,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 	if !foundFingerprint {
 		t.Fatal("Go fingerprint lacks its proven holdout evidence")
 	}
-	for _, name := range []string{"find", "rows"} {
+	for _, name := range []string{"annotate", "find", "rows"} {
 		i := slices.IndexFunc(report.Dialects[goIndex].Views, func(v struct {
 			Name, State string
 			Runnable    bool
@@ -94,8 +97,8 @@ func TestCapabilitiesDispatch(t *testing.T) {
 			t.Errorf("Go view %s: state=%s runnable=%t", v.Name, v.State, v.Runnable)
 		}
 	}
-	if !span || !deps || !planned {
-		t.Fatalf("missing disclosure: span=%t deps=%t planned=%t", span, deps, planned)
+	if !span || !deps || !planned || !annotate {
+		t.Fatalf("missing disclosure: span=%t deps=%t planned=%t annotate=%t", span, deps, planned, annotate)
 	}
 }
 
