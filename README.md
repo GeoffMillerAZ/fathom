@@ -9,7 +9,7 @@ Answers carry each fact's evidence tier, and graph answers name the indexed comm
 is one pure-Go binary that runs locally and makes no model calls by default.
 
 **Status:** beta (current: the [newest release](https://github.com/GeoffMillerAZ/fathom/releases)). Build from source on macOS or Linux (Windows is untested).
-Claude Code and Codex are the verified harnesses. Every push runs `task validate` on Linux
+Claude Code and Codex are the verified harnesses. Every pull request and every push to main runs `task validate` on Linux
 in CI ([ci.yml](.github/workflows/ci.yml)). Licence: FSL-1.1-ALv2 ([below](#licence)).
 The [overview](docs/overview.md) is a 15-minute tour of the design and its evidence.
 

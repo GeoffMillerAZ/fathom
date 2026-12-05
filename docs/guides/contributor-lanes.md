@@ -94,7 +94,7 @@ Preserve the branch and work for the next worker. Release automation only drafts
 ### CT-D4 Branch, review and wave
 
 Use `lane/<issue>-<slug>`. Outside contributors use a fork with upstream main as the base.
-One pull request serves one issue. Its body says `Closes #<issue>` when it completes the issue's
+One pull request serves one issue, and it is what gives the branch CI. Its body says `Closes #<issue>` when it completes the issue's
 rows, or `Part of #<issue>` otherwise. It lists rows, proof results, CI, owned paths, readings and unknowns. A draft PR may exist while work proceeds.
 
 Before merge the integrator requires green CI on the current reviewed head, an independent critic
@@ -127,7 +127,7 @@ At every wave boundary and weekly, read a fixed checklist of computed evidence:
 |---|---|
 | Plan status | `fathom plans status --service fathom`, with indexed root and freshness |
 | Queue | Counts by priority and ready, blocked, claimed, needs-ruling, plus overlapping claims |
-| CI | Branch heads and main run conclusions, absent runs shown unknown |
+| CI | Pull request heads and main run conclusions, absent runs shown unknown |
 | Readings | Filed readings with verdict, input SHA and preregistered bar |
 | Claim age | Last branch push evidence and elapsed hours, or unknown |
 
@@ -164,8 +164,10 @@ contributors in narrative. Never paste credentials, private paths or host identi
 Fork pull requests receive no secrets. Review and test the untrusted head without privileged
 credentials. Never use a privileged workflow to execute fork code. Branch protection and required
 checks are unknown here, so an instruction is not a claim that forge enforcement exists.
-The current workflow uses `pull_request`, read-only contents permission and Linux runners
-(`.github/workflows/ci.yml:19-23,62-69`). This spec does not change that workflow.
+The current workflow runs on `pull_request` and on pushes to `main` only, with read-only contents
+permission and Linux runners (`.github/workflows/ci.yml:30-36,76-79,116-123,169-174`). A branch
+without a pull request gets no CI run, and a tag push runs none. This spec does not change that
+workflow; HK-9 split its gate into parallel jobs and narrowed its push trigger to `main`.
 
 ## Risks
 

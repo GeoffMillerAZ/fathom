@@ -50,7 +50,7 @@ Use a foreground daemon if the lane needs one. The managed launchd daemon is mac
 
 | Surface | Evidence | Limit |
 |---|---|---|
-| Linux CI | `.github/workflows/ci.yml:62-73` | Linux runners do not prove WSL2 |
+| Linux CI | `.github/workflows/ci.yml:76-123` | Linux runners do not prove WSL2 |
 | Linux build and race configuration | `Taskfile.yml:6-12` | Configuration is not a local passing run |
 | Non-Unix language cache fallback | `pkg/lang/cache_other.go:1-9` | Source presence does not prove native Windows build |
 | Native Windows library cross-build | Not run in this spec round | Build and runtime result unknown |
