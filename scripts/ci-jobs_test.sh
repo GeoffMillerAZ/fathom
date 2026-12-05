@@ -16,7 +16,12 @@
 # 60-minute timeout; and the `validate` job ("task validate (Linux)") runs
 # `if: always()`, needs every job but commit-messages and decides through
 # scripts/ci-aggregate.sh. In either shape the workflow is named ci and no job
-# but `validate` has "validate" in its name. Mutated fixtures prove each rule
+# but `validate` has "validate" in its name. And nothing in a job that runs a
+# gate task may drop a part or hide a red one (round 2): no matrix `exclude:`
+# or `include:`, no `continue-on-error`, no job-level `if:`, no step `if:`
+# but the reporting step's exact `if: always()`, no run text with `||`,
+# `; true` or `set +e`, and each gate command is a one-line `run:` equal to
+# one of the expected lines (GATE_RUNS). Mutated fixtures prove each rule
 # fails. Run by `task scripts-check`.
 
 set -euo pipefail
@@ -36,19 +41,47 @@ export LC_ALL=C
 
 parts="$(bash "${SCRIPT_DIR}/test-pkgs.sh" parts)" || fail "test-pkgs.sh parts failed"
 
+# Round 2: the gate command lines, exactly (the one-job shape, the steps job
+# and the test matrix), and the one step in a gate job that may carry an
+# if: (exactly `if: always()`): the test job's reporting step.
+GATE_RUNS='task validate:unleased --output prefixed
+task validate:unleased TEST_PART=none --output prefixed
+task test TEST_PART=${{ matrix.part }} --output prefixed'
+ALWAYS_STEP='Skipped tests and gate-time summary'
+
 # facts WORKFLOW — "job<TAB>fact<TAB>value" lines for the jobs under `jobs:`.
 facts() {
   awk '
     function out(k, v) { if (job != "") printf "%s\t%s\t%s\n", job, k, v }
+    # A step ends at the next step, job or top-level key: its if: (with its
+    # name) is a fact then, so the name may come before or after the if:.
+    # runtext: a gate command anywhere in a run makes the job a gate job, and
+    # a run that could hide a red exit is a fact ("||", "; true", "set +e").
+    function runtext(t) {
+      if (t ~ /(^|[^A-Za-z0-9_:-])task (validate:unleased|test)([ \t]|$)/) out("gate", 1)
+      if (t ~ /\|\|/ || t ~ /;[ \t]*true([ \t;]|$)/ || t ~ /set[ \t]+\+[a-zA-Z]*e/) out("hide", t)
+    }
+    function flush() { if (instep && stepif != "") out("stepif", stepname " if: " stepif); instep = 0; stepname = ""; stepif = ""; inblock = 0 }
     function items(k, s, n, a, i) {
       sub(/^[^[]*\[/, "", s); sub(/\].*$/, "", s)
       n = split(s, a, ",")
       for (i = 1; i <= n; i++) { gsub(/^[ \047"]+|[ \047"]+$/, "", a[i]); if (a[i] != "") out(k, a[i]) }
     }
     /^[ \t]*#/ { next }
-    /^[a-z]/ { injobs = ($0 ~ /^jobs:/); job = ""; if ($0 ~ /^name: /) { v = $0; sub(/^name: */, "", v); printf "\tworkflow-name\t%s\n", v } ; next }
-    injobs && /^  [A-Za-z0-9_-]+:[ \t]*$/ { job = $1; sub(/:$/, "", job); out("job", job); next }
+    /^[a-z]/ { flush(); injobs = ($0 ~ /^jobs:/); job = ""; if ($0 ~ /^name: /) { v = $0; sub(/^name: */, "", v); printf "\tworkflow-name\t%s\n", v } ; next }
+    injobs && /^  [A-Za-z0-9_-]+:[ \t]*$/ { flush(); job = $1; sub(/:$/, "", job); out("job", job); next }
     job == "" { next }
+    # A run: block scalar: its lines (indented past the run: key) are run text.
+    inblock && ((match($0, /^ */) && RLENGTH > blockindent) || $0 ~ /^[ \t]*$/) { runtext($0) }
+    inblock && !((match($0, /^ */) && RLENGTH > blockindent) || $0 ~ /^[ \t]*$/) { inblock = 0 }
+    /^      - / { flush(); instep = 1 }
+    instep && /^      (- |  )name: / { v = $0; sub(/^      (- |  )name: */, "", v); stepname = v }
+    instep && /^      (- |  )if: / { v = $0; sub(/^      (- |  )if: */, "", v); stepif = v }
+    /^    if: / { v = $0; sub(/^    if: */, "", v); out("jobif", v) }
+    /^[ \t]*(exclude|include):/ { v = $0; sub(/^[ \t]*/, "", v); out("matrixedit", v) }
+    /continue-on-error:/ { out("coe", 1) }
+    /^ *(- )?run: *[|>][-+]?[ \t]*$/ { inblock = 1; match($0, /^ */); blockindent = RLENGTH; out("runblock", 1); next }
+    /^ *(- )?run: / { v = $0; sub(/^ *(- )?run: */, "", v); out("run", v); runtext(v) }
     /^    name: / { v = $0; sub(/^    name: */, "", v); out("name", v) }
     /^    needs: / { items("needs", $0) }
     /^    if: always\(\)[ \t]*$/ { out("always", 1) }
@@ -63,7 +96,6 @@ facts() {
       }
     }
     /run: task validate:unleased/ && !/TEST_PART=/ { out("cover-all", 1) }
-    /run: task (validate:unleased|test)([ \t]|$)/ { out("gate", 1) }
     /run: task test / { out("tasktest", 1) }
     /- name: Install the pinned gate tools$/ { out("install", 1) }
     /- name: Put a fathom binary on PATH$/ { out("fathombin", 1) }
@@ -77,6 +109,7 @@ facts() {
     /bash scripts\/gate-time.sh summary/ { out("summary", stepalways) }
     /bash scripts\/ci-aggregate.sh/ { out("aggregate", 1) }
     /CI_NEEDS: \$\{\{ toJSON\(needs\) \}\}/ { out("cineeds", 1) }
+    END { flush() }
   ' "$1"
 }
 
@@ -112,6 +145,23 @@ check() {
   }
 
   gatejobs="$(awk -F'\t' '$2 == "gate" { print $1 }' <<<"$f" | sort -u)"
+  [ -n "$gatejobs" ] || { echo "no job runs a gate task"; return 1; }
+  # Round 2: in a gate job nothing may drop a part or hide a red one.
+  for j in $gatejobs; do
+    [ -z "$(fact "$j" matrixedit)" ] || { echo "gate job $j has a matrix $(fact "$j" matrixedit | head -n1) (a part could be dropped or added)"; return 1; }
+    [ -z "$(fact "$j" coe)" ] || { echo "gate job $j has continue-on-error (a red part could pass)"; return 1; }
+    [ -z "$(fact "$j" jobif)" ] || { echo "gate job $j has a job-level if: $(fact "$j" jobif | head -n1)"; return 1; }
+    got="$(fact "$j" stepif | grep -vxF -- "$ALWAYS_STEP if: always()" || true)"
+    [ -z "$got" ] || { echo "gate job $j has a step if: other than '$ALWAYS_STEP' if: always(): $(head -n1 <<<"$got")"; return 1; }
+    [ -z "$(fact "$j" hide)" ] || { echo "gate job $j has a run that can hide a red exit: $(fact "$j" hide | head -n1)"; return 1; }
+    got="$(fact "$j" run | grep -E '(^|[^A-Za-z0-9_:-])task (validate:unleased|test)([[:space:]]|$)' || true)"
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      grep -qxF -- "$line" <<<"$GATE_RUNS" || { echo "gate job $j runs '$line', not one of the expected gate command lines"; return 1; }
+    done <<<"$got"
+    n="$(fact "$j" gate | wc -l | tr -d ' ')"
+    [ "$n" = "$(grep -c . <<<"$got" || true)" ] || { echo "gate job $j runs a gate task outside a one-line run: (a run block or a changed line)"; return 1; }
+  done
   if [ "$gatejobs" = validate ]; then
     return 0 # the gate as one job: validate runs task validate:unleased itself
   fi
@@ -186,14 +236,14 @@ jobs:
         run: true
       - name: Put a fathom binary on PATH
         run: true
-      - name: tests
+      - name: task test, one part
         env:
           TMPDIR: ${{ runner.temp }}
           GOFLAGS: -timeout=30m
           FATHOM_TEST_SHARDS_TIMEOUT: 30m0s
           FATHOM_GATE_TIME_DIR: ${{ runner.temp }}/gate-time
         run: task test TEST_PART=${{ matrix.part }} --output prefixed
-      - name: summary
+      - name: Skipped tests and gate-time summary
         if: always()
         run: |
           bash scripts/gate-time.sh skips
@@ -252,5 +302,22 @@ mutate 'a test job without FATHOM_GATE_TIME_DIR' 's/\n          FATHOM_GATE_TIME
 mutate 'a test job without its skips' 's/\n          bash scripts\/gate-time.sh skips//'
 mutate 'a test job summary without always' 's/\n        if: always\(\)//'
 mutate 'a job without the 60-minute timeout' 's/timeout-minutes: 60/timeout-minutes: 90/'
+# Round 2: edits that drop a part or hide a red one.
+mutate 'a matrix exclude of a part' "s/(\n        part: \\[[^\n]*)/\$1\n        exclude:\n          - part: 'pkgs:${n}'/"
+mutate 'a matrix include' "s/(\n        part: \\[[^\n]*)/\$1\n        include:\n          - part: shards\n            extra: 1/"
+mutate 'an if: on the task test step' "s/(\n      - name: task test, one part\n)/\$1        if: matrix.part != 'pkgs:${n}'\n/"
+mutate 'an if: on the steps job run step' 's/(\n      - name: steps\n)/$1        if: github.event_name == '"'push'"'\n/'
+mutate 'an if: on a gate job' 's/(\n  test:\n)/$1    if: false\n/'
+mutate '|| true on the task test line' 's/(run: task test [^\n]*)/$1 || true/'
+mutate '|| on the steps line' 's/(run: task validate:unleased [^\n]*)/$1 || echo red/'
+mutate '; true on the task test line' 's/(run: task test [^\n]*)/$1; true/'
+mutate 'set +e before the task test line' 's/run: (task test [^\n]*)/run: |\n          set +e\n          $1/'
+mutate 'set +e in a gate job step' 's/(\n      - name: Put a fathom binary on PATH\n        run: )true/$1|\n          set +e\n          true/'
+mutate 'continue-on-error on a gate job' 's/(\n  test:\n)/$1    continue-on-error: true\n/'
+mutate 'continue-on-error on the run step' 's/(\n      - name: task test, one part\n)/$1        continue-on-error: true\n/'
+mutate 'continue-on-error on the steps run step' 's/(\n      - name: steps\n)/$1        continue-on-error: true\n/'
+mutate 'the task test line changed' 's/run: task test TEST_PART=\$\{\{ matrix.part \}\} --output prefixed/run: task test TEST_PART=\${{ matrix.part }} --output prefixed -- -short/'
+mutate 'the task test line in a run block' 's/run: (task test [^\n]*)/run: |\n          $1/'
+mutate 'the always step renamed' 's/- name: Skipped tests and gate-time summary/- name: Report/'
 
 echo "ci-jobs test: ok ($(tr '\n' ' ' <<<"$parts")each once)"
