@@ -652,6 +652,7 @@ exit "$rc"
 		"extract-json":      {0, "extract", "json", func(t *testing.T, out, _ string) { checkCookbookExtractJSON(t, out) }},
 		"needs":             {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeeds(t, out) }},
 		"needs-stopper":     {1, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsStopper(t, out) }},
+		"needs-check":       {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsCheck(t, out) }},
 		"rows-sql-kit": {0, "", "text", func(t *testing.T, out, _ string) {
 			for _, want := range []string{"CREATE VIEW", "rows_identity_duplicates", "engine sqlite"} {
 				if !strings.Contains(out, want) {

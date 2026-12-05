@@ -12,7 +12,7 @@
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
-//	    [-max-files N] [-deadline DURATION] [-max-memory SIZE]
+//	    [-entry PATH ...] [-check [-declared FILE]] [-max-files N] [-deadline DURATION] [-max-memory SIZE]
 //	fathom-lang review [-old-label L] [-new-label L] OLD NEW
 //	fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
@@ -85,7 +85,7 @@ const usage = `usage:
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
   fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
-                    [-max-files N] [-deadline DURATION] [-max-memory SIZE]
+                    [-entry PATH ...] [-check [-declared FILE]] [-max-files N] [-deadline DURATION] [-max-memory SIZE]
   fathom-lang review [-old-label L] [-new-label L] OLD NEW
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...

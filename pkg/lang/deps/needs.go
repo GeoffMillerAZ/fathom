@@ -61,6 +61,10 @@ const (
 	NeedsTool      = "tool line"
 	NeedsLinkname  = "linkname"
 	NeedsPGO       = "default.pgo"
+	// NeedsEntry is the first step of the chain of a file kept through an
+	// -entry directory (LX-68), and the kind of the entry's reach. It is never
+	// a reason: an entry's files are kept as unit members.
+	NeedsEntry = "entry"
 )
 
 // The stopper causes U1 to U7 of the design note, a tree with no module file
@@ -98,6 +102,22 @@ type NeedsOptions struct {
 	OnUnknown string
 	// MaxFiles is the walk limit, DefaultNeedsMaxFiles when 0.
 	MaxFiles int
+	// Entries (-entry, LX-68) are package directories inside the provider,
+	// relative to the root, seeded as needed directories: no tests, embeds
+	// kept inside the provider, default.pgo for a main package. Their files
+	// are kept as unit members, each chain starting with a step of kind
+	// NeedsEntry. A path outside the provider, or one that is not a
+	// directory, is ErrNeedsInput; a missing entry, or one with no non-test
+	// Go file, is absent under Check and a U2 stopper without it.
+	Entries []string
+	// Declared (-declared, LX-68) is the content of a declared file: one
+	// line per provider file kept by declaration, a clean slash path
+	// relative to the root, a tab, and a reason to the end of the line. A
+	// declared file is reported, not read. It needs Check.
+	Declared []byte
+	// Check (-check, LX-68) lists the provider with its own walk and calls
+	// every regular file proven, declared or unexplained (NeedsCheck).
+	Check bool
 }
 
 // NeedsStep is one step of a chain: the line that reaches the next unit.
@@ -205,6 +225,10 @@ type NeedsReport struct {
 	ProviderFiles  int                  `json:"provider_files"`
 	Skipped        []NeedsSkip          `json:"skipped"`
 	Limits         NeedsLimits          `json:"limits"`
+	// Check is the check of the tree as it is, present only under
+	// NeedsOptions.Check. Under it, an absent target is listed there and
+	// not as a stopper, so Complete is read with absent targets set aside.
+	Check *NeedsCheck `json:"check,omitempty"`
 }
 
 // needsGoImport is one import spec, or one tool line of a module file.
@@ -352,6 +376,9 @@ type needsRun struct {
 	roots    map[string]bool // consumer directories followed as roots
 	trace    []needsDecision
 	outside  map[string]NeedsOutsideModule
+	absent   map[NeedsAbsent]bool
+	declared []NeedsDeclaration
+	failed   []NeedsFailedDeclaration
 }
 
 type needsItem struct {
@@ -433,7 +460,7 @@ func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, 
 			Limits: NeedsLimits{MaxFiles: opt.MaxFiles, MaxFileBytes: NeedsMaxFileBytes, MaxDirectoryEntries: NeedsMaxDirectoryEntries}},
 		goFiles: map[string][]string{}, natives: map[string][]string{}, needed: map[string]bool{}, passed: map[string]bool{}, kept: map[string]NeedsKept{},
 		stops: map[NeedsStopper]bool{}, listed: map[NeedsStopper]bool{}, skipped: map[string]string{}, widen: map[string]string{},
-		roots: map[string]bool{}, outside: map[string]NeedsOutsideModule{},
+		roots: map[string]bool{}, outside: map[string]NeedsOutsideModule{}, absent: map[NeedsAbsent]bool{},
 	}
 	n.consumer = func(dir string) bool {
 		if len(patterns) == 0 {
@@ -448,6 +475,9 @@ func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, 
 	}
 	if info, err := r.Stat(provider); err != nil || !info.IsDir() {
 		return NeedsReport{}, nil, fmt.Errorf("%w: the provider is not a directory of the tree", ErrNeedsInput)
+	}
+	if err := n.checkInput(); err != nil {
+		return NeedsReport{}, nil, err
 	}
 	n.run()
 	return n.finish(), n.trace, nil
@@ -599,6 +629,7 @@ func (n *needsRun) run() {
 	for _, tool := range n.mod.Tools {
 		n.goTarget(NeedsStep{File: "go.mod", Line: tool.Line, Kind: NeedsTool}, ".", tool.Raw, nil, true)
 	}
+	n.seedEntries()
 	for len(n.queue) > 0 {
 		if n.ctx.Err() != nil {
 			n.limitReached("deadline")
@@ -840,6 +871,10 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 		return outside(needsOutsideModule)
 	}
 	if n.provider(target) {
+		if n.isAbsent(target) {
+			n.markAbsent(target, from)
+			return needsStoppedTarget
+		}
 		return stop(NeedsU2Unresolved, target)
 	}
 	info, err := n.r.Stat(target)
@@ -1141,6 +1176,12 @@ func (n *needsRun) embed(file, dir, pattern string, line int, chain []NeedsStep,
 		}
 	}
 	if len(list) == 0 {
+		if n.opt.Check && n.provider(dir) {
+			// A pruned embed target (E3): absent, not a stopper.
+			n.markAbsent(path.Join(dir, glob), NeedsStep{File: file, Line: line, Kind: NeedsEmbed})
+			n.decide(NeedsStep{File: file, Line: line, Kind: NeedsEmbed}, pattern, needsStoppedTarget, "")
+			return
+		}
 		unknown("matches nothing")
 		return
 	}
@@ -1521,6 +1562,9 @@ func (n *needsRun) finish() NeedsReport {
 	for _, unit := range slices.Sorted(maps.Keys(native)) {
 		n.stop(NeedsOutsideCompleteSet, native[unit], 0, "", "a native file in a needed directory")
 	}
+	if n.opt.Check {
+		n.checkProvider()
+	}
 	if n.opt.OnUnknown == NeedsWiden && len(n.widen) > 0 {
 		n.widenUnits()
 	}
@@ -1568,6 +1612,9 @@ func (n *needsRun) finish() NeedsReport {
 		r.OutsideModules = []NeedsOutsideModule{}
 	}
 	r.Complete = len(r.Stoppers) == 0
+	if r.Check != nil {
+		n.verdict()
+	}
 	for _, s := range []*[]string{&r.Needed, &r.ConsumerDirs, &r.PassedThrough, &r.Limits.Reached} {
 		if *s == nil {
 			*s = []string{}
