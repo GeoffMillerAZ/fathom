@@ -1,6 +1,6 @@
 LX-43b C2: Go 0/84, TypeScript 0/69, JavaScript 0/56, Python 0/22 (official: load arcs, per seed, no trust); CEILING in every language.
 
-C3 (C2-A at least 20 percent of eligible pairs) and C4 (C2-A at least 30 pairs) fail in all four oracle languages. Count B (config-ref added), the joint closure and both counterfactuals also read 0 everywhere. Nothing is built: E5 and E6 stay unbuilt and the LX-43b plan box stays open.
+C3 (C2-A at least 20 percent of eligible pairs) and C4 (C2-A at least 30 pairs) fail in all four oracle languages. Count B (config-ref added), the joint closure and both counterfactuals also read 0 everywhere. F85 closes LX-43b at the census. E5 and E6 stay unbuilt.
 
 # LX-43b C2 census: reverse tree completeness on the review pool
 
@@ -133,7 +133,7 @@ Official load-arc C2 is 0 percent in every oracle language, under the 20 percent
   leverage above is the ranked work that would have to land first.
 - No language clears the floor, so the B4-B6 draw question (at least 30 qualifying pairs) does not arise. A draw could
   not supply them for any language on this reader: every eligible pair reads incomplete.
-- The plan disposition is the foreman's. The box is not flipped here.
+- F85 records LX-43b as deferred at its census ceiling. A new census must clear both floors for an oracle language before the draw reopens.
 
 ## Reproduction
 
