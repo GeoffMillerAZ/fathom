@@ -1,5 +1,5 @@
 LX-68 count: GO
-LX-68 build: B1 PASS both reduced mirrors read pass: app-kit 317 files, 242 proven, 75 declared (61 Go), 77 redundant declarations, agentic-kit 244 files and 1 symbolic link (explained), 154 proven, 90 declared (38 Go), 49 redundant; on each 0 unexplained (measured), 0 absent (measured), 0 failed declarations (by construction), the reading complete (measured), every file kept only for a or b proven (165 of 165, 105 of 105, measured), the (b) files through -entry (163 of 163, 1 of 1); B2 PASS both whole mirrors read fail and unexplained equals W minus closure(W) minus the kept symbolic links in both directions (agentic-kit 2,209, app-kit 1,437; 0 differences, measured); B3 PASS 22 mutations flip pass (12 app-kit, 10 agentic-kit), the stated non-flip holds on both, 7 s; B4 PASS 0 false completes (measured) on 80 entry seeds, 49 complete (minimum 30), seeds 1 to 300 unchanged (122 complete, same causes), B10 runs ungated (34.9 s under -race); B5 PASS 10 of 10 LX-67 readings byte-identical (0 differences, measured), goldens unchanged; B6 PASS sorted, a second run byte-identical on both mirrors, limits reported. Time: the script 18.0 to 19.0 s plus its test 6.5 to 6.9 s, against the two --check runs 27.0 to 27.1 s.
+LX-68 build: B1 PASS both reduced mirrors read pass: app-kit 317 files, 242 proven, 75 declared (61 Go), 77 redundant declarations, agentic-kit 244 files and 1 symbolic link (explained), 154 proven, 90 declared (38 Go), 49 redundant; on each 0 unexplained (measured), 0 absent (measured), 0 failed declarations (by construction), the reading complete (measured), every file kept only for a or b proven (165 of 165, 105 of 105, measured), the (b) files through -entry (163 of 163, 1 of 1), 0 declared files the view does not prove carry a or b (measured), the view proves 165 and 105 files with no declaration behind them; B2 PASS both whole mirrors read fail and unexplained equals W minus closure(W) minus the kept symbolic links in both directions (agentic-kit 2,209, app-kit 1,437; 0 differences, measured); B3 PASS 22 mutations flip pass (12 app-kit, 10 agentic-kit), the stated non-flip holds on both, 7 s; B4 PASS 0 false completes (measured) on 80 entry seeds, 49 complete (minimum 30), seeds 1 to 300 unchanged (122 complete, same causes), B10 runs ungated (28.9 s under -race with round 2's seeds); round 2 nested seeds 381 to 400: 0 false completes and 0 nested-module files kept (measured; 5 and 9 before the fix), closing a gap LX-67 shipped with; B5 PASS 10 of 10 LX-67 readings byte-identical (0 differences, measured), goldens unchanged; B6 PASS sorted, a second run byte-identical on both mirrors, limits reported. Time: the script 18.0 to 19.0 s plus its test 6.5 to 6.9 s, against the two --check runs 27.0 to 27.1 s.
 agentic-kit: C1 complete (152 kept, 30 needed directories, 0 stoppers); C2 104 of 104 a-only paths kept, 0 unproven; C3 1 a-or-b path with a b, 0 kept by the proxy, 1 in the entry directory itself (a root of the proxy), 0 unproven, no stopper other than `outside-complete-set`; C4 105 only a or b, 139 carrying c, d, e or include, 1 symbolic link, 0 none; C5 0. app-kit: C1 complete (77 kept, 22 needed directories, 0 stoppers); C2 2 of 2 kept, 0 unproven; C3 163 a-or-b paths with a b, 145 kept by the proxy, 18 in the entry directory itself, 0 unproven, no stopper other than `outside-complete-set`; C4 165 only a or b, 152 carrying c, d, e or include, 0 symbolic links, 0 none; C5 0. C6 agentic-kit W 2,454, closure(W) 244, W minus closure(W) 2,210, of those the view keeps 0; app-kit W 1,806, closure(W) 369, W minus closure(W) 1,437, the view keeps 0. C7 27.6 s (69 s wall with the race build). C8 step 1 27.4 s against the two `--check` runs 29.2 s warm (63.5 s cold).
 
 # LX-68 `needs -check`: the count before build
@@ -125,6 +125,19 @@ and every file kept only for a or b is proven: 165 of 165 on app-kit and 105 of 
 through `-entry` (163 of 163 and 1 of 1, each chain starting with a step of kind `entry`). The one symbolic link,
 `.agents/skills` to `../.claude/skills`, is explained: its target holds a declared file.
 
+Round 2 (item 5). The grouping rule declares a path with any reason among c, d, e or include, even when it also
+carries a or b, so such a file could sit in the closure by the toolchain's word while the view never proves it. The
+count, from `kit-closure.sh --kit K --reasons` against the report's `declared` list: 0 declared files the view does
+not prove carry reason a or b, on app-kit and on agentic-kit (measured). Every file with an a or b reason that the
+view does not prove is therefore none; the 77 and 49 declared files that carry one are redundant declarations,
+proven as well.
+
+The view proves 165 files on app-kit and 105 on agentic-kit with no declaration behind them (proven minus
+redundant: 242 minus 77, 154 minus 49). On app-kit 2 of them are kept for reason a alone and 163 for reason b
+alone, through `-entry`; on agentic-kit 104 for a alone and 1 for b alone. Those are the files this second reading
+proves on its own. Since round 2 the script fails unless that set is at least one path and the check's `proven`
+count is at least its size, so a reasons file with no a or b line (the test's old baseline) no longer passes.
+
 ### B2: the whole mirrors
 
 The check on the C6 trees, declared lines from closure(W)'s reasons c, d, e and include:
@@ -164,6 +177,36 @@ as in the LX-67 reading). Entry seeds: 49 complete, 0 false completes (measured)
 U7 8). C7 read 27.6 s, at most 180, so B10 lost its environment gate: it runs whenever a Go toolchain is on the
 path, skipped only under `-short`. With the entry seeds it took 34.9 s under `-race` with the gate's symlinked
 TMPDIR and GOTMPDIR.
+
+### Round 2: nested modules the walk skips
+
+This closes a gap LX-67 shipped with. The view's walk skips `_`, `.` and `testdata` directories before it looks for
+a `go.mod`, so a nested module under one of them was unknown, and an import reaching into it (or an `-entry` naming
+it) was followed and kept as if the main module held it, reading complete; the toolchain builds no such directory as
+part of the main module. One helper, `nestedModule`, now answers "is this directory inside a nested module" by
+looking for a `go.mod` in the directory and each parent up to the root (excluded), and `edge`, `goTarget` and the
+entry seeding ask it, so the reading stops with U3 naming the nested module. Unit tests hold it for `lib/_gen`,
+`lib/testdata/gen` and `lib/.gen`, by import and by entry (`needs_lx68r2_test.go`).
+
+B10 gains seeds 381 to 400, in the narrowed family: a nested module under `lib/_gen` or `lib/testdata/gen` (crossed
+with how it is reached), reached by an import from `cmd/app` or from `lib/a` (which `cmd/app` imports) on odd seeds
+and by an `-entry` on even seeds. Before the fix 5 entry seeds read complete and 9 kept a file of the nested
+module with a proven reason (all entry seeds; the import seeds read not complete before the fix, on U2 stoppers,
+and the unit test holds the import case); after it, 0 false completes and 0 such files (measured): 19 read U3, one
+stops first at the walk limit, and 3 carry U7. Seeds 1 to 380 are generated by the same functions and draws: 122 and 49 complete with
+the same causes. The whole test took 28.9 s under `-race` with the symlinked TMPDIR and GOTMPDIR (60 s wall with
+the race build).
+
+The fix changes no output on this tree or on the C6 whole mirrors: `needs` without the flags on both mirrors, and
+`needs -check -entry` on both whole mirrors, are byte-identical between the binary before round 2 and after it, so
+B1, B2 and B5's subjects on this tree stand.
+
+Two more round 2 fixes in the check. A declaration `Stat` accepts under a spelling the check's walk lists no
+regular file under (another case on a case-insensitive file system) is a failed declaration, not dropped from
+every list; a case-folding view stands in for such a file system in the test. And every `Stat` error but
+not-exist on a declared path reads "a symbolic link, an irregular file, or a path the reader cannot read", which is
+true of each case reaching it (a FIFO, a link, a directory of mode 000); the unreachable "not a regular file"
+branch is gone.
 
 ### B5: byte-identical without the flags
 
