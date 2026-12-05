@@ -1,21 +1,35 @@
-# The Linux gate on every push and pull request: every step Taskfile.yml's
-# validate:unleased lists (fmt-check, vet, cue-vet, the vendor and adopter
-# guards, stranger-check, store-purego, the script tests, config-audit, the
-# decisions-index parity check, the L0 bench gate, the tenancy lint), then `go test -race`.
-# Go comes from go.mod and the tool pins from scripts/cloud-tools.env, the
-# file a cloud session reads. `task validate` adds a lease that queues gates
-# on a shared workstation; a runner is its own machine, so CI skips it.
+# The Linux gate on every pull request and every push to main: every step
+# Taskfile.yml's validate:unleased lists (fmt-check, vet, cue-vet, the vendor
+# and adopter guards, stranger-check, store-purego, the script tests,
+# config-audit, the decisions-index parity check, the L0 bench gate, the
+# tenancy lint), then `go test -race`. A branch with no pull request gets no
+# run, and a tag push runs none. Go comes from go.mod and the tool pins from
+# scripts/cloud-tools.env, the file a cloud session reads. `task validate`
+# adds a lease that queues gates on a shared workstation; a runner is its own
+# machine, so CI skips it.
+#
+# HK-9: the gate runs as parallel jobs, and runs exactly what one
+# `task validate:unleased` runs. `steps` runs validate:unleased with
+# TEST_PART=none (every dependency step, not the test step); `test` runs the
+# test step in three parts, TEST_PART=shards (the vet line and the
+# cmd/fathom shards) and pkgs:1 and pkgs:2 (the other packages, split by
+# measured seconds in scripts/test-pkgs.sh). scripts/ci-jobs_test.sh fails
+# unless these jobs cover each part of scripts/test-pkgs.sh `parts` exactly
+# once, so a step or package added later reaches CI with no edit here.
+# `validate` ("task validate (Linux)", the name tools outside this repository
+# read) is green only when every gate job succeeded (scripts/ci-aggregate.sh).
 #
 # The runner differs from a developer machine in three ways the suite
-# assumes, so the job puts them back: `fathom` resolves on PATH (doctor's
-# binary_on_path row and the tests that run doctor), TMPDIR is not under
-# /tmp (fathom treats any root under /tmp as a scratch clone and ignores its
-# ledger rows, which on Linux would be every test fixture), and the race
+# assumes, so each gate job puts them back: `fathom` resolves on PATH
+# (doctor's binary_on_path row and the tests that run doctor), TMPDIR is not
+# under /tmp (fathom treats any root under /tmp as a scratch clone and ignores
+# its ledger rows, which on Linux would be every test fixture), and the race
 # build on four shared vCPUs gets 30 minutes per test binary, not 10.
 name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -59,10 +73,10 @@ jobs:
           done < "$message.range"
           exit "$rc"
 
-  validate:
-    name: task validate (Linux)
+  steps:
+    name: gate steps (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -92,9 +106,76 @@ jobs:
           CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/fathom" ./cmd/fathom
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: task validate
+      - name: task validate:unleased, every step but the test step
         env:
           TMPDIR: ${{ runner.temp }}
           GOFLAGS: -timeout=30m
           FATHOM_TEST_SHARDS_TIMEOUT: 30m0s
-        run: task validate:unleased --output prefixed
+        run: task validate:unleased TEST_PART=none --output prefixed
+
+  test:
+    name: gate tests ${{ matrix.part }} (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [shards, 'pkgs:1', 'pkgs:2']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install the pinned gate tools
+        run: |
+          set -eu
+          while IFS='=' read -r key value; do
+            case "$key" in '' | \#*) continue ;; esac
+            export "$key=$value"
+          done < scripts/cloud-tools.env
+          # Tools build with their own pinned Go (cloud-tools.env), not go.mod's toolchain.
+          GOTOOLCHAIN="$TOOLS_GOTOOLCHAIN" go install "${TASK_MODULE}@${TASK_VERSION}"
+          GOTOOLCHAIN="$TOOLS_GOTOOLCHAIN" go install "${CUE_MODULE}@${CUE_VERSION}"
+          GOTOOLCHAIN="$TOOLS_GOTOOLCHAIN" go install "${LEFTHOOK_MODULE}@${LEFTHOOK_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Put a fathom binary on PATH
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/bin"
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/fathom" ./cmd/fathom
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: task test, one part
+        env:
+          TMPDIR: ${{ runner.temp }}
+          GOFLAGS: -timeout=30m
+          FATHOM_TEST_SHARDS_TIMEOUT: 30m0s
+          FATHOM_GATE_TIME_DIR: ${{ runner.temp }}/gate-time
+        run: task test TEST_PART=${{ matrix.part }} --output prefixed
+
+      - name: Skipped tests and gate-time summary
+        if: always()
+        env:
+          FATHOM_GATE_TIME_DIR: ${{ runner.temp }}/gate-time
+        run: |
+          bash scripts/gate-time.sh skips
+          bash scripts/gate-time.sh summary
+
+  validate:
+    name: task validate (Linux)
+    needs: [steps, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Every gate job succeeded
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: bash scripts/ci-aggregate.sh
