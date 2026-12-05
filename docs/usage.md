@@ -808,6 +808,14 @@ sibling packages, `task test` took 338 s at load 10-15: the shards 231 s with th
 Unlike `go test`, the shards keep
 no test-result cache, so `cmd/fathom` runs again even when nothing changed.
 
+`task test` reads one variable, `TEST_PART` (HK-9), so Linux CI can run the step as parallel
+jobs: unset (every local gate) runs it whole as above; `none` runs nothing; `shards` runs the
+grammar-audit vet line and the `cmd/fathom` shards; `pkgs:K` runs part K of the other packages.
+`scripts/test-pkgs.sh` holds the package formula and splits it by the measured seconds in
+`scripts/test-pkgs.weights.tsv` (refreshed from a green CI run's `ok` lines, as its header says;
+a package missing there weighs the median), and `scripts/test-pkgs.sh parts` names the values CI
+must run, each once (`scripts/ci-jobs_test.sh` holds `.github/workflows/ci.yml` to that).
+
 `internal/scenariobench` runs once per gate, inside `task test`; it is not also a separate
 `validate:unleased` dependency (`task scenariobench` still runs it alone).
 
