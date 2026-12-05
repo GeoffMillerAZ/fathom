@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/needs.schema.json",
   "title": "fathom-lang needs (provisional)",
-  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. Without them the document is the same as before. Sorted and byte-identical across runs and checkout paths.",
+  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. LX-69a adds -written and -written-exclude: the written_* keys and check.counts.proven_written, present only under -written. Without them the document is the same as before. Sorted and byte-identical across runs and checkout paths.",
   "type": "object",
   "properties": {
     "schema_version": { "const": 1 },
@@ -26,21 +26,29 @@
     "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
     "limits": { "$ref": "#/$defs/Limits" },
     "deadline": { "type": "string" },
-    "check": { "$ref": "#/$defs/Check" }
+    "check": { "$ref": "#/$defs/Check" },
+    "written_exclude": { "description": "LX-69a, only under -written: the -written-exclude paths, cleaned and sorted. A file that lists the provider's files (a keep list, a manifest, a reading) proves every file it lists, so the caller excludes it.", "type": "array", "items": { "type": "string" } },
+    "written_read": { "$ref": "#/$defs/WrittenRead" },
+    "written_go": { "description": "LX-69a: written names of a provider Go file. A Go file is never kept by a written path: it is proven only as a member of a needed directory, and keeping one file of a package that is not needed would publish a package that does not build. Listed, changes nothing.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
+    "written_directories": { "description": "LX-69a: written names of a provider directory. Listed, never kept, never a verdict.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
+    "written_patterns": { "description": "LX-69a: written names that hold * or ?, whose run ended at [, { or $ (the text was cut and may name another file), or that hold a .. segment; why says which. Listed, never kept, never a verdict.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
+    "written_missing": { "description": "LX-69a: written names that name nothing in the tree (or an irregular file, with why). Counted, never a verdict: a name is not a build.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
+    "written_links": { "description": "LX-69a: written names whose path passes through a symbolic link. The link is not followed: listed, never kept.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
+    "written_unread": { "description": "LX-69a: files the written walk did not read, with the reason (max_file_bytes, nul byte, unreadable, max_files, deadline). None is a stopper and none enters limits.reached: an unread naming file can only leave a provider file unexplained, never falsely proven.", "type": "array", "items": { "$ref": "#/$defs/Skip" } }
   },
   "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "passed_through_directories", "outside_modules", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
   "additionalProperties": false,
   "$defs": {
     "Kind": {
-      "description": "The reason of a kept file, and the kind of a chain step: a closed set. entry (LX-68) is the first step of the chain of a file kept through an -entry directory, and the kind of its reach; it is never a reason (an entry's files are unit members).",
-      "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo", "entry"]
+      "description": "The reason of a kept file, and the kind of a chain step: a closed set. entry (LX-68) is the first step of the chain of a file kept through an -entry directory, and the kind of its reach; it is never a reason (an entry's files are unit members). written path (LX-69a, -written) is the reason of a non-Go provider file a file outside the provider names from the root, and the kind of its one chain step (the naming file and line). It never appears in reaches, and nothing is followed from the file. A written path says the file is named, not that it is read or run: a name in a comment, a changelog or a string counts.",
+      "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo", "entry", "written path"]
     },
     "Step": {
       "type": "object",
       "properties": {
         "file": { "type": "string" },
         "line": { "type": "integer", "minimum": 0 },
-        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry"] }
+        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "written path"] }
       },
       "required": ["file", "line", "kind"],
       "additionalProperties": false
@@ -154,7 +162,8 @@
         "redundant": { "type": "integer", "minimum": 0 },
         "unexplained": { "type": "integer", "minimum": 0 },
         "absent": { "type": "integer", "minimum": 0 },
-        "failed_declarations": { "type": "integer", "minimum": 0 }
+        "failed_declarations": { "type": "integer", "minimum": 0 },
+        "proven_written": { "description": "LX-69a, only under -written: the files among proven proven only by a written path, the weaker proof.", "type": "integer", "minimum": 0 }
       },
       "required": ["files", "symlinks", "proven", "declared", "declared_go", "redundant", "unexplained", "absent", "failed_declarations"],
       "additionalProperties": false
@@ -188,6 +197,28 @@
         "why": { "type": "string", "minLength": 1 }
       },
       "required": ["line", "path", "why"],
+      "additionalProperties": false
+    },
+    "WrittenName": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "why": { "type": "string" }
+      },
+      "required": ["path", "file", "line"],
+      "additionalProperties": false
+    },
+    "WrittenRead": {
+      "description": "LX-69a: what the -written walk read: its scope in words (every regular file under the root outside the provider and written_exclude; directories named .git skipped, no symbolic link followed; -consumer does not narrow it), and the files read whole and the bytes read. With a root below the repository root, a repository-root spelling in a document can name a file of another tree.",
+      "type": "object",
+      "properties": {
+        "scope": { "type": "string" },
+        "files": { "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["scope", "files", "bytes"],
       "additionalProperties": false
     },
     "Limits": {

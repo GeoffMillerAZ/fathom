@@ -7761,3 +7761,17 @@ not read); anything `complete` does not cover (a module outside the tree importi
 root); and a reference that is not a Go import, declared and not proven until LX-69. Reading:
 `docs/bench/readings/library-excellence/lx-68-needs-check.md`. Decision models: none applies; every answer is a set
 comparison over files the view read.
+
+**Addendum 2026-12-05 (LX-69a, issue 440): what a written path proves.** `kit-needs-check.sh` passes `fathom-lang
+needs -written`, excluding `third_party/` and the kit's `SCAN_EXCLUDE` pathspecs of `kit-closure.sh` (a
+`**/testdata/**` pathspec expanded to the outermost `testdata` directories). A non-Go mirror file whose path, written
+from the repository root, occurs in a file outside the mirror and the exclusions is proven by that line (reason
+`written path`), so its (c) declaration turns redundant: 17 on agentic-kit, 7 on app-kit. A Go file is never proven
+this way; it is proven only as a member of a needed directory. Every (c) path stays declared, and `kit-closure.sh`
+is not changed. A written path proves that the file is named, not that it is read or run: a name in a comment, a
+changelog or a string counts; a file that lists the mirror's files (the keep lists, a manifest, a reading) would
+prove every file it lists, which is why the caller excludes it; with a root below the repository root a
+repository-root spelling can name a file of another tree; and a name that names nothing is counted
+(`written_missing`), never a verdict. Relative spellings, globs, directories, CUE and stylesheet imports and test
+reads stay declared (LX-69b to LX-69e). Reading: `docs/bench/readings/library-excellence/lx-69a-written-paths.md`.
+Decision models: none applies; an occurrence is a byte comparison.

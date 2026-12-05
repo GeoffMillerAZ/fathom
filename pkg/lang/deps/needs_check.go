@@ -71,6 +71,9 @@ type NeedsCheckCounts struct {
 	Unexplained        int `json:"unexplained"`
 	Absent             int `json:"absent"`
 	FailedDeclarations int `json:"failed_declarations"`
+	// ProvenWritten (LX-69a, only under -written) are the files among
+	// Proven proven only by a written path: the weaker proof (W5, W6).
+	ProvenWritten *int `json:"proven_written,omitempty"`
 }
 
 // NeedsAbsent is one target the tree lacks, with the line that reaches it.
@@ -295,6 +298,9 @@ func (n *needsRun) checkProvider() {
 		}
 		return nil
 	})
+	if n.opt.Written {
+		n.written()
+	}
 	// A declaration names a file only under a spelling the walk listed:
 	// any other is a failed declaration, never dropped from every list.
 	listed := map[string]bool{}
@@ -338,6 +344,15 @@ func (n *needsRun) checkProvider() {
 		if !n.linkExplained(l.name, l.target, explained) {
 			unexplained = append(unexplained, l.name)
 		}
+	}
+	if n.opt.Written {
+		w := 0
+		for _, f := range files {
+			if k, ok := n.kept[f]; ok && k.Reason == NeedsWrittenPath {
+				w++
+			}
+		}
+		c.Counts.ProvenWritten = &w
 	}
 	unexplained = append(unexplained, irregular...)
 	slices.Sort(unexplained)

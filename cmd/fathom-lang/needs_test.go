@@ -201,3 +201,96 @@ func TestNeedsCommandCheck(t *testing.T) {
 		}
 	}
 }
+
+// LX-69a: needs -written and -written-exclude. A non-Go provider file a
+// file outside the provider names from the root is proven by that line; an
+// excluded file proves nothing; misuse exits 2. Every output validates
+// against the printed schema.
+func TestNeedsCommandWritten(t *testing.T) {
+	schemaOut, _, _ := runCmd(t, "schema", "needs")
+	check := schemaChecker(t, "needs", []byte(schemaOut))
+	root := t.TempDir()
+	write := func(name, body string) {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/m\n\ngo 1.24\n")
+	write("cmd/app/main.go", "package main\n\nimport _ \"example.com/m/lib/a\"\n\nfunc main() {}\n")
+	write("lib/a/a.go", "package a\n")
+	write("lib/b/b.go", "package b\n")
+	write("lib/README.md", "r\n")
+	write("lib/b/notes.txt", "n\n")
+	write("docs/guide.md", "Read lib/README.md first; lib/b/b.go is not built.\n")
+	write("lib.keep", "lib/b/notes.txt\n")
+	args := []string{"needs", "-root", root, "-provider", "lib", "-check", "-written", "-written-exclude", "lib.keep"}
+	out, errw, code := runCmd(t, args...)
+	if code != 1 || !strings.Contains(out, `"verdict": "fail"`) {
+		t.Fatalf("exit %d: %s\n%.1200s", code, errw, out)
+	}
+	if err := check([]byte(out)); err != nil {
+		t.Fatalf("the written report does not validate: %v", err)
+	}
+	var rep struct {
+		Kept []struct {
+			Path, Reason string
+			Chain        []struct {
+				File string
+				Line int
+				Kind string
+			}
+		} `json:"kept"`
+		Check struct {
+			Unexplained []string `json:"unexplained"`
+			Counts      struct {
+				ProvenWritten *int `json:"proven_written"`
+			} `json:"counts"`
+		} `json:"check"`
+		WrittenGo      []struct{ Path, File string } `json:"written_go"`
+		WrittenExclude []string                      `json:"written_exclude"`
+	}
+	if err := json.Unmarshal([]byte(out), &rep); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, k := range rep.Kept {
+		if k.Path == "lib/README.md" {
+			found = k.Reason == "written path" && len(k.Chain) == 1 && k.Chain[0].File == "docs/guide.md" && k.Chain[0].Line == 1 && k.Chain[0].Kind == "written path"
+		}
+	}
+	if !found || rep.Check.Counts.ProvenWritten == nil || *rep.Check.Counts.ProvenWritten != 1 ||
+		len(rep.WrittenGo) != 1 || rep.WrittenGo[0].Path != "lib/b/b.go" || len(rep.WrittenExclude) != 1 ||
+		strings.Join(rep.Check.Unexplained, ",") != "lib/b/b.go,lib/b/notes.txt" {
+		t.Errorf("report %+v", rep)
+	}
+	if again, _, _ := runCmd(t, args...); again != out {
+		t.Error("two runs differ")
+	}
+	// Without -written the output names no written key.
+	out, _, _ = runCmd(t, "needs", "-root", root, "-provider", "lib", "-check")
+	if strings.Contains(out, "written") {
+		t.Errorf("a written key without -written:\n%.600s", out)
+	}
+	for name, bad := range map[string][]string{
+		"exclude without written":  {"needs", "-root", root, "-provider", "lib", "-written-exclude", "lib.keep"},
+		"exclude outside the root": {"needs", "-root", root, "-provider", "lib", "-written", "-written-exclude", "../x"},
+		"provider dot":             {"needs", "-root", root, "-provider", ".", "-consumer", "cmd/app", "-written"},
+	} {
+		if _, errw, code := runCmd(t, bad...); code != 2 {
+			t.Errorf("%s: exit %d, want 2: %s", name, code, errw)
+		}
+	}
+	// A killed child's report under -written validates.
+	killed := needsKilled(needsRequest{Options: deps.NeedsOptions{Provider: "lib", OnUnknown: deps.NeedsRefuse, Check: true, Written: true, MaxFiles: 10}, Deadline: time.Second}, "deadline exceeded")
+	payload, err := json.Marshal(killed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := check(payload); err != nil {
+		t.Errorf("the killed written report does not validate: %v", err)
+	}
+}
