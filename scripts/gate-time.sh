@@ -22,6 +22,10 @@
 #                                    output, no last FAIL line); a non-JSON
 #                                    line passes through as it is
 #   gate-time.sh report DIR          print the summary of a record directory
+#   gate-time.sh part PART           record that the test step ran only
+#                                    TEST_PART=PART (HK-9 round 2): the
+#                                    summary then says the run was partial
+#                                    and names the part, first and last
 #   gate-time.sh skips [DIR]         print the top-level tests each go test
 #                                    step skipped (DIR, or the run's record
 #                                    directory), keeping the records (HK-9: a
@@ -254,7 +258,20 @@ host_line() {
   echo "$(uname -s) ${n} CPUs, ${model:-unknown}"
 }
 
+# partial_line DIR — one line when the test step ran only a TEST_PART part.
+partial_line() {
+  local parts
+  parts="$(awk -F'\t' '$1 == "part" { print $2 }' "$1/events" | sort -u | paste -sd, -)"
+  [ -z "$parts" ] || echo "gate-time: PARTIAL run, TEST_PART=${parts}: the test step ran only this part, so this is not a whole gate"
+}
+
 report() {
+  local dir="$1"
+  report_body "$dir"
+  [ ! -s "$dir/events" ] || partial_line "$dir"
+}
+
+report_body() {
   local dir="$1" tab steps rows total n s
   tab="$(printf '\t')"
   [ -s "$dir/events" ] || {
@@ -263,8 +280,13 @@ report() {
   }
   echo
   echo "gate-time: where the gate's time went (steps run concurrently, so their times overlap)"
+  partial_line "$dir"
   echo "gate-time: host: $(host_line)"
   steps="$(steps_table "$dir")"
+  [ -n "$steps" ] || {
+    echo "gate-time: no step began"
+    return 0
+  }
   total="$(awk -F'\t' '{ e = $1 + $2; if (e > m) m = e } END { printf "%.1f", m }' <<<"$steps")"
   echo "gate-time: steps, slowest first (wall ${total}s from the first step's start)"
   printf 'gate-time: %10s %9s %4s %4s  %s\n' seconds start rc runs step
@@ -363,6 +385,15 @@ case "${1:-}" in
     fi
     exit 0
     ;;
+  part)
+    [ "$#" -eq 2 ] || die "usage: gate-time.sh part PART"
+    set +e
+    dir="$(record_dir)"
+    [ -n "$dir" ] || exit 0
+    [ -d "$dir" ] || sweep
+    event "$dir" "part	$2"
+    exit 0
+    ;;
   gotest)
     [ "$#" -ge 3 ] || die "usage: gate-time.sh gotest STEP -- CMD..."
     shift
@@ -386,5 +417,5 @@ case "${1:-}" in
     [ "$#" -le 2 ] || die "usage: gate-time.sh skips [DIR]"
     if [ "$#" -eq 2 ]; then skips "$2"; else skips "$(record_dir)"; fi
     ;;
-  *) die "usage: gate-time.sh begin|end|gotest|dir|summary|render|report|skips (see the header)" ;;
+  *) die "usage: gate-time.sh begin|end|part|gotest|dir|summary|render|report|skips (see the header)" ;;
 esac

@@ -134,4 +134,71 @@ sort "${scratch}/all" >"${scratch}/all.sorted"
 cmp -s "${scratch}/real.union.sorted" "${scratch}/all.sorted" || fail "the parts do not cover the formula exactly:
 $(diff "${scratch}/all.sorted" "${scratch}/real.union.sorted")"
 
+# 6. TEST_PART from the environment as well as the command line (go-task
+# reads both). A copy of the Taskfile in a scratch repository, a stub go, and
+# stub test-shards.sh, gate-log.sh and gate-lease.sh (the last two only mark that the leased gate started).
+# (a) whenever TEST_PART is set, `task test` prints one line naming the part
+# and saying the run is partial; (b) the leased `validate` refuses to start
+# when TEST_PART is set by either route, so no pre-push gate or gate receipt
+# comes from a partial run; (c) the part is recorded, and the gate-time
+# summary says the run was partial and names the part.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+repo="${scratch}/repo"
+mkdir -p "$repo/scripts/lib" "${scratch}/tools"
+cp "$ROOT/Taskfile.yml" "$repo/Taskfile.yml"
+cp "$ROOT"/scripts/*.sh "$ROOT"/scripts/*.tsv "$repo/scripts/"
+cp "$ROOT"/scripts/lib/*.sh "$repo/scripts/lib/"
+printf '#!/usr/bin/env bash\necho "ok\texample.test/fathom\t0.1s\tshard 1/1"\n' >"$repo/scripts/test-shards.sh"
+for stub in gate-log.sh gate-lease.sh; do
+  printf '#!/usr/bin/env bash\necho started >>"%s/gate-started"\nexit 0\n' "$scratch" >"$repo/scripts/$stub"
+done
+cat >"${scratch}/tools/go" <<'STUB'
+#!/bin/sh
+for a in "$@"; do [ "$a" != -json ] || json=1; done
+if [ "$1" = test ]; then
+  if [ -n "${json:-}" ]; then
+    printf '%s\n' '{"Action":"pass","Package":"example.test/a","Elapsed":0.1}'
+  else
+    printf 'ok\texample.test/a\t0.1s\n'
+  fi
+fi
+exit 0
+STUB
+chmod +x "${scratch}/tools/go"
+printf '%s\n' example.test/a example.test/b >"${scratch}/tp-list"
+export FATHOM_GO_BINARY="${scratch}/tools/go" TEST_PKGS_LIST="${scratch}/tp-list" TEST_PKGS_WEIGHTS="$weights" TEST_PKGS_PARTS=2
+partial_line() { grep -E "TEST_PART=$1.*partial" "${scratch}/task.out" | wc -l | tr -d ' '; }
+(cd "$repo" && env TEST_PART=none task test >"${scratch}/task.out" 2>&1) || fail "TEST_PART=none (environment) task test failed: $(cat "${scratch}/task.out")"
+[ "$(partial_line none)" = 1 ] || fail "TEST_PART=none (environment): task test must print one line naming the part and saying the run is partial, printed:
+$(cat "${scratch}/task.out")"
+(cd "$repo" && task test TEST_PART=pkgs:1 >"${scratch}/task.out" 2>&1) || fail "task test TEST_PART=pkgs:1 failed: $(cat "${scratch}/task.out")"
+[ "$(partial_line pkgs:1)" = 1 ] || fail "TEST_PART=pkgs:1 (command line): task test must print one partial-run line, printed:
+$(cat "${scratch}/task.out")"
+(cd "$repo" && env -u TEST_PART task test >"${scratch}/task.out" 2>&1) || fail "task test with no TEST_PART failed: $(cat "${scratch}/task.out")"
+! grep -q partial "${scratch}/task.out" || fail "task test with no TEST_PART must not call itself partial"
+for route in env cli; do
+  rm -f "${scratch}/gate-started"
+  rc=0
+  if [ "$route" = env ]; then
+    (cd "$repo" && env TEST_PART=none task validate >"${scratch}/task.out" 2>&1) || rc=$?
+  else
+    (cd "$repo" && env -u TEST_PART task validate TEST_PART=pkgs:1 >"${scratch}/task.out" 2>&1) || rc=$?
+  fi
+  [ "$rc" != 0 ] || fail "task validate with TEST_PART set ($route) must refuse to start"
+  [ ! -e "${scratch}/gate-started" ] || fail "task validate with TEST_PART set ($route) started the gate"
+  grep -q 'TEST_PART' "${scratch}/task.out" || fail "task validate's refusal ($route) must say why (name TEST_PART), printed:
+$(cat "${scratch}/task.out")"
+done
+rm -f "${scratch}/gate-started"
+(cd "$repo" && env -u TEST_PART task validate >"${scratch}/task.out" 2>&1) || fail "task validate with no TEST_PART must start, printed: $(cat "${scratch}/task.out")"
+[ -e "${scratch}/gate-started" ] || fail "task validate with no TEST_PART did not start the gate"
+for part in none pkgs:2; do
+  gtdir="${scratch}/gate-time.${part%%:*}"
+  (cd "$repo" && FATHOM_GATE_TIME_DIR="$gtdir" task test TEST_PART="$part" >/dev/null 2>&1) || fail "task test TEST_PART=$part (recorded) failed"
+  (cd "$repo" && FATHOM_GATE_TIME_DIR="$gtdir" bash scripts/gate-time.sh summary) >"${scratch}/summary.out" 2>&1
+  grep -qiE "partial.*TEST_PART=$part" "${scratch}/summary.out" || fail "the gate-time summary of a TEST_PART=$part run must say it is partial and name the part, printed:
+$(cat "${scratch}/summary.out")"
+done
+unset FATHOM_GO_BINARY TEST_PKGS_LIST TEST_PKGS_WEIGHTS TEST_PKGS_PARTS
+
 echo "test-pkgs test: ok ($(wc -l <"${scratch}/all" | tr -d ' ') packages in $n parts: $(for f in "${scratch}"/real.[0-9]*; do wc -l <"$f" | tr -d ' '; done | paste -sd/ -))"
