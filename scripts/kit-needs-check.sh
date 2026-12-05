@@ -12,19 +12,27 @@
 #   2. writes the second group to a scratch declared file, the reasons joined
 #      as the reason;
 #   3. runs `fathom-lang needs -root <scratch> -provider third_party/K
-#      -entry third_party/K/<cmd> -check -declared <file>` on a scratch copy
-#      of the tracked tree (an untracked go.work and the ignored workspace/
-#      are not read), <cmd> being the command kit-closure.sh's CMDS names;
+#      -entry third_party/K/<cmd> -check -declared <file> -written
+#      -written-exclude ...` on a scratch copy of the tracked tree (an
+#      untracked go.work and the ignored workspace/ are not read), <cmd>
+#      being the command kit-closure.sh's CMDS names; the exclusions are
+#      third_party and the kit's SCAN_EXCLUDE pathspecs of kit-closure.sh,
+#      a `**/testdata/**` pathspec expanded to the outermost directories
+#      named testdata outside third_party (-written-exclude takes paths);
 #   4. fails unless the verdict is pass, printing the unexplained and absent
 #      lists when it is not, and fails unless at least one path is kept only
 #      for a or b and the check's proven count is at least that many: a
 #      reading where the view proves nothing it is required to prove is no
-#      second reading.
+#      second reading. It prints proven_written and the declarations a
+#      written path makes redundant (LX-69a): every (c) path stays declared,
+#      and the declared file shrinks only when relative spellings land.
 #
 # What stays independent: the view's proof, without a toolchain, of every
-# file kept only for reason a or b, and absent under the any-tag rule. Files
-# with reasons c, d, e or include are trusted from kit-closure.sh: for them
-# the check says only that they exist. It writes, deletes and copies nothing
+# file kept only for reason a or b, and absent under the any-tag rule; and,
+# under -written, of each non-Go file a file outside the mirror names from
+# the root (a name, not a use). Files with reasons c, d, e or include are
+# otherwise trusted from kit-closure.sh: for them the check says only that
+# they exist. It writes, deletes and copies nothing
 # in the repository; kit-closure.sh is not changed.
 #
 # Usage:
@@ -85,6 +93,23 @@ cmd_of() {
   printf '%s\n' "${c}"
 }
 
+# excludes_of <kit> <tree>: the -written-exclude paths, one per line:
+# third_party and the kit's SCAN_EXCLUDE pathspecs; **/testdata/** becomes
+# each outermost directory named testdata of the tree outside third_party.
+excludes_of() {
+  local e
+  printf 'third_party\n'
+  awk -v k="  $1)" '$0 == k { f = 1; next } f && /SCAN_EXCLUDE=\(\)/ { exit } f && /SCAN_EXCLUDE=\(/ { s = 1; next } s && /^ *\)/ { exit } s { sub(/^ *"/, ""); sub(/\|.*/, ""); print }' scripts/kit-closure.sh \
+    | while IFS= read -r e; do
+      case "${e}" in
+        '**/testdata/**')
+          (cd "$2" && find . -path ./third_party -prune -o -type d -name testdata -print -prune) | sed 's|^\./||' ;;
+        *'*'* | *'?'* | *'['*) fail "kit-closure.sh SCAN_EXCLUDE ${e}: a pattern -written-exclude cannot take" ;;
+        *) printf '%s\n' "${e}" ;;
+      esac
+    done
+}
+
 # Step 1, both kits side by side (each repeats the five-platform listing),
 # while the view is built and the tracked tree copied.
 pids=()
@@ -130,8 +155,12 @@ for k in "${kits[@]}"; do
   ' "${WORK}/${k}.reasons" | LC_ALL=C sort > "${WORK}/${k}.declared"
   # Step 3.
   report="${WORK}/${k}.json"
+  excludes_of "${k}" "${tree}" | LC_ALL=C sort -u > "${WORK}/${k}.exclude"
+  exclude_args=()
+  while IFS= read -r e; do exclude_args+=(-written-exclude "${e}"); done < "${WORK}/${k}.exclude"
   set +e
-  "${bin}" needs -root "${tree}" -provider "${mirror}" -entry "${mirror}/${cmd}" -check -declared "${WORK}/${k}.declared" > "${report}" 2> "${WORK}/${k}.err"
+  "${bin}" needs -root "${tree}" -provider "${mirror}" -entry "${mirror}/${cmd}" -check -declared "${WORK}/${k}.declared" \
+    -written "${exclude_args[@]}" > "${report}" 2> "${WORK}/${k}.err"
   code=$?
   set -e
   [ -z "${out}" ] || cp "${report}" "${out}/${k}.json"
@@ -141,12 +170,14 @@ for k in "${kits[@]}"; do
   fi
   # Step 4.
   verdict="$(jq -r '.check.verdict' "${report}")"
-  counts="$(jq -r '.check.counts | "files \(.files), symlinks \(.symlinks), proven \(.proven), declared \(.declared) (Go \(.declared_go)), redundant \(.redundant), unexplained \(.unexplained), absent \(.absent), failed declarations \(.failed_declarations)"' "${report}")"
+  counts="$(jq -r '.check.counts | "files \(.files), symlinks \(.symlinks), proven \(.proven) (written \(.proven_written)), declared \(.declared) (Go \(.declared_go)), redundant \(.redundant), unexplained \(.unexplained), absent \(.absent), failed declarations \(.failed_declarations)"' "${report}")"
+  # LX-69a: the declarations a written path makes redundant.
+  written="$(jq -r '[.kept[] | select(.reason == "written path") | .path] as $w | [.check.redundant_declarations[] | select(.path as $p | $w | index($p))] | length' "${report}")"
   ab="$(awk -F'\t' '$1 == "a" || $1 == "b" { print $2 }' "${WORK}/${k}.reasons" | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(cut -f1 "${WORK}/${k}.declared") | wc -l | tr -d ' ')"
   proven="$(jq -r '.check.counts.proven' "${report}")"
   if [ "${verdict}" = "pass" ] && [ "${code}" -eq 0 ]; then
     if [ "${ab}" -ge 1 ] && [ "${proven}" -ge "${ab}" ]; then
-      echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b"
+      echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b; ${written} declarations redundant by a written path"
       continue
     fi
     rc=1

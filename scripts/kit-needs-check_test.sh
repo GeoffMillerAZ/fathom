@@ -23,6 +23,16 @@
 # path with reasons a and c is declared, a path with reason a alone is not,
 # and a reasons file with no a or b line fails although the check passes.
 #
+# LX-69a (-written): on the scratch tree, a stray non-Go mirror file named
+# by a document outside the mirror is proven and proven_written grows; the
+# file deleted, the check reads as before and the name is in
+# written_missing; the naming line removed, or the name only in an excluded
+# file, it is unexplained (bar B4). Then, on the tracked tree with
+# kit-closure.sh's own reasons, kit-needs-check.sh passes, a written path
+# makes exactly written_redundant declarations redundant per kit (bar B2,
+# the count of issue 440's phase 1), and every file kept by a written path
+# is a regular non-Go mirror file whose chain's line holds its path (B1).
+#
 # Usage:
 #   bash scripts/kit-needs-check_test.sh
 
@@ -35,6 +45,11 @@ cd "${REPO_ROOT}"
 
 # The seed that picks the mutated directories.
 SEED=68
+# Bar B2 of LX-69a: the declarations a written path makes redundant on the
+# tracked tree, per kit (issue 440, the phase 1 count C4). A change that
+# names or stops naming a mirror file outside third_party moves it: the
+# failure names the files, and the pin is updated with the reading.
+written_redundant() { case "$1" in app-kit) echo 7 ;; agentic-kit) echo 17 ;; esac; }
 
 fail() {
   echo "FAIL: $1" >&2
@@ -215,8 +230,53 @@ for kit in app-kit agentic-kit; do
     rm "${TREE}/${d}/zz_stray.go"
     flips=$((flips + 1))
   fi
+  # LX-69a (B4): a stray non-Go file named from the root by a document
+  # outside the mirror is proven by a written path, and proven_written grows.
+  w="${mirror}/zz-written.txt"
+  printf 'w\n' > "${TREE}/${w}"
+  mkdir -p "${TREE}/zz-docs"
+  printf 'The file %s is named here.\n' "${w}" > "${TREE}/zz-docs/names.md"
+  expect "${kit}" pass "([.kept[] | select(.path == \"${w}\" and .reason == \"written path\" and .chain == [{file: \"zz-docs/names.md\", line: 1, kind: \"written path\"}])] | length == 1) and .check.counts.proven_written == 1" "a stray file named by a document is proven by a written path"
+  # Deleted: the check reads as before, and the name is in written_missing.
+  rm "${TREE}/${w}"
+  expect "${kit}" pass "([.written_missing[] | select(.path == \"${w}\" and .file == \"zz-docs/names.md\")] | length == 1) and .check.counts.proven_written == 0" "a named file deleted is written_missing"
+  # The naming line removed: unexplained.
+  printf 'w\n' > "${TREE}/${w}"
+  printf 'nothing\n' > "${TREE}/zz-docs/names.md"
+  expect "${kit}" fail ".check.unexplained == [\"${w}\"]" "the naming line removed"
+  flips=$((flips + 1))
+  # Named only in an excluded file (third_party is excluded): unexplained.
+  printf '%s\n' "${w}" > "${TREE}/third_party/zz-list.txt"
+  expect "${kit}" fail ".check.unexplained == [\"${w}\"] and (.written_exclude | index(\"third_party\"))" "named only in an excluded file"
+  rm -r "${TREE}/${w}" "${TREE}/zz-docs" "${TREE}/third_party/zz-list.txt"
+  flips=$((flips + 1))
   # The tree is back to the baseline.
   expect "${kit}" pass '.check.counts.unexplained == 0' "restored"
+done
+# LX-69a (B2, B1): the tracked tree with kit-closure.sh's own reasons.
+mkdir -p "${TMP}/real"
+bash scripts/kit-needs-check.sh --bin "${TMP}/fathom-lang" --out "${TMP}/real" > "${TMP}/real.log" 2>&1 \
+  || { cat "${TMP}/real.log" >&2; fail "kit-needs-check.sh on the tracked tree"; }
+for kit in app-kit agentic-kit; do
+  report="${TMP}/real/${kit}.json"
+  red="$(jq -r '[.kept[] | select(.reason == "written path") | .path] as $w | [.check.redundant_declarations[] | select(.path as $p | $w | index($p)) | .path] | .[]' "${report}")"
+  n="$(printf '%s' "${red}" | grep -c . || true)"
+  want="$(written_redundant "${kit}")"
+  [ "${n}" -eq "${want}" ] \
+    || { printf '%s\n' "${red}" >&2; fail "${kit}: ${n} declarations redundant by a written path, want ${want} (bar B2)"; }
+  ok "${kit} B2: ${n} declarations redundant by a written path"
+  # B1: every written keep is a regular non-Go mirror file, and its chain's
+  # line holds the path.
+  chains=0
+  while IFS=$'\t' read -r p f l; do
+    case "${p}" in third_party/"${kit}"/*) ;; *) fail "${kit} B1: ${p} kept outside the mirror" ;; esac
+    case "${p}" in *.go) fail "${kit} B1: a Go file kept by a written path: ${p}" ;; esac
+    [ -f "${p}" ] && [ ! -L "${p}" ] || fail "${kit} B1: ${p} is not a regular file"
+    sed -n "${l}p" "${f}" | grep -qF "${p}" || fail "${kit} B1: ${f}:${l} does not hold ${p}"
+    chains=$((chains + 1))
+  done < <(jq -r '.kept[] | select(.reason == "written path") | [.path, .chain[0].file, (.chain[0].line | tostring)] | @tsv' "${report}")
+  [ "${chains}" -ge "${want}" ] || fail "${kit} B1: ${chains} written chains re-read"
+  ok "${kit} B1: ${chains} written chains re-read"
 done
 [ "${flips}" -ge 20 ] || fail "${flips} mutations flipped pass, want at least 20"
 echo "kit-needs-check_test: ${pass} checks passed, ${flips} mutations flipped pass, in $(( $(date +%s) - start ))s"
