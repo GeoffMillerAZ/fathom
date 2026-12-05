@@ -25,6 +25,15 @@ package deps_test
 // -deps of that directory. Seeds 1 to 300 are generated as before, byte for
 // byte, so the LX-67 reading reproduces. At least 30 entry seeds must read
 // complete, and none falsely.
+//
+// LX-68 round 2 (issue 433, item 6): nested seeds, 381 to 400, in the
+// narrowed family. Each puts a nested module under an underscore or a
+// testdata directory of the provider, where the view's walk does not look,
+// reached by an import (from the consumer or a provider package) in half of
+// them and by an entry in the other half. The toolchain builds no such
+// directory as part of the main module, so a nested seed never reads
+// complete, and no file of the nested module is ever kept with a proven
+// reason. Seeds 1 to 380 are generated as before, byte for byte.
 
 import (
 	"bytes"
@@ -56,6 +65,10 @@ const (
 	b10EntrySeeds       = 80
 	b10EntryMinComplete = 30
 	b10EntryDir         = "lib/run"
+	// The nested seeds (LX-68 round 2): b10NestedSeeds seeds from
+	// b10NestedFirst.
+	b10NestedFirst = 381
+	b10NestedSeeds = 20
 )
 
 // b10Configs are the toolchain configurations the truth is the union of: a
@@ -89,6 +102,8 @@ type b10Tree struct {
 	// pkgs are the tree's packages; entry is true for an entry seed.
 	pkgs  []b10Pkg
 	entry bool
+	// nested is the nested module directory of a nested seed, "" otherwise.
+	nested string
 }
 
 // The seed families of round 4.
@@ -113,6 +128,9 @@ func b10Family(seed uint64) string {
 // b10Generate builds the tree of one seed: an entry seed from
 // b10EntryFirst on, the seeds before it as in LX-67.
 func b10Generate(seed uint64) b10Tree {
+	if seed >= b10NestedFirst {
+		return b10GenerateNested(seed)
+	}
 	if seed >= b10EntryFirst {
 		return b10GenerateEntry(seed)
 	}
@@ -162,6 +180,45 @@ func b10GenerateEntry(seed uint64) b10Tree {
 	tree.opt.Entries = []string{b10EntryDir}
 	tree.entry = true
 	tree.pkgs = append(tree.pkgs, b10Pkg{dir: b10EntryDir, main: true})
+	return tree
+}
+
+// b10GenerateNested is a nested seed (LX-68 round 2): a narrowed tree with
+// a nested module under lib/_gen or lib/testdata/gen, the two crossed with
+// how it is reached: an odd seed imports a package of it from cmd/app or
+// from lib/a (which cmd/app imports), an even seed names it as an entry. Its draws use a stream of their
+// own.
+func b10GenerateNested(seed uint64) b10Tree {
+	tree := b10GenerateFamily(seed, b10Narrowed)
+	rng := rand.New(rand.NewPCG(seed, 0x4c5836382d523236))
+	under := []string{"lib/_gen", "lib/testdata/gen"}[(seed/2)%2]
+	files := tree.files
+	tree.nested = under
+	if seed%2 == 1 {
+		mod := b10Module + "/" + under
+		files[under+"/go.mod"] = "module " + mod + "\n\ngo 1.24\n"
+		files[under+"/x/x.go"] = "package x\n\nfunc X() {}\n"
+		from, pkg := "cmd/app", "main"
+		if rng.IntN(2) == 0 {
+			// Through lib/a, which cmd/app then imports, so the import is
+			// always reached.
+			from, pkg = "lib/a", "a"
+			files["cmd/app/nest.go"] = "package main\n\nimport _ \"" + b10Module + "/lib/a\"\n"
+		}
+		files[from+"/nest.go"] = "package " + pkg + "\n\nimport _ \"" + mod + "/x\"\n"
+		return tree
+	}
+	mod := "example.com/gen"
+	if rng.IntN(2) == 0 {
+		mod = b10Module + "/" + under
+	}
+	files[under+"/go.mod"] = "module " + mod + "\n\ngo 1.24\n"
+	files[under+"/main.go"] = "package main\n\nimport _ \"" + mod + "/sub\"\n\nfunc main() {}\n"
+	if rng.IntN(2) == 0 {
+		files[under+"/sub/sub.go"] = "package sub\n"
+	}
+	tree.opt.Entries = []string{under}
+	tree.entry = true
 	return tree
 }
 
@@ -392,6 +449,10 @@ type b10Result struct {
 	Missing   []string `json:"missing,omitempty"`
 	WidenMiss []string `json:"widen_missing,omitempty"`
 	Err       string   `json:"error,omitempty"`
+	// Nested and NestedKept: a nested seed, and the files of its nested
+	// module the view kept with a proven reason (must be none).
+	Nested     bool     `json:"nested,omitempty"`
+	NestedKept []string `json:"nested_kept,omitempty"`
 }
 
 func b10Go(ctx context.Context, gobin, root string, work bool, cfg [3]string, args ...string) ([]string, error) {
@@ -457,6 +518,9 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 		var dirs []string
 		calls := [][]string{roots, {"tool"}}
 		for _, e := range tree.opt.Entries {
+			if tree.nested != "" && lx67Under(e, tree.nested) {
+				continue // the main module does not hold it
+			}
 			calls = append(calls, []string{"./" + e})
 		}
 		for _, call := range calls {
@@ -503,6 +567,9 @@ func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
 	if tree.entry {
 		res.Family, res.Entry = b10Narrowed, true
 	}
+	if tree.nested != "" {
+		res.Family, res.Nested = b10Narrowed, true
+	}
 	root := filepath.Join(scratch, strconv.FormatUint(seed, 10))
 	defer os.RemoveAll(root)
 	if err := b10Write(root, tree.files); err != nil {
@@ -527,6 +594,14 @@ func b10One(ctx context.Context, gobin, scratch string, seed uint64) b10Result {
 		return res
 	}
 	res.Complete = r.Complete
+	if tree.nested != "" {
+		for _, k := range r.Kept {
+			if lx67Under(k.Path, tree.nested) {
+				res.NestedKept = append(res.NestedKept, k.Path)
+			}
+		}
+		slices.Sort(res.NestedKept)
+	}
 	for _, s := range r.Stoppers {
 		res.Causes = append(res.Causes, s.Cause)
 	}
@@ -590,12 +665,15 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 			t.Fatalf("FATHOM_LX67_B10_SEEDS=%q: want a number of at least %d, before the entry seeds at %d", s, b10Seeds, b10EntryFirst)
 		}
 	}
-	list := make([]uint64, 0, seeds+b10EntrySeeds)
+	list := make([]uint64, 0, seeds+b10EntrySeeds+b10NestedSeeds)
 	for i := range seeds {
 		list = append(list, uint64(i+1))
 	}
 	for i := range b10EntrySeeds {
 		list = append(list, uint64(b10EntryFirst+i))
+	}
+	for i := range b10NestedSeeds {
+		list = append(list, uint64(b10NestedFirst+i))
 	}
 	start := time.Now()
 	scratch := t.TempDir()
@@ -652,7 +730,7 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 	// The entry seeds (B4): no false complete, at least b10EntryMinComplete
 	// complete.
 	entryCauses := map[string]int{}
-	for _, r := range results[seeds:] {
+	for _, r := range results[seeds : seeds+b10EntrySeeds] {
 		switch {
 		case r.Err != "":
 			errs = append(errs, fmt.Sprintf("entry seed %d: %s", r.Seed, r.Err))
@@ -670,6 +748,30 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 			}
 		}
 	}
+	// The nested seeds (round 2): never complete, and nothing of the nested
+	// module kept with a proven reason.
+	nestedCauses := map[string]int{}
+	nestedSeeds := results[seeds+b10EntrySeeds:]
+	for _, r := range nestedSeeds {
+		switch {
+		case r.Err != "":
+			errs = append(errs, fmt.Sprintf("nested seed %d: %s", r.Seed, r.Err))
+		case r.Complete:
+			violations = append(violations, fmt.Sprintf("nested seed %d reads complete over a nested module", r.Seed))
+		default:
+			for _, c := range r.Causes {
+				nestedCauses[c]++
+			}
+		}
+		if len(r.NestedKept) > 0 {
+			violations = append(violations, fmt.Sprintf("nested seed %d keeps %v from a nested module", r.Seed, r.NestedKept))
+		}
+	}
+	var byNestedCause []string
+	for c, k := range nestedCauses {
+		byNestedCause = append(byNestedCause, fmt.Sprintf("%s %d", c, k))
+	}
+	sort.Strings(byNestedCause)
 	var byEntryCause []string
 	for c, k := range entryCauses {
 		byEntryCause = append(byEntryCause, fmt.Sprintf("%s %d", c, k))
@@ -679,6 +781,8 @@ func TestNeedsB10GeneratedDifferential(t *testing.T) {
 		seeds, elapsed.Round(time.Second), complete, 100*float64(complete)/float64(seeds), seeds-complete, strings.Join(byCause, ", "))
 	t.Logf("B4 entry seeds %d to %d: %d complete, %d not complete; seeds by stopper cause: %s",
 		b10EntryFirst, b10EntryFirst+b10EntrySeeds-1, entryComplete, b10EntrySeeds-entryComplete, strings.Join(byEntryCause, ", "))
+	t.Logf("nested seeds %d to %d: %d read, seeds by stopper cause: %s",
+		b10NestedFirst, b10NestedFirst+b10NestedSeeds-1, len(nestedSeeds), strings.Join(byNestedCause, ", "))
 	for _, name := range []string{b10General, b10Narrowed, b10Workspace} {
 		t.Logf("B10 family %s: %d seeds, %d complete", name, families[name][0], families[name][1])
 	}
