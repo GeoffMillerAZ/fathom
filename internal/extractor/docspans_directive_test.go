@@ -216,14 +216,92 @@ func TestDocSpansFoldedMacroResets(t *testing.T) {
 			map[string]DocSpan{"fd@6": {}}},
 		{"cpp", "brackets.cpp", "#define nodiscard\n#define EXP [[nodiscard]]\n\n// b\nEXP\nint fb(int x) { return x; }\n",
 			map[string]DocSpan{"fb@6": {}}},
-		// Controls: an #include or push_macro before the attribute #define, a
-		// pop_macro after the use, and an unrelated #define all leave it
-		// attribute, so the doc binds.
-		{"c", "before.c", "#include \"flags.h\"\n#pragma push_macro(\"W2_API\")\n#undef W2_API\n#define W2_API __attribute__((used))\n#define UNRELATED 1\n\n" +
-			"/* c */\nW2_API\nint fc(void) { return 0; }\n#pragma pop_macro(\"W2_API\")\n", // 7-9
-			map[string]DocSpan{"fc@9": {7, 7}}},
+		// Controls: an #include before the attribute #define and an unrelated
+		// #define leave it attribute, so the doc binds. (Round 2 also had a
+		// push_macro before and a pop_macro after the use here; since round 3
+		// either word turns the exception off for the file, see
+		// TestDocSpansFoldedMacroUnmodelledFile.)
+		{"c", "before.c", "#include \"flags.h\"\n#undef W2_API\n#define W2_API __attribute__((used))\n#define UNRELATED 1\n\n" +
+			"/* c */\nW2_API\nint fc(void) { return 0; }\n", // 6-8
+			map[string]DocSpan{"fc@8": {6, 6}}},
 		{"cpp", "brackets-ok.cpp", "#include <string>\n#define EXP [[gnu::visibility(\"default\")]]\n\n// e\nEXP\nint fe(int x) { return x; }\n",
 			map[string]DocSpan{"fe@6": {4, 4}}},
+	} {
+		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
+	}
+}
+
+// TestDocSpansFoldedMacroUnmodelledFile (LX-6 W2 FIX 1 round 3): the reader
+// models the directives it can read, so in c and cpp the folded-macro
+// attribute exception is off for the whole file (every folded own-line macro
+// reads 0) when the file holds any preprocessor form the reader does not
+// model:
+//
+//   - a line whose first non-blank characters are %: (a digraph directive);
+//   - the trigraph ??=;
+//   - a backslash at the end of a line that is, or continues, a directive,
+//     or a line splice inside an identifier;
+//   - the text _Pragma or __pragma;
+//   - the text push_macro or pop_macro.
+//
+// Each red case is one the round 2 critic found (K551, K552) or its
+// generalization; the door bound it on the round 2 reader and Clang reads 0.
+// The control (K553) keeps the "before the use" check honest: a token
+// redefined after the use is no evidence, so the doc still binds.
+func TestDocSpansFoldedMacroUnmodelledFile(t *testing.T) {
+	const push = "#define K5_API\n#pragma push_macro(\"K5_API\")\n#undef K5_API\n#define K5_API __attribute__((used))\n"
+	for _, tc := range []struct {
+		dialect, path, src string
+		want               map[string]DocSpan
+	}{
+		// K551: digraph and spliced spellings of #define, #include and #pragma.
+		{"c", "def-digraph.c", "%:define __attribute__(x)\n#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint d1(void) { return 0; }\n",
+			map[string]DocSpan{"d1@6": {}}},
+		{"c", "def-splice.c", "#def\\\nine __attribute__(x)\n#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint d2(void) { return 0; }\n",
+			map[string]DocSpan{"d2@7": {}}},
+		{"c", "def-splice2.c", "#define __attri\\\nbute__(x)\n#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint d3(void) { return 0; }\n",
+			map[string]DocSpan{"d3@7": {}}},
+		{"c", "inc-splice.c", "#define K5_API __attribute__((used))\n#inc\\\nlude \"redef.h\"\n\n/// Doc.\nK5_API\nint i2(void) { return 0; }\n",
+			map[string]DocSpan{"i2@7": {}}},
+		{"c", "prag-digraph.c", push + "%:pragma pop_macro(\"K5_API\")\n\n/// Doc.\nK5_API\nint p2(void) { return 0; }\n",
+			map[string]DocSpan{"p2@9": {}}},
+		{"c", "prag-splice.c", push + "#pra\\\ngma pop_macro(\"K5_API\")\n\n/// Doc.\nK5_API\nint p3(void) { return 0; }\n",
+			map[string]DocSpan{"p3@10": {}}},
+		{"c", "prag-splice2.c", push + "#pragma pop_\\\nmacro(\"K5_API\")\n\n/// Doc.\nK5_API\nint p4(void) { return 0; }\n",
+			map[string]DocSpan{"p4@10": {}}},
+		// A // comment ending in a backslash swallows the #define line below
+		// it: a continued line that starts with # counts as a directive.
+		{"c", "comment-splice.c", "#include \"empty.h\"\n// x \\\n#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint cs(void) { return 0; }\n",
+			map[string]DocSpan{"cs@7": {}}},
+		// K552: the _Pragma operator, on its own line, inline, and in a macro.
+		{"c", "op1.c", push + "int z0;\n_Pragma(\"pop_macro(\\\"K5_API\\\")\")\nint z1;\n\n/// Doc.\nK5_API\nint p6(void) { return 0; }\n",
+			map[string]DocSpan{"p6@11": {}}},
+		{"c", "op2.c", push + "int z0; _Pragma(\"pop_macro(\\\"K5_API\\\")\") int z1;\n\n/// Doc.\nK5_API\nint p7(void) { return 0; }\n",
+			map[string]DocSpan{"p7@9": {}}},
+		{"c", "op3.c", push + "#define POP _Pragma(\"pop_macro(\\\"K5_API\\\")\")\nint z0;\nPOP\nint z1;\n\n/// Doc.\nK5_API\nint p8(void) { return 0; }\n",
+			map[string]DocSpan{"p8@12": {}}},
+		// The trigraph ??= and a splice inside an identifier outside any directive.
+		{"c", "trigraph.c", "??=define __attribute__(x)\n#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint t1(void) { return 0; }\n",
+			map[string]DocSpan{"t1@6": {}}},
+		{"c", "splice-ident.c", "#define K5_API\n_Pra\\\ngma(\"push_\\\nmacro(\\\"K5_API\\\")\")\n#undef K5_API\n#define K5_API __attribute__((used))\n" +
+			"_Pra\\\ngma(\"pop_\\\nmacro(\\\"K5_API\\\")\")\n\n/// Doc.\nK5_API\nint s1(void) { return 0; }\n",
+			map[string]DocSpan{"s1@13": {}}},
+		// The cpp switch is the same: a digraph #define of the attribute name.
+		{"cpp", "br-digraph.cpp", "%:define nodiscard\n#define EXP [[nodiscard]]\n\n// b\nEXP\nint fb(int x) { return x; }\n",
+			map[string]DocSpan{"fb@6": {}}},
+		// A push_macro and pop_macro that leave the attribute in place: Clang
+		// binds, the switch reads 0 (a shortfall by the round 3 ruling).
+		{"c", "push-before.c", "#include \"flags.h\"\n#pragma push_macro(\"W2_API\")\n#undef W2_API\n#define W2_API __attribute__((used))\n\n" +
+			"/* c */\nW2_API\nint fc(void) { return 0; }\n#pragma pop_macro(\"W2_API\")\n", // 6-8
+			map[string]DocSpan{"fc@8": {}}},
+		// K553 control: the attribute keyword #undef'd and a header read after
+		// the use are no evidence at the use, so the doc binds.
+		{"c", "undef-after.c", "#define K5_API __attribute__((used))\n\n/// Doc.\nK5_API\nint q4(void) { return 0; }\n#undef __attribute__\n#include \"redef.h\"\n",
+			map[string]DocSpan{"q4@5": {3, 3}}},
+		// Control: a backslash continuation outside any directive and away
+		// from an identifier leaves the exception on.
+		{"c", "cont-ok.c", "#define K5_API __attribute__((used))\nint z0 = 1 + \\\n  2;\n\n/// Doc.\nK5_API\nint c1(void) { return 0; }\n",
+			map[string]DocSpan{"c1@7": {5, 5}}},
 	} {
 		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
 	}
