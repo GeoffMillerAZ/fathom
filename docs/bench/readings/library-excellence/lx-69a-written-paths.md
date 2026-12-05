@@ -1,5 +1,9 @@
 LX-69a count: GO
 Round 2 (issue 440): the maintainer withdrew the gate's numeric floors (30 and 16) as a definition defect, inconsistent with W3b; they were not lowered. W3 keeps 17 files on agentic-kit and 9 on app-kit, and 15 and 10 Go files named exactly are refused by W3b by design. The rest of the gate held as measured: every C2 file is kept by W3 or falls in a named class, and "other" is empty on both kits. The round 1 reading below, first line CEILING, stays as it was committed (8e8d04c).
+Payoff, small, stated first: with phase 2 built, declared-and-unproven files go from 90 to 73 on agentic-kit and from 75 to 68 on app-kit (measured on main by `kit-needs-check.sh`). The maintainer builds it for two stated reasons: it is exact by construction, and it is the base for the pattern slice LX-69c, where 122 app-kit files are kept only through a glob.
+Round 2 bars, all met: B1 every file a written path keeps is a regular non-Go provider file whose chain's line holds the path: 7 and 17 chains re-read by `kit-needs-check_test.sh`, 0 Go files kept (by construction, and measured). B2 declarations a written path makes redundant: 17 agentic-kit, 7 app-kit, exactly C4, pinned by the script's test; every (c) path stays declared; `counts.proven_written` 17 and 7. B3 19 tests written from scratch (`pkg/lang/deps/needs_written_test.go`), at least three fixtures per rule. B4 the four mutations hold on both reduced mirrors and on a fixture tree (4 of 4 per kit, measured). B5 without `-written`, 12 of 12 outputs byte-identical to main (the 4 LX-67 public subjects at their pins, `needs` and `needs -check`; both mirrors, `needs` and `needs -check -entry`): 0 differ, measured. B6 a second run is the same bytes on both mirrors (measured); every list is sorted; bytes read are reported (118,248,019 and 111,128,866); W1's limits changed no verdict (0, by construction: the written walk runs after the check's walk, and measured by two fixtures).
+Also measured: C6 circularity, with no exclusion the keep lists alone would prove 34 agentic-kit and 70 app-kit files. `written_unread`: agentic-kit 60 NUL byte and 4 over the byte bound, app-kit 65 and 5. `written_missing`: 25 and 10 names that name nothing, all but two of them fixture names in Go tests (paths a test writes into a temporary tree); the two others are the names `kit-closure.sh` lists as cited (a license file as an old ADR quotes it, an elided path in a config comment).
+What a written path does not say (W6), in plain words: the file is named, not shown to be read or run; a name in a comment, a changelog or a string counts; a file that lists the provider's files (a keep list, a manifest, a reading) proves every file it lists, so the caller excludes it (C6 measures the damage: 34 and 70); with a root below the repository root, a repository-root spelling can name a file of another tree; and a name that names nothing is counted, never a verdict.
 Round 1 (CEILING, superseded by the ruling above): floor missed on both kits: W3 keeps 17 files on agentic-kit (floor 30) and 9 on app-kit (floor 16), measured. Ranked classes of the shortfall: (1) Go files, which W3b refuses: 15 distinct on agentic-kit and 10 on app-kit named exactly (with them, 32 and 19); (2) relative spelling: 0 and 1; (3) prefix other than the tree root, named only in an excluded or unread file, other: 0 on both (measured). The rest of the gate holds: every C2 file is kept by W3 or falls in a named class, and "other" is empty on both kits (measured). No product code was built.
 Definition defect, for the architect: the floors 30 and 16 match the files named exactly counting Go files (32 and 19 here; the note's "about 33 and 19"), but W3b keeps no Go file. Under W3b the most W3 can keep on main is 17 and 9 whatever is built, so the gate cannot read GO as written.
 C1 agentic-kit 84 occurrences: 29 kept (17 files), 20 Go (W3b), 7 directories, 3 patterns, 25 missing, 0 links; app-kit 51: 27 kept (9 files), 11 Go, 3 directories, 0 patterns, 10 missing, 0 links. Unread: agentic-kit 60 with a NUL byte and 4 over the byte limit, app-kit 65 and 5. C2 agentic-kit 30 files, all named exactly: 15 kept, 15 Go; app-kit 137 files, 15 named exactly (122 only through a glob): 9 kept, 5 Go, 1 relative spelling. C3 agentic-kit 2 (fixture names in a Go test, both also kept for reason d), app-kit 0. C4 declared and not proven: agentic-kit 90 to 73 (W3 proves 17), app-kit 75 to 68 (W3 proves 7). C5 1 per kit, each a name with no use. C6 (circularity, no exclusion): the keep lists alone would prove 34 agentic-kit and 70 app-kit files that nothing else names. C7 agentic-kit 9,706 files, 110.9 MB, 0.43 s; app-kit 12,117 files, 118.0 MB, 0.44 s.
@@ -122,10 +126,84 @@ counting Go files (32 and 19 measured here, "about 33 and 19" in the note), whil
 own C4 estimate (90 to about 71, 75 to about 67) agrees with this count (90 to 73, 75 to 68). A ruling either
 lowers the floors to the non-Go count (17 and 9 hold) or changes W3b; this lane does neither.
 
-## 4. Not done
+## 4. Not done (round 1)
 
 Phase 2 (W1 to W6, bars B1 to B6, `kit-needs-check.sh`, the ADR-120 addendum, the plan row `LX-69a`, the reserved
 ids LX-69a to LX-69e, a change note) is not built. No decision record changed; `Taskfile.yml` did not change.
+
+## 5. Round 2: the build
+
+The maintainer ruled the count GO (issue 440, round 2): the numeric floors were withdrawn as inconsistent with W3b,
+and the half of the gate that stands held as measured. Phase 2 is built as the note defines it.
+
+### What was built
+
+- `pkg/lang/deps/needs_written.go`: options `Written` and `WrittenExclude`, the walk W1 (it runs inside the check,
+  after the check's own walk, so its limits never touch that walk), the occurrence W2, the classes W3, W3b and W4,
+  reason and step kind `written path` (one new member of the shared enum), the report part `NeedsWritten`
+  (`written_exclude`, `written_read`, `written_go`, `written_directories`, `written_patterns`, `written_missing`,
+  `written_links`, `written_unread`, present only under `-written`) and `check.counts.proven_written`.
+- `fathom-lang needs -written [-written-exclude PATH ...]`; schema copies, schema golden, usage text, API snapshot,
+  cookbook recipe 26 (`needs-written`).
+- `scripts/kit-needs-check.sh` passes `-written` with `third_party` and the kit's `SCAN_EXCLUDE` pathspecs (the
+  pathspec `**/testdata/**` expanded to the outermost `testdata` directories outside `third_party`), and prints the
+  declarations a written path makes redundant. `scripts/kit-closure.sh`, the keep lists and the mirrors are not
+  changed. `Taskfile.yml` did not change.
+- Records: the ADR-120 addendum, the design note's step 5, plan row LX-69a, the reserved ids LX-69a to LX-69e, and a
+  change note.
+
+### The bars
+
+| Bar | Reading | Zero labelled |
+|---|---|---|
+| B1 | every written keep is a regular non-Go provider file whose chain's line holds its path: 7 (app-kit) and 17 (agentic-kit) chains re-read by `scripts/kit-needs-check_test.sh` on the tracked tree | Go files kept 0, by construction (W3b) and measured |
+| B2 | declarations a written path makes redundant: agentic-kit 17, app-kit 7, exactly C4, pinned by the script's test; `proven_written` 17 and 7; every (c) path stays declared | none |
+| B3 | 19 tests written from scratch: boundary 18 texts, each of the 24 excluded bytes, trailing dots and slashes with both `x` and `x.` present (4), start, end, no final newline, carriage return (4), NUL (3), `..`, `*`, `?` and a run cut at `[`, `{` and `$` with the shorter name present (9), directories (3), missing (3), links (3), the walk following no link (3), Go files with their package not needed (4), over the byte bound (3), each `-written-exclude` form (5) and misuse, provider `.` included (8) | none |
+| B4 | on both reduced mirrors (`kit-needs-check_test.sh`) and on a fixture tree: a file kept only by a written path deleted reads as before and moves to `written_missing`; a stray non-Go file named in a document reads proven and `proven_written` grows by one; the naming line removed reads unexplained; named only in an excluded file reads unexplained | none |
+| B5 | without `-written`, 12 of 12 outputs byte-identical to `origin/main`'s binary: `needs` and `needs -check` on the four public LX-67 subjects at their pins (tailscale, rclone, cli, prometheus) and on both mirrors of the tracked tree; the committed `needs.json` golden is unchanged | differ 0, measured |
+| B6 | a second run is the same bytes on both mirrors; every list sorted; bytes read reported (app-kit 12,069 files, 118,248,019 bytes; agentic-kit 9,659 files, 111,128,866 bytes); the written walk adds 0.34 s and 0.25 s to `needs -check` on the tracked tree; a consumer file over the byte bound naming nothing reads pass, naming a provider file reads fail with it in `written_unread`; the written walk's own file limit changes no verdict | verdict changes 0, by construction and measured |
+
+The LX-67 subject `fathom` (pin `9b44007`) is not in this clone's history; its shape (provider
+`third_party/agentic-kit`, every package outside it the consumer) is read on the tracked tree instead.
+
+### The product against the count
+
+The product reads what the phase 1 harness counted: `written_go` 20 and 11 occurrences (15 and 10 files),
+`written_directories` 7 and 3, `written_patterns` 3 and 0 (the `**` scope of `.fathom/guard.cue` and
+`docs/intent/README.md`), `written_missing` 25 and 10, `written_links` 0 and 0, `written_unread` 64 and 70. On
+agentic-kit W3 keeps 17 files and all 17 are proven by the written path alone. On app-kit W3 names 9 files: 7 are
+proven by the written path alone, and 2 (`appkit/ui/live/live.js` and `appkit/ui/palette/palette.js`) are kept
+first by the view as `embed` targets, so they keep that stronger reason and `proven_written` is 7, as C4 counted.
+
+### Decisions applied
+
+- A `**/testdata/**` pathspec is expanded to the outermost `testdata` directories (196 exclusions on agentic-kit,
+  `third_party` and `scripts/vendor-check_test.sh` included), because `-written-exclude` takes paths, not patterns.
+- LX-68's `require` lines were not needed for C5: C5 runs no `go list`.
+- The chain's one step is the first occurrence in walk order (lexical file order, then line), so it is the
+  smallest (file, line).
+- A name that reaches an irregular file is listed in `written_missing` with a `why`; a pattern carries its `why`
+  (`holds * or ?`, `the run ended at [, { or $`, `a .. segment`).
+- The written walk counts against `-max-files` on its own; past it each file is listed `max_files`. At the deadline
+  the file in hand is listed `deadline` and the walk stops; a stopped child's report lists nothing.
+- A unit of a written keep is the file itself; it has no label, and it never appears in `reaches`.
+
+### Registered, not built
+
+- LX-69c, patterns and directories: 122 app-kit files are kept today only through a glob (the stylesheet globs of
+  `scripts/ui-css.sh` and `cmd/fathom/ui/input.css`), agentic-kit holds 3 pattern occurrences (`**`), and the
+  directory names are 7 (agentic-kit) and 3 (app-kit, all `fathom-pack`). The question it must answer first: which
+  glob syntax each written pattern uses (shell, gitignore, Go `path.Match`, a stylesheet tool's `**`), since the
+  same text keeps different files under each.
+- LX-69b relative spellings (1 app-kit file, `appkit/ui/docs/prose.css`), LX-69d CUE and stylesheet imports,
+  LX-69e paths a test builds at run time, and following from a kept non-Go file.
+- A holdout is not owed: a written path is true by construction.
+
+### Plan row
+
+`LX-69a` is added open, `{id: LX-69a, symbol: written, package: pkg/lang/deps, needs: LX-68}`. It stays open:
+`fathom verify --service fathom --plan docs/plans/library-excellence.md` exits 0 for the plan, but marks the row ✗
+in this VM (its index was not re-ingested at this head, and LX-68, which it needs, is open). LX-69 stays open.
 
 ## Appendix: the harness output
 
