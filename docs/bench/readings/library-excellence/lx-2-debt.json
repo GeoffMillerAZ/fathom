@@ -456,11 +456,6 @@
   },
   {
     "dialect": "typescript",
-    "capability": "fingerprint",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "typescript",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -783,6 +778,16 @@
     "dialect": "timoni",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "typescript",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "typescript",
+    "view": "review",
+    "row": "LX-43"
   },
   {
     "dialect": "typescript",

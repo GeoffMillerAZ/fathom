@@ -623,8 +623,10 @@ type Symbol struct {
 	// "v1:sha256:" and 64 lowercase hex characters. Equal values mean equal
 	// token streams in the span, never equal behavior. Go normalizes
 	// separators. Python preserves logical statement and suite boundaries
-	// and the exact bytes of each string literal. Comments outside
-	// Python string literals are dropped from all three fingerprints.
+	// and the exact bytes of each string literal. TypeScript preserves
+	// statement ends and the exact bytes of each template literal. Comments
+	// outside Python strings and TypeScript templates are dropped from all
+	// three values. Equal TypeScript values do not imply equal diagnostics.
 	// A written rename changes the relevant stream. Empty is unknown:
 	// a declaration with no body has no body value. The
 	// digest is unkeyed, so a value is no confidentiality control: anyone
@@ -635,19 +637,27 @@ type Symbol struct {
 	// Go includes the declaration keyword, effective const-group context
 	// and directives. Python includes the leading module future imports,
 	// the nearest enclosing class name and the declaration's decorators.
-	// A Go implicit const repeat may have only this value.
+	// TypeScript includes the extension, authored module indicator,
+	// enclosing class and namespace names, directive prologues, declaration
+	// keyword when outside its span, export/default and decorators. Equal
+	// TypeScript context means equal authored inputs in the file. No project
+	// config is read. A Go implicit const repeat may have only this value.
 	ContextFingerprint string `json:"context,omitempty"`
 	// Node is the byte range of the symbol's own syntax node, the span the
 	// fingerprints are taken from, built from byte offsets over the raw
 	// bytes, so a //line directive never moves it. Nil when no exact node is
-	// known or the Python declaration's shape is outside the admitted cut.
+	// known or its declaration shape is outside the admitted cut. A
+	// TypeScript node includes the declaration's export wrapper and leading
+	// decorators where the native declaration owns them.
 	Node *SourceRange `json:"node,omitempty"`
 	// FingerprintWithheld is why the body and signature are absent:
-	// "field" for a Go struct field or Python class or instance member,
-	// "shared-spec" for a Go multi-name spec or a Python chained or
-	// unpacked write, "implicit-repeat" for a Go implicit const repeat,
-	// or "no-exact-node" for an unknown node or a Python shape outside
-	// the admitted cut. Empty otherwise.
+	// "field" for a Go struct field, Python class or instance member, or
+	// TypeScript class field, interface or type-literal property, enum
+	// member or constructor parameter property. "shared-spec" covers Go
+	// multi-name specs, Python chained or unpacked writes and TypeScript
+	// destructuring. "implicit-repeat" covers a Go implicit const repeat.
+	// "no-exact-node" covers an unknown node or a shape outside the
+	// admitted cut. Empty otherwise.
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
 }
     Symbol is one definition.

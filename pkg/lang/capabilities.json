@@ -4077,8 +4077,24 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "The language-specific count and proof await the Go holdout under F46."
+        "state": "partial",
+        "reason": "TypeScript exact-node fingerprints pass the T46 development bars. The independently operated TypeScript holdout is owed.",
+        "scope": "T46 eligibility across 891 non-declaration TypeScript files in the four pinned development selections.",
+        "coverage": {
+          "measure": "fingerprint_eligible_symbols",
+          "numerator": 3627,
+          "denominator": 16762,
+          "share": 0.21638229328242453
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_typescript_test.go",
+            "test": "TestTypeScriptFingerprintsDoorRanges"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -4665,6 +4681,12 @@
     ],
     "typescript": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md",
+        "reason": "Delta admits Go fingerprints. A separate TypeScript delta reading is owed under the open breadth row.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
@@ -4678,6 +4700,12 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md",
+        "reason": "The TypeScript fingerprint is measured on its own. Review symbol comparison admits Go and has no TypeScript reading.",
+        "cap": "unmeasured"
       },
       {
         "view": "occurrences",

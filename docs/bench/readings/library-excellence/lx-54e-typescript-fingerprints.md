@@ -1,0 +1,118 @@
+LX-54e development verdict: PASS
+
+# LX-54e TypeScript exact-node fingerprints
+
+T46 admits non-declaration `.ts`, `.mts` and `.cts`. JavaScript and TSX
+belong to LX-54f. This is the development reading. The TypeScript fact
+is partial pending independent holdout. LX-54 remains open.
+
+## Registered development populations
+
+The four TypeScript selections are the non-declaration TypeScript
+slice of the seven DEP-M1 pins. TypeScript 6.0.3 on Node v24.21.0
+supplies the independent parser, AST and authored token streams. The
+product uses the existing tree-sitter TypeScript 0.23.2 grammar. The
+B7 predecessors were registered before their source was read.
+
+| Subject | Current release and commit | Preceding release and commit |
+|---|---|---|
+| fp-ts | 2.16.9 `669cd3ed7cb5726024331a7a1cf35125669feb30` | 2.16.5 `a94d4f84d346da271e0450d7341b98e0a5739a0e` |
+| RxJS | 7.8.1 `72bc92191ab959e27a969dc4476e14d95416573f` | 7.8.0 `0a4e8bf12b59b80b8012b8e8da044d6b48d865f5` |
+| React Bootstrap | v2.10.10 `8b1cb721001cb1a47b068002d1bed12d12b8d88b` | v2.10.9 `7cb1fc06bfe93f98646369bf9270ec1abbf532d3` |
+| Headless UI React | @headlessui/react@v2.2.10 `d13526d02a2de92c4ad7b62c15cd980636543fe2` | @headlessui/react@v2.2.9 `589ea90296cca579daa8733597b609266ef47e82` |
+
+The first T46-R2 count and its repeat agree byte for byte. It excludes
+native-refused source and counts grammar ERROR/MISSING refusals. Among
+native-accepted files, the pinned grammar refuses 39 fp-ts and two RxJS
+files. The native reader refuses one RxJS file that the grammar reads
+without errors. The incumbent emits five symbols on that file. The
+candidate emits zero fingerprint values and zero exact nodes there.
+The cohort has no split-keyword member pairs. Synthetic controls cover
+the split.
+
+| Subject | Files | Emitted records | Eligible nodes | Bodyless |
+|---|---:|---:|---:|---:|
+| fp-ts | 204 | 9,283 | 1,914 | 798 |
+| RxJS | 585 | 6,589 | 1,243 | 325 |
+| React Bootstrap | 17 | 104 | 35 | 0 |
+| Headless UI React | 85 | 786 | 435 | 5 |
+| **T46 pooled** | **891** | **16,762** | **3,627** | **1,128** |
+
+The start floors were 2,000 eligible, 300 equal changed-span pairs per
+applicable B2 region, and 30 shifted B7 pairs. The achieved counts were
+3,627, at least 502 in every region, and 179. The eligible share of all
+emitted records is 21.64%.
+
+| Native shape | Eligible nodes |
+|---|---:|
+| Class | 78 |
+| Enum | 40 |
+| Function | 1,936 |
+| Direct function variable | 226 |
+| Interface | 523 |
+| Method | 292 |
+| Type alias | 179 |
+| Value variable | 353 |
+
+The bodyless group comprises 1,065 functions and 63 methods, including
+interface and abstract signatures and overloads. Their signature and
+context values are present. There is no body value.
+
+## Development grades
+
+| Bar | Development outcome |
+|---|---|
+| B1 | 200 prefix-framing pairs, 2,193 comparisons from 2,000 seeded source pairs and 500 deterministic rereads. No disagreements. Named controls also cover ambiguous ASI, syntax and line-break refusals, exact decorators, class owners, and separate overload nodes. |
+| B2 | All 3,626 paired declarations agree in each available region. One RxJS variable loses its printed identity and stays residual. Prettier 3.6.2 formats with the TypeScript parser and each file's filepath. Only parsed comma tokens outside templates receive inserted spaces. |
+| B3 | 349 paired declarations agree under seeded signature, body and context edits, including enclosing-body, unaffected sibling, owner and decorator controls. The first run has 23 bodyless comparisons. A separate registered 36-case bodyless group agrees in full. |
+| B4 | 50 same-line mutations compare 100 declarations. The untouched declarator keeps its values and exact authored span at its native coordinates. |
+| B5 | 320 LF or CRLF offset mutations across the eight shapes agree on all six span fields and all applicable values. Bare CR, U+2028 and U+2029 are refusal controls. |
+| B6 | 355 paired declarations agree, including JSDoc and `@ts-` controls. The protected-template comment control changes the expected body value. |
+| B7 | 179 shifted exact own-span pairs agree for signature, context and applicable body. Function, interface and type alias meet the shape floor. Class, enum, method, direct function variable and value variable are inconclusive individually. The 27 bodyless B7 pairs agree and are below the subgroup floor. |
+| B8 | All 3,627 delivered nodes have identical native byte offsets and UTF-8 line and column coordinates. The raw slice is determined by those endpoints. No missing or extra node in either transport. |
+| B9 | 3,627 of 3,627 eligible nodes have exact values and native endpoints, with zero extra nodes and zero legacy symbol changes. Coverage is 100% of eligible definitions against the 95% floor. |
+
+| B2 region | Equal stream and changed span | Equal stream and unchanged span | Changed stream | Absent |
+|---|---:|---:|---:|---:|
+| Body | 502 | 402 | 1,594 | 1,128 |
+| Signature | 1,566 | 441 | 1,619 | 0 |
+| Context | 3,185 | 441 | 0 | 0 |
+
+The native stream uses token kinds and exact source text, and preserves
+the places where the parser ended a statement without a written
+semicolon. Whole templates are protected, including interpolations and
+interior comments. Ordinary comments and whitespace do not enter the
+values. Equality concerns these authored inputs and carries no claim
+about diagnostics or behavior.
+
+The admitted node includes the native export wrapper and leading
+decorators where the declaration owns them. Individual variable
+declarators use their native spans, even when adjacent on one line.
+Context includes the extension, module indicator, file and enclosing
+function directive prologues, enclosing class and namespace names and
+the declaration's authored decorators and export/default tokens. An
+external binding keyword enters its declarator's context. Project
+configuration is outside this view. The module bit follows the native
+external-module indicator. Internal import aliases and UMD namespace
+declarations leave it clear. An exported alias, external import
+assignment, or nested `import.meta` sets it.
+
+## Cold-review template controls
+
+A template contributes one protected token to its containing declaration.
+A declaration inside an interpolation uses its own parsed stream. An outer
+template comment changes the whole token. A bridging comment between
+tokens in a nested declaration still withholds that nested fact. Ordinary
+bridges outside templates retain the same refusal.
+
+Round 2 replayed both exact cold inputs, nested and enclosing body edits,
+an unaffected sibling, whitespace changes, two levels of interpolation,
+and both statement bridge controls. Both transports agree across 12 files,
+23 exact nodes, two withheld nodes and 36 regional comparisons. The
+native recount reproduces the first four-cohort counts and pair labels
+byte for byte under the corrected template scope.
+
+The Go-only delta, review symbol comparison and SQL identical-body
+query retain their existing admission. TypeScript delta and review stay
+unmeasured. TypeScript publishes no body token count. The separately
+operated T46-R14 holdout has no development input in this reading.

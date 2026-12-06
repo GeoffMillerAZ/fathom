@@ -626,9 +626,11 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
-// indexed by the returned nodes. Python supplies exact-node fingerprints.
+// indexed by the returned nodes. Python and TypeScript supply exact-node
+// fingerprints. The tsx variant returns explicit withheld entries.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
-	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, Fingerprints: want.Fingerprints && e.variantFor(relPath, src).rules.id == "python"}}
+	dialect := e.variantFor(relPath, src).rules.id
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, Fingerprints: want.Fingerprints && (dialect == "python" || dialect == "typescript")}}
 	nodes, why, err := e.extractReport(service, relPath, src, &out)
 	return nodes, out, why, err
 }
@@ -828,9 +830,15 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	case rules.packageStrategy == "capture":
 		tsPackageFromCapture(matches, src, defs, pkg)
 	}
-	var fingerprints *pythonFacts
+	var python *pythonFacts
+	var typescript *tsFingerprintFile
 	if out.wantsFingerprints() && !swapped {
-		fingerprints = readPythonFacts(p, tree, src)
+		switch {
+		case rules.id == "python":
+			python = readPythonFacts(p, tree, src)
+		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":
+			typescript = readTypeScriptFingerprints(p, tree, relPath, src)
+		}
 	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
 	for _, d := range defs {
@@ -857,7 +865,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			out.CallLines = append(out.CallLines, d.callLines(lineOffset))
 		}
 		if out.wantsFingerprints() {
-			out.Fingerprints = append(out.Fingerprints, fingerprints.fingerprint(d))
+			if rules.id == "typescript" {
+				out.Fingerprints = append(out.Fingerprints, typescript.fingerprint(d))
+			} else {
+				out.Fingerprints = append(out.Fingerprints, python.fingerprint(d))
+			}
 		}
 	}
 	return nodes, injected, nil

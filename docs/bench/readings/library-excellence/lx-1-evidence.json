@@ -195,13 +195,32 @@
     },
     {
       "dialects": [
+        "typescript"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "TypeScript exact-node fingerprints pass the T46 development bars. The independently operated TypeScript holdout is owed.",
+      "scope": "T46 eligibility across 891 non-declaration TypeScript files in the four pinned development selections.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*T46 pooled\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_typescript_test.go",
+          "test": "TestTypeScriptFingerprintsDoorRanges"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "c",
         "cpp",
         "csharp",
         "java",
         "javascript",
-        "rust",
-        "typescript"
+        "rust"
       ],
       "name": "fingerprint",
       "state": "unmeasured",
@@ -1779,6 +1798,20 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "review",
+      "dialect": "typescript",
+      "reading": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md",
+      "reason": "The TypeScript fingerprint is measured on its own. Review symbol comparison admits Go and has no TypeScript reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "typescript",
+      "reading": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md",
+      "reason": "Delta admits Go fingerprints. A separate TypeScript delta reading is owed under the open breadth row.",
+      "cap": "unmeasured"
+    },
     {
       "view": "review",
       "dialect": "python",
