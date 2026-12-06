@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -390,9 +389,7 @@ func TestSearchIgnore_FathomignoredDir_RefusedBothEngines(t *testing.T) {
 		t.Fatalf("searchWalk hits = %v, want exactly [pkg/a.go] (secrets/ excluded)", got)
 	}
 
-	if _, lerr := exec.LookPath("rg"); lerr != nil {
-		t.Skip("rg not on PATH — ripgrep engine not exercised directly here")
-	}
+	requireRipgrep(t)
 	rgHits, _, err := searchRipgrep(context.Background(), root, searchOpts{pattern: "Needle", caseSensitive: true, ignorePatterns: patterns})
 	if err != nil {
 		t.Fatalf("searchRipgrep: %v", err)
@@ -480,9 +477,7 @@ func TestSearchEnvFile_RefusedBothEngines(t *testing.T) {
 		t.Fatalf("searchWalk hits = %v, want exactly [pkg/a.go] (prod.env excluded)", got)
 	}
 
-	if _, lerr := exec.LookPath("rg"); lerr != nil {
-		t.Skip("rg not on PATH — ripgrep engine not exercised directly here")
-	}
+	requireRipgrep(t)
 	rgHits, _, err := searchRipgrep(context.Background(), root, searchOpts{pattern: "Needle", caseSensitive: true})
 	if err != nil {
 		t.Fatalf("searchRipgrep: %v", err)

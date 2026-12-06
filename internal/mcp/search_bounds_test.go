@@ -12,6 +12,16 @@ import (
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
 
+func requireRipgrep(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("rg"); err != nil {
+		if _, ci := os.LookupEnv("CI"); ci {
+			t.Fatal("ripgrep (rg) is required on CI and missing from PATH")
+		}
+		t.Skip("rg not on PATH")
+	}
+}
+
 // rootedSearchBackend registers one service root.
 type rootedSearchBackend struct {
 	QueryInterface
@@ -31,9 +41,7 @@ func (b rootedSearchBackend) ListAllSymbols(context.Context, string) ([]core.Sym
 // names a stopped search, and serves a bare root only inside a registered
 // service root.
 func TestSearchRipgrep_ByteCapKillsAndRootRestricted(t *testing.T) {
-	if _, err := exec.LookPath("rg"); err != nil {
-		t.Skip("rg not on PATH")
-	}
+	requireRipgrep(t)
 	root := t.TempDir()
 	var b strings.Builder
 	for i := 0; i < 40000; i++ {

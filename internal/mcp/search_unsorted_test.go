@@ -7,7 +7,6 @@ package mcp
 
 import (
 	"context"
-	"os/exec"
 	"reflect"
 	"strconv"
 	"strings"
@@ -19,9 +18,7 @@ import (
 // parallel run any order; the hits come back in byte order of the path,
 // then line, the order every search caller renders.
 func TestSearchRipgrepOrdersHitsWithoutSortingTheRun(t *testing.T) {
-	if _, err := exec.LookPath("rg"); err != nil {
-		t.Skip("rg not on PATH")
-	}
+	requireRipgrep(t)
 	root := t.TempDir()
 	body := "needle one\nfiller\nneedle two\n"
 	for _, rel := range []string{"b.txt", "a/x.txt", "a-b.txt", "a/y/z.txt"} {
@@ -49,9 +46,7 @@ func TestSearchRipgrepOrdersHitsWithoutSortingTheRun(t *testing.T) {
 // files a parallel run reached first varies. A capped search is run again
 // in path order, so the same files are served on every call.
 func TestSearchRipgrepCappedOutputStaysDeterministic(t *testing.T) {
-	if _, err := exec.LookPath("rg"); err != nil {
-		t.Skip("rg not on PATH")
-	}
+	requireRipgrep(t)
 	root := t.TempDir()
 	line := "needle padding padding padding padding padding\n"
 	for _, rel := range []string{"d.txt", "c.txt", "b.txt", "a.txt", "e.txt", "f.txt"} {

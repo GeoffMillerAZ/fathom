@@ -3,7 +3,6 @@ package mcp
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"testing"
@@ -67,26 +66,26 @@ func TestSearchPathDirectoryIsTheRoot(t *testing.T) {
 		},
 	}
 	for name, run := range engines {
-		if name == "ripgrep" {
-			if _, err := exec.LookPath("rg"); err != nil {
-				continue
+		t.Run(name, func(t *testing.T) {
+			if name == "ripgrep" {
+				requireRipgrep(t)
 			}
-		}
-		for _, c := range cases {
-			hits, err := run(root, searchOpts{pattern: "needle", caseSensitive: true, pathGlob: c.path})
-			if err != nil {
-				t.Fatalf("%s %q: %v", name, c.path, err)
-			}
-			got := searchPathFiles(hits)
-			if len(got) != len(c.want) {
-				t.Fatalf("%s path %q: got %v want %v", name, c.path, got, c.want)
-			}
-			for i := range got {
-				if got[i] != c.want[i] {
+			for _, c := range cases {
+				hits, err := run(root, searchOpts{pattern: "needle", caseSensitive: true, pathGlob: c.path})
+				if err != nil {
+					t.Fatalf("%s %q: %v", name, c.path, err)
+				}
+				got := searchPathFiles(hits)
+				if len(got) != len(c.want) {
 					t.Fatalf("%s path %q: got %v want %v", name, c.path, got, c.want)
 				}
+				for i := range got {
+					if got[i] != c.want[i] {
+						t.Fatalf("%s path %q: got %v want %v", name, c.path, got, c.want)
+					}
+				}
 			}
-		}
+		})
 	}
 }
 
