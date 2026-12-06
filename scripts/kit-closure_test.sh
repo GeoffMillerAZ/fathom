@@ -78,6 +78,61 @@ printf 'workspace/\n' > "${C}/.gitignore"
 
 run() { ( cd "${C}" && GOWORK=off bash scripts/kit-closure.sh "$@" ) > "${TMP}/out" 2> "${TMP}/err"; }
 
+# HK-17: the full mirror is visible during discovery. Only the consumer
+# roots and the named kit command need a strict dependency traversal.
+make_discovery_fixture() {
+  local fixture="$1" file
+  mkdir -p "${fixture}/scripts" "${fixture}/${KP}/cmd/appkit" "${fixture}/${KP}/fathom-pack"
+  cp "${SCRIPT_DIR}/kit-closure.sh" "${fixture}/scripts/"
+  cp "${C}/.gitignore" "${fixture}/"
+  for file in .vendor-commit AGENTS.md CLAUDE.md LICENSE.md README.md go.mod.upstream go.sum.upstream; do
+    cp "${K}/${file}" "${fixture}/${KP}/"
+  done
+  printf 'module example.com/discovery\n\ngo 1.26\n' > "${fixture}/go.mod"
+  printf 'package consumer\n' > "${fixture}/consumer.go"
+  printf 'package main\nfunc main() {}\n' > "${fixture}/${KP}/cmd/appkit/main.go"
+  ( cd "${fixture}" && git init -q && git add -A )
+}
+
+run_discovery() {
+  local C="$1"
+  run --write
+}
+
+missing='example.invalid/kit-closure/missing'
+fixture="${TMP}/discovery-unused-kit"
+make_discovery_fixture "${fixture}"
+mkdir "${fixture}/${KP}/unused"
+printf 'package unused\nimport _ "%s"\n' "${missing}" > "${fixture}/${KP}/unused/missing.go"
+run_discovery "${fixture}" || fail "an unrelated mirror package stopped root discovery: $(cat "${TMP}/err")"
+if grep -Fq "${KP}/unused/missing.go" "${fixture}/${KP}.keep"; then
+  fail "an unrelated mirror package was kept"
+fi
+ok "an unrelated mirror package can have an unavailable import during root discovery"
+
+fixture="${TMP}/discovery-consumer"
+make_discovery_fixture "${fixture}"
+printf 'package consumer\nimport _ "%s"\n' "${missing}" > "${fixture}/consumer.go"
+run_discovery "${fixture}" && fail "consumer closure accepted a missing import"
+grep -Fq 'go list -deps failed' "${TMP}/err" || fail "consumer import did not reach strict closure: $(cat "${TMP}/err")"
+grep -Fq "${missing}" "${TMP}/err" || fail "consumer closure did not name its missing import"
+ok "consumer dependency traversal rejects its missing import"
+
+fixture="${TMP}/discovery-kit-command"
+make_discovery_fixture "${fixture}"
+printf 'package main\nimport _ "%s"\nfunc main() {}\n' "${missing}" > "${fixture}/${KP}/cmd/appkit/main.go"
+run_discovery "${fixture}" && fail "kit command closure accepted a missing import"
+grep -Fq 'go list -deps failed' "${TMP}/err" || fail "kit command did not reach strict closure: $(cat "${TMP}/err")"
+grep -Fq "${missing}" "${TMP}/err" || fail "kit command closure did not name its missing import"
+ok "kit command traversal rejects its missing import"
+
+fixture="${TMP}/discovery-empty"
+make_discovery_fixture "${fixture}"
+rm "${fixture}/consumer.go"
+run_discovery "${fixture}" && fail "empty consumer roots were accepted"
+grep -Fq 'go list found no packages of example.com/discovery' "${TMP}/err" || fail "empty discovery did not name the consumer: $(cat "${TMP}/err")"
+ok "root discovery requires a consumer package"
+
 run || fail "print mode failed: $(cat "${TMP}/err")"
 for f in .vendor-commit AGENTS.md CLAUDE.md LICENSE.md README.md cmd/appkit/main.go cue/tokens/kit.cue fathom-pack/layers/a.cue go.mod.upstream go.sum.upstream internal/tw/tw.go ui/card/card.css ui/card/card.go ui/card/card_test.go ui/card/card_windows.go ui/helper/helper.go; do
   printf '%s/%s\n' "${KP}" "${f}"

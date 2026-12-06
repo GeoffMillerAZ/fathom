@@ -51,6 +51,10 @@
 # A stylesheet source glob keeps production Go files and supplies no reason
 # for a _test.go file. Another reason can still keep that test file.
 #
+# Root discovery tolerates package errors because sync presents the full
+# rewritten mirror, including packages outside the consumer's dependencies.
+# The consumer roots and the kit command are traversed strictly.
+#
 # Usage:
 #   bash scripts/kit-closure.sh [--kit app-kit|agentic-kit] MODE
 #   (no mode)   print the computed closure
@@ -186,7 +190,7 @@ go_closure() {
   : > "${WORK}/deps-b"
   for platform in "${PLATFORMS[@]}"; do
     local roots=()
-    golist "${platform}" "${WORK}/roots" ./...
+    golist "${platform}" "${WORK}/roots" -e -f '{{.ImportPath}}' ./...
     while IFS= read -r p; do roots+=("${p}"); done < <(grep -v "^${mod}/third_party/" "${WORK}/roots")
     [ "${#roots[@]}" -gt 0 ] || fail "go list found no packages of ${mod}"
     golist "${platform}" "${WORK}/d" -deps -test -f '{{.ImportPath}}' "${roots[@]}"

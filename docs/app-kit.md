@@ -659,6 +659,9 @@ with an in-tree replacement. ADR-019 requires its exact stamped mirror, and the 
 `third_party/app-kit/.vendor-commit` is `d34067a7937732230e111f9d403012b7559508f3` (earlier `bcfeb8e`, `f7ab0fbd`,
 `dc77e66`, `d9dd789`, then `9fa58e6`). A local `go.work` no longer resolves the sibling (ADR-070 decision 7);
 a sibling change reaches fathom through `scripts/sync-vendor.sh app-kit`.
+During sync, root discovery tolerates package errors from the full mirror.
+The consumer roots and `cmd/appkit` then get strict readonly dependency
+checks on the consumer module graph.
 The adoption checker observes declarations/hashes, not effective Go resolution. The owner authorized this scoped mirror refresh on 2026-09-14
 while the other Claude Code session was paused. Its unrelated edits, agentic-kit
 pin/mirror and existing token identity remain unchanged. No release or deployment.
