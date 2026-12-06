@@ -114,6 +114,26 @@ flips=0
 cmd_of() {
   awk -v k="  $1)" '$0 == k { f = 1; next } f && /CMDS=\(/ { sub(/.*CMDS=\(/, ""); sub(/\).*/, ""); print; exit }' scripts/kit-closure.sh
 }
+# A written non-Go proof cannot cover an a/b-only Go file that was not proven.
+guard_kit=app-kit
+guard_tree="${TMP}/guard"
+guard_mirror="third_party/${guard_kit}"
+guard_entry="${guard_mirror}/$(cmd_of "${guard_kit}")"
+mkdir -p "${guard_tree}/${guard_entry}"
+printf 'module example.com/fixture\n\ngo 1.27\n' > "${guard_tree}/go.mod"
+printf 'package main\n\nfunc main() {}\n' > "${guard_tree}/${guard_entry}/main.go"
+printf 'written only\n' > "${guard_tree}/${guard_mirror}/written.txt"
+printf 'See %s/written.txt\n' "${guard_mirror}" > "${guard_tree}/name.md"
+printf 'b\t%s/main.go\tentry\na\t%s/absent.go\tmissing Go member\n' "${guard_entry}" "${guard_entry}" > "${TMP}/guard.reasons"
+guard_code=0
+bash scripts/kit-needs-check.sh --kit "${guard_kit}" --tree "${guard_tree}" --reasons "${TMP}/guard.reasons" \
+  --bin "${TMP}/fathom-lang" --out "${TMP}/out" > "${TMP}/guard.log" 2>&1 || guard_code=$?
+jq -e '.check.verdict == "pass" and .check.counts.proven == 2 and .check.counts.proven_written == 1' \
+  "${TMP}/out/${guard_kit}.json" > /dev/null || { cat "${TMP}/guard.log" >&2; fail "wrong a/b guard fixture counts"; }
+[ "${guard_code}" -eq 1 ] && grep -q 'proves too little' "${TMP}/guard.log" \
+  || { cat "${TMP}/guard.log" >&2; fail "written proof hid an unproven a/b-only Go file (exit ${guard_code})"; }
+ok "written proof cannot cover an unproven a/b-only Go file"
+
 # reasons_with <kit> <reason>: every keep-list path declared as include, the
 # entry's non-test Go files given <reason> alone instead.
 reasons_with() {

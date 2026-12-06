@@ -34,7 +34,7 @@
     "written_patterns": { "description": "LX-69a: written names that hold * or ?, whose run ended at [, { or $ (the text was cut and may name another file), or that hold a .. segment; why says which. Listed, never kept, never a verdict.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
     "written_missing": { "description": "LX-69a: written names that name nothing in the tree (or an irregular file, with why). Counted, never a verdict: a name is not a build.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
     "written_links": { "description": "LX-69a: written names whose path passes through a symbolic link. The link is not followed: listed, never kept.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
-    "written_unread": { "description": "LX-69a: files the written walk did not read, with the reason (max_file_bytes, nul byte, unreadable, max_files, deadline). None is a stopper and none enters limits.reached: an unread naming file can only leave a provider file unexplained, never falsely proven.", "type": "array", "items": { "$ref": "#/$defs/Skip" } }
+    "written_unread": { "description": "LX-69a: files the written walk did not read, with the reason (max_file_bytes, nul byte, unreadable, max_files, or deadline: the walk stopped here; this file and every later file in walk order are unread). None is a stopper and none enters limits.reached: an unread naming file can only leave a provider file unexplained, never falsely proven.", "type": "array", "items": { "$ref": "#/$defs/Skip" } }
   },
   "required": ["schema_version", "module", "provider", "consumer", "no_tests", "on_unknown", "complete", "needed_directories", "kept", "stoppers", "unresolved_listed", "kept_without_proof", "reaches", "consumer_directories", "passed_through_directories", "outside_modules", "consumer_files", "provider_files", "skipped", "limits", "deadline"],
   "additionalProperties": false,
@@ -214,7 +214,7 @@
       "description": "LX-69a: what the -written walk read: its scope in words (every regular file under the root outside the provider and written_exclude; directories named .git skipped, no symbolic link followed; -consumer does not narrow it), and the files read whole and the bytes read. With a root below the repository root, a repository-root spelling in a document can name a file of another tree.",
       "type": "object",
       "properties": {
-        "scope": { "type": "string" },
+        "scope": { "type": "string", "description": "When interrupted, scope ends with: the walk was cut at the deadline." },
         "files": { "type": "integer", "minimum": 0 },
         "bytes": { "type": "integer", "minimum": 0 }
       },

@@ -174,14 +174,14 @@ for k in "${kits[@]}"; do
   # LX-69a: the declarations a written path makes redundant.
   written="$(jq -r '[.kept[] | select(.reason == "written path") | .path] as $w | [.check.redundant_declarations[] | select(.path as $p | $w | index($p))] | length' "${report}")"
   ab="$(awk -F'\t' '$1 == "a" || $1 == "b" { print $2 }' "${WORK}/${k}.reasons" | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(cut -f1 "${WORK}/${k}.declared") | wc -l | tr -d ' ')"
-  proven="$(jq -r '.check.counts.proven' "${report}")"
+  proven="$(jq -r '.check.counts | .proven - .proven_written' "${report}")"
   if [ "${verdict}" = "pass" ] && [ "${code}" -eq 0 ]; then
     if [ "${ab}" -ge 1 ] && [ "${proven}" -ge "${ab}" ]; then
       echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b; ${written} declarations redundant by a written path"
       continue
     fi
     rc=1
-    echo "kit-needs-check: ${mirror} reads pass but proves too little: ${ab} kept only for a or b (want at least 1), proven ${proven} (want at least ${ab})" >&2
+    echo "kit-needs-check: ${mirror} reads pass but proves too little: ${ab} kept only for a or b (want at least 1), proven excluding written paths ${proven} (want at least ${ab})" >&2
     continue
   fi
   rc=1

@@ -44,7 +44,7 @@ const (
 	NeedsWrittenNUL        = "nul byte"
 	NeedsWrittenUnreadable = "unreadable"
 	NeedsWrittenMaxFiles   = "max_files"
-	NeedsWrittenDeadline   = "deadline"
+	NeedsWrittenDeadline   = "deadline: the walk stopped here; this file and every later file in walk order are unread"
 )
 
 // The whys of a written pattern (written_patterns).
@@ -60,8 +60,9 @@ const (
 const NeedsWrittenIrregular = "an irregular file, not a regular one"
 
 // NeedsWrittenName is one occurrence that keeps nothing: its text (the
-// provider path, a slash, the run, trailing dots and slashes removed), the
-// file and line that hold it, and why, for a pattern.
+// provider path, a slash, the run), the file and line that hold it, and why,
+// for a pattern. Trailing dots and slashes are trimmed unless the raw run
+// contains a .. segment.
 type NeedsWrittenName struct {
 	Path string `json:"path"`
 	File string `json:"file"`
@@ -139,15 +140,14 @@ type needsWrittenOcc struct {
 	cut  byte // the byte that ended the run, 0 at the end of the file
 }
 
-// needsWrittenScan finds the W2 occurrences of provider in data.
-func needsWrittenScan(data []byte, provider, file string) []needsWrittenOcc {
-	var out []needsWrittenOcc
+// needsWrittenScan visits the W2 occurrences of provider in data in source order.
+func needsWrittenScan(data []byte, provider, file string, visit func(needsWrittenOcc)) {
 	p := []byte(provider + "/")
 	line, counted := 1, 0
 	for from := 0; ; {
 		i := bytes.Index(data[from:], p)
 		if i < 0 {
-			return out
+			return
 		}
 		i += from
 		from = i + 1
@@ -167,7 +167,7 @@ func needsWrittenScan(data []byte, provider, file string) []needsWrittenOcc {
 		}
 		line += bytes.Count(data[counted:i], []byte("\n"))
 		counted = i
-		out = append(out, needsWrittenOcc{text: strings.TrimRight(string(data[i:j]), "./"), file: file, line: line, cut: cut})
+		visit(needsWrittenOcc{text: string(data[i:j]), file: file, line: line, cut: cut})
 	}
 }
 
@@ -181,48 +181,57 @@ const (
 	writtenLink
 )
 
-// writtenClass classes one occurrence by an Lstat of each segment under the
-// provider: a symbolic link anywhere on the path is a link, never followed.
+// writtenClass matches each segment against the provider's directory entries.
+// A symbolic link anywhere on the path is listed and never followed.
 func (n *needsRun) writtenClass(o needsWrittenOcc) (class int, clean, why string) {
-	switch {
-	case strings.ContainsAny(o.text, "*?"):
-		return writtenPattern, o.text, NeedsWrittenGlob
-	case o.cut == '[' || o.cut == '{' || o.cut == '$':
-		return writtenPattern, o.text, NeedsWrittenCut
-	case slices.Contains(strings.Split(o.text, "/"), ".."):
-		return writtenPattern, o.text, NeedsWrittenDotDot
+	for segment := range strings.SplitSeq(o.text, "/") {
+		if segment == ".." {
+			return writtenPattern, o.text, NeedsWrittenDotDot
+		}
 	}
-	clean = path.Clean(o.text)
+	text := strings.TrimRight(o.text, "./")
+	switch {
+	case strings.ContainsAny(text, "*?"):
+		return writtenPattern, text, NeedsWrittenGlob
+	case o.cut == '[' || o.cut == '{' || o.cut == '$':
+		return writtenPattern, text, NeedsWrittenCut
+	}
+	clean = path.Clean(text)
 	if clean == n.opt.Provider {
 		return writtenDirectory, clean, ""
 	}
-	cur := n.opt.Provider
+	parent := n.opt.Provider
 	rest := strings.Split(strings.TrimPrefix(clean, n.opt.Provider+"/"), "/")
 	for i, seg := range rest {
-		cur += "/" + seg
-		info, err := fs.Lstat(n.fsys, cur)
-		switch {
-		case err != nil:
+		entries, err := fs.ReadDir(n.fsys, parent)
+		if err != nil {
 			return writtenMissing, clean, ""
-		case info.Mode()&fs.ModeSymlink != 0:
+		}
+		index := slices.IndexFunc(entries, func(entry fs.DirEntry) bool { return entry.Name() == seg })
+		if index < 0 {
+			return writtenMissing, clean, ""
+		}
+		entry := entries[index]
+		switch {
+		case entry.Type()&fs.ModeSymlink != 0:
 			return writtenLink, clean, ""
-		case i < len(rest)-1 && !info.IsDir():
+		case i < len(rest)-1 && !entry.IsDir():
 			return writtenMissing, clean, ""
 		case i < len(rest)-1:
-			continue
-		case info.IsDir():
+			parent += "/" + entry.Name()
+		case entry.IsDir():
 			return writtenDirectory, clean, ""
-		case !info.Mode().IsRegular():
+		case !entry.Type().IsRegular():
 			return writtenMissing, clean, NeedsWrittenIrregular
-		case strings.HasSuffix(clean, ".go"):
+		case strings.HasSuffix(entry.Name(), ".go"):
 			return writtenGo, clean, ""
 		}
 	}
 	return writtenKept, clean, ""
 }
 
-// written is W1 to W4: the written walk, then the class of each occurrence.
-// It runs after the check's walk, so its limits never change that walk.
+// written is W1 to W4: the written walk and classification of each occurrence.
+// It is the last walk, so its limits never change an earlier walk's result.
 func (n *needsRun) written() {
 	w := &NeedsWritten{WrittenExclude: n.opt.WrittenExclude}
 	n.rep.NeedsWritten = w
@@ -242,9 +251,32 @@ func (n *needsRun) written() {
 		return false
 	}
 	unread := func(p, reason string) { w.WrittenUnread = append(w.WrittenUnread, NeedsSkip{Path: p, Reason: reason}) }
-	var occ []needsWrittenOcc
+	// The walk is lexical, so the first occurrence of a file is its
+	// smallest (file, line): the chain is that one step.
+	record := func(o needsWrittenOcc) {
+		class, clean, why := n.writtenClass(o)
+		name := NeedsWrittenName{Path: clean, File: o.file, Line: o.line, Why: why}
+		switch class {
+		case writtenKept:
+			n.keep(clean, clean, "", NeedsWrittenPath, []NeedsStep{{File: o.file, Line: o.line, Kind: NeedsWrittenPath}})
+		case writtenGo:
+			w.WrittenGo = append(w.WrittenGo, name)
+		case writtenDirectory:
+			w.WrittenDirectories = append(w.WrittenDirectories, name)
+		case writtenPattern:
+			w.WrittenPatterns = append(w.WrittenPatterns, name)
+		case writtenMissing:
+			w.WrittenMissing = append(w.WrittenMissing, name)
+		case writtenLink:
+			w.WrittenLinks = append(w.WrittenLinks, name)
+		}
+	}
 	count := 0
-	stopped := false
+	deadline := func(q string) error {
+		unread(q, NeedsWrittenDeadline)
+		w.WrittenRead.Scope += "; the walk was cut at the deadline"
+		return fs.SkipAll
+	}
 	_ = fs.WalkDir(n.fsys, ".", func(q string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if q != "." {
@@ -264,11 +296,8 @@ func (n *needsRun) written() {
 		if excluded(q) || !d.Type().IsRegular() {
 			return nil
 		}
-		if stopped || n.ctx.Err() != nil {
-			// The deadline: this file and the rest of the walk are unread.
-			unread(q, NeedsWrittenDeadline)
-			stopped = true
-			return fs.SkipAll
+		if n.ctx.Err() != nil {
+			return deadline(q)
 		}
 		if count >= n.opt.MaxFiles {
 			unread(q, NeedsWrittenMaxFiles)
@@ -277,34 +306,17 @@ func (n *needsRun) written() {
 		count++
 		data, reason := n.writtenRead(q)
 		w.WrittenRead.Bytes += int64(len(data))
+		if n.ctx.Err() != nil {
+			return deadline(q)
+		}
 		if reason != "" {
 			unread(q, reason)
 			return nil
 		}
 		w.WrittenRead.Files++
-		occ = append(occ, needsWrittenScan(data, n.opt.Provider, q)...)
+		needsWrittenScan(data, n.opt.Provider, q, record)
 		return nil
 	})
-	// The walk is lexical, so the first occurrence of a file is its
-	// smallest (file, line): the chain is that one step.
-	for _, o := range occ {
-		class, clean, why := n.writtenClass(o)
-		name := NeedsWrittenName{Path: clean, File: o.file, Line: o.line, Why: why}
-		switch class {
-		case writtenKept:
-			n.keep(clean, clean, "", NeedsWrittenPath, []NeedsStep{{File: o.file, Line: o.line, Kind: NeedsWrittenPath}})
-		case writtenGo:
-			w.WrittenGo = append(w.WrittenGo, name)
-		case writtenDirectory:
-			w.WrittenDirectories = append(w.WrittenDirectories, name)
-		case writtenPattern:
-			w.WrittenPatterns = append(w.WrittenPatterns, name)
-		case writtenMissing:
-			w.WrittenMissing = append(w.WrittenMissing, name)
-		case writtenLink:
-			w.WrittenLinks = append(w.WrittenLinks, name)
-		}
-	}
 	byName := func(a, b NeedsWrittenName) int {
 		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), strings.Compare(a.Why, b.Why))
 	}
@@ -333,6 +345,9 @@ func (n *needsRun) writtenRead(name string) ([]byte, string) {
 		return nil, NeedsWrittenUnreadable
 	}
 	defer f.Close()
+	if n.ctx.Err() != nil {
+		return nil, NeedsWrittenDeadline
+	}
 	data, err := io.ReadAll(io.LimitReader(f, int64(NeedsMaxFileBytes)+1))
 	switch {
 	case err != nil:

@@ -250,16 +250,12 @@ func (n *needsRun) parseDeclared() {
 	}
 }
 
-// checkProvider lists the provider with the check's own walk (E4) and classes each
-// entry. It runs in finish, before the report is sorted.
-func (n *needsRun) checkProvider() {
-	c := &NeedsCheck{}
-	n.rep.Check = c
+type needsCheckLink struct{ name, target string }
+
+// checkProvider lists the provider with the check's own walk (E4).
+func (n *needsRun) checkProvider() (files []string, links []needsCheckLink, irregular []string) {
+	n.rep.Check = &NeedsCheck{}
 	n.parseDeclared()
-	type link struct{ name, target string }
-	var files []string
-	var links []link
-	var irregular []string
 	count := 0
 	_ = fs.WalkDir(n.fsys, n.opt.Provider, func(q string, d fs.DirEntry, err error) error {
 		if n.ctx.Err() != nil {
@@ -290,7 +286,7 @@ func (n *needsRun) checkProvider() {
 			if err != nil {
 				target = ""
 			}
-			links = append(links, link{q, target})
+			links = append(links, needsCheckLink{q, target})
 		case d.Type().IsRegular():
 			files = append(files, q)
 		default:
@@ -298,9 +294,12 @@ func (n *needsRun) checkProvider() {
 		}
 		return nil
 	})
-	if n.opt.Written {
-		n.written()
-	}
+	return files, links, irregular
+}
+
+// classifyProvider accounts for the listed entries after all proof is gathered.
+func (n *needsRun) classifyProvider(files []string, links []needsCheckLink, irregular []string) {
+	c := n.rep.Check
 	// A declaration names a file only under a spelling the walk listed:
 	// any other is a failed declaration, never dropped from every list.
 	listed := map[string]bool{}

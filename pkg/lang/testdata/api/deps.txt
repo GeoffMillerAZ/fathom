@@ -80,7 +80,7 @@ const (
 	NeedsWrittenNUL        = "nul byte"
 	NeedsWrittenUnreadable = "unreadable"
 	NeedsWrittenMaxFiles   = "max_files"
-	NeedsWrittenDeadline   = "deadline"
+	NeedsWrittenDeadline   = "deadline: the walk stopped here; this file and every later file in walk order are unread"
 )
     The reasons of a file the written walk did not read (written_unread).
     None is a stopper and none enters limits.reached: an unread naming file can
@@ -471,8 +471,9 @@ type NeedsWrittenName struct {
 	Why  string `json:"why,omitempty"`
 }
     NeedsWrittenName is one occurrence that keeps nothing: its text (the
-    provider path, a slash, the run, trailing dots and slashes removed),
-    the file and line that hold it, and why, for a pattern.
+    provider path, a slash, the run), the file and line that hold it, and why,
+    for a pattern. Trailing dots and slashes are trimmed unless the raw run
+    contains a .. segment.
 
 type NeedsWrittenRead struct {
 	Scope string `json:"scope"`

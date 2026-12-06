@@ -1602,14 +1602,24 @@ func (n *needsRun) finish() NeedsReport {
 	for _, unit := range slices.Sorted(maps.Keys(native)) {
 		n.stop(NeedsOutsideCompleteSet, native[unit], 0, "", "a native file in a needed directory")
 	}
-	switch {
-	case n.opt.Check:
-		n.checkProvider() // runs the written walk after its own (W1)
-	case n.opt.Written:
-		n.written()
+	var files, irregular []string
+	var links []needsCheckLink
+	if n.opt.Check {
+		files, links, irregular = n.checkProvider()
 	}
 	if n.opt.OnUnknown == NeedsWiden && len(n.widen) > 0 {
 		n.widenUnits()
+	}
+	if n.opt.Written {
+		n.written()
+		// A file proven during the last walk leaves the unproven set.
+		n.rep.KeptWithoutProof = slices.DeleteFunc(n.rep.KeptWithoutProof, func(file NeedsWidened) bool {
+			_, proven := n.kept[file.Path]
+			return proven
+		})
+	}
+	if n.opt.Check {
+		n.classifyProvider(files, links, irregular)
 	}
 	r := n.rep
 	r.Needed = slices.Sorted(func(yield func(string) bool) {
