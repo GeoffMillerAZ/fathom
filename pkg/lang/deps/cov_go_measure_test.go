@@ -89,6 +89,24 @@ func godGoPins(t *testing.T, root string) []covGoPin {
 	return pins.Subjects
 }
 
+func godGoSelection(t *testing.T, dir string, pinned []string) []string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, "grading-selection.json"))
+	if err != nil {
+		t.Fatal("Go module grading selection unavailable")
+	}
+	var grading []string
+	if json.Unmarshal(data, &grading) != nil || grading == nil {
+		t.Fatal("invalid Go module grading selection")
+	}
+	for i, file := range grading {
+		if _, ok := slices.BinarySearch(pinned, file); !ok || i > 0 && grading[i-1] >= file {
+			t.Fatal("Go module grading selection is not a sorted subset of the frozen input")
+		}
+	}
+	return grading
+}
+
 // TestCOVGoAdmission exposes candidate completeness with an explicit trust opt-in.
 // It cannot change the reader's admission flag or the public measured set.
 func TestCOVGoAdmission(t *testing.T) {
@@ -153,6 +171,9 @@ func TestCOVGoAdmission(t *testing.T) {
 		}
 		if json.Unmarshal(receipt, &provenance) != nil || len(provenance.Captures) != 2 {
 			t.Fatal("Go native provenance unavailable")
+		}
+		if god && os.Getenv("FATHOM_GOD_MODULE_EXCLUSIONS") == "1" {
+			selected = godGoSelection(t, dir, selected)
 		}
 		var native [2]covGoNative
 		gaps := [2]map[string]int{{}, {}}

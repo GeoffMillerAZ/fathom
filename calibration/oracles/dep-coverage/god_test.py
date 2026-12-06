@@ -1,13 +1,16 @@
 """GOD-0 controls. No held inputs are needed by these tests."""
 import contextlib
 import hashlib
+import os
+import socketserver
 import io
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+from zipfile import ZipFile
 import unittest
 from unittest.mock import patch
 
@@ -59,104 +62,246 @@ class NativeIdentity(unittest.TestCase):
             self.assertEqual(god_run.overlap(legacy, current), (3, ['a.go']))
 
 
-class CacheManifest(unittest.TestCase):
-    def test_checksum_manifest_does_not_invent_payload_pins(self):
-        sums = god_run.parse_sums(['example.org/Foo v1.2.3/go.mod h1:' + 'a'*43 + '=\n'])
-        self.assertEqual(set(sums['example.org/Foo', 'v1.2.3']), {'go.mod'})
-        self.assertEqual(god_run.escape('example.org/Foo'), 'example.org/!foo')
-        self.assertEqual(god_run.mod_checksum(b'module x\n'), 'h1:bKYNTh+vo5+F34HHOy4dca0+SoibMve/ocX8Qhd4v5Y=')
-
-    def test_refuses_conflicting_or_unsafe_manifest(self):
-        valid = 'example.org/pkg v1.0.0/go.mod h1:' + 'a'*43 + '=\n'
-        with self.assertRaises(ValueError):
-            god_run.parse_sums([valid, valid.replace('a'*43, 'b'*43)])
-        with self.assertRaises(ValueError):
-            god_run.parse_sums([valid.replace('example.org/pkg', 'example.org/../../pkg')])
-
-
-class PrefillManifestScope(unittest.TestCase):
-    def campaign(self, root, *, malformed_active=False):
+class ModuleExclusion(unittest.TestCase):
+    def fixture(self, root, fault, good_files=9, nested_good=False):
         source = root / 'sources' / 'fixture'
-        source.mkdir(parents=True)
-        sum_line = 'example.org/library v1.2.3/go.mod h1:' + 'a' * 43 + '=\n'
+        dependency = 'example.org/fixture-dependency'
+        version = 'v1.0.0'
+        proxy = root / 'proxy' / dependency / '@v'
+        proxy.mkdir(parents=True)
+        dependency_mod = f'module {dependency}\n\ngo 1.27\n'
+        if fault != 'download':
+            (proxy / f'{version}.mod').write_text(dependency_mod)
+            (proxy / f'{version}.info').write_text(json.dumps({'Version': version, 'Time': '2020-01-01T00:00:00Z'}))
+            with ZipFile(proxy / f'{version}.zip', 'w') as archive:
+                archive.writestr(f'{dependency}@{version}/go.mod', dependency_mod)
+                archive.writestr(f'{dependency}@{version}/dependency.go', 'package dependency\n')
+
+        moddir = 'testdata/failing'
         files = {
             'go.mod': 'module example.org/fixture\n\ngo 1.27\n',
-            'go.sum': 'malformed active checksum\n' if malformed_active else sum_line,
-            'root.go': 'package fixture\n',
-            'nested/go.mod': 'module example.org/fixture/nested\n\ngo 1.27\n',
-            'nested/go.sum': sum_line.replace('v1.2.3', 'v1.2.4'),
-            'nested/child.go': 'package nested\n',
-            'testdata/example/go.sum': 'malformed inactive checksum\n',
-            'go.work.sum': 'workspace checksums are inactive with GOWORK off\n',
+            'testdata/go.sum': 'outside a module manifest\n',
+            f'{moddir}/go.mod': 'module example.org/fixture/bad\n\ngo 1.27\n\n'
+                              f'require {dependency} {version}\n',
+            f'{moddir}/failed.go': f'package failing\nimport _ "{dependency}"\n',
         }
+        if fault == 'manifest':
+            files[f'{moddir}/go.mod'] = 'invented-directive true\n'
+        elif fault == 'malformed-checksum':
+            files[f'{moddir}/go.sum'] = 'bad checksum record here unexpected\n'
+        elif fault == 'missing-checksum':
+            files[f'{moddir}/go.sum'] = ''
+        elif fault == 'download':
+            unknown = 'h1:' + 'A' * 43 + '='
+            files[f'{moddir}/go.sum'] = (f'{dependency} {version} {unknown}\n'
+                                        f'{dependency} {version}/go.mod {unknown}\n')
+        elif fault == 'package-list':
+            files[f'{moddir}/go.mod'] = 'module example.org/fixture/bad\n\ngo 1.27\n'
+            files[f'{moddir}/failed.go'] = 'invalid package declaration\n'
+        good = {'sibling/healthy.go'}
+        files['sibling/go.mod'] = 'module example.org/fixture/sibling\n\ngo 1.27\n'
+        files['sibling/healthy.go'] = 'package sibling\nimport _ "fmt"\n'
+        if nested_good:
+            name = f'{moddir}/nested/healthy.go'
+            files[f'{moddir}/nested/go.mod'] = 'module example.org/fixture/nested\n\ngo 1.27\n'
+            files[name] = 'package nested\n'
+            good.add(name)
+            good_files -= 1
+        for number in range(good_files - 1):
+            name = f'kept{number}.go'
+            good.add(name)
+            files[name] = 'package fixture\n'
         for name, content in files.items():
             path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
+        if fault == 'healthy-download':
+            env = cov_go.environment('0')
+            env.update(GOPROXY=(root / 'proxy').as_uri(), GOMODCACHE=str(root / 'fixture-cache'),
+                       GOFLAGS='-p=2')
+            subprocess.run(['go', 'mod', 'tidy'], cwd=source / moddir, env=env, check=True,
+                           capture_output=True, timeout=60)
+            good.add(f'{moddir}/failed.go')
         cov_go.git(source, 'init', '-q')
         cov_go.git(source, 'add', '-A')
         cov_go.git(source, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.org',
-                   'commit', '-qm', 'freeze development fixture')
-        pin = {'subject': 'fixture', 'files': 2,
+                   'commit', '-qm', 'freeze development sibling fixture')
+        selected = sorted(good | {f'{moddir}/failed.go'})
+        pin = {'subject': 'fixture', 'files': len(selected),
                'commit': cov_go.git(source, 'rev-parse', 'HEAD').decode().strip(),
-               'selection_sha256': hashlib.sha256(b'nested/child.go\0root.go\0').hexdigest()}
+               'selection_sha256': hashlib.sha256(''.join(n + '\0' for n in selected).encode()).hexdigest()}
         here = root / 'instrument'
         here.mkdir()
-        god_run.write(here / 'cov_go_pins.json', {'subjects': [pin]})
-        output = root / 'campaign'
-        return source, here, output, ['god_run.py', 'development', str(root / 'sources'),
-                                      str(output), '--truth-only']
+        toolchain = json.loads(Path(cov_go.__file__).with_name('cov_go_pins.json').read_text())
+        god_run.write(here / 'cov_go_pins.json', toolchain | {'subjects': [pin]})
+        return here, root / 'proxy', sorted(good)
 
-    def test_inactive_tracked_checksum_is_counted_without_being_parsed(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            source, here, output, args = self.campaign(Path(tmp))
+    def call(self, root, here, proxy, output, *options):
+        args = ['god_run.py', 'development', str(root / 'sources'), str(output), *options]
+        proxy_url = proxy.as_uri() if isinstance(proxy, Path) else proxy
+        with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
+              patch.object(god_run, 'PROXY', proxy_url)):
+            return god_run.main()
 
-            # Exercise the real prefill stage on a copy of the committed fixture.
-            # The cache fetcher is stubbed so the fixture stays offline.
-            def run_prefill(_output, pools, action, *, truth_only):
-                self.assertEqual(pools, ('development',))
-                self.assertTrue(truth_only)
-                checkout = output / 'private-development' / 'fixture' / 'primary'
-                shutil.copytree(source, checkout)
-                action('development', 'prefill')
-                return True
+    def test_native_module_refusals_leave_healthy_sibling_truth(self):
+        for fault in ('malformed-checksum', 'manifest', 'missing-checksum', 'download', 'package-list'):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                here, proxy, good = self.fixture(root, fault)
+                output = root / 'campaign'
+                self.assertEqual(self.call(root, here, proxy, output, '--truth-only'), 0)
+                packet = json.loads((output / 'development.json').read_text())
+                self.assertEqual(packet['files_with_native_truth'], len(good))
+                row, = packet['module_exclusions']
+                self.assertEqual(row['excluded'], {fault: {'modules': 1, 'go_files': 1}})
+                self.assertEqual(row['tracked_go_files'], len(good) + 1)
+                self.assertFalse(row['inconclusive'])
+                self.assertEqual(json.loads((output / 'prefill-manifests.json').read_text()),
+                                 {'active_checksum_files': int(fault.endswith('checksum') or fault == 'download'),
+                                  'outside_build_checksum_files': 1})
+                for cgo in (0, 1):
+                    payload = output / 'private-development' / 'fixture' / f'truth-cgo{cgo}.json'
+                    truth = json.loads(payload.read_text())
+                    self.assertEqual([file['Path'] for file in truth['truth']], good)
+                    self.assertEqual(truth['gaps'], {})
+                self.assertNotIn('testdata', (output / 'development.json').read_text())
 
-            with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
-                  patch.object(god_run, 'run', side_effect=run_prefill),
-                  patch.object(god_run, 'prefill') as download):
-                self.assertEqual(god_run.main(), 0)
-            download.assert_called_once()
-            self.assertEqual(set(download.call_args.args[2]), {
-                ('example.org/library', 'v1.2.3'), ('example.org/library', 'v1.2.4'),
-            })
-            receipt = (output / 'prefill-manifests.json').read_text()
-            self.assertEqual(json.loads(receipt), {
-                'active_checksum_files': 2, 'outside_build_checksum_files': 2,
-            })
-            self.assertNotIn('testdata', receipt)
-            self.assertNotIn('fixture', receipt)
+    def test_healthy_download_is_reused_by_the_offline_native_listing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            here, proxy, good = self.fixture(root, 'healthy-download')
+            output = root / 'campaign'
+            self.assertEqual(self.call(root, here, proxy, output, '--truth-only'), 0)
+            packet = json.loads((output / 'development.json').read_text())
+            row, = packet['module_exclusions']
+            self.assertEqual(row['excluded'], {})
+            self.assertEqual(packet['files_with_native_truth'], len(good))
+            evidence = output / 'private-development' / 'fixture' / 'truth-cgo0.json'
+            files = json.loads(evidence.read_text())['truth']
+            linked = next(file['Edges'] for file in files if file['Path'] == 'testdata/failing/failed.go')
+            identity = next(edge['NativeImport'] for edge in linked if edge['Kind'] == 'import')
+            self.assertEqual(identity['module'], 'example.org/fixture-dependency')
+            self.assertEqual(identity['version'], 'v1.0.0')
 
-    def test_malformed_active_checksum_refuses_before_campaign_output(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            _, here, output, args = self.campaign(Path(tmp), malformed_active=True)
-            stderr = io.StringIO()
-            with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
-                  patch.object(god_run, 'run') as run, contextlib.redirect_stderr(stderr),
-                  self.assertRaises(SystemExit) as error):
-                god_run.main()
-            self.assertEqual(error.exception.code, 2)
-            run.assert_not_called()
-            self.assertFalse(output.exists())
-            self.assertEqual(stderr.getvalue().splitlines()[-1],
-                             'god_run.py: error: module-cache checksum manifests failed preflight')
-            self.assertNotIn('malformed active checksum', stderr.getvalue())
+    def test_exclusion_respects_the_nested_module_boundary(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            here, proxy, good = self.fixture(root, 'manifest', nested_good=True)
+            output = root / 'campaign'
+            self.assertEqual(self.call(root, here, proxy, output, '--truth-only'), 0)
+            packet = json.loads((output / 'development.json').read_text())
+            row, = packet['module_exclusions']
+            self.assertEqual(row['excluded'], {'manifest': {'modules': 1, 'go_files': 1}})
+            self.assertEqual(packet['files_with_native_truth'], len(good))
+            selection = output / 'private-development' / 'fixture' / 'grading-selection.json'
+            self.assertEqual(json.loads(selection.read_text()), good)
+
+    def test_reader_grades_only_the_retained_modules(self):
+        worker = os.environ.get('FATHOM_F96_TEST_WORKER')
+        if not worker:
+            self.skipTest('run with the dependency race worker to verify the scoring handoff')
+        for fault in ('malformed-checksum', 'manifest', 'missing-checksum', 'download', 'package-list'):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                here, proxy, good = self.fixture(root, fault)
+                output = root / 'campaign'
+                with patch.object(god_run, 'HERE', here):
+                    # The fixture native pins live outside the checkout. The worker
+                    # still runs from the repository that built it.
+                    launch = god_run.Campaign.observe
+
+                    def observe(campaign, pool):
+                        campaign.args.worker_cwd = Path(cov_go.__file__).resolve().parents[3] / 'pkg/lang/deps'
+                        launch(campaign, pool)
+
+                    with patch.object(god_run.Campaign, 'observe', observe):
+                        self.assertEqual(self.call(root, here, proxy, output, '--worker', worker), 0)
+                score = json.loads((output / 'development.json').read_text())
+                self.assertEqual(score['Files'], len(good))
+                self.assertEqual(score['CompleteWithOracle'], len(good))
+                self.assertTrue(all(score[bar] for bar in ('B1', 'B2', 'B3')))
+                before = output / 'private-development' / 'fixture' / 'reader-primary.json'
+                rows = json.loads(before.read_text())
+                self.assertEqual([row['path'] for row in rows], good)
+
+    def test_download_progress_does_not_mask_a_package_listing_error(self):
+        detail = 'go: downloading example.org/library v1.0.0\nsource.go:1: expected package'
+        self.assertEqual(god_run.module_error(1, detail), 'package-list')
+
+    def test_instrument_fault_does_not_publish_exclusions_or_run_the_reader(self):
+        network = b'go: dependency: Get "https://proxy.golang.org/x": dial tcp: connection refused'
+        disk = b'go: writing module cache: no space left on device'
+        for detail in (network, disk):
+            with self.subTest(detail=detail), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                here, proxy, _ = self.fixture(root, 'manifest')
+                output = root / 'dry'
+                invoke = subprocess.run
+
+                def fail_list(args, *others, **kwargs):
+                    if args[:2] == ['go', 'list']:
+                        return subprocess.CompletedProcess(args, 1, stderr=detail)
+                    return invoke(args, *others, **kwargs)
+
+                with patch.object(subprocess, 'run', side_effect=fail_list):
+                    self.assertEqual(self.call(root, here, proxy, output, '--preflight-only'), 1)
+                self.assertFalse((output / 'development.json').exists())
+                journal = (output / 'journal.jsonl').read_text()
+                self.assertIn('"stage":"prefill","state":"failed"', journal)
+                self.assertNotIn('"stage":"observe"', journal)
+                self.assertIn(detail, (output / 'private-development' / 'failure.txt').read_bytes())
+
+    def test_wrong_proxy_protocol_stops_before_publishing(self):
+        class PlaintextProxy(socketserver.BaseRequestHandler):
+            def handle(self):
+                self.request.settimeout(5)
+                self.request.recv(65536)
+                self.request.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
+
+        with tempfile.TemporaryDirectory() as temp, socketserver.TCPServer(('127.0.0.1', 0), PlaintextProxy) as server:
+            root = Path(temp)
+            here, _, _ = self.fixture(root, 'download')
+            output = root / 'dry'
+            proxy = f'https://127.0.0.1:{server.server_address[1]}'
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                status = self.call(root, here, proxy, output, '--preflight-only')
+            finally:
+                server.shutdown()
+                thread.join()
+
+            self.assertEqual(status, 1)
+            self.assertFalse((output / 'development.json').exists())
+            journal = (output / 'journal.jsonl').read_text()
+            self.assertIn('"stage":"prefill","state":"failed"', journal)
+            self.assertNotIn('"stage":"observe"', journal)
+            detail = (output / 'private-development' / 'failure.txt').read_text()
+            self.assertIn('http: server gave HTTP response to HTTPS client', detail)
+
+    def test_preflight_only_reports_over_ten_percent_without_native_truth_or_reader(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            here, proxy, _ = self.fixture(root, 'manifest', good_files=2)
+            output = root / 'dry'
+            self.assertEqual(self.call(root, here, proxy, output, '--preflight-only'), 0)
+            packet = json.loads((output / 'development.json').read_text())
+            self.assertEqual(packet['status'], 'inconclusive')
+            row, = packet['module_exclusions']
+            self.assertTrue(row['inconclusive'])
+            self.assertEqual(row['excluded'], {'manifest': {'modules': 1, 'go_files': 1}})
+            journal = (output / 'journal.jsonl').read_text()
+            for stage in ('native', 'observe', 'aggregate'):
+                self.assertNotIn(f'"stage":"{stage}"', journal)
+            for pattern in ('truth-cgo*.json', 'native-cgo*.json', 'measurement.started'):
+                self.assertEqual(list(output.rglob(pattern)), [])
 
 
 class Stages(unittest.TestCase):
     def run_control(self, root, inject=None, truth_only=False):
         def stage(pool, name):
             if name == 'native':
-                return 9
+                return {'status': 'collected', 'files_with_native_truth': 9}
             if name == 'aggregate':
                 return {'files': 10, 'complete': 0}
             return None
@@ -249,10 +394,8 @@ class RehearsalCustody(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             here, args = self.campaign(Path(tmp), {})
             with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
-                  patch.object(god_run.Campaign, 'prepare_prefill', return_value={}) as prepare,
                   patch.object(god_run, 'run', return_value=True) as run):
                 self.assertEqual(god_run.main(), 0)
-                prepare.assert_called_once_with('rehearsal')
                 run.assert_called_once()
 
     def test_unattested_subject_and_changed_revision_refuse_before_collection(self):

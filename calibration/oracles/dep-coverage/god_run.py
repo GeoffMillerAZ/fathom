@@ -1,6 +1,5 @@
 """Collect GOD native truth or rehearse grading in a fresh, private directory."""
 import argparse
-import base64
 from collections import Counter
 import hashlib
 import json
@@ -9,110 +8,75 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import urllib.request
 
 import cov_go
 
 STAGES = ('freeze', 'prefill', 'native', 'observe', 'aggregate', 'publish')
 HERE = Path(__file__).resolve().parent
-MODULE = re.compile(r'[A-Za-z0-9_.~-]+(?:/[A-Za-z0-9_.~-]+)*')
-VERSION = re.compile(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?(?:\+incompatible)?')
-CHECKSUM = re.compile(r'h1:[A-Za-z0-9+/]{43}=')
 PROXY = 'https://proxy.golang.org'
 
 
-def escape(value):
-    return re.sub('[A-Z]', lambda match: '!' + match[0].lower(), value)
+def module_error(exit_code, stderr):
+    if cov_go.instrument_fault(exit_code, stderr):
+        raise ValueError('native preflight instrument fault\n' + stderr.rstrip())
+    if re.search(r'^go: (?:errors parsing go.mod:|error loading go.mod:|go.mod requires go )', stderr, re.M):
+        return 'manifest'
+    if 'missing go.sum entry' in stderr:
+        return 'missing-checksum'
+    if 'malformed go.sum:' in stderr:
+        return 'malformed-checksum'
+    if 'checksum mismatch' in stderr or 'verifying go.mod:' in stderr:
+        return 'checksum'
+    if re.search(r'/@v/|module lookup disabled', stderr):
+        return 'download'
+    return 'package-list'
 
 
-def parse_sums(texts):
-    entries = {}
-    for text in texts:
-        for line in text.splitlines():
-            fields = line.split()
-            if not fields:
-                continue
-            name, raw_version, checksum = fields
-            version, _, part = raw_version.partition('/')
-            if (not MODULE.fullmatch(name) or any(p in ('.', '..') for p in name.split('/'))
-                    or not VERSION.fullmatch(version) or part not in ('', 'go.mod')
-                    or not CHECKSUM.fullmatch(checksum)):
-                raise ValueError('invalid go.sum entry')
-            parts = entries.setdefault((name, version), {})
-            part = part or 'zip'
-            if parts.setdefault(part, checksum) != checksum:
-                raise ValueError('conflicting go.sum entries')
-    return entries
-
-
-def checksum_manifest(source, commit):
-    """Validate only the pinned checksum files used by native module capture."""
-    entries = {name: (mode, oid) for name, mode, oid in cov_go.tree_entries(source, commit)}
-    regular = {name for name, (mode, _) in entries.items() if mode in ('100644', '100755')}
-    checksums = {name for name in entries if Path(name).name in ('go.sum', 'go.work.sum')}
-    active = checksums & {Path(mod).with_name('go.sum').as_posix()
-                          for mod in cov_go.module_manifests(regular)}
-    if not active <= regular:
-        raise ValueError('a needed checksum manifest is not a regular tracked file')
-    sums = parse_sums(cov_go.git(source, 'cat-file', 'blob', entries[name][1]).decode()
-                      for name in sorted(active))
-    return sums, {'active_checksum_files': len(active),
-                  'outside_build_checksum_files': len(checksums - active)}
-
-
-def mod_checksum(data):
-    # go.sum uses Go's dirhash.Hash1 over one file named go.mod.
-    inner = hashlib.sha256(data).hexdigest()
-    outer = hashlib.sha256((inner + '  go.mod\n').encode()).digest()
-    return 'h1:' + base64.b64encode(outer).decode()
-
-
-def prefill(cache, work, sums, log):
+def prefill(root, modules, contexts, cache, *, dry_run=False):
+    """Load each module with Go, then confirm the listing can run offline."""
     cache.mkdir()
-    work.mkdir()
-    (work / 'go.mod').write_text('module example.invalid/god-oracle\n\ngo 1.17\n')
-    (work / 'go.sum').write_text(''.join(
-        f'{name} {version}{"/go.mod" if part == "go.mod" else ""} {value}\n'
-        for (name, version), parts in sorted(sums.items()) for part, value in sorted(parts.items())))
-    env = cov_go.environment('0')
-    env.update(GOPROXY=PROXY, GOMODCACHE=str(cache), GOVCS='*:off',
-               GOTELEMETRY='off', GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
-    for (name, version), parts in sorted(sums.items()):
-        dest = cache / 'cache' / 'download' / escape(name) / '@v' / escape(version)
-        if 'zip' not in parts:
-            # A /go.mod-only checksum authorizes metadata only.
-            with urllib.request.urlopen(f'{PROXY}/{escape(name)}/@v/{escape(version)}.mod',
-                                        timeout=60) as response:
-                data = response.read(16 * 1024 * 1024 + 1)
-            if len(data) > 16 * 1024 * 1024 or mod_checksum(data) != parts['go.mod']:
-                raise ValueError('module metadata checksum mismatch')
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.with_name(dest.name + '.mod').write_bytes(data)
+    exclusions = {}
+    listings = {cgo: {} for cgo in contexts}
+    args = ['-deps', '-test', '-json', './...']
+    for mod in modules:
+        moddir = root / Path(mod).parent
+        checked = {}
+        for cgo in contexts:
+            env = cov_go.environment(cgo)
+            env.update(GOPROXY=PROXY, GOMODCACHE=str(cache), GOVCS='*:off',
+                       GOTELEMETRY='off', GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
+            proc = subprocess.run(['go', 'list', *args], cwd=moddir, env=env, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.PIPE, timeout=900)
+            if proc.returncode:
+                exclusions[mod] = module_error(proc.returncode, proc.stderr.decode(errors='replace'))
+                break
+            raw = []
+            try:
+                packages = cov_go.native(moddir, args, cgo, raw, cache, strict=True,
+                                         allow_package_errors=False)
+            except cov_go.NativeFailure:
+                last = raw[-1]
+                if not last['exit']:
+                    raise
+                exclusions[mod] = module_error(last['exit'], last['stderr'])
+                break
+            if not dry_run:
+                checked[cgo] = (packages, raw[0])
+        if mod not in exclusions:
+            for cgo, listing in checked.items():
+                listings[cgo][mod] = listing
+    return exclusions, listings
 
-    payloads = [(name, version, parts) for (name, version), parts in sorted(sums.items()) if 'zip' in parts]
-    for offset in range(0, len(payloads), 64):
-        batch = payloads[offset:offset + 64]
-        proc = subprocess.run(
-            ['go', 'mod', 'download', '-json', *(f'{name}@{version}' for name, version, _ in batch)],
-            env=env, cwd=work, capture_output=True, timeout=900)
-        with log.open('ab') as stream:
-            stream.write(proc.stdout)
-            stream.write(proc.stderr)
-        if proc.returncode:
-            raise ValueError('module cache download failed')
-        rows = {(r['Path'], r['Version']): r for r in cov_go.stream(proc.stdout)}
-        if set(rows) != {(name, version) for name, version, _ in batch}:
-            raise ValueError('module cache download inventory differs')
-        for name, version, parts in batch:
-            row = rows[name, version]
-            if (row.get('Error') or row.get('Sum') != parts['zip'] or
-                    ('go.mod' in parts and row.get('GoModSum') != parts['go.mod'])):
-                raise ValueError('module cache download checksum mismatch')
-            if 'go.mod' not in parts:
-                # Go fetches this alongside a zip. It has no authority to
-                # contribute to offline module selection without its own sum.
-                if row.get('GoMod'):
-                    Path(row['GoMod']).unlink(missing_ok=True)
+
+def exclusion_receipt(tracked_count, modules, exclusions):
+    classes = {}
+    for mod, reason in exclusions.items():
+        row = classes.setdefault(reason, {'modules': 0, 'go_files': 0})
+        row['modules'] += 1
+        row['go_files'] += len(modules[mod])
+    excluded_files = sum(row['go_files'] for row in classes.values())
+    return {'tracked_go_files': tracked_count, 'excluded': classes,
+            'inconclusive': excluded_files * 10 > tracked_count}
 
 
 def overlap(legacy, extended):
@@ -177,8 +141,12 @@ def verify_rehearsal_origin(source, expected):
         raise ValueError('rehearsal checkout origin differs from custody receipt')
 
 
-def run(root, pools, action, *, truth_only=False, inject=None):
-    stages = ('freeze', 'prefill', 'native', 'publish') if truth_only else STAGES
+def run(root, pools, action, *, truth_only=False, preflight_only=False, inject=None):
+    stages = STAGES
+    if preflight_only:
+        stages = ('freeze', 'prefill', 'publish')
+    elif truth_only:
+        stages = ('freeze', 'prefill', 'native', 'publish')
     ok = True
     with (root / 'journal.jsonl').open('x') as journal:
         def event(pool, stage, state):
@@ -197,8 +165,8 @@ def run(root, pools, action, *, truth_only=False, inject=None):
                         publish(root, pool, value)
                     else:
                         result = action(pool, stage)
-                        if stage == 'native' and truth_only:
-                            value = {'status': 'collected', 'files_with_native_truth': result}
+                        if (stage == 'prefill' and preflight_only) or (stage == 'native' and truth_only):
+                            value = result
                         if stage == 'aggregate':
                             value = result
                 except Exception as err:
@@ -232,28 +200,18 @@ class Campaign:
         self.pins = pins
         self.native_pin = native_pin
         self.rehearsal_origins = rehearsal_origins
-        self.sums = {}
-
-    def prepare_prefill(self, pool):
-        """Obtain a validated cache manifest for every pin before opening the run."""
-        counts = Counter()
-        by_subject = {}
-        for pin in self.pins[pool]:
-            name = pin['subject']
-            source = self.args.sources / name
-            if pool == 'rehearsal':
-                verify_rehearsal_origin(source, self.rehearsal_origins[name])
-            sums, receipt = checksum_manifest(source, pin['commit'])
-            by_subject[name] = sums
-            counts.update(receipt)
-        self.sums[pool] = by_subject
-        return dict(counts)
+        self.module_listings = {}
+        self.selections = {}
+        self.exclusion_receipts = {}
 
     def directory(self, pool):
         return self.args.output / ('private-' + pool)
 
     def freeze(self, pool):
-        go = Path(shutil.which('go'))
+        executable = shutil.which('go')
+        if executable is None:
+            raise ValueError('native executable unavailable')
+        go = Path(executable)
         if hashlib.sha256(go.read_bytes()).hexdigest() != self.native_pin['go_sha256']:
             raise ValueError('native executable digest mismatch')
         version = subprocess.check_output(['go', 'version'], env=cov_go.environment('0'),
@@ -270,7 +228,7 @@ class Campaign:
                 verify_rehearsal_origin(source, self.rehearsal_origins[name])
             subject = directory / name
             subject.mkdir()
-            locations = ('primary',) if self.args.truth_only else ('primary', 'relocated')
+            locations = ('primary',) if self.args.truth_only or self.args.preflight_only else ('primary', 'relocated')
             for location in locations:
                 dest = subject / location
                 subprocess.run(
@@ -282,25 +240,59 @@ class Campaign:
                 cov_go.freeze(dest, pin)
 
     def prefill(self, pool):
+        receipts = []
+        checksum_counts = Counter(active_checksum_files=0, outside_build_checksum_files=0)
         for pin in self.pins[pool]:
             subject = self.directory(pool) / pin['subject']
             root = subject / 'primary'
-            cov_go.freeze(root, pin)
-            sums = self.sums[pool][pin['subject']]
-            prefill(subject / 'modules', subject / 'prefill', sums, subject / 'prefill.log')
+            tracked, selected, before = cov_go.freeze(root, pin)
+            modules = cov_go.module_files(tracked, selected)
+            checksums = {name for name, _, _ in cov_go.tree_entries(root, pin['commit'])
+                         if Path(name).name in ('go.sum', 'go.work.sum')}
+            active = checksums & {Path(mod).with_name('go.sum').as_posix() for mod in modules}
+            checksum_counts.update(active_checksum_files=len(active),
+                                   outside_build_checksum_files=len(checksums - active))
+            contexts = [context['CGO_ENABLED'] for context in self.native_pin['contexts']]
+            exclusions, listings = prefill(root, modules, contexts, subject / 'modules',
+                                           dry_run=self.args.preflight_only)
+            if cov_go.freeze(root, pin)[2] != before:
+                raise ValueError('module preflight changed tracked inputs')
+            key = (pool, pin['subject'])
+            self.module_listings[key] = listings
+            removed = {name for mod in exclusions for name in modules[mod]}
+            self.selections[key] = [name for name in selected if name not in removed]
+            receipts.append(exclusion_receipt(len(selected), modules, exclusions))
+            if not self.args.preflight_only:
+                write(subject / 'grading-selection.json', self.selections[key])
+                write(subject / 'module-exclusions.json', [
+                    {'manifest': mod, 'class': reason, 'go_files': len(modules[mod])}
+                    for mod, reason in sorted(exclusions.items())
+                ])
+        self.exclusion_receipts[pool] = receipts
+        write(self.args.output / 'prefill-manifests.json', dict(checksum_counts))
+        if self.args.preflight_only:
+            status = 'pass'
+            if any(r['inconclusive'] for r in receipts):
+                status = 'inconclusive'
+            elif any(r['excluded'] for r in receipts):
+                status = 'excluded-modules'
+            return {'status': status, 'module_exclusions': receipts}
 
     def native(self, pool):
         total = 0
         for pin in self.pins[pool]:
             subject = self.directory(pool) / pin['subject']
             root = subject / 'primary'
-            tracked, selected, before = cov_go.freeze(root, pin)
+            tracked, _, before = cov_go.freeze(root, pin)
+            key = (pool, pin['subject'])
+            selected = self.selections[key]
+            listings = self.module_listings.pop(key)
             receipts = []
             for context in self.native_pin['contexts']:
                 cgo = context['CGO_ENABLED']
                 try:
                     result = cov_go.capture(root, selected, cgo, tracked, import_identity=True,
-                                            cache=subject / 'modules')
+                                            cache=subject / 'modules', module_listings=listings[cgo])
                 except cov_go.NativeFailure as err:
                     write(subject / f'failed-native-cgo{cgo}.json', err.raw)
                     raise
@@ -315,20 +307,20 @@ class Campaign:
                 if cgo == '0':
                     total += len(result['truth'])
                 if self.args.compare_legacy:
-                    legacy = cov_go.capture(root, selected, cgo, tracked, cache=subject / 'modules')
-                    if any(item['exit'] for item in legacy['raw']):
-                        raise ValueError('legacy comparison command exited nonzero')
+                    legacy = cov_go.capture(root, selected, cgo, tracked,
+                                            cache=subject / 'modules', module_listings=listings[cgo])
                     compared, differing = overlap(legacy, result)
                     write(subject / f'overlap-cgo{cgo}.json', {'compared': compared, 'different': differing})
             if cov_go.freeze(root, pin)[2] != before:
                 raise ValueError('native capture changed tracked inputs')
             write(subject / 'receipt.json', {'inputs': before, 'captures': receipts})
-        return total
+        return {'status': 'collected', 'files_with_native_truth': total,
+                'module_exclusions': self.exclusion_receipts[pool]}
 
     def observe(self, pool):
         env = cov_go.environment('1')
         directory = self.directory(pool)
-        env.update(FATHOM_GOD_WORKER='1', FATHOM_COV_GO_ROOT=str(directory))
+        env.update(FATHOM_GOD_WORKER='1', FATHOM_GOD_MODULE_EXCLUSIONS='1', FATHOM_COV_GO_ROOT=str(directory))
         with (directory / 'worker.log').open('wb') as log:
             subprocess.run([str(self.args.worker), '-test.run=^TestCOVGoAdmission$',
                             '-test.timeout=30m'], cwd=self.args.worker_cwd,
@@ -342,12 +334,13 @@ class Campaign:
                   'ExternalAsLocal', 'RejectedInputs', 'RejectedOracleFiles',
                   'B4Extra', 'B4ComparableEdges', 'Edges', 'Unknowns', 'UnknownByCode',
                   'Evidence', 'B1', 'B2', 'B3')
-        expected = sum(pin['files'] for pin in self.pins[pool])
+        expected = sum(len(self.selections[pool, pin['subject']]) for pin in self.pins[pool])
         score = packet['Primary']
         if score['Files'] != expected:
             raise ValueError('grader denominator differs from preregistration')
         return {**{key: score[key] for key in fields},
-                'CompleteContextDisagreements': packet['CompleteContextDisagreements']}
+                'CompleteContextDisagreements': packet['CompleteContextDisagreements'],
+                'module_exclusions': self.exclusion_receipts[pool]}
 
     def action(self, pool, stage):
         return getattr(self, stage)(pool)
@@ -358,7 +351,10 @@ def main():
     parser.add_argument('pool', choices=('development', 'holdout', 'rehearsal', 'custody'))
     parser.add_argument('sources', type=Path)
     parser.add_argument('output', type=Path)
-    parser.add_argument('--truth-only', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--truth-only', action='store_true')
+    mode.add_argument('--preflight-only', action='store_true',
+                      help='report module exclusion counts without preserving native truth or running the reader')
     parser.add_argument('--pins', type=Path, help='rehearsal or custody candidate pins')
     parser.add_argument('--worker', type=Path, help='dependency race test binary for reader measurement')
     parser.add_argument('--compare-legacy', action='store_true', help='preserve a private COV-M3 overlap audit')
@@ -366,16 +362,19 @@ def main():
     args.sources = args.sources.resolve()
     args.output = args.output.resolve()
     args.worker_cwd = HERE.parents[2] / 'pkg' / 'lang' / 'deps'
-    if not args.truth_only and args.worker is None:
+    if args.preflight_only and (args.worker or args.compare_legacy):
+        parser.error('preflight does not use the reader or compare native truth')
+    collect_only = args.truth_only or args.preflight_only
+    if not collect_only and args.worker is None:
         parser.error('measurement needs the dependency test binary')
     if args.worker:
         args.worker = args.worker.resolve()
     native_pin = json.loads((HERE / 'cov_go_pins.json').read_text())
     if (args.pool in ('rehearsal', 'custody')) != bool(args.pins):
         parser.error('rehearsal and custody require separate pins')
-    if args.pool == 'custody' and (not args.truth_only or args.compare_legacy):
+    if args.pool == 'custody' and (not collect_only or args.compare_legacy):
         parser.error('custody is restricted to truth-only collection')
-    if args.pool == 'holdout' and (not args.truth_only or args.compare_legacy):
+    if args.pool == 'holdout' and (not collect_only or args.compare_legacy):
         parser.error('GOD-0 holdout is restricted to truth-only collection')
     try:
         if args.pins:
@@ -402,14 +401,10 @@ def main():
         except (KeyError, OSError, TypeError, ValueError):
             parser.error('rehearsal custody is unverified')
     campaign = Campaign(args, {args.pool: subjects}, native_pin, approved)
-    try:
-        manifest_counts = campaign.prepare_prefill(args.pool)
-    except (KeyError, OSError, TypeError, ValueError, subprocess.CalledProcessError):
-        parser.error('module-cache checksum manifests failed preflight')
     os.umask(0o077)
     args.output.mkdir()
-    write(args.output / 'prefill-manifests.json', manifest_counts)
-    return 0 if run(args.output, (args.pool,), campaign.action, truth_only=args.truth_only) else 1
+    return 0 if run(args.output, (args.pool,), campaign.action, truth_only=args.truth_only,
+                    preflight_only=args.preflight_only) else 1
 
 
 if __name__ == '__main__':

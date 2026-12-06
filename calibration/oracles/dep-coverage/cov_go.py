@@ -38,10 +38,25 @@ def environment(cgo):
     env.update(GOENV='off', GOFLAGS='-mod=readonly', GOTOOLCHAIN='local',
                GOPROXY='off', GOSUMDB='off', GOWORK='off', GOOS='darwin',
                GOARCH='arm64', CGO_ENABLED=cgo)
-    for key in ('GOTMPDIR', 'GOMODCACHE', 'GOPATH', 'GOCACHE'):
+    for key in ('GOTMPDIR', 'GOMODCACHE', 'GOPATH', 'GOCACHE', 'GOMAXPROCS'):
         if key in os.environ:
             env[key] = os.environ[key]
     return env
+
+
+OUTSIDE_NATIVE = re.compile(
+    r'^(?:go: (?:cannot find GOROOT directory|GOCACHE is not defined|build cache is disabled)'
+    r'|panic: |fatal error: )'
+    r'|: (?:no space left on device|disk quota exceeded|read-only file system|too many open files)$'
+    r'|: (?:dial tcp[ :]|read tcp[ :]|write tcp[ :]|proxyconnect tcp:|net/http:|x509:|tls:)'
+    r'|: (?:context deadline exceeded|unexpected EOF|http: server gave HTTP response to HTTPS client)$'
+    r'|: (?:429|5[0-9][0-9]) [A-Za-z ]+$',
+    re.MULTILINE,
+)
+
+
+def instrument_fault(exit_code, stderr):
+    return exit_code < 0 or bool(OUTSIDE_NATIVE.search(stderr))
 
 
 class NativeFailure(ValueError):
@@ -50,15 +65,16 @@ class NativeFailure(ValueError):
         self.raw = raw
 
 
-def native(root, args, cgo, raw, cache=None, strict=False):
+def native(root, args, cgo, raw, cache=None, strict=False, *, allow_package_errors=True):
     env = environment(cgo)
     if cache is not None:
         env.update(GOMODCACHE=str(cache), GOVCS='*:off', GOTELEMETRY='off',
                    GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
-    proc = subprocess.run(['go', 'list', '-e', *args], cwd=root,
+    flags = ['-e'] if allow_package_errors else []
+    proc = subprocess.run(['go', 'list', *flags, *args], cwd=root,
                           env=env, capture_output=True, timeout=180)
     raw.append({'args': args, 'stdout': proc.stdout.decode(),
-                'stderr': proc.stderr.decode(), 'exit': proc.returncode})
+                'stderr': proc.stderr.decode(errors='replace'), 'exit': proc.returncode})
     if strict and proc.returncode:
         raise NativeFailure(raw)
     try:
@@ -99,11 +115,23 @@ def module_manifests(tracked):
     return sorted(name for name in tracked if Path(name).name == 'go.mod')
 
 
-def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=None):
+def module_files(tracked, selected):
+    """Assign each selected file to its closest tracked module manifest."""
+    modules = {Path(name).parent: [] for name in module_manifests(tracked)}
+    for name in selected:
+        for directory in Path(name).parents:
+            if directory in modules:
+                modules[directory].append(name)
+                break
+    return {(directory / 'go.mod').as_posix(): files for directory, files in modules.items()}
+
+
+def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=None,
+            module_listings=None):
     root = root.resolve()
     tracked = set(tracked if tracked is not None else
                   (p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()))
-    modules = module_manifests(tracked)
+    modules = module_manifests(tracked) if module_listings is None else sorted(module_listings)
     raw = []
     tables = {}
     membership = {}
@@ -111,7 +139,11 @@ def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=N
     for mod in modules:
         moddir = root / Path(mod).parent
         by_import = tables.setdefault(moddir if import_identity else root, {})
-        packages = native(moddir, ['-deps', '-test', '-json', './...'], cgo, raw, cache, import_identity)
+        if module_listings is None:
+            packages = native(moddir, ['-deps', '-test', '-json', './...'], cgo, raw, cache, import_identity)
+        else:
+            packages, listing = module_listings[mod]
+            raw.append(listing)
         for p in packages:
             if p.get('ForTest') or p.get('ImportPath', '').endswith('.test'):
                 continue
@@ -143,7 +175,16 @@ def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=N
             continue
         module_dir = Path((p.get('Module') or {}).get('GoMod', root / 'go.mod')).parent
         named_file = os.path.relpath(root / file, module_dir)
-        single = native(module_dir, ['-json', named_file], cgo, raw, cache, import_identity)
+        try:
+            single = native(module_dir, ['-json', named_file], cgo, raw, cache,
+                            strict=import_identity or module_listings is not None)
+        except NativeFailure:
+            row = raw[-1]
+            if (module_listings is None or not row['exit'] or
+                    instrument_fault(row['exit'], row['stderr'])):
+                raise
+            gaps[file] = 'native-named-file-error'
+            continue
         entries = [q for q in single if q.get('ImportPath') == 'command-line-arguments']
         if len(entries) != 1 or entries[0].get('Error') or entries[0].get('InvalidGoFiles'):
             gaps[file] = 'native-named-file-error'
