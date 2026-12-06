@@ -5,12 +5,14 @@ named-file listing, never a package import union attributed to each member.
 """
 import argparse
 from collections import Counter
+from dataclasses import dataclass
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+from typing import Optional
 
 
 def encoded(value):
@@ -126,6 +128,53 @@ def module_files(tracked, selected):
     return {(directory / 'go.mod').as_posix(): files for directory, files in modules.items()}
 
 
+def ordinary_package_record(package):
+    return not package.get('ForTest') and not package.get('ImportPath', '').endswith('.test')
+
+
+@dataclass
+class PackageListing:
+    packages: Optional[list]
+    raw: dict
+
+
+@dataclass
+class ModuleListing:
+    wildcard: PackageListing
+    explicit: dict
+
+
+def omitted_directories(root, mod, files, packages):
+    """Find directories held by this module that its wildcard did not report."""
+    reported = {relative(root, package.get('Dir')) for package in packages
+                if ordinary_package_record(package) and
+                (package.get('Module') or {}).get('GoMod') == str(root / mod)}
+    return sorted({Path(name).parent.as_posix() for name in files} - reported)
+
+
+def index_listing(root, mod, packages, tracked, by_import, membership, excluded,
+                  import_identity, explicit_directory=None):
+    for package in packages:
+        if not ordinary_package_record(package):
+            continue
+        name = package.get('ImportPath', '')
+        if explicit_directory is not None:
+            by_import.setdefault(name, package)
+        elif name not in by_import or package.get('Dir'):
+            by_import[name] = package
+        directory = relative(root, package.get('Dir'))
+        if directory is None or (explicit_directory is not None and directory != explicit_directory):
+            continue
+        for field in ('GoFiles', 'CgoFiles', 'TestGoFiles', 'XTestGoFiles'):
+            for base in package.get(field, []):
+                file = (Path(directory) / base).as_posix()
+                if file in tracked and (not import_identity or
+                                        (package.get('Module') or {}).get('GoMod') == str(root / mod)):
+                    membership[file] = (package, field)
+        for base in package.get('IgnoredGoFiles', []) + package.get('InvalidGoFiles', []):
+            excluded.add((Path(directory) / base).as_posix())
+
+
 def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=None,
             module_listings=None):
     root = root.resolve()
@@ -136,33 +185,33 @@ def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=N
     tables = {}
     membership = {}
     excluded = set()
+    attempted = set()
+    refused = set()
     for mod in modules:
         moddir = root / Path(mod).parent
         by_import = tables.setdefault(moddir if import_identity else root, {})
+        explicit = {}
         if module_listings is None:
             packages = native(moddir, ['-deps', '-test', '-json', './...'], cgo, raw, cache, import_identity)
         else:
-            packages, listing = module_listings[mod]
-            raw.append(listing)
-        for p in packages:
-            if p.get('ForTest') or p.get('ImportPath', '').endswith('.test'):
-                continue
-            name = p.get('ImportPath', '')
-            if name not in by_import or p.get('Dir'):
-                by_import[name] = p
-            directory = relative(root, p.get('Dir'))
-            if directory is None:
-                continue
-            for field in ('GoFiles', 'CgoFiles', 'TestGoFiles', 'XTestGoFiles'):
-                for base in p.get(field, []):
-                    file = (Path(directory) / base).as_posix()
-                    if file in tracked and (not import_identity or
-                                            (p.get('Module') or {}).get('GoMod') == str(root / mod)):
-                        membership[file] = (p, field)
-            for base in p.get('IgnoredGoFiles', []) + p.get('InvalidGoFiles', []):
-                excluded.add((Path(directory) / base).as_posix())
+            listing = module_listings[mod]
+            packages = listing.wildcard.packages
+            raw.append(listing.wildcard.raw)
+            explicit = listing.explicit
+        index_listing(root, mod, packages, tracked, by_import, membership, excluded, import_identity)
+        for directory, listing in sorted(explicit.items()):
+            attempted.add(directory)
+            raw.append(listing.raw)
+            if listing.packages is None:
+                refused.add(directory)
+            else:
+                index_listing(root, mod, listing.packages, tracked, by_import, membership, excluded,
+                              import_identity, explicit_directory=directory)
     truth, gaps = [], {}
     for file in selected:
+        if Path(file).parent.as_posix() in refused:
+            gaps[file] = 'native-explicit-package-refused'
+            continue
         member = membership.get(file)
         if member is None:
             gaps[file] = 'native-build-excluded' if file in excluded else 'native-unlisted'
@@ -248,7 +297,10 @@ def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=N
             gaps[file] = gap
         else:
             truth.append({'Path': file, 'Edges': sorted(edges, key=encoded)})
-    return {'truth': truth, 'gaps': gaps, 'raw': raw}
+    result = {'truth': truth, 'gaps': gaps, 'raw': raw}
+    if module_listings is not None:
+        result['explicit'] = [name for name in selected if Path(name).parent.as_posix() in attempted]
+    return result
 
 
 def git(root, *args):

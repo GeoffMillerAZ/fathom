@@ -64,13 +64,27 @@ func TestCOVGoCapture(t *testing.T) {
 }
 
 type covGoNative struct {
-	Truth []depbench.TruthFile
-	Gaps  map[string]string
+	Truth    []depbench.TruthFile
+	Gaps     map[string]string
+	Explicit []string
+}
+
+type covGoExplicit struct {
+	Selected             int `json:"selected"`
+	NativeTruth          int `json:"native_truth"`
+	Complete             int `json:"complete"`
+	GradedComplete       int `json:"graded_complete"`
+	CompleteWithoutTruth int `json:"complete_without_truth"`
+	Missing              int `json:"missing"`
+	Wrong                int `json:"wrong"`
+	ExternalAsLocal      int `json:"external_as_local"`
+	UngradedBindings     int `json:"ungraded_bindings"`
 }
 
 type covGoSubjectReading struct {
 	Subject, Commit, SelectionSHA256 string
 	Primary, CGO                     depbench.COVReading
+	Explicit                         [2]covGoExplicit
 	GapsPrimary, GapsCGO             map[string]int
 	CompleteContextDisagreements     int
 	Receipt                          json.RawMessage
@@ -105,6 +119,40 @@ func godGoSelection(t *testing.T, dir string, pinned []string) []string {
 		}
 	}
 	return grading
+}
+
+func covGoScoreExplicit(t *testing.T, selected []string, native covGoNative, o depbench.Observation, tree map[string][]byte) covGoExplicit {
+	t.Helper()
+	wanted := make(map[string]bool, len(native.Explicit))
+	for i, name := range native.Explicit {
+		if _, ok := slices.BinarySearch(selected, name); !ok || i > 0 && native.Explicit[i-1] >= name {
+			t.Fatal("Go explicit selection is not a sorted subset of the grading input")
+		}
+		wanted[name] = true
+	}
+	pick := func(files []deps.FileDeps) []deps.FileDeps {
+		return slices.DeleteFunc(slices.Clone(files), func(file deps.FileDeps) bool {
+			return !wanted[file.Path]
+		})
+	}
+	subset := depbench.Observation{
+		Files:     pick(o.Files),
+		Repeat:    pick(o.Repeat),
+		Relocated: pick(o.Relocated),
+		Truth: slices.DeleteFunc(slices.Clone(native.Truth), func(file depbench.TruthFile) bool {
+			return !wanted[file.Path]
+		}),
+	}
+	score := depbench.GODScore(subset, tree)
+	if score.Files != len(wanted) {
+		t.Fatal("Go explicit score differs from its verified selection")
+	}
+	return covGoExplicit{
+		Selected: score.Files, NativeTruth: score.OracleFiles, Complete: score.Complete,
+		GradedComplete: score.CompleteWithOracle, CompleteWithoutTruth: score.CompleteWithoutOracle,
+		Missing: score.Missing, Wrong: score.Wrong, ExternalAsLocal: score.ExternalAsLocal,
+		UngradedBindings: score.B2Inconclusive,
+	}
 }
 
 // TestCOVGoAdmission exposes candidate completeness with an explicit trust opt-in.
@@ -213,6 +261,9 @@ func TestCOVGoAdmission(t *testing.T) {
 			t.Fatal(err)
 		}
 		read := func(view fs.FS, paths []string) depbench.COVBatch {
+			if len(paths) == 0 {
+				return depbench.COVBatch{}
+			}
 			inputs := make([]deps.Input, len(paths))
 			for i, file := range paths {
 				inputs[i] = deps.Input{Path: file, Dialect: "go"}
@@ -270,7 +321,17 @@ func TestCOVGoAdmission(t *testing.T) {
 				}
 			}
 		}
-		subjects = append(subjects, covGoSubjectReading{pin.Subject, pin.Commit, pin.SelectionSHA256, score, cgoScore, gaps[0], gaps[1], differing, receipt})
+		var explicit [2]covGoExplicit
+		if god {
+			for i := range native {
+				explicit[i] = covGoScoreExplicit(t, selected, native[i], o, tree)
+			}
+		}
+		subjects = append(subjects, covGoSubjectReading{
+			Subject: pin.Subject, Commit: pin.Commit, SelectionSHA256: pin.SelectionSHA256,
+			Primary: score, CGO: cgoScore, Explicit: explicit, GapsPrimary: gaps[0], GapsCGO: gaps[1],
+			CompleteContextDisagreements: differing, Receipt: receipt,
+		})
 		covAppend(&pooled, o, pin.Subject+"/")
 		covAppend(&cgoPooled, alternative, pin.Subject+"/")
 		external += score.ExternalAsLocal

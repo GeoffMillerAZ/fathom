@@ -32,39 +32,57 @@ def module_error(exit_code, stderr):
     return 'package-list'
 
 
+def prefill_listing(moddir, pattern, cgo, cache):
+    """Load one Go package pattern online, and retain its offline listing."""
+    args = ['-deps', '-test', '-json', pattern]
+    env = cov_go.environment(cgo)
+    env.update(GOPROXY=PROXY, GOMODCACHE=str(cache), GOVCS='*:off',
+               GOTELEMETRY='off', GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
+    proc = subprocess.run(['go', 'list', *args], cwd=moddir, env=env, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE, timeout=900)
+    if proc.returncode:
+        record = {'args': args, 'stdout': '', 'stderr': proc.stderr.decode(errors='replace'),
+                  'exit': proc.returncode, 'phase': 'prefill'}
+        return cov_go.PackageListing(None, record)
+    raw = []
+    try:
+        packages = cov_go.native(moddir, args, cgo, raw, cache, strict=True,
+                                 allow_package_errors=False)
+    except cov_go.NativeFailure:
+        if not raw[-1]['exit']:
+            raise
+        packages = None
+    return cov_go.PackageListing(packages, raw[-1])
+
+
 def prefill(root, modules, contexts, cache, *, dry_run=False):
-    """Load each module with Go, then confirm the listing can run offline."""
+    """Load wildcard and explicit packages in their owning modules."""
     cache.mkdir()
     exclusions = {}
     listings = {cgo: {} for cgo in contexts}
-    args = ['-deps', '-test', '-json', './...']
-    for mod in modules:
+    for mod, files in modules.items():
         moddir = root / Path(mod).parent
-        checked = {}
+        wildcard = {}
         for cgo in contexts:
-            env = cov_go.environment(cgo)
-            env.update(GOPROXY=PROXY, GOMODCACHE=str(cache), GOVCS='*:off',
-                       GOTELEMETRY='off', GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
-            proc = subprocess.run(['go', 'list', *args], cwd=moddir, env=env, stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.PIPE, timeout=900)
-            if proc.returncode:
-                exclusions[mod] = module_error(proc.returncode, proc.stderr.decode(errors='replace'))
+            listing = prefill_listing(moddir, './...', cgo, cache)
+            if listing.packages is None:
+                exclusions[mod] = module_error(listing.raw['exit'], listing.raw['stderr'])
                 break
-            raw = []
-            try:
-                packages = cov_go.native(moddir, args, cgo, raw, cache, strict=True,
-                                         allow_package_errors=False)
-            except cov_go.NativeFailure:
-                last = raw[-1]
-                if not last['exit']:
-                    raise
-                exclusions[mod] = module_error(last['exit'], last['stderr'])
-                break
+            wildcard[cgo] = listing
+        if mod in exclusions:
+            continue
+
+        for cgo, listing in wildcard.items():
+            explicit = {}
+            for directory in cov_go.omitted_directories(root, mod, files, listing.packages):
+                path = './' + (root / directory).relative_to(moddir).as_posix()
+                named = prefill_listing(moddir, path, cgo, cache)
+                if named.packages is None:
+                    module_error(named.raw['exit'], named.raw['stderr'])
+                if not dry_run:
+                    explicit[directory] = named
             if not dry_run:
-                checked[cgo] = (packages, raw[0])
-        if mod not in exclusions:
-            for cgo, listing in checked.items():
-                listings[cgo][mod] = listing
+                listings[cgo][mod] = cov_go.ModuleListing(listing, explicit)
     return exclusions, listings
 
 
@@ -280,6 +298,8 @@ class Campaign:
 
     def native(self, pool):
         total = 0
+        explicit = {context['CGO_ENABLED']: Counter(selected=0, native_truth=0)
+                    for context in self.native_pin['contexts']}
         for pin in self.pins[pool]:
             subject = self.directory(pool) / pin['subject']
             root = subject / 'primary'
@@ -304,8 +324,11 @@ class Campaign:
                 write(subject / f'truth-cgo{cgo}.json', result)
                 receipts.append({'cgo': cgo, 'raw_sha256': cov_go.digest(raw),
                                  'truth_sha256': cov_go.digest(result)})
+                truth_files = {row['Path'] for row in result['truth']}
+                explicit[cgo].update(selected=len(result['explicit']),
+                                     native_truth=len(truth_files.intersection(result['explicit'])))
                 if cgo == '0':
-                    total += len(result['truth'])
+                    total += len(truth_files)
                 if self.args.compare_legacy:
                     legacy = cov_go.capture(root, selected, cgo, tracked,
                                             cache=subject / 'modules', module_listings=listings[cgo])
@@ -315,6 +338,7 @@ class Campaign:
                 raise ValueError('native capture changed tracked inputs')
             write(subject / 'receipt.json', {'inputs': before, 'captures': receipts})
         return {'status': 'collected', 'files_with_native_truth': total,
+                'explicit': {cgo: dict(counts) for cgo, counts in explicit.items()},
                 'module_exclusions': self.exclusion_receipts[pool]}
 
     def observe(self, pool):
@@ -338,8 +362,17 @@ class Campaign:
         score = packet['Primary']
         if score['Files'] != expected:
             raise ValueError('grader denominator differs from preregistration')
+        explicit_fields = ('selected', 'native_truth', 'complete', 'graded_complete',
+                           'complete_without_truth', 'missing', 'wrong', 'external_as_local',
+                           'ungraded_bindings')
+        explicit = {
+            str(cgo): {field: sum(row['Explicit'][cgo][field] for row in packet['Subjects'])
+                       for field in explicit_fields}
+            for cgo in range(len(self.native_pin['contexts']))
+        }
         return {**{key: score[key] for key in fields},
                 'CompleteContextDisagreements': packet['CompleteContextDisagreements'],
+                'explicit': explicit,
                 'module_exclusions': self.exclusion_receipts[pool]}
 
     def action(self, pool, stage):

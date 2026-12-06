@@ -297,6 +297,145 @@ class ModuleExclusion(unittest.TestCase):
                 self.assertEqual(list(output.rglob(pattern)), [])
 
 
+class ExplicitPackages(unittest.TestCase):
+    def fixture(self, root, name):
+        source = root / 'sources' / 'fixture'
+        files = {
+            'go.mod': 'module example.org/fixture\n\ngo 1.27\n',
+            'sibling/healthy.go': 'package sibling\nimport _ "fmt"\n',
+        }
+        if name == 'testdata':
+            files['testdata/input/regular.go'] = 'package input\nimport _ "example.org/fixture/sibling"\n'
+        elif name == 'refused':
+            files['testdata/refused/regular.go'] = 'package refused\n'
+            files['testdata/refused/regular_test.go'] = 'package refused\nimport _ "fixture-source/missing"\n'
+        elif name == 'nested':
+            files['testdata/nested/go.mod'] = 'module example.org/fixture/nested\n\ngo 1.27\n'
+            files['testdata/nested/ordinary.go'] = 'package nested\nimport _ "fmt"\n'
+        elif name == 'underscore':
+            files['_example/ordinary.go'] = 'package example\nimport _ "fmt"\n'
+        elif name == 'gopath':
+            files['testdata/src/client/ordinary.go'] = 'package client\nimport _ "fixture-source/library"\n'
+            files['testdata/src/fixture-source/library/ordinary.go'] = 'package library\n'
+        for name, contents in files.items():
+            target = source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(contents)
+        cov_go.git(source, 'init', '-q')
+        cov_go.git(source, 'add', '-A')
+        cov_go.git(source, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.org',
+                   'commit', '-qm', 'freeze explicit package fixture')
+        selected = sorted(name for name in files if name.endswith('.go'))
+        pin = {'subject': 'fixture', 'files': len(selected),
+               'commit': cov_go.git(source, 'rev-parse', 'HEAD').decode().strip(),
+               'selection_sha256': hashlib.sha256(''.join(n + '\0' for n in selected).encode()).hexdigest()}
+        here = root / 'instrument'
+        here.mkdir()
+        proxy = root / 'proxy'
+        proxy.mkdir()
+        toolchain = json.loads(Path(cov_go.__file__).with_name('cov_go_pins.json').read_text())
+        god_run.write(here / 'cov_go_pins.json', toolchain | {'subjects': [pin]})
+        return here, proxy
+
+    def test_explicit_native_partition_and_healthy_sibling(self):
+        cases = {
+            'testdata': (1, 1, 'testdata/input/regular.go', None),
+            'refused': (2, 0, 'testdata/refused/regular.go', 'native-explicit-package-refused'),
+            'nested': (0, 0, 'testdata/nested/ordinary.go', None),
+            'underscore': (1, 1, '_example/ordinary.go', None),
+            'gopath': (2, 1, 'testdata/src/client/ordinary.go', 'native-explicit-package-refused'),
+        }
+        for name, (explicit, gained, subject, gap) in cases.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                here, proxy = self.fixture(root, name)
+                output = root / 'campaign'
+                self.assertEqual(ModuleExclusion().call(root, here, proxy, output, '--truth-only'), 0)
+                captured = output / 'private-development' / 'fixture'
+                for cgo in ('0', '1'):
+                    truth = json.loads((captured / f'truth-cgo{cgo}.json').read_text())
+                    members = {row['Path'] for row in truth['truth']}
+                    self.assertIn('sibling/healthy.go', members)
+                    self.assertEqual(len(truth['explicit']), explicit)
+                    self.assertEqual(len(members.intersection(truth['explicit'])), gained)
+                    if gap:
+                        self.assertEqual(truth['gaps'][subject], gap)
+                    else:
+                        self.assertIn(subject, members)
+                    if name == 'nested':
+                        self.assertNotIn(subject, truth['explicit'])
+
+    def test_reader_grades_explicit_truth_or_preserves_refusal(self):
+        worker = os.environ.get('FATHOM_F101_TEST_WORKER')
+        if not worker:
+            self.skipTest('run with the dependency race worker for binding scores')
+        observe = god_run.Campaign.observe
+
+        def use_real_worker(campaign, pool):
+            campaign.args.worker_cwd = Path(cov_go.__file__).resolve().parents[3] / 'pkg/lang/deps'
+            observe(campaign, pool)
+
+        for name in ('testdata', 'refused', 'nested', 'underscore', 'gopath'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                here, proxy = self.fixture(root, name)
+                output = root / 'campaign'
+                with patch.object(god_run.Campaign, 'observe', use_real_worker):
+                    self.assertEqual(ModuleExclusion().call(root, here, proxy, output, '--worker', worker), 0)
+                score = json.loads((output / 'development.json').read_text())
+                private = output / 'private-development' / 'fixture'
+                rows = {row['path']: row for row in json.loads((private / 'reader-primary.json').read_text())}
+                self.assertTrue(rows['sibling/healthy.go']['complete'])
+                self.assertIn('sibling/healthy.go', {row['Path'] for row in json.loads((private / 'truth-cgo0.json').read_text())['truth']})
+                for cgo in ('0', '1'):
+                    explicit = score['explicit'][cgo]
+                    self.assertEqual(explicit['missing'], 0)
+                    self.assertEqual(explicit['wrong'], 0)
+                    self.assertGreaterEqual(score['CompleteWithOracle'],
+                                            score['explicit']['0']['graded_complete'] + 1)
+                    if name in ('testdata', 'underscore', 'gopath'):
+                        self.assertEqual(explicit['graded_complete'], 1)
+                    if name == 'refused':
+                        self.assertTrue(rows['testdata/refused/regular.go']['complete'])
+                        self.assertEqual(explicit['complete_without_truth'], 1)
+                        self.assertFalse(score['B1'])
+                        self.assertFalse(score['B2'])
+                    if name == 'nested':
+                        self.assertEqual(explicit['selected'], 0)
+                        self.assertEqual(score['CompleteWithOracle'], 2)
+                    if name == 'gopath':
+                        self.assertFalse(rows['testdata/src/client/ordinary.go']['complete'])
+
+    def test_no_explicit_inputs_in_a_development_subject(self):
+        worker = os.environ.get('FATHOM_F101_TEST_WORKER')
+        if not worker:
+            self.skipTest('run with the dependency race worker for an empty grading scope')
+        prefill = god_run.Campaign.prefill
+        observe = god_run.Campaign.observe
+
+        def filter_empty(campaign, pool):
+            prefill(campaign, pool)
+            campaign.selections[pool, 'fixture'] = []
+            god_run.write(campaign.directory(pool) / 'fixture' / 'grading-selection.json', [])
+
+        def use_real_worker(campaign, pool):
+            campaign.args.worker_cwd = Path(cov_go.__file__).resolve().parents[3] / 'pkg/lang/deps'
+            observe(campaign, pool)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            here, proxy = self.fixture(root, 'nested')
+            output = root / 'campaign'
+            with (patch.object(god_run.Campaign, 'prefill', filter_empty),
+                  patch.object(god_run.Campaign, 'observe', use_real_worker)):
+                self.assertEqual(ModuleExclusion().call(root, here, proxy, output, '--worker', worker), 0)
+            score = json.loads((output / 'development.json').read_text())
+            self.assertEqual(score['Files'], 0)
+            self.assertEqual(score['explicit']['0']['selected'], 0)
+            self.assertFalse(json.loads((output / 'private-development' / 'fixture' / 'reader-primary.json').read_text()))
+
+
+
 class Stages(unittest.TestCase):
     def run_control(self, root, inject=None, truth_only=False):
         def stage(pool, name):

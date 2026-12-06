@@ -95,7 +95,9 @@ unvalidated GODEBUG settings and a Go floor above the native oracle pin leave
 file-level unknowns. A written module version such as `v1` that needs lookup
 leaves `unresolved-alias` on `go.mod`. The built-in reader leaves repository-local
 replacements unresolved and discloses ambiguity for vendor and nested-module
-boundaries.
+boundaries. The reader treats a Go file in a directory skipped by the toolchain's
+recursive wildcard like any other Go file, and its import edges describe the
+bindings when the package is named explicitly.
 [Go module directive reading](../bench/readings/dependency-edges/god-1.md)
 
 In a Go workspace, the built-in reader can bind a written import to a package
