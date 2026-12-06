@@ -60,3 +60,89 @@ and raw evidence.
 The [capability evidence](lx-1-evidence.json) records this admission.
 Python delta and review remain capped at unmeasured under T44-R2
 pending a separate comparison reading.
+
+## 2026-12-06 T60 continuation repair and seven-pin regrade
+
+The T59 Python delta holdout exposed a gap in this fact. Before a string, the
+pinned tree-sitter grammar's external scanner consumes a valid explicit
+line continuation while emitting the string token. The grammar acceptance
+query reports no error, and the fingerprint query has no continuation
+capture at the backslash. The file-wide authored-token scan used to stop
+at that raw byte and withhold all facts. The repair recognizes a raw
+backslash followed by a physical line ending only outside captured tokens.
+A backslash inside a string remains authored text, and a backslash inside
+a comment remains trivia. Before a number or name the existing captured
+continuation takes the same path as before.
+
+The development regrade keeps the three T43 pins and adds both spent T45
+fingerprint subjects and both spent T59 delta subjects. Each row below uses
+all regular tracked Python files at its peeled commit for fingerprint
+eligibility. The delta and whole-file census also use the first-parent
+history registered by LX-54d and the 80 seeded context edits. The B7
+movement check compares each pin with its registered preceding stable
+release.
+
+| Subject | Release | Peeled commit |
+| --- | --- | --- |
+| Django | 5.2.9 | `c14b756185c88f7f2eb745ff061f3c221fea9de7` |
+| FastAPI | 0.119.1 | `864b569cf8453654fc3bc2c64108c0f644e2918c` |
+| Flask | 3.1.3 | `22d924701a6ae2e4cd01e9a15bbaf3946094af65` |
+| Celery | v5.7.0 | `6fcdbf904d410749ad7676d8ff6b1b25d6e19675` |
+| Paramiko | 5.1.0 | `0e9ccb91e0f9a68f2587233d523ad7fe46e730fe` |
+| SQLAlchemy | rel_2_1_10 | `9de1418ad98e401c64806a0c206d08846b8a2a88` |
+| Twisted | twisted-26.10.0 | `6d7dfb0645e44ba158a51e7e2882425f992af1d3` |
+
+### Fingerprint bars
+
+| Bar | Assignments | Classes | Functions | Methods | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| B1 Exact repeat reads | 125 | 125 | 125 | 125 | 500 matched, zero disagreements |
+| B2 Native region comparisons | 9,491 | 27,712 | 18,247 | 87,709 | 143,159 matched, zero disagreements |
+| B3 Seeded edits | 80 | 80 | 80 | 80 | 320 matched, zero disagreements |
+| B4 Assignments on shared lines | 100 | 0 | 0 | 0 | 100 matched, zero disagreements |
+| B5 Position-only shifts | 55 | 55 | 55 | 55 | 220 matched, zero disagreements |
+| B6 Comment edits | 80 | 80 | 80 | 80 | 320 matched, zero disagreements |
+| B7 Exact spans shifted by history | 1,011 | 3,039 | 3,107 | 15,520 | 22,677 matched, zero disagreements |
+| B8 Exact native spans | 9,491 | 27,712 | 18,247 | 87,709 | 143,159 matched, zero disagreements |
+
+B2 includes 134,045 pairs with equal native regions and changed
+own-span bytes, and 9,114 pairs with a changed native
+region. All three regions are checked in both directions. The native
+exclusion bound is 752 of
+143,911 (0.523%).
+B9 reports 143,160 admitted of
+198,988 emitted symbols over
+6,396 pinned files. One grammar-accepted Django
+file that CPython refuses contributes one unchanged product fact outside
+B8 under T43a-R5. Residual reasons on
+those inputs are `field` 48,167, `shared-spec` 191, `no-exact-node` 7,470.
+
+### Whole-file withholding and compatibility
+
+The census combines pin blobs and history sides and deduplicates
+the same subject, path and blob. It keeps native acceptance of
+the grammar and CPython separate from fact eligibility.
+
+| Subject | Both parsers accept | Whole withhold before | Whole withhold after | Previously admitted | Values changed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| celery | 1,053 | 87 | 43 | 63,065 | 0 |
+| django | 3,302 | 635 | 635 | 75,689 | 0 |
+| fastapi | 1,562 | 110 | 110 | 12,071 | 0 |
+| flask | 680 | 14 | 14 | 29,334 | 0 |
+| paramiko | 688 | 0 | 0 | 27,340 | 0 |
+| sqlalchemy | 1,282 | 64 | 64 | 136,793 | 0 |
+| twisted | 2,106 | 87 | 87 | 128,132 | 0 |
+| Total | 10,673 | 997 | 953 | 472,424 | 0 |
+
+| Whole-file cause | Before | After |
+| --- | ---: | ---: |
+| T43-R5/no-eligible-written-shape | 953 | 953 |
+| T60/continued-string admission loss | 44 | 0 |
+
+The repair adds 6,095 known symbol occurrences
+over the combined census. All previously admitted signature, body and
+context values remain byte-identical. The independent T47 verdict stands.
+The second Python holdout grades fingerprint bars and delta bars together.
+
+The native fingerprint preflight receipt SHA-256 is `c21858c103064c1000e0094a303e2b165549a5944f82692145249b4916de47c6`.
+The whole-file census aggregate SHA-256 is `865e458bb9650f60e732df72595c79773e55929181b87b65b5c974df6c77c5d6`.

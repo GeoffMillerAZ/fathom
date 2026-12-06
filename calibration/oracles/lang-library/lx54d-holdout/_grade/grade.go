@@ -248,13 +248,14 @@ func (s *tally) gradeDelta(w witness, doc view.DeltaDoc, counts [2]map[identity]
 	}
 	repeated := [2]int{}
 	module := false
-	kindBoundary := 0
+	var kindBoundary [2]int
 	for _, row := range doc.Residuals {
 		key := row.Record + ":" + row.Reason
 		combined := s.Residuals[key]
 		s.Residuals[key] = [2]int{combined[0] + row.Before, combined[1] + row.After}
 		if row.Record == "symbol" && row.Reason == "kind-changed" {
-			kindBoundary += row.Before + row.After
+			kindBoundary[0] += row.Before
+			kindBoundary[1] += row.After
 		}
 		if row.Record == "symbol" && row.Reason == "unknown-occurrence" {
 			repeated[0] += row.Before
@@ -267,7 +268,10 @@ func (s *tally) gradeDelta(w witness, doc view.DeltaDoc, counts [2]map[identity]
 	if !module {
 		s.fail(w, "missing-module-residual", "")
 	}
-	if kindBoundary < 2*len(w.KindBoundaries) {
+	// The native partition counts admitted-side endpoints. Another kind
+	// may be outside its scope or already covered by a repeat residual.
+	wantBoundary := w.CoverageResiduals["kind-changed"]
+	if kindBoundary[0] < wantBoundary[0] || kindBoundary[1] < wantBoundary[1] {
 		s.fail(w, "missing-kind-boundary-residual", "")
 	}
 	if repeated != repeatCounts {

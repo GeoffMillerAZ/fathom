@@ -119,3 +119,38 @@ reading its peer. The replay has no native-refused revisions.
 The Python delta cap is partial for this development reading.
 The independent operator owns the native-only holdout preflight and
 the single reader campaign. Its outcome is owed.
+
+## 2026-12-06 T60 diagnosis and repaired development regrade
+
+The [T59 independent failure](lx-54d-python-delta-holdout.md) recorded
+16,541 omissions. A whole-file fingerprint omission accounted for
+11,640 missing admitted spans, 4,589 invalid equal pairs, 210 missing
+entries, 72 partition mismatches and 24 repeat mismatches. The remaining
+three missing entries and three partition mismatches arose because the
+native witness omitted written module-scope assignments nested in control
+flow. They contribute an occurrence to P3, even when the fingerprint is
+withheld. The native correction counts them from syntax, gives them no
+admitted span and produces no entry for them. The view keeps P3. The enlarged pilot
+found six additional accounting discrepancies: two missing entries, two
+partition mismatches and two kind-boundary residual mismatches. Native
+shared targets now block pairing, native same-name kind transitions
+require known complete context, and the grader checks the native
+kind-boundary endpoint on the correct side.
+
+The [fingerprint repair record](lx-54c-python-verdict.md#2026-12-06-t60-continuation-repair-and-seven-pin-regrade)
+lists the seven development pins and the whole-file withholding census.
+From the same pinned first-parent history selection and seed 54, all ten
+native floors pass. The repaired replay grades 4,206 history
+revisions and 80 seeded context edits. It matches
+4,542 additions, 1,050 removals,
+16,600 changes and 679,621
+admitted spans across both sides, plus 5,205
+withheld native witnesses by kind, name and start line. The coverage
+partition and repeat accounting agree with zero discrepancies.
+The [operator replay](../../../../calibration/oracles/lang-library/lx54d-holdout/instrument.md)
+describes the updated witness. The delta preflight SHA-256 is
+`4a0a01f0723abac666de68b8f915bb0985d0c75c48c2ad93263fc892f21ba974` and the aggregate SHA-256 is
+`43f88c592a5a4bcb5c3d47f5558a51a9040133ff0039bdc9e576565a015aee1b`.
+
+The historical holdout FAIL stands. Python delta stays partial until
+independent evidence from the second holdout.

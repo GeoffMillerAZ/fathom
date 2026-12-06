@@ -3211,8 +3211,8 @@
       {
         "name": "fingerprint",
         "state": "proven",
-        "reason": "Python exact-node fingerprints meet the T43/T43a development bars and the independent T45 holdout accepted under T47.",
-        "scope": "T43a Python definition eligibility across all 4,078 files in the three pinned development selections. Known gap (T60): an explicit backslash continuation before a string can withhold all fingerprints in an otherwise readable file.",
+        "reason": "Python exact-node fingerprints meet the T43/T43a development bars and the independent T45 holdout accepted under T47. T60 regrades the continuation repair on the seven-pin development pool.",
+        "scope": "T43a measures Python definition eligibility on 4,078 files from three development pins. The seven-pin T60 repair regrade is recorded separately.",
         "coverage": {
           "measure": "fingerprint_eligible_symbols",
           "numerator": 51495,

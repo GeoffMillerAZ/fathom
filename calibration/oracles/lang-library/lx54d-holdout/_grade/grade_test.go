@@ -57,3 +57,31 @@ func TestRejectsCorruptedComparisons(t *testing.T) {
 	unusable.Before.Unusable = true
 	assert("unusable side", "entry-from-unusable-side", unusable, row)
 }
+
+func TestKindBoundaryGradesExpectedSide(t *testing.T) {
+	w := witness{
+		Path:              "sample.py",
+		KindBoundaries:    []struct{ Kind, Name string }{{"PythonFunc", "target"}},
+		CoverageResiduals: map[string][2]int{"kind-changed": {0, 1}},
+	}
+	for _, tc := range []struct {
+		name          string
+		before, after int
+		want          int
+	}{
+		{"native endpoint", 0, 1, 0},
+		{"wrong side", 1, 0, 1},
+		{"missing", 0, 0, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result := fresh()
+			result.gradeDelta(w, view.DeltaDoc{Residuals: []view.DeltaDocResidual{
+				{Record: "<module>", Reason: "outside-exact-scope", Before: 1, After: 1},
+				{Record: "symbol", Reason: "kind-changed", Before: tc.before, After: tc.after},
+			}}, [2]map[identity]int{})
+			if got := result.Defects["missing-kind-boundary-residual"]; got != tc.want {
+				t.Fatalf("kind-boundary failures = %d, want %d: %v", got, tc.want, result.Defects)
+			}
+		})
+	}
+}

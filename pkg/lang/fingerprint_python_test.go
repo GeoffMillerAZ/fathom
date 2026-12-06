@@ -182,3 +182,71 @@ func TestPythonFingerprintPhysicalLineEndings(t *testing.T) {
 		})
 	}
 }
+
+func TestPythonFingerprintExplicitContinuation(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+
+	const sentinel = "def sentinel():\n    return 0"
+	const prefix = sentinel + "\n"
+	const after = "\n\n" + sentinel + "\n"
+	const continuation = "\\\n    "
+
+	for _, tc := range []struct {
+		name, continued, joined, target string
+	}{
+		{"string", "value = " + continuation + "'text'" + after, "value = 'text'" + after, "value"},
+		{"number", "value = " + continuation + "42" + after, "value = 42" + after, "value"},
+		{"name", "value = " + continuation + "other" + after, "value = other" + after, "value"},
+		{"f-string", "value = " + continuation + "f'{other}'" + after, "value = f'{other}'" + after, "value"},
+		{"bytes", "value = " + continuation + "b'text'" + after, "value = b'text'" + after, "value"},
+		{"parentheses", "value = (" + continuation + "'text')" + after, "value = ('text')" + after, "value"},
+		{"crlf", strings.ReplaceAll("value = "+continuation+"'text'"+after, "\n", "\r\n"), strings.ReplaceAll("value = 'text'"+after, "\n", "\r\n"), "value"},
+		{"decorator", "@decorate(" + continuation + "'text')\n" + prefix, "@decorate('text')\n" + prefix, "sentinel"},
+		{"last-line", prefix + "value = " + continuation + "'text'", prefix + "value = 'text'", "value"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := pythonFingerprintSymbols(t, reader, "source.py", tc.continued)
+			joined := pythonFingerprintSymbols(t, reader, "source.py", tc.joined)
+			for _, name := range []string{"sentinel", tc.target} {
+				got, want := before[name], joined[name]
+				if got.Node == nil || got.FingerprintWithheld != "" || got.SignatureFingerprint == "" ||
+					got.BodyFingerprint == "" || got.ContextFingerprint == "" {
+					t.Fatalf("%s lost its exact fact: %+v", name, got)
+				}
+				if got.SignatureFingerprint != want.SignatureFingerprint ||
+					got.BodyFingerprint != want.BodyFingerprint || got.ContextFingerprint != want.ContextFingerprint {
+					t.Errorf("%s continuation changed its regions: %+v / %+v", name, got, want)
+				}
+			}
+			f := before["sentinel"]
+			span := strings.ReplaceAll(tc.continued[f.Node.StartByte:f.Node.EndByte], "\r\n", "\n")
+			if span != sentinel {
+				t.Errorf("sentinel span = %q, want %q", span, sentinel)
+			}
+		})
+	}
+}
+
+func TestPythonFingerprintBackslashInsideStringOrComment(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+
+	const plain = "def f():\n    return 'text'\n"
+	base := pythonFingerprintSymbols(t, reader, "source.py", plain)["f"]
+	comment := pythonFingerprintSymbols(t, reader, "source.py", "def f():\n    # comment \\\n    return 'text'\n")["f"]
+	literal := pythonFingerprintSymbols(t, reader, "source.py", "def f():\n    return 'te\\\nxt'\n")["f"]
+	if base.Node == nil || comment.Node == nil || literal.Node == nil ||
+		base.BodyFingerprint == "" || literal.BodyFingerprint == "" ||
+		base.BodyFingerprint != comment.BodyFingerprint || base.BodyFingerprint == literal.BodyFingerprint ||
+		base.SignatureFingerprint != comment.SignatureFingerprint || base.SignatureFingerprint != literal.SignatureFingerprint ||
+		base.ContextFingerprint != comment.ContextFingerprint || base.ContextFingerprint != literal.ContextFingerprint {
+		t.Fatalf("backslash handling changed a comment or lost the authored string bytes: %+v / %+v / %+v", base, comment, literal)
+	}
+}

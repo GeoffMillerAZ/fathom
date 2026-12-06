@@ -16,12 +16,21 @@ T48 H1–H4, T49 and T52 for custody, release and stopping conditions.
 2. Run `python3.13 seed_context.py COUNTS CORPUS SEEDS --subjects SUBJECT ...`.
    The directory named SEEDS must be new. Seed 54 and the four
    20-target allotments are fixed. Run the synthetic tests with
-   `python3.13 -B -m unittest -v test_seed_context`.
+   `python3.13 -B -m unittest -v test_seed_context test_written_occurrences`.
 3. Run `python3.13 prepare.py COUNTS CORPUS WITNESSES --grammar COUNTS/grammar --seed-dir SEEDS --subjects SUBJECT ...`,
    then `python3.13 native_preflight.py WITNESSES --floor-results-only`.
    The historical pool is exhaustive. The preflight checks the pooled
    B1 counts, all four shape counts, B2 context floor and H4 exclusion
    rate. Native skip predictions are derived from the frozen bytes.
+   For T60, freeze conditional writes from the native syntax tree. A
+   written module assignment nested in control flow supplies a blocking
+   occurrence of its authored identity. It has no admitted span and
+   cannot produce a delta entry. P3 counts it together with any direct
+   write of the same identity. The native repeat controls verify 2/2
+   and 2/1 without consulting the reader. A written shared target also
+   supplies a withheld occurrence. When an identity loses its kind,
+   an independently known same-name occurrence with incomplete context
+   blocks the entry. Count the native kind-boundary endpoints by side.
    Revisions with a skipped side and seed attempts that would be skipped
    leave the offered populations and are counted by reason. Store the digests of both the witness archive and seeded receipt.
    The reader remains unused at this step. An unmet floor is inconclusive.

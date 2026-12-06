@@ -401,6 +401,22 @@ func scanPythonTokens(src []byte, atoms map[int]pythonLexeme) ([]pythonToken, bo
 			i = atom.end
 			continue
 		}
+		// The grammar sometimes consumes the continuation as string-token
+		// trivia without capturing it. Captured strings and comments have
+		// already claimed their bytes, so only an exposed line break joins here.
+		if !captured && src[i] == '\\' && i+1 < len(src) {
+			end := i + 1
+			if src[end] == '\r' {
+				end++
+			}
+			if end < len(src) && src[end] == '\n' {
+				end++
+			}
+			if end > i+1 {
+				i, lineStart = end, false
+				continue
+			}
+		}
 		switch src[i] {
 		case ' ':
 			column++

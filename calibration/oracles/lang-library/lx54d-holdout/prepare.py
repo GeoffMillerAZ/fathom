@@ -65,6 +65,13 @@ def expected(old,new,usable,fields):
         for row in items:
             side[item_key(row)].append(row)
     before,after=groups
+    names = [set(side) for side in fields]
+    incomplete = [set(side) for side in fields]
+    for i, items in enumerate((old, new)):
+        for row in items:
+            names[i].add(row.name)
+            if not is_exact(row):
+                incomplete[i].add(row.name)
     repeated=[0,0]
     entries=[]
     equal=[]
@@ -90,7 +97,9 @@ def expected(old,new,usable,fields):
         if not all(is_exact(row) for row in (x,y) if row):
             residual("no-fingerprint",left,right)
             continue
-        if (not left and key[1] in fields[0]) or (not right and key[1] in fields[1]):
+        name = key[1]
+        missing_kind = (not left and name in names[0]) or (not right and name in names[1])
+        if missing_kind and (name in incomplete[0] or name in incomplete[1]):
             blocked.append({"kind":key[0], "name":key[1]})
             residual("kind-changed",left,right)
             continue

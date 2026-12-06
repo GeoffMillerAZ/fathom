@@ -103,13 +103,56 @@ def ancestors(n, parents):
         yield up
         up = parents.get(up)
 
+def blocking_module_targets(node, chain, src):
+    if any(isinstance(parent, DEFS) for parent in chain):
+        return ()
+    if isinstance(node, ast.AnnAssign):
+        if node.value is None or not node.simple:
+            return ()
+        target = node.target
+    else:
+        target = node.targets[0]
+    if isinstance(target, ast.Name):
+        # The AST also uses Name for a parenthesized assignment target.
+        return (target,) if src.start(target) == src.start(node) else ()
+    if not isinstance(target, ast.Tuple):
+        return ()
+    # A bare item in a written pattern list is an occurrence. CPython
+    # discards its surrounding parentheses, so recover the written depth.
+    depth = 0
+    bare = set()
+    for token in src.slice(src.start(target), src.end(target)):
+        if token.raw in (b"(", b"[", b"{"):
+            depth += 1
+        elif token.raw in (b")", b"]", b"}"):
+            depth -= 1
+        elif depth == 0 and token.kind == tokenize.NAME:
+            bare.add(token.start)
+    return tuple(item for item in target.elts if isinstance(item, ast.Name) and src.start(item) in bare)
+
 def names(tree, src):
     all_nodes = list(ast.walk(tree))
     parents = {child: node for node in all_nodes for child in ast.iter_child_nodes(node)}
     defs = [n for n in all_nodes if isinstance(n, DEFS)]
     written = {n: head_name(n,src) for n in defs}
     regions = {(x.start,x.end): tuple(x.regions[k] for k in REGIONS) for x in src.candidates()} if src else {}
-    for n in sorted(defs + assignments(tree), key=lambda n: (n.lineno,n.col_offset)):
+    direct = set(assignments(tree))
+    blockers = {}
+    if src:
+        for node in all_nodes:
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node in direct:
+                continue
+            targets = blocking_module_targets(node, list(ancestors(node, parents)), src)
+            if targets:
+                blockers[node] = targets
+    for n in sorted(defs + list(direct) + list(blockers), key=lambda n: (n.lineno,n.col_offset)):
+        if n in blockers:
+            reason = "shared-spec" if parents[n] is tree else "conditional"
+            for target in blockers[n]:
+                written_name = src.src[src.start(target):src.end(target)].decode()
+                yield Occurrence("assignment", written_name, written_name, None, (reason,),
+                                 n.lineno, None, None)
+            continue
         chain = list(ancestors(n,parents))
         owner = next((p for p in chain if isinstance(p,DEFS)), None)
         if isinstance(n, ast.ClassDef):
