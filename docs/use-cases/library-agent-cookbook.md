@@ -183,7 +183,7 @@ fathom-lang boundaries --rules rules.json app.py web/index.ts web/lib.ts
 
 Stdout is one JSON document with a verdict per rule (`clean`, `violated` or `unverified`), the violating edges with their line, and the files whose evidence was incomplete. Findings go to stderr as text. Pass the changed files (`git diff --name-only`) to check a change, or no path to check every file a rule governs. Exit 1 means a violation or a file that could not be read. Here `app-not-util` is violated by `app.py:2 -> util.py` and `web-isolated` is clean, so the exit is 1.
 
-**Unknown here.** `unverified` is not `clean`. It means a rule matched no file, or a matched file was incomplete or read by an unmeasured reader, so a violation could be hiding. Exit 0 covers both `clean` and `unverified`: add `--strict` to fail on `unverified` too, which is the setting for a gate. `--trust-unmeasured go` opts in to the Go reader's edges, and `trusted` records that you did.
+**Unknown here.** `unverified` is not `clean`. It means a rule matched no file, or a matched file was incomplete or read by an unmeasured reader, so a violation could be hiding. Exit 0 covers both `clean` and `unverified`: add `--strict` to fail on `unverified` too, which is the setting for a gate. Built-in Go uses measured admission. For an unmeasured reader, `--trust-unmeasured ID` opts in and `trusted` records the choice.
 
 ## 6. Ad hoc questions over a tree
 
@@ -274,19 +274,19 @@ CREATE VIEW dep_edge AS SELECT json_extract(doc, '$.path') AS path, json_extract
 CREATE VIEW dep_unknown AS SELECT json_extract(doc, '$.path') AS path, json_extract(doc, '$.i') AS i, json_extract(doc, '$.code') AS code, json_extract(doc, '$.line') AS line, json_extract(doc, '$.decidable_by') AS decidable_by FROM rows WHERE json_extract(doc, '$.row') = 'unknown';
 ```
 
-Which files depend on `util.py`, with a third answer for a file the read could not decide:
+Which files depend on `web/lib.ts`, with a third answer for a file the read could not decide:
 
 ```sql recipe=sql-deps-dependents
-SELECT f.path, CASE WHEN EXISTS (SELECT 1 FROM dep_edge e WHERE e.path = f.path AND e.dst = 'util.py' AND e.resolution = 'file') THEN 'depends' WHEN f.complete = 1 THEN 'no' ELSE 'undecided' END AS answer FROM dep_file f ORDER BY f.path;
+SELECT f.path, CASE WHEN EXISTS (SELECT 1 FROM dep_edge e WHERE e.path = f.path AND e.dst = 'web/lib.ts' AND e.resolution = 'file') THEN 'depends' WHEN f.complete = 1 THEN 'no' ELSE 'undecided' END AS answer FROM dep_file f ORDER BY f.path;
 ```
 
 The files that could not be decided, with what stopped the read and what would settle it:
 
 ```sql recipe=sql-deps-undecided
-SELECT f.path, u.code, u.decidable_by FROM dep_file f JOIN dep_unknown u ON u.path = f.path WHERE f.complete = 0 AND NOT EXISTS (SELECT 1 FROM dep_edge e WHERE e.path = f.path AND e.dst = 'util.py' AND e.resolution = 'file') ORDER BY f.path, u.i;
+SELECT f.path, u.code, u.decidable_by FROM dep_file f JOIN dep_unknown u ON u.path = f.path WHERE f.complete = 0 AND NOT EXISTS (SELECT 1 FROM dep_edge e WHERE e.path = f.path AND e.dst = 'web/lib.ts' AND e.resolution = 'file') ORDER BY f.path, u.i;
 ```
 
-**Unknown here.** No edge row for a file is not "no dependency" unless its `file` row has `complete` 1. A file that is not complete answers `undecided`, never `no`: its edge rows are a floor. In this tree `pkg/a.go` is read by the Go reader, which is not measured, so it is `undecided` for every target. An `edge` row with `resolution` `unknown` is a dependency the reader saw and could not place, and it matches no target. `-rows` does not combine with `-export`: exit 2.
+**Unknown here.** No edge row for a file is not "no dependency" unless its `file` row has `complete` 1. A file that is not complete answers `undecided`, never `no`: its edge rows are a floor. In this tree `app.py` is undecided about `web/lib.ts`. Its `import os` names a dependency the tree cannot supply. An `edge` row with `resolution` `unknown` is a dependency the reader saw and could not place, and it matches no target. `-rows` does not combine with `-export`: exit 2.
 
 ## 9. Which file points at which, and which pointers are unresolved
 
@@ -346,7 +346,7 @@ fathom-lang pathfilters --map coverage.json
 
 The map is `coverage.json`: `{"schema_version":1,"coverage":[{"workflow":".github/workflows/ci.yml","job":"web","entries":["web/index.ts"]}]}`. The filter matches `web/index.ts`, and the entry imports `web/lib.ts`, so the verdict is `missed` with `missed` naming `web/lib.ts`: a change to the library would not run the job. Exit 1 means any verdict other than `covered`: `missed` (a file the filter lacks) or `unverified` (an unknown the reader could not decide), and 0 means every entry is `covered`.
 
-**Unknown here.** `covered` holds for the dependencies the reader decided: an `unknowns` entry on a result names an import it could not place, and the verdict is then `unverified`, not `covered`. A read through an unmeasured reader (Go, for one) goes ahead and adds an `unmeasured-reader` unknown, so the verdict is `unverified` unless you pass `--trust-unmeasured ID`. `unused_patterns` lists filter patterns that match no file, which is a stale filter, not a covered entry.
+**Unknown here.** `covered` holds for the dependencies the reader decided: an `unknowns` entry on a result names an import it could not place, and the verdict is then `unverified`, not `covered`. A read through an unmeasured reader adds an `unmeasured-reader` unknown, so the verdict is `unverified` unless you pass `--trust-unmeasured ID`. `unused_patterns` lists filter patterns that match no file, which is a stale filter, not a covered entry.
 
 ## 14. What a provider declares for an attribute
 
@@ -400,7 +400,7 @@ The tracked files no dialect read, so the report does not hide them:
 SELECT skipped, COUNT(*) FROM rd_file WHERE dialect = '' GROUP BY skipped ORDER BY skipped;
 ```
 
-Trust a dialect for a question when its capability for that question is `proven` **and** its files are `whole`. In this tree `go` reads whole but its `deps` is `unmeasured`, so recipe 8 answers `undecided` for it.
+Trust a dialect for a question when its capability for that question is `proven` **and** its files are `whole`. In this tree `go` reads whole for declarations and its `deps` capability is `partial`. Read the dependency result for each file to decide whether its edges are complete.
 
 **Unknown here.** `proven` is a scoped claim: read the capability's `scope`, `coverage` and `evidence` in the `capabilities` output before you rely on it, because a share such as 66% of symbols is a partial answer. `unmeasured` means nobody measured, and it is not a failure rate. `ceiling` means a tool outside the reader decides it. A file in the unread query has no dialect, so no capability in the matrix speaks for it. A file outside the tracked population is neither counted nor listed as unread: to include one, `git add` it (or pass its path to `extract -walk -rows` yourself). The matrix describes the reader, and `whole` describes this run: neither says the source is right.
 
@@ -418,10 +418,10 @@ The names `fathom-lang schema` prints are `at`, `closure`, `cycles`, `deps`, `de
 
 ## 17. Which Go packages depend on this package, and which could not be decided
 
-`rollup` (provisional) rolls the dependency reader's file edges up to unit edges for Go: one `go-package` per directory of non-test files, one `go-test` per directory of `_test.go` files, one `go-module` per `go.mod`, and a `file` unit for a `.go` file outside all of those (a `testdata`, `vendor`, dot or underscore directory, or no `go.mod`). A unit id is `KIND:KEY`, and a package key is its import path. `-dependents UNIT` adds the transitive dependents of one unit. Go is not a measured dependency reader, so the question needs `-trust-unmeasured go`, which is your bet that the reader's Go edges are right; without it every Go unit reads incomplete.
+`rollup` (provisional) rolls the dependency reader's file edges up to unit edges for Go: one `go-package` per directory of non-test files, one `go-test` per directory of `_test.go` files, one `go-module` per `go.mod`, and a `file` unit for a `.go` file outside all of those (a `testdata`, `vendor`, dot or underscore directory, or no `go.mod`). A unit id is `KIND:KEY`, and a package key is its import path. `-dependents UNIT` adds the transitive dependents of one unit. Built-in Go dependencies use measured admission.
 
 ```sh recipe=rollup-dependents
-fathom-lang rollup -trust-unmeasured go -dependents go-package:example.com/fixture/pkg
+fathom-lang rollup -dependents go-package:example.com/fixture/pkg
 ```
 
 The output is one JSON document with `units`, `edges`, `internal`, `unresolved`, `skipped` and, because of `-dependents`, a `dependents` object. In this tree:
@@ -430,11 +430,7 @@ The output is one JSON document with `units`, `edges`, `internal`, `unresolved`,
 "dependents": { "of": "go-package:example.com/fixture/pkg", "units": ["go-package:example.com/fixture/cmd/app", "go-package:example.com/fixture/cmd/tool", "go-package:example.com/fixture/svc"], "complete": true }
 ```
 
-`units` is the answer, transitive (`cmd/tool` imports `svc`, which imports `pkg`), and `complete` says whether it is the whole answer. Without the trust flag the same list comes back with `complete` false and `incomplete_units` counting the units that stop it:
-
-```sh recipe=rollup-untrusted
-fathom-lang rollup -dependents go-package:example.com/fixture/pkg
-```
+`units` is the transitive answer (`cmd/tool` imports `svc`, which imports `pkg`). The `complete` field shows whether all units needed for the answer were decided.
 
 **Unknown here.** `dependents.complete` is true only when every Go unit reads complete and no edge is unresolved, anywhere in the tree, which is wider than the exact reverse rule and sound. When it is false, `units` is a floor: a package missing from it is not shown to be independent, so never answer "no" from an incomplete answer, and read `incomplete_units`, then each unit's `incomplete` list to see why. The causes include `unresolved-edge` (an import the rollup could not place, such as one into a `testdata`, `vendor`, dot or underscore directory, which stops the importer and its module), `build-constraint`, `target-suffix`, `cgo-import` and `package-clause` (a file the Go tool may or may not build), `member-incomplete` (a file the reader did not read whole) and `duplicate-import-path` (two directories derive one import path, so they share an id and the package, its test unit and every module holding either read incomplete). A `go.mod` with no `module` line gives its files `no-module-path`, so they are `file` units and no package depends on them by import path. A `go-module` with no package or test unit reads incomplete. Other `incomplete` causes you may see are `header-unread`, `skipped-member`, `skipped-manifest`, `not-read`, `duplicate-module` and `excluded-directory`: each means the rollup did not read or place something, so treat the unit as undecided. A `go-test` unit is never a dependency, so a test edge never enters the closure. External packages and non-Go targets have no edge out and are not counted. Edges inside one unit are `internal`, not dependencies.
 
@@ -506,7 +502,7 @@ The set is `app.py` and `util.py`, and `complete` is false. The stopper is `app.
 fathom-lang closure -reverse web/lib.ts
 ```
 
-`web/index.ts` is found at depth 1, and `complete` is false. A reverse answer is incomplete while any file outside the set might import the seed, and here that is every file the readers cannot decide: Go imports (unmeasured), YAML and Terraform files, the `Dockerfile`, and two directory imports (`pkg/` and `svc/`, stopper `directory-dependency`, which end at the directory without reading the files in it). So "only `web/index.ts` imports `web/lib.ts`" is not shown. `-trust-unmeasured go` removes the Go stoppers when you accept the Go reader's edges, `-deps-kinds` picks the edge kinds, and `-kinds deps,links` (or `deps,links,order`) adds file links to the import arcs (`-kinds` replaces the default `deps`, so `-kinds links` alone drops the imports). `-format dot` prints Graphviz.
+`web/index.ts` is found at depth 1, and `complete` is false. A reverse answer is incomplete while any file outside the set might import the seed, and here that is every file the readers cannot decide: YAML and Terraform files, the `Dockerfile`, and two directory imports (`pkg/` and `svc/`, stopper `directory-dependency`, which end at the directory without reading the files in it). So "only `web/index.ts` imports `web/lib.ts`" is not shown. `-deps-kinds` picks the edge kinds, and `-kinds deps,links` (or `deps,links,order`) adds file links to the import arcs (`-kinds` replaces the default `deps`, so `-kinds links` alone drops the imports). `-format dot` prints Graphviz.
 
 **Unknown here.** Never conclude "nothing depends on this" or "this loads nothing else" from a set with `complete` false. Exit 0 means the question was answered, complete or not. Exit 1 says the tree read was incomplete or a seed was never read.
 
@@ -532,7 +528,7 @@ d=$(mktemp -d) && printf 'import b\n' > "$d/a.py" && printf 'import a\n' > "$d/b
 
 One component, `f:a.py` and `f:b.py`, with the arcs `a.py -> b.py` and `b.py -> a.py`, both on line 1.
 
-**Unknown here.** A cycle in the output is a fact. An empty `components` is a fact only with `complete` true. A directory import ends at its directory node and makes any tree with one read incomplete (`directory-dependency`), so Go trees often need a narrower `-root` or `-trust-unmeasured go` plus the stoppers read one by one.
+**Unknown here.** A cycle in the output is a fact. An empty `components` is a fact only with `complete` true. A directory import ends at its directory node and makes any tree with one read incomplete (`directory-dependency`), so use a narrower `-root` or inspect the stoppers individually.
 
 ## 24. How does one file reach another
 

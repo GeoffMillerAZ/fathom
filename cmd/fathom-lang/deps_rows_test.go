@@ -31,8 +31,7 @@ func TestDepsRowsJSONGolden(t *testing.T) {
 	}
 }
 
-// Without -rows the output is the nested document, unchanged: every deps golden is byte-identical to what the
-// binary printed before -rows existed (the goldens are checked in and checkGolden fails on a difference).
+// Without -rows the output remains the nested document. The declared export carries only edges.
 func TestDepsWithoutRowsUnchanged(t *testing.T) {
 	out, _, code := runCmd(t, "deps", "-root", depsRoot, "-dialect", "go", "lib/lib.go", "main.go")
 	if code != 0 {

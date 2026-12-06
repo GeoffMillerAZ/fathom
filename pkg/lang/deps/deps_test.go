@@ -21,7 +21,7 @@ func TestDependencyDoor(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := r.ReadFile(context.Background(), repo, Input{Path: "app.go", Dialect: "go"}, src)
-	if err != nil || got.Complete || got.Measured || got.Trusted || !hasUnknown(got, UnknownUnmeasuredReader) {
+	if err != nil || !got.Complete || !got.Measured || got.Trusted || len(got.Unknowns) != 0 {
 		t.Fatalf("default evidence: %+v, %v", got, err)
 	}
 	if !hasEdge(got, KindImport, ResolvedDirectory, "lib") || !hasEdge(got, KindConfigRef, ResolvedFile, "go.mod") {
@@ -33,7 +33,7 @@ func TestDependencyDoor(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = r.ReadFile(context.Background(), repo, Input{Path: "app.go", Dialect: "go"}, src)
-	if err != nil || !got.Complete || got.Measured || !got.Trusted || got.Unknowns == nil {
+	if err != nil || !got.Complete || !got.Measured || got.Trusted || got.Unknowns == nil {
 		t.Fatalf("explicit trust: %+v, %v", got, err)
 	}
 	for _, c := range []struct {

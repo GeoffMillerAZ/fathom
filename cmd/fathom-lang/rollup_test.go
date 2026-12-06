@@ -200,7 +200,7 @@ func TestRollupGoPartition(t *testing.T) {
 	}
 }
 
-func TestRollupUntrustedGoIsNeverComplete(t *testing.T) {
+func TestRollupGoAdmissionKeepsModuleCoverageStoppers(t *testing.T) {
 	root := writeRollupTree(t, map[string]string{
 		"go.mod": "module example.com/m\n\ngo 1.24\n",
 		"m.go":   "package m\n",
@@ -215,13 +215,8 @@ func TestRollupUntrustedGoIsNeverComplete(t *testing.T) {
 	})
 	for _, extra := range [][]string{nil, {"-trust-unmeasured", "go"}} {
 		doc := runRollupTest(t, root, extra...)
-		for _, u := range doc.Units {
-			if u.Complete && extra == nil {
-				t.Errorf("%s reads complete without admission or trust: %+v", u.ID, u)
-			}
-		}
-		if u := rollupUnitByID(t, doc, "go-package:example.com/m"); extra == nil && !rollupHasCause(u, rollupMemberIncomplete) {
-			t.Errorf("untrusted package lacks its member cause: %+v", u)
+		if u := rollupUnitByID(t, doc, "go-package:example.com/m"); !u.Complete || rollupHasCause(u, rollupMemberIncomplete) {
+			t.Errorf("%v: the measured package reads incomplete: %+v", extra, u)
 		}
 		for id, codes := range map[string][]string{
 			"go-module:example.com/fix":   {rollupNoMembers, rollupExcludedDir},
@@ -322,8 +317,8 @@ func TestRollupDependentsCompleteness(t *testing.T) {
 		complete   bool
 		incomplete int
 	}{
-		{"untrusted", base, nil, []string{"go-package:example.com/m/a"}, false, 3},
-		{"trusted", base, []string{"-trust-unmeasured", "go"}, []string{"go-package:example.com/m/a"}, true, 0},
+		{"measured default", base, nil, []string{"go-package:example.com/m/a"}, true, 0},
+		{"measured with explicit trust", base, []string{"-trust-unmeasured", "go"}, []string{"go-package:example.com/m/a"}, true, 0},
 		{"trusted-outside", withOutside, []string{"-trust-unmeasured", "go"}, []string{"go-package:example.com/m/a"}, false, 2},
 		// a reads incomplete (unresolved-edge) and so does its module.
 		{"underscore-dir", through("_x"), []string{"-trust-unmeasured", "go"}, []string{"file:_x/x.go"}, false, 2},

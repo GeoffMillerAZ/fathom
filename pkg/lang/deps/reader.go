@@ -136,7 +136,9 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 	}
 	switch f.Dialect {
 	case "go":
-		readGo(ctx, repo, src, r.resolvers[f.Dialect], &f, r.trusted[f.Dialect])
+		resolver := r.resolvers[f.Dialect]
+		deferTargetStops := r.activeAdmission(f.Dialect, admissions[f.Dialect]) == measured
+		readGo(ctx, repo, src, resolver, &f, deferTargetStops)
 	case "python":
 		readPythonDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "java":
@@ -271,6 +273,8 @@ func inferDialect(file, dialect string) string {
 }
 
 func init() {
+	// F107 qualified the built-in Go dependency reader at the admission bars.
+	admissions["go"] = measured
 	// DEP-M1 qualified JavaScript and TypeScript with low coverage.
 	admissions["javascript"] = measured
 	admissions["typescript"] = measured

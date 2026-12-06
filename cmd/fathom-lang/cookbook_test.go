@@ -650,8 +650,7 @@ exit "$rc"
 		"dialects":          {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
 		"readability-rows":  {0, "rows", "jsonl", nil},
 		"schema":            {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
-		"rollup-dependents": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out, true) }},
-		"rollup-untrusted":  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out, false) }},
+		"rollup-dependents": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
 		"window":            {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
 		"delta":             {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},
 		"facts":             {0, "facts", "json", func(t *testing.T, out, _ string) { checkCookbookFacts(t, root, out) }},
@@ -1164,7 +1163,7 @@ exit "$rc"
 			if level.String != wl || grade.String != wg {
 				t.Errorf("%s: level/grade %q/%q, want %q/%q", dialect.String, level.String, grade.String, wl, wg)
 			}
-			if dialect.String == "go" && (read.String != "proven" || deps.String != "unmeasured" || whole != files) {
+			if dialect.String == "go" && (read.String != "proven" || deps.String != "partial" || whole != files) {
 				t.Errorf("go: read %q deps %q whole %d of %d", read.String, deps.String, whole, files)
 			}
 		}
@@ -1285,7 +1284,7 @@ exit "$rc"
 		if err := json.Unmarshal([]byte(nested), &doc); err != nil {
 			t.Fatal(err)
 		}
-		const target = "util.py"
+		const target = "web/lib.ts"
 		var wantAnswers, wantUndecided [][]any
 		counts := map[string]int{}
 		for _, f := range doc.Files {
@@ -1670,9 +1669,8 @@ func mustJSON(t *testing.T, v any) []byte {
 
 // checkCookbookRollup: recipe 17. The expectation is independent of the rollup: the importers of pkg are found by
 // parsing the fixture's own .go files for an import of the package, and the answer must name exactly their
-// packages. trusted is the run with `-trust-unmeasured go`; untrusted, the Go reader is unmeasured, so every Go
-// unit reads incomplete and the answer must say so instead of presenting its list as the whole.
-func checkCookbookRollup(t *testing.T, root, out string, trusted bool) {
+// packages. The fixture's built-in Go reads provide complete input for this rollup.
+func checkCookbookRollup(t *testing.T, root, out string) {
 	t.Helper()
 	var d rollupReport
 	cookbookDecode(t, "rollup", out, &d)
@@ -1680,8 +1678,7 @@ func checkCookbookRollup(t *testing.T, root, out string, trusted bool) {
 		module = "example.com/fixture"
 		target = module + "/pkg"
 	)
-	// The oracle reads the fixture's Go imports itself: the importers of each package directory, the dependents of
-	// pkg by a reverse walk, and the units a run without the trust flag cannot decide (every Go unit).
+	// The oracle parses the fixture's Go imports and walks the importers of pkg in reverse.
 	listed, _, _ := runIn(root, "git", "ls-files", "-z", "--", "*.go")
 	importers := map[string][]string{} // import path -> importing package import paths
 	pkgs := map[string]bool{}
@@ -1735,13 +1732,8 @@ func checkCookbookRollup(t *testing.T, root, out string, trusted bool) {
 	if !reflect.DeepEqual(d.Dependents.Units, want) {
 		t.Errorf("dependents %v, want the transitive closure %v", d.Dependents.Units, want)
 	}
-	// Without the trust flag every Go unit stops the answer: each package, each test unit and the one module.
-	wantIncomplete := 0
-	if !trusted {
-		wantIncomplete = len(pkgs) + len(tests) + 1
-	}
-	if d.Dependents.Complete != trusted || d.Dependents.IncompleteUnits != wantIncomplete {
-		t.Errorf("trusted=%v: complete %v, incomplete_units %d, want %d", trusted, d.Dependents.Complete, d.Dependents.IncompleteUnits, wantIncomplete)
+	if !d.Dependents.Complete || d.Dependents.IncompleteUnits != 0 {
+		t.Errorf("dependents should be complete: %+v", d.Dependents)
 	}
 	gotPkgs := map[string]bool{}
 	goUnits := 0
@@ -1751,8 +1743,8 @@ func checkCookbookRollup(t *testing.T, root, out string, trusted bool) {
 		}
 		if u.Kind == rollupGoPackage || u.Kind == rollupGoModule || u.Kind == rollupGoTest {
 			goUnits++
-			if u.Complete != trusted {
-				t.Errorf("trusted=%v: unit %s complete %v", trusted, u.ID, u.Complete)
+			if !u.Complete {
+				t.Errorf("Go unit %s reads incomplete: %+v", u.ID, u)
 			}
 		}
 	}

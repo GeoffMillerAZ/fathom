@@ -40,7 +40,7 @@ precedence.
 
 | Dialect | Filename inference | Admission |
 |---|---|---|
-| `go` | `.go` | Unmeasured. COV-M3 found zero complete files out of 1,391. B1 and B2 were inconclusive, and B3 passed. |
+| `go` | `.go` | Measured by the independent F107 run, with 749 of 1,046 files complete. Each file reports completeness and typed unknowns. |
 | `javascript` | `.js`, `.jsx`, `.mjs`, `.cjs` | Measured, low coverage (DEP-M1). The COV-M1 final reading is unverified. |
 | `json` | `.json` | Measured for `import` and `embed` (LX-58). Bounded UTF-8 JSON data has an empty built-in edge set for those kinds. |
 | `typescript` | `.ts`, `.tsx`, `.mts`, `.cts` | Measured, low coverage (DEP-M1). The COV-D11 sealed baseline found 259 external-as-local claims across 222 baseline-complete files. R1 withholds completeness where repository locality is unproved, even with a version pin. The one R5 correction check closed with B1–B3 passing and 501 of 2,077 files complete. The COV-M1 final reading is unverified. |
@@ -83,7 +83,7 @@ resolver or declaration comes from a manifest pin or lockfile.
 `TrustUnmeasured(id)` records explicit opt-in in `trusted` for an implemented,
 unmeasured reader. Detect-only and unimplemented readers stay incomplete.
 
-For Go, `fathom-lang deps -trust-unmeasured go PATH...` reads `go.mod` as a
+For Go, `fathom-lang deps PATH...` reads `go.mod` as a
 configuration input. From Go 1.17 onward, a requirement for an unrelated module
 leaves local imports resolvable. An older or omitted `go` line with requirements
 leaves local import binding ambiguous because a transitive module can supply it.
@@ -107,7 +107,7 @@ replacement, incompatible configuration, or an unavailable use path keeps the
 workspace unknown. A binding needs one matching module prefix and an ordinary
 target package within that module. Other imports keep their unknowns. The
 workspace manifest, any workspace checksum file and the used module manifests
-are configuration references. The Go dialect remains unmeasured.
+are configuration references.
 [Go workspace import census](../bench/readings/dependency-edges/lx-72-count.md)
 
 For a Go import resolved within the current module, the built-in reader
@@ -117,8 +117,8 @@ file-level unknowns to the importer. This applies to imports written in
 ordinary source and in test source.
 [Go target package test proof](../bench/readings/library-excellence/lx-41r-go-import-target-tests.md)
 
-With explicit Go trust, an existing in-module directory import clears the
-target's file-level unknown for a parseable regular Go source with a build
+The built-in Go reader clears an existing in-module directory import’s
+target-file unknown for a parseable regular Go source with a build
 comment, platform filename or `import "C"`. The target's package-clause
 selection stays the same. Unconditional clause mismatches, `main` and
 `documentation` clauses, unreadable sources and other target evidence keep
@@ -151,12 +151,16 @@ selected by the pinned Go toolchain.
 
 ### Go dependency admission
 
-Go remains unmeasured. The sealed GOD-M1 holdout graded 54 complete
-files against the minimum of 100. Use `TrustUnmeasured("go")` or the
-CLI's `-trust-unmeasured go` option for explicit trust. Unknowns still
-make individual results incomplete. Portable runtime targets continue
-to identify toolchain packages without a version.
-[Go dependency admission reading](../bench/readings/dependency-edges/god-m1.md)
+The independent F107 holdout admitted the built-in Go dependency reader
+with 749 of 1,046 selected files complete (71.61%). Default reads use its admitted scope. Unknowns make individual
+results incomplete. A supplied Go resolver requires explicit trust.
+Portable runtime targets identify toolchain packages without a version.
+[F107 admission reading](../bench/readings/dependency-edges/f107-go-admission.md)
+and [changed consumer outputs](../bench/readings/dependency-edges/f107-go-consumers.md).
+
+The earlier sealed GOD-M1 holdout graded 54 complete files against the
+minimum of 100 and was inconclusive.
+[GOD-M1 reading](../bench/readings/dependency-edges/god-m1.md)
 
 ## Extension and conformance
 

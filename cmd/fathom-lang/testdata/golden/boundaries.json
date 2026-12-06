@@ -17,38 +17,7 @@
           "provenance": "builtin"
         }
       ],
-      "unverified": [
-        {
-          "path": "app/app.go",
-          "dialect": "go",
-          "measured": false,
-          "trusted": false,
-          "unknowns": [
-            {
-              "from": "app/app.go",
-              "code": "unmeasured-reader",
-              "raw": "",
-              "line": 0,
-              "decidable_by": []
-            }
-          ]
-        },
-        {
-          "path": "app/okay/okay.go",
-          "dialect": "go",
-          "measured": false,
-          "trusted": false,
-          "unknowns": [
-            {
-              "from": "app/okay/okay.go",
-              "code": "unmeasured-reader",
-              "raw": "",
-              "line": 0,
-              "decidable_by": []
-            }
-          ]
-        }
-      ]
+      "unverified": []
     }
   ]
 }

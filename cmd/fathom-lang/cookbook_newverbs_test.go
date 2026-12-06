@@ -553,8 +553,7 @@ func checkCookbookClosureFloor(t *testing.T, root, out string) {
 }
 
 // checkCookbookClosureReverse: recipe 22, what depends on web/lib.ts. web/index.ts is the one importer in the
-// oracle and is found at depth 1, and the answer is a floor, not "only web/index.ts": unmeasured Go and
-// configuration files, and two directory imports, may hide an importer.
+// oracle and is found at depth 1. Configuration files and directory imports can still hide another importer.
 func checkCookbookClosureReverse(t *testing.T, root, out string) {
 	t.Helper()
 	c := decodeClosure(t, out)

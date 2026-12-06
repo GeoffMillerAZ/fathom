@@ -124,7 +124,17 @@ func TestReviewBodyOnlyChangeKeepsSignatureText(t *testing.T) {
 		t.Fatalf("properties %+v residual %+v unknown %+v", p, rep.Symbols.Residual, rep.Symbols.Unknown)
 	}
 	if p.DependencyEdges != "unknown" {
-		t.Errorf("Go dependencies are unmeasured, so edges cannot read %q", p.DependencyEdges)
+		t.Errorf("equal file edges do not establish global dependency equality: %q", p.DependencyEdges)
+	}
+}
+
+func TestReviewMeasuresDefaultGoDependencyChange(t *testing.T) {
+	const manifest = "module example.test/fixture\ngo 1.23\n"
+	before := map[string]string{"go.mod": manifest, "a.go": "package p\nimport _ \"fmt\"\n"}
+	after := map[string]string{"go.mod": manifest, "a.go": "package p\nimport _ \"os\"\n"}
+	rep, _, _ := runReview(t, before, after)
+	if rep.Properties.DependencyEdges != "no" {
+		t.Fatalf("default Go review did not report the changed dependency edges: %+v", rep.Properties)
 	}
 }
 

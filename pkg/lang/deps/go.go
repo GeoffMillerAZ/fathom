@@ -24,10 +24,10 @@ import (
 const maxPackageEntries = 4096
 
 type goRead struct {
-	ctx     context.Context
-	repo    repositoryFS
-	out     *result
-	trusted bool
+	ctx              context.Context
+	repo             repositoryFS
+	out              *result
+	deferTargetStops bool
 	// union and obs are the LX-67 union read (go_union.go): the "any tag"
 	// constraint rule for package identity, and an observer of the unknown
 	// sites. Every public read leaves them false and nil.
@@ -46,8 +46,8 @@ type goConfig struct {
 	payloadSums     map[module.Version]string
 }
 
-func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result, trusted bool) {
-	g := goRead{ctx: ctx, repo: repo, out: out, trusted: trusted}
+func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result, deferTargetStops bool) {
+	g := goRead{ctx: ctx, repo: repo, out: out, deferTargetStops: deferTargetStops}
 	pos := token.NewFileSet()
 	parsed, err := parser.ParseFile(pos, out.Path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -533,7 +533,7 @@ func (g goRead) withinPackage(base, dir string) bool {
 func (g goRead) bindImportTarget(dir, raw string, line int) bool {
 	var paths []string
 	var pending *[]string
-	if g.trusted {
+	if g.deferTargetStops {
 		pending = &paths
 	}
 	found := g.importTarget(dir, pending)

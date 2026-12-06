@@ -57,11 +57,7 @@
       ]
     }
   ],
-  "trusted": [
-    "lib/lib.go",
-    "lib/lib_test.go",
-    "main.go"
-  ],
+  "trusted": [],
   "files_read": 10,
   "skipped": []
 }

@@ -111,7 +111,7 @@ func TestUnlocatedFileEvidenceUsesZeroLine(t *testing.T) {
 	}
 	view := fstest.MapFS{"go.mod": {Data: []byte("module example.org/module\n")}}
 	got, err := r.ReadFile(context.Background(), view, Input{Path: "broken.go"}, []byte("not a go file"))
-	if err != nil || len(got.Unknowns) != 2 || got.Complete {
+	if err != nil || !got.Measured || len(got.Unknowns) != 1 || !hasUnknown(got, UnknownParseError) || got.Complete {
 		t.Fatalf("missing file-wide evidence: %+v, %v", got, err)
 	}
 	for _, unknown := range got.Unknowns {

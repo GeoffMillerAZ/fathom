@@ -91,6 +91,14 @@ func TestGoImportTargetConditionalSources(t *testing.T) {
 			if !reflect.DeepEqual(stops, tc.wantStops) {
 				t.Errorf("unknowns: got %v, want %v", stops, tc.wantStops)
 			}
+			var defaultReader deps.Reader
+			defaultResult, err := defaultReader.ReadFile(t.Context(), covView(tree), deps.Input{Path: "importer.go", Dialect: "go"}, tree["importer.go"].Data)
+			if err != nil || !reflect.DeepEqual(defaultResult, result) {
+				t.Errorf("default and explicitly trusted reads differ: default %+v, explicit %+v, err %v", defaultResult, result, err)
+			}
+			if !result.Measured || result.Trusted {
+				t.Errorf("built-in Go did not disclose measured admission: %+v", result)
+			}
 			imports := 0
 			for _, edge := range result.Edges {
 				if edge.Kind == deps.KindImport {
@@ -107,7 +115,7 @@ func TestGoImportTargetConditionalSources(t *testing.T) {
 	}
 }
 
-func TestGoImportTargetConditionalSourcesWithoutTrust(t *testing.T) {
+func TestGoMeasuredDefaultDefersConstrainedTargetStops(t *testing.T) {
 	tree := fstest.MapFS{
 		"go.mod":           {Data: []byte("module example.test/m\ngo 1.23\n")},
 		"importer.go":      {Data: []byte("package importer\nimport _ \"example.test/m/target\"\n")},
@@ -119,11 +127,13 @@ func TestGoImportTargetConditionalSourcesWithoutTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []deps.Unknown{
-		{From: "importer.go", Code: deps.UnknownUnmeasuredReader, DecidableBy: []deps.DecidableBy{}},
-		{From: "importer.go", Code: deps.UnknownUnsupportedConstruct, Raw: "target/z.go", DecidableBy: []deps.DecidableBy{deps.DecideConfigFile, deps.DecideToolchain}},
+	if !result.Complete || !result.Measured || result.Trusted || len(result.Unknowns) != 0 {
+		t.Fatalf("default Go admission: %+v", result)
 	}
-	if result.Complete || !reflect.DeepEqual(result.Unknowns, want) {
-		t.Fatalf("untrusted output changed: %+v", result)
+	for _, edge := range result.Edges {
+		if edge.Kind == deps.KindImport && edge.To == "target" && edge.Resolution == deps.ResolvedDirectory {
+			return
+		}
 	}
+	t.Fatalf("the measured package import has no directory edge: %+v", result)
 }

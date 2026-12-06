@@ -201,11 +201,6 @@
   },
   {
     "dialect": "go",
-    "capability": "deps",
-    "row": "LX-13"
-  },
-  {
-    "dialect": "go",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -465,6 +460,21 @@
     "row": "LX-12"
   },
   {
+    "dialect": "go",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "go",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "go",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
     "dialect": "rust",
     "view": "closure",
     "row": "LX-40"
@@ -598,6 +608,11 @@
     "dialect": "terraform",
     "view": "paths",
     "row": "LX-40"
+  },
+  {
+    "dialect": "go",
+    "view": "review",
+    "row": "LX-43"
   },
   {
     "dialect": "docker-compose",

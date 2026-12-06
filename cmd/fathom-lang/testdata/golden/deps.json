@@ -4,9 +4,9 @@
     {
       "path": "lib/lib.go",
       "dialect": "go",
-      "measured": false,
+      "measured": true,
       "trusted": false,
-      "complete": false,
+      "complete": true,
       "edges": [
         {
           "from": "lib/lib.go",
@@ -19,22 +19,14 @@
           "provenance": "builtin"
         }
       ],
-      "unknowns": [
-        {
-          "from": "lib/lib.go",
-          "code": "unmeasured-reader",
-          "raw": "",
-          "line": 0,
-          "decidable_by": []
-        }
-      ]
+      "unknowns": []
     },
     {
       "path": "main.go",
       "dialect": "go",
-      "measured": false,
+      "measured": true,
       "trusted": false,
-      "complete": false,
+      "complete": true,
       "edges": [
         {
           "from": "main.go",
@@ -57,15 +49,7 @@
           "provenance": "builtin"
         }
       ],
-      "unknowns": [
-        {
-          "from": "main.go",
-          "code": "unmeasured-reader",
-          "raw": "",
-          "line": 0,
-          "decidable_by": []
-        }
-      ]
+      "unknowns": []
     }
   ]
 }

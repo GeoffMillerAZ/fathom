@@ -232,9 +232,8 @@ func TestLX43bJointIsIntersection(t *testing.T) {
 	}
 }
 
-// The trust column re-reads the tree with -trust-unmeasured go: a Go file
-// then reads trusted, not unmeasured-reader.
-func TestLX43bTrustColumnReadsGoTrusted(t *testing.T) {
+// Re-reading with explicit trust preserves measured admission for built-in Go.
+func TestLX43bTrustColumnPreservesMeasuredGo(t *testing.T) {
 	root := lx43bWrite(t, map[string]string{"go.mod": "module example.test/m\n\ngo 1.22\n", "a.go": "package m\n\nfunc A() {}\n"})
 	plain, _ := lx43bReadDir(t, root, "")
 	trusted, _ := lx43bReadDir(t, root, "go")
@@ -247,8 +246,11 @@ func TestLX43bTrustColumnReadsGoTrusted(t *testing.T) {
 		t.Fatal("a.go not read")
 		return deps.FileDeps{}
 	}
-	if find(plain).Trusted || !find(trusted).Trusted {
-		t.Fatalf("a.go trusted: plain %v, with trust %v; want false then true", find(plain).Trusted, find(trusted).Trusted)
+	for _, tree := range []graphTree{plain, trusted} {
+		fd := find(tree)
+		if !fd.Measured || fd.Trusted || !fd.Complete || len(fd.Unknowns) != 0 {
+			t.Fatalf("Go admission changed across the trust column: %+v", fd)
+		}
 	}
 }
 

@@ -197,7 +197,7 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		{"python", "deps", "partial", "", 121, 1314},
 		{"javascript", "deps", "partial", "", 448, 1508},
 		{"typescript", "deps", "partial", "", 250, 1224},
-		{"go", "deps", "unmeasured", "", 54, 1489},
+		{"go", "deps", "partial", "", 749, 1046},
 		{"dockerfile", "deps", "partial", "", 0, 86},
 		{"dockerfile", "span", "proven", "", 124, 124},
 		{"terraform", "span", "proven", "", 3111, 3111},

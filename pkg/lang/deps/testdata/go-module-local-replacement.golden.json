@@ -1,8 +1,8 @@
 {
   "path": "app/app.go",
   "dialect": "go",
-  "measured": false,
-  "trusted": true,
+  "measured": true,
+  "trusted": false,
   "complete": false,
   "edges": [
     {

@@ -1,0 +1,16 @@
+{
+  "subjects": [
+    {
+      "subject": "coredns",
+      "commit": "a6fde3fe339c6ec848447e11cc9796be8c97b4e0",
+      "files": 763,
+      "selection_sha256": "e21a16f914b13bd100c0168287028f43acc7a6897d7be7cffd5a201137eb933c"
+    },
+    {
+      "subject": "gogs",
+      "commit": "ee8f68306c6b8631fb9c3bb9753331affb8b8af4",
+      "files": 283,
+      "selection_sha256": "be402250f32ccdf74101deadbaad64a5822ec0f9ba62e3e5b654940a12dcb1fa"
+    }
+  ]
+}

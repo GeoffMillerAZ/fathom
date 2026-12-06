@@ -19,6 +19,7 @@ func TestBoundariesCommand(t *testing.T) {
 	write(t, root, "go.mod", "module example.com/example\n")
 	write(t, root, "app/app.go", "package app\nimport _ \"net/http\"\n")
 	write(t, root, "app/okay/okay.go", "package okay\n")
+	write(t, root, "app/unsure/unsure.go", "package unsure\nimport _ \"example.com/example/missing\"\n")
 	write(t, root, "outside.go", "package outside\nimport _ \"net/http\"\n")
 	write(t, root, "rules.json", boundaryTestRules)
 	write(t, root, "invalid.json", `{"schema_version":1,"rules":[]}`)
@@ -43,9 +44,9 @@ func TestBoundariesCommand(t *testing.T) {
 		{"duplicate", []string{"--rules", filepath.Join(root, "rules.json"), "app/app.go", "app/app.go"}, 2, "", "duplicate"},
 		{"unreadable", []string{"--rules", filepath.Join(root, "rules.json"), "app/absent.go"}, 1, "unverified", "could not be read"},
 		{"symlink", []string{"--rules", filepath.Join(root, "rules.json"), "app/link/escaped.go"}, 1, "unverified", "could not be read"},
-		{"clean", []string{"--rules", filepath.Join(root, "rules.json"), "--trust-unmeasured", "go", "app/okay/okay.go", "outside.go"}, 0, "clean", ""},
-		{"unverified", []string{"--rules", filepath.Join(root, "rules.json"), "app/okay/okay.go"}, 0, "unverified", "unverified"},
-		{"strict", []string{"--rules", filepath.Join(root, "rules.json"), "--strict", "app/okay/okay.go"}, 1, "unverified", "unverified"},
+		{"clean", []string{"--rules", filepath.Join(root, "rules.json"), "app/okay/okay.go", "outside.go"}, 0, "clean", ""},
+		{"unverified", []string{"--rules", filepath.Join(root, "rules.json"), "app/unsure/unsure.go"}, 0, "unverified", "unverified"},
+		{"strict", []string{"--rules", filepath.Join(root, "rules.json"), "--strict", "app/unsure/unsure.go"}, 1, "unverified", "unverified"},
 		{"empty scope", []string{"--rules", filepath.Join(root, "rules.json"), "--strict", "outside.go"}, 1, "unverified", "no governed files"},
 		{"default scope", []string{"--rules", filepath.Join(root, "rules.json")}, 1, "violated", "go:net/http"},
 	} {
@@ -80,7 +81,7 @@ func TestBoundariesJSONGolden(t *testing.T) {
 		if code != 1 || strings.Contains(out+errw, root) {
 			t.Fatalf("exit %d, stdout=%q stderr=%q", code, out, errw)
 		}
-		wantFindings := "no-network: violated app/app.go:2 -> go:net/http\nno-network: unverified app/app.go\nno-network: unverified app/okay/okay.go\n"
+		wantFindings := "no-network: violated app/app.go:2 -> go:net/http\n"
 		if errw != wantFindings {
 			t.Fatalf("findings: %q", errw)
 		}

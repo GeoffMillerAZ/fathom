@@ -84,42 +84,6 @@
       ]
     },
     {
-      "id": "f:lib/lib.go",
-      "class": "may",
-      "stops": [
-        {
-          "code": "unmeasured-reader",
-          "line": 0,
-          "reason": "",
-          "inward": true
-        }
-      ]
-    },
-    {
-      "id": "f:lib/lib_test.go",
-      "class": "may",
-      "stops": [
-        {
-          "code": "unmeasured-reader",
-          "line": 0,
-          "reason": "",
-          "inward": true
-        }
-      ]
-    },
-    {
-      "id": "f:main.go",
-      "class": "may",
-      "stops": [
-        {
-          "code": "unmeasured-reader",
-          "line": 0,
-          "reason": "",
-          "inward": true
-        }
-      ]
-    },
-    {
       "id": "f:py/a.py",
       "class": "may",
       "stops": [

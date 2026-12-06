@@ -627,7 +627,7 @@ func checkCookbookCapabilities(t *testing.T, out string) {
 			t.Errorf("no capability is %q: the cookbook describes a state the matrix does not use", s)
 		}
 	}
-	if d.state("go", "read") != "proven" || d.state("go", "deps") != "unmeasured" {
+	if d.state("go", "read") != "proven" || d.state("go", "deps") != "partial" {
 		t.Errorf("go read %q, deps %q", d.state("go", "read"), d.state("go", "deps"))
 	}
 }

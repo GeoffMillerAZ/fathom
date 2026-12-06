@@ -108,3 +108,45 @@ func TestGoResolverRequiresAdmittedIdentity(t *testing.T) {
 		})
 	}
 }
+
+func TestGoSuppliedResolverRemainsUnmeasured(t *testing.T) {
+	const file = "app.go"
+	repo := fstest.MapFS{
+		"go.mod":        {Data: []byte("module example.org/control\ngo 1.23\n")},
+		"target/a.go":   {Data: []byte("package target\n")},
+		"target/b.go":   {Data: []byte("//go:build windows\n\npackage target\n")},
+		"selected/c.go": {Data: []byte("package selected\n")},
+	}
+	const imported = "example.org/control/target"
+	src := []byte("package app\nimport _ \"" + imported + "\"\n")
+	resolver := WithResolver("go", resolverFunc(func(fs.FS, string, string) ([]Edge, *Unknown) {
+		return []Edge{{Kind: KindImport, To: "selected", Resolution: ResolvedDirectory}}, nil
+	}))
+	for _, test := range []struct {
+		name    string
+		opts    []Option
+		trusted bool
+	}{
+		{name: "default", opts: []Option{resolver}},
+		{name: "explicit trust", opts: []Option{resolver, TrustUnmeasured("go")}, trusted: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			r, err := New(test.opts...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, dialect := range r.Dialects() {
+				if dialect.ID == "go" && dialect.Measured {
+					t.Fatalf("the registry measured the supplied resolver: %+v", dialect)
+				}
+			}
+			got, err := r.ReadFile(t.Context(), repo, Input{Path: file}, src)
+			want := Edge{From: file, Kind: KindImport, Raw: imported, To: "selected", Resolution: ResolvedDirectory, Line: 2, Provenance: ProvenanceExtension}
+			if err != nil || !got.SuppliedResolver || got.Measured || got.Trusted != test.trusted ||
+				got.Complete != test.trusted || hasUnknown(got, UnknownUnmeasuredReader) == test.trusted ||
+				!slices.Contains(got.Edges, want) || hasEdge(got, KindImport, ResolvedDirectory, "target") {
+				t.Fatalf("supplied resolver crossed the admission boundary: %+v, %v", got, err)
+			}
+		})
+	}
+}

@@ -1712,16 +1712,19 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "GOD-M1 found 54 graded complete holdout files. The GO-D8 minimum of 100 leaves admission inconclusive.",
-        "scope": "GOD-M1 sealed Go holdout B4 complete-file share in both native cgo contexts.",
+        "state": "partial",
+        "reason": "F107 admitted the built-in Go dependency reader with 749 of 1,046 held files complete. Typed unknowns disclose incomplete files.",
+        "scope": "File completeness in the pooled F107 Go holdout, using the pinned toolchain in its two cgo contexts. Admission covers the measured built-in reader.",
         "coverage": {
           "measure": "complete_files",
-          "numerator": 54,
-          "denominator": 1489,
-          "share": 0.03626595030221625
+          "numerator": 749,
+          "denominator": 1046,
+          "share": 0.7160611854684512
         },
         "evidence": [
+          {
+            "path": "docs/bench/readings/dependency-edges/f107-go-admission.md"
+          },
           {
             "path": "docs/bench/readings/dependency-edges/god-1.md"
           },
@@ -1734,6 +1737,10 @@
           {
             "path": "pkg/lang/deps/deps_test.go",
             "test": "TestGoDependencyDisclosure"
+          },
+          {
+            "path": "pkg/lang/deps/go_import_constraints_test.go",
+            "test": "TestGoMeasuredDefaultDefersConstrainedTargetStops"
           },
           {
             "path": "pkg/lang/deps/go_mod_directives_test.go",
@@ -4394,6 +4401,30 @@
       }
     ],
     "go": [
+      {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
+        "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
+        "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
+        "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
+        "reason": "F107 grades Go dependency facts. The LX-43a reading did not reach its bar for dependency-edge review.",
+        "cap": "unmeasured"
+      },
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
