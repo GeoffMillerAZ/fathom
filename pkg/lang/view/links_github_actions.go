@@ -11,7 +11,7 @@ import (
 func githubActionsLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	for _, ref := range file.Result.References {
 		if ref.Edge == "calls_workflow" || ref.Edge == "uses_action" {
-			out = append(out, ghaSourceLink(file, byPath, ref, ""))
+			out = append(out, withPathOperand(ghaSourceLink(file, byPath, ref, ""), ref.Range, ref.RangeWithheld))
 		}
 	}
 	for _, u := range file.Result.Unresolved {
@@ -21,7 +21,7 @@ func githubActionsLinks(file FileResult, byPath map[string][]FileResult, out []L
 		switch u.Reason {
 		case "no-target", "invalid-uses", "uses-expression", "local-path-spelling":
 			ref := lang.Reference{From: u.From, Edge: u.Edge, Raw: u.Raw, Strategy: "repo-root", Line: u.Line}
-			out = append(out, ghaSourceLink(file, byPath, ref, u.Reason))
+			out = append(out, withPathOperand(ghaSourceLink(file, byPath, ref, u.Reason), u.Range, u.RangeWithheld))
 		}
 	}
 	return out

@@ -1,0 +1,4 @@
+### Added
+
+- Compose and GitHub Actions links carry `operands`: each written local path the link's target was computed from (an include, a build context and Dockerfile, an extends file, a local `uses`), with its authored byte range between the quotes, or the reason the range is withheld (`alias`, `property`, `merge`, `interpolation`, `block-scalar`, `multi-line`, `escape`, `readback`, or `not-written` for a Compose default). `fathom-lang links` and `facts`, and `view.Link.Operands`.
+- The `fathom-lang extract` surface gains two optional fields on `Fact`, `Reference` and `Unresolved`, both omitted when empty, so every result without them is unchanged: `range` (`lang.SourceRange`) and `range_withheld` (one of the `lang.Range*` reasons), at most one set. The row export carries them on reference, unresolved and fact rows; the SQL kit leaves them in `rows_raw`.

@@ -1,6 +1,6 @@
 # Agent Cookbook for the Language Library
 
-Twenty-eight jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Twenty-nine jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
 The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
@@ -627,6 +627,18 @@ fi | fathom-lang annotate
 The two fixture hits are inside `A` and `B`. If a record has more than one
 witnessed path and line split, its JSON row preserves the input and reports
 an error. Check the per-row status before using an enclosure.
+
+## 29. Which written bytes name a file, for a rename or a move
+
+A rename has to edit every place that names the file, and a line is not enough to edit safely. Each Compose and GitHub Actions link whose target was computed from a written local path carries `operands`: a `role` (`path`, `context` or `dockerfile`) and either the `range` of the path as written (zero-based bytes, between the quotes of a quoted scalar) or the reason it is `withheld`.
+
+```sh recipe=link-operands
+fathom-lang links -family github-actions
+```
+
+In this tree the workflow's third step is `uses: './.github/actions/setup'`: its link to `.github/actions/setup/action.yml` carries one `path` operand whose range covers `./.github/actions/setup` inside the quotes, and the two remote steps carry none. To plan the rename, keep the links whose `to.path` is the file (or whose operand reads the old path), read the bytes at each range from the `from` file, and write the new path encoded for the form (a single quote doubled inside single quotes); after the edit, read the range again: only those bytes changed. The output validates against `fathom-lang schema links`.
+
+**Unknown here.** A `withheld` operand has no range a rename may edit: `alias` and `property` (the text sits at an anchor or behind a tag), `merge` (inherited through `<<`), `interpolation`, `block-scalar`, `multi-line`, `escape`, and `readback` (a defect). `not-written` means no site names the file: Compose used its default (`.` or `Dockerfile`). A link with no `operands` (a remote reference, a Kubernetes or Kustomize link) has none measured. The range's `line` counts LF only.
 
 ## Maintained
 

@@ -32,7 +32,13 @@
         "line": { "type": "integer", "minimum": 0 },
         "status": { "enum": ["linked", "unknown"] },
         "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable"] },
-        "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Check" } }
+        "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Check" } },
+        "operands": {
+          "description": "LX-55b: the written local path operands the link's target was computed from, in the order the reader combines them (Compose build: context then dockerfile). Present only for Compose and GitHub Actions links with a local operand; no operand text is copied, a consumer reads the bytes at the range.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Operand" }
+        }
       },
       "required": ["family", "edge", "from", "to", "strategy", "line", "status"],
       "additionalProperties": false,
@@ -43,6 +49,87 @@
         {
           "required": ["reason"],
           "properties": { "status": { "const": "unknown" }, "to": { "type": "null" }, "checks": false }
+        }
+      ]
+    },
+    "Operand": {
+      "description": "One operand of a link: its role and either its authored byte range or the reason the range is withheld (not-written: a default or a convention, no operand is written).",
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "path",
+            "context",
+            "dockerfile"
+          ]
+        },
+        "range": {
+          "description": "The operand's authored bytes, between the quotes of a quoted scalar. Its line counts LF only and can differ from the link's line.",
+          "type": "object",
+          "required": [
+            "start_byte",
+            "end_byte",
+            "line",
+            "col",
+            "end_line",
+            "end_col"
+          ],
+          "properties": {
+            "start_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "col": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_col": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "withheld": {
+          "enum": [
+            "block-scalar",
+            "multi-line",
+            "escape",
+            "alias",
+            "property",
+            "merge",
+            "interpolation",
+            "readback",
+            "not-written"
+          ]
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "range"
+          ]
+        },
+        {
+          "required": [
+            "withheld"
+          ]
         }
       ]
     },

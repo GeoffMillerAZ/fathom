@@ -332,7 +332,7 @@ func TestDispatchVerbsReader(t *testing.T) {
 }
 
 // numberWords is the cookbook intro's count of jobs.
-var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven", 28: "Twenty-eight"}
+var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven", 28: "Twenty-eight", 29: "Twenty-nine"}
 
 func TestCookbookIntroCountsItsJobs(t *testing.T) {
 	b, err := os.ReadFile(cookbookDoc)
@@ -387,13 +387,62 @@ func checkCookbookLinks(t *testing.T, out string) {
 		"kustomize deploy/kustomization.yaml -> deploy/deployment.yaml linked ",
 		"kustomize deploy/kustomization.yaml ->  unknown target-not-in-tree",
 		"github-actions .github/workflows/ci.yml ->  unknown remote",
+		"github-actions .github/workflows/ci.yml -> .github/actions/setup/action.yml linked ",
 	} {
 		if _, ok := got[want]; !ok {
 			t.Errorf("links lack %q, have %v", want, got)
 		}
 	}
-	if len(d.Links) != 4 || !onlyGitSkipped(d.Skipped) {
-		t.Errorf("links %d, skipped %d, want 4 links and only the .git skip: %s", len(d.Links), len(d.Skipped), out)
+	if len(d.Links) != 5 || !onlyGitSkipped(d.Skipped) {
+		t.Errorf("links %d, skipped %d, want 5 links and only the .git skip: %s", len(d.Links), len(d.Skipped), out)
+	}
+}
+
+// checkCookbookLinkOperands: recipe 29. The local action's link carries one
+// path operand whose range reads the path inside its quotes; the remote
+// steps carry none.
+func checkCookbookLinkOperands(t *testing.T, root, out string) {
+	t.Helper()
+	var d struct {
+		Links []struct {
+			From     struct{ Path string }
+			To       *struct{ Path string }
+			Reason   string `json:"reason"`
+			Operands []struct {
+				Role  string `json:"role"`
+				Range *struct {
+					Start int `json:"start_byte"`
+					End   int `json:"end_byte"`
+				} `json:"range"`
+				Withheld string `json:"withheld"`
+			} `json:"operands"`
+		} `json:"links"`
+	}
+	cookbookDecode(t, "link-operands", out, &d)
+	src, err := os.ReadFile(root + "/.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ranged := 0
+	for _, l := range d.Links {
+		if l.Reason == "remote" {
+			if l.Operands != nil {
+				t.Errorf("a remote link carries operands: %s", out)
+			}
+			continue
+		}
+		if l.To == nil || l.To.Path != ".github/actions/setup/action.yml" || len(l.Operands) != 1 ||
+			l.Operands[0].Role != "path" || l.Operands[0].Range == nil {
+			t.Fatalf("local action link: %s", out)
+		}
+		r := l.Operands[0].Range
+		if got := string(src[r.Start:r.End]); got != "./.github/actions/setup" || src[r.Start-1] != '\'' || src[r.End] != '\'' {
+			t.Errorf("the operand range reads %q", got)
+		}
+		ranged++
+	}
+	if ranged != 1 {
+		t.Errorf("%d ranged operands, want 1: %s", ranged, out)
 	}
 }
 
