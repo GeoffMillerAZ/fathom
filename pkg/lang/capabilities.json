@@ -3212,7 +3212,7 @@
         "name": "fingerprint",
         "state": "proven",
         "reason": "Python exact-node fingerprints meet the T43/T43a development bars and the independent T45 holdout accepted under T47.",
-        "scope": "T43a Python definition eligibility across all 4,078 files in the three pinned development selections.",
+        "scope": "T43a Python definition eligibility across all 4,078 files in the three pinned development selections. Known gap (T60): an explicit backslash continuation before a string can withhold all fingerprints in an otherwise readable file.",
         "coverage": {
           "measure": "fingerprint_eligible_symbols",
           "numerator": 51495,
@@ -4617,8 +4617,8 @@
     "python": [
       {
         "view": "delta",
-        "reading": "docs/bench/readings/library-excellence/lx-54d-python-delta.md",
-        "reason": "The LX-54d native development replay passed for unique, complete Python fingerprints. Independent holdout is owed.",
+        "reading": "docs/bench/readings/library-excellence/lx-54d-python-delta-holdout.md",
+        "reason": "The LX-54d native development replay passed for unique, complete Python fingerprints. The independent holdout on 2026-12-06 failed.",
         "cap": "partial"
       },
       {
