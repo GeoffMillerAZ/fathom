@@ -626,11 +626,15 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
-// indexed by the returned nodes. Python and TypeScript supply exact-node
-// fingerprints. The tsx variant returns explicit withheld entries.
+// indexed by the returned nodes. Python, TypeScript and JavaScript supply
+// exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
-	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, Fingerprints: want.Fingerprints && (dialect == "python" || dialect == "typescript")}}
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines}}
+	switch dialect {
+	case "python", "typescript", "javascript":
+		out.Want.Fingerprints = want.Fingerprints
+	}
 	nodes, why, err := e.extractReport(service, relPath, src, &out)
 	return nodes, out, why, err
 }
@@ -832,12 +836,15 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	var python *pythonFacts
 	var typescript *tsFingerprintFile
+	var javascript *jsFingerprintFile
 	if out.wantsFingerprints() && !swapped {
 		switch {
 		case rules.id == "python":
 			python = readPythonFacts(p, tree, src)
 		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":
 			typescript = readTypeScriptFingerprints(p, tree, relPath, src)
+		case rules.id == "javascript":
+			javascript = readJavaScriptFingerprints(p, tree, relPath, src)
 		}
 	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
@@ -865,9 +872,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			out.CallLines = append(out.CallLines, d.callLines(lineOffset))
 		}
 		if out.wantsFingerprints() {
-			if rules.id == "typescript" {
+			switch rules.id {
+			case "typescript":
 				out.Fingerprints = append(out.Fingerprints, typescript.fingerprint(d))
-			} else {
+			case "javascript":
+				out.Fingerprints = append(out.Fingerprints, javascript.fingerprint(d))
+			case "python":
 				out.Fingerprints = append(out.Fingerprints, python.fingerprint(d))
 			}
 		}

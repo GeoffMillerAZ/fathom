@@ -168,22 +168,22 @@
           "type": "string"
         },
         "body_fingerprint": {
-          "description": "LX-54: v1 SHA-256 of the body's normalized token stream inside the symbol's admitted source range. Markdown hashes whole body lines without terminators and drops only blank lines at the edges. TypeScript preserves statement ends and template bytes and ignores comments outside templates. Equal token streams do not imply equal diagnostics. Absent when unknown or when there is no body; absence is never equality.",
+          "description": "LX-54: v1 SHA-256 of the body's normalized token stream inside the symbol's admitted source range. Markdown hashes whole body lines without terminators and drops only blank lines at the edges. TypeScript and JavaScript preserve statement ends and template bytes and ignore comments outside templates. Equal token streams do not imply equal diagnostics. Absent when unknown or when there is no body; absence is never equality.",
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "signature_fingerprint": {
-          "description": "LX-54: v1 SHA-256 of the signature's normalized token stream inside the symbol's admitted source range. Markdown uses the heading level and raw name. TypeScript preserves statement ends and template bytes and ignores comments outside templates. Absent when unknown.",
+          "description": "LX-54: v1 SHA-256 of the signature's normalized token stream inside the symbol's admitted source range. Markdown uses the heading level and raw name. TypeScript and JavaScript preserve statement ends and template bytes and ignore comments outside templates. Absent when unknown.",
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "context": {
-          "description": "LX-54b/LX-54c/LX-54e: v1 SHA-256 of authored declaration context. Go includes declaration kind, const-group context and directives. Python includes leading module future imports, nearest enclosing class and decorators. TypeScript uses authored extension and module indicator, owner names, directives, declaration keyword where external to its span, export/default and decorators. TypeScript reads no project config. Equal context means equal authored context in the file. May be absent independently of the body and signature.",
+          "description": "LX-54b/LX-54c/LX-54e/LX-54f: v1 SHA-256 of authored declaration context. Go includes declaration kind, const-group context and directives. Python includes leading module future imports, nearest enclosing class and decorators. TypeScript uses authored extension and module indicator, owner names, directives, declaration keyword where external to its span, export/default and decorators. JavaScript uses written extension and module indicator, class owners, directives, binding keyword, export/default and decorators. A direct callable assignment keeps its target in the signature. Neither reader reads project config. Equal context means equal authored context in the file. May be absent independently of the body and signature.",
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "node": {
-          "description": "LX-54: the byte range of the symbol's admitted source, lines raw. A Markdown section spans whole lines from its ATX heading to the line before the next heading, or through the end of the file. For Python the inner node excludes decorators and trailing comments. An admitted TypeScript declaration includes its export wrapper and leading decorators where the native declaration owns them. Absent when the node is unknown or outside the admitted shape.",
+          "description": "LX-54: the byte range of the symbol's admitted source, lines raw. A Markdown section spans whole lines from its ATX heading to the line before the next heading, or through the end of the file. For Python the inner node excludes decorators and trailing comments. An admitted TypeScript or JavaScript declaration includes its export wrapper and leading decorators where the native declaration owns them. Absent when the node is unknown or outside the admitted shape.",
           "type": "object",
           "required": [
             "start_byte",
@@ -222,7 +222,7 @@
           "additionalProperties": false
         },
         "fingerprint_withheld": {
-          "description": "LX-54: why a symbol carries no body or signature fingerprint. For Python and TypeScript, no-exact-node also covers declaration shapes outside the admitted cut. For Markdown, the reason can withhold every heading in a file. For TypeScript, field covers class fields, interface and type-literal properties, enum members and constructor parameter properties. shared-spec covers destructuring.",
+          "description": "LX-54: why a symbol carries no body or signature fingerprint. For Python, TypeScript and JavaScript, no-exact-node also covers declaration shapes outside the admitted cut. For Markdown, the reason can withhold every heading in a file. For TypeScript, field covers class fields, interface and type-literal properties, enum members and constructor parameter properties. shared-spec covers destructuring.",
           "type": "string",
           "enum": [
             "field",

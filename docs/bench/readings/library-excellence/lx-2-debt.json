@@ -291,11 +291,6 @@
   },
   {
     "dialect": "javascript",
-    "capability": "fingerprint",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "javascript",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -693,6 +688,16 @@
     "dialect": "java",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "javascript",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "javascript",
+    "view": "review",
+    "row": "LX-43"
   },
   {
     "dialect": "javascript",

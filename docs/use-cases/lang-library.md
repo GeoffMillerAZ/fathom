@@ -283,6 +283,22 @@ paths to restrict the scope or omit them to discover governed files. JSON goes t
 stdout and findings go to stderr. A violation exits 1. Use `--strict` to also
 fail on unverified rule verdicts.
 
+## JavaScript declaration fingerprints
+
+Exact declaration spans, body and signature fingerprints and authored
+context are available for admitted declarations in `.js`, `.cjs` and
+`.mjs`. This includes named functions and classes, admitted class
+methods, initialized module-level declarators and direct callable member
+assignments. Each value covers one token region of the authored source.
+The context uses the written extension, module indicator, class owners,
+directive prologues and declaration modifiers. A callable assignment
+keeps its written target in the signature.
+
+JSX-bearing declarations, `.jsx` files, shebang-only JavaScript, prototype
+assignments and direct CommonJS value assignments read `no-exact-node`.
+JavaScript fingerprint evidence is partial pending an independent
+holdout. See the [development reading](../bench/readings/library-excellence/lx-54f-javascript-fingerprints.md).
+
 ## Exact file deltas
 
 ```sh

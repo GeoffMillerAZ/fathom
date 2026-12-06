@@ -144,15 +144,16 @@ func TestDoorWithoutCallLinesWantReadsNodesAsExtract(t *testing.T) {
 			if out.CallLines != nil || out.Want.CallLines {
 				t.Errorf("%s want %+v: unrequested call lines", f.path, w)
 			}
-			fingerprintDialect := f.dialect == "python" || f.dialect == "typescript"
+			fingerprintDialect := f.dialect == "python" || f.dialect == "typescript" || f.dialect == "javascript"
 			if w.Fingerprints && fingerprintDialect && err == nil {
 				if !out.Want.Fingerprints || len(out.Fingerprints) != len(nodes) {
 					t.Errorf("%s: %d aligned %s fingerprints for %d nodes", f.path, len(out.Fingerprints), f.dialect, len(nodes))
 				}
-				if f.dialect == "typescript" && extOf(f.path) == ".tsx" {
+				ext := extOf(f.path)
+				if f.dialect == "typescript" && ext == ".tsx" || f.dialect == "javascript" && ext == ".jsx" {
 					for i, fp := range out.Fingerprints {
 						if fp != (NodeFingerprint{Withheld: WithheldNoExactNode}) {
-							t.Errorf("%s node %d: expected explicit TSX refusal, got %+v", f.path, i, fp)
+							t.Errorf("%s node %d: expected explicit JSX or TSX refusal, got %+v", f.path, i, fp)
 						}
 					}
 				}

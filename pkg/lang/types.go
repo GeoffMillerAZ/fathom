@@ -147,10 +147,10 @@ type Symbol struct {
 	// "v1:sha256:" and 64 lowercase hex characters. Equal values mean equal
 	// token streams in the span, never equal behavior. Go normalizes
 	// separators. Python preserves logical statement and suite boundaries
-	// and the exact bytes of each string literal. TypeScript preserves
-	// statement ends and the exact bytes of each template literal. Comments
-	// outside Python strings and TypeScript templates are dropped from all
-	// three values. Equal TypeScript values do not imply equal diagnostics.
+	// and the exact bytes of each string literal. TypeScript and JavaScript
+	// preserve statement ends and the exact bytes of each template literal.
+	// Comments outside protected literals are dropped from all three values.
+	// Equal TypeScript or JavaScript values do not imply equal diagnostics.
 	// Markdown hashes the heading level and raw name and the written body
 	// lines without their terminators or edge blank lines.
 	// A written rename changes the relevant stream. Empty is unknown:
@@ -165,16 +165,20 @@ type Symbol struct {
 	// the nearest enclosing class name and the declaration's decorators.
 	// TypeScript includes the extension, authored module indicator,
 	// enclosing class and namespace names, directive prologues, declaration
-	// keyword when outside its span, export/default and decorators. Equal
-	// TypeScript context means equal authored inputs in the file. No project
-	// config is read. A Go implicit const repeat may have only this value.
+	// keyword when outside its span, export/default and decorators.
+	// JavaScript includes the extension, authored module indicator, class
+	// owner names, directive prologues, binding keyword, export/default and
+	// decorators. A direct callable assignment keeps its target in the
+	// signature. Equal context means equal authored inputs in the file.
+	// No project config is read. A Go implicit const repeat may have only
+	// this value.
 	ContextFingerprint string `json:"context,omitempty"`
 	// Node is the authored byte range the fingerprints are taken from.
 	// It is the syntax node for code and a run of whole source lines for
 	// Markdown. Physical offsets keep //line directives from moving it.
 	// Nil when the exact range is unknown or its shape is outside the
-	// admitted cut. A TypeScript node includes the export wrapper and
-	// leading decorators where the native declaration owns them.
+	// admitted cut. A TypeScript or JavaScript node includes the export
+	// wrapper and leading decorators where the native declaration owns them.
 	Node *SourceRange `json:"node,omitempty"`
 	// FingerprintWithheld is why the body and signature are absent:
 	// "field" for a Go struct field, Python class or instance member, or

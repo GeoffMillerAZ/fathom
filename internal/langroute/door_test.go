@@ -184,8 +184,8 @@ func TestDialectOfContentNamesTheHeaderDialect(t *testing.T) {
 
 // TestDoorBranchFillsEverySidecarTheExtractorHas (F15-R3, F52-R2): the router's
 // one door branch asks for every door-only output and fills what the extractor
-// computes, indexed by node. Go has call lines and fingerprints, the tags
-// dialects call lines alone; the product route carries neither, for any of them.
+// computes, indexed by node. Go, Python and JavaScript have call lines and
+// fingerprints. C has call lines. The product route carries node records only.
 func TestDoorBranchFillsEverySidecarTheExtractorHas(t *testing.T) {
 	r, err := NewRouter()
 	if err != nil {
@@ -198,7 +198,7 @@ func TestDoorBranchFillsEverySidecarTheExtractorHas(t *testing.T) {
 	}{
 		{"a.go", "package a\nfunc F() { G() }\nfunc G() {}\nvar V = 1\n", true},
 		{"a.c", "int g(void) { return 0; }\nint f(void) { return g(); }\n", false},
-		{"a.js", "function f() { g(); }\nfunction g() {}\n", false},
+		{"a.js", "function f() { g(); }\nfunction g() {}\n", true},
 		{"p.py", "def f():\n    g()\n\ndef g():\n    pass\n", true},
 	}
 	for _, f := range files {
@@ -213,7 +213,7 @@ func TestDoorBranchFillsEverySidecarTheExtractorHas(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if (f.path == "a.go" || f.path == "p.py") && !reflect.DeepEqual(prod.Nodes, door.Nodes) {
+		if f.prints && !reflect.DeepEqual(prod.Nodes, door.Nodes) {
 			t.Errorf("%s: door nodes differ from product nodes", f.path)
 		}
 		if len(door.Nodes) == 0 || len(door.CallLines) != len(door.Nodes) {

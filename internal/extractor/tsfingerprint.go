@@ -15,14 +15,15 @@ import (
 
 // This pass asks for the written tree, including anonymous punctuation.
 // It runs only on the library door and never changes the tags captures.
-const tsFingerprintQuery = `
+const scriptFingerprintQuery = `
 (_ _ @child) @parent
 (_ name: (_) @name) @owner
 (_ body: (_) @body) @owner
 (_ value: (_) @value) @owner
-(_ type: (_) @type) @owner
 (_ declaration: (_) @declaration) @owner
 `
+
+const tsFingerprintQuery = scriptFingerprintQuery + `(_ type: (_) @type) @owner`
 
 type tsFingerprintSpan struct{ start, end uint32 }
 
@@ -32,6 +33,7 @@ type tsFingerprintSyntax struct {
 	parent                              *tsFingerprintSyntax
 	children                            []*tsFingerprintSyntax
 	name, body, value, typ, declaration *tsFingerprintSyntax
+	left, receiver                      *tsFingerprintSyntax
 }
 
 func (n *tsFingerprintSyntax) text(src []byte) string {
@@ -85,22 +87,25 @@ func validTypeScriptFingerprintSource(src []byte) bool {
 }
 
 func readTypeScriptFingerprints(p *tsengine.Parser, tree *tsengine.Tree, relPath string, src []byte) *tsFingerprintFile {
-	ext := typescriptFingerprintExtension(relPath)
+	return readScriptFingerprintSyntax(p, tree, typescriptFingerprintExtension(relPath), src, tsFingerprintQuery)
+}
+
+func readScriptFingerprintSyntax(p *tsengine.Parser, tree *tsengine.Tree, ext string, src []byte, query string) *tsFingerprintFile {
 	if ext == "" || !validTypeScriptFingerprintSource(src) {
 		return nil
 	}
 	if n, err := tsErrorCount(p, tree); n != 0 || err != nil {
 		return nil
 	}
-	q, ok := p.Cached("typescript-fingerprints").(*tsengine.Query)
+	q, ok := p.Cached(query).(*tsengine.Query)
 	if !ok {
 		var err error
-		q, err = p.CompileQuery(tsFingerprintQuery)
+		q, err = p.CompileQuery(query)
 		if err != nil {
 			return nil
 		}
 		q.CaptureNodeTypes()
-		p.SetCached("typescript-fingerprints", q)
+		p.SetCached(query, q)
 	}
 	matches, err := q.Run(tree)
 	if err != nil {
@@ -158,6 +163,10 @@ func (f *tsFingerprintFile) collectSyntax(matches []tsengine.Match) {
 			owner.typ = child
 		case "declaration":
 			owner.declaration = child
+		case "left":
+			owner.left = child
+		case "receiver":
+			owner.receiver = child
 		}
 	}
 	for _, n := range f.nodes {
@@ -237,12 +246,12 @@ func (f *tsFingerprintFile) readSplitMembers(classBody *tsFingerprintSyntax) {
 		case "comment", "decorator":
 			continue
 		}
-		if previous != nil && previous.kind == "public_field_definition" &&
+		if previous != nil && isScriptClassField(previous.kind) &&
 			previous.name != nil && previous.typ == nil && previous.value == nil &&
 			!slices.ContainsFunc(previous.children, func(n *tsFingerprintSyntax) bool { return n.kind == ";" }) &&
 			isTypeScriptSplitKeyword(previous.name.text(f.src)) {
 			switch member.kind {
-			case "method_definition", "method_signature", "abstract_method_signature", "public_field_definition", "class_static_block":
+			case "method_definition", "method_signature", "abstract_method_signature", "public_field_definition", "field_definition", "class_static_block":
 				f.split[previous] = true
 				f.split[member] = true
 				switch previous.name.text(f.src) {
@@ -406,7 +415,7 @@ func typeScriptSemicolonGrammar(n *tsFingerprintSyntax) bool {
 	case "lexical_declaration", "variable_declaration", "return_statement", "throw_statement",
 		"break_statement", "continue_statement", "debugger_statement", "do_statement", "import_statement",
 		"import_alias", "type_alias_declaration", "function_signature", "method_signature", "abstract_method_signature",
-		"public_field_definition", "property_signature", "call_signature", "construct_signature", "index_signature":
+		"public_field_definition", "field_definition", "property_signature", "call_signature", "construct_signature", "index_signature":
 		return true
 	default:
 		return false
@@ -421,10 +430,14 @@ func typeScriptCommaEnd(n *tsFingerprintSyntax) bool {
 	return n.parent != nil && (n.parent.kind == "interface_body" || n.parent.kind == "object_type")
 }
 
+func isScriptClassField(kind string) bool {
+	return kind == "public_field_definition" || kind == "field_definition"
+}
+
 func (f *tsFingerprintFile) syntaxEnd(n *tsFingerprintSyntax) uint32 {
 	end := n.end
 	if n.kind == "method_signature" || n.kind == "abstract_method_signature" ||
-		n.kind == "property_signature" || n.kind == "public_field_definition" ||
+		n.kind == "property_signature" || isScriptClassField(n.kind) ||
 		n.kind == "call_signature" || n.kind == "construct_signature" || n.kind == "index_signature" {
 		if tok := f.streamFor(n).nextToken(end); tok != nil && n.parent != nil && tok.end <= n.parent.end &&
 			(tok.value.text == ";" || typeScriptCommaEnd(n) && tok.value.text == ",") {
@@ -486,6 +499,11 @@ func (f *tsFingerprintFile) fingerprint(def *tsDef) NodeFingerprint {
 		return unknown
 	}
 
+	return f.fingerprintNode(n, body, binding, "typescript-context-v1")
+}
+
+func (f *tsFingerprintFile) fingerprintNode(n *tsFingerprintSyntax, body tsFingerprintSpan, binding *tsFingerprintSyntax, domain string) NodeFingerprint {
+	unknown := NodeFingerprint{Withheld: WithheldNoExactNode}
 	span := tsFingerprintSpan{n.start, f.syntaxEnd(n)}
 	if n.parent != nil && n.parent.kind == "export_statement" && n.parent.declaration == n {
 		span.start = n.parent.start
@@ -502,7 +520,8 @@ func (f *tsFingerprintFile) fingerprint(def *tsDef) NodeFingerprint {
 	}
 	var signature, bodyTokens, writtenContext []goToken
 	for _, tok := range stream.tokensIn(span) {
-		if tok.marker != nil && tok.marker.start < span.start {
+		if tok.marker != nil && (tok.marker.start < span.start ||
+			n.kind == "assignment_expression" && tok.marker == n.parent) {
 			continue
 		}
 		switch {
@@ -519,7 +538,7 @@ func (f *tsFingerprintFile) fingerprint(def *tsDef) NodeFingerprint {
 		return unknown
 	}
 	fp := NodeFingerprint{Signature: encodeTokens(signature), Node: &rng,
-		Context: encodeTokens(f.contextTokens(n, binding, writtenContext))}
+		Context: encodeTokens(f.contextTokens(n, binding, writtenContext, domain))}
 	if len(bodyTokens) != 0 {
 		fp.Body = encodeTokens(bodyTokens)
 	}
@@ -653,8 +672,8 @@ func typeScriptContextToken(tok tsFingerprintLexeme, innerStart uint32, decorato
 	return false
 }
 
-func (f *tsFingerprintFile) contextTokens(n, binding *tsFingerprintSyntax, written []goToken) []goToken {
-	context := []goToken{{kind: "typescript-context-v1"}, {kind: "extension", text: f.ext}}
+func (f *tsFingerprintFile) contextTokens(n, binding *tsFingerprintSyntax, written []goToken, domain string) []goToken {
+	context := []goToken{{kind: domain}, {kind: "extension", text: f.ext}}
 	if f.module {
 		context = append(context, goToken{kind: "module"})
 	} else {
@@ -680,6 +699,12 @@ func (f *tsFingerprintFile) contextTokens(n, binding *tsFingerprintSyntax, writt
 		case "class", "class_declaration", "abstract_class_declaration":
 			if p.name != nil {
 				owners = append(owners, goToken{kind: "owner", text: p.name.text(f.src)})
+			} else if domain == jsFingerprintDomain {
+				name := "<anonymous>"
+				if bound := p.parent; bound != nil && bound.kind == "variable_declarator" && bound.name != nil {
+					name = bound.name.text(f.src)
+				}
+				owners = append(owners, goToken{kind: "owner", text: name})
 			}
 		case "internal_module", "module":
 			if p.name != nil {

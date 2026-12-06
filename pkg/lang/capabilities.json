@@ -2203,8 +2203,24 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "The language-specific count and proof await the Go holdout under F46."
+        "state": "partial",
+        "reason": "Non-JSX JavaScript exact-node fingerprints meet the T50 development bars. The independent holdout is pending.",
+        "scope": "T50 eligibility across 1,508 JavaScript files in the three pinned development selections.",
+        "coverage": {
+          "measure": "fingerprint_eligible_symbols",
+          "numerator": 18224,
+          "denominator": 22776,
+          "share": 0.8001404987706358
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_javascript_test.go",
+            "test": "TestJavaScriptFingerprintAuthoredNodes"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -4457,6 +4473,12 @@
     ],
     "javascript": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md",
+        "reason": "The JavaScript reading grades declaration fingerprints. Delta comparison has no JavaScript reading.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the JavaScript dependency arcs: over every kind no file closure reads complete (0 of 1,508), over the default kinds import, embed and build-input 130 do, and the 448 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
@@ -4470,6 +4492,12 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the JavaScript dependency arcs: over every kind no file closure reads complete (0 of 1,508), over the default kinds import, embed and build-input 130 do, and the 448 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md",
+        "reason": "The JavaScript reading grades declaration fingerprints. Review symbol comparison has no JavaScript reading.",
+        "cap": "unmeasured"
       },
       {
         "view": "occurrences",

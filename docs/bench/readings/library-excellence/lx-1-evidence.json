@@ -221,11 +221,30 @@
     },
     {
       "dialects": [
+        "javascript"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "Non-JSX JavaScript exact-node fingerprints meet the T50 development bars. The independent holdout is pending.",
+      "scope": "T50 eligibility across 1,508 JavaScript files in the three pinned development selections.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*T50 pooled\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_javascript_test.go",
+          "test": "TestJavaScriptFingerprintAuthoredNodes"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "c",
         "cpp",
         "csharp",
         "java",
-        "javascript",
         "rust"
       ],
       "name": "fingerprint",
@@ -1837,6 +1856,20 @@
       "dialect": "go",
       "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
       "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "javascript",
+      "reading": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md",
+      "reason": "The JavaScript reading grades declaration fingerprints. Review symbol comparison has no JavaScript reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "javascript",
+      "reading": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md",
+      "reason": "The JavaScript reading grades declaration fingerprints. Delta comparison has no JavaScript reading.",
       "cap": "unmeasured"
     },
     {
