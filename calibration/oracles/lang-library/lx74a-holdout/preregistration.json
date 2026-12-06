@@ -1,0 +1,59 @@
+{
+  "seed": 740053,
+  "source_selection": "the T51 complete public development census",
+  "source_verdict": "use K2 generated exclusions and the v3 whole-file M7 rules",
+  "near": {
+    "trailing-space": [
+      50,
+      30
+    ],
+    "interior-blank": [
+      50,
+      30
+    ],
+    "tab-spaces": [
+      50,
+      30
+    ],
+    "fenced-byte": [
+      50,
+      30
+    ],
+    "paragraph-break": [
+      50,
+      30
+    ],
+    "joined-lines": [
+      50,
+      30
+    ]
+  },
+  "seeded": {
+    "body-line": [
+      80,
+      1
+    ],
+    "level": [
+      80,
+      1
+    ],
+    "above-section": [
+      80,
+      1
+    ],
+    "fenced-heading": [
+      80,
+      1
+    ],
+    "insert-section": [
+      80,
+      1
+    ]
+  },
+  "equal_modes": {
+    "crlf-copy": 100,
+    "add-edge-blank": 100,
+    "remove-edge-blank": 100
+  },
+  "draw": "seeded ordering of the fixed cohort for each stratum, retain the minimum distinct sections then fill the stated number of distinct edit sites. Report shortages with all witnessed supply. Required strata have no cross-credit. Equal modes allocate within the pooled floor. For A3, select distinct sections first when available, then fill with other eligible sites within the same stratum. Only 80 edits per mode are required."
+}
