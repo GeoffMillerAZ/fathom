@@ -44,8 +44,14 @@ const (
 	NeedsWrittenNUL        = "nul byte"
 	NeedsWrittenUnreadable = "unreadable"
 	NeedsWrittenMaxFiles   = "max_files"
-	NeedsWrittenDeadline   = "deadline"
+	// NeedsWrittenDeadline is listed once, on the file the walk reached
+	// at the deadline: the walk stopped there.
+	NeedsWrittenDeadline = "deadline: the walk stopped here; this file and every later file in walk order are unread"
 )
+
+// NeedsWrittenCutScope ends written_read.scope when the walk was cut at the
+// deadline.
+const NeedsWrittenCutScope = "; the walk was cut at the deadline"
 
 // The whys of a written pattern (written_patterns).
 const (
@@ -295,8 +301,9 @@ func (n *needsRun) written() {
 		if excluded(q) || !d.Type().IsRegular() {
 			return nil
 		}
-		if stopped || n.ctx.Err() != nil {
-			// The deadline: this file and the rest of the walk are unread.
+		if n.ctx.Err() != nil {
+			// The deadline: one entry, on the file the walk reached, says
+			// that it and every later file in walk order are unread.
 			unread(q, NeedsWrittenDeadline)
 			stopped = true
 			return fs.SkipAll
@@ -316,6 +323,9 @@ func (n *needsRun) written() {
 		occ = append(occ, needsWrittenScan(data, n.opt.Provider, q)...)
 		return nil
 	})
+	if stopped {
+		w.WrittenRead.Scope += NeedsWrittenCutScope
+	}
 	// The walk is lexical, so the first occurrence of a file is its
 	// smallest (file, line): the chain is that one step.
 	for _, o := range occ {

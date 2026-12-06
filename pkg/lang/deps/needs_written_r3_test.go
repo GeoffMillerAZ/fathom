@@ -6,14 +6,45 @@ package deps_test
 // the deadline says so (item 4).
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
+
+// cancelFS cancels the run's context when name is opened, once.
+type cancelFS struct {
+	fs.FS
+	name   string
+	cancel context.CancelFunc
+	once   *sync.Once
+}
+
+func (c cancelFS) Open(name string) (fs.File, error) {
+	if name == c.name {
+		c.once.Do(c.cancel)
+	}
+	return c.FS.Open(name)
+}
+
+// needsCancelRun runs Needs over root through a view that cancels the run
+// when marker is opened.
+func needsCancelRun(t *testing.T, root, marker string, opt deps.NeedsOptions) deps.NeedsReport {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	got, err := deps.Needs(ctx, cancelFS{FS: os.DirFS(root), name: marker, cancel: cancel, once: &sync.Once{}}, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
 
 // Item 1: an occurrence is resolved by the exact entry names of each parent
 // directory, never by Lstat: a case-folding view (as the macOS default file
@@ -80,5 +111,31 @@ func TestNeedsWrittenTrailingDotDot(t *testing.T) {
 		if !slices.Equal(got.WrittenPatterns, []deps.NeedsWrittenName{want}) {
 			t.Errorf("%q: patterns %+v, want %+v", text, got.WrittenPatterns, want)
 		}
+	}
+}
+
+// Item 4: at the deadline the walk lists the file it reached, saying that
+// it and every later file in walk order are unread, and the scope says the
+// walk was cut. The verdict is the run's without -written, and the deadline
+// enters no limit.
+func TestNeedsWrittenDeadlineSaysCut(t *testing.T) {
+	root := writtenTree(t, map[string]string{"0.md": "first\n", "docs/a.md": "lib/docs/one.md\n"})
+	plain := needsCancelRun(t, root, "0.md", checkOpt(checkDeclared, "lib/tool"))
+	got := needsCancelRun(t, root, "0.md", writtenOpt())
+	want := []deps.NeedsSkip{{Path: "cmd/app/main.go", Reason: deps.NeedsWrittenDeadline}}
+	if !slices.Equal(got.WrittenUnread, want) {
+		t.Errorf("unread %+v, want %+v", got.WrittenUnread, want)
+	}
+	if !strings.Contains(deps.NeedsWrittenDeadline, "every later file in walk order") {
+		t.Errorf("deadline reason %q does not say the later files are unread", deps.NeedsWrittenDeadline)
+	}
+	if !strings.HasSuffix(got.WrittenRead.Scope, deps.NeedsWrittenCutScope) {
+		t.Errorf("scope %q does not say the walk was cut", got.WrittenRead.Scope)
+	}
+	if got.Check.Verdict != plain.Check.Verdict || len(got.Limits.Reached) != 0 || !slices.Equal(got.Stoppers, plain.Stoppers) {
+		t.Errorf("verdict %q want %q; limits %v; stoppers %+v want %+v", got.Check.Verdict, plain.Check.Verdict, got.Limits.Reached, got.Stoppers, plain.Stoppers)
+	}
+	if _, ok := writtenKept(t, got)["lib/docs/one.md"]; ok {
+		t.Error("a file past the deadline was read")
 	}
 }
