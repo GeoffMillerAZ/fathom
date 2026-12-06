@@ -7,13 +7,29 @@ Actions 259 of 259). A holdout is owed and is not run here.
 
 | Bar | Number | How |
 |---|---|---|
-| B1 read-back | 349/349 corpus ranges and 50/50 fixture ranges read back to the parser's value; 0 failures | by construction (R3b self-check) and measured (`TestLX55bCount` re-reads every product range of both corpora; `TestLX55bOperandFixtures`) |
-| B2 second parser | corpora: Compose 90 plain, Actions 259 plain equal, 0 different, 0 not comparable; fixtures: 29 plain, 10 single, 10 double equal, 0 different, 1 not comparable (tab) | measured, PyYAML 6.0.3 pure scanner on the product's ranges |
+| B1 read-back | 349/349 corpus ranges and 54/54 fixture ranges read back to the parser's value; 0 failures | by construction (R3b self-check) and measured (`TestLX55bCount` re-reads every product range of both corpora; `TestLX55bOperandFixtures`) |
+| B2 second parser | corpora: Compose 90 plain, Actions 259 plain equal, 0 different, 0 not comparable; fixtures: 33 plain, 10 single, 10 double equal, 0 different, 1 not comparable (tab) | measured, PyYAML 6.0.3 pure scanner on the product's ranges |
 | B2b native loader | Compose 74/74 (71 build, 1 extends, 2 includes), Actions 170/170 reusable-workflow endpoints equal; 0 different, 0 withheld | measured, `lx55b_native_endpoints.py` |
 | B3 coverage | Compose 90/91 written ranged (98.9%), Actions 259/259 (100%); withheld: interpolation 1, not-written 68, every other reason 0 | measured (zeros measured; merge 0 is no coverage) |
-| B4 fixtures | 75 product fixtures, 13 C4 controls, 7 helper readback cases; every reason at least 5 | `TestLX55bOperandFixtures`, `TestYAMLScalarRange*` |
+| B4 fixtures | 82 product fixtures, 13 C4 controls, 7 helper readback cases; every reason at least 5 | `TestLX55bOperandFixtures`, `TestYAMLScalarRange*` |
 | B5 identity | 960 links on 8 trees equal to main once `operands` is removed; 620 rows without operands and 5 whole outputs byte-identical; 357 extract files equal once the two fields are removed; the four link-site graders pass unchanged | measured against main's `fathom-lang` |
 | B6 edit proof | 5 of 5 edits (plain, single with a doubled quote, double with a length change, include, uses) move the target; every other row identical up to the shift | `TestLX55bEditProof` |
+
+## Round 3
+
+| Item | Regression controls in `TestLX55bOperandFixtures` | Result |
+|---|---|---|
+| Merge provenance | `merge-both`, `merge-shape`, `r3-merge-extends-no-file`, `r3-merge-sequence-nested` | A bounded walk through aliases, merge sequences and nested merge keys must find the named operand. |
+| Applicable defaults | `nw-override-shape`, `r3-extends-defaults` | Omit the defaulted operand for an auto-loaded override or an extending service. |
+| Alias provenance | `r3-alias-build-map`, `r3-alias-service-map`, `r3-alias-step-map` | Aliased ancestor mappings withhold the operand as `alias`; an anchored mapping written at the use site retains its authored range. |
+| Remote Actions uses | `r3-remote-uses-expression` | A written remote repository with an interpolated version has no operand entry. |
+
+The negative fixtures failed before the fixes and pass under race.
+The five pinned selections replayed all 700 links, with byte ranges
+and withholding counts unchanged from round 2 and every existing link
+field equal. PyYAML 6.0.3 agreed on all 349 comparable corpus ranges.
+Of 54 ranged fixture operands, it agreed on all 53 comparable cases
+and refused the retained tab control.
 
 ## Build (round 2)
 
@@ -28,17 +44,18 @@ readers set them from the raw yaml.v3 node in their own parse:
 - Compose build and extends (`addComposeFacts`): the value fact
   (`compose.build.context`, `compose.build.dockerfile`,
   `compose.extends.file`) carries the range or the reason; the class fact
-  carries `merge` (no direct value, a merge key) or `interpolation` (a `$`,
+  carries `merge` (a merged mapping supplies the unwritten key) or `interpolation` (a `$`,
   where no value fact is written). A remote context carries neither.
 - Compose includes: the include reference (or the no-target unresolved
   entry) the document engine produced, matched by value and line.
 - Actions: each `uses_action` and `calls_workflow` reference or unresolved
-  entry whose value is local (`./`, `$/`, `.\`) or an expression (`${{`,
-  withheld `interpolation`), from a parse that also runs when the file's
+  entry whose value is local (`./`, `$/`, `.\`) or an expression that
+  does not have a written remote repository (`interpolation`), from a parse that also runs when the file's
   declarations are unreadable.
 
-`not-written` is the view's own: `view.Links` writes it where the class
-fact reads `defaulted`. Every result with neither field is unchanged, and
+`not-written` comes from a `defaulted` class where the Compose default
+applies. Auto-loaded override files and extending services omit that
+entry. Every result with neither field is unchanged, and
 the rows export carries both fields on reference, unresolved and fact rows
 (the SQL kit leaves them in `rows_raw`: no new column).
 
@@ -61,8 +78,8 @@ block-scalar, multi-line, escape, alias, property, merge and readback 0
 
 Product fixtures (`pkg/lang/view/lx55b_operands_test.go`), operands per
 class: single-quoted ranges 10, double-quoted ranges 10, block-scalar 6,
-multi-line 6, escape 6, alias 8, property 6, merge 8, interpolation 5,
-not-written 31; each class has one fixture taken from a real file's shape
+multi-line 6, escape 6, alias 13, property 6, merge 8, interpolation 5,
+not-written 30; each class has one fixture taken from a real file's shape
 (a CI workflow step, a service with build args, an override file, a shared
 anchor) and written from scratch. `readback` cannot be reached through the
 readers on any fixture; its seven cases are at the helper

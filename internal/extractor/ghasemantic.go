@@ -45,14 +45,21 @@ type ghaOperandSite struct {
 	raw         *yaml.Node
 	value       string
 	used        bool
+	aliased     bool
 }
 
 // ghaLocalOperand reports whether a uses value is a written local path
 // operand (LX-55b R1): a local spelling, or an expression the reader marks.
 // A remote value names no local path.
 func ghaLocalOperand(value string) bool {
-	return strings.HasPrefix(value, "./") || strings.HasPrefix(value, "$/") ||
-		strings.HasPrefix(value, ".\\") || strings.Contains(value, "${{")
+	if strings.HasPrefix(value, "./") || strings.HasPrefix(value, "$/") || strings.HasPrefix(value, ".\\") {
+		return true
+	}
+	// A fully written owner/repository stays remote when the version is
+	// an expression. Keep the reader's existing reference classification.
+	repo, _, hasRef := strings.Cut(value, "@")
+	return strings.Contains(value, "${{") && !strings.HasPrefix(value, "docker://") &&
+		!(hasRef && ghaRemotePattern.MatchString(repo+"@ref"))
 }
 
 func ghaFollow(n *yaml.Node) *yaml.Node {
@@ -75,7 +82,7 @@ func addGHAOperandRanges(result *DocResult, src []byte) {
 	if yaml.Unmarshal(src, &root) != nil || len(root.Content) != 1 {
 		return
 	}
-	doc := ghaFollow(root.Content[0])
+	doc := root.Content[0]
 	var action string
 	for _, node := range result.Nodes {
 		if string(node.Kind) == "GHAActionDef" {
@@ -95,40 +102,44 @@ func addGHAOperandRanges(result *DocResult, src []byte) {
 		}
 		return nil, nil
 	}
-	add := func(owner, edge string, key, raw *yaml.Node) {
+	add := func(owner, edge string, key, raw *yaml.Node, aliased bool) {
 		if value := ghaFollow(raw); value != nil && value.Kind == yaml.ScalarNode && ghaLocalOperand(value.Value) {
-			sites = append(sites, &ghaOperandSite{owner: owner, edge: edge, keyLine: key.Line, raw: raw, value: value.Value})
+			sites = append(sites, &ghaOperandSite{owner: owner, edge: edge, keyLine: key.Line, raw: raw, value: value.Value, aliased: aliased})
 		}
 	}
-	var steps func(owner string, seq *yaml.Node, depth int)
-	steps = func(owner string, seq *yaml.Node, depth int) {
+	var steps func(owner string, seq *yaml.Node, depth int, aliased bool)
+	steps = func(owner string, seq *yaml.Node, depth int, aliased bool) {
+		aliased = aliased || yamlIsAlias(seq)
 		seq = ghaFollow(seq)
 		if seq == nil || seq.Kind != yaml.SequenceNode || depth > 64 {
 			return
 		}
 		for _, step := range seq.Content {
+			stepAlias := aliased || yamlIsAlias(step)
 			if key, use := field(step, "uses"); use != nil {
-				add(owner, "uses_action", key, use)
+				add(owner, "uses_action", key, use, stepAlias)
 			}
 			_, parallel := field(step, "parallel")
-			steps(owner, parallel, depth+1)
+			steps(owner, parallel, depth+1, stepAlias)
 		}
 	}
 	if _, jobs := field(doc, "jobs"); jobs != nil {
+		jobsAlias := yamlIsAlias(doc) || yamlIsAlias(jobs)
 		if jobs = ghaFollow(jobs); jobs != nil && jobs.Kind == yaml.MappingNode {
 			for i := 0; i+1 < len(jobs.Content); i += 2 {
 				name, job := jobs.Content[i].Value, jobs.Content[i+1]
+				jobAlias := jobsAlias || yamlIsAlias(job)
 				if key, use := field(job, "uses"); use != nil {
-					add(name, "calls_workflow", key, use)
+					add(name, "calls_workflow", key, use, jobAlias)
 				}
 				_, s := field(job, "steps")
-				steps(name, s, 0)
+				steps(name, s, 0, jobAlias)
 			}
 		}
 	}
 	if _, runs := field(doc, "runs"); runs != nil && action != "" {
 		_, s := field(runs, "steps")
-		steps(action, s, 0)
+		steps(action, s, 0, yamlIsAlias(doc) || yamlIsAlias(runs))
 	}
 	if len(sites) == 0 {
 		return
@@ -141,6 +152,9 @@ func addGHAOperandRanges(result *DocResult, src []byte) {
 				continue
 			}
 			s.used = true
+			if s.aliased {
+				return nil, RangeAlias
+			}
 			if strings.Contains(s.value, "${{") {
 				return nil, RangeInterpolation
 			}

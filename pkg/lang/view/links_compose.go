@@ -54,7 +54,8 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 					link.Status = "linked"
 				}
 				if link.Reason != "remote" {
-					link.Operands = composeOperands(facts, "context", "compose.build.context", "dockerfile", "compose.build.dockerfile")
+					_, hasExtends := facts["compose.extends.service_class"]
+					link.Operands = composeOperands(facts, !composeOverrideFile(file.Path) && !hasExtends, "context", "compose.build.context", "dockerfile", "compose.build.dockerfile")
 				}
 				out = append(out, link)
 			}
@@ -80,7 +81,7 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 				link.Status = "linked"
 			}
 			if link.Reason != "remote" {
-				link.Operands = composeOperands(facts, "path", "compose.extends.file")
+				link.Operands = composeOperands(facts, false, "path", "compose.extends.file")
 			}
 			out = append(out, link)
 		}
@@ -91,9 +92,9 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 // composeOperands reads each role's operand from its facts, given as role
 // and fact key pairs in the order the reader combines them: the value
 // fact's range or withheld reason, else the class fact's withheld reason,
-// else not-written for a defaulted value. A role with no written value and
+// else not-written where the default applies. A role with no written value and
 // no default (an extends with no file, a value of another type) has none.
-func composeOperands(facts map[string]lang.Fact, pairs ...string) []LinkOperand {
+func composeOperands(facts map[string]lang.Fact, defaultsApply bool, pairs ...string) []LinkOperand {
 	var ops []LinkOperand
 	for i := 0; i+1 < len(pairs); i += 2 {
 		role, key := pairs[i], pairs[i+1]
@@ -102,7 +103,7 @@ func composeOperands(facts map[string]lang.Fact, pairs ...string) []LinkOperand 
 			ops = append(ops, op)
 		} else if op, ok := linkOperand(role, nil, class.RangeWithheld); ok {
 			ops = append(ops, op)
-		} else if class.Value == "defaulted" {
+		} else if defaultsApply && class.Value == "defaulted" {
 			ops = append(ops, LinkOperand{Role: role, Withheld: lang.RangeNotWritten})
 		}
 	}

@@ -65,7 +65,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 	}
 	if include := composeField(root, "include"); include != nil {
 		composeUnknown(result, owner, "compose.merge", "merged-configuration", include.Line)
-		composeIncludeOperands(result, ranges, include)
+		composeIncludeOperands(result, ranges, composeRawField(root, "include"))
 	}
 	services := composeField(root, "services")
 	if services == nil || services.Kind != yaml.MappingNode {
@@ -74,13 +74,16 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 	if merge := composeField(services, "<<"); merge != nil {
 		composeUnknown(result, owner, "compose.merge", "merged-configuration", merge.Line)
 	}
+	servicesAliased := yamlIsAlias(composeRawField(root, "services"))
 	for i := 0; i+1 < len(services.Content); i += 2 {
 		key := services.Content[i]
 		if key.Value == "<<" {
 			continue
 		}
 		name := key.Value
-		c := composeNode(services.Content[i+1], key.Line)
+		rawService := services.Content[i+1]
+		aliased := servicesAliased || yamlIsAlias(rawService)
+		c := composeNode(rawService, key.Line)
 		if c == nil || c.Kind != yaml.MappingNode {
 			continue
 		}
@@ -88,13 +91,13 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 			composeUnknown(result, name, "compose.merge", "merged-configuration", merge.Line)
 		}
 		if extends := composeField(c, "extends"); extends != nil {
-			readComposeExtends(result, ranges, name, extends)
+			readComposeExtends(result, ranges, name, extends, aliased || yamlIsAlias(composeRawField(c, "extends")))
 		}
 		if image := composeField(c, "image"); image != nil {
 			readComposeImage(result, name, image)
 		}
 		if build := composeField(c, "build"); build != nil {
-			readComposeBuild(result, ranges, relPath, name, build, composeRawField(c, "build"))
+			readComposeBuild(result, ranges, relPath, name, build, composeRawField(c, "build"), aliased)
 		}
 		if depends := composeField(c, "depends_on"); depends != nil {
 			readComposeDepends(result, name, depends)
@@ -132,6 +135,58 @@ func composeRawField(node *yaml.Node, key string) *yaml.Node {
 	return nil
 }
 
+func yamlIsAlias(node *yaml.Node) bool {
+	return node != nil && node.Kind == yaml.AliasNode
+}
+
+// composeMergeKey reads a YAML merge key, excluding a quoted ordinary key.
+func composeMergeKey(mapping *yaml.Node) *yaml.Node {
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		if key := mapping.Content[i]; key.Value == "<<" && key.Tag == "!!merge" {
+			return mapping.Content[i+1]
+		}
+	}
+	return nil
+}
+
+// composeMergedField checks only inherited mappings. The depth and revisits
+// are bounded even when aliases form cycles or share a large subtree.
+func composeMergedField(root *yaml.Node, field string) bool {
+	type visitKey struct {
+		node          *yaml.Node
+		allowSequence bool
+	}
+	seen := make(map[visitKey]int)
+	var hasField func(*yaml.Node, int, bool) bool
+	hasField = func(node *yaml.Node, depth int, allowSequence bool) bool {
+		if node == nil || depth >= 64 {
+			return false
+		}
+		key := visitKey{node, allowSequence}
+		if previous, ok := seen[key]; ok && previous <= depth {
+			return false
+		}
+		seen[key] = depth
+		switch node.Kind {
+		case yaml.AliasNode:
+			return hasField(node.Alias, depth+1, allowSequence)
+		case yaml.MappingNode:
+			return composeRawField(node, field) != nil ||
+				hasField(composeMergeKey(node), depth+1, true)
+		case yaml.SequenceNode:
+			if allowSequence {
+				for _, entry := range node.Content {
+					if hasField(entry, depth+1, false) {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	return hasField(root, 0, true)
+}
+
 func composeNode(node *yaml.Node, line int) *yaml.Node {
 	for depth := 0; node != nil && node.Kind == yaml.AliasNode; depth++ {
 		if depth >= 64 {
@@ -151,7 +206,7 @@ func composeString(node *yaml.Node) bool {
 	return node != nil && node.Kind == yaml.ScalarNode && node.Tag == "!!str" && node.Value != ""
 }
 
-func readComposeExtends(result *DocResult, ranges *yamlRanger, owner string, extends *yaml.Node) {
+func readComposeExtends(result *DocResult, ranges *yamlRanger, owner string, extends *yaml.Node, aliased bool) {
 	composeUnknown(result, owner, "compose.merge", "merged-configuration", extends.Line)
 	if extends.Kind != yaml.MappingNode {
 		readComposePath(result, owner, "compose.extends.service", extends, "", 0, nil, nil)
@@ -159,7 +214,7 @@ func readComposeExtends(result *DocResult, ranges *yamlRanger, owner string, ext
 	}
 	merge := composeField(extends, "<<")
 	readComposePath(result, owner, "compose.extends.file", composeField(extends, "file"), "", 0, merge,
-		&composeOperand{ranges, composeRawField(extends, "file")})
+		&composeOperand{ranges: ranges, raw: composeRawField(extends, "file"), merge: composeMergeKey(extends), aliased: aliased})
 	if target := composeField(extends, "service"); target != nil || merge != nil {
 		readComposePath(result, owner, "compose.extends.service", target, "", 0, merge, nil)
 	} else {
@@ -187,19 +242,21 @@ func readComposeImage(result *DocResult, owner string, image *yaml.Node) {
 	appendContainerImageFacts(result, owner, parts, class, image.Line)
 }
 
-func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner string, build, raw *yaml.Node) {
+func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner string, build, raw *yaml.Node, aliased bool) {
 	const contextKey = "compose.build.context"
 	const dockerfileKey = "compose.build.dockerfile"
 	var context, dockerfile string
 	line := build.Line
 	switch {
 	case composeString(build):
-		context = readComposePath(result, owner, contextKey, build, "", 0, nil, &composeOperand{ranges, raw})
+		context = readComposePath(result, owner, contextKey, build, "", 0, nil, &composeOperand{ranges: ranges, raw: raw, aliased: aliased})
 		dockerfile = readComposePath(result, owner, dockerfileKey, nil, "Dockerfile", build.Line, nil, nil)
 	case build.Kind == yaml.MappingNode:
+		aliased = aliased || yamlIsAlias(raw)
+		rawMerge := composeMergeKey(build)
 		merge := composeField(build, "<<")
 		context = readComposePath(result, owner, contextKey, composeField(build, "context"), ".", build.Line, merge,
-			&composeOperand{ranges, composeRawField(build, "context")})
+			&composeOperand{ranges: ranges, raw: composeRawField(build, "context"), merge: rawMerge, aliased: aliased})
 		if inline := composeField(build, "dockerfile_inline"); inline != nil {
 			class := "inline"
 			if inline.Kind != yaml.ScalarNode || inline.Tag != "!!str" {
@@ -214,7 +271,7 @@ func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner stri
 			line = declared.Line
 		}
 		dockerfile = readComposePath(result, owner, dockerfileKey, declared, "Dockerfile", build.Line, merge,
-			&composeOperand{ranges, composeRawField(build, "dockerfile")})
+			&composeOperand{ranges: ranges, raw: composeRawField(build, "dockerfile"), merge: rawMerge, aliased: aliased})
 	default:
 		composeFact(result, owner, contextKey+"_class", "unknown", build.Line)
 		composeUnknown(result, owner, "compose.build", "unsupported-build-shape", build.Line)
@@ -249,8 +306,10 @@ func composeRootedPath(value string) bool {
 // composeOperand is a written local path operand (LX-55b R1): the raw value
 // node the reader reads the path from, and the file's ranges.
 type composeOperand struct {
-	ranges *yamlRanger
-	raw    *yaml.Node
+	ranges  *yamlRanger
+	raw     *yaml.Node
+	merge   *yaml.Node
+	aliased bool
 }
 
 // readComposePath reads one path field. A non-nil op is a local path
@@ -262,8 +321,12 @@ func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defa
 	case node == nil:
 		if merge != nil {
 			composeFact(result, owner, key+"_class", "unknown", merge.Line)
-			if op != nil {
-				result.Facts[len(result.Facts)-1].RangeWithheld = RangeMerge
+			if op != nil && composeMergedField(op.merge, key[strings.LastIndexByte(key, '.')+1:]) {
+				reason := RangeMerge
+				if op.aliased {
+					reason = RangeAlias
+				}
+				result.Facts[len(result.Facts)-1].RangeWithheld = reason
 			}
 			composeUnknown(result, owner, key, "merged-configuration", merge.Line)
 		} else if defaultLine > 0 {
@@ -277,14 +340,20 @@ func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defa
 	case strings.Contains(node.Value, "$"):
 		composeFact(result, owner, key+"_class", "expression", node.Line)
 		if op != nil {
-			result.Facts[len(result.Facts)-1].RangeWithheld = RangeInterpolation
+			reason := RangeInterpolation
+			if op.aliased {
+				reason = RangeAlias
+			}
+			result.Facts[len(result.Facts)-1].RangeWithheld = reason
 		}
 		composeUnknown(result, owner, key, "interpolation", node.Line)
 	default:
 		composeFact(result, owner, key, node.Value, node.Line)
 		if op != nil && !(strings.HasSuffix(key, ".context") && composeRemoteContext(node.Value)) {
 			fact := &result.Facts[len(result.Facts)-1]
-			if r, withheld := op.ranges.scalar(op.raw); withheld != "" {
+			if op.aliased {
+				fact.RangeWithheld = RangeAlias
+			} else if r, withheld := op.ranges.scalar(op.raw); withheld != "" {
 				fact.RangeWithheld = withheld
 			} else {
 				fact.Range = &r
@@ -302,24 +371,27 @@ func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defa
 // path key's or the value's own.
 func composeIncludeOperands(result *DocResult, ranges *yamlRanger, include *yaml.Node) {
 	type site struct {
-		raw   *yaml.Node
-		value string
-		lines []int
-		used  bool
+		raw     *yaml.Node
+		value   string
+		lines   []int
+		used    bool
+		aliased bool
 	}
 	var sites []*site
-	add := func(raw *yaml.Node, lines ...int) {
+	add := func(raw *yaml.Node, aliased bool, lines ...int) {
 		if value := composeNode(raw, 0); value != nil && value.Kind == yaml.ScalarNode {
-			sites = append(sites, &site{raw: raw, value: value.Value, lines: append(lines, raw.Line, value.Line)})
+			sites = append(sites, &site{raw: raw, value: value.Value, lines: append(lines, raw.Line, value.Line), aliased: aliased})
 		}
 	}
-	if include.Kind != yaml.SequenceNode {
+	seq := composeNode(include, 0)
+	if seq == nil || seq.Kind != yaml.SequenceNode {
 		return
 	}
-	for _, item := range include.Content {
+	for _, item := range seq.Content {
+		aliased := yamlIsAlias(include) || yamlIsAlias(item)
 		entry := composeNode(item, 0)
 		if entry == nil || entry.Kind != yaml.MappingNode {
-			add(item)
+			add(item, yamlIsAlias(include))
 			continue
 		}
 		for i := 0; i+1 < len(entry.Content); i += 2 {
@@ -329,10 +401,10 @@ func composeIncludeOperands(result *DocResult, ranges *yamlRanger, include *yaml
 			keyLine, paths := entry.Content[i].Line, composeNode(entry.Content[i+1], 0)
 			if paths != nil && paths.Kind == yaml.SequenceNode {
 				for _, p := range paths.Content {
-					add(p, item.Line, keyLine)
+					add(p, aliased || yamlIsAlias(entry.Content[i+1]), item.Line, keyLine)
 				}
 			} else {
-				add(entry.Content[i+1], item.Line, keyLine)
+				add(entry.Content[i+1], aliased, item.Line, keyLine)
 			}
 		}
 	}
@@ -351,6 +423,8 @@ func composeIncludeOperands(result *DocResult, ranges *yamlRanger, include *yaml
 			}
 			s.used = true
 			switch {
+			case s.aliased && !composeRemoteContext(raw):
+				ref.RangeWithheld = RangeAlias
 			case strings.Contains(raw, "$"):
 				ref.RangeWithheld = RangeInterpolation
 			case composeRemoteContext(raw):

@@ -638,7 +638,7 @@ fathom-lang links -family github-actions
 
 In this tree the workflow's third step is `uses: './.github/actions/setup'`: its link to `.github/actions/setup/action.yml` carries one `path` operand whose range covers `./.github/actions/setup` inside the quotes, and the two remote steps carry none. To plan the rename, keep the links whose `to.path` is the file (or whose operand reads the old path), read the bytes at each range from the `from` file, and write the new path encoded for the form (a single quote doubled inside single quotes); after the edit, read the range again: only those bytes changed. The output validates against `fathom-lang schema links`.
 
-**Unknown here.** A `withheld` operand has no range a rename may edit: `alias` and `property` (the text sits at an anchor or behind a tag), `merge` (inherited through `<<`), `interpolation`, `block-scalar`, `multi-line`, `escape`, and `readback` (a defect). `not-written` means no site names the file: Compose used its default (`.` or `Dockerfile`). A link with no `operands` (a remote reference, a Kubernetes or Kustomize link) has none measured. The range's `line` counts LF only.
+**Unknown here.** A `withheld` operand has no range a rename may edit: `alias` and `property` (the text sits at an anchor or behind a tag), `merge` (inherited through `<<`), `interpolation`, `block-scalar`, `multi-line`, `escape`, and `readback` (a defect). `not-written` is emitted only where the Compose default (`.` or `Dockerfile`) applies and no operand is written. A link with no `operands` (a remote reference, a Kubernetes or Kustomize link) has none measured. The range's `line` counts LF only.
 
 ## Maintained
 

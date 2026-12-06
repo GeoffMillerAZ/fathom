@@ -145,11 +145,11 @@ var lx55bFixtures = []lx55bFixture{
 	{name: "property-include", file: "compose.yaml", src: "include:\n  - !!str ./base.yaml\n", want: []string{"path!property"}},
 	{name: "property-extends-shape", file: "compose.yaml", src: "services:\n  web:\n    extends:\n      file: &common common.yaml\n      service: base\n  worker:\n    extends:\n      file: *common\n      service: base\n", want: []string{"path!property", "path!alias"}},
 	// merge
-	{name: "merge-both", file: "compose.yaml", src: "x-b: &b\n  context: ./app\nservices:\n  web:\n    build:\n      <<: *b\n", want: []string{"context!merge", "dockerfile!merge"}},
+	{name: "merge-both", file: "compose.yaml", src: "x-b: &b\n  context: ./app\nservices:\n  web:\n    build:\n      <<: *b\n", want: []string{"context!merge"}},
 	{name: "merge-dockerfile", file: "compose.yaml", src: "x-b: &b\n  dockerfile: D\nservices:\n  web:\n    build:\n      <<: *b\n      context: ./app\n", want: []string{"context=./app", "dockerfile!merge"}},
 	{name: "merge-context", file: "compose.yaml", src: "x-b: &b\n  context: ./app\nservices:\n  web:\n    build:\n      <<: *b\n      dockerfile: Dockerfile.dev\n", want: []string{"context!merge", "dockerfile=Dockerfile.dev"}},
 	{name: "merge-extends", file: "compose.yaml", src: "x-e: &e\n  file: common.yaml\nservices:\n  web:\n    extends:\n      <<: *e\n      service: base\n", want: []string{"path!merge"}},
-	{name: "merge-shape", file: "compose.yaml", src: "x-build: &build\n  context: ./services\n  args:\n    GO_VERSION: \"1.23\"\nservices:\n  api:\n    build:\n      <<: *build\n      dockerfile: api.Dockerfile\n  worker:\n    build:\n      <<: *build\n", want: []string{"context!merge", "dockerfile=api.Dockerfile", "context!merge", "dockerfile!merge"}},
+	{name: "merge-shape", file: "compose.yaml", src: "x-build: &build\n  context: ./services\n  args:\n    GO_VERSION: \"1.23\"\nservices:\n  api:\n    build:\n      <<: *build\n      dockerfile: api.Dockerfile\n  worker:\n    build:\n      <<: *build\n", want: []string{"context!merge", "dockerfile=api.Dockerfile", "context!merge"}},
 	// interpolation
 	{name: "interp-build", file: "compose.yaml", src: "services:\n  web:\n    build: ${CTX}\n", want: []string{"context!interpolation", "dockerfile!not-written"}},
 	{name: "interp-dockerfile", file: "compose.yaml", src: "services:\n  web:\n    build:\n      context: .\n      dockerfile: $DOCKERFILE\n", want: []string{"context=.", "dockerfile!interpolation"}},
@@ -162,11 +162,19 @@ var lx55bFixtures = []lx55bFixture{
 	{name: "nw-no-dockerfile", file: "compose.yaml", src: "services:\n  web:\n    build:\n      context: ./app\n      args: {A: b}\n", want: []string{"context=./app", "dockerfile!not-written"}},
 	{name: "nw-no-context", file: "compose.yaml", src: "services:\n  web:\n    build:\n      dockerfile: Dockerfile.dev\n", want: []string{"context!not-written", "dockerfile=Dockerfile.dev"}},
 	{name: "nw-neither", file: "compose.yaml", src: "services:\n  web:\n    build:\n      target: dev\n", want: []string{"context!not-written", "dockerfile!not-written"}},
-	{name: "nw-override-shape", file: "compose.override.yaml", src: "services:\n  web:\n    build:\n      target: dev\n      args:\n        DEBUG: \"1\"\n", want: []string{"context!not-written", "dockerfile!not-written"}},
+	{name: "nw-override-shape", file: "compose.override.yaml", src: "services:\n  web:\n    build:\n      target: dev\n      args:\n        DEBUG: \"1\"\n", extra: map[string]string{"compose.yaml": "services:\n  web:\n    build: ./app\n"}},
 	// no entry: extends with no file, and a remote context
 	{name: "none-extends-same-file", file: "compose.yaml", src: "services:\n  base:\n    image: x\n  web:\n    extends:\n      service: base\n", want: nil},
 	{name: "none-remote-context", file: "compose.yaml", src: "services:\n  web:\n    build: https://example.invalid/repo.git#main\n", want: nil},
 	{name: "none-remote-uses", file: ".github/workflows/ci.yml", src: wf("  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"), want: nil},
+	// Round 3 binding controls.
+	{name: "r3-merge-extends-no-file", file: "compose.yaml", src: "x-e: &e\n  service: base\nservices:\n  base:\n    image: x\n  web:\n    extends:\n      <<: *e\n      service: base\n"},
+	{name: "r3-merge-sequence-nested", file: "compose.yaml", src: "x-c: &c {context: ./app}\nx-d: &d {dockerfile: Dockerfile.dev}\nx-b: &b {<<: *d}\nservices:\n  web:\n    build:\n      <<: [*c, *b]\n", want: []string{"context!merge", "dockerfile!merge"}},
+	{name: "r3-extends-defaults", file: "compose.yaml", src: "services:\n  base:\n    build: ./app\n  web:\n    extends:\n      service: base\n    build:\n      target: dev\n", want: []string{"context=./app", "dockerfile!not-written"}},
+	{name: "r3-alias-build-map", file: "compose.yaml", src: "x-b: &b {context: ./app, dockerfile: Dockerfile.dev}\nservices:\n  web:\n    build: *b\n", want: []string{"context!alias", "dockerfile!alias"}},
+	{name: "r3-alias-service-map", file: "compose.yaml", src: "services:\n  base: &svc\n    build: {context: ./app, dockerfile: Dockerfile.dev}\n  api: *svc\n", want: []string{"context!alias", "dockerfile!alias", "context=./app", "dockerfile=Dockerfile.dev"}},
+	{name: "r3-alias-step-map", file: ".github/workflows/ci.yml", src: wf("  build:\n    runs-on: ubuntu-latest\n    steps:\n      - &step {uses: ./act}\n      - *step\n"), want: []string{"path!alias", "path=./act"}},
+	{name: "r3-remote-uses-expression", file: ".github/workflows/ci.yml", src: wf("  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: owner/repo@${{ x }}\n")},
 	// plain, whole scalar: ./dir@v1 stays whole
 	{name: "plain-at-version", file: ".github/workflows/ci.yml", src: wf("  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ./dir@v1\n"), want: []string{"path=./dir@v1"}},
 	{name: "plain-action-shape", file: "act/action.yml", src: "name: act\nruns:\n  using: composite\n  steps:\n    - uses: ./.github/actions/setup\n    - run: make\n      shell: bash\n", want: []string{"path=./.github/actions/setup"}},

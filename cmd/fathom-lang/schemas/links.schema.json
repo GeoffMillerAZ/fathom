@@ -53,7 +53,7 @@
       ]
     },
     "Operand": {
-      "description": "One operand of a link: its role and either its authored byte range or the reason the range is withheld (not-written: a default or a convention, no operand is written).",
+      "description": "One operand of a link: its role and either its authored byte range or the reason the range is withheld (not-written: no operand is written and the Compose default applies).",
       "type": "object",
       "properties": {
         "role": {
