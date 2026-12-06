@@ -54,6 +54,19 @@ res, err := r.Extract(ctx, lang.File{Path: "infra/main.tf", Src: src, Siblings: 
 
 The runnable versions are the godoc examples on `Reader.Extract`, `Reader.Dialects` and `WithExtractor`.
 
+### Markdown section fingerprints
+
+For an admitted `.md` document, each ATX section carries a byte span,
+a signature fingerprint over its level and raw heading text, and a body
+fingerprint over its written body lines. The section ends just before
+the next heading at any level. The body comparison drops line terminators
+and edge blank lines. Empty bodies carry no body value.
+
+A container, setext or empty heading withholds fingerprints for the whole
+document. The same applies to `.mdx`, bare CR, VT or FF on a heading line,
+a leading byte order mark and invalid UTF-8. The reader still reports its
+incumbent headings when it can read the input.
+
 ### Packs and extractors
 
 `lang.WithDialects(fsys)` adds a dialect pack (`dialects/<id>/dialect.json` with the queries and doc specs it names) to a `Reader`. It is merged with the built-in dialects, held to the same rules, compiled at `New` and refused whole with a `*lang.PackError` (a `Pack*` reason) when any rule breaks. `lang.WithExtractor(match, e)` registers a Go extractor under the same routing rules. A pack or extractor dialect always reads `unmeasured` in this version: no mechanism loads a reading for it. A pack may not take a file whose extension a built-in dialect owns (a glob of `**/*` still reads `.tf` and `.go` files with their own dialects), and is refused whole for a glob that is not a pattern, an empty tags query, a tags capture of a kind the manifest does not declare, an extension variant whose own query does not compile, and any file in a dialect directory the manifest does not name. Run `langtest.CheckPack` in the pack's own tests.

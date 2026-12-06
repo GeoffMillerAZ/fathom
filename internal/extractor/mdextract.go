@@ -63,7 +63,21 @@ func (m *MarkdownExtractor) Extract(service, relPath string, src []byte) ([]core
 // relative link to another Markdown file (the section holding the link is the
 // origin) and for its fragment.
 func (m *MarkdownExtractor) ExtractDoc(service, relPath string, src []byte) (DocResult, error) {
+	return extractMarkdownDoc(service, relPath, src, false)
+}
+
+// ExtractDoorDoc adds exact section spans and fingerprints for the standalone reader.
+func (m *MarkdownExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
+	return extractMarkdownDoc(service, relPath, src, true)
+}
+
+func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResult, error) {
 	pkg := pkgFromPath(relPath)
+	raw := src
+	var fingerprintLines []markdownFingerprintLine
+	if door {
+		fingerprintLines = markdownFingerprintLines(relPath, raw)
+	}
 	var nodes []core.SymbolNode
 
 	md := goldmark.New()
@@ -115,6 +129,7 @@ func (m *MarkdownExtractor) ExtractDoc(service, relPath string, src []byte) (Doc
 		}
 		headingText := strings.Join(textParts, " ")
 		if headingText == "" {
+			fingerprintLines = nil
 			return goldast.WalkContinue, nil
 		}
 
@@ -124,6 +139,12 @@ func (m *MarkdownExtractor) ExtractDoc(service, relPath string, src []byte) (Doc
 		if h.Lines().Len() > 0 {
 			seg := h.Lines().At(0)
 			lineNo = 1 + bytes.Count(src[:seg.Start], []byte{'\n'})
+		}
+
+		if fingerprintLines != nil && (h.Parent().Kind() != goldast.KindDocument ||
+			lineNo < 1 || lineNo > len(fingerprintLines) ||
+			!markdownATXLine(fingerprintLines[lineNo-1].text(raw))) {
+			fingerprintLines = nil
 		}
 
 		nodes = append(nodes, core.SymbolNode{
@@ -161,6 +182,9 @@ func (m *MarkdownExtractor) ExtractDoc(service, relPath string, src []byte) (Doc
 	})
 	mdSectionCalls(nodes, links)
 	res := DocResult{Nodes: nodes}
+	if door {
+		res.Fingerprints = markdownFingerprints(raw, fingerprintLines, nodes)
+	}
 	if len(nodes) > 0 {
 		res.Roots = []string{nodes[0].Name}
 	}

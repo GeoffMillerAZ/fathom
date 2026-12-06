@@ -1,0 +1,54 @@
+{
+  "dialect": "markdown",
+  "language": "md",
+  "skipped": "",
+  "symbols": [
+    {
+      "key": "guide.**One**",
+      "name": "**One**",
+      "package": "guide",
+      "kind": "DocChunk",
+      "canonical": "section",
+      "line": 4,
+      "end_line": 7,
+      "signature": "h1",
+      "tier": "doc-claimed",
+      "body_fingerprint": "v1:sha256:df39996d9d3468f7b24b50f09afa9eac5400c78763269d5ea6fcbb1214f00dfb",
+      "signature_fingerprint": "v1:sha256:976e4424fb83612189328245b25054a6b074e8a21f63665c0a14c995ab36ec07",
+      "node": {
+        "start_byte": 31,
+        "end_byte": 60,
+        "line": 4,
+        "col": 1,
+        "end_line": 7,
+        "end_col": 3
+      }
+    },
+    {
+      "key": "guide.Two",
+      "name": "Two",
+      "package": "guide",
+      "kind": "DocChunk",
+      "canonical": "section",
+      "line": 8,
+      "end_line": 8,
+      "signature": "h2",
+      "tier": "doc-claimed",
+      "signature_fingerprint": "v1:sha256:25da9edeeb692176d2c7bd4115f19877a480d7ace3e4351ff4b67e7ef84faa95",
+      "node": {
+        "start_byte": 61,
+        "end_byte": 68,
+        "line": 8,
+        "col": 1,
+        "end_line": 8,
+        "end_col": 8
+      }
+    }
+  ],
+  "references": [],
+  "unresolved": [],
+  "facts": [],
+  "level": "L3",
+  "incomplete": false,
+  "notes": []
+}

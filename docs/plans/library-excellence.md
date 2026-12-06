@@ -157,6 +157,7 @@ Bind open evidence rows to exact contracts as the implementations land. LX-59 is
 - [ ] LX-70 Minimal vendoring (U19): the exposure report. 3 / 3 / 2 [LX-70] {id: LX-70, needs: "LX-68,LX-69a"}
 - [x] LX-70a Rank checked provider directories by bytes and report file counts by first-step proof, declared reasons and unexplained files. Withhold exposure on an unproven check. [LX-70a] {id: LX-70a, symbol: buildNeedsExposure, package: pkg/lang/deps, reachable_from: Needs, needs: "LX-68,LX-69a"}
 - [ ] LX-70b Count qualified names written by the consumer per provider Go package against the type checker before building the package report. [LX-70b] {id: LX-70b, needs: LX-70a}
+- [ ] LX-74a Read exact Markdown ATX-section spans and fingerprints through the standalone door. The [native development reading](../bench/readings/library-excellence/lx-74a-markdown-sections.md) passes A1–A8. Independent holdout is owed. LX-74c owns comparison and matrix evidence. [LX-74a] {id: LX-74a, symbol: markdownFingerprints, package: internal/extractor, needs: LX-52}
 
 ## Landed reader audit
 

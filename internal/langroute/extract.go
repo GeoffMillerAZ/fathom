@@ -6,6 +6,8 @@ package langroute
 // unchanged (ADR-092).
 
 import (
+	"fmt"
+
 	"github.com/geoffmilleraz/fathom/internal/core"
 	"github.com/geoffmilleraz/fathom/internal/extractor"
 	"github.com/geoffmilleraz/fathom/internal/langclass"
@@ -17,7 +19,7 @@ type Extraction struct {
 	// CallLines is present only on the standalone door, indexed by Nodes.
 	CallLines []extractor.CallLines
 	// Fingerprints is present only on the standalone door, indexed by Nodes,
-	// for an extractor with exact nodes (LX-54; Go in this bundle).
+	// for an extractor with exact source ranges (LX-54).
 	Fingerprints []extractor.NodeFingerprint
 	ToolKind     ToolKind
 	// Skipped names why no extractor ran: "binary", "oversize", "generated",
@@ -124,6 +126,12 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		var res extractor.DocResult
 		res, err = dr.ExtractDoorDoc(serviceID, relPath, content)
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
+		if err == nil && res.Fingerprints != nil {
+			if len(res.Fingerprints) != len(nodes) {
+				return Extraction{}, fmt.Errorf("document fingerprint count %d does not match symbol count %d", len(res.Fingerprints), len(nodes))
+			}
+			fingerprints = res.Fingerprints
+		}
 	} else if dr, isDoc := e.(extractor.DocResulter); wantDoc && isDoc && ownsDocResult(e, relPath) {
 		var res extractor.DocResult
 		res, err = dr.ExtractDoc(serviceID, relPath, content)
