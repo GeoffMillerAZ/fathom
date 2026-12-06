@@ -80,7 +80,9 @@ const (
 	NeedsWrittenNUL        = "nul byte"
 	NeedsWrittenUnreadable = "unreadable"
 	NeedsWrittenMaxFiles   = "max_files"
-	NeedsWrittenDeadline   = "deadline"
+	// NeedsWrittenDeadline is listed once, on the file the walk reached
+	// at the deadline: the walk stopped there.
+	NeedsWrittenDeadline = "deadline: the walk stopped here; this file and every later file in walk order are unread"
 )
     The reasons of a file the written walk did not read (written_unread).
     None is a stopper and none enters limits.reached: an unread naming file can
@@ -98,6 +100,10 @@ const DefaultNeedsMaxFiles = 200000
 
 const NeedsSchemaVersion = 1
     NeedsSchemaVersion is the version of the needs report's JSON shape.
+
+const NeedsWrittenCutScope = "; the walk was cut at the deadline"
+    NeedsWrittenCutScope ends written_read.scope when the walk was cut at the
+    deadline.
 
 const NeedsWrittenIrregular = "an irregular file, not a regular one"
     NeedsWrittenIrregular is the why of a written name that reaches an irregular
@@ -342,7 +348,7 @@ type NeedsOptions struct {
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
 	// Written (-written, LX-69a) reads every regular file under the root
-	// outside the provider and WrittenExclude, after the check's walk, and
+	// outside the provider and WrittenExclude, after every other walk, and
 	// keeps each regular non-Go provider file one of them names from the
 	// root, with reason NeedsWrittenPath (needs_written.go). It changes no
 	// stopper, complete value, needed directory or absent rule. A provider
@@ -471,8 +477,9 @@ type NeedsWrittenName struct {
 	Why  string `json:"why,omitempty"`
 }
     NeedsWrittenName is one occurrence that keeps nothing: its text (the
-    provider path, a slash, the run, trailing dots and slashes removed),
-    the file and line that hold it, and why, for a pattern.
+    provider path, a slash, the run, trailing dots and slashes removed; a run
+    with a .. segment as written), the file and line that hold it, and why,
+    for a pattern.
 
 type NeedsWrittenRead struct {
 	Scope string `json:"scope"`
