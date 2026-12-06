@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, U19, LX-R38, LX-R39, LX-R40, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, LX-69a to LX-69e, U19, LX-R38, LX-R39, LX-R40, and ADR-119.
 
 ## 1. Owner direction
 
