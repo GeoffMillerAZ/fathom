@@ -181,8 +181,13 @@ const (
 	writtenLink
 )
 
-// writtenClass classes one occurrence by an Lstat of each segment under the
-// provider: a symbolic link anywhere on the path is a link, never followed.
+// writtenClass classes one occurrence by the exact entry names of each
+// directory under the provider, never by Lstat: a view that folds case (as
+// the macOS default file system) or has no Lstat (so fs.Lstat follows links)
+// would resolve a spelling no walk lists or a path through a link. Each
+// segment must be an entry of its parent, spelled exactly, and its type is
+// the entry's: a symbolic link anywhere on the path is a link, never
+// followed; a name with no exact entry names nothing.
 func (n *needsRun) writtenClass(o needsWrittenOcc) (class int, clean, why string) {
 	switch {
 	case strings.ContainsAny(o.text, "*?"):
@@ -199,26 +204,45 @@ func (n *needsRun) writtenClass(o needsWrittenOcc) (class int, clean, why string
 	cur := n.opt.Provider
 	rest := strings.Split(strings.TrimPrefix(clean, n.opt.Provider+"/"), "/")
 	for i, seg := range rest {
-		cur += "/" + seg
-		info, err := fs.Lstat(n.fsys, cur)
-		switch {
-		case err != nil:
+		entries, reason := n.readDir(cur)
+		if reason != "" {
 			return writtenMissing, clean, ""
-		case info.Mode()&fs.ModeSymlink != 0:
+		}
+		var e fs.DirEntry
+		for _, x := range entries {
+			if x.Name() == seg {
+				e = x
+				break
+			}
+		}
+		last := i == len(rest)-1
+		switch t := typeOf(e); {
+		case e == nil:
+			return writtenMissing, clean, ""
+		case t&fs.ModeSymlink != 0:
 			return writtenLink, clean, ""
-		case i < len(rest)-1 && !info.IsDir():
+		case !last && !t.IsDir():
 			return writtenMissing, clean, ""
-		case i < len(rest)-1:
+		case !last:
+			cur += "/" + e.Name()
 			continue
-		case info.IsDir():
+		case t.IsDir():
 			return writtenDirectory, clean, ""
-		case !info.Mode().IsRegular():
+		case !t.IsRegular():
 			return writtenMissing, clean, NeedsWrittenIrregular
-		case strings.HasSuffix(clean, ".go"):
+		case strings.HasSuffix(e.Name(), ".go"):
 			return writtenGo, clean, ""
 		}
 	}
 	return writtenKept, clean, ""
+}
+
+// typeOf is the type bits of a directory entry, 0 for none.
+func typeOf(e fs.DirEntry) fs.FileMode {
+	if e == nil {
+		return 0
+	}
+	return e.Type()
 }
 
 // written is W1 to W4: the written walk, then the class of each occurrence.
