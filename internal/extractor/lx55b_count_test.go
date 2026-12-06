@@ -39,6 +39,12 @@ type lx55bOperand struct {
 	Start    int    `json:"start_byte"`
 	End      int    `json:"end_byte"`
 	YPath    []any  `json:"ypath,omitempty"`
+	// Product is the product's own state for the operand (LX-55b build):
+	// "range" or the withheld reason, and ReadsBack whether the bytes at the
+	// product's range equal the parser's value (B1).
+	Product   string `json:"product,omitempty"`
+	ReadsBack bool   `json:"reads_back,omitempty"`
+	value     string
 }
 
 type lx55bLink struct {
@@ -48,9 +54,17 @@ type lx55bLink struct {
 		Path string `json:"path"`
 		Key  string `json:"key"`
 	} `json:"from"`
-	Line   int    `json:"line"`
-	Status string `json:"status"`
-	Reason string `json:"reason"`
+	Line     int    `json:"line"`
+	Status   string `json:"status"`
+	Reason   string `json:"reason"`
+	Operands []struct {
+		Role  string `json:"role"`
+		Range *struct {
+			Start int `json:"start_byte"`
+			End   int `json:"end_byte"`
+		} `json:"range"`
+		Withheld string `json:"withheld"`
+	} `json:"operands"`
 }
 
 var lx55bBOM = []byte{0xEF, 0xBB, 0xBF}
@@ -231,6 +245,9 @@ func lx55bField(m *yaml.Node, key string) (value *yaml.Node, merge bool) {
 func lx55bWritten(src []byte, role string, n *yaml.Node, ypath []any, interp func(string) bool) lx55bOperand {
 	op := lx55bOperand{Role: role, Written: true, YPath: append([]any(nil), ypath...)}
 	op.Start, op.End, op.Form, op.Withheld = lx55bRange(src, n, interp)
+	if f := lx55bFollow(n); f != nil {
+		op.value = f.Value
+	}
 	return op
 }
 
@@ -452,8 +469,35 @@ func TestLX55bCount(t *testing.T) {
 					continue
 				}
 				used[match] = true
-				for _, op := range sites[match].operands {
+				if got, want := len(row.Operands), len(sites[match].operands); got != want {
+					t.Errorf("%s %s:%d %s: the product states %d operands, the count %d", s.Subject, p, row.Line, row.Edge, got, want)
+				}
+				for i, op := range sites[match].operands {
 					op.Dialect, op.Subject, op.Path, op.Edge = s.Dialect, s.Subject, p, row.Edge
+					if i < len(row.Operands) {
+						got := row.Operands[i]
+						switch {
+						case got.Role != op.Role:
+							t.Errorf("%s %s:%d operand %d: role %s, the count %s", s.Subject, p, row.Line, i, got.Role, op.Role)
+						case got.Range != nil:
+							op.Product = "range"
+							text := string(src[got.Range.Start:got.Range.End])
+							if op.Form == "single" {
+								text = strings.ReplaceAll(text, "''", "'")
+							}
+							op.ReadsBack = got.Range.End <= len(src) && text == op.value
+							if !op.ReadsBack || op.Form == "" || got.Range.Start != op.Start || got.Range.End != op.End {
+								t.Errorf("%s %s:%d operand %d: product range [%d,%d) reads %q, the count %s [%d,%d) of %q",
+									s.Subject, p, row.Line, i, got.Range.Start, got.Range.End, text, op.Form, op.Start, op.End, op.value)
+							}
+							op.Start, op.End = got.Range.Start, got.Range.End
+						default:
+							op.Product = got.Withheld
+							if got.Withheld != op.Withheld {
+								t.Errorf("%s %s:%d operand %d: product withholds %s, the count %q", s.Subject, p, row.Line, i, got.Withheld, op.Withheld)
+							}
+						}
+					}
 					all = append(all, op)
 				}
 			}
@@ -476,7 +520,7 @@ func TestLX55bCount(t *testing.T) {
 		if op.Written {
 			written = "written"
 		}
-		counts[strings.Join([]string{op.Dialect, op.Edge, op.Role, written, state}, "\t")]++
+		counts[strings.Join([]string{op.Dialect, op.Edge, op.Role, written, state, "product=" + op.Product}, "\t")]++
 	}
 	keys := make([]string, 0, len(counts))
 	for k := range counts {

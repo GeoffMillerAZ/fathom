@@ -21,3 +21,20 @@ each end for a quoted style, and converts a character index to bytes with
 `len(text[:index].encode())` over `text = bytes.decode('utf-8')`. It
 reports equal, different and not comparable per dialect and form, and
 exits 1 on any difference.
+
+## B2 on the product fixtures, and B2b
+
+`FATHOM_LX55B_FIXTURES_OUT=DIR go test ./pkg/lang/view -run TestLX55bOperandFixtures`
+writes each LX-55b product fixture and the operands the product ranged; run
+`python3 -I lx55b_scalar_ranges.py SCRATCH/pyyaml DIR/operands.json DIR -by-offset`
+to compare each with the scanner token that starts at its start byte (one
+byte before it for a quoted form).
+
+`lx55b_native_endpoints.py MANIFEST_JSON` (standard library only) reads the
+bytes at each operand's range on every link the LX-22 and LX-26 native
+oracles attest, joins them by the reader's rule (a `not-written` operand
+takes its default) and compares the result with the native endpoint. The
+manifest lists `{dialect, subject, root, links, native}` per subject: the
+`fathom-lang links` output and the native oracle's JSON
+(`calibration/oracles/docker-compose` `-subject` output, or
+`calibration/oracles/github-actions` `-xref-out` output).
