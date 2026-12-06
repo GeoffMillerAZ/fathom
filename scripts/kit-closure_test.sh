@@ -141,17 +141,18 @@ mkdir -p "${A}/scripts" "${A}/internal/decide" "${A}/internal/semantic" "${A}/sc
   "${AK}/cmd/release-notes" "${AK}/cmd/other" "${AK}/docs/project-intent" "${AK}/.claude/skills/rel" \
   "${AK}/.agents" "${AK}/fathom-pack/scripts"
 cp "${SCRIPT_DIR}/kit-closure.sh" "${A}/scripts/kit-closure.sh"
+( cd "${SCRIPT_DIR}/.." && GOWORK=off go build -o "${TMP}/kitrewrite" ./cmd/kitrewrite )
 printf 'module %s\n\ngo 1.26\n' "${AM}" > "${A}/go.mod"
 printf 'package decide\n\nimport (\n\t_ "%s/%s/foundations/decision"\n\t_ "%s/%s/foundations/decision/llm"\n)\n' "${AM}" "${AKP}" "${AM}" "${AKP}" > "${A}/internal/decide/decide.go"
 printf 'package decide\n' > "${A}/internal/decide/hexagonal_test.go"
 printf 'package semantic\n' > "${A}/internal/semantic/producers_test.go"
 printf 'package labs\n' > "${A}/schema/labs/schema_test.go"
 printf 'package decision\n' > "${AK}/foundations/decision/decision.go"
-# The decision package's test imports decisiontest: kept for go mod tidy.
-printf 'package decision\n\nimport _ "%s/%s/foundations/decision/decisiontest"\n' "${AM}" "${AKP}" > "${AK}/foundations/decision/decision_test.go"
+# The decision package calls conformance under an alias.
+printf 'package decision\n\nimport dt "%s/%s/foundations/decision/decisiontest"\nfunc fixture() { dt.RunConformance() }\n' "${AM}" "${AKP}" > "${AK}/foundations/decision/decision_test.go"
 printf 'package llm\n\nimport _ "%s/%s/foundations/decision"\n' "${AM}" "${AKP}" > "${AK}/foundations/decision/llm/llm.go"
-printf 'package llm\n' > "${AK}/foundations/decision/llm/llm_test.go"
-printf 'package decisiontest\n' > "${AK}/foundations/decision/decisiontest/dt.go"
+printf 'package llm\n\nimport "testing"\nimport "%s/%s/foundations/decision/decisiontest"\nfunc TestLLM(t *testing.T) { decisiontest.RunConformance() }\n' "${AM}" "${AKP}" > "${AK}/foundations/decision/llm/llm_test.go"
+printf 'package decisiontest\n\nfunc RunConformance() {}\n' > "${AK}/foundations/decision/decisiontest/dt.go"
 printf 'package decisiontest\n' > "${AK}/foundations/decision/decisiontest/dt_test.go"
 printf 'package unused\n' > "${AK}/foundations/decision/unused/u.go"
 printf 'package unused\n' > "${AK}/foundations/decision/unused/u_test.go"
@@ -170,13 +171,17 @@ printf 'module github.com/geoffmilleraz/agentic-kit\n' > "${AK}/go.mod.upstream"
 printf 'go 1.26\n\nuse .\n' > "${AK}/go.work.upstream"
 printf '\n' > "${AK}/go.work.sum.upstream"
 printf '0123456789abcdef0123456789abcdef01234567\n' > "${AK}/.vendor-commit"
-# Round 2, a kept test builds: the decision tests and an adapter's tests read
-# testdata/; a test kept by a reference alone (kits/assign) needs its
+# These tests have test data; only independently named test data stays.
+# A test kept by a reference alone (kits/assign) needs its
 # package's own files and what they import (foundations/helper).
 mkdir -p "${AK}/foundations/decision/testdata" "${AK}/foundations/decision/llm/testdata" \
   "${AK}/kits/assign/testdata" "${AK}/foundations/helper" "${AK}/foundations/decision/tagged"
 printf '{}\n' > "${AK}/foundations/decision/testdata/case.json"
 printf 'golden\n' > "${AK}/foundations/decision/llm/testdata/x.golden"
+mkdir -p "${A}/different"
+printf 'package different\nfunc RunConformance() {}\n' > "${A}/different/different.go"
+printf 'package decision\nimport decisiontest "%s/different"\nfunc wrong() { decisiontest.RunConformance() }\n' "${AM}" > "${AK}/foundations/decision/wrong_test.go"
+printf 'package decision\nimport _ "%s/%s/foundations/decision/decisiontest"\n// decisiontest.RunConformance()\nvar phrase = "decisiontest.RunConformance()"\n' "${AM}" "${AKP}" > "${AK}/foundations/decision/mention_test.go"
 printf 'package assign\n\nimport _ "%s/%s/foundations/helper"\n' "${AM}" "${AKP}" > "${AK}/kits/assign/assign.go"
 printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) { _ = "schema.cue" }\n' > "${AK}/kits/assign/assign_test.go"
 printf 'in\n' > "${AK}/kits/assign/testdata/in.txt"
@@ -195,7 +200,7 @@ printf 'package helper\n' > "${AK}/foundations/helper/h.go"
 # only from a file a constraint excludes; hexagonal_test.go parses it anyway.
 printf '//go:build never\n\npackage decide\n\nimport _ "%s/%s/foundations/decision/tagged"\n' "${AM}" "${AKP}" > "${A}/internal/decide/tagged.go"
 printf 'package tagged\n' > "${AK}/foundations/decision/tagged/tagged.go"
-printf 'package tagged\n' > "${AK}/foundations/decision/tagged/tagged_test.go"
+printf 'package tagged\n\nimport "%s/%s/foundations/decision/decisiontest"\nfunc fixture() { decisiontest.RunConformance() }\n' "${AM}" "${AKP}" > "${AK}/foundations/decision/tagged/tagged_test.go"
 # Round 2, a symlink to a file: kept while its target file is kept.
 ln -s AGENTS.md "${AK}/CLAUDE.md"
 # Examples nobody names: the closure drops them (and so keeps under half).
@@ -205,22 +210,23 @@ for i in $(seq 1 30); do printf '%s\n' "${i}" > "${AK}/examples/e${i}.md"; done
 # a test file by name, the license by its old name, a renamed root file, a
 # scope over the mirror root; fixtures name paths the mirror never holds.
 printf 'Release: %s/.agents/skills/rel/SKILL.md. Assign: %s/kits/assign/assign_test.go. License: %s/LICENSE. Pin: %s/go.mod. Scope: %s/**.\n' "${AKP}" "${AKP}" "${AKP}" "${AKP}" "${AKP}" > "${A}/docs/notes.md"
+printf 'Named fixture: %s/foundations/decision/testdata/case.json.\n' "${AKP}" >> "${A}/docs/notes.md"
 printf '%s/not-in-the-mirror.txt\n' "${AKP}" > "${A}/testdata/names.txt"
 printf '# %s/fixture-only.go\n' "${AKP}" > "${A}/scripts/vendor-check_test.sh"
 printf 'docs/project-intent/\tthe practice the router sends readers to\n' > "${A}/third_party/agentic-kit.include"
 printf 'workspace/\n' > "${A}/.gitignore"
 ( cd "${A}" && git init -q && git add -A )
 
-arun() { ( cd "${A}" && GOWORK=off bash scripts/kit-closure.sh --kit agentic-kit "$@" ) > "${TMP}/out" 2> "${TMP}/err"; }
+arun() { ( cd "${A}" && KITREWRITE="${TMP}/kitrewrite" GOWORK=off bash scripts/kit-closure.sh --kit agentic-kit "$@" ) > "${TMP}/out" 2> "${TMP}/err"; }
 
 arun || fail "agentic-kit print mode failed: $(cat "${TMP}/err")"
 for f in .claude/skills/rel/SKILL.md .vendor-commit AGENTS.md LICENSE.md README.md cmd/release-notes/main.go \
   docs/project-intent/changes.md docs/project-intent/operating.md fathom-pack/scripts/push-check.sh \
   foundations/decision/decision.go foundations/decision/decision_test.go foundations/decision/decisiontest/dt.go \
-  foundations/decision/llm/llm.go foundations/decision/llm/llm_test.go foundations/decision/llm/testdata/x.golden \
+  foundations/decision/llm/llm.go foundations/decision/llm/llm_test.go \
   foundations/decision/tagged/tagged.go foundations/decision/tagged/tagged_test.go \
   foundations/decision/testdata/case.json foundations/helper/h.go \
-  kits/assign/assign.go kits/assign/assign_test.go kits/assign/schema.cue kits/assign/testdata/in.txt \
+  kits/assign/assign.go kits/assign/assign_test.go kits/assign/schema.cue \
   cue.mod/module.cue foundations/reg/reg.cue \
   foundations/evidence/evidence-producer/schema.cue foundations/quality/scenario-bank/schema.cue \
   go.mod.upstream go.work.sum.upstream go.work.upstream; do
@@ -228,11 +234,12 @@ for f in .claude/skills/rel/SKILL.md .vendor-commit AGENTS.md LICENSE.md README.
 done | LC_ALL=C sort > "${TMP}/want"
 diff "${TMP}/want" "${TMP}/out" > "${TMP}/d" || fail "agentic-kit closure differs (< want, > got): $(cat "${TMP}/d")"
 ok "agentic-kit: fathom's packages, cmd/release-notes, a skill named through the .agents/skills symlink (its regular file kept), the renamed root files, the read-by-path tests and schemas, a package a kept test imports, the include list; a scope, a cited old name and fixture names keep nothing"
-ok "a kept _test.go keeps its package's non-test files, their imports, its testdata/, the files of its directory it names by a literal and the kit CUE packages those import (kits/assign, the decision tests, an adapter's tests)"
-ok "imported-tests reads internal/decide's imports from every .go file, a file a build constraint excludes too (foundations/decision/tagged)"
+ok "a kept test keeps its imports and CUE closure; separately cited testdata stays, test-only testdata goes"
+ok "an alias works; comment, string and unrelated package calls do not keep a test"
+ok "conformance discovery reads internal/decide's imports from every .go file, a file a build constraint excludes too (foundations/decision/tagged)"
 
 arun --count || fail "agentic-kit --count failed: $(cat "${TMP}/err")"
-grep -q 'closure keeps: 30' "${TMP}/out" && grep -q 'keep .agents/skills -> .claude/skills' "${TMP}/out" \
+grep -q 'closure keeps: 28' "${TMP}/out" && grep -q 'keep .agents/skills -> .claude/skills' "${TMP}/out" \
   && grep -q 'keep CLAUDE.md -> AGENTS.md' "${TMP}/out" && grep -q 'verdict: under half' "${TMP}/out" \
   || fail "agentic-kit --count reading is wrong: $(cat "${TMP}/out")"
 grep -qE '^  \.agents/ +1 of +1$' "${TMP}/out" || fail "--count's directory table should count the kept symlink: $(cat "${TMP}/out")"
@@ -253,6 +260,11 @@ ok "agentic-kit --write, --prune and --check agree; both symlinks stay; the defa
 
 # The reduced mirror builds and vets on its own: --check fails when it does not.
 cp "${AK}/kits/assign/assign_test.go" "${TMP}/assign_test.go"
+printf 'package assign\nimport _ "embed"\n//go:embed testdata/in.txt\nvar embedded string\n' > "${AK}/kits/assign/assign_test.go"
+arun --check && fail "--check passed with a kept test whose embed input was missing"
+grep -q 'testdata/in.txt' "${TMP}/err" || fail "a missing test embed input should be named"
+cp "${TMP}/assign_test.go" "${AK}/kits/assign/assign_test.go"
+ok "--check fails naming a removed test-only embed input"
 printf 'package assign\n\nimport "testing"\n\nfunc TestAssign(t *testing.T) { _ = "schema.cue"; t.Errorf("%%d") }\n' > "${AK}/kits/assign/assign_test.go"
 arun --check && fail "--check passed while the reduced mirror fails go vet"
 grep -q 'go vet' "${TMP}/err" || fail "a vet failure should name go vet: $(cat "${TMP}/err")"

@@ -93,7 +93,7 @@ Class key: **isolated (HK-3)** = repaired in this lane by fresh subprocess; **al
 | TestTypedPassLogLabelsProcessHeap | internal/fusion/typedpass_heap_test.go | process heap during a pass | ≥ the 64 MiB the pass holds | widen nothing — a lower bound; other goroutines can only raise it |
 | TestScavengerLogsReleasedAndFootprint | cmd/fathom/scavengelog_test.go | log text over a fake memory reader | — | widen nothing — no real reading |
 | TestRSM2… (vb40offline CPU p50/p95) | internal/semantic/vb40offline_test.go | process CPU | logged, never asserted | widen nothing |
-| kit assignment test (AllocsPerRun 1000) | third_party/agentic-kit/kits/assignment-kit/assignment_test.go | AllocsPerRun | as in the kit | widen nothing — vendored kit (`task sync-kit` overwrites edits); an upstream contribution |
+| kit assignment test (AllocsPerRun 1000) | agentic-kit upstream `kits/assignment-kit/assignment_test.go` at pin `9950526963e2a773ac8bec8ec564d4a12a4a1aeb` (held in the mirror at base `6b08a224`) | AllocsPerRun | as in the kit | widen nothing — vendored kit (`task sync-kit` overwrites edits); an upstream contribution |
 
 ## Inventory B — wall-clock bounds and short deadlines against in-process servers
 

@@ -25,6 +25,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/internal/kitrewrite"
 )
 
 // kitDecisionDir is the kit mirror's decision package, relative to the
@@ -150,34 +152,8 @@ func openableProviders(root string) (providers, adapters []string, err error) {
 // runsConformance reports whether a _test.go file in dir calls
 // decisiontest.RunConformance (under whatever name it imports it).
 func runsConformance(dir, decisiontestPath string) (bool, error) {
-	files, err := parseDir(dir, 0, true)
-	if err != nil {
-		return false, err
-	}
-	found := false
-	for _, f := range files {
-		var local []string
-		for name, p := range importAliases(f) {
-			if p == decisiontestPath {
-				local = append(local, name)
-			}
-		}
-		ast.Inspect(f, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "RunConformance" {
-				return true
-			}
-			if x, ok := sel.X.(*ast.Ident); ok && slices.Contains(local, x.Name) {
-				found = true
-			}
-			return true
-		})
-	}
-	return found, nil
+	files, err := kitrewrite.ConformanceTestFiles(dir, decisiontestPath)
+	return len(files) != 0, err
 }
 
 // conformanceGaps lists, sorted, every provider decide.Open can build that

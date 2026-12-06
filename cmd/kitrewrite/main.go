@@ -7,6 +7,7 @@
 //	go run ./cmd/kitrewrite [-reverse] [ROOT]   both mirrors and ROOT's own Go/templ files
 //	go run ./cmd/kitrewrite [-reverse] -kit DIR one kit copy (task sync-kit, task vendor-check)
 //	go run ./cmd/kitrewrite -check [ROOT]       exit 1 naming each way ROOT is not self-contained
+//	go run ./cmd/kitrewrite -conformance-dir DIR -conformance-import PATH  list the kit tests that call conformance
 package main
 
 import (
@@ -28,8 +29,25 @@ func run(args []string) int {
 	check := fs.Bool("check", false, "report, change nothing: exit 1 when ROOT is not one self-contained module")
 	kit := fs.String("kit", "", "rewrite this one kit copy (its base name is the mirror's name) instead of the repository")
 	module := fs.String("module", "", "with -kit: the consumer module path (default: ROOT's go.mod module)")
+	conformanceDir := fs.String("conformance-dir", "", "list test files in this directory that call conformance")
+	conformanceImport := fs.String("conformance-import", "", "import path of the conformance test package")
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	if *conformanceDir != "" || *conformanceImport != "" {
+		if *conformanceDir == "" || *conformanceImport == "" || *reverse || *check || *kit != "" || *module != "" || fs.NArg() != 0 {
+			fmt.Fprintln(os.Stderr, "kitrewrite: use -conformance-dir and -conformance-import together without other arguments")
+			return 2
+		}
+		files, err := kitrewrite.ConformanceTestFiles(*conformanceDir, *conformanceImport)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "kitrewrite: %v\n", err)
+			return 1
+		}
+		for _, file := range files {
+			fmt.Println(file)
+		}
+		return 0
 	}
 	root := "."
 	if fs.NArg() > 1 {

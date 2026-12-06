@@ -7775,3 +7775,15 @@ repository-root spelling can name a file of another tree; and a name that names 
 (`written_missing`), never a verdict. Relative spellings, globs, directories, CUE and stylesheet imports and test
 reads stay declared (LX-69b to LX-69e). Reading: `docs/bench/readings/library-excellence/lx-69a-written-paths.md`.
 Decision models: none applies; an occurrence is a byte comparison.
+
+**Amendment 2026-12-06 (F108 and F108a, LX-69e).** For the consumer's conformance
+source read, source (e) keeps only kit test files that call
+`decisiontest.RunConformance` through the recorded import path. The
+consumer test and closure generator share that predicate, including
+import alias handling. Keeping a test file no longer keeps its whole
+`testdata/` directory. Files that an independent closure source reaches
+remain. Imports and package files of retained kit tests still support
+build, vet and tidy. The consumer compiles retained tests through the
+reduced-mirror check, and the kit runs its tests in its own gate.
+The historical HK-3 inventory cites the upstream test at the recorded
+pin. The ordinary written-path rule still applies to mirror citations.

@@ -25,18 +25,18 @@
 #       root (third_party/<kit>/**) is a scope, not a reference: it keeps
 #       nothing;
 #   (d) the copy's provenance and identity files and fathom-pack/;
-#   (e) the kit files a test of fathom reads by path (the test files
-#       internal/decide/hexagonal_test.go parses, the adapters read from
+#   (e) the kit files a test of fathom reads by path (the test files with a
+#       decisiontest.RunConformance call, the adapters read from
 #       every non-test .go file of internal/decide whatever its build
 #       constraints; the schemas two tests compile), which (a) never keeps;
 #       and, to a fixed point, for every kept _test.go (from any source): the
-#       non-test files of its own package, that package's testdata/, the
-#       files of its directory it names by a string literal, and the kit
+#       non-test files of its own package, the files of its directory it
+#       names by a string literal, and the kit
 #       packages (with their dependencies) it imports; and the .cue files
 #       of every package of the kit's own CUE module a kept .cue file
 #       imports, with cue.mod/module.cue, so the reduced
-#       mirror builds, vets and runs its kept tests and `go mod tidy` still
-#       resolves the module;
+#       mirror builds and vets and `go mod tidy` still resolves the module.
+#       A kept test does not keep its testdata/ unless another reason does;
 #   and the committed include list third_party/<kit>.include, when the kit
 #   has one: each line a path or glob inside the mirror, a tab, the reason;
 #   a line matching nothing or more than 50 files fails, and so does a glob
@@ -104,10 +104,9 @@ INCLUDE="third_party/${kit}.include"
 #                files, each "name|reason"
 #   SCAN_EXCLUDE pathspecs the reference scan (source c) skips, each "pathspec|reason"
 #   TEST_READS   kit files a test of fathom reads by path (source e), each
-#                "kind|mirror path|reader": kind file keeps the file, tests
-#                keeps the directory's *_test.go, imported-tests keeps the
-#                *_test.go of every direct subpackage of the directory the
-#                reader's package imports (decisiontest excepted)
+#                "kind|mirror path|reader": file keeps the named file;
+#                conformance keeps actual call sites in the directory and
+#                its direct adapter packages imported by the reader's package
 case "${kit}" in
   app-kit)
     CMDS=(cmd/appkit)
@@ -131,8 +130,7 @@ case "${kit}" in
       "**/testdata/**|fixtures name kit paths as data"
     )
     TEST_READS=(
-      "tests|foundations/decision|internal/decide/hexagonal_test.go"
-      "imported-tests|foundations/decision|internal/decide/hexagonal_test.go"
+      "conformance|foundations/decision|internal/decide/hexagonal_test.go"
       "file|foundations/evidence/evidence-producer/schema.cue|internal/semantic/producers_test.go"
       "file|foundations/quality/scenario-bank/schema.cue|schema/labs/schema_test.go"
     )
@@ -312,9 +310,19 @@ go_imports() {
   done
 }
 
+# tag_conformance uses the same AST predicate as the consumer test.
+tag_conformance() {
+  local selector="$1" dir="$2" import_path="$3" reader="$4"
+  if ! "${selector}" -conformance-dir "${dir}" -conformance-import "${import_path}" > "${WORK}/calling"; then
+    fail "could not scan conformance test calls under ${dir}"
+  fi
+  [ -s "${WORK}/calling" ] || fail "${dir} holds no test calling decisiontest.RunConformance for ${reader}"
+  awk -v source="${reader}" '{ print "e\t" $0 "\t" source }' "${WORK}/calling" >> "${WORK}/tagged"
+}
+
 # test_reads tags source (e).
 test_reads() {
-  local entry kind rel reader dir f n platform p sub
+  local entry kind rel reader dir mod p sub selector
   for entry in ${TEST_READS[@]+"${TEST_READS[@]}"}; do
     IFS='|' read -r kind rel reader <<< "${entry}"
     [ -f "${reader}" ] || fail "${reader} (the reader of ${MIRROR}/${rel}) does not exist — update TEST_READS"
@@ -324,35 +332,23 @@ test_reads() {
         [ -f "${dir}" ] || fail "${dir} (read by ${reader}) is missing — run: task sync-kit"
         printf 'e\t%s\t%s\n' "${dir}" "${reader}" >> "${WORK}/tagged"
         ;;
-      tests)
-        n=0
-        for f in "${dir}"/*_test.go; do
-          [ -f "${f}" ] || continue
-          printf 'e\t%s\t%s\n' "${f}" "${reader}" >> "${WORK}/tagged"
-          n=$((n + 1))
-        done
-        [ "${n}" -gt 0 ] || fail "${dir} holds no _test.go for ${reader} to read — run: task sync-kit"
-        ;;
-      imported-tests)
-        local mod
+      conformance)
         mod="$(GOWORK=off go list -m -f '{{.Path}}')" || fail "go list -m failed"
-        # The reader parses every non-test .go file of its package's
-        # directory, whatever its build constraints, so the imports are read
-        # from those files and not from go list (which skips a file a
-        # constraint excludes).
-        find "$(dirname "${reader}")" -maxdepth 1 -type f -name '*.go' ! -name '*_test.go' | LC_ALL=C sort \
-          | go_imports > "${WORK}/imports"
-        n=0
+        selector="${KITREWRITE:-}"
+        if [ -z "${selector}" ]; then
+          selector="${WORK}/kitrewrite"
+          GOWORK=off GOFLAGS=-mod=readonly go build -o "${selector}" ./cmd/kitrewrite
+        fi
+        tag_conformance "${selector}" "${dir}" "${mod}/${dir}/decisiontest" "${reader}"
+        # Read imports in all the consumer package's non-test files, even
+        # when the current build constraints would exclude an adapter.
+        find "$(dirname "${reader}")" -maxdepth 1 -type f -name '*.go' ! -name '*_test.go' \
+          | LC_ALL=C sort | go_imports > "${WORK}/imports"
         while IFS= read -r p; do
           sub="${p#"${mod}/${dir}/"}"
           [ "${sub}" != "${p}" ] && [ "${sub}" != "decisiontest" ] && [[ "${sub}" != */* ]] || continue
-          for f in "${dir}/${sub}"/*_test.go; do
-            [ -f "${f}" ] || continue
-            printf 'e\t%s\t%s\n' "${f}" "${reader}" >> "${WORK}/tagged"
-          done
-          n=$((n + 1))
+          tag_conformance "${selector}" "${dir}/${sub}" "${mod}/${dir}/decisiontest" "${reader}"
         done < <(LC_ALL=C sort -u "${WORK}/imports")
-        [ "${n}" -gt 0 ] || fail "$(dirname "${reader}") imports no subpackage of ${dir} — update TEST_READS"
         ;;
       *) fail "TEST_READS kind ${kind} is unknown" ;;
     esac
@@ -361,12 +357,11 @@ test_reads() {
 
 # test_imports closes the closure over its kept test and CUE files, to a
 # fixed point.
-# A kept _test.go keeps the non-test files of its own package and that
-# package's testdata/ directory, so the reduced mirror builds, vets and runs
-# its kept tests; and the kit packages it imports, with their dependencies,
-# because the mirror is packages of fathom's module and `go mod tidy` loads
-# every kept test file. The imports are read from the kept files themselves
-# (go_imports), so a full copy and a pruned one give the same answer.
+# A kept _test.go keeps the non-test files of its own package and the kit
+# packages it imports, with their dependencies, so the reduced mirror builds
+# and vets and `go mod tidy` resolves. Testdata follows other closure
+# sources. The imports come from the kept files, so a full copy and a
+# pruned copy give the same answer.
 test_imports() {
   local mod kitpath cuemod="" platform d n prev=-1 pkgs=()
   mod="$(GOWORK=off go list -m -f '{{.Path}}')" || fail "go list -m failed"
@@ -382,10 +377,6 @@ test_imports() {
       | LC_ALL=C sort -u > "${WORK}/kept-tests"
     : > "${WORK}/test-pkgs"
     while IFS= read -r d; do
-      if [ -d "${d}/testdata" ]; then
-        find "${d}/testdata" -type f | LC_ALL=C sort \
-          | sed "s|^|e	|; s|\$|	testdata/ of a kept _test.go|" >> "${WORK}/tagged"
-      fi
       # A file of the directory the test names by a string literal (a
       # schema it runs cue vet on, say) is read by path when it runs.
       sed -n "s|^\(${d}/[^/]*_test\.go\)\$|\1|p" "${WORK}/kept-tests" | while IFS= read -r t; do
