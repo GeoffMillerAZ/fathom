@@ -1,0 +1,16 @@
+{
+  "subjects": [
+    {
+      "subject": "pocketbase",
+      "commit": "9d281ccaba65f2686eb7b0b614ccda72d1116a1b",
+      "files": 461,
+      "selection_sha256": "a1cfcacbba3134a683e765cb4e677fb876cdccd0b4cdc8ef6fe8f530a4f7564c"
+    },
+    {
+      "subject": "minikube",
+      "commit": "7a9f6a841470a207de8cf4bafcccee0969d8ba10",
+      "files": 832,
+      "selection_sha256": "380a6a15ef40e79d110c80a5d3d143581be2f8844ab9357dafde1370bfe66d27"
+    }
+  ]
+}
