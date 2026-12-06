@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 type exposureFixtureAmounts struct {
@@ -31,6 +33,7 @@ type exposureFixtureReport struct {
 	Withheld         string
 	Totals           *exposureFixtureAmounts
 	Directories      []exposureFixtureDirectory
+	GoPackages       []deps.NeedsGoPackageExposure `json:"go_packages"`
 	DeclaredByReason []struct {
 		Reason string
 		Files  int
@@ -135,6 +138,10 @@ func TestNeedsExposureCommand(t *testing.T) {
 	if reasons := exposure.DeclaredByReason; len(reasons) != 1 || reasons[0].Reason != "declared bytes" || reasons[0].Files != 2 || reasons[0].Bytes != 10 {
 		t.Errorf("wrong declaration reasons %+v", reasons)
 	}
+	if packages := exposure.GoPackages; len(packages) != 1 || packages[0].Directory != "lib/imported" ||
+		packages[0].SideEffectImports != 1 || !packages[0].WrittenComplete || len(packages[0].WrittenNames) != 0 {
+		t.Errorf("wrong Go package exposure %+v", packages)
+	}
 	if invalid := strings.Replace(out, `"proof": "embed"`, `"proof": "unit member"`, 1); invalid == out || validate([]byte(invalid)) == nil {
 		t.Error("schema accepted a kept reason that cannot be a first step")
 	}
@@ -160,7 +167,7 @@ func TestNeedsExposureWithheld(t *testing.T) {
 			t.Fatal(err)
 		}
 		var row struct{ Exposure *exposureFixtureReport }
-		if err := json.Unmarshal(payload, &row); err != nil || row.Exposure == nil || row.Exposure.Withheld != "unproven" || row.Exposure.Totals != nil || len(row.Exposure.Directories) != 0 {
+		if err := json.Unmarshal(payload, &row); err != nil || row.Exposure == nil || row.Exposure.Withheld != "unproven" || row.Exposure.Totals != nil || len(row.Exposure.Directories) != 0 || len(row.Exposure.GoPackages) != 0 {
 			t.Errorf("bad withheld exposure: %v\n%s", err, payload)
 		}
 	}

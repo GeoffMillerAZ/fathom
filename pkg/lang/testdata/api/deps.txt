@@ -285,10 +285,11 @@ type NeedsExposure struct {
 	Totals           *NeedsExposureTotals       `json:"totals,omitempty"`
 	Directories      []NeedsExposureDirectory   `json:"directories,omitempty"`
 	DeclaredByReason []NeedsExposureDeclaration `json:"declared_by_reason,omitempty"`
+	GoPackages       []NeedsGoPackageExposure   `json:"go_packages,omitempty"`
 	// Withheld is NeedsUnproven when the check cannot account for the tree.
 	Withheld string `json:"withheld,omitempty"`
 }
-    NeedsExposure counts the provider's checked entries by directory and proof.
+    NeedsExposure counts the provider's checked entries and written Go names.
 
 type NeedsExposureCount struct {
 	Files int   `json:"files"`
@@ -334,6 +335,34 @@ type NeedsFailedDeclaration struct {
 }
     NeedsFailedDeclaration is a line of the declared file that fails the check,
     with why.
+
+type NeedsGoPackageExposure struct {
+	Directory            string                `json:"directory"`
+	DeclaredNames        []string              `json:"declared_names"`
+	DeclarationsComplete bool                  `json:"declarations_complete"`
+	WrittenNames         []NeedsGoWrittenName  `json:"written_names"`
+	WrittenComplete      bool                  `json:"written_complete"`
+	WrittenShare         *float64              `json:"written_share,omitempty"`
+	UnknownFiles         int                   `json:"unknown_files"`
+	UnknownByReason      []NeedsGoWriteRefusal `json:"unknown_by_reason"`
+	SideEffectImports    int                   `json:"side_effect_imports"`
+}
+    NeedsGoPackageExposure counts qualified Go names written by consumers
+    whose imports resolve to Directory. A refused file makes WrittenNames a
+    lower bound. WrittenShare is the fraction of declared names observed in
+    WrittenNames, available when the declarations are known and nonempty.
+
+type NeedsGoWriteRefusal struct {
+	Reason string `json:"reason"`
+	Files  int    `json:"files"`
+}
+    NeedsGoWriteRefusal counts consumer files with the same first refusal.
+
+type NeedsGoWrittenName struct {
+	Name          string `json:"name"`
+	ConsumerFiles int    `json:"consumer_files"`
+}
+    NeedsGoWrittenName counts distinct consumer files that write a name.
 
 type NeedsKept struct {
 	Path   string      `json:"path"`

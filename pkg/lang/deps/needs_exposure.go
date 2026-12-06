@@ -7,11 +7,12 @@ import (
 	"slices"
 )
 
-// NeedsExposure counts the provider's checked entries by directory and proof.
+// NeedsExposure counts the provider's checked entries and written Go names.
 type NeedsExposure struct {
 	Totals           *NeedsExposureTotals       `json:"totals,omitempty"`
 	Directories      []NeedsExposureDirectory   `json:"directories,omitempty"`
 	DeclaredByReason []NeedsExposureDeclaration `json:"declared_by_reason,omitempty"`
+	GoPackages       []NeedsGoPackageExposure   `json:"go_packages,omitempty"`
 	// Withheld is NeedsUnproven when the check cannot account for the tree.
 	Withheld string `json:"withheld,omitempty"`
 }
@@ -98,7 +99,7 @@ type needsExposureDirectory struct {
 }
 
 // buildNeedsExposure reuses the check's entries and its kept and declared
-// attestations. It does no filesystem work.
+// attestations and adds qualified-name evidence from resolved Go imports.
 func (n *needsRun) buildNeedsExposure(files []string, links []needsCheckLink, irregular []string, sizes map[string]int64) *NeedsExposure {
 	if n.rep.Check.Verdict == NeedsUnproven {
 		return &NeedsExposure{Withheld: NeedsUnproven}
@@ -154,6 +155,7 @@ func (n *needsRun) buildNeedsExposure(files []string, links []needsCheckLink, ir
 	exposure := &NeedsExposure{
 		Directories:      make([]NeedsExposureDirectory, 0, len(ranked)),
 		DeclaredByReason: make([]NeedsExposureDeclaration, 0, len(reasons)),
+		GoPackages:       n.buildNeedsGoPackageExposure(),
 	}
 	totals := provider.totals()
 	exposure.Totals = &totals

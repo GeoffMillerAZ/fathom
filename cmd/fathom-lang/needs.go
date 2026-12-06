@@ -56,7 +56,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	flags.Var(&entries, "entry", "a package directory inside the provider that nothing imports, seeded as a needed directory (repeatable)")
 	declaredFile := flags.String("declared", "", "a file of provider paths kept by declaration, each a tab and a reason (needs -check)")
 	check := flags.Bool("check", false, "check the provider as it is: every file proven, declared or unexplained (exit 0 only on pass)")
-	exposure := flags.Bool("exposure", false, "count provider files and bytes by directory and proof (needs -check)")
+	exposure := flags.Bool("exposure", false, "report provider directories, proofs and written Go names (needs -check)")
 	written := flags.Bool("written", false, "also read every file outside the provider and keep each non-Go provider file one names from the root (a written path: named, not shown to be used)")
 	var writtenExclude stringList
 	flags.Var(&writtenExclude, "written-exclude", "a file or directory, relative to -root, the -written walk does not read (repeatable; exclude any file that lists the provider's files)")

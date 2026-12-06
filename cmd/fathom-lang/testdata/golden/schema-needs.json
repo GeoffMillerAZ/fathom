@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/needs.schema.json",
   "title": "fathom-lang needs (provisional)",
-  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. LX-69a adds -written and -written-exclude: the written_* keys and check.counts.proven_written, present only under -written. LX-70a adds -exposure under -check: counts of provider entries by directory and proof. Each optional feature adds its own fields. Sorted and byte-identical across runs and checkout paths.",
+  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. LX-69a adds -written and -written-exclude: the written_* keys and check.counts.proven_written, present only under -written. LX-70a adds -exposure under -check: counts of provider entries by directory and proof. LX-70b adds written qualified Go names per provider package. Each optional feature adds its own fields. Sorted and byte-identical across runs and checkout paths.",
   "type": "object",
   "properties": {
     "schema_version": { "const": 1 },
@@ -161,7 +161,8 @@
           "properties": {
             "totals": { "$ref": "#/$defs/ExposureTotals" },
             "directories": { "type": "array", "items": { "$ref": "#/$defs/ExposureDirectory" } },
-            "declared_by_reason": { "description": "Exact declaration reason strings with their file counts and bytes, sorted by reason.", "type": "array", "items": { "$ref": "#/$defs/ExposureDeclaration" } }
+            "declared_by_reason": { "description": "Exact declaration reason strings with their file counts and bytes, sorted by reason.", "type": "array", "items": { "$ref": "#/$defs/ExposureDeclaration" } },
+            "go_packages": { "description": "Provider packages with resolved consumer Go imports, sorted by directory.", "type": "array", "items": { "$ref": "#/$defs/ExposureGoPackage" } }
           },
           "required": ["totals"],
           "additionalProperties": false
@@ -173,6 +174,41 @@
           "additionalProperties": false
         }
       ]
+    },
+    "ExposureGoPackage": {
+      "description": "In an exact set, an omitted name is not written by the consumer as a qualified name in the observed imports. Methods, fields, embedding, re-exports, reflection and strings are outside this observation. A name omitted here may still be needed.",
+      "type": "object",
+      "properties": {
+        "directory": { "type": "string", "minLength": 1 },
+        "declared_names": { "description": "Exported package-level names in admitted non-test files, excluding files that name the ignore tag.", "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "declarations_complete": { "description": "False when the declarations are a lower bound because a relevant provider file could not be read or parsed.", "type": "boolean" },
+        "written_names": { "description": "Qualified names sorted by name, with distinct consumer file counts.", "type": "array", "items": { "$ref": "#/$defs/ExposureGoWrittenName" } },
+        "written_complete": { "description": "The written-name set is exact for the resolved imports when true and a lower bound when false.", "type": "boolean" },
+        "written_share": { "description": "Fraction of the declared names written as qualified names. Present when the declaration set is complete and nonempty. A lower bound when written_complete is false.", "type": "number", "minimum": 0, "maximum": 1 },
+        "unknown_files": { "type": "integer", "minimum": 0 },
+        "unknown_by_reason": { "description": "Count of consumer files by first refusal, sorted by reason.", "type": "array", "items": { "$ref": "#/$defs/ExposureGoRefusal" } },
+        "side_effect_imports": { "description": "Blank imports of this package.", "type": "integer", "minimum": 0 }
+      },
+      "required": ["directory", "declared_names", "declarations_complete", "written_names", "written_complete", "unknown_files", "unknown_by_reason", "side_effect_imports"],
+      "additionalProperties": false
+    },
+    "ExposureGoWrittenName": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "consumer_files": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["name", "consumer_files"],
+      "additionalProperties": false
+    },
+    "ExposureGoRefusal": {
+      "type": "object",
+      "properties": {
+        "reason": { "enum": ["unread-source", "parse-error", "dot-import", "unknown-default-alias", "alias-identifier-outside-selector", "missing-import-spec"] },
+        "files": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["reason", "files"],
+      "additionalProperties": false
     },
     "ExposureTotals": {
       "description": "Files count regular and irregular entries. Bytes are sizes of regular files. Symlinks are counted apart and carry no bytes.",

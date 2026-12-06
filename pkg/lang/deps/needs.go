@@ -398,6 +398,8 @@ type needsRun struct {
 	absent   map[NeedsAbsent]bool
 	declared []NeedsDeclaration
 	failed   []NeedsFailedDeclaration
+
+	exposureImports map[needsGoExposureImport]struct{}
 }
 
 type needsItem struct {
@@ -900,7 +902,14 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 	}
 	res := n.r.Resolve(fromDir, raw, from.Line, command)
 	if res.Dir != "" {
-		return n.edge(from, raw, res.Dir, base)
+		outcome := n.edge(from, raw, res.Dir, base)
+		if n.opt.Exposure && outcome == needsKeptTarget && from.Kind == NeedsImport && n.consumer(fromDir) {
+			if n.exposureImports == nil {
+				n.exposureImports = make(map[needsGoExposureImport]struct{})
+			}
+			n.exposureImports[needsGoExposureImport{file: from.File, directory: res.Dir, importPath: raw}] = struct{}{}
+		}
+		return outcome
 	}
 	detail := strings.Join(res.Codes, ",")
 	if n.mod.Ambiguous {

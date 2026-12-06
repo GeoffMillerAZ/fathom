@@ -7787,3 +7787,15 @@ build, vet and tidy. The consumer compiles retained tests through the
 reduced-mirror check, and the kit runs its tests in its own gate.
 The historical HK-3 inventory cites the upstream test at the recorded
 pin. The ordinary written-path rule still applies to mirror citations.
+
+**Addendum 2026-12-06 (F113, LX-70b).** Under `needs -check -exposure`,
+a resolved consumer Go import supplies the exported package-level names
+written as qualified identifiers through its known alias. A file that
+refuses the alias or syntax check adds a reason and leaves a lower bound.
+Blank imports are counted separately. The denominator is the provider's
+exported package-level declarations from admitted non-test Go files,
+excluding files that name the ignore tag. For an exact set an omitted name means
+“not written by the consumer as a qualified name”. Method, field,
+embedding, re-export, reflection and string uses are outside the reading.
+A removal decision requires separate evidence. Decision models: none
+applies; the report compares source names and records refusals.

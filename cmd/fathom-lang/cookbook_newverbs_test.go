@@ -1196,7 +1196,7 @@ func checkCookbookNeedsExposure(t *testing.T, out string) {
 	var report struct{ Exposure *exposureFixtureReport }
 	cookbookDecode(t, "needs -exposure", out, &report)
 	exposure := report.Exposure
-	if exposure == nil || exposure.Totals == nil || exposure.Totals.Files != 2 || exposure.Totals.Bytes != 19 ||
+	if exposure == nil || exposure.Totals == nil || exposure.Totals.Files != 2 || exposure.Totals.Bytes != 49 ||
 		len(exposure.Directories) != 2 || len(exposure.DeclaredByReason) != 1 {
 		t.Fatalf("unexpected exposure: %+v\n%s", exposure, out)
 	}
@@ -1205,6 +1205,14 @@ func checkCookbookNeedsExposure(t *testing.T, out string) {
 		len(core.ByProof) != 1 || core.ByProof[0].Proof != "import" || docs.Directory != "lib/docs" ||
 		exposure.DeclaredByReason[0].Reason != "read by people" {
 		t.Errorf("unexpected directory ranking or proof: %+v", exposure)
+	}
+	goPackages := exposure.GoPackages
+	if len(goPackages) != 1 || goPackages[0].Directory != "lib/core" ||
+		!slices.Equal(goPackages[0].DeclaredNames, []string{"Idle", "Run"}) ||
+		!goPackages[0].WrittenComplete || goPackages[0].WrittenShare == nil || *goPackages[0].WrittenShare != 0.5 ||
+		len(goPackages[0].WrittenNames) != 1 || goPackages[0].WrittenNames[0].Name != "Run" ||
+		goPackages[0].WrittenNames[0].ConsumerFiles != 1 {
+		t.Errorf("unexpected Go package names: %+v", goPackages)
 	}
 }
 
