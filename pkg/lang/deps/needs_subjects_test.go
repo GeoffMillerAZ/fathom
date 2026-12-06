@@ -593,6 +593,14 @@ func lx67KeptTree(t *testing.T, root, scratch string, r deps.NeedsReport, consum
 				return err
 			}
 			rel, _ := lx67Rel(root, p)
+			if p != top && lx67VCSMeta(d.Name()) {
+				// Version-control metadata is not the consumer: a partial
+				// copy breaks the toolchain's VCS stamping.
+				if d.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
 			if d.IsDir() {
 				if p == top {
 					return nil
@@ -676,6 +684,11 @@ func lx67BuildSteps(pin lx67Pin, tree string, pkgs, buildPkgs []string, cgoOn fu
 		}
 	}
 	return steps
+}
+
+// lx67VCSMeta reports whether a directory entry is version-control metadata.
+func lx67VCSMeta(name string) bool {
+	return slices.Contains([]string{".git", ".hg", ".svn", ".bzr", ".fslckout", "_FOSSIL_"}, name)
 }
 
 // lx67InertDir reports whether a directory below a listed one is inside a
