@@ -28,6 +28,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/core"
 	"github.com/geoffmilleraz/fathom/internal/promql"
 )
 
@@ -52,6 +53,10 @@ type DocUnresolved struct {
 	Raw    string
 	Reason string
 	Line   int
+	// Range and RangeWithheld: as on DocFact, for a reader that records
+	// the operand of a link the reference names.
+	Range         *core.SourceRange
+	RangeWithheld string
 }
 
 // The reasons a promql reference is unresolved.

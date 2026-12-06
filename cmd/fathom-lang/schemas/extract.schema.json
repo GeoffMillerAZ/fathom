@@ -277,6 +277,58 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "range": {
+          "description": "LX-55b: the authored byte range of the written operand, between the quotes of a quoted scalar; zero-based bytes, one-based lines that count LF only (in a file with CR, NEL, LS or PS breaks the range's line can differ from the row's line), columns in bytes. Absent when no range is stated.",
+          "type": "object",
+          "required": [
+            "start_byte",
+            "end_byte",
+            "line",
+            "col",
+            "end_line",
+            "end_col"
+          ],
+          "properties": {
+            "start_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "col": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_col": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "range_withheld": {
+          "description": "LX-55b: why a written operand has no range, from a closed set. At most one of range and range_withheld is present.",
+          "enum": [
+            "block-scalar",
+            "multi-line",
+            "escape",
+            "alias",
+            "property",
+            "merge",
+            "interpolation",
+            "readback"
+          ]
         }
       },
       "required": [
@@ -288,7 +340,13 @@
         "strategy",
         "line"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "range",
+          "range_withheld"
+        ]
+      }
     },
     "Unresolved": {
       "description": "A reference the reader could not resolve, with the reason.",
@@ -308,6 +366,58 @@
         },
         "line": {
           "type": "integer"
+        },
+        "range": {
+          "description": "LX-55b: the authored byte range of the written operand, between the quotes of a quoted scalar; zero-based bytes, one-based lines that count LF only (in a file with CR, NEL, LS or PS breaks the range's line can differ from the row's line), columns in bytes. Absent when no range is stated.",
+          "type": "object",
+          "required": [
+            "start_byte",
+            "end_byte",
+            "line",
+            "col",
+            "end_line",
+            "end_col"
+          ],
+          "properties": {
+            "start_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "col": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_col": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "range_withheld": {
+          "description": "LX-55b: why a written operand has no range, from a closed set. At most one of range and range_withheld is present.",
+          "enum": [
+            "block-scalar",
+            "multi-line",
+            "escape",
+            "alias",
+            "property",
+            "merge",
+            "interpolation",
+            "readback"
+          ]
         }
       },
       "required": [
@@ -317,7 +427,13 @@
         "reason",
         "line"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "range",
+          "range_withheld"
+        ]
+      }
     },
     "Fact": {
       "description": "One fact about an entity.",
@@ -334,6 +450,58 @@
         },
         "line": {
           "type": "integer"
+        },
+        "range": {
+          "description": "LX-55b: the authored byte range of the written operand, between the quotes of a quoted scalar; zero-based bytes, one-based lines that count LF only (in a file with CR, NEL, LS or PS breaks the range's line can differ from the row's line), columns in bytes. Absent when no range is stated.",
+          "type": "object",
+          "required": [
+            "start_byte",
+            "end_byte",
+            "line",
+            "col",
+            "end_line",
+            "end_col"
+          ],
+          "properties": {
+            "start_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_byte": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "col": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end_col": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "range_withheld": {
+          "description": "LX-55b: why a written operand has no range, from a closed set. At most one of range and range_withheld is present.",
+          "enum": [
+            "block-scalar",
+            "multi-line",
+            "escape",
+            "alias",
+            "property",
+            "merge",
+            "interpolation",
+            "readback"
+          ]
         }
       },
       "required": [
@@ -342,7 +510,13 @@
         "value",
         "line"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "range",
+          "range_withheld"
+        ]
+      }
     }
   }
 }

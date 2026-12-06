@@ -599,7 +599,8 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 	}
 	for _, c := range d.CrossFile {
 		if c.Target == "" {
-			res.Unresolved = append(res.Unresolved, Unresolved{From: from(c.From), Edge: c.Edge, Raw: c.Raw, Reason: "no-target", Line: c.Line})
+			res.Unresolved = append(res.Unresolved, Unresolved{From: from(c.From), Edge: c.Edge, Raw: c.Raw, Reason: "no-target", Line: c.Line,
+				Range: c.Range, RangeWithheld: c.RangeWithheld})
 			seed.unresolved = append(seed.unresolved, origin{node: -1, name: c.From})
 			continue
 		}
@@ -607,15 +608,18 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 		if raw == c.Target {
 			raw = ""
 		}
-		res.References = append(res.References, Reference{From: from(c.From), To: c.Target, Edge: c.Edge, Raw: raw, Strategy: c.Strategy, Line: c.Line})
+		res.References = append(res.References, Reference{From: from(c.From), To: c.Target, Edge: c.Edge, Raw: raw, Strategy: c.Strategy, Line: c.Line,
+			Range: c.Range, RangeWithheld: c.RangeWithheld})
 		seed.refs = append(seed.refs, origin{node: -1, name: c.From})
 	}
 	for _, u := range d.Unresolved {
-		res.Unresolved = append(res.Unresolved, Unresolved{From: from(u.From), Edge: u.Edge, Raw: u.Raw, Reason: u.Reason, Line: u.Line})
+		res.Unresolved = append(res.Unresolved, Unresolved{From: from(u.From), Edge: u.Edge, Raw: u.Raw, Reason: u.Reason, Line: u.Line,
+			Range: u.Range, RangeWithheld: u.RangeWithheld})
 		seed.unresolved = append(seed.unresolved, origin{node: -1, name: u.From})
 	}
 	for _, f := range d.Facts {
-		res.Facts = append(res.Facts, Fact{Entity: from(f.Entity), Key: f.Key, Value: f.Value, Line: f.Line})
+		res.Facts = append(res.Facts, Fact{Entity: from(f.Entity), Key: f.Key, Value: f.Value, Line: f.Line,
+			Range: f.Range, RangeWithheld: f.RangeWithheld})
 		seed.facts = append(seed.facts, origin{node: -1, name: f.Entity})
 	}
 	return seed

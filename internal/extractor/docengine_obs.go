@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/geoffmilleraz/fathom/internal/core"
 	"github.com/geoffmilleraz/fathom/internal/promql"
 )
 
@@ -69,6 +70,12 @@ type DocFacts struct {
 type DocFact struct {
 	Entity, Key, Value string
 	Line               int
+	// Range is the authored byte range of the value as written, when a
+	// reader records it (LX-55b: the written local path operands of a
+	// Compose link), and RangeWithheld the reason it does not (one of the
+	// Range* reasons). At most one is set.
+	Range         *core.SourceRange
+	RangeWithheld string
 }
 
 // docMatcherOps are the operators a map matcher declaration may name.
