@@ -448,7 +448,7 @@ Both queries answer `snap: "symbol"` with `start` 3 and `end` 7: the doc block a
 
 ## 19. What symbols changed between two revisions of a Go file
 
-`delta` (provisional) compares the exact tokens of every Go symbol in two snapshots of one file and reports each symbol added, removed or changed. One snapshot can come from standard input with `-path` naming its logical path, so the old revision needs no checkout: here it is `HEAD`, and the new one is the working tree.
+`delta` (provisional) compares admitted Go and Python symbol fingerprints in two snapshots of one file and reports additions, removals and changes. Python entries require unique identities and complete fingerprints. The Python document always carries a `<module>` residual for source outside the admitted symbols. One snapshot can come from standard input with `-path` naming its logical path, so the old revision needs no checkout: here it is `HEAD`, and the new one is the working tree.
 
 ```sh recipe=delta
 git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go

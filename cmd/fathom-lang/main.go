@@ -115,7 +115,7 @@ const usage = `usage:
   fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
   fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
 
-delta compares exact Go symbol tokens in OLD and NEW. Use -path PATH with one
+delta compares exact Go and Python symbol fingerprints in OLD and NEW. Use -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
 
 extract reads each PATH (absolute, or relative to -root, default the working

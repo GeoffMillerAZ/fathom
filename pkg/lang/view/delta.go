@@ -2,8 +2,10 @@ package view
 
 import (
 	"cmp"
+	pathpkg "path"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
@@ -68,9 +70,10 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares the exact Go fingerprints supplied by the door. It uses
-// source bytes to attest exact occurrence positions. Equal tokens and
-// admitted context produce no entry.
+// Delta compares the exact Go and Python fingerprints supplied by the door.
+// It attests Go occurrence positions from source bytes. Python compares
+// unique identities with complete fingerprints and reports module coverage
+// as a residual. Equal tokens and admitted context produce no entry.
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc {
 	var src Sources
 	if len(sources) != 0 {
@@ -83,6 +86,13 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	doc.residual("fact", "outside-exact-scope", len(before.Facts), len(after.Facts))
 	doc.residual("reference", "outside-exact-scope", len(before.References), len(after.References))
 	doc.residual("unresolved", "outside-exact-scope", len(before.Unresolved), len(after.Unresolved))
+	python := pythonDeltaDocument(path, before.Dialect, after.Dialect)
+	if python {
+		doc.Residuals = append(doc.Residuals, DeltaDocResidual{
+			Record: "<module>", Reason: "outside-exact-scope",
+			Before: deltaSourcePresent(src.Before), After: deltaSourcePresent(src.After),
+		})
+	}
 	switch {
 	case doc.Partial:
 		doc.residual("symbol", "partial-input", len(before.Symbols), len(after.Symbols))
@@ -90,6 +100,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.residual("symbol", "missing-source", len(before.Symbols), len(after.Symbols))
 	case before.Dialect != after.Dialect && len(src.Before) != 0 && len(src.After) != 0:
 		doc.residual("symbol", "dialect-changed", len(before.Symbols), len(after.Symbols))
+	case python:
+		doc.comparePython(before, after, src)
 	default:
 		doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
 	}
@@ -102,6 +114,79 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		return cmp.Or(cmp.Compare(a.Record, b.Record), cmp.Compare(a.Reason, b.Reason))
 	})
 	return doc
+}
+
+func comparedDeltaDialect(dialect string) bool {
+	switch dialect {
+	case "go", "python":
+		return true
+	default:
+		return false
+	}
+}
+
+func pythonDeltaDocument(path, before, after string) bool {
+	switch {
+	case before == "python":
+		return after == "python" || after == ""
+	case after == "python":
+		return before == ""
+	default:
+		return before == "" && after == "" && strings.EqualFold(pathpkg.Ext(path), ".py")
+	}
+}
+
+func deltaSourcePresent(src []byte) int {
+	if len(src) != 0 {
+		return 1
+	}
+	return 0
+}
+
+func deltaPythonSideUsable(result lang.Result) bool {
+	admitted := false
+	for _, symbol := range result.Symbols {
+		if (symbol.Kind == "PythonFunc" || symbol.Kind == "PythonClass") && symbol.FingerprintWithheld == "no-exact-node" {
+			return false
+		}
+		admitted = admitted || deltaReadPythonOccurrence(symbol).exact
+	}
+	return admitted
+}
+
+func deltaPythonOwnersDiffer(before, after lang.Result) bool {
+	var owner string
+	for _, result := range []lang.Result{before, after} {
+		for _, symbol := range result.Symbols {
+			if symbol.Package == "" {
+				continue
+			}
+			if owner != "" && symbol.Package != owner {
+				return true
+			}
+			owner = symbol.Package
+		}
+	}
+	return false
+}
+
+func (doc *DeltaDoc) comparePython(before, after lang.Result, src Sources) {
+	if len(src.Before) == 0 {
+		before = lang.Result{Dialect: "python"}
+	}
+	if len(src.After) == 0 {
+		after = lang.Result{Dialect: "python"}
+	}
+	if (len(src.Before) != 0 && !deltaPythonSideUsable(before)) ||
+		(len(src.After) != 0 && !deltaPythonSideUsable(after)) {
+		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
+		return
+	}
+	if deltaPythonOwnersDiffer(before, after) {
+		doc.residual("symbol", "unknown-identity", len(before.Symbols), len(after.Symbols))
+		return
+	}
+	doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
 }
 
 func deltaRead(result lang.Result, src []byte) deltaSnapshot {
@@ -131,8 +216,11 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 
 func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes) deltaObservation {
 	observation := deltaObservation{symbol: s, reason: "no-fingerprint"}
-	if dialect != "go" {
+	if !comparedDeltaDialect(dialect) {
 		return observation
+	}
+	if dialect == "python" {
+		return deltaReadPythonOccurrence(s)
 	}
 	contextual := deltaFingerprint.MatchString(s.ContextFingerprint)
 	if s.FingerprintWithheld == "implicit-repeat" {
@@ -166,6 +254,17 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes) delt
 	case s.FingerprintWithheld == "" && deltaFingerprint.MatchString(s.SignatureFingerprint) &&
 		(scope.hasBody && deltaFingerprint.MatchString(s.BodyFingerprint) || !scope.hasBody && s.BodyFingerprint == ""):
 		observation.reason = ""
+	}
+	return observation
+}
+
+func deltaReadPythonOccurrence(s lang.Symbol) deltaObservation {
+	observation := deltaObservation{symbol: s, reason: "no-fingerprint"}
+	if s.Node != nil && s.Node.StartByte >= 0 && s.Node.EndByte > s.Node.StartByte &&
+		s.FingerprintWithheld == "" && deltaFingerprint.MatchString(s.SignatureFingerprint) &&
+		deltaFingerprint.MatchString(s.BodyFingerprint) && deltaFingerprint.MatchString(s.ContextFingerprint) {
+		observation.span = deltaSpan{s.Node.StartByte, s.Node.EndByte}
+		observation.exact, observation.reason = true, ""
 	}
 	return observation
 }
@@ -204,6 +303,10 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
+		if id.Dialect == "python" && (len(old) > 1 || len(new) > 1) {
+			add("unknown-occurrence", len(old), len(new))
+			return
+		}
 		name := deltaName{id.Owner, id.Name}
 		oldContext, oldName := before.names[name]
 		newContext, newName := after.names[name]

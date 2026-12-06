@@ -1760,9 +1760,9 @@
   "view_fallback": [
     {
       "view": "delta",
-      "reason": "Delta compares Go fingerprints only. Python delta awaits a separate reading.",
+      "reason": "This dialect has no measured exact delta comparison.",
       "cap": "unmeasured",
-      "row": "LX-54d"
+      "row": "LX-54"
     },
     {
       "view": "occurrences",
@@ -1860,9 +1860,9 @@
     {
       "view": "delta",
       "dialect": "python",
-      "reading": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md",
-      "reason": "Delta compares Go fingerprints only. The Python comparison has no reading and is owed by LX-54d.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-excellence/lx-54d-python-delta.md",
+      "reason": "The LX-54d native development replay passed for unique, complete Python fingerprints. Independent holdout is owed.",
+      "cap": "partial"
     },
     {
       "view": "occurrences",

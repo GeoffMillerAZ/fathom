@@ -1,0 +1,979 @@
+[
+  {
+    "case": "decorator-added",
+    "mode": "cli",
+    "before": {
+      "path": "decorator-added.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "decorator-added.py",
+      "utf8": "@a\ndef f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "decorator-added.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "decorator-added",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": true,
+          "changed_regions": [
+            "context"
+          ]
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "decorator-removed",
+    "mode": "cli",
+    "before": {
+      "path": "decorator-removed.py",
+      "utf8": "@a\ndef f():\n    return 1\n"
+    },
+    "after": {
+      "path": "decorator-removed.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "decorator-removed.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "decorator-removed",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": true,
+          "changed_regions": [
+            "context"
+          ]
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "decorator-reordered",
+    "mode": "cli",
+    "before": {
+      "path": "decorator-reordered.py",
+      "utf8": "@a\n@b\ndef f():\n    return 1\n"
+    },
+    "after": {
+      "path": "decorator-reordered.py",
+      "utf8": "@b\n@a\ndef f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "decorator-reordered.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "decorator-reordered",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": true,
+          "changed_regions": [
+            "context"
+          ]
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "class-renamed",
+    "mode": "cli",
+    "before": {
+      "path": "class-renamed.py",
+      "utf8": "class Old:\n    def f(self):\n        return 1\n"
+    },
+    "after": {
+      "path": "class-renamed.py",
+      "utf8": "class New:\n    def f(self):\n        return 1\n"
+    },
+    "expected": {
+      "path": "class-renamed.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonClass",
+            "name": "New",
+            "owner": "class-renamed",
+            "occurrence": 1
+          },
+          "before_present": false,
+          "after_present": true,
+          "changed_regions": []
+        },
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonClass",
+            "name": "Old",
+            "owner": "class-renamed",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": false,
+          "changed_regions": []
+        },
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "New.f",
+            "owner": "class-renamed",
+            "occurrence": 1
+          },
+          "before_present": false,
+          "after_present": true,
+          "changed_regions": []
+        },
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "Old.f",
+            "owner": "class-renamed",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": false,
+          "changed_regions": []
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "method-to-module",
+    "mode": "cli",
+    "before": {
+      "path": "method-to-module.py",
+      "utf8": "class Box:\n    def f(self):\n        return 1\n"
+    },
+    "after": {
+      "path": "method-to-module.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "method-to-module.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonClass",
+            "name": "Box",
+            "owner": "method-to-module",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": false,
+          "changed_regions": []
+        },
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "Box.f",
+            "owner": "method-to-module",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": false,
+          "changed_regions": []
+        },
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "method-to-module",
+            "occurrence": 1
+          },
+          "before_present": false,
+          "after_present": true,
+          "changed_regions": []
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "added-file",
+    "mode": "cli",
+    "before": {
+      "path": "added-file.py",
+      "utf8": ""
+    },
+    "after": {
+      "path": "added-file.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "added-file.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "added-file",
+            "occurrence": 1
+          },
+          "before_present": false,
+          "after_present": true,
+          "changed_regions": []
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 0,
+          "after": 1
+        }
+      ]
+    },
+    "note": "P5 explicitly supplied zero-byte boundary, distinct from a populated side that P2 withholds."
+  },
+  {
+    "case": "deleted-file",
+    "mode": "cli",
+    "before": {
+      "path": "deleted-file.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "deleted-file.py",
+      "utf8": ""
+    },
+    "expected": {
+      "path": "deleted-file.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "deleted-file",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": false,
+          "changed_regions": []
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 0
+        }
+      ]
+    },
+    "note": "P5 explicitly supplied zero-byte boundary, distinct from a populated side that P2 withholds."
+  },
+  {
+    "case": "logical-path",
+    "mode": "cli",
+    "before": {
+      "path": "old_name.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "new_name.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "new_name.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "getter-setter",
+    "mode": "cli",
+    "before": {
+      "path": "getter-setter.py",
+      "utf8": "class Box:\n    @property\n    def attr(self): return 1\n    @attr.setter\n    def attr(self, value): return None\n"
+    },
+    "after": {
+      "path": "getter-setter.py",
+      "utf8": "class Box:\n    @property\n    def attr(self): return 1\n    @attr.setter\n    def attr(self, value): return None\n"
+    },
+    "expected": {
+      "path": "getter-setter.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "three-overloads",
+    "mode": "cli",
+    "before": {
+      "path": "three-overloads.py",
+      "utf8": "@overload\ndef f(x: int): ...\n@overload\ndef f(x: str): ...\n@overload\ndef f(x: bytes): ...\ndef f(x): return x\n"
+    },
+    "after": {
+      "path": "three-overloads.py",
+      "utf8": "@overload\ndef f(x: int): ...\n@overload\ndef f(x: str): ...\n@overload\ndef f(x: bytes): ...\ndef f(x): return x\n"
+    },
+    "expected": {
+      "path": "three-overloads.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 4,
+          "after": 4
+        }
+      ]
+    }
+  },
+  {
+    "case": "conditional-repeat",
+    "mode": "cli",
+    "before": {
+      "path": "conditional-repeat.py",
+      "utf8": "if toggle:\n    def f(): return 1\nelse:\n    def f(): return 2\n"
+    },
+    "after": {
+      "path": "conditional-repeat.py",
+      "utf8": "if toggle:\n    def f(): return 1\nelse:\n    def f(): return 2\n"
+    },
+    "expected": {
+      "path": "conditional-repeat.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "nested-helpers",
+    "mode": "cli",
+    "before": {
+      "path": "nested-helpers.py",
+      "utf8": "def first():\n    def helper(): return 1\n    return helper\ndef second():\n    def helper(): return 2\n    return helper\n"
+    },
+    "after": {
+      "path": "nested-helpers.py",
+      "utf8": "def first():\n    def helper(): return 1\n    return helper\ndef second():\n    def helper(): return 2\n    return helper\n"
+    },
+    "expected": {
+      "path": "nested-helpers.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "nested-self-name",
+    "mode": "cli",
+    "before": {
+      "path": "nested-self-name.py",
+      "utf8": "def f():\n    def f(): return 1\n    return f\n"
+    },
+    "after": {
+      "path": "nested-self-name.py",
+      "utf8": "def f():\n    def f(): return 1\n    return f\n"
+    },
+    "expected": {
+      "path": "nested-self-name.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "shared-assignment",
+    "mode": "cli",
+    "before": {
+      "path": "shared-assignment.py",
+      "utf8": "def f():\n    return 1\na, b = (1, 2)\n"
+    },
+    "after": {
+      "path": "shared-assignment.py",
+      "utf8": "def f():\n    return 1\na, b = (2, 3)\n"
+    },
+    "expected": {
+      "path": "shared-assignment.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 3,
+          "after": 3
+        }
+      ]
+    }
+  },
+  {
+    "case": "class-field",
+    "mode": "cli",
+    "before": {
+      "path": "class-field.py",
+      "utf8": "class Box:\n    value: int\n"
+    },
+    "after": {
+      "path": "class-field.py",
+      "utf8": "class Box:\n    value: int\n"
+    },
+    "expected": {
+      "path": "class-field.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "type-alias",
+    "mode": "cli",
+    "before": {
+      "path": "type-alias.py",
+      "utf8": "def f():\n    return 1\ntype Alias = int\n"
+    },
+    "after": {
+      "path": "type-alias.py",
+      "utf8": "def f():\n    return 1\ntype Alias = str\n"
+    },
+    "expected": {
+      "path": "type-alias.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "syntax-error",
+    "mode": "cli",
+    "before": {
+      "path": "syntax-error.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "syntax-error.py",
+      "utf8": "def f():\n    return 1\n(\n"
+    },
+    "expected": {
+      "path": "syntax-error.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "counts": "all-emitted-symbols"
+        }
+      ]
+    },
+    "note": "T49-R6 authors zero entries and residual coverage. Record both recovered symbol counts from the product."
+  },
+  {
+    "case": "bom",
+    "mode": "cli",
+    "before": {
+      "path": "bom.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "bom.py",
+      "utf8": "\ufeffdef f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "bom.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "bad-cookie",
+    "mode": "cli",
+    "before": {
+      "path": "bad-cookie.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "bad-cookie.py",
+      "utf8": "# coding: no_such_encoding\ndef f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "bad-cookie.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "inconsistent-indentation",
+    "mode": "cli",
+    "before": {
+      "path": "inconsistent-indentation.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "inconsistent-indentation.py",
+      "utf8": "def f():\n    pass\n  return 1\n"
+    },
+    "expected": {
+      "path": "inconsistent-indentation.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "counts": "all-emitted-symbols"
+        }
+      ]
+    },
+    "note": "T49-R6 authors zero entries and residual coverage. Record both recovered symbol counts from the product."
+  },
+  {
+    "case": "misplaced-future",
+    "mode": "cli",
+    "before": {
+      "path": "misplaced-future.py",
+      "utf8": "marker = 0\ndef f():\n    return 1\n"
+    },
+    "after": {
+      "path": "misplaced-future.py",
+      "utf8": "marker = 0\nfrom __future__ import annotations\ndef f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "misplaced-future.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 3,
+          "after": 3
+        }
+      ]
+    }
+  },
+  {
+    "case": "different-library-owners",
+    "mode": "library",
+    "before": {
+      "path": "old_owner.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "after": {
+      "path": "new_owner.py",
+      "utf8": "def f():\n    return 1\n"
+    },
+    "expected": {
+      "path": "new_owner.py",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-identity",
+          "before": 2,
+          "after": 2
+        }
+      ]
+    }
+  },
+  {
+    "case": "crlf",
+    "mode": "cli",
+    "before": {
+      "path": "crlf.py",
+      "utf8": "def f():\r\n    return 1\r\n"
+    },
+    "after": {
+      "path": "crlf.py",
+      "utf8": "def f():\r\n    return 2\r\n"
+    },
+    "expected": {
+      "path": "crlf.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "crlf",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": true,
+          "changed_regions": [
+            "body"
+          ]
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "case": "bare-cr",
+    "mode": "cli",
+    "before": {
+      "path": "bare-cr.py",
+      "utf8": "def f():\r    return 1\r"
+    },
+    "after": {
+      "path": "bare-cr.py",
+      "utf8": "def f():\r    return 2\r"
+    },
+    "expected": {
+      "path": "bare-cr.py",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "python",
+            "kind": "PythonFunc",
+            "name": "f",
+            "owner": "bare-cr",
+            "occurrence": 1
+          },
+          "before_present": true,
+          "after_present": true,
+          "changed_regions": [
+            "body"
+          ]
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<module>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  }
+]

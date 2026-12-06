@@ -81,3 +81,57 @@ func TestDeltaClassifiesSnapshotsIndependently(t *testing.T) {
 	}
 	t.Fatalf("cross-dialect residual missing: %s", out)
 }
+
+func TestDeltaPythonUsesOneLogicalOwner(t *testing.T) {
+	root := t.TempDir()
+	const before = "def f():\n    return 1\n"
+	write(t, root, "old_name.py", before)
+	write(t, root, "new_name.py", before)
+	var report deltaReport
+	read := func(inputs ...string) deltaReport {
+		t.Helper()
+		out, stderr, code := runCmd(t, append([]string{"delta", "-root", root}, inputs...)...)
+		if code != 0 || stderr != "" {
+			t.Fatalf("delta exit %d: %s", code, stderr)
+		}
+		var got deltaReport
+		if err := json.Unmarshal([]byte(out), &got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	report = read("old_name.py", "new_name.py")
+	if report.Path != "new_name.py" || report.Partial || len(report.Entries) != 0 || len(report.Residuals) != 2 ||
+		report.Residuals[0].Record != "<module>" || report.Residuals[1].Before != 1 || report.Residuals[1].After != 1 {
+		t.Fatalf("equal code under renamed paths: %+v", report)
+	}
+	const after = "def f():\n    return 2\n"
+	write(t, root, "new_name.py", after)
+	report = read("old_name.py", "new_name.py")
+	if len(report.Entries) != 1 || report.Entries[0].Kind != "changed" ||
+		report.Entries[0].Identity.Owner != "new_name" {
+		t.Fatalf("changed code under renamed paths: %+v", report)
+	}
+	const shebang = "#!/usr/bin/env python3\n"
+	write(t, root, "old_script", shebang+before)
+	write(t, root, "new_script", shebang+after)
+	report = read("old_script", "new_script")
+	if len(report.Entries) != 1 || report.Entries[0].Kind != "changed" ||
+		report.Entries[0].Identity.Owner != "new_script" {
+		t.Fatalf("changed shebang-selected Python under renamed paths: %+v", report)
+	}
+
+	var out, stderr bytes.Buffer
+	code := run(context.Background(), []string{"delta", "-root", root, "-path", "logical.py", "old_name.py", "-"},
+		strings.NewReader(after), &out, &stderr)
+	if code != 0 || stderr.Len() > 0 {
+		t.Fatalf("stdin delta exit %d: %s", code, stderr.String())
+	}
+	report = deltaReport{}
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Entries) != 1 || report.Entries[0].Identity.Owner != "logical" {
+		t.Fatalf("stdin logical owner: %+v", report)
+	}
+}

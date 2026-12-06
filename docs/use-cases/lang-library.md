@@ -280,10 +280,16 @@ git show HEAD^:app.go | fathom-lang delta -path app.go - app.go
 The Go helper `view.Delta` takes two door results and their original bytes
 as `view.Sources`. Use an empty snapshot for a file known to be absent.
 The provisional JSON reports `added`, `removed` and `changed` for admitted
-Go symbol occurrences. An occurrence uses dialect, kind, name, recorded
-owner and its one-based order among identical identities. Repeated
-identities need disjoint native nodes in source order. Renaming a symbol
-produces a removal and an addition.
+Go and Python symbol occurrences. An occurrence uses dialect, kind, name,
+recorded owner and its one-based index. Go repeats need disjoint native
+nodes in source order. Python repeats always read `unknown-occurrence`.
+Renaming an admitted symbol produces a removal and an addition.
+
+For Python, the command uses the new path or `-path` as the shared
+logical name. The library withholds comparisons across different
+recorded owners. Each nonempty side needs usable symbol evidence.
+Every Python delta carries a `<module>` residual for source outside
+the comparison. The `partial` bit reports input health.
 
 For paired occurrences, the door compares the exact-node signature and
 body fingerprints with the authored context digest. A change in grouped

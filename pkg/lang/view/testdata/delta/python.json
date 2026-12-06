@@ -1,13 +1,74 @@
 {
   "path": "a.py",
   "partial": false,
-  "entries": [],
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "python",
+        "kind": "PythonFunc",
+        "name": "f",
+        "owner": "a",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "a.f",
+        "name": "f",
+        "package": "a",
+        "kind": "PythonFunc",
+        "canonical": "function",
+        "line": 1,
+        "end_line": 2,
+        "signature": "def f():",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:24abace6bfa433cdf988c79b6db76a10bafd1c76bba56300c8f9ad79b7893a4d",
+        "signature_fingerprint": "v1:sha256:e015bb46a9ab80d71cb74e5e12a51b2400905402cfd74ebf54adaec65a18484b",
+        "context": "v1:sha256:a2fc9584db1d0abcc9f1dd53d1b626fc92312cf6b4ee20242abb7cbfc36223b9",
+        "node": {
+          "start_byte": 0,
+          "end_byte": 22,
+          "line": 1,
+          "col": 1,
+          "end_line": 2,
+          "end_col": 14
+        }
+      },
+      "after": {
+        "key": "a.f",
+        "name": "f",
+        "package": "a",
+        "kind": "PythonFunc",
+        "canonical": "function",
+        "line": 1,
+        "end_line": 2,
+        "signature": "def f():",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:90c1e16cb9a1d1fa6c8e4fa67f1dc323e9a08f4c9068fef7eff7ddc3e17984e2",
+        "signature_fingerprint": "v1:sha256:e015bb46a9ab80d71cb74e5e12a51b2400905402cfd74ebf54adaec65a18484b",
+        "context": "v1:sha256:a2fc9584db1d0abcc9f1dd53d1b626fc92312cf6b4ee20242abb7cbfc36223b9",
+        "node": {
+          "start_byte": 0,
+          "end_byte": 22,
+          "line": 1,
+          "col": 1,
+          "end_line": 2,
+          "end_col": 14
+        }
+      }
+    }
+  ],
   "residuals": [
+    {
+      "record": "\u003cmodule\u003e",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
+    },
     {
       "record": "symbol",
       "reason": "no-fingerprint",
-      "before": 2,
-      "after": 2
+      "before": 1,
+      "after": 1
     }
   ]
 }

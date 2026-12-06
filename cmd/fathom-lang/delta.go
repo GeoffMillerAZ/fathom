@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -121,8 +122,18 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 				return entry[*deltaChildResult]{}, errors.New("invalid delta request")
 			}
 			_, shown, classified := resolvePath(root, input.Logical)
-			before, oldSrc, oldError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[0], input.Stdin)
-			after, newSrc, newError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[1], input.Stdin)
+			before, oldSrc, oldPath, oldError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[0], input.Stdin)
+			after, newSrc, newPath, newError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[1], input.Stdin)
+			if (before.Dialect == "python" || after.Dialect == "python") &&
+				(before.Dialect == "python" || oldSrc != nil && len(oldSrc) == 0) &&
+				(after.Dialect == "python" || newSrc != nil && len(newSrc) == 0) {
+				if before.Dialect == "python" && oldPath != classified {
+					before, oldSrc, oldError = readPythonDeltaLogical(ctx, reader, classified, oldSrc)
+				}
+				if after.Dialect == "python" && newPath != classified {
+					after, newSrc, newError = readPythonDeltaLogical(ctx, reader, classified, newSrc)
+				}
+			}
 			if ctx.Err() != nil {
 				return entry[*deltaChildResult]{}, ctx.Err()
 			}
@@ -136,29 +147,44 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 	})
 }
 
-func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, path string, stdin []byte) (lang.Result, []byte, string) {
+func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, path string, stdin []byte) (lang.Result, []byte, string, string) {
 	src := stdin
+	classified := logical
 	if path != "-" {
-		file, shown, classified := resolvePath(root, path)
-		logical = classified
+		file, shown, actual := resolvePath(root, path)
+		if !strings.EqualFold(filepath.Ext(actual), ".py") || !strings.EqualFold(filepath.Ext(logical), ".py") {
+			classified = actual
+		}
 		if beforeRead != nil {
 			beforeRead(shown)
 		}
 		f, err := os.Open(file)
 		if err != nil {
-			return lang.Result{Incomplete: true}, nil, err.Error()
+			return lang.Result{Incomplete: true}, nil, classified, err.Error()
 		}
 		defer f.Close()
 		src, err = io.ReadAll(io.LimitReader(f, lang.DefaultMaxFileBytes+1))
 		if err != nil {
-			return lang.Result{Incomplete: true}, nil, err.Error()
+			return lang.Result{Incomplete: true}, nil, classified, err.Error()
 		}
 	}
+	result, src, err := extractDeltaSnapshot(ctx, reader, classified, src)
+	return result, src, classified, err
+}
+
+func readPythonDeltaLogical(ctx context.Context, reader *lang.Reader, path string, src []byte) (lang.Result, []byte, string) {
+	// Force the known Python dialect when the logical path has no suffix
+	// that selects its reader. Retain the logical stem as the owner.
+	logical := strings.TrimSuffix(path, filepath.Ext(path)) + ".py"
+	return extractDeltaSnapshot(ctx, reader, logical, src)
+}
+
+func extractDeltaSnapshot(ctx context.Context, reader *lang.Reader, path string, src []byte) (lang.Result, []byte, string) {
 	// A deliberately supplied zero-byte snapshot is a boundary with no symbols.
 	if len(src) == 0 {
 		return lang.Result{}, []byte{}, ""
 	}
-	got, err := reader.Extract(ctx, lang.File{Path: logical, Src: src})
+	got, err := reader.Extract(ctx, lang.File{Path: path, Src: src})
 	if err != nil {
 		return lang.Result{Incomplete: true}, nil, err.Error()
 	}
