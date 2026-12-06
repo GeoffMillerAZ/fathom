@@ -625,11 +625,10 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 	return nodes, out.CallLines, why, err
 }
 
-// ExtractDoor is ExtractReport and the door-only outputs want asks for, each
-// indexed by the returned nodes. The tags engine has no exact nodes, so a
-// Fingerprints want yields none and the returned Want does not claim it.
+// ExtractDoor is ExtractReport and the requested door-only outputs, each
+// indexed by the returned nodes. Python supplies exact-node fingerprints.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
-	out := DoorOut{Want: DoorWant{CallLines: want.CallLines}}
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, Fingerprints: want.Fingerprints && e.variantFor(relPath, src).rules.id == "python"}}
 	nodes, why, err := e.extractReport(service, relPath, src, &out)
 	return nodes, out, why, err
 }
@@ -829,6 +828,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	case rules.packageStrategy == "capture":
 		tsPackageFromCapture(matches, src, defs, pkg)
 	}
+	var fingerprints *pythonFacts
+	if out.wantsFingerprints() && !swapped {
+		fingerprints = readPythonFacts(p, tree, src)
+	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
 	for _, d := range defs {
 		p := pkg
@@ -852,6 +855,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		nodes = append(nodes, n)
 		if locations {
 			out.CallLines = append(out.CallLines, d.callLines(lineOffset))
+		}
+		if out.wantsFingerprints() {
+			out.Fingerprints = append(out.Fingerprints, fingerprints.fingerprint(d))
 		}
 	}
 	return nodes, injected, nil

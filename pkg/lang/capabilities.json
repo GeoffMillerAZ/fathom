@@ -3187,8 +3187,24 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "The language-specific count and proof await the Go holdout under F46."
+        "state": "partial",
+        "reason": "Python exact-node fingerprints pass the T43/T43a development bars. The independently operated Python holdout is owed.",
+        "scope": "T43a Python definition eligibility across all 4,078 files in the three pinned development selections.",
+        "coverage": {
+          "measure": "fingerprint_eligible_symbols",
+          "numerator": 51495,
+          "denominator": 73449,
+          "share": 0.7010987215619001
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_python_test.go",
+            "test": "TestPythonFingerprintsThroughTheDoor"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -4519,6 +4535,12 @@
     ],
     "python": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md",
+        "reason": "Delta compares Go fingerprints only. The Python comparison has no reading and is owed by LX-54d.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
@@ -4535,6 +4557,12 @@
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
         "cap": "partial"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md",
+        "reason": "The Python fingerprint fact would raise the derived review state. The shipped review compares Go symbols only and Python review has no reading.",
+        "cap": "unmeasured"
       },
       {
         "view": "occurrences",
@@ -4669,6 +4697,11 @@
       "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
       "cap": "unmeasured",
       "row": "LX-40"
+    },
+    "delta": {
+      "reason": "Delta compares Go fingerprints only. Python delta awaits a separate reading.",
+      "cap": "unmeasured",
+      "row": "LX-54d"
     },
     "needs": {
       "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",

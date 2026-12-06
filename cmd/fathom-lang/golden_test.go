@@ -24,7 +24,7 @@ var updateGolden = flag.Bool("update-golden", false, "rewrite the JSON goldens u
 // renamed (docs/intent/scope.md).
 func TestFathomLangJSONGolden(t *testing.T) {
 	var out, errw bytes.Buffer
-	args := []string{"extract", "-root", filepath.Join("testdata", "golden", "src"), "main.tf", "a.go", "blob.bin", "misc.yaml"}
+	args := []string{"extract", "-root", filepath.Join("testdata", "golden", "src"), "main.tf", "a.go", "blob.bin", "misc.yaml", "fingerprint.py"}
 	if code := run(context.Background(), args, strings.NewReader(""), &out, &errw); code != 0 {
 		t.Fatalf("extract exit %d: %s", code, errw.String())
 	}

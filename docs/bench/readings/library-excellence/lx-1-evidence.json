@@ -175,12 +175,31 @@
     },
     {
       "dialects": [
+        "python"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "Python exact-node fingerprints pass the T43/T43a development bars. The independently operated Python holdout is owed.",
+      "scope": "T43a Python definition eligibility across all 4,078 files in the three pinned development selections.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*T43a pooled\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_python_test.go",
+          "test": "TestPythonFingerprintsThroughTheDoor"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "c",
         "cpp",
         "csharp",
         "java",
         "javascript",
-        "python",
         "rust",
         "typescript"
       ],
@@ -1711,6 +1730,12 @@
   "optional_dialects": ["cue", "timoni"],
   "view_fallback": [
     {
+      "view": "delta",
+      "reason": "Delta compares Go fingerprints only. Python delta awaits a separate reading.",
+      "cap": "unmeasured",
+      "row": "LX-54d"
+    },
+    {
       "view": "occurrences",
       "reason": "LX-55a supplies Go lexical occurrences. This dialect awaits a native T21 identifier range reading.",
       "cap": "unmeasured",
@@ -1754,6 +1779,20 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "review",
+      "dialect": "python",
+      "reading": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md",
+      "reason": "The Python fingerprint fact would raise the derived review state. The shipped review compares Go symbols only and Python review has no reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "python",
+      "reading": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md",
+      "reason": "Delta compares Go fingerprints only. The Python comparison has no reading and is owed by LX-54d.",
+      "cap": "unmeasured"
+    },
     {
       "view": "occurrences",
       "dialect": "ansible",

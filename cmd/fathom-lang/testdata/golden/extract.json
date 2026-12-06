@@ -157,6 +157,101 @@
           "siblings-empty: this file's classification reads sibling paths (chart, role or module roots), and none were given"
         ]
       }
+    },
+    {
+      "path": "fingerprint.py",
+      "error": "",
+      "result": {
+        "dialect": "python",
+        "language": "py",
+        "skipped": "",
+        "symbols": [
+          {
+            "key": "fingerprint.\u003cmodule\u003e",
+            "name": "\u003cmodule\u003e",
+            "package": "fingerprint",
+            "kind": "PythonModule",
+            "canonical": "module",
+            "line": 1,
+            "end_line": 10,
+            "signature": "",
+            "tier": "verified",
+            "fingerprint_withheld": "no-exact-node"
+          },
+          {
+            "key": "fingerprint.Counter",
+            "name": "Counter",
+            "package": "fingerprint",
+            "kind": "PythonClass",
+            "canonical": "class",
+            "line": 4,
+            "end_line": 7,
+            "signature": "",
+            "tier": "verified",
+            "body_fingerprint": "v1:sha256:eaf5ffa214da6e24123f87e83b1ac19c3b6b27e8388ac77452d62fe506ab15da",
+            "signature_fingerprint": "v1:sha256:784b16a0e4a3d9eca98e80d8fe94a06052da82b16ff4577b934ce3f22fb55f90",
+            "context": "v1:sha256:936f31b3d42f2a70944b906cf05da306e6e9f27ced6980d0049440cbfdd7f8ee",
+            "node": {
+              "start_byte": 37,
+              "end_byte": 139,
+              "line": 4,
+              "col": 1,
+              "end_line": 7,
+              "end_col": 29
+            }
+          },
+          {
+            "key": "fingerprint.Counter.describe",
+            "name": "Counter.describe",
+            "package": "fingerprint",
+            "kind": "PythonFunc",
+            "canonical": "function",
+            "line": 6,
+            "end_line": 7,
+            "signature": "def describe(cls, value: int) -\u003e str:",
+            "tier": "verified",
+            "body_fingerprint": "v1:sha256:9763dbfaa535639ed4665cc3c500b42caaa95f9d97bdf87aef906a82b6439715",
+            "signature_fingerprint": "v1:sha256:d94deeb619f1145efc8221350033a49d921b4b8716b89807cd5de6f0799ec296",
+            "context": "v1:sha256:e8481d58014e8100d33b25a5a209d77f6cab070b0b13038e0661d0494cf92196",
+            "node": {
+              "start_byte": 73,
+              "end_byte": 139,
+              "line": 6,
+              "col": 5,
+              "end_line": 7,
+              "end_col": 29
+            }
+          },
+          {
+            "key": "fingerprint.default_count",
+            "name": "default_count",
+            "package": "fingerprint",
+            "kind": "PythonVar",
+            "canonical": "variable",
+            "line": 10,
+            "end_line": 10,
+            "signature": "",
+            "tier": "verified",
+            "body_fingerprint": "v1:sha256:80dc1bf290b74e3ca1b98dd9579e587f6739d709c71e457c4dd874e91a50e235",
+            "signature_fingerprint": "v1:sha256:9df214fa8c75c2e20aab6932dc10c423fe7d10fb431a43be2abf9a1c624efe97",
+            "context": "v1:sha256:936f31b3d42f2a70944b906cf05da306e6e9f27ced6980d0049440cbfdd7f8ee",
+            "node": {
+              "start_byte": 142,
+              "end_byte": 164,
+              "line": 10,
+              "col": 1,
+              "end_line": 10,
+              "end_col": 23
+            }
+          }
+        ],
+        "references": [],
+        "unresolved": [],
+        "facts": [],
+        "level": "<level>",
+        "incomplete": false,
+        "notes": []
+      }
     }
   ]
 }

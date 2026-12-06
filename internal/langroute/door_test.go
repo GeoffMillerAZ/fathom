@@ -199,7 +199,7 @@ func TestDoorBranchFillsEverySidecarTheExtractorHas(t *testing.T) {
 		{"a.go", "package a\nfunc F() { G() }\nfunc G() {}\nvar V = 1\n", true},
 		{"a.c", "int g(void) { return 0; }\nint f(void) { return g(); }\n", false},
 		{"a.js", "function f() { g(); }\nfunction g() {}\n", false},
-		{"p.py", "def f():\n    g()\n\ndef g():\n    pass\n", false},
+		{"p.py", "def f():\n    g()\n\ndef g():\n    pass\n", true},
 	}
 	for _, f := range files {
 		prod, err := r.ExtractFile(nil, "_", nil, f.path, []byte(f.src))

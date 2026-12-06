@@ -166,7 +166,7 @@
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "body_token_count": {
-          "description": "Number of normalized Go tokens hashed by body_fingerprint. Absent when no count was read.",
+          "description": "Number of normalized tokens hashed by body_fingerprint. LX-49a supplies this count for Go. Absent when no count was read.",
           "type": "integer",
           "minimum": 1
         },
@@ -176,12 +176,12 @@
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "context": {
-          "description": "LX-54b: v1 SHA-256 of Go's authored declaration context. May be present on an implicit const repeat whose body and signature are withheld.",
+          "description": "LX-54b/LX-54c: v1 SHA-256 of authored declaration context. Go includes declaration kind, const-group context and directives. Python includes leading module future imports, nearest enclosing class and decorators. May be absent independently of the body and signature.",
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "node": {
-          "description": "LX-54: the byte range of the symbol's own syntax node, lines raw (a //line directive does not move it). Absent when no exact node is known.",
+          "description": "LX-54: the byte range of the symbol's own admitted syntax node, lines raw. For Python the inner node excludes decorators and trailing comments. Absent when the node is unknown or outside the admitted shape.",
           "type": "object",
           "required": [
             "start_byte",
@@ -220,7 +220,7 @@
           "additionalProperties": false
         },
         "fingerprint_withheld": {
-          "description": "LX-54: why a Go symbol carries no fingerprint.",
+          "description": "LX-54: why a symbol carries no body or signature fingerprint. For Python, no-exact-node also covers declaration shapes outside the admitted cut.",
           "type": "string",
           "enum": [
             "field",

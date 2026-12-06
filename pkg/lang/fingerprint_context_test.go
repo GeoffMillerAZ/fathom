@@ -152,12 +152,12 @@ func TestGoFingerprintContextWithheldShapes(t *testing.T) {
 		}
 	}
 
-	res, err := r.Extract(t.Context(), lang.File{Path: "a.py", Src: []byte("def answer():\n    return 42\n")})
+	res, err := r.Extract(t.Context(), lang.File{Path: "a.ts", Src: []byte("function answer() { return 42 }\n")})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(res.Symbols) == 0 {
-		t.Fatal("non-Go control emitted no symbols")
+		t.Fatal("TypeScript control emitted no symbols")
 	}
 	for _, s := range res.Symbols {
 		wire, err := json.Marshal(s)
@@ -169,7 +169,7 @@ func TestGoFingerprintContextWithheldShapes(t *testing.T) {
 			t.Fatal(err)
 		}
 		if _, exists := fields["context"]; exists {
-			t.Error("non-Go control emitted a context field")
+			t.Error("TypeScript control emitted a context field")
 		}
 	}
 }

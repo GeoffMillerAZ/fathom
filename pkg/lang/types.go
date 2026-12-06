@@ -145,29 +145,33 @@ type Symbol struct {
 	// BodyFingerprint and SignatureFingerprint (LX-54) are exact hashes of
 	// the normalized token streams in the symbol's own syntax node:
 	// "v1:sha256:" and 64 lowercase hex characters. Equal values mean equal
-	// token streams in the span (whitespace and comments dropped, separators
-	// normalized), never equal behavior. A local rename changes them. Empty
-	// is unknown, never equality: a declaration with no body has no body
-	// value, and only the Go dialect carries values in this bundle. The
+	// token streams in the span, never equal behavior. Go normalizes
+	// separators. Python preserves logical statement and suite boundaries
+	// and the exact bytes of each string literal. Comments outside
+	// Python string literals are dropped from all three fingerprints.
+	// A written rename changes the relevant stream. Empty is unknown:
+	// a declaration with no body has no body value. The
 	// digest is unkeyed, so a value is no confidentiality control: anyone
 	// holding a candidate body can test it.
 	BodyFingerprint      string `json:"body_fingerprint,omitempty"`
 	SignatureFingerprint string `json:"signature_fingerprint,omitempty"`
-	// ContextFingerprint is the independent Go LX-54b digest of the
-	// declaration keyword, effective const-group context, and authored
-	// directives. It can be present when an implicit const repeat has no
-	// body or signature. Equality covers the hashed context as written.
+	// ContextFingerprint is the independently hashed authored context.
+	// Go includes the declaration keyword, effective const-group context
+	// and directives. Python includes the leading module future imports,
+	// the nearest enclosing class name and the declaration's decorators.
+	// A Go implicit const repeat may have only this value.
 	ContextFingerprint string `json:"context,omitempty"`
 	// Node is the byte range of the symbol's own syntax node, the span the
 	// fingerprints are taken from, built from byte offsets over the raw
 	// bytes, so a //line directive never moves it. Nil when no exact node is
-	// known.
+	// known or the Python declaration's shape is outside the admitted cut.
 	Node *SourceRange `json:"node,omitempty"`
-	// FingerprintWithheld is why Go omits the body and signature values:
-	// "field" (a struct field; its container's body covers it),
-	// "shared-spec" (the name shares a var or const spec with another
-	// name), "implicit-repeat" (a const spec with no values of its own) or
-	// "no-exact-node". Empty otherwise.
+	// FingerprintWithheld is why the body and signature are absent:
+	// "field" for a Go struct field or Python class or instance member,
+	// "shared-spec" for a Go multi-name spec or a Python chained or
+	// unpacked write, "implicit-repeat" for a Go implicit const repeat,
+	// or "no-exact-node" for an unknown node or a Python shape outside
+	// the admitted cut. Empty otherwise.
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
 }
 

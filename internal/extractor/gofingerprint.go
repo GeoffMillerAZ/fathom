@@ -32,7 +32,8 @@ const (
 	// WithheldImplicitRepeat: a const spec with no values of its own repeats
 	// the previous spec's expression implicitly.
 	WithheldImplicitRepeat = "implicit-repeat"
-	// WithheldNoExactNode: the engine has no exact node for the symbol.
+	// WithheldNoExactNode: the exact node is unavailable or the Python
+	// declaration is outside the admitted shapes.
 	WithheldNoExactNode = "no-exact-node"
 )
 

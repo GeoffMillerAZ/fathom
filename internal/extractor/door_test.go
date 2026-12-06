@@ -141,8 +141,15 @@ func TestDoorWithoutCallLinesWantReadsNodesAsExtract(t *testing.T) {
 			if (err == nil) != (errWant == nil) || !reflect.DeepEqual(nodes, want) {
 				t.Errorf("%s want %+v: nodes differ from Extract", f.path, w)
 			}
-			if out.CallLines != nil || out.Fingerprints != nil || out.Want.CallLines || out.Want.Fingerprints {
-				t.Errorf("%s want %+v: out %+v carries a sidecar nobody asked for", f.path, w, out)
+			if out.CallLines != nil || out.Want.CallLines {
+				t.Errorf("%s want %+v: unrequested call lines", f.path, w)
+			}
+			if w.Fingerprints && f.dialect == "python" && err == nil {
+				if !out.Want.Fingerprints || len(out.Fingerprints) != len(nodes) {
+					t.Errorf("%s: %d aligned Python fingerprints for %d nodes", f.path, len(out.Fingerprints), len(nodes))
+				}
+			} else if err == nil && (out.Want.Fingerprints || out.Fingerprints != nil) {
+				t.Errorf("%s want %+v: unsupported or unrequested fingerprints", f.path, w)
 			}
 			if n := tsCallLocationQueries.Load() - before; n != 0 {
 				t.Errorf("%s want %+v: %d call-location queries", f.path, w, n)

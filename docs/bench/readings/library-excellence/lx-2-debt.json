@@ -381,11 +381,6 @@
   },
   {
     "dialect": "python",
-    "capability": "fingerprint",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "python",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -738,6 +733,16 @@
     "dialect": "protobuf",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "python",
+    "view": "delta",
+    "row": "LX-54d"
+  },
+  {
+    "dialect": "python",
+    "view": "review",
+    "row": "LX-43"
   },
   {
     "dialect": "python",

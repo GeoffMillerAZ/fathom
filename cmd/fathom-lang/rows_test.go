@@ -29,7 +29,7 @@ func runCmd(t *testing.T, args ...string) (stdout, stderr string, code int) {
 }
 
 var goldenSrc = filepath.Join("testdata", "golden", "src")
-var goldenFiles = []string{"main.tf", "a.go", "blob.bin", "misc.yaml"}
+var goldenFiles = []string{"main.tf", "a.go", "blob.bin", "misc.yaml", "fingerprint.py"}
 
 // levelCompact matches a measured level in rows output, which is compact JSON.
 var levelCompact = regexp.MustCompile(`"level":"(L[1-4]|none)"`)
