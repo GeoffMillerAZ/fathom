@@ -119,7 +119,7 @@ type NeedsOptions struct {
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
 	// Written (-written, LX-69a) reads every regular file under the root
-	// outside the provider and WrittenExclude, after the check's walk, and
+	// outside the provider and WrittenExclude, after every other walk, and
 	// keeps each regular non-Go provider file one of them names from the
 	// root, with reason NeedsWrittenPath (needs_written.go). It changes no
 	// stopper, complete value, needed directory or absent rule. A provider
@@ -1602,14 +1602,28 @@ func (n *needsRun) finish() NeedsReport {
 	for _, unit := range slices.Sorted(maps.Keys(native)) {
 		n.stop(NeedsOutsideCompleteSet, native[unit], 0, "", "a native file in a needed directory")
 	}
-	switch {
-	case n.opt.Check:
-		n.checkProvider() // runs the written walk after its own (W1)
-	case n.opt.Written:
-		n.written()
+	// The walks in order: the check's, the widened units', then the written
+	// walk last, so no time it spends is read by another walk (LX-69a). The
+	// check classes what its walk listed once the written walk has kept
+	// what it names.
+	var cw *needsCheckWalk
+	if n.opt.Check {
+		cw = n.checkWalk()
 	}
 	if n.opt.OnUnknown == NeedsWiden && len(n.widen) > 0 {
 		n.widenUnits()
+	}
+	if n.opt.Written {
+		n.written()
+		// A file a written path keeps has that proof: it is not also kept
+		// without proof, as when the written walk ran before the widening.
+		n.rep.KeptWithoutProof = slices.DeleteFunc(n.rep.KeptWithoutProof, func(w NeedsWidened) bool {
+			_, ok := n.kept[w.Path]
+			return ok
+		})
+	}
+	if cw != nil {
+		n.checkClass(cw)
 	}
 	r := n.rep
 	r.Needed = slices.Sorted(func(yield func(string) bool) {

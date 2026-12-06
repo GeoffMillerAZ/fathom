@@ -250,15 +250,25 @@ func (n *needsRun) parseDeclared() {
 	}
 }
 
-// checkProvider lists the provider with the check's own walk (E4) and classes each
-// entry. It runs in finish, before the report is sorted.
-func (n *needsRun) checkProvider() {
+// needsCheckLink is a symbolic link the check's walk listed, with the
+// target it names ("" when unreadable).
+type needsCheckLink struct{ name, target string }
+
+// needsCheckWalk is what the check's walk listed under the provider.
+type needsCheckWalk struct {
+	files, irregular []string
+	links            []needsCheckLink
+}
+
+// checkWalk lists the provider with the check's own walk (E4). It runs in
+// finish, before the report is sorted; checkClass classes what it listed
+// once every walk has run.
+func (n *needsRun) checkWalk() *needsCheckWalk {
 	c := &NeedsCheck{}
 	n.rep.Check = c
 	n.parseDeclared()
-	type link struct{ name, target string }
 	var files []string
-	var links []link
+	var links []needsCheckLink
 	var irregular []string
 	count := 0
 	_ = fs.WalkDir(n.fsys, n.opt.Provider, func(q string, d fs.DirEntry, err error) error {
@@ -290,7 +300,7 @@ func (n *needsRun) checkProvider() {
 			if err != nil {
 				target = ""
 			}
-			links = append(links, link{q, target})
+			links = append(links, needsCheckLink{q, target})
 		case d.Type().IsRegular():
 			files = append(files, q)
 		default:
@@ -298,9 +308,15 @@ func (n *needsRun) checkProvider() {
 		}
 		return nil
 	})
-	if n.opt.Written {
-		n.written()
-	}
+	return &needsCheckWalk{files: files, irregular: irregular, links: links}
+}
+
+// checkClass classes each entry the check's walk listed: proven (kept by
+// the view, a written path among them), declared or unexplained. It reads
+// no deadline: it runs after the written walk, the last walk (LX-69a).
+func (n *needsRun) checkClass(cw *needsCheckWalk) {
+	c := n.rep.Check
+	files, irregular, links := cw.files, cw.irregular, cw.links
 	// A declaration names a file only under a spelling the walk listed:
 	// any other is a failed declaration, never dropped from every list.
 	listed := map[string]bool{}

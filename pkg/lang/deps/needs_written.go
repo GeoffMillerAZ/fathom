@@ -3,8 +3,8 @@ package deps
 // needs_written.go -- LX-69a, needs -written and -written-exclude (issue 440;
 // design rules N1 to N8 of docs/design/minimal-vendoring.md): a provider file
 // that a consumer file names, written out from the tree root, is kept with
-// the line that names it. The view reads, with a walk of its own after the
-// check's walk, every regular file under the root outside the provider and
+// the line that names it. The view reads, with a walk of its own after every
+// other walk, every regular file under the root outside the provider and
 // the excluded paths (W1), finds each occurrence of the provider path (W2),
 // and keeps a regular non-Go provider file an occurrence names exactly (W3).
 // A Go file is listed, never kept (W3b): a Go file is proven only as a member
@@ -259,7 +259,8 @@ func typeOf(e fs.DirEntry) fs.FileMode {
 }
 
 // written is W1 to W4: the written walk, then the class of each occurrence.
-// It runs after the check's walk, so its limits never change that walk.
+// It runs last, after the check's walk and the widened units, so no time
+// it spends is read by another walk and its limits change none.
 func (n *needsRun) written() {
 	w := &NeedsWritten{WrittenExclude: n.opt.WrittenExclude}
 	n.rep.NeedsWritten = w

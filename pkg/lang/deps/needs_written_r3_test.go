@@ -88,6 +88,40 @@ func TestNeedsWrittenExactEntryNames(t *testing.T) {
 	}
 }
 
+// Item 2: the written walk runs after every other walk, so the time it
+// spends is read by none: a run cancelled during the written walk widens
+// the same units, with the same stoppers, as the run without -written.
+func TestNeedsWrittenRunsAfterWiden(t *testing.T) {
+	root := needsTree(t, map[string]string{
+		"go.mod":           needsMod + "\nrequire example.com/other v1.0.0\n\nreplace example.com/other => ./lib/other\n",
+		"cmd/app/main.go":  "package main\n\nimport _ \"example.com/other/x\"\n\nfunc main() {}\n",
+		"docs/notes.md":    "nothing named\n",
+		"lib/other/go.mod": "module example.com/other\n",
+		"lib/other/x/x.go": "package x\n",
+		"lib/plain/p.go":   "package plain\n",
+	})
+	for _, check := range []bool{false, true} {
+		opt := deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, OnUnknown: deps.NeedsWiden, Check: check}
+		plain := needsCancelRun(t, root, "docs/notes.md", opt)
+		opt.Written = true
+		written := needsCancelRun(t, root, "docs/notes.md", opt)
+		if len(plain.KeptWithoutProof) == 0 {
+			t.Fatalf("check %v: the fixture widens nothing", check)
+		}
+		if !slices.Equal(written.Stoppers, plain.Stoppers) || written.Complete != plain.Complete ||
+			!slices.Equal(written.KeptWithoutProof, plain.KeptWithoutProof) {
+			t.Errorf("check %v: -written changed the reading:\nstoppers %+v\nwant     %+v\nwidened %+v\nwant    %+v",
+				check, written.Stoppers, plain.Stoppers, written.KeptWithoutProof, plain.KeptWithoutProof)
+		}
+		if check && written.Check.Verdict != plain.Check.Verdict {
+			t.Errorf("verdict %q, want %q", written.Check.Verdict, plain.Check.Verdict)
+		}
+		if !slices.ContainsFunc(written.WrittenUnread, func(s deps.NeedsSkip) bool { return s.Reason == deps.NeedsWrittenDeadline }) {
+			t.Errorf("check %v: the written walk was not cut: %+v", check, written.WrittenUnread)
+		}
+	}
+}
+
 // Item 3: a .. segment is tested on the run before trailing dots and
 // slashes are removed.
 func TestNeedsWrittenTrailingDotDot(t *testing.T) {
@@ -137,5 +171,30 @@ func TestNeedsWrittenDeadlineSaysCut(t *testing.T) {
 	}
 	if _, ok := writtenKept(t, got)["lib/docs/one.md"]; ok {
 		t.Error("a file past the deadline was read")
+	}
+}
+
+// Item 2: with the written walk after the widened units, a file a written
+// path keeps is kept with that proof and not also listed as kept without
+// proof, as when the written walk ran first.
+func TestNeedsWrittenKeptIsNotWidened(t *testing.T) {
+	root := needsTree(t, map[string]string{
+		"go.mod":           needsMod + "\nrequire example.com/other v1.0.0\n\nreplace example.com/other => ./lib/other\n",
+		"cmd/app/main.go":  "package main\n\nimport _ \"example.com/other/x\"\n\nfunc main() {}\n",
+		"docs/notes.md":    "see lib/other/go.mod\n",
+		"lib/other/go.mod": "module example.com/other\n",
+		"lib/other/x/x.go": "package x\n",
+		"lib/plain/p.go":   "package plain\n",
+	})
+	got := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, OnUnknown: deps.NeedsWiden, Written: true})
+	if _, ok := writtenKept(t, got)["lib/other/go.mod"]; !ok {
+		t.Fatalf("lib/other/go.mod not kept by its written path: %+v", got.Kept)
+	}
+	var widened []string
+	for _, w := range got.KeptWithoutProof {
+		widened = append(widened, w.Path)
+	}
+	if want := []string{"lib/other/x/x.go", "lib/plain/p.go"}; !slices.Equal(widened, want) {
+		t.Errorf("widened %v, want %v", widened, want)
 	}
 }
