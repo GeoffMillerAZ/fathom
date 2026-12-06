@@ -252,6 +252,31 @@ for kit in app-kit agentic-kit; do
   flips=$((flips + 1))
   # The tree is back to the baseline.
   expect "${kit}" pass '.check.counts.unexplained == 0' "restored"
+  # LX-69a round 3: the guard counts what the view proves without a written
+  # path. Every proven path gets reason a, plus one a-only Go path the view
+  # does not prove: the reading proves too little. A stray non-Go file a
+  # written path proves must not make up for it.
+  jq -r '.check.counts.proven' "${report}" > "${TMP}/proven-count"
+  jq -r '.kept[].path' "${report}" | LC_ALL=C sort -u > "${TMP}/proven-paths"
+  awk 'NR == FNR { p[$0] = 1; next } { print ($0 in p ? "a" : "include") "\t" $0 "\ttest: proven" }' \
+    "${TMP}/proven-paths" "third_party/${kit}.keep" > "${TMP}/${kit}.reasons"
+  [ "$(grep -c '^a' "${TMP}/${kit}.reasons")" -eq "$(cat "${TMP}/proven-count")" ] \
+    || fail "${kit} guard: the proven paths are not the keep-list paths given reason a"
+  printf 'a\t%s\ttest: an a-only Go file the view does not prove\n' "${mirror}/zz-gone/gone.go" >> "${TMP}/${kit}.reasons"
+  run "${kit}"
+  { [ "${verdict}" = pass ] && [ "${code}" -eq 1 ] && grep -q 'proves too little' "${TMP}/run.log"; } \
+    || { cat "${TMP}/run.log" >&2; fail "${kit} guard: one a-only file unproven: verdict ${verdict} exit ${code}, want pass and exit 1"; }
+  ok "${kit} guard: one a-only file unproven fails"
+  printf 'w\n' > "${TREE}/${w}"
+  mkdir -p "${TREE}/zz-docs"
+  printf '%s\n' "${w}" > "${TREE}/zz-docs/names.md"
+  run "${kit}"
+  { [ "${verdict}" = pass ] && [ "${code}" -eq 1 ] && grep -q 'proves too little' "${TMP}/run.log" \
+    && [ "$(jq -r '.check.counts.proven_written' "${report}")" -eq 1 ]; } \
+    || { cat "${TMP}/run.log" >&2; fail "${kit} guard: a written path made up for an unproven a-only file: verdict ${verdict} exit ${code}"; }
+  ok "${kit} guard: a written path does not make up for an unproven a-only file"
+  rm -r "${TREE}/${w}" "${TREE}/zz-docs"
+  reasons_with "${kit}" "${entry}" b > "${TMP}/${kit}.reasons"
 done
 # LX-69a (B2, B1): the tracked tree with kit-closure.sh's own reasons.
 mkdir -p "${TMP}/real"

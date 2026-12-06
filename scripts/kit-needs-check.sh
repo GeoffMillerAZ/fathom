@@ -21,9 +21,10 @@
 #      named testdata outside third_party (-written-exclude takes paths);
 #   4. fails unless the verdict is pass, printing the unexplained and absent
 #      lists when it is not, and fails unless at least one path is kept only
-#      for a or b and the check's proven count is at least that many: a
-#      reading where the view proves nothing it is required to prove is no
-#      second reading. It prints proven_written and the declarations a
+#      for a or b and the check's proven count, less proven_written, is at
+#      least that many: a reading where the view proves nothing it is
+#      required to prove is no second reading, and a file a written path
+#      proves makes up for no file kept for a or b. It prints proven_written and the declarations a
 #      written path makes redundant (LX-69a): every (c) path stays declared,
 #      and the declared file shrinks only when relative spellings land.
 #
@@ -174,14 +175,16 @@ for k in "${kits[@]}"; do
   # LX-69a: the declarations a written path makes redundant.
   written="$(jq -r '[.kept[] | select(.reason == "written path") | .path] as $w | [.check.redundant_declarations[] | select(.path as $p | $w | index($p))] | length' "${report}")"
   ab="$(awk -F'\t' '$1 == "a" || $1 == "b" { print $2 }' "${WORK}/${k}.reasons" | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(cut -f1 "${WORK}/${k}.declared") | wc -l | tr -d ' ')"
-  proven="$(jq -r '.check.counts.proven' "${report}")"
+  # The guard counts what the view proves without a written path: a file a
+  # written path proves is not one kept for a or b (LX-69a round 3).
+  proven="$(jq -r '.check.counts.proven - (.check.counts.proven_written // 0)' "${report}")"
   if [ "${verdict}" = "pass" ] && [ "${code}" -eq 0 ]; then
     if [ "${ab}" -ge 1 ] && [ "${proven}" -ge "${ab}" ]; then
       echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b; ${written} declarations redundant by a written path"
       continue
     fi
     rc=1
-    echo "kit-needs-check: ${mirror} reads pass but proves too little: ${ab} kept only for a or b (want at least 1), proven ${proven} (want at least ${ab})" >&2
+    echo "kit-needs-check: ${mirror} reads pass but proves too little: ${ab} kept only for a or b (want at least 1), proven without a written path ${proven} (want at least ${ab})" >&2
     continue
   fi
   rc=1
