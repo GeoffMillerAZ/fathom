@@ -25,6 +25,9 @@ type Joins struct {
 	// FactEntity is, for each fact, the one symbol whose Name is the fact's
 	// entity, -1 when none or several.
 	FactEntity []int
+	// BodyTokenCounts holds the normalized Go body count at each sorted
+	// symbol position. Zero means absent. Nil when no body count was read.
+	BodyTokenCounts []int `json:"body_token_counts,omitempty"`
 }
 
 // origin is where fill took an element from: the node whose symbol makes it
@@ -42,6 +45,7 @@ type joinSeed struct {
 	refs       []origin
 	unresolved []origin
 	facts      []origin
+	bodyTokens []int
 }
 
 func newJoinSeed(res *Result) *joinSeed {
@@ -140,6 +144,12 @@ func (res *Result) setJoins(seed *joinSeed, p sortPerms) {
 		ReferenceFrom:  make([]int, len(res.References)),
 		UnresolvedFrom: make([]int, len(res.Unresolved)),
 		FactEntity:     make([]int, len(res.Facts)),
+	}
+	if seed != nil && len(seed.bodyTokens) > 0 {
+		j.BodyTokenCounts = make([]int, len(res.Symbols))
+		for node, count := range seed.bodyTokens {
+			j.BodyTokenCounts[pos[seed.symbol0+node]] = count
+		}
 	}
 	for i, r := range res.References {
 		j.ReferenceTo[i] = -1

@@ -291,6 +291,9 @@ type Joins struct {
 	// FactEntity is, for each fact, the one symbol whose Name is the fact's
 	// entity, -1 when none or several.
 	FactEntity []int
+	// BodyTokenCounts holds the normalized Go body count at each sorted
+	// symbol position. Zero means absent. Nil when no body count was read.
+	BodyTokenCounts []int `json:"body_token_counts,omitempty"`
 }
     Joins holds, for each reference, unresolved reference and fact of a Result,
     the position in Result.Symbols it joins to, or -1 when no one symbol is
@@ -502,10 +505,10 @@ type Result struct {
 	// the result. Empty when nothing did. A note carries a reason and a line,
 	// never the file's text.
 	Notes []string `json:"notes"`
-	// Joins holds the positions that join this Result's arrays exactly, for
-	// the row export (rows version 2). It is not part of the JSON document:
-	// a Result decoded from JSON, or built by hand, has none, and every
-	// position then reads unknown. Nil when the Reader did not compute it.
+	// Joins holds exact positions and position-indexed body token counts
+	// for the row export. It is not part of the JSON document: a Result
+	// decoded from JSON, or built by hand, has none. Nil when the Reader
+	// did not compute it.
 	Joins *Joins `json:"-"`
 }
     Result is what one file holds. Every slice is non-nil and sorted, so equal

@@ -73,6 +73,9 @@ the pools, native oracle and admission bars. Confirm each row without reading he
 
 - [x] Resolve exact Go workspace imports to package directories and verify the build on development and independent workspace holdouts [F78] {id: LX-72, symbol: resolveWorkspaceImport, package: pkg/lang/deps, reachable_from: readGo, needs: LX-72-CENSUS}
 
+- [ ] Account for Go build constraints in file dependencies and their consumers [F86] {id: LX-73, needs: LX-73a}
+- [x] Clear constrained target-file unknowns on existing trusted Go directory imports [F87] [F88] {id: LX-73a, symbol: bindImportTarget, package: pkg/lang/deps, reachable_from: readGo, needs: LX-72}
+
 ## Deferred
 
 - [-] Audit under-keying by comparing declared inputs, static edges and observed reads (formerly TQ-38) {id: DEP-8, disposition: deferred, reason: "the consumer is named and needs measured static edges", trigger: "DEP-M1 through DEP-M3 have been read and one consumer wires dependency edges"}

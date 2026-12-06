@@ -532,6 +532,12 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			sym.BodyFingerprint, sym.SignatureFingerprint = fp.Body, fp.Signature
 			sym.ContextFingerprint = fp.Context
 			sym.Node, sym.FingerprintWithheld = fp.Node, fp.Withheld
+			if fp.BodyTokenCount > 0 {
+				if seed.bodyTokens == nil {
+					seed.bodyTokens = make([]int, len(ex.Nodes))
+				}
+				seed.bodyTokens[i] = fp.BodyTokenCount
+			}
 		}
 		res.Symbols = append(res.Symbols, sym)
 	}

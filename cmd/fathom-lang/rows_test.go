@@ -56,10 +56,10 @@ func TestRowsJSONGolden(t *testing.T) {
 
 // joinFields matches the rows-version-2 join positions, which come from lang.Result.Joins: the nested document
 // does not carry them, so view.Rows of a decoded document reads every one unknown.
-var joinFields = regexp.MustCompile(`,"(to_i|from_i|entity_i)":(null|[0-9]+)`)
+var joinFields = regexp.MustCompile(`,"(to_i|from_i|entity_i|body_token_count)":(null|[0-9]+)`)
 
 // -rows re-shapes the nested output of the same run: the lines are the header and view.Rows of each file in order,
-// apart from the join positions the nested document does not carry.
+// apart from joins and body token counts the nested document does not carry.
 func TestRowsEqualViewRowsOfNested(t *testing.T) {
 	nested, _, code := runCmd(t, append([]string{"extract", "-root", goldenSrc}, goldenFiles...)...)
 	if code != 0 {
@@ -363,7 +363,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				}
 				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
 					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow") ||
-					tag == "input_bytes" && s.def == "Unknown"
+					tag == "input_bytes" && s.def == "Unknown" ||
+					tag == "body_token_count" && s.def == "SymbolRow"
 				// LX-6: the doc span is additive and omitted when 0 (none or unknown).
 				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
 					optional = true
@@ -389,7 +390,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	})
 	rowKey := []string{"row", "path", "i"}
 	check("rows", loadSchemaDoc(t, "rows"), []shape{
-		{"SymbolRow", append(append([]string{}, rowKey...), jsonTags(lang.Symbol{})...)},
+		{"SymbolRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Symbol{})...), "body_token_count")},
 		{"ReferenceRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Reference{})...), "to_i", "from_i")},
 		{"UnresolvedRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Unresolved{})...), "from_i")},
 		{"FactRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Fact{})...), "entity_i")},

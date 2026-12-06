@@ -785,9 +785,12 @@ type Row struct {
 	Fact       lang.Fact
 	Note       string
 	Site       SiteRow
-	ToI        *int
-	FromI      *int
-	EntityI    *int
+	// BodyTokenCount is the size of a Go symbol's fingerprinted body.
+	// Zero when the row carries no count.
+	BodyTokenCount int
+	ToI            *int
+	FromI          *int
+	EntityI        *int
 }
     Row is one line of the row export. Kind says which of the other fields
     it holds: Header for KindHeader; Path and File for KindFile; Path,

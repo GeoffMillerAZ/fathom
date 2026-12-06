@@ -62,8 +62,8 @@ var kitTables = []kitTable{
 		col("signature", kitText), col("tier", kitText),
 	}, Omit: []string{
 		"row",
-		// LX-54 facts stay in rows_raw until the LX-49 fingerprint query has its own proof.
-		"body_fingerprint", "signature_fingerprint", "context", "node", "fingerprint_withheld",
+		// The SQLite Q14 view projects its fingerprint fields from rows_raw.
+		"body_fingerprint", "body_token_count", "signature_fingerprint", "context", "node", "fingerprint_withheld",
 		// LX-6 doc spans remain available in rows_raw.
 		"doc_line", "doc_end_line",
 	}},
@@ -157,6 +157,9 @@ func kitSchema(engine string) string {
 	for _, q := range kitQueries {
 		fmt.Fprintf(&b, "-- %s %s\nCREATE VIEW %s AS\n%s;\n", q.ID, q.Title, q.View, strings.TrimSpace(q.SQL))
 	}
+	if engine == "sqlite" {
+		b.WriteString(kitIdenticalGoBodies)
+	}
 	return b.String()
 }
 
@@ -225,6 +228,31 @@ WHERE f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0
   OR EXISTS (SELECT 1 FROM rows_unresolved u WHERE u.path = f.path)`},
 }
 
+// Q14 reads Go candidates by position. Distinct input lines collapse verbatim
+// reloads, while conflicting identities withhold the query altogether.
+const kitIdenticalGoBodies = `-- Q14 token-identical Go bodies of at least 50 normalized tokens. Judge whether to remove duplication.
+CREATE VIEW q14_identical_go_bodies AS
+WITH go_files AS MATERIALIZED (SELECT path FROM rows_file WHERE dialect = 'go'),
+bodies AS (
+  SELECT f.path, json_extract(r.line, '$.i') AS i, json_extract(r.line, '$.key') AS "key",
+    json_extract(r.line, '$.body_fingerprint') AS body_fingerprint,
+    json_extract(r.line, '$.body_token_count') AS body_token_count
+  FROM (SELECT DISTINCT line FROM rows_raw) r
+  JOIN go_files f ON f.path = json_extract(r.line, '$.path')
+  WHERE json_extract(r.line, '$.row') = 'symbol'
+    AND json_extract(r.line, '$.body_fingerprint') <> ''
+), grouped AS (
+  SELECT *, count(*) OVER (PARTITION BY body_fingerprint, body_token_count) AS member_count
+  FROM bodies WHERE typeof(body_token_count) = 'integer' AND body_token_count >= 50
+)
+SELECT path, i, "key", body_fingerprint, body_token_count, member_count,
+  CASE WHEN (SELECT lower_bound FROM rows_scope) = 1
+    OR EXISTS (SELECT 1 FROM bodies WHERE typeof(body_token_count) <> 'integer' OR body_token_count <= 0)
+  THEN 1 ELSE 0 END AS lower_bound
+FROM grouped
+WHERE member_count >= 2 AND NOT EXISTS (SELECT 1 FROM rows_identity_duplicates);
+`
+
 // kitScript is what `fathom-lang rows` prints: the load, then the views.
 func kitScript(engine, file string) string {
 	return fmt.Sprintf("-- fathom-lang SQL kit, rows version %d, engine %s (provisional)\n"+
@@ -236,7 +264,9 @@ const rowsUsage = `usage:
 
 rows (provisional) prints the SQL kit for the output of extract -rows: the load of
 the rows file named by -file (default rows.jsonl) into rows_raw, one view per row
-kind, and the query views. It reads no files and runs no engine.
+kind, and the query views. The SQLite kit includes Q14 for token-identical Go
+bodies of at least 50 normalized tokens. The command reads no files and runs no
+engine.
 `
 
 // cmdRows prints the SQL kit (D5: a verb of its own, which reads no files).

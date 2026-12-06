@@ -24,9 +24,10 @@ import (
 const maxPackageEntries = 4096
 
 type goRead struct {
-	ctx  context.Context
-	repo repositoryFS
-	out  *result
+	ctx     context.Context
+	repo    repositoryFS
+	out     *result
+	trusted bool
 	// union and obs are the LX-67 union read (go_union.go): the "any tag"
 	// constraint rule for package identity, and an observer of the unknown
 	// sites. Every public read leaves them false and nil.
@@ -45,8 +46,8 @@ type goConfig struct {
 	payloadSums     map[module.Version]string
 }
 
-func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
-	g := goRead{ctx: ctx, repo: repo, out: out}
+func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result, trusted bool) {
+	g := goRead{ctx: ctx, repo: repo, out: out, trusted: trusted}
 	pos := token.NewFileSet()
 	parsed, err := parser.ParseFile(pos, out.Path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -412,9 +413,7 @@ func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 			}
 		}
 		target := path.Join(cfg.dir, suffix)
-		if target != fromDir && g.withinPackage(cfg.dir, target) && g.importTarget(target) {
-			g.edge(KindImport, raw, target, ResolvedDirectory, "", line)
-		} else {
+		if target == fromDir || !g.withinPackage(cfg.dir, target) || !g.bindImportTarget(target, raw, line) {
 			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 		}
 		return
@@ -529,11 +528,39 @@ func (g goRead) withinPackage(base, dir string) bool {
 	return true
 }
 
+// A constrained target file can lose its stop only after this written import
+// has its directory edge. A failed probe keeps all of its original stops.
+func (g goRead) bindImportTarget(dir, raw string, line int) bool {
+	var paths []string
+	var pending *[]string
+	if g.trusted {
+		pending = &paths
+	}
+	found := g.importTarget(dir, pending)
+	if found {
+		// The constructor records an unknown on refusal. An accepted built-in
+		// directory edge needs no additional disclosure.
+		before := len(g.out.Unknowns)
+		g.edge(KindImport, raw, dir, ResolvedDirectory, "", line)
+		if len(g.out.Unknowns) == before {
+			return true
+		}
+	}
+	for _, full := range paths {
+		g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
+	}
+	return found
+}
+
 // packageSources inspects a single package directory. When current is set it
 // records sibling build inputs. An import target needs at least one ordinary
 // non-main source file and gives its directory identity. Workspace targets
 // additionally refuse documentation sources, which the native loader ignores.
 func (g goRead) packageSources(dir, wantPackage, current string, workspaceTarget bool) bool {
+	return g.scanPackageSources(dir, wantPackage, current, workspaceTarget, nil)
+}
+
+func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTarget bool, pending *[]string) bool {
 	entries, code := packageEntries(g.repo, dir)
 	if code != "" {
 		g.unknown(code, dir, 0, DecideObservation)
@@ -562,7 +589,11 @@ func (g goRead) packageSources(dir, wantPackage, current string, workspaceTarget
 			}
 			continue
 		}
-		if !validTreePath(full) || goConditionalName(name) || !e.Type().IsRegular() {
+		conditionalName := goConditionalName(name)
+		if !validTreePath(full) || conditionalName || !e.Type().IsRegular() {
+			if conditionalName && e.Type().IsRegular() && g.deferImportConstraintStop(full, nil, pending) {
+				continue
+			}
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
 			continue
 		}
@@ -586,7 +617,11 @@ func (g goRead) packageSources(dir, wantPackage, current string, workspaceTarget
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain)
 			continue
 		}
-		if hasBuildConstraint(f) || hasCgoImport(f) || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {
+		conditional := hasBuildConstraint(f) || hasCgoImport(f)
+		if conditional || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {
+			if conditional && g.deferImportConstraintStop(full, f, pending) {
+				continue
+			}
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
 			continue
 		}
@@ -596,6 +631,30 @@ func (g goRead) packageSources(dir, wantPackage, current string, workspaceTarget
 		}
 	}
 	return foundOrdinary
+}
+
+func (g goRead) deferImportConstraintStop(full string, file *ast.File, pending *[]string) bool {
+	if pending == nil || safeRaw(full) != full {
+		return false
+	}
+	if file == nil {
+		// Platform names are skipped before parsing and cannot choose the
+		// package clause. Check their source only to decide about this stop.
+		src, code := readSource(g.repo, full)
+		if code != "" {
+			return false
+		}
+		var err error
+		file, err = parser.ParseFile(token.NewFileSet(), full, src, parser.ParseComments|parser.SkipObjectResolution)
+		if err != nil {
+			return false
+		}
+	}
+	if file.Name.Name == "main" || file.Name.Name == "documentation" {
+		return false
+	}
+	*pending = append(*pending, full)
+	return true
 }
 
 func packageEntries(repo repositoryFS, name string) ([]fs.DirEntry, UnknownCode) {

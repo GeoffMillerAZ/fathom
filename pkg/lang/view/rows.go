@@ -71,9 +71,12 @@ type Row struct {
 	Fact       lang.Fact
 	Note       string
 	Site       SiteRow
-	ToI        *int
-	FromI      *int
-	EntityI    *int
+	// BodyTokenCount is the size of a Go symbol's fingerprinted body.
+	// Zero when the row carries no count.
+	BodyTokenCount int
+	ToI            *int
+	FromI          *int
+	EntityI        *int
 }
 
 // SiteRow is one recorded site of a reference: Reference is the reference's i, Line the site's line, 0 when the
@@ -111,10 +114,14 @@ func Rows(path string, errText string, r lang.Result) []Row {
 		Dialect: r.Dialect, Language: r.Language, Skipped: r.Skipped, Level: r.Level,
 		Incomplete: r.Incomplete, HasResult: true, NullArrays: null,
 	}})
-	for i, s := range r.Symbols {
-		rows = append(rows, Row{Kind: KindSymbol, Path: path, I: i, Symbol: s})
-	}
 	j := r.Joins
+	for i, s := range r.Symbols {
+		row := Row{Kind: KindSymbol, Path: path, I: i, Symbol: s}
+		if j != nil && i < len(j.BodyTokenCounts) && s.BodyFingerprint != "" {
+			row.BodyTokenCount = j.BodyTokenCounts[i]
+		}
+		rows = append(rows, row)
+	}
 	for i, s := range r.References {
 		s.Lines = slices.Clone(s.Lines)
 		row := Row{Kind: KindReference, Path: path, I: i, Reference: s}
@@ -188,6 +195,7 @@ type (
 		Path string  `json:"path"`
 		I    int     `json:"i"`
 		lang.Symbol
+		BodyTokenCount int `json:"body_token_count,omitempty"`
 	}
 	referenceLine struct {
 		Row  RowKind `json:"row"`
@@ -240,7 +248,7 @@ func (r Row) MarshalJSON() ([]byte, error) {
 		}
 		return json.Marshal(fileLine{r.Kind, r.Path, f.Error, f.Dialect, f.Language, f.Skipped, f.Level, f.Incomplete, f.HasResult, null})
 	case KindSymbol:
-		return json.Marshal(symbolLine{r.Kind, r.Path, r.I, r.Symbol})
+		return json.Marshal(symbolLine{r.Kind, r.Path, r.I, r.Symbol, r.BodyTokenCount})
 	case KindReference:
 		return json.Marshal(referenceLine{r.Kind, r.Path, r.I, r.Reference, r.ToI, r.FromI})
 	case KindUnresolved:

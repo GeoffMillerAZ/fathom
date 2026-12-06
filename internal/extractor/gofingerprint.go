@@ -47,11 +47,12 @@ const fingerprintPrefix = "v1:sha256:"
 // directive does not move it. Context independently hashes admitted authored
 // context. Withheld describes the absent body and signature values.
 type NodeFingerprint struct {
-	Body      string
-	Signature string
-	Context   string
-	Node      *core.SourceRange
-	Withheld  string
+	Body           string
+	BodyTokenCount int // normalized body tokens, zero when Body is absent
+	Signature      string
+	Context        string
+	Node           *core.SourceRange
+	Withheld       string
 }
 
 // FingerprintExtractor is the standalone door's optional exact-node read: the
@@ -91,18 +92,34 @@ func (g *goFingerprinter) node(from, to token.Pos) *core.SourceRange {
 	return &r
 }
 
-// value is the fingerprint of the bytes between from and to, "" when the span
-// holds no token or does not scan.
-func (g *goFingerprinter) value(from, to token.Pos) string {
+// tokens reads the normalized stream between from and to, nil on a scan error.
+func (g *goFingerprinter) tokens(from, to token.Pos) []goToken {
 	start, end := g.offset(from), g.offset(to)
 	if start < 0 || end < start || end > len(g.src) {
-		return ""
+		return nil
 	}
 	toks, ok := scanGoTokens(g.src[start:end])
-	if !ok || len(toks) == 0 {
+	if !ok {
+		return nil
+	}
+	return toks
+}
+
+func (g *goFingerprinter) value(from, to token.Pos) string {
+	toks := g.tokens(from, to)
+	if len(toks) == 0 {
 		return ""
 	}
 	return encodeTokens(toks)
+}
+
+// setBody hashes and counts the same normalized stream.
+func (g *goFingerprinter) setBody(fp *NodeFingerprint, from, to token.Pos) {
+	toks := g.tokens(from, to)
+	if len(toks) > 0 {
+		fp.Body = encodeTokens(toks)
+		fp.BodyTokenCount = len(toks)
+	}
 }
 
 func (g *goFingerprinter) withheld(why string) NodeFingerprint {
@@ -117,7 +134,7 @@ func (g *goFingerprinter) funcFact(fn *ast.FuncDecl) NodeFingerprint {
 		Node:      g.node(fn.Pos(), fn.End()),
 	}
 	if fn.Body != nil {
-		fp.Body = g.value(fn.Body.Lbrace, fn.Body.End())
+		g.setBody(&fp, fn.Body.Lbrace, fn.Body.End())
 	}
 	return g.complete(fp)
 }
@@ -132,11 +149,12 @@ func (g *goFingerprinter) typeFact(ts *ast.TypeSpec) NodeFingerprint {
 	if ts.Assign.IsValid() {
 		sigEnd = ts.Assign + 1
 	}
-	return g.complete(NodeFingerprint{
+	fp := NodeFingerprint{
 		Signature: g.value(ts.Pos(), sigEnd),
-		Body:      g.value(ts.Type.Pos(), ts.Type.End()),
 		Node:      g.node(ts.Pos(), ts.End()),
-	})
+	}
+	g.setBody(&fp, ts.Type.Pos(), ts.Type.End())
+	return g.complete(fp)
 }
 
 // valueFact: a var or const spec with one name. With values, the signature
@@ -155,11 +173,12 @@ func (g *goFingerprinter) valueFact(tok token.Token, vs *ast.ValueSpec) NodeFing
 		})
 	}
 	first, last := vs.Values[0], vs.Values[len(vs.Values)-1]
-	return g.complete(NodeFingerprint{
+	fp := NodeFingerprint{
 		Signature: g.value(vs.Pos(), first.Pos()),
-		Body:      g.value(first.Pos(), last.End()),
 		Node:      g.node(vs.Pos(), vs.End()),
-	})
+	}
+	g.setBody(&fp, first.Pos(), last.End())
+	return g.complete(fp)
 }
 
 // complete withholds a fact whose node or every value is missing: the
