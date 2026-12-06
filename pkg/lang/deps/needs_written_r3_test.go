@@ -198,3 +198,41 @@ func TestNeedsWrittenKeptIsNotWidened(t *testing.T) {
 		t.Errorf("widened %v, want %v", widened, want)
 	}
 }
+
+// openLog records every name opened through it, in order.
+type openLog struct {
+	fs.FS
+	mu    *sync.Mutex
+	names *[]string
+}
+
+func (o openLog) Open(name string) (fs.File, error) {
+	o.mu.Lock()
+	*o.names = append(*o.names, name)
+	o.mu.Unlock()
+	return o.FS.Open(name)
+}
+
+// Item 6: each occurrence is classed as its file is read, not held until
+// the walk ends: the provider directory a name runs through is read before
+// the walk opens the next file.
+func TestNeedsWrittenClassesPerFile(t *testing.T) {
+	root := writtenTree(t, map[string]string{"docs/a.md": "lib/docs/one.md\n", "docs/b.md": "nothing\n"})
+	var names []string
+	fsys := openLog{FS: os.DirFS(root), mu: &sync.Mutex{}, names: &names}
+	got, err := deps.Needs(t.Context(), fsys, writtenOpt())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := writtenKept(t, got)["lib/docs/one.md"]; !ok {
+		t.Fatal("lib/docs/one.md not kept")
+	}
+	a := slices.Index(names, "docs/a.md")
+	b := slices.Index(names, "docs/b.md")
+	if a < 0 || b < a {
+		t.Fatalf("opens %v: docs/a.md then docs/b.md", names)
+	}
+	if !slices.Contains(names[a:b], "lib/docs") {
+		t.Errorf("lib/docs not read between docs/a.md and docs/b.md: %v", names[a:])
+	}
+}

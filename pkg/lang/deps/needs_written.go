@@ -147,15 +147,15 @@ type needsWrittenOcc struct {
 	cut  byte // the byte that ended the run, 0 at the end of the file
 }
 
-// needsWrittenScan finds the W2 occurrences of provider in data.
-func needsWrittenScan(data []byte, provider, file string) []needsWrittenOcc {
-	var out []needsWrittenOcc
+// needsWrittenScan calls each with the W2 occurrences of provider in data,
+// in order: nothing is held past the call.
+func needsWrittenScan(data []byte, provider, file string, each func(needsWrittenOcc)) {
 	p := []byte(provider + "/")
 	line, counted := 1, 0
 	for from := 0; ; {
 		i := bytes.Index(data[from:], p)
 		if i < 0 {
-			return out
+			return
 		}
 		i += from
 		from = i + 1
@@ -175,7 +175,7 @@ func needsWrittenScan(data []byte, provider, file string) []needsWrittenOcc {
 		}
 		line += bytes.Count(data[counted:i], []byte("\n"))
 		counted = i
-		out = append(out, needsWrittenOcc{run: string(data[i:j]), file: file, line: line, cut: cut})
+		each(needsWrittenOcc{run: string(data[i:j]), file: file, line: line, cut: cut})
 	}
 }
 
@@ -280,7 +280,28 @@ func (n *needsRun) written() {
 		return false
 	}
 	unread := func(p, reason string) { w.WrittenUnread = append(w.WrittenUnread, NeedsSkip{Path: p, Reason: reason}) }
-	var occ []needsWrittenOcc
+	// Each occurrence is classed as its file is read, so only what the
+	// report holds outlives the file. The walk is lexical and a file's
+	// occurrences come in order, so the first that keeps a file is its
+	// smallest (file, line): the chain is that one step.
+	classify := func(o needsWrittenOcc) {
+		class, clean, why := n.writtenClass(o)
+		name := NeedsWrittenName{Path: clean, File: o.file, Line: o.line, Why: why}
+		switch class {
+		case writtenKept:
+			n.keep(clean, clean, "", NeedsWrittenPath, []NeedsStep{{File: o.file, Line: o.line, Kind: NeedsWrittenPath}})
+		case writtenGo:
+			w.WrittenGo = append(w.WrittenGo, name)
+		case writtenDirectory:
+			w.WrittenDirectories = append(w.WrittenDirectories, name)
+		case writtenPattern:
+			w.WrittenPatterns = append(w.WrittenPatterns, name)
+		case writtenMissing:
+			w.WrittenMissing = append(w.WrittenMissing, name)
+		case writtenLink:
+			w.WrittenLinks = append(w.WrittenLinks, name)
+		}
+	}
 	count := 0
 	stopped := false
 	_ = fs.WalkDir(n.fsys, ".", func(q string, d fs.DirEntry, err error) error {
@@ -321,31 +342,11 @@ func (n *needsRun) written() {
 			return nil
 		}
 		w.WrittenRead.Files++
-		occ = append(occ, needsWrittenScan(data, n.opt.Provider, q)...)
+		needsWrittenScan(data, n.opt.Provider, q, classify)
 		return nil
 	})
 	if stopped {
 		w.WrittenRead.Scope += NeedsWrittenCutScope
-	}
-	// The walk is lexical, so the first occurrence of a file is its
-	// smallest (file, line): the chain is that one step.
-	for _, o := range occ {
-		class, clean, why := n.writtenClass(o)
-		name := NeedsWrittenName{Path: clean, File: o.file, Line: o.line, Why: why}
-		switch class {
-		case writtenKept:
-			n.keep(clean, clean, "", NeedsWrittenPath, []NeedsStep{{File: o.file, Line: o.line, Kind: NeedsWrittenPath}})
-		case writtenGo:
-			w.WrittenGo = append(w.WrittenGo, name)
-		case writtenDirectory:
-			w.WrittenDirectories = append(w.WrittenDirectories, name)
-		case writtenPattern:
-			w.WrittenPatterns = append(w.WrittenPatterns, name)
-		case writtenMissing:
-			w.WrittenMissing = append(w.WrittenMissing, name)
-		case writtenLink:
-			w.WrittenLinks = append(w.WrittenLinks, name)
-		}
 	}
 	byName := func(a, b NeedsWrittenName) int {
 		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), strings.Compare(a.Why, b.Why))
