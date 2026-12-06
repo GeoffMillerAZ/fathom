@@ -1192,3 +1192,37 @@ func checkCookbookNeedsCheck(t *testing.T, out string) {
 		t.Errorf("needs -check: complete %v, kept %+v, want lib/tool/main.go a unit member whose chain is one entry step", n.Complete, n.Kept)
 	}
 }
+
+// checkCookbookNeedsWritten: recipe 26, -written (LX-69a). lib/README.md is proven by the line of docs/guide.md
+// that names it; lib/b/b.go is named too but a Go file is never kept by a written path, so it is listed in
+// written_go and stays unexplained (fail, exit 1); lib.keep is excluded and echoed.
+func checkCookbookNeedsWritten(t *testing.T, out string) {
+	t.Helper()
+	var n struct {
+		cookbookNeeds
+		Check struct {
+			Verdict     string   `json:"verdict"`
+			Unexplained []string `json:"unexplained"`
+			Counts      struct {
+				ProvenWritten *int `json:"proven_written"`
+			} `json:"counts"`
+		} `json:"check"`
+		WrittenGo []struct {
+			Path string `json:"path"`
+		} `json:"written_go"`
+		WrittenExclude []string `json:"written_exclude"`
+	}
+	cookbookDecode(t, "needs -written", out, &n)
+	written := false
+	for _, k := range n.Kept {
+		if k.Path == "lib/README.md" {
+			written = k.Reason == "written path" && len(k.Chain) == 1 && k.Chain[0].File == "docs/guide.md" && k.Chain[0].Line == 1
+		}
+	}
+	c := n.Check
+	if !written || c.Verdict != "fail" || c.Counts.ProvenWritten == nil || *c.Counts.ProvenWritten != 1 ||
+		len(c.Unexplained) != 1 || c.Unexplained[0] != "lib/b/b.go" || len(n.WrittenGo) != 1 || n.WrittenGo[0].Path != "lib/b/b.go" ||
+		len(n.WrittenExclude) != 1 || n.WrittenExclude[0] != "lib.keep" {
+		t.Fatalf("needs -written: kept %+v check %+v written_go %+v\n%s", n.Kept, c, n.WrittenGo, out)
+	}
+}
