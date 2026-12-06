@@ -558,6 +558,14 @@ func (f *tsFingerprintFile) ownedRegions(n *tsFingerprintSyntax) (body tsFingerp
 				return body, nil, false
 			}
 		case "interface_body":
+			// The grammar also calls interface accessor signatures methods.
+			// A method literally named get or set has an identifier name
+			// child, not an accessor keyword child.
+			if slices.ContainsFunc(n.children, func(child *tsFingerprintSyntax) bool {
+				return child.kind == "get" || child.kind == "set"
+			}) {
+				return body, nil, false
+			}
 		default:
 			return body, nil, false
 		}

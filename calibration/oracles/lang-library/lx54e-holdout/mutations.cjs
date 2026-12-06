@@ -1,7 +1,9 @@
 'use strict';
 const native = require('./native.cjs');
+const { predictedSkip } = require('./skip.cjs');
 const { pair } = require('./pairs.cjs');
 const { ts } = native;
+const { extname } = require('node:path');
 const shapeList = ['class', 'enum', 'function', 'function-variable', 'interface', 'method', 'type', 'variable'];
 
 function random(seed) {
@@ -33,9 +35,14 @@ const stableTree = (sf) => {
   return [nodes, native.tokens(sf, sf).map(native.visible)];
 };
 const sameTree = (a,b) => native.same(stableTree(a), stableTree(b));
-function reshape(row, edit, tag, seq, same = false, nested = false) {
+function reshape(row, edit, tag, seq, same = false, nested = false, rejectSkip = () => {}) {
   const { file, sf, entry, eligible } = row;
   const text = sub(sf.text, edit.start, edit.end, edit.text);
+  const skip = predictedSkip(Buffer.from(text));
+  if (skip) {
+    rejectSkip(extname(file).slice(1),text,skip);
+    return {skip};
+  }
   const parsed = native.parse(file, text);
   if (!parsed.sf || same && !sameTree(sf, parsed.sf)) return null;
   const amended = native.list(parsed.sf).filter(n => !n.reason);
@@ -135,7 +142,7 @@ function editFor(row, mode, rnd) {
   return null;
 }
 
-function mutation(bar, pop) {
+function mutation(bar, pop, rejectSkip = () => {}) {
   const seed = { b3: 5403, b5: 5405, b6: 5406 }[bar];
   const allotment = { b3: 14, b5: 20, b6: 11 }[bar];
   const modes = { b3: ['signature','body','context'], b5: ['lf-offset','crlf-offset'],
@@ -161,8 +168,9 @@ function mutation(bar, pop) {
       queue.attempted.add(row);
       const edit = editFor(row,mode,rnd);
       if (!edit) { add('no-site'); continue; }
-      const attempt = reshape(row,edit,bar+'/'+mode,pool.length,bar!=='b3',bar==='b3');
+      const attempt = reshape(row,edit,bar+'/'+mode,pool.length,bar!=='b3',bar==='b3',rejectSkip);
       if (!attempt) { add('native-refused-or-unstable'); continue; }
+      if (attempt.skip) { add('variant-skip:' + attempt.skip); continue; }
       const primary = attempt.pairs[0], truth = primary.expect;
       if (bar === 'b3' ? truth[mode] !== 'different' :
           Object.values(truth).includes('different') || bar === 'b5' && primary.a.span.start_byte === primary.b.span.start_byte) {

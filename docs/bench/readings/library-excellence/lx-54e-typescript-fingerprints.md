@@ -116,3 +116,16 @@ The Go-only delta, review symbol comparison and SQL identical-body
 query retain their existing admission. TypeScript delta and review stay
 unmeasured. TypeScript publishes no body token count. The separately
 operated T46-R14 holdout has no development input in this reading.
+
+## T56 development replay
+
+The original 891-file B8 development projection contains zero TypeScript
+interface accessor signatures in the native eligible files. It offered
+3,627 declarations. Both directions of the replay agree in both CLI
+transports. The original development B8 could detect an unexpected
+fingerprint where the shape occurred, but its population never exercised
+interface accessors. The five reduced getters and a setter keep their
+symbols and read `no-exact-node`. The ordinary interface methods,
+including names written as `get` and `set`, a class getter, an abstract
+method and an overload retain their exact facts. LX-54n records the
+withheld shape for a separate population of at least 30 signatures.

@@ -16,6 +16,32 @@ function refusalCounts(inProcess,worker) {
   return {inProcess:rawSymbols(inProcess).filter(present).length,
     worker:rawSymbols(worker).filter(present).length};
 }
+const knownSkips = new Set(['binary','oversize','generated','ambiguous','unclassified','no-extractor']);
+function readerState(row) {
+  if (row.error) return 'error';
+  if (row.result?.skipped) return knownSkips.has(row.result.skipped) ? row.result.skipped : 'other-skip';
+  if (row.result?.incomplete) return 'incomplete';
+  return row.result?.dialect === 'typescript' ? 'read' : 'wrong-dialect';
+}
+function skipEvidence(result) {
+  if (result == null) return [];
+  const fields = ['symbols','facts','references','unresolved','notes'].filter(key => {
+    const value = result[key];
+    return value != null && (!Array.isArray(value) || value.length > 0);
+  });
+  if (result.dialect !== undefined && result.dialect !== '') fields.push('dialect');
+  if (result.level !== undefined && result.level !== '') fields.push('level');
+  if (result.incomplete !== undefined && result.incomplete !== false) fields.push('incomplete');
+  return fields;
+}
+function skipIssue(expected, ...rows) {
+  if (expected) {
+    if (rows.some(row => readerState(row)==='read')) return 'predicted-skip-was-read';
+    if (rows.some(row => readerState(row)!==expected || skipEvidence(row.result).length)) return 'wrong-skip-outcome';
+    return null;
+  }
+  return rows.some(row => row.result?.skipped) ? 'unexpected-product-skip' : null;
+}
 const load = file => JSON.parse(fs.readFileSync(file));
 const put = (file,data) => fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n',{mode:0o600,flag:'wx'});
 
@@ -82,23 +108,29 @@ function shapeReceipts(stat,receipt) {
 
 function gradePairs(pairs,bar,args,root,receipt,privateLog) {
   const paths=[...new Set(pairs.flatMap(p=>[p.a.file,p.b.file]))];
-  const products=new Map();
+  const products=new Map(), skipIssues={};
   for(let i=0;i<paths.length;i+=32) {
     for(const [file,row] of emit(args.reader,root,paths.slice(i,i+32),true)) {
       const r=results(row);
-      products.set(file,{error:r.error,spans:group(r.symbols)});
+      const skip=skipIssue(null,row);
+      if (skip) {
+        bump(skipIssues,skip);
+        privateLog.push({bar,file,error:skip,expected:'read',observed:{inProcess:readerState(row)}});
+      }
+      products.set(file,{error:r.error,spans:group(r.symbols),skip});
     }
   }
-  return comparePairs(pairs,products,bar,receipt,privateLog);
+  return comparePairs(pairs,products,bar,receipt,privateLog,skipIssues);
 }
 
-function comparePairs(pairs,products,bar,receipt,privateLog = []) {
-  const stat={offered:0,graded:0,bodyless:0,shapes:{},equalChanged:{},different:{},issues:{},supplemental:{}};
+function comparePairs(pairs,products,bar,receipt,privateLog = [],skipIssues = {}) {
+  const stat={offered:0,graded:0,bodyless:0,shapes:{},equalChanged:{},different:{},issues:{...skipIssues},supplemental:{}};
   for(const p of pairs) {
     const supplement=p.role ? (stat.supplemental[p.role] ||= {offered:0,graded:0}) : null;
     if(supplement) supplement.offered++;
     else stat.offered++;
     const one=products.get(p.a.file), two=products.get(p.b.file);
+    if (one.skip || two.skip) continue;
     const a=fact(p.a,one.spans), b=fact(p.b,two.spans);
     const error=one.error || two.error ? 'incomplete-reader-outcome' : a.error || b.error;
     if(error) {
@@ -131,8 +163,23 @@ function comparePairs(pairs,products,bar,receipt,privateLog = []) {
 
 function gradeNode(expectation,row,worker,stat,privateLog) {
   const file=expectation.filename;
+  const observed={inProcess:readerState(row),worker:readerState(worker)};
+  function issue(error) {
+    bump(stat.issues,error);
+    const entry={bar:'b8',file,error,expected:expectation.skip||'read',observed};
+    if (error==='wrong-skip-outcome') {
+      entry.evidence={inProcess:skipEvidence(row.result),worker:skipEvidence(worker.result)};
+    }
+    privateLog.push(entry);
+  }
+  if (!equal(row,worker)) issue('transport-mismatch');
+  const skip=skipIssue(expectation.skip,row,worker);
+  if (skip) {
+    issue(skip);
+    stat.offered+=expectation.shape.length;
+  }
+  if (skip || expectation.skip) return;
   const {error,symbols}=results(row);
-  if(!equal(row,worker)) bump(stat.issues,'transport-mismatch');
   if(expectation.separators?.length) {
     const counts=refusalCounts(row,worker);
     const aggregate=expectation.control ? stat.separatorControls : stat.separatorFiles;
@@ -163,12 +210,12 @@ function gradeNode(expectation,row,worker,stat,privateLog) {
   }
   if(expectation.reason && !expectation.grammatical) {
     const counts=refusalCounts(row,worker);
-    if(counts.inProcess || counts.worker) bump(stat.issues,'grammar-refusal-published-a-fact');
+    if (counts.inProcess || counts.worker) issue('grammar-refusal-published-a-fact');
     return;
   }
   if(expectation.reason) return;
   stat.offered+=expectation.shape.length;
-  if(error) bump(stat.issues,'incomplete-reader-outcome');
+  if(error || results(worker).error) issue('incomplete-reader-outcome');
   const spans=group(symbols);
   const matched=new Set();
   for(const expected of expectation.shape) {

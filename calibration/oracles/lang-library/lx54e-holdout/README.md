@@ -105,3 +105,19 @@ The native-refused, grammar-accepted file and published value counts
 remain separate. Share the aggregate receipts only. The private case
 sources, manifests and findings stay with the operator. Held outcomes
 do not initiate reader changes.
+
+### Skip accounting and private B8 cases
+
+The native dry stage applies the selected dialects' binary, oversize
+and generated/minified header rules without invoking the product.
+It counts original skips by reason and excludes them from every
+offered bar. Format and mutation variants are screened separately.
+Predicted skips become frozen B8 probes with no offered declarations.
+The campaign checks their outcomes in both transports and grades
+unexpected product skips even when a file offers zero declarations.
+
+The aggregate result carries issue counts. A B8 incomplete outcome
+also gets a private record with the sealed filename, bar, expected
+status and bounded transport outcomes. Raw reader errors and source
+bytes stay out of this record. Use `t56-controls.cjs` to exercise the
+threshold and attribution controls on authored cases.

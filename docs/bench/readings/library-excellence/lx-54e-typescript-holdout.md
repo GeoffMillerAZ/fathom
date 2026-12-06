@@ -46,6 +46,17 @@ The campaign exited 0 after writing an aggregate result of FAIL.
 Standard output and standard error were empty. The one-shot marker
 and original evidence remain in operator custody.
 
+## T56 aggregate attribution
+
+The four located instrument cases came from two files whose generated
+skip was omitted by native admission. This accounts for the two B2
+incomplete outcomes and two B8 missing spans. The remaining B8 incomplete
+outcome has only an aggregate receipt because the instrument did not
+write a case. The five unexpected fingerprints were TypeScript interface
+accessor signatures admitted as ordinary interface methods. T56 repairs
+the instrument and withholds those facts while retaining the symbols.
+The independent campaign remains FAIL.
+
 ## Custody and exact identities
 
 | Input or receipt | Identity |

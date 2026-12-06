@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const native = require('./native.cjs');
+const { predictedSkip } = require('./skip.cjs');
 const prettier = require(path.join(process.env.FATHOM_LX54E_RUNTIME, 'tools/prettier'));
 const fields = Object.freeze({ body: 'body_fingerprint', signature: 'signature_fingerprint', context: 'context' });
 
@@ -31,7 +32,7 @@ function pair(a, sf, ap, b, bf, bp) {
 const bump = (obj, k, n = 1) => obj[k] = (obj[k] || 0) + n;
 const allowed = sf => native.list(sf).filter(e => !e.reason);
 
-async function formatPool(inputs, supply) {
+async function formatPool(inputs, supply, rejectSkip = () => {}) {
   const refusals = {}, unpaired = {};
   for (const f of inputs) {
     if (!f.eligible.length) continue;
@@ -43,6 +44,13 @@ async function formatPool(inputs, supply) {
       cursor = comma;
     }
     expanded += f.sf.text.slice(cursor);
+    const expandedSkip = predictedSkip(Buffer.from(expanded));
+    if (expandedSkip) {
+      rejectSkip(f.ext,expanded,expandedSkip);
+      bump(refusals,'expanded-skip:' + expandedSkip);
+      bump(unpaired,'expanded-skip:' + expandedSkip,f.eligible.length);
+      continue;
+    }
     const left = native.parse(f.file, expanded);
     if (!left.sf || !native.same(leaves.map(native.visible), native.tokens(left.sf, left.sf).map(native.visible))) {
       bump(refusals, 'expansion-refused-or-drift');
@@ -54,6 +62,13 @@ async function formatPool(inputs, supply) {
     catch {
       bump(refusals, 'formatter-refused');
       bump(unpaired, 'formatter-refused', f.eligible.length);
+      continue;
+    }
+    const printedSkip = predictedSkip(Buffer.from(printed));
+    if (printedSkip) {
+      rejectSkip(f.ext,printed,printedSkip);
+      bump(refusals,'printed-skip:' + printedSkip);
+      bump(unpaired,'printed-skip:' + printedSkip,f.eligible.length);
       continue;
     }
     const right = native.parse(f.file, printed);

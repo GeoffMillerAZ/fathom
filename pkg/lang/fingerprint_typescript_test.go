@@ -333,3 +333,49 @@ func TestTypeScriptFingerprintNestedTemplateDeclaration(t *testing.T) {
 		}
 	}
 }
+
+func TestTypeScriptFingerprintInterfaceAccessors(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+
+	for _, name := range []string{"adapter", "eb", "fn", "plugins", "schema"} {
+		t.Run(name, func(t *testing.T) {
+			src := "interface Box { get " + name + "(): number }"
+			s := tsFingerprintSymbol(t, tsFingerprintRead(t, reader, "sample.ts", src), "Box."+name)
+			if s.Node != nil || s.BodyFingerprint != "" || s.SignatureFingerprint != "" ||
+				s.ContextFingerprint != "" || s.FingerprintWithheld != "no-exact-node" {
+				t.Fatalf("interface getter must retain only its symbol: %+v", s)
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name, src, span string
+		body            bool
+	}{
+		{"Box.value", "interface Box { set value(next: number) }", "", false},
+		{"Box.get", "interface Box { get(): number; }", "get(): number;", false},
+		{"Box.set", "interface Box { set(next: number): void; }", "set(next: number): void;", false},
+		{"Box.value", "class Box { get value() { return 1; } }", "get value() { return 1; }", true},
+		{"Box.value", "abstract class Box { abstract value(): number; }", "abstract value(): number;", false},
+		{"value", "function value(): number;\nfunction value() { return 1; }", "function value(): number;", false},
+	} {
+		t.Run(tc.src, func(t *testing.T) {
+			s := tsFingerprintSymbol(t, tsFingerprintRead(t, reader, "sample.ts", tc.src), tc.name)
+			if tc.span == "" {
+				if s.Node != nil || s.BodyFingerprint != "" || s.SignatureFingerprint != "" ||
+					s.ContextFingerprint != "" || s.FingerprintWithheld != "no-exact-node" {
+					t.Fatalf("interface setter must retain only its symbol: %+v", s)
+				}
+				return
+			}
+			if s.Node == nil || tc.src[s.Node.StartByte:s.Node.EndByte] != tc.span ||
+				s.SignatureFingerprint == "" || s.ContextFingerprint == "" ||
+				(s.BodyFingerprint != "") != tc.body || s.FingerprintWithheld != "" {
+				t.Fatalf("existing exact fact changed: %+v", s)
+			}
+		})
+	}
+}

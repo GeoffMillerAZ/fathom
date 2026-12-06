@@ -6,7 +6,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { readManifest, selection, blob, sha } = require('./selection.cjs');
 const pins = require('./runtime.json');
-const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs'];
+const { predictedSkip } = require('./skip.cjs');
+const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
 const { minima, shapes } = require('./protocol.cjs');
 
 function runtime(dir) {
@@ -78,6 +79,7 @@ async function freeze(args, environment) {
   const directory = path.join(args.private,'source');
   fs.mkdirSync(directory,{mode:0o700});
   const base = [], inputDigests = {}, accepted = [], subjects = [];
+  const variantSkips = new Map();
   function save(filename, bytes) {
     writeNew(path.join(directory, filename), bytes);
     inputDigests[filename] = sha(bytes);
@@ -95,6 +97,12 @@ async function freeze(args, environment) {
       const filename = 'source-' + index + '-' + i + '.' + item.ext;
       const bytes = blob(pin.root,item.blob);
       save(filename,bytes);
+      const skip = predictedSkip(bytes);
+      if (skip) {
+        bump(counts.refusals,'skip:' + skip);
+        base.push({filename,skip,shape:[]});
+        continue;
+      }
       rawRows.push({ item, filename, parsed:native.parse(item.logical,bytes) });
     }
     const grammar = scanGrammar(directory,rawRows.map(row => row.filename),args.runtime);
@@ -128,12 +136,25 @@ async function freeze(args, environment) {
   const bars = { b2: [], b3: [], b5: [], b6: [] };
   const generated = {};
   let next = 0;
+  function skippedVariant(bar,ext,text,skip) {
+    const bytes = Buffer.from(text);
+    const key = ext + ':' + sha(bytes);
+    const counts = variantSkips.get(key)?.counts || {};
+    bump(counts,bar);
+    if (variantSkips.has(key)) return;
+    const filename = 'variant-' + next++ + '.' + ext;
+    save(filename,bytes);
+    variantSkips.set(key,{skip,counts});
+    base.push({filename,skip,shape:[],control:true});
+  }
   function supply(bar, ext, files, pairs) {
     const remap = new Map();
     for (const [file,text] of files) {
       const name = 'variant-' + next++ + '.' + ext;
+      const bytes = Buffer.from(text);
+      if (predictedSkip(bytes)) throw Error('skipped file was offered to a bar');
       remap.set(file,name);
-      save(name,Buffer.from(text));
+      save(name,bytes);
     }
     for (const input of pairs) {
       input.a.file = remap.get(input.a.file);
@@ -156,10 +177,11 @@ async function freeze(args, environment) {
   if (controlGrammar.some(control=>control.refusal)) throw Error('separator control must be grammar-accepted');
   base.push(...refusalControls.map(control=>({...control,grammatical:true})));
 
-  generated.b2 = await formatPool(accepted,(ext,files,pairs)=>supply('b2',ext,files,pairs));
+  generated.b2 = await formatPool(accepted,(ext,files,pairs)=>supply('b2',ext,files,pairs),
+    (ext,text,skip)=>skippedVariant('b2',ext,text,skip));
   const population = accepted.flatMap(f => f.eligible.map(entry => ({ ...f, entry })));
   for (const name of ['b3','b5','b6']) {
-    const { pool, rejects, shapeAccept, allocation } = mutation(name,population);
+    const { pool, rejects, shapeAccept, allocation } = mutation(name,population,(ext,text,skip)=>skippedVariant(name,ext,text,skip));
     generated[name] = { rejects, shapeAccept, allocation };
     for (const c of pool) {
       const ext = path.extname(c.files[0][0]).slice(1);
@@ -173,6 +195,12 @@ async function freeze(args, environment) {
     bump(total.byShape,e.shape);
     if (e.bodyless) total.bodyless++;
   }
+  const skippedVariants = {};
+  for (const {skip,counts} of variantSkips.values()) {
+    const stat = skippedVariants[skip] ||= {files:0,attempts:{}};
+    stat.files++;
+    for (const [bar,n] of Object.entries(counts)) bump(stat.attempts,bar,n);
+  }
   const nativeBars = Object.fromEntries(Object.entries(bars).map(([name,pairs])=>[name,nativeStats(pairs)]));
   nativeBars.b8 = total;
   const seal = { version:1, manifest:manifest.sha256, runtime:digest, instrument:instrumentDigest(),
@@ -180,7 +208,7 @@ async function freeze(args, environment) {
   const bytes = Buffer.from(JSON.stringify(seal) + '\n');
   const receipt = { version:1, manifest:manifest.sha256, plan:sha(bytes), runtime:digest,
     instrument:seal.instrument, node:pins.node, subjects:subjects.map(s=>s.counts),
-    minima, shapes, seeds:{b3:5403,b5:5405,b6:5406}, nativeBars, generated };
+    minima, shapes, seeds:{b3:5403,b5:5405,b6:5406}, nativeBars, generated, skippedVariants };
   writeNew(path.join(args.private,'private-plan.json'),bytes);
   writeNew(path.join(args.private,'preflight.json'),JSON.stringify(receipt,null,2)+'\n');
 }

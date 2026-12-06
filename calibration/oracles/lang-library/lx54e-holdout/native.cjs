@@ -131,7 +131,9 @@ function list(sf, splitMembers = []) {
       shape = 'method';
       body = node.body;
       if (ts.isConstructorDeclaration(node)) name = node.getChildren(sf).find(t => t.kind === ts.SyntaxKind.ConstructorKeyword);
-      if (!ts.isClassLike(node.parent) && !(ts.isMethodSignature(node) && ts.isInterfaceDeclaration(node.parent))) reason = 'method-outside-class-or-interface';
+      const inInterface = ts.isInterfaceDeclaration(node.parent);
+      if (inInterface && (ts.isGetAccessor(node) || ts.isSetAccessor(node))) reason = 'interface-accessor';
+      else if (!ts.isClassLike(node.parent) && !(inInterface && ts.isMethodSignature(node))) reason = 'method-outside-class-or-interface';
       if (ts.isClassExpression(node.parent) || ts.isClassDeclaration(node.parent) && !node.parent.name) reason = 'anonymous-or-expression-class-owner';
     } else if (ts.isClassLike(node)) {
       shape = 'class';
