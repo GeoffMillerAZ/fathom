@@ -113,53 +113,109 @@ function bodyEdit(row, rnd) {
   }
   return edits.length ? edits[rnd(edits.length)] : null;
 }
+function editFor(row, mode, rnd) {
+  const entry = row.entry;
+  if (mode === 'signature' && entry.node.name && entry.node.name.kind !== ts.SyntaxKind.PrivateIdentifier) {
+    return { start: entry.node.name.getStart(row.sf), end: entry.node.name.end, text: 'lxSignatureProbe' };
+  }
+  if (mode === 'body') return bodyEdit(row,rnd);
+  if (mode === 'context') return { start: 0, end: 0, text: '"lx context probe";\n' };
+  if (mode === 'lf-offset') return { start: 0, end: 0, text: '// déplacement\n\n' };
+  if (mode === 'crlf-offset') return { start: 0, end: 0, text: '// déplacement\r\n\r\n' };
+  if (mode === 'line') return { start: entry.start, end: entry.start, text: '// ordinary lycée\n' };
+  if (mode === 'jsdoc') return { start: entry.start, end: entry.start, text: '/** @deprecated probe */\n' };
+  if (mode === 'ts-directive') return { start: entry.start, end: entry.start, text: '// @ts-ignore\n' };
+  if (mode === 'block') {
+    const candidates = native.tokens(entry.node, row.sf).filter(t => t.start > entry.start && t.end > t.start);
+    if (candidates.length) {
+      const at = candidates[rnd(candidates.length)].start;
+      return { start: at, end: at, text: ' /* comment */ ' };
+    }
+  }
+  return null;
+}
+
 function mutation(bar, pop) {
   const seed = { b3: 5403, b5: 5405, b6: 5406 }[bar];
+  const allotment = { b3: 14, b5: 20, b6: 11 }[bar];
+  const modes = { b3: ['signature','body','context'], b5: ['lf-offset','crlf-offset'],
+    b6: ['line','block','jsdoc','ts-directive'] }[bar];
   const rnd = random(seed);
   const rejects = {};
   const add = key => rejects[key] = (rejects[key] || 0) + 1;
   const pool = [];
-  const shapeAccept = {};
-  const modes = { b3: ['signature','body','context'], b5: ['lf-offset','crlf-offset'],
-    b6: ['line','block','jsdoc','ts-directive'] }[bar];
-  for (const shape of shapeList) {
-    for (const mode of modes) {
-      const cohort = shuffle(pop.filter(row => row.entry.shape === shape),rnd);
-      let accepted = 0;
-      for (const row of cohort) {
-        if (accepted >= (bar === 'b3' ? 14 : bar === 'b5' ? 20 : 11)) break;
-        const entry = row.entry;
-        let edit;
-        if (mode === 'signature' && entry.node.name && entry.node.name.kind !== ts.SyntaxKind.PrivateIdentifier) {
-          edit = { start: entry.node.name.getStart(row.sf), end: entry.node.name.end, text: 'lxSignatureProbe' };
-        } else if (mode === 'body') edit = bodyEdit(row,rnd);
-        else if (mode === 'context') edit = { start: 0, end: 0, text: '"lx context probe";\n' };
-        else if (mode === 'lf-offset') edit = { start: 0, end: 0, text: '// déplacement\n\n' };
-        else if (mode === 'crlf-offset') edit = { start: 0, end: 0, text: '// déplacement\r\n\r\n' };
-        else if (mode === 'line') edit = { start: entry.start, end: entry.start, text: '// ordinary lycée\n' };
-        else if (mode === 'jsdoc') edit = { start: entry.start, end: entry.start, text: '/** @deprecated probe */\n' };
-        else if (mode === 'ts-directive') edit = { start: entry.start, end: entry.start, text: '// @ts-ignore\n' };
-        else if (mode === 'block') {
-          const candidates = native.tokens(entry.node, row.sf).filter(t => t.start > entry.start && t.end > t.start);
-          if (candidates.length) {
-            const at = candidates[rnd(candidates.length)].start;
-            edit = { start: at, end: at, text: ' /* comment */ ' };
-          }
-        }
-        if (!edit) { add('no-site'); continue; }
-        const attempt = reshape(row, edit, bar + '/' + mode, pool.length, bar !== 'b3', bar === 'b3');
-        if (!attempt) { add('native-refused-or-unstable'); continue; }
-        const truth = attempt.pairs[0].expect;
-        if (bar === 'b3' ? truth[mode] !== 'different' :
-            Object.values(truth).includes('different') || bar === 'b5' && attempt.pairs[0].a.span.start_byte === attempt.pairs[0].b.span.start_byte) {
-          add('native-orientation'); continue;
-        }
-        accepted++;
-        pool.push(attempt);
+  const bodylessDrawn = new Set();
+  const queues = shapeList.flatMap(shape => modes.map(mode => {
+    const rows = shuffle(pop.filter(row => row.entry.shape === shape),rnd);
+    const subgroup = mode === 'body' ? [] : rows.filter(row => row.entry.bodyless);
+    return {shape,mode,rows,subgroup,cursor:0,subgroupCursor:0,attempted:new Set(),accepted:0};
+  }));
+
+  function take(queue, reserveBodyless = false) {
+    const items = reserveBodyless ? queue.subgroup : queue.rows;
+    const pointer = reserveBodyless ? 'subgroupCursor' : 'cursor';
+    const mode = queue.mode;
+    while (queue[pointer] < items.length) {
+      const row = items[queue[pointer]++];
+      if (queue.attempted.has(row) || reserveBodyless && bodylessDrawn.has(row)) continue;
+      queue.attempted.add(row);
+      const edit = editFor(row,mode,rnd);
+      if (!edit) { add('no-site'); continue; }
+      const attempt = reshape(row,edit,bar+'/'+mode,pool.length,bar!=='b3',bar==='b3');
+      if (!attempt) { add('native-refused-or-unstable'); continue; }
+      const primary = attempt.pairs[0], truth = primary.expect;
+      if (bar === 'b3' ? truth[mode] !== 'different' :
+          Object.values(truth).includes('different') || bar === 'b5' && primary.a.span.start_byte === primary.b.span.start_byte) {
+        add('native-orientation');
+        continue;
       }
-      (shapeAccept[shape] ||= {})[mode] = accepted;
+      queue.accepted++;
+      pool.push(attempt);
+      if (primary.a.bodyless && primary.b.bodyless) bodylessDrawn.add(row);
+      return true;
+    }
+    return false;
+  }
+
+  function fill(eligible, full, reserveBodyless = false) {
+    while (!full()) {
+      let progress = false;
+      for (const queue of queues) {
+        if (full()) break;
+        if (eligible(queue) && take(queue,reserveBodyless)) progress = true;
+      }
+      if (!progress) break;
     }
   }
-  return { pool, rejects, shapeAccept };
+
+  const bodylessPopulation = pop.filter(row => row.entry.bodyless).length;
+  const bodylessTarget = Math.min(30,bodylessPopulation);
+  const stratumFull = () => bodylessDrawn.size >= bodylessTarget;
+  fill(q=>q.accepted < allotment,stratumFull,true);
+  // One viable shape may supply the stratum even when two of its modes have fewer than 30 allotted slots.
+  fill(()=>true,stratumFull,true);
+  const bodylessReserved = bodylessDrawn.size;
+  for (const queue of queues) {
+    while (queue.accepted < allotment && take(queue)) { /* fill the original mode allotment */ }
+  }
+
+  const nominal = queues.length * allotment;
+  const unfilledByShape = {};
+  for (const queue of queues) {
+    if (queue.accepted < allotment) {
+      unfilledByShape[queue.shape] = (unfilledByShape[queue.shape] || 0) + allotment - queue.accepted;
+    }
+  }
+  const initial = pool.length;
+  const pooledFull = () => pool.length >= nominal;
+  // First use other shapes, then use any remaining viable edit streams if the donor set runs out.
+  fill(q=>!(q.shape in unfilledByShape),pooledFull);
+  fill(()=>true,pooledFull);
+
+  const shapeAccept = {};
+  for (const {shape,mode,accepted} of queues) (shapeAccept[shape] ||= {})[mode] = accepted;
+  const allocation = { nominal, bodylessPopulation, bodylessReserved, bodylessUniqueDrawn:bodylessDrawn.size,
+    unfilledByShape, redistributed:pool.length-initial, unfilled:Math.max(0,nominal-pool.length) };
+  return { pool, rejects, shapeAccept, allocation };
 }
 module.exports = { mutation, shapeList, reshape, ownerControl };

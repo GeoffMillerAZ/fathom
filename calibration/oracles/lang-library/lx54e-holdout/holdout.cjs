@@ -159,8 +159,8 @@ async function freeze(args, environment) {
   generated.b2 = await formatPool(accepted,(ext,files,pairs)=>supply('b2',ext,files,pairs));
   const population = accepted.flatMap(f => f.eligible.map(entry => ({ ...f, entry })));
   for (const name of ['b3','b5','b6']) {
-    const { pool, rejects, shapeAccept } = mutation(name,population);
-    generated[name] = { rejects, shapeAccept };
+    const { pool, rejects, shapeAccept, allocation } = mutation(name,population);
+    generated[name] = { rejects, shapeAccept, allocation };
     for (const c of pool) {
       const ext = path.extname(c.files[0][0]).slice(1);
       supply(name,ext,c.files,c.pairs);

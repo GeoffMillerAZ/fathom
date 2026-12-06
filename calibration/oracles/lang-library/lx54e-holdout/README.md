@@ -59,7 +59,12 @@ copy and comparison label. Preserve the private directory and manifest.
 B2 expands spaces after native commas outside templates and invokes
 Prettier with the TypeScript parser and original filename. It grades
 each region independently, including every changed stream pair. B3, B5
-and B6 use the development seeds, mutation rules and per-shape targets.
+and B6 use the development seeds and mutation rules. The native sampler
+first reserves 30 distinct bodyless declarations where viable and
+then fills each shape and mode allotment. It redistributes shortages
+from the same population until it fills the pooled allotment or
+exhausts eligible edits. Preflight reports the reserved subgroup,
+unfilled allotments and redistributed counts separately.
 B3 also freezes every paired enclosing declaration and sibling for a
 nested edit, and a fixed class-owner context control. Supplemental pairs
 affect the grade and stay outside the seeded sample floors. B5 and B6
