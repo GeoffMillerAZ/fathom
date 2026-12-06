@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "path": "p.go",
+      "dialect": "go",
+      "measured": true,
+      "trusted": false,
+      "complete": false,
+      "complete_kinds": [
+        "embed",
+        "import"
+      ],
+      "edges": [
+        {
+          "from": "p.go",
+          "kind": "config-ref",
+          "raw": "go.mod",
+          "to": "go.mod",
+          "resolution": "file",
+          "version": "",
+          "line": 0,
+          "provenance": "builtin"
+        },
+        {
+          "from": "p.go",
+          "kind": "import",
+          "raw": "embed",
+          "to": "go:embed",
+          "resolution": "runtime",
+          "version": "",
+          "line": 3,
+          "provenance": "builtin"
+        },
+        {
+          "from": "p.go",
+          "kind": "embed",
+          "raw": "asset.txt",
+          "to": "asset.txt",
+          "resolution": "file",
+          "version": "",
+          "line": 5,
+          "provenance": "builtin"
+        }
+      ],
+      "unknowns": [
+        {
+          "from": "p.go",
+          "code": "unsupported-construct",
+          "raw": "p_linux.go",
+          "line": 0,
+          "decidable_by": [
+            "config-file",
+            "toolchain"
+          ]
+        }
+      ]
+    }
+  ]
+}

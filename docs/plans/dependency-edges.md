@@ -78,6 +78,8 @@ the pools, native oracle and admission bars. Confirm each row without reading he
 - [x] Clear constrained target-file unknowns on existing trusted Go directory imports [F87] [F88] {id: LX-73a, symbol: bindImportTarget, package: pkg/lang/deps, reachable_from: readGo, needs: LX-72}
 - [-] LX-73b Close the standalone other-package conditional-sibling slice at the [F111 count ceiling](../bench/readings/library-excellence/lx-73b-lx-73e-go-constraints.md). Go selected 13 of 100 required completions across 8,078 files. [F111] {id: LX-73b, disposition: refused, reason: "The native count reached 13 of the required 100 completions"}
 - [-] LX-73e Close marked same-clause sibling edges at the [F112 closure ceiling](../bench/readings/library-excellence/lx-73b-lx-73e-go-constraints.md). The projection changed zero of 8,078 closure completion states. The direct boundary gains inform LX-73g. [F112] {id: LX-73e, disposition: refused, reason: "Following marked siblings changed zero of 8,078 closure completion states"}
+- [ ] Classify Go generate, noinline and fix directives for dependency evidence [F117] {id: LX-73c, needs: LX-73g}
+- [x] Certify Go import and embed evidence when only package membership is unknown [F117] {id: LX-73g, symbol: finishGoKindCompleteness, package: pkg/lang/deps, reachable_from: ReadFiles, needs: LX-73a}
 
 ## Deferred
 

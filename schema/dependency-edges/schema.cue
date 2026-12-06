@@ -383,7 +383,30 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 		}
 		...
 	}]
+} | {
+	dialect:  "go"
+	complete: false
+	complete_kinds!: ["embed", "import"]
+	supplied_resolver?: _|_
+	measured:           bool
+	if !measured {
+		trusted: true
+	}
+	unknowns: [#GoKindUnknown, ...#GoKindUnknown]
+	edges: [...{
+		kind:       #Kind
+		resolution: #Resolution
+		if kind == "embed" || kind == "import" {
+			resolution: !="unknown"
+			if kind == "import" && resolution == "external" {
+				version: !=""
+			}
+		}
+		...
+	}]
 })
+
+#GoKindUnknown: #Unknown & {code: "unsupported-construct" | "parse-error" | "missing-config" | "read-limit"}
 
 #Batch: {
 	schema_version: 1

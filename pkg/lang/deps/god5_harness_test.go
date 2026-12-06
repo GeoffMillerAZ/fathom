@@ -142,7 +142,7 @@ func (h *god5Harness) read(ctx context.Context, input Input, src []byte) (god5Ob
 
 	// The extension arm overrides all import resolution. Project its relevant
 	// edges onto the baseline so its fallback cannot change other findings.
-	modeled := result{before}
+	modeled := result{FileDeps: before}
 	modeled.Edges = append(slices.Clone(before.Edges), edges...)
 	modeled.Unknowns = slices.DeleteFunc(slices.Clone(before.Unknowns), func(u Unknown) bool {
 		if god5WorkspaceUnknown(u) && u.Raw == name {

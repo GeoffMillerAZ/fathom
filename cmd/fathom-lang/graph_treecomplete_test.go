@@ -429,15 +429,11 @@ func TestGraphVerbsOutsideTreeScalarEqualsCommitOne(t *testing.T) {
 	}
 }
 
-// K401: depsKindScopedDialect must name every dialect the deps reader scopes
-// by kind. Read real fixtures through the reader: every read that comes back
-// with complete false and complete_kinds set belongs to a kind-scoped
-// dialect, and the JSON fixtures do come back that way. And F75-R2: the tree
-// reading of a read (K401) parts from its scalar stops only on shapes no
-// reader produces. On every fixture read, under the load arcs and under every
-// kind, a file is refused for the tree exactly when commit 1's rule stops it
-// with unmeasured-reader, and no file is marked explained. The fixtures carry
-// outside-tree reads, the shape where the two rules could part.
+// K401: an incomplete read with complete_kinds and no unknowns belongs
+// to a kind-scoped dialect. LX-73g Go reads carrying complete_kinds have
+// membership unknowns classed may. Under the load arcs and under every kind,
+// a fixture is refused for the tree exactly when the scalar rule adds
+// unmeasured-reader, and no read is marked explained (F75-R2).
 func TestDepsKindScopedDialectPinnedByReader(t *testing.T) {
 	reader, err := deps.New()
 	if err != nil {
@@ -445,7 +441,8 @@ func TestDepsKindScopedDialectPinnedByReader(t *testing.T) {
 	}
 	scoped := map[string]bool{}
 	outside := 0
-	for _, root := range []string{jsonRequireRoot, tsconfigRoot, graphRoot, outsideTreeRoot, filepath.Join("testdata", "graph-pyinit")} {
+	markedGo := 0
+	for _, root := range []string{jsonRequireRoot, tsconfigRoot, graphRoot, outsideTreeRoot, filepath.Join("testdata", "graph-pyinit"), filepath.Join("testdata", "graph-go-kind-complete")} {
 		repo := os.DirFS(root)
 		var inputs []deps.Input
 		if err := fs.WalkDir(repo, ".", func(p string, e fs.DirEntry, err error) error {
@@ -478,6 +475,13 @@ func TestDepsKindScopedDialectPinnedByReader(t *testing.T) {
 			if fd.Complete || fd.CompleteKinds == nil {
 				continue
 			}
+			if len(fd.Unknowns) > 0 {
+				if fd.Dialect != "go" || slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return !stopClassMay(string(u.Code)) }) {
+					t.Errorf("%s/%s: invalid kind-complete evidence with unknowns: %+v", root, fd.Path, fd)
+				}
+				markedGo++
+				continue
+			}
 			scoped[fd.Dialect] = true
 			if !depsKindScopedDialect(fd.Dialect) {
 				t.Errorf("%s/%s: dialect %q reads complete false with complete_kinds %v, but depsKindScopedDialect does not name it",
@@ -488,8 +492,22 @@ func TestDepsKindScopedDialectPinnedByReader(t *testing.T) {
 	if !scoped["json"] {
 		t.Fatalf("the fixtures produced no kind-scoped JSON read: %v", scoped)
 	}
+	if markedGo == 0 {
+		t.Fatal("the fixtures produced no kind-complete Go read with unknowns")
+	}
 	if outside == 0 {
 		t.Fatal("the fixtures produced no outside-tree read")
+	}
+}
+
+func TestGoScopedCompletenessMembershipStopsAreMay(t *testing.T) {
+	for _, code := range []deps.UnknownCode{
+		deps.UnknownUnsupportedConstruct, deps.UnknownParseError,
+		deps.UnknownMissingConfig, deps.UnknownReadLimit,
+	} {
+		if !stopClassMay(string(code)) || !stopInward(string(code)) {
+			t.Errorf("Go membership stop %q must count inward and be classed may", code)
+		}
 	}
 }
 

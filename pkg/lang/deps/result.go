@@ -121,10 +121,20 @@ func validEvidence(s DecidableBy) bool {
 	return false
 }
 
-type result struct{ FileDeps }
+type unknownSite uint8
+
+const (
+	otherUnknownSite unknownSite = 1 << iota
+	goMembershipUnknownSite
+)
+
+type result struct {
+	FileDeps
+	unknownSites unknownSite
+}
 
 func newResult(file, dialect string) result {
-	return result{FileDeps{Path: file, Dialect: dialect, Edges: []Edge{}, Unknowns: []Unknown{}}}
+	return result{FileDeps: FileDeps{Path: file, Dialect: dialect, Edges: []Edge{}, Unknowns: []Unknown{}}}
 }
 
 func (f *result) addEdge(e Edge) {
@@ -155,6 +165,12 @@ func (f *result) addEdge(e Edge) {
 }
 
 func (f *result) addUnknown(u Unknown) {
+	f.addUnknownFrom(u, otherUnknownSite)
+}
+
+func (f *result) addUnknownFrom(u Unknown, site unknownSite) {
+	// Track every emission, including unknowns a later pass removes or deduplicates.
+	f.unknownSites |= site
 	u.From, u.Line = f.Path, max(0, u.Line)
 	sources := []DecidableBy{}
 	if !validUnknownCode(u.Code) {

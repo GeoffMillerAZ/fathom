@@ -128,3 +128,17 @@ exportMarked: #DeclaredExport & [
 	{from: {ecosystem: "repo", name: "app/m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: true},
 	{from: {ecosystem: "repo", name: "app/n.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}},
 ]
+
+goScoped: #Batch & {
+	schema_version: 1
+	files: [{
+		path:     "app.go"
+		dialect:  "go"
+		measured: true
+		trusted:  false
+		complete: false
+		complete_kinds: ["embed", "import"]
+		edges: [{from: "app.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "runtime", version: "", line: 2, provenance: "builtin"}]
+		unknowns: [{from: "app.go", code: "unsupported-construct", raw: "app_linux.go", line: 0, decidable_by: ["toolchain"]}]
+	}]
+}

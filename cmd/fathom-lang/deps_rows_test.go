@@ -31,6 +31,35 @@ func TestDepsRowsJSONGolden(t *testing.T) {
 	}
 }
 
+func TestGoScopedCompletenessDepsAndFacts(t *testing.T) {
+	root := filepath.Join("testdata", "graph-go-kind-complete")
+	nested, stderr, code := runCmd(t, "deps", "-root", root, "p.go")
+	if code != 0 || stderr != "" {
+		t.Fatalf("deps exit %d: %s", code, stderr)
+	}
+	checkGolden(t, "deps-go-kind-complete.json", []byte(nested))
+	rows, stderr, code := runCmd(t, "deps", "-rows", "-root", root, "p.go")
+	if code != 0 || stderr != "" {
+		t.Fatalf("deps -rows exit %d: %s", code, stderr)
+	}
+	rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows))
+	if err != nil || string(rebuilt) != nested {
+		t.Fatalf("rows did not preserve scoped evidence: %v\n%s", err, rows)
+	}
+	wire, stderr, code := runCmd(t, "facts", "-root", root)
+	if code != 0 || stderr != "" {
+		t.Fatalf("facts exit %d: %s", code, stderr)
+	}
+	if err := validator(t, "facts")([]byte(wire)); err != nil {
+		t.Fatal(err)
+	}
+	var report factsReport
+	if err := json.Unmarshal([]byte(wire), &report); err != nil {
+		t.Fatal(err)
+	}
+	assertFactsSection(t, "files", report.Dependencies, "deps", "-root", root, "p.go", "p_linux.go")
+}
+
 // Without -rows the output remains the nested document. The declared export carries only edges.
 func TestDepsWithoutRowsUnchanged(t *testing.T) {
 	out, _, code := runCmd(t, "deps", "-root", depsRoot, "-dialect", "go", "lib/lib.go", "main.go")

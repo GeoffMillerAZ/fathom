@@ -323,11 +323,10 @@ func (b *graphBuild) dirNode(dir string) string {
 
 // depsKindScopedDialect reports whether the deps reader scopes a dialect's
 // completeness by kind: it reports complete false for every read and certifies
-// kinds only through complete_kinds, which it sets only when the read has no
-// unknown (pkg/lang/deps reader.go finishWithAdmission; today JSON, LX-58).
+// kinds through complete_kinds on a read without unknowns (JSON, LX-58).
 // For such a dialect an incomplete read is never explained by its unknowns.
-// TestDepsKindScopedDialectPinnedByReader reads fixtures through the deps
-// reader and fails when another dialect comes back kind-scoped.
+// A marked Go read always has membership unknowns classed may (LX-73g).
+// TestDepsKindScopedDialectPinnedByReader pins both reader shapes.
 func depsKindScopedDialect(dialect string) bool {
 	return dialect == "json"
 }
@@ -367,7 +366,9 @@ func (b *graphBuild) addDeps(files []deps.FileDeps) {
 		// unknowns are why it is incomplete, and each says its missing arc
 		// names no tree node (LX-40d). A kind-scoped dialect is never explained
 		// this way: its complete is false even with no unknown, and its reader
-		// withholds complete_kinds once any unknown exists. An unexplained
+		// withholds complete_kinds once any unknown exists. A Go read with
+		// complete_kinds has membership stops that count inward and are
+		// classed may, independent of the followed kinds. An unexplained
 		// incomplete read with no unknown classed may and an uncovered kind is
 		// refused for the tree (treeRefused), with or without the scalar stop:
 		// an unexplained read whose only unknowns are outside-tree gets no

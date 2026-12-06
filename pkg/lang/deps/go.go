@@ -55,8 +55,9 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 		return
 	}
 	dir := path.Dir(out.Path)
-	if path.Ext(out.Path) != ".go" || goConditionalName(path.Base(out.Path)) {
-		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
+	name := path.Base(out.Path)
+	if ext := path.Ext(name); ext != ".go" || goConditionalName(name) {
+		g.conditionalSourceUnknown("", ext == ".go" && !strings.HasPrefix(name, ".") && !strings.HasPrefix(name, "_"))
 	}
 	packageName := parsed.Name.Name
 	readingTest := strings.HasSuffix(out.Path, "_test.go")
@@ -117,10 +118,22 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 }
 
 func (g goRead) unknown(code UnknownCode, raw string, line int, sources ...DecidableBy) {
+	g.unknownFrom(otherUnknownSite, code, raw, line, sources...)
+}
+
+func (g goRead) unknownFrom(site unknownSite, code UnknownCode, raw string, line int, sources ...DecidableBy) {
 	if g.obs != nil {
 		g.obs.unknown(code)
 	}
-	g.out.addUnknown(Unknown{Code: code, Raw: raw, Line: line, DecidableBy: sources})
+	g.out.addUnknownFrom(Unknown{Code: code, Raw: raw, Line: line, DecidableBy: sources}, site)
+}
+
+func (g goRead) conditionalSourceUnknown(raw string, membership bool) {
+	site := otherUnknownSite
+	if membership {
+		site = goMembershipUnknownSite
+	}
+	g.unknownFrom(site, UnknownUnsupportedConstruct, raw, 0, DecideToolchain, DecideConfigFile)
 }
 
 func (g goRead) edge(kind Kind, raw, to string, res Resolution, version string, line int) {
@@ -590,11 +603,12 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			continue
 		}
 		conditionalName := goConditionalName(name)
-		if !validTreePath(full) || conditionalName || !e.Type().IsRegular() {
-			if conditionalName && e.Type().IsRegular() && g.deferImportConstraintStop(full, nil, pending) {
+		valid, regular := validTreePath(full), e.Type().IsRegular()
+		if !valid || conditionalName || !regular {
+			if conditionalName && regular && g.deferImportConstraintStop(full, nil, pending) {
 				continue
 			}
-			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
+			g.conditionalSourceUnknown(full, current != "" && conditionalName && valid && regular)
 			continue
 		}
 		src, code := readSource(g.repo, full)
@@ -617,12 +631,13 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain)
 			continue
 		}
-		conditional := hasBuildConstraint(f) || hasCgoImport(f)
+		constraintComment, cgoImport := hasBuildConstraint(f), hasCgoImport(f)
+		conditional := constraintComment || cgoImport
 		if conditional || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {
 			if conditional && g.deferImportConstraintStop(full, f, pending) {
 				continue
 			}
-			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain, DecideConfigFile)
+			g.conditionalSourceUnknown(full, current != "" && constraintComment && !cgoImport)
 			continue
 		}
 		foundOrdinary = foundOrdinary || !testCompanion

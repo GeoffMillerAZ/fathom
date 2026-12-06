@@ -49,7 +49,8 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 			unknownScope = true
 			continue
 		}
-		file.Complete = file.Complete && (file.Measured || file.Trusted) && len(file.Unknowns) == 0
+		goImportsComplete := file.Dialect == "go" && slices.Contains(file.CompleteKinds, deps.KindImport)
+		file.Complete = (file.Measured || file.Trusted) && (file.Complete && len(file.Unknowns) == 0 || goImportsComplete)
 		if file.Dialect != "" && !ruleID.MatchString(file.Dialect) {
 			file.Dialect = ""
 			file.Complete = false

@@ -7369,6 +7369,12 @@ of that boundary, without establishing that a second contributor already has mai
 
 **DEP-D2 amendment (2026-12-02, LX-64).** The closed unknown-code set includes `outside-tree` for a proof that no tracked file in the tree supplies the name. A build or a lockfile can identify its provider. `external-unpinned` asserts an external package and requires evidence of its absence from the tree. LX-64 registers the reason. Readers gain admission in their own rows.
 
+**DEP-D2 amendment (2026-12-06, LX-73g).** When an incomplete file carries
+`complete_kinds` and has unknowns, no unknown can hide, add or change an edge
+of a listed kind. Each construct of those kinds in the file's source has a
+resolved edge. The built-in Go reader admits the import and embed pair when
+every unknown emission concerns package membership under the LX-73g rule.
+
 **Conformance.** ADR-011 and ADR-066 apply. The product runs no toolchain, serializes no absolute path and produces byte-identical output across runs and checkout paths. ADR-092 holds the `pkg/lang` closure at 80. ADR-112 supplies the builder precedent. The door meets Vision 46 §7: held facts, a set and verdict, existing library and binary, independent oracles, and a named consumer.
 
 **Decision models.** None applies. Repository bytes and resolution inputs determine the facts, and independent runs grade them. Provider `none` supports the whole path. Consumers opt in by invoking the door.

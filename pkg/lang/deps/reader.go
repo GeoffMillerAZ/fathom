@@ -234,6 +234,15 @@ func (r *Reader) finishWithAdmission(f *result, state admission) {
 		f.Complete = false
 		f.CompleteKinds = slices.Clone(builtinDependencyKinds[f.Dialect])
 	}
+	if f.Dialect == "go" {
+		r.finishGoKindCompleteness(f)
+	}
+}
+
+func (r *Reader) finishGoKindCompleteness(f *result) {
+	if r.resolvers["go"] == nil && (f.Measured || f.Trusted) && len(f.Unknowns) > 0 && f.unknownSites == goMembershipUnknownSite {
+		f.CompleteKinds = []Kind{KindEmbed, KindImport}
+	}
 }
 
 func (r *Reader) applyDeclarations(f *result) {

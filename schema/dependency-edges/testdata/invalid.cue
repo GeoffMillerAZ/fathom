@@ -52,3 +52,27 @@ package dependencyedges
 // export: [{from: {ecosystem: "repo", name: "app/m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: "yes"}]
 // export: [{from: {ecosystem: "repo", name: "../m.py"}, to: {ecosystem: "repo", name: "app/__init__.py"}, implied: true}]
 // export: [{from: {ecosystem: "repo", name: "app/m.py"}, implied: true}]
+
+// Go kind-scoped completeness has a closed shape.
+// Refuse another dialect.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"python","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse no unknowns.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[],"unknowns":[]}]}
+// Refuse a scope wider than the admitted pair.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["build-input","embed","import"],"edges":[],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse an unsorted pair.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["import","embed"],"edges":[],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse scalar completeness.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":true,"complete_kinds":["embed","import"],"edges":[],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse no measured or trusted evidence.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":false,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse evidence from a supplied resolver.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}],"supplied_resolver":true}]}
+// Refuse an unknown outside the closed set.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[],"unknowns":[{"code":"outside-tree","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse an unresolved import.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[{"from":"app.go","kind":"import","raw":"missing","to":"","resolution":"unknown","version":"","line":1,"provenance":"builtin"}],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse an unresolved embed.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[{"from":"app.go","kind":"embed","raw":"missing","to":"","resolution":"unknown","version":"","line":1,"provenance":"builtin"}],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}
+// Refuse an external import without an archive pin.
+// case: {"schema_version":1,"files":[{"path":"app.go","dialect":"go","measured":true,"trusted":false,"complete":false,"complete_kinds":["embed","import"],"edges":[{"from":"app.go","kind":"import","raw":"example.org/m/p","to":"go:example.org/m+example.org/m/p","resolution":"external","version":"","line":1,"provenance":"builtin"}],"unknowns":[{"code":"unsupported-construct","raw":"p_linux.go","line":0,"decidable_by":["toolchain"],"from":"app.go"}]}]}

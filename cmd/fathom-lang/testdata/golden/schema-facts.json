@@ -573,7 +573,7 @@
         },
         "complete_kinds": {
           "const": ["embed", "import"],
-          "description": "Scoped JSON dependency evidence carried from the dependency view."
+          "description": "Edge kinds proved complete by the dependency view. Any unknown is independent of the listed kinds."
         },
         "edges": {
           "type": "array",

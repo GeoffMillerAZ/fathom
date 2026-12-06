@@ -110,6 +110,8 @@ type FileDeps struct {
 	Trusted  bool   `json:"trusted"`
 	Complete bool   `json:"complete"`
 	// CompleteKinds lists the edge kinds proved complete when Complete is false.
+	// Any unknown is independent of those kinds. The built-in Go reader can
+	// certify imports and embeds when only package membership is unknown.
 	// The list is sorted by wire value and omitted when empty.
 	CompleteKinds []Kind    `json:"complete_kinds,omitempty"`
 	Edges         []Edge    `json:"edges"`
