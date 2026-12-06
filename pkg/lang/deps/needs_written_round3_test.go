@@ -2,6 +2,7 @@ package deps_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -197,5 +198,37 @@ func TestNeedsWrittenClassifiesBeforeReadingNextFile(t *testing.T) {
 	if !slices.Contains(view.events[first+1:last], "lib/docs") &&
 		!slices.Contains(view.events[first+1:last], "lib/docs/one.md") {
 		t.Errorf("no target classification between the two file reads: %v", view.events)
+	}
+}
+
+func TestNeedsWrittenDotDotTakesPrecedenceOverGlobAndCut(t *testing.T) {
+	root := writtenTree(t, map[string]string{"note.md": "lib/docs/*/..\nlib/docs/..$X\n"})
+	got := needsRun(t, root, writtenOpt())
+	want := []deps.NeedsWrittenName{
+		{Path: "lib/docs/*/..", File: "note.md", Line: 1, Why: deps.NeedsWrittenDotDot},
+		{Path: "lib/docs/..", File: "note.md", Line: 2, Why: deps.NeedsWrittenDotDot},
+	}
+	if !slices.Equal(got.WrittenPatterns, want) {
+		t.Errorf("patterns %v, want %v", got.WrittenPatterns, want)
+	}
+	if kept := writtenKept(t, got); len(kept) != 0 {
+		t.Errorf("written keeps %v, want none", kept)
+	}
+}
+
+func TestNeedsWrittenFindsExactNameInWideProviderDirectory(t *testing.T) {
+	root := checkTree(t)
+	for index := range 4_097 {
+		writeFile(t, root, fmt.Sprintf("lib/wide/file-%04d.md", index), "provider contents\n")
+	}
+	const target = "lib/wide/file-4096.md"
+	writeFile(t, root, "note.md", target+"\n")
+	got := needsRun(t, root, writtenOpt())
+	want := deps.NeedsStep{File: "note.md", Line: 1, Kind: deps.NeedsWrittenPath}
+	if kept := writtenKept(t, got); len(kept) != 1 || kept[target] != want {
+		t.Errorf("written keeps %v, want %s with step %+v", kept, target, want)
+	}
+	if slices.ContainsFunc(got.WrittenMissing, func(name deps.NeedsWrittenName) bool { return name.Path == target }) {
+		t.Errorf("listed %s as missing", target)
 	}
 }

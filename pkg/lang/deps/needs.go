@@ -119,7 +119,7 @@ type NeedsOptions struct {
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
 	// Written (-written, LX-69a) reads every regular file under the root
-	// outside the provider and WrittenExclude, after the check's walk, and
+	// outside the provider and WrittenExclude, after every other walk, and
 	// keeps each regular non-Go provider file one of them names from the
 	// root, with reason NeedsWrittenPath (needs_written.go). It changes no
 	// stopper, complete value, needed directory or absent rule. A provider

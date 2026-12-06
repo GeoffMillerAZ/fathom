@@ -138,8 +138,8 @@ and the half of the gate that stands held as measured. Phase 2 is built as the n
 
 ### What was built
 
-- `pkg/lang/deps/needs_written.go`: options `Written` and `WrittenExclude`, the walk W1 (it runs inside the check,
-  after the check's own walk, so its limits never touch that walk), the occurrence W2, the classes W3, W3b and W4,
+- `pkg/lang/deps/needs_written.go`: options `Written` and `WrittenExclude`, the walk W1 (it runs after every other walk,
+  including widening), the occurrence W2, the classes W3, W3b and W4,
   reason and step kind `written path` (one new member of the shared enum), the report part `NeedsWritten`
   (`written_exclude`, `written_read`, `written_go`, `written_directories`, `written_patterns`, `written_missing`,
   `written_links`, `written_unread`, present only under `-written`) and `check.counts.proven_written`.
@@ -161,7 +161,7 @@ and the half of the gate that stands held as measured. Phase 2 is built as the n
 | B3 | 19 tests written from scratch: boundary 18 texts, each of the 24 excluded bytes, trailing dots and slashes with both `x` and `x.` present (4), start, end, no final newline, carriage return (4), NUL (3), `..`, `*`, `?` and a run cut at `[`, `{` and `$` with the shorter name present (9), directories (3), missing (3), links (3), the walk following no link (3), Go files with their package not needed (4), over the byte bound (3), each `-written-exclude` form (5) and misuse, provider `.` included (8) | none |
 | B4 | on both reduced mirrors (`kit-needs-check_test.sh`) and on a fixture tree: a file kept only by a written path deleted reads as before and moves to `written_missing`; a stray non-Go file named in a document reads proven and `proven_written` grows by one; the naming line removed reads unexplained; named only in an excluded file reads unexplained | none |
 | B5 | without `-written`, 12 of 12 outputs byte-identical to `origin/main`'s binary: `needs` and `needs -check` on the four public LX-67 subjects at their pins (tailscale, rclone, cli, prometheus) and on both mirrors of the tracked tree; the committed `needs.json` golden is unchanged | differ 0, measured |
-| B6 | a second run is the same bytes on both mirrors; every list sorted; bytes read reported (app-kit 12,069 files, 118,248,019 bytes; agentic-kit 9,659 files, 111,128,866 bytes); the written walk adds 0.34 s and 0.25 s to `needs -check` on the tracked tree; a consumer file over the byte bound naming nothing reads pass, naming a provider file reads fail with it in `written_unread`; the written walk's own file limit changes no verdict | verdict changes 0, by construction and measured |
+| B6 | a second run is the same bytes on both mirrors; every list sorted; bytes read reported (app-kit 12,069 files, 118,248,019 bytes; agentic-kit 9,659 files, 111,128,866 bytes); the written walk adds 0.34 s and 0.25 s to `needs -check` on the tracked tree; a consumer file over the byte bound naming nothing reads pass, naming a provider file reads fail with it in `written_unread`; the written walk's own file limit changes no verdict | verdict changes 0 in the limit fixtures. The written walk runs after the provider walk and widening |
 
 The LX-67 subject `fathom` (pin `9b44007`) is not in this clone's history; its shape (provider
 `third_party/agentic-kit`, every package outside it the consumer) is read on the tracked tree instead.
@@ -185,7 +185,8 @@ first by the view as `embed` targets, so they keep that stronger reason and `pro
 - A name that reaches an irregular file is listed in `written_missing` with a `why`; a pattern carries its `why`
   (`holds * or ?`, `the run ended at [, { or $`, `a .. segment`).
 - The written walk counts against `-max-files` on its own; past it each file is listed `max_files`. At the deadline
-  the file in hand is listed `deadline` and the walk stops; a stopped child's report lists nothing.
+  the report lists the first unread path as `deadline` and states that the remaining walk is unread.
+  A stopped child's report lists nothing.
 - A unit of a written keep is the file itself; it has no label, and it never appears in `reaches`.
 
 ### Registered, not built
@@ -223,7 +224,7 @@ and 17 for agentic-kit.
 
 | Mirror | Report SHA-256 before and after streaming |
 |---|---|
-| app-kit | `557d8dec288e6d3323ab20f27b8f046bc70775088b41b0ba4f44bce8084edb` |
+| app-kit | `557d8dec288e6d3323ab20f27b8b5f046bc70775088b41b0ba4f44bce8084edb` |
 | agentic-kit | `65fe68767388148693837cf2f62a2e4b9dd638798882facb0e8b8ce9694299b6` |
 
 ## Appendix: the harness output
