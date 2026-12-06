@@ -4088,7 +4088,7 @@
       {
         "name": "fingerprint",
         "state": "partial",
-        "reason": "TypeScript exact-node fingerprints pass the T46 development bars. The independently operated TypeScript holdout is owed.",
+        "reason": "TypeScript exact-node fingerprints pass the T46 development bars. The independent holdout on 2026-12-06 failed B2 and B8 on incomplete reader outcomes, missing spans and unexpected fingerprints.",
         "scope": "T46 eligibility across 891 non-declaration TypeScript files in the four pinned development selections.",
         "coverage": {
           "measure": "fingerprint_eligible_symbols",
@@ -4099,6 +4099,9 @@
         "evidence": [
           {
             "path": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54e-typescript-holdout.md"
           },
           {
             "path": "pkg/lang/fingerprint_typescript_test.go",
