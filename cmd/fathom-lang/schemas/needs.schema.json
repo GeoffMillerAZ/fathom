@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/needs.schema.json",
   "title": "fathom-lang needs (provisional)",
-  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. LX-69a adds -written and -written-exclude: the written_* keys and check.counts.proven_written, present only under -written. Without them the document is the same as before. Sorted and byte-identical across runs and checkout paths.",
+  "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. LX-69a adds -written and -written-exclude: the written_* keys and check.counts.proven_written, present only under -written. LX-70a adds -exposure under -check: counts of provider entries by directory and proof. Each optional feature adds its own fields. Sorted and byte-identical across runs and checkout paths.",
   "type": "object",
   "properties": {
     "schema_version": { "const": 1 },
@@ -27,6 +27,7 @@
     "limits": { "$ref": "#/$defs/Limits" },
     "deadline": { "type": "string" },
     "check": { "$ref": "#/$defs/Check" },
+    "exposure": { "$ref": "#/$defs/Exposure" },
     "written_exclude": { "description": "LX-69a, only under -written: the -written-exclude paths, cleaned and sorted. A file that lists the provider's files (a keep list, a manifest, a reading) proves every file it lists, so the caller excludes it.", "type": "array", "items": { "type": "string" } },
     "written_read": { "$ref": "#/$defs/WrittenRead" },
     "written_go": { "description": "LX-69a: written names of a provider Go file. A Go file is never kept by a written path: it is proven only as a member of a needed directory, and keeping one file of a package that is not needed would publish a package that does not build. Listed, changes nothing.", "type": "array", "items": { "$ref": "#/$defs/WrittenName" } },
@@ -43,12 +44,13 @@
       "description": "The reason of a kept file, and the kind of a chain step: a closed set. entry (LX-68) is the first step of the chain of a file kept through an -entry directory, and the kind of its reach; it is never a reason (an entry's files are unit members). written path (LX-69a, -written) is the reason of a non-Go provider file a file outside the provider names from the root, and the kind of its one chain step (the naming file and line). It never appears in reaches, and nothing is followed from the file. A written path says the file is named, not that it is read or run: a name in a comment, a changelog or a string counts.",
       "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo", "entry", "written path"]
     },
+    "StepKind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "written path"] },
     "Step": {
       "type": "object",
       "properties": {
         "file": { "type": "string" },
         "line": { "type": "integer", "minimum": 0 },
-        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "written path"] }
+        "kind": { "$ref": "#/$defs/StepKind" }
       },
       "required": ["file", "line", "kind"],
       "additionalProperties": false
@@ -149,6 +151,73 @@
         "failed_declarations": { "description": "Lines of -declared that fail the check: a carriage return, no reason, a path that is not clean or not under the provider, a duplicate, a directory, a path through a symbolic link, or no provider file.", "type": "array", "items": { "$ref": "#/$defs/FailedDeclaration" } }
       },
       "required": ["verdict", "counts", "unexplained", "absent", "declared", "declared_go", "redundant_declarations", "failed_declarations"],
+      "additionalProperties": false
+    },
+    "Exposure": {
+      "description": "LX-70a -exposure requires -check. Counts use the check's walk and are ranked by bytes descending, then declared plus unexplained bytes descending, then directory path. An unproven check only reports why exposure was withheld.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "totals": { "$ref": "#/$defs/ExposureTotals" },
+            "directories": { "type": "array", "items": { "$ref": "#/$defs/ExposureDirectory" } },
+            "declared_by_reason": { "description": "Exact declaration reason strings with their file counts and bytes, sorted by reason.", "type": "array", "items": { "$ref": "#/$defs/ExposureDeclaration" } }
+          },
+          "required": ["totals"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "withheld": { "const": "unproven" } },
+          "required": ["withheld"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ExposureTotals": {
+      "description": "Files count regular and irregular entries. Bytes are sizes of regular files. Symlinks are counted apart and carry no bytes.",
+      "type": "object",
+      "properties": {
+        "files": { "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "symlinks": { "type": "integer", "minimum": 0 },
+        "by_proof": { "type": "array", "items": { "$ref": "#/$defs/ExposureProof" } }
+      },
+      "required": ["files", "bytes", "symlinks", "by_proof"],
+      "additionalProperties": false
+    },
+    "ExposureDirectory": {
+      "type": "object",
+      "properties": {
+        "directory": { "description": "Path relative to the tree root of the directory directly holding the listed entries.", "type": "string", "minLength": 1 },
+        "files": { "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "symlinks": { "type": "integer", "minimum": 0 },
+        "by_proof": { "type": "array", "items": { "$ref": "#/$defs/ExposureProof" } },
+        "chain_length": { "description": "Step count of the shortest kept chain. Ties are broken by kept file path.", "type": "integer", "minimum": 1 },
+        "chain_start": { "description": "First file of the shortest kept chain.", "type": "string", "minLength": 1 }
+      },
+      "required": ["directory", "files", "bytes", "symlinks", "by_proof"],
+      "additionalProperties": false
+    },
+    "ExposureProof": {
+      "type": "object",
+      "properties": {
+        "proof": { "description": "First step kind of the kept chain, declared, or unexplained.", "anyOf": [{ "$ref": "#/$defs/StepKind" }, { "enum": ["declared", "unexplained"] }] },
+        "files": { "type": "integer", "minimum": 1 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["proof", "files", "bytes"],
+      "additionalProperties": false
+    },
+    "ExposureDeclaration": {
+      "type": "object",
+      "properties": {
+        "reason": { "type": "string", "minLength": 1 },
+        "files": { "type": "integer", "minimum": 1 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["reason", "files", "bytes"],
       "additionalProperties": false
     },
     "CheckCounts": {

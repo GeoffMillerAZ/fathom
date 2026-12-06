@@ -36,7 +36,8 @@
 # in the repository; kit-closure.sh is not changed.
 #
 # Usage:
-#   bash scripts/kit-needs-check.sh [--kit app-kit|agentic-kit]
+#   bash scripts/kit-needs-check.sh [--kit app-kit|agentic-kit] [--exposure]
+# --exposure prints a JSON array of both kits' exposure reports.
 # Test seams (scripts/kit-needs-check_test.sh): --tree DIR reads an existing
 # scratch copy, --reasons FILE takes step 1's input from FILE, --bin PATH
 # runs a built fathom-lang, --out DIR keeps each report as DIR/<kit>.json.
@@ -55,7 +56,7 @@ fail() {
   exit 1
 }
 usage() {
-  echo "kit-needs-check: usage: kit-needs-check.sh [--kit app-kit|agentic-kit] [--tree DIR] [--reasons FILE] [--bin PATH] [--out DIR]" >&2
+  echo "kit-needs-check: usage: kit-needs-check.sh [--kit app-kit|agentic-kit] [--exposure] [--tree DIR] [--reasons FILE] [--bin PATH] [--out DIR]" >&2
   exit 2
 }
 
@@ -64,6 +65,8 @@ tree=""
 reasons=""
 bin=""
 out=""
+exposure_args=()
+summary_fd=1
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --kit) [ "$#" -ge 2 ] || usage; kits=("$2"); shift ;;
@@ -71,6 +74,7 @@ while [ "$#" -gt 0 ]; do
     --reasons) [ "$#" -ge 2 ] || usage; reasons="$2"; shift ;;
     --bin) [ "$#" -ge 2 ] || usage; bin="$2"; shift ;;
     --out) [ "$#" -ge 2 ] || usage; out="$2"; shift ;;
+    --exposure) exposure_args=(-exposure); summary_fd=2 ;;
     *) usage ;;
   esac
   shift
@@ -141,6 +145,7 @@ for p in ${pids[@]+"${pids[@]}"}; do
 done
 
 rc=0
+reports=()
 for k in "${kits[@]}"; do
   mirror="third_party/${k}"
   cmd="$(cmd_of "${k}")"
@@ -155,12 +160,13 @@ for k in "${kits[@]}"; do
   ' "${WORK}/${k}.reasons" | LC_ALL=C sort > "${WORK}/${k}.declared"
   # Step 3.
   report="${WORK}/${k}.json"
+  reports+=("${report}")
   excludes_of "${k}" "${tree}" | LC_ALL=C sort -u > "${WORK}/${k}.exclude"
   exclude_args=()
   while IFS= read -r e; do exclude_args+=(-written-exclude "${e}"); done < "${WORK}/${k}.exclude"
   set +e
   "${bin}" needs -root "${tree}" -provider "${mirror}" -entry "${mirror}/${cmd}" -check -declared "${WORK}/${k}.declared" \
-    -written "${exclude_args[@]}" > "${report}" 2> "${WORK}/${k}.err"
+    -written "${exclude_args[@]}" ${exposure_args[@]+"${exposure_args[@]}"} > "${report}" 2> "${WORK}/${k}.err"
   code=$?
   set -e
   [ -z "${out}" ] || cp "${report}" "${out}/${k}.json"
@@ -177,7 +183,7 @@ for k in "${kits[@]}"; do
   proven="$(jq -r '.check.counts | .proven - .proven_written' "${report}")"
   if [ "${verdict}" = "pass" ] && [ "${code}" -eq 0 ]; then
     if [ "${ab}" -ge 1 ] && [ "${proven}" -ge "${ab}" ]; then
-      echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b; ${written} declarations redundant by a written path"
+      echo "kit-needs-check: ${mirror} passes: ${counts}; ${ab} kept only for a or b; ${written} declarations redundant by a written path" >&"${summary_fd}"
       continue
     fi
     rc=1
@@ -191,4 +197,7 @@ for k in "${kits[@]}"; do
   jq -r '.check.absent[] | "  absent \(.path) (\(.kind) at \(.file):\(.line))"' "${report}" >&2
   jq -r '.check.failed_declarations[] | "  failed declaration line \(.line) \(.path): \(.why)"' "${report}" >&2
 done
+if [ "${summary_fd}" -eq 2 ]; then
+  jq --slurp 'map({provider, exposure})' "${reports[@]}"
+fi
 exit "${rc}"

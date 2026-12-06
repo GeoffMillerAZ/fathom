@@ -273,12 +273,64 @@ for kit in app-kit agentic-kit; do
   # The tree is back to the baseline.
   expect "${kit}" pass '.check.counts.unexplained == 0' "restored"
 done
-# LX-69a (B2, B1): the tracked tree with kit-closure.sh's own reasons.
-mkdir -p "${TMP}/real"
-bash scripts/kit-needs-check.sh --bin "${TMP}/fathom-lang" --out "${TMP}/real" > "${TMP}/real.log" 2>&1 \
-  || { cat "${TMP}/real.log" >&2; fail "kit-needs-check.sh on the tracked tree"; }
+# LX-69a (B2, B1) and LX-70a (X6): the tracked tree with native keep reasons.
+mkdir -p "${TMP}/real" "${TMP}/real/tree"
+git ls-files -z | rsync -a --from0 --files-from=- . "${TMP}/real/tree/"
 for kit in app-kit agentic-kit; do
+  mirror="third_party/${kit}"
+  reasons="${TMP}/real/${kit}.reasons"
+  bash scripts/kit-closure.sh --kit "${kit}" --reasons > "${reasons}" \
+    || fail "${kit}: could not read closure reasons"
+  bash scripts/kit-needs-check.sh --kit "${kit}" --tree "${TMP}/real/tree" --reasons "${reasons}" \
+    --bin "${TMP}/fathom-lang" --out "${TMP}/real" --exposure \
+    > "${TMP}/real/${kit}.exposure.json" 2> "${TMP}/real/${kit}.log" \
+    || { cat "${TMP}/real/${kit}.log" >&2; fail "${kit}: kit needs check on the tracked tree"; }
   report="${TMP}/real/${kit}.json"
+  sizes="${TMP}/real/${kit}.sizes"
+  link_count=0
+  : > "${sizes}"
+  while IFS= read -r -d '' entry; do
+    mode="${entry%% *}"
+    file="${entry#*$'\t'}"
+    case "${mode}" in
+      100644|100755) printf '%s\t%s\n' "${file}" "$(wc -c < "${TMP}/real/tree/${file}" | tr -d ' ')" >> "${sizes}" ;;
+      120000) link_count=$((link_count + 1)) ;;
+      *) fail "${kit}: unsupported tracked mode ${mode} for ${file}" ;;
+    esac
+  done < <(git ls-files -s -z -- "${mirror}")
+  jq -e --argjson links "${link_count}" --rawfile sizes "${sizes}" --rawfile reasons "${reasons}" \
+    --slurpfile printed "${TMP}/real/${kit}.exposure.json" '
+    def totals_by_class:
+      sort_by(.letters) | group_by(.letters) | map({
+        letters: .[0].letters,
+        files: (map(.files) | add),
+        bytes: (map(.bytes) | add)
+      });
+    (reduce ($sizes | split("\n")[] | select(length > 0) | split("\t")) as $row
+      ({}; .[$row[0]] = ($row[1] | tonumber))) as $bytes_by_path
+    | (reduce ($reasons | split("\n")[] | select(length > 0) | split("\t")) as $row
+      ({}; .[$row[1]] += [$row[0]])) as $letters_by_path
+    | ([.check.declared[] | .path as $path | {
+        letters: ($letters_by_path[$path] | unique),
+        files: 1,
+        bytes: $bytes_by_path[$path]
+      }] | totals_by_class) as $expected
+    | ([.exposure.declared_by_reason[] | {
+        letters: ([.reason | scan("(^kit-closure\\.sh: |; )([a-e]|include) \\(") | .[1]] | unique),
+        files, bytes
+      }] | totals_by_class) as $actual
+    | $printed == [[{provider, exposure}]]
+    and .exposure.totals.files == ($bytes_by_path | length)
+    and .exposure.totals.bytes == ($bytes_by_path | [.[]] | add // 0)
+    and .exposure.totals.symlinks == $links
+    and .exposure.totals.files == .check.counts.files
+    and .exposure.totals.symlinks == .check.counts.symlinks
+    and ([.exposure.totals.by_proof[] | select(.proof != "declared" and .proof != "unexplained") | .files] | add // 0) == .check.counts.proven
+    and ([.exposure.totals.by_proof[] | select(.proof == "declared") | .files] | add // 0) == .check.counts.declared
+    and ([.exposure.totals.by_proof[] | select(.proof == "unexplained") | .files] | add // 0) == .check.counts.unexplained
+    and $actual == $expected
+  ' "${report}" >/dev/null || fail "${kit}: exposure disagrees with git modes, wc, check counts or native declaration reasons"
+  ok "${kit} X6: exposure matches git modes, wc, check counts and native declaration reasons"
   red="$(jq -r '[.kept[] | select(.reason == "written path") | .path] as $w | [.check.redundant_declarations[] | select(.path as $p | $w | index($p)) | .path] | .[]' "${report}")"
   n="$(printf '%s' "${red}" | grep -c . || true)"
   want="$(written_redundant "${kit}")"

@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"path"
 	"slices"
 	"strings"
@@ -103,6 +104,9 @@ type NeedsFailedDeclaration struct {
 
 // checkInput validates -entry and -declared before the read.
 func (n *needsRun) checkInput() error {
+	if n.opt.Exposure && !n.opt.Check {
+		return fmt.Errorf("%w: -exposure needs -check", ErrNeedsInput)
+	}
 	if len(n.opt.Declared) > 0 && !n.opt.Check {
 		return fmt.Errorf("%w: -declared needs -check", ErrNeedsInput)
 	}
@@ -253,7 +257,11 @@ func (n *needsRun) parseDeclared() {
 type needsCheckLink struct{ name, target string }
 
 // checkProvider lists the provider with the check's own walk (E4).
-func (n *needsRun) checkProvider() (files []string, links []needsCheckLink, irregular []string) {
+func (n *needsRun) checkProvider() (files []string, links []needsCheckLink, irregular []string, sizes map[string]int64) {
+	var totalBytes int64
+	if n.opt.Exposure {
+		sizes = make(map[string]int64)
+	}
 	n.rep.Check = &NeedsCheck{}
 	n.parseDeclared()
 	count := 0
@@ -289,12 +297,21 @@ func (n *needsRun) checkProvider() (files []string, links []needsCheckLink, irre
 			links = append(links, needsCheckLink{q, target})
 		case d.Type().IsRegular():
 			files = append(files, q)
+			if sizes != nil {
+				info, err := d.Info()
+				if err != nil || !info.Mode().IsRegular() || info.Size() < 0 || info.Size() > math.MaxInt64-totalBytes {
+					n.unread(q, "file size")
+				} else {
+					sizes[q] = info.Size()
+					totalBytes += info.Size()
+				}
+			}
 		default:
 			irregular = append(irregular, q)
 		}
 		return nil
 	})
-	return files, links, irregular
+	return files, links, irregular, sizes
 }
 
 // classifyProvider accounts for the listed entries after all proof is gathered.

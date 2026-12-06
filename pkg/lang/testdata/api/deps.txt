@@ -281,6 +281,52 @@ type NeedsDeclaration struct {
 }
     NeedsDeclaration is one line of the declared file.
 
+type NeedsExposure struct {
+	Totals           *NeedsExposureTotals       `json:"totals,omitempty"`
+	Directories      []NeedsExposureDirectory   `json:"directories,omitempty"`
+	DeclaredByReason []NeedsExposureDeclaration `json:"declared_by_reason,omitempty"`
+	// Withheld is NeedsUnproven when the check cannot account for the tree.
+	Withheld string `json:"withheld,omitempty"`
+}
+    NeedsExposure counts the provider's checked entries by directory and proof.
+
+type NeedsExposureCount struct {
+	Files int   `json:"files"`
+	Bytes int64 `json:"bytes"`
+}
+    NeedsExposureCount splits non-link entries from their regular-file bytes.
+
+type NeedsExposureDeclaration struct {
+	Reason string `json:"reason"`
+	NeedsExposureCount
+}
+    NeedsExposureDeclaration counts declared entries sharing an exact reason.
+
+type NeedsExposureDirectory struct {
+	Directory string `json:"directory"`
+	NeedsExposureTotals
+	ChainLength int    `json:"chain_length,omitempty"`
+	ChainStart  string `json:"chain_start,omitempty"`
+}
+    NeedsExposureDirectory groups files directly inside Directory, a slash path
+    relative to the tree root. ChainLength and ChainStart describe its shortest
+    kept chain, with ties broken by the kept file's path.
+
+type NeedsExposureProof struct {
+	Proof string `json:"proof"`
+	NeedsExposureCount
+}
+    NeedsExposureProof counts entries under the first step kind of their kept
+    chain, "declared", or "unexplained".
+
+type NeedsExposureTotals struct {
+	NeedsExposureCount
+	Symlinks int                  `json:"symlinks"`
+	ByProof  []NeedsExposureProof `json:"by_proof"`
+}
+    NeedsExposureTotals counts one directory or the entire provider. Symlinks
+    are listed apart, with no bytes and no proof class.
+
 type NeedsFailedDeclaration struct {
 	Line int    `json:"line"`
 	Path string `json:"path"`
@@ -341,6 +387,9 @@ type NeedsOptions struct {
 	// Check (-check, LX-68) lists the provider with its own walk and calls
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
+	// Exposure (-exposure, LX-70a) counts checked entries by directory
+	// and first-step proof, using the check walk. It needs Check.
+	Exposure bool
 	// Written (-written, LX-69a) reads every regular file under the root
 	// outside the provider and WrittenExclude, after every other walk, and
 	// keeps each regular non-Go provider file one of them names from the
@@ -407,6 +456,8 @@ type NeedsReport struct {
 	// NeedsOptions.Check. Under it, an absent target is listed there and
 	// not as a stopper, so Complete is read with absent targets set aside.
 	Check *NeedsCheck `json:"check,omitempty"`
+	// Exposure is present under NeedsOptions.Exposure.
+	Exposure *NeedsExposure `json:"exposure,omitempty"`
 	// NeedsWritten is present only under NeedsOptions.Written: its fields
 	// are top-level keys of the report (written_*).
 	*NeedsWritten

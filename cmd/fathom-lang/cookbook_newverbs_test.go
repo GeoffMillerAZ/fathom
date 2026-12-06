@@ -1192,6 +1192,22 @@ func checkCookbookNeedsCheck(t *testing.T, out string) {
 	}
 }
 
+func checkCookbookNeedsExposure(t *testing.T, out string) {
+	var report struct{ Exposure *exposureFixtureReport }
+	cookbookDecode(t, "needs -exposure", out, &report)
+	exposure := report.Exposure
+	if exposure == nil || exposure.Totals == nil || exposure.Totals.Files != 2 || exposure.Totals.Bytes != 19 ||
+		len(exposure.Directories) != 2 || len(exposure.DeclaredByReason) != 1 {
+		t.Fatalf("unexpected exposure: %+v\n%s", exposure, out)
+	}
+	core, docs := exposure.Directories[0], exposure.Directories[1]
+	if core.Directory != "lib/core" || core.ChainLength != 1 || core.ChainStart != "main.go" ||
+		len(core.ByProof) != 1 || core.ByProof[0].Proof != "import" || docs.Directory != "lib/docs" ||
+		exposure.DeclaredByReason[0].Reason != "read by people" {
+		t.Errorf("unexpected directory ranking or proof: %+v", exposure)
+	}
+}
+
 // checkCookbookNeedsWritten: recipe 26, -written (LX-69a). lib/README.md is proven by the line of docs/guide.md
 // that names it; lib/b/b.go is named too but a Go file is never kept by a written path, so it is listed in
 // written_go and stays unexplained (fail, exit 1); lib.keep is excluded and echoed.

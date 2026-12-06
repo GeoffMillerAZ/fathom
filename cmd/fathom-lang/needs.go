@@ -56,6 +56,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	flags.Var(&entries, "entry", "a package directory inside the provider that nothing imports, seeded as a needed directory (repeatable)")
 	declaredFile := flags.String("declared", "", "a file of provider paths kept by declaration, each a tab and a reason (needs -check)")
 	check := flags.Bool("check", false, "check the provider as it is: every file proven, declared or unexplained (exit 0 only on pass)")
+	exposure := flags.Bool("exposure", false, "count provider files and bytes by directory and proof (needs -check)")
 	written := flags.Bool("written", false, "also read every file outside the provider and keep each non-Go provider file one names from the root (a written path: named, not shown to be used)")
 	var writtenExclude stringList
 	flags.Var(&writtenExclude, "written-exclude", "a file or directory, relative to -root, the -written walk does not read (repeatable; exclude any file that lists the provider's files)")
@@ -83,6 +84,9 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *deadline <= 0 || *maxFiles <= 0 {
 		return usageError{errors.New("-deadline and -max-files must be positive")}
 	}
+	if *exposure && !*check {
+		return usageError{errors.New("-exposure needs -check")}
+	}
 	var declared []byte
 	if *declaredFile != "" {
 		if !*check {
@@ -103,7 +107,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	req := needsRequest{Options: deps.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
 		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles, Entries: entries, Declared: declared, Check: *check,
-		Written: *written, WrittenExclude: writtenExclude},
+		Exposure: *exposure, Written: *written, WrittenExclude: writtenExclude},
 		Deadline: *deadline, Memory: memory}
 	if req.Options.OnUnknown != deps.NeedsRefuse && req.Options.OnUnknown != deps.NeedsWiden {
 		return usageError{errors.New("-on-unknown is refuse or widen")}
@@ -204,6 +208,9 @@ func needsKilled(req needsRequest, reason string) *needsReport {
 		rep.Check = &deps.NeedsCheck{Verdict: deps.NeedsUnproven, Unexplained: []string{}, Absent: []deps.NeedsAbsent{},
 			Declared: []deps.NeedsDeclaration{}, DeclaredGo: []string{}, RedundantDeclarations: []deps.NeedsDeclaration{},
 			FailedDeclarations: []deps.NeedsFailedDeclaration{}}
+		if req.Options.Exposure {
+			rep.Exposure = &deps.NeedsExposure{Withheld: deps.NeedsUnproven}
+		}
 		if req.Options.Written {
 			zero := 0
 			rep.Check.Counts.ProvenWritten = &zero

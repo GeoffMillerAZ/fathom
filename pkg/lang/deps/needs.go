@@ -118,6 +118,9 @@ type NeedsOptions struct {
 	// Check (-check, LX-68) lists the provider with its own walk and calls
 	// every regular file proven, declared or unexplained (NeedsCheck).
 	Check bool
+	// Exposure (-exposure, LX-70a) counts checked entries by directory
+	// and first-step proof, using the check walk. It needs Check.
+	Exposure bool
 	// Written (-written, LX-69a) reads every regular file under the root
 	// outside the provider and WrittenExclude, after every other walk, and
 	// keeps each regular non-Go provider file one of them names from the
@@ -240,6 +243,8 @@ type NeedsReport struct {
 	// NeedsOptions.Check. Under it, an absent target is listed there and
 	// not as a stopper, so Complete is read with absent targets set aside.
 	Check *NeedsCheck `json:"check,omitempty"`
+	// Exposure is present under NeedsOptions.Exposure.
+	Exposure *NeedsExposure `json:"exposure,omitempty"`
 	// NeedsWritten is present only under NeedsOptions.Written: its fields
 	// are top-level keys of the report (written_*).
 	*NeedsWritten
@@ -1604,8 +1609,9 @@ func (n *needsRun) finish() NeedsReport {
 	}
 	var files, irregular []string
 	var links []needsCheckLink
+	var sizes map[string]int64
 	if n.opt.Check {
-		files, links, irregular = n.checkProvider()
+		files, links, irregular, sizes = n.checkProvider()
 	}
 	if n.opt.OnUnknown == NeedsWiden && len(n.widen) > 0 {
 		n.widenUnits()
@@ -1667,6 +1673,9 @@ func (n *needsRun) finish() NeedsReport {
 	r.Complete = len(r.Stoppers) == 0
 	if r.Check != nil {
 		n.verdict()
+		if n.opt.Exposure {
+			r.Exposure = n.buildNeedsExposure(files, links, irregular, sizes)
+		}
 	}
 	for _, s := range []*[]string{&r.Needed, &r.ConsumerDirs, &r.PassedThrough, &r.Limits.Reached} {
 		if *s == nil {

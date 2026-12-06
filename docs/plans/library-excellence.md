@@ -154,7 +154,9 @@ Bind open evidence rows to exact contracts as the implementations land. LX-59 is
 - [x] LX-69a Minimal vendoring (U19), first slice of LX-69: `needs -written` and `-written-exclude` keep a non-Go provider file a file outside the provider names from the tree root, with the naming line as its chain; a Go file is listed, never kept; directories, patterns, missing names and links are listed, never kept. `kit-needs-check.sh` passes it and its test pins 17 and 7 redundant declarations. Reading `lx-69a-written-paths.md`. 2 / 2 / 1 [LX-69a] {id: LX-69a, symbol: written, package: pkg/lang/deps, needs: LX-68}
 - [x] LX-69e Narrow kit conformance source retention to the shared call predicate, remove blanket testdata retention, and cite the upstream HK-3 test at its vendor pin. Prove the 52-file reduction, retained mirror and module counts, unchanged semantic and lab test sets, and gate under F108 and F108a. [LX-69e] {id: LX-69e, oracle: lexical, path: docs/bench/readings/library-excellence/lx-69e-kit-test-closure.md, pattern: "^LX-69e verdict: PASS$", needs: LX-69a}
 - [x] LX-69f Keep production Go files through stylesheet source globs in the kit mirror [F105, F105a] {id: LX-69f, oracle: lexical, path: scripts/kit-closure.sh, pattern: "^stylesheet_source[(][)] [{]$", eq: 1, needs: LX-69a}
-- [ ] LX-70 Minimal vendoring (U19): the exposure report. 3 / 3 / 2 [LX-70] {id: LX-70, needs: "LX-67,LX-41"}
+- [ ] LX-70 Minimal vendoring (U19): the exposure report. 3 / 3 / 2 [LX-70] {id: LX-70, needs: "LX-68,LX-69a"}
+- [x] LX-70a Rank checked provider directories by bytes and report file counts by first-step proof, declared reasons and unexplained files. Withhold exposure on an unproven check. [LX-70a] {id: LX-70a, symbol: buildNeedsExposure, package: pkg/lang/deps, reachable_from: Needs, needs: "LX-68,LX-69a"}
+- [ ] LX-70b Count qualified names written by the consumer per provider Go package against the type checker before building the package report. [LX-70b] {id: LX-70b, needs: LX-70a}
 
 ## Landed reader audit
 
