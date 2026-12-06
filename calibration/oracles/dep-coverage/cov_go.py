@@ -94,11 +94,16 @@ def native_import_identity(target):
     return identity
 
 
+def module_manifests(tracked):
+    """Return the module files visited by native capture with GOWORK off."""
+    return sorted(name for name in tracked if Path(name).name == 'go.mod')
+
+
 def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=None):
     root = root.resolve()
     tracked = set(tracked if tracked is not None else
                   (p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()))
-    modules = sorted(n for n in tracked if Path(n).name == 'go.mod')
+    modules = module_manifests(tracked)
     raw = []
     tables = {}
     membership = {}
@@ -209,18 +214,23 @@ def git(root, *args):
     return subprocess.check_output(['git', '-C', str(root), *args], stderr=subprocess.PIPE)
 
 
+def tree_entries(root, revision):
+    """Read path, mode and object ID from the pinned tree without opening source."""
+    for row in git(root, 'ls-tree', '-rz', revision).split(b'\0'):
+        if not row:
+            continue
+        meta, name = row.split(b'\t', 1)
+        mode, _, oid = meta.decode().split()
+        yield name.decode(), mode, oid
+
+
 def freeze(root, pin):
     if git(root, 'rev-parse', 'HEAD').decode().strip() != pin['commit']:
         raise ValueError('subject commit differs from preregistration')
     if git(root, 'status', '--porcelain', '--untracked-files=all', '--ignored=matching'):
         raise ValueError('subject checkout is not clean')
     tracked, selected, manifest, modes = [], [], [], Counter()
-    for row in git(root, 'ls-tree', '-rz', 'HEAD').split(b'\0'):
-        if not row:
-            continue
-        meta, name = row.split(b'\t', 1)
-        mode, kind, oid = meta.decode().split()
-        name = name.decode()
+    for name, mode, oid in tree_entries(root, 'HEAD'):
         modes[mode] += 1
         if mode in ('100644', '100755'):
             data = (root / name).read_bytes()

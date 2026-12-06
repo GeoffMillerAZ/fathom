@@ -1,6 +1,7 @@
 """Collect GOD native truth or rehearse grading in a fresh, private directory."""
 import argparse
 import base64
+from collections import Counter
 import hashlib
 import json
 import os
@@ -42,6 +43,21 @@ def parse_sums(texts):
             if parts.setdefault(part, checksum) != checksum:
                 raise ValueError('conflicting go.sum entries')
     return entries
+
+
+def checksum_manifest(source, commit):
+    """Validate only the pinned checksum files used by native module capture."""
+    entries = {name: (mode, oid) for name, mode, oid in cov_go.tree_entries(source, commit)}
+    regular = {name for name, (mode, _) in entries.items() if mode in ('100644', '100755')}
+    checksums = {name for name in entries if Path(name).name in ('go.sum', 'go.work.sum')}
+    active = checksums & {Path(mod).with_name('go.sum').as_posix()
+                          for mod in cov_go.module_manifests(regular)}
+    if not active <= regular:
+        raise ValueError('a needed checksum manifest is not a regular tracked file')
+    sums = parse_sums(cov_go.git(source, 'cat-file', 'blob', entries[name][1]).decode()
+                      for name in sorted(active))
+    return sums, {'active_checksum_files': len(active),
+                  'outside_build_checksum_files': len(checksums - active)}
 
 
 def mod_checksum(data):
@@ -216,6 +232,22 @@ class Campaign:
         self.pins = pins
         self.native_pin = native_pin
         self.rehearsal_origins = rehearsal_origins
+        self.sums = {}
+
+    def prepare_prefill(self, pool):
+        """Obtain a validated cache manifest for every pin before opening the run."""
+        counts = Counter()
+        by_subject = {}
+        for pin in self.pins[pool]:
+            name = pin['subject']
+            source = self.args.sources / name
+            if pool == 'rehearsal':
+                verify_rehearsal_origin(source, self.rehearsal_origins[name])
+            sums, receipt = checksum_manifest(source, pin['commit'])
+            by_subject[name] = sums
+            counts.update(receipt)
+        self.sums[pool] = by_subject
+        return dict(counts)
 
     def directory(self, pool):
         return self.args.output / ('private-' + pool)
@@ -253,8 +285,8 @@ class Campaign:
         for pin in self.pins[pool]:
             subject = self.directory(pool) / pin['subject']
             root = subject / 'primary'
-            tracked, _, _ = cov_go.freeze(root, pin)
-            sums = parse_sums((root / name).read_text() for name in tracked if Path(name).name == 'go.sum')
+            cov_go.freeze(root, pin)
+            sums = self.sums[pool][pin['subject']]
             prefill(subject / 'modules', subject / 'prefill', sums, subject / 'prefill.log')
 
     def native(self, pool):
@@ -369,9 +401,14 @@ def main():
             approved = rehearsal_origins(subjects, native_pin['subjects'])
         except (KeyError, OSError, TypeError, ValueError):
             parser.error('rehearsal custody is unverified')
+    campaign = Campaign(args, {args.pool: subjects}, native_pin, approved)
+    try:
+        manifest_counts = campaign.prepare_prefill(args.pool)
+    except (KeyError, OSError, TypeError, ValueError, subprocess.CalledProcessError):
+        parser.error('module-cache checksum manifests failed preflight')
     os.umask(0o077)
     args.output.mkdir()
-    campaign = Campaign(args, {args.pool: subjects}, native_pin, approved)
+    write(args.output / 'prefill-manifests.json', manifest_counts)
     return 0 if run(args.output, (args.pool,), campaign.action, truth_only=args.truth_only) else 1
 
 

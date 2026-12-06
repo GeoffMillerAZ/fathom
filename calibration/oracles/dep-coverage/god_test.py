@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -71,6 +72,84 @@ class CacheManifest(unittest.TestCase):
             god_run.parse_sums([valid, valid.replace('a'*43, 'b'*43)])
         with self.assertRaises(ValueError):
             god_run.parse_sums([valid.replace('example.org/pkg', 'example.org/../../pkg')])
+
+
+class PrefillManifestScope(unittest.TestCase):
+    def campaign(self, root, *, malformed_active=False):
+        source = root / 'sources' / 'fixture'
+        source.mkdir(parents=True)
+        sum_line = 'example.org/library v1.2.3/go.mod h1:' + 'a' * 43 + '=\n'
+        files = {
+            'go.mod': 'module example.org/fixture\n\ngo 1.27\n',
+            'go.sum': 'malformed active checksum\n' if malformed_active else sum_line,
+            'root.go': 'package fixture\n',
+            'nested/go.mod': 'module example.org/fixture/nested\n\ngo 1.27\n',
+            'nested/go.sum': sum_line.replace('v1.2.3', 'v1.2.4'),
+            'nested/child.go': 'package nested\n',
+            'testdata/example/go.sum': 'malformed inactive checksum\n',
+            'go.work.sum': 'workspace checksums are inactive with GOWORK off\n',
+        }
+        for name, content in files.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        cov_go.git(source, 'init', '-q')
+        cov_go.git(source, 'add', '-A')
+        cov_go.git(source, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.org',
+                   'commit', '-qm', 'freeze development fixture')
+        pin = {'subject': 'fixture', 'files': 2,
+               'commit': cov_go.git(source, 'rev-parse', 'HEAD').decode().strip(),
+               'selection_sha256': hashlib.sha256(b'nested/child.go\0root.go\0').hexdigest()}
+        here = root / 'instrument'
+        here.mkdir()
+        god_run.write(here / 'cov_go_pins.json', {'subjects': [pin]})
+        output = root / 'campaign'
+        return source, here, output, ['god_run.py', 'development', str(root / 'sources'),
+                                      str(output), '--truth-only']
+
+    def test_inactive_tracked_checksum_is_counted_without_being_parsed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, here, output, args = self.campaign(Path(tmp))
+
+            # Exercise the real prefill stage on a copy of the committed fixture.
+            # The cache fetcher is stubbed so the fixture stays offline.
+            def run_prefill(_output, pools, action, *, truth_only):
+                self.assertEqual(pools, ('development',))
+                self.assertTrue(truth_only)
+                checkout = output / 'private-development' / 'fixture' / 'primary'
+                shutil.copytree(source, checkout)
+                action('development', 'prefill')
+                return True
+
+            with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
+                  patch.object(god_run, 'run', side_effect=run_prefill),
+                  patch.object(god_run, 'prefill') as download):
+                self.assertEqual(god_run.main(), 0)
+            download.assert_called_once()
+            self.assertEqual(set(download.call_args.args[2]), {
+                ('example.org/library', 'v1.2.3'), ('example.org/library', 'v1.2.4'),
+            })
+            receipt = (output / 'prefill-manifests.json').read_text()
+            self.assertEqual(json.loads(receipt), {
+                'active_checksum_files': 2, 'outside_build_checksum_files': 2,
+            })
+            self.assertNotIn('testdata', receipt)
+            self.assertNotIn('fixture', receipt)
+
+    def test_malformed_active_checksum_refuses_before_campaign_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, here, output, args = self.campaign(Path(tmp), malformed_active=True)
+            stderr = io.StringIO()
+            with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
+                  patch.object(god_run, 'run') as run, contextlib.redirect_stderr(stderr),
+                  self.assertRaises(SystemExit) as error):
+                god_run.main()
+            self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+            self.assertFalse(output.exists())
+            self.assertEqual(stderr.getvalue().splitlines()[-1],
+                             'god_run.py: error: module-cache checksum manifests failed preflight')
+            self.assertNotIn('malformed active checksum', stderr.getvalue())
 
 
 class Stages(unittest.TestCase):
@@ -169,10 +248,12 @@ class RehearsalCustody(unittest.TestCase):
     def test_approved_rehearsal_does_not_need_sealed_pins(self):
         with tempfile.TemporaryDirectory() as tmp:
             here, args = self.campaign(Path(tmp), {})
-            with patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args):
-                with patch.object(god_run, 'run', return_value=True) as run:
-                    self.assertEqual(god_run.main(), 0)
-                    run.assert_called_once()
+            with (patch.object(god_run, 'HERE', here), patch.object(sys, 'argv', args),
+                  patch.object(god_run.Campaign, 'prepare_prefill', return_value={}) as prepare,
+                  patch.object(god_run, 'run', return_value=True) as run):
+                self.assertEqual(god_run.main(), 0)
+                prepare.assert_called_once_with('rehearsal')
+                run.assert_called_once()
 
     def test_unattested_subject_and_changed_revision_refuse_before_collection(self):
         unapproved = ({'subject': 'synthetic-held', 'commit': 'e' * 40}, {'commit': 'e' * 40})
