@@ -1,0 +1,24 @@
+{
+  "node": {
+    "version": "v24.21.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "sha256": "4cc6e0762050bb4922c4564da3902b738d202e6b353e91c08ed1f82ac039de98"
+  },
+  "typescript": {
+    "version": "6.0.3",
+    "sha256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39",
+    "archiveSha256": "33cd0ee1beaa8c9e9d15a9da836c62ddea4c34a42d7c2d349dbc80d94165d22a"
+  },
+  "prettier": {
+    "version": "3.6.2",
+    "archiveSha256": "bc81ab83674f175a8601b7d013786f48ec2507dd4a5fcf3415831ff13a875bdf"
+  },
+  "grammar": {
+    "gitCommit": "f975a621f4e7f532fe322e13c4f79495e0a7b2e7",
+    "sha256": "c621f0375a57aca7b5254437a0a017fddab7227908c4dab00e7e82d0f7614711"
+  },
+  "development": {
+    "readerCommit": "87769fce47a20df3e63a45d0d7a703417e293418"
+  }
+}
