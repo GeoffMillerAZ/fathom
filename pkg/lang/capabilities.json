@@ -3187,8 +3187,8 @@
       },
       {
         "name": "fingerprint",
-        "state": "partial",
-        "reason": "Python exact-node fingerprints pass the T43/T43a development bars. The independently operated Python holdout is owed.",
+        "state": "proven",
+        "reason": "Python exact-node fingerprints meet the T43/T43a development bars and the independent T45 holdout accepted under T47.",
         "scope": "T43a Python definition eligibility across all 4,078 files in the three pinned development selections.",
         "coverage": {
           "measure": "fingerprint_eligible_symbols",
@@ -3199,6 +3199,9 @@
         "evidence": [
           {
             "path": "docs/bench/readings/library-excellence/lx-54c-python-fingerprints.md"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54c-python-verdict.md"
           },
           {
             "path": "pkg/lang/fingerprint_python_test.go",
