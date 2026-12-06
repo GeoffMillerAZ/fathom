@@ -91,6 +91,33 @@ run || fail "print mode failed: $(cat "${TMP}/err")"
 grep -q 'card_test.go' "${TMP}/out" && fail "a test file nobody names is in the closure"
 ok "a package's test files are not its build closure"
 
+# F105 B3/B7: stylesheet source globs hold production inputs. A reference
+# to the same glob in prose still holds a test, and a deliberate test
+# declaration remains independently sufficient.
+mkdir -p "${C}/cmd/fathom/ui" "${K}/ui/scanned"
+printf 'package scanned\nconst Class = "text-accent"\n' > "${K}/ui/scanned/new.go"
+printf 'package scanned\n' > "${K}/ui/scanned/new_test.go"
+printf '@source "../../../%s/ui/scanned/*.go";\n' "${KP}" > "${C}/cmd/fathom/ui/input.css"
+printf 'SOURCE_DECLARATIONS=(\n  "../../../%s/ui/scanned/*.go"\n)\n' "${KP}" > "${C}/scripts/ui-css.sh"
+run --reasons || fail "stylesheet-only fixture failed: $(cat "${TMP}/err")"
+grep -Fq $'c\t'"${KP}/ui/scanned/new.go"$'\tcmd/fathom/ui/input.css' "${TMP}/out" || fail "the stylesheet glob did not keep a new production Go file"
+grep -Fq $'c\t'"${KP}/ui/scanned/new.go"$'\tscripts/ui-css.sh' "${TMP}/out" || fail "the build source array did not keep a new production Go file"
+if grep -Fq "${KP}/ui/scanned/new_test.go" "${TMP}/out"; then fail "a stylesheet-only glob kept a Go test file"; fi
+printf 'Prose names %s/ui/scanned/*.go.\n' "${KP}" >> "${C}/docs/notes.md"
+run --reasons || fail "prose-glob fixture failed: $(cat "${TMP}/err")"
+grep -Fq $'c\t'"${KP}/ui/scanned/new_test.go"$'\tdocs/notes.md' "${TMP}/out" || fail "a prose glob no longer keeps a Go test file"
+if grep -F "${KP}/ui/scanned/new_test.go" "${TMP}/out" | grep -Eq 'input\.css|ui-css\.sh'; then fail "stylesheet provenance leaked onto a test kept by prose"; fi
+printf 'Tokens: %s/cue/tokens/kit.cue.\n' "${KP}" > "${C}/docs/notes.md"
+printf '/*\n@source "../../../%s/ui/scanned/*.go";\n*/\n' "${KP}" >> "${C}/cmd/fathom/ui/input.css"
+run --reasons || fail "stylesheet comment fixture failed: $(cat "${TMP}/err")"
+grep -Fq $'c\t'"${KP}/ui/scanned/new_test.go"$'\tcmd/fathom/ui/input.css' "${TMP}/out" || fail "a glob mentioned in a stylesheet comment no longer keeps a Go test file"
+printf '@source "../../../%s/ui/scanned/*.go";\n' "${KP}" > "${C}/cmd/fathom/ui/input.css"
+printf '%s\t%s\n' 'ui/scanned/new_test.go' 'a deliberate Go test fixture' > "${C}/third_party/app-kit.include"
+run --reasons || fail "declared-test fixture failed: $(cat "${TMP}/err")"
+grep -Fq $'include\t'"${KP}/ui/scanned/new_test.go"$'\t' "${TMP}/out" || fail "a deliberately included test did not remain kept"
+rm "${C}/cmd/fathom/ui/input.css" "${C}/scripts/ui-css.sh" "${C}/third_party/app-kit.include"
+ok "stylesheet-only globs keep production Go, and prose and deliberate reasons still keep tests"
+
 run --check && fail "--check passed with no manifest"
 grep -q 'missing' "${TMP}/err" || fail "--check without a manifest should say it is missing"
 ok "--check without a manifest fails"

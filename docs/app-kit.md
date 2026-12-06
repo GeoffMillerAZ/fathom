@@ -1,5 +1,20 @@
 # App-kit adoption: evidence workspace
 
+## Stylesheet sources in the reduced mirror
+
+The app-kit mirror keeps a Go test file only when an independent keep
+reason names it. A stylesheet source glob supplies a keep reason for
+production Go files. The current mirror retains production Go files for
+the stylesheet scan and no Go test source. The resulting CSS drops
+`!hidden`, `bg-black`, `bg-white`, `focus-visible:outline-none`, `m-auto`,
+`max-w-4xl`, `outline-none`, `resize`, `shadow-md`, `text-3xl` and
+`text-black`. The role tokens and explicit prose stylesheet remain
+covered. The [LX-69f reading](bench/readings/library-excellence/lx-69f-stylesheet-source-globs.md)
+records the comparison.
+
+Offer the kit stylesheet guide this sentence for production mirrors.
+A stylesheet source glob need not keep test files in a reduced mirror.
+
 Contribution review (C-R14): no candidate. Go field ranking and symbol-page totals
 are application search policy. Capability `interaction.command-palette` (catalog
 `3ee2c1f`, query `search`, profile `go-web`) leaves grouping and ranking with the

@@ -48,6 +48,9 @@
 # otherwise and --check fails on it. --check also runs go build and go vet
 # over the reduced mirror.
 #
+# A stylesheet source glob keeps production Go files and supplies no reason
+# for a _test.go file. Another reason can still keep that test file.
+#
 # Usage:
 #   bash scripts/kit-closure.sh [--kit app-kit|agentic-kit] MODE
 #   (no mode)   print the computed closure
@@ -215,13 +218,78 @@ scan_pathspecs() {
   for e in ${SCAN_EXCLUDE[@]+"${SCAN_EXCLUDE[@]}"}; do printf ':!%s\n' "${e%%|*}"; done
 }
 
+# stylesheet_source recognizes a whole @source directive or a literal
+# SOURCE_DECLARATIONS entry in the stylesheet build script. An ordinary
+# mention on the same line, including a comment, keeps its existing meaning.
+stylesheet_source() {
+  local mode
+  case "$1" in
+    *.css) mode=css ;;
+    scripts/ui-css.sh) mode=script ;;
+    *) return 1 ;;
+  esac
+  awk -v at="$2" -v mode="${mode}" '
+    # A quoted /* is part of a source glob, not a comment.
+    function plain_css_line(line,    i,c,n,clean,was_quoted) {
+      was_quoted = quote != ""
+      for (i = 1; i <= length(line); i++) {
+        c = substr(line, i, 1)
+        n = substr(line, i + 1, 1)
+        if (comment) {
+          if (c == "*" && n == "/") { comment = 0; i++ }
+        } else if (quote != "") {
+          clean = clean c
+          if (c == "\\" && n != "") { clean = clean n; i++ }
+          else if (c == quote) quote = ""
+        } else if (c == "/" && n == "*") {
+          comment = 1; i++
+        } else {
+          if (c == "\"" || c == sprintf("%c", 39)) quote = c
+          clean = clean c
+        }
+      }
+      return !was_quoted && clean == line && quote == "" && !comment
+    }
+    function css_source(line,    q) {
+      if (line !~ /^[[:space:]]*@source[[:space:]]+/ || line !~ /;[[:space:]]*$/) return 0
+      sub(/^[[:space:]]*@source[[:space:]]+/, "", line)
+      sub(/[[:space:]]*;[[:space:]]*$/, "", line)
+      q = substr(line, 1, 1)
+      return (q == "\"" || q == sprintf("%c", 39)) && substr(line, length(line), 1) == q &&
+             index(substr(line, 2, length(line) - 2), q) == 0
+    }
+    mode == "script" {
+      if (/^SOURCE_DECLARATIONS=\([[:space:]]*$/) sources = 1
+      else if (sources && /^[[:space:]]*\)[[:space:]]*$/) sources = 0
+      if (/^render_expected_input\(\)[[:space:]]*\{/) expected = 1
+      if (expected && /^[[:space:]]*cat <<.*EOF/) { css = 1; next }
+      if (css && /^EOF$/) { css = 0; expected = 0 }
+    }
+    (mode == "css" || css) {
+      directive = plain_css_line($0) && css_source($0)
+    }
+    NR == at {
+      source = ((mode == "css" || css) && directive) || (sources && $0 ~ /^[[:space:]]*"[^"]+"[[:space:]]*$/)
+      exit
+    }
+    END { exit !source }
+  ' "$1"
+}
+
 # Mirror paths named by the repository's own non-Go files, normalized, as
-# "<naming file>\t<path>".
+# "<naming file>\t<path>\t<source role>".
 references() {
-  local specs=()
+  local specs=() src at ref role
   while IFS= read -r s; do specs+=("${s}"); done < <(scan_pathspecs)
-  git grep --untracked -oE "${MIRROR}/[^][[:space:]\"'\`():,;<>|#{}\$\\]+" -- "${specs[@]}" \
-    | sed -E 's/[.]+$//; s|/+$||; s|^([^:]*):|\1	|' | LC_ALL=C sort -u
+  git grep --untracked -noE "${MIRROR}/[^][[:space:]\"'\`():,;<>|#{}\$\\]+" -- "${specs[@]}" \
+    | sed -E 's/[.]+$//; s|/+$||; s|^([^:]*):([0-9]+):|\1\t\2\t|' \
+    | while IFS=$'\t' read -r src at ref; do
+        role=ordinary
+        if [[ "${ref}" == *'*'* ]] && stylesheet_source "${src}" "${at}"; then
+          role=stylesheet
+        fi
+        printf '%s\t%s\t%s\n' "${src}" "${ref}" "${role}"
+      done | LC_ALL=C sort -u
 }
 
 # A glob over the mirror root is a scope (third_party/<kit>/**), not a reference.
@@ -260,19 +328,25 @@ resolve_links() {
 # ${WORK}/dirs, ${WORK}/scopes, ${WORK}/cited; directories are checked last,
 # against the finished closure.
 resolve_references() {
-  local src ref match found real names=() c
+  local src ref role match found real names=() c
   for c in ${CITED[@]+"${CITED[@]}"}; do names+=("${MIRROR}/${c%%|*}"); done
   : > "${WORK}/dirs"
   : > "${WORK}/scopes"
   : > "${WORK}/cited"
-  while IFS=$'\t' read -r src ref; do
+  while IFS=$'\t' read -r src ref role; do
     if [[ "${ref}" == *'*'* ]] && is_scope "${ref}"; then
       printf '%s\t%s\n' "${ref}" "${src}" >> "${WORK}/scopes"
     elif [[ "${ref}" == *'*'* ]] && ! in_list "${ref}" ${names[@]+"${names[@]}"}; then
       found=0
       while IFS= read -r match; do
         match="$(resolve_links "${match}")"
-        is_file "${match}" && { printf 'c\t%s\t%s\n' "${match}" "${src}" >> "${WORK}/tagged"; found=1; }
+        if is_file "${match}"; then
+          found=1
+          if [ "${role}" = stylesheet ] && [[ "${match}" == *_test.go ]]; then
+            continue
+          fi
+          printf 'c\t%s\t%s\n' "${match}" "${src}" >> "${WORK}/tagged"
+        fi
       done < <(compgen -G "${ref}" || true)
       [ "${found}" -eq 1 ] || fail "${ref} (named in ${src}) matches nothing in the mirror — run: task sync-kit, or fix the reference"
     elif real="$(resolve_links "${ref}")" && [ "${real}" != "${ref}" ]; then
