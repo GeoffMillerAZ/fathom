@@ -60,8 +60,9 @@ const (
 const NeedsWrittenIrregular = "an irregular file, not a regular one"
 
 // NeedsWrittenName is one occurrence that keeps nothing: its text (the
-// provider path, a slash, the run, trailing dots and slashes removed), the
-// file and line that hold it, and why, for a pattern.
+// provider path, a slash, the run, trailing dots and slashes removed; a run
+// with a .. segment as written), the file and line that hold it, and why,
+// for a pattern.
 type NeedsWrittenName struct {
 	Path string `json:"path"`
 	File string `json:"file"`
@@ -131,9 +132,10 @@ func needsWrittenPathByte(b byte) bool {
 	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '_' || b == '-' || b == '.' || b == '/'
 }
 
-// needsWrittenOcc is one W2 occurrence.
+// needsWrittenOcc is one W2 occurrence: run is the text as written, its
+// trailing dots and slashes not yet removed.
 type needsWrittenOcc struct {
-	text string
+	run  string
 	file string
 	line int
 	cut  byte // the byte that ended the run, 0 at the end of the file
@@ -167,7 +169,7 @@ func needsWrittenScan(data []byte, provider, file string) []needsWrittenOcc {
 		}
 		line += bytes.Count(data[counted:i], []byte("\n"))
 		counted = i
-		out = append(out, needsWrittenOcc{text: strings.TrimRight(string(data[i:j]), "./"), file: file, line: line, cut: cut})
+		out = append(out, needsWrittenOcc{run: string(data[i:j]), file: file, line: line, cut: cut})
 	}
 }
 
@@ -188,16 +190,21 @@ const (
 // segment must be an entry of its parent, spelled exactly, and its type is
 // the entry's: a symbolic link anywhere on the path is a link, never
 // followed; a name with no exact entry names nothing.
+//
+// A .. segment is tested on the run as written, before its trailing dots
+// and slashes are removed, so one at the end of the run is not lost; such a
+// run is listed as written.
 func (n *needsRun) writtenClass(o needsWrittenOcc) (class int, clean, why string) {
+	text := strings.TrimRight(o.run, "./")
 	switch {
-	case strings.ContainsAny(o.text, "*?"):
-		return writtenPattern, o.text, NeedsWrittenGlob
+	case strings.ContainsAny(text, "*?"):
+		return writtenPattern, text, NeedsWrittenGlob
 	case o.cut == '[' || o.cut == '{' || o.cut == '$':
-		return writtenPattern, o.text, NeedsWrittenCut
-	case slices.Contains(strings.Split(o.text, "/"), ".."):
-		return writtenPattern, o.text, NeedsWrittenDotDot
+		return writtenPattern, text, NeedsWrittenCut
+	case slices.Contains(strings.Split(o.run, "/"), ".."):
+		return writtenPattern, o.run, NeedsWrittenDotDot
 	}
-	clean = path.Clean(o.text)
+	clean = path.Clean(text)
 	if clean == n.opt.Provider {
 		return writtenDirectory, clean, ""
 	}

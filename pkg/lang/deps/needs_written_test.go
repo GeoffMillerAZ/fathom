@@ -131,9 +131,9 @@ func TestNeedsWrittenBoundary(t *testing.T) {
 		".lib/docs/one.md":          false,
 		"lib/docs/one.md=x":         false, // the run goes on: another name
 		"lib/docs/one.mdx":          false,
-		"lib/docs/one.md/":          true, // trailing slash removed
-		"lib/docs/one.md.":          true, // trailing dot removed
-		"lib/docs/one.md...//..":    true,
+		"lib/docs/one.md/":          true,  // trailing slash removed
+		"lib/docs/one.md.":          true,  // trailing dot removed
+		"lib/docs/one.md...//..":    false, // a .. segment (round 3)
 		"lib/docs/one.md, and more": true,
 	}
 	for text, want := range cases {

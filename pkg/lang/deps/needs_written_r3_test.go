@@ -56,3 +56,29 @@ func TestNeedsWrittenExactEntryNames(t *testing.T) {
 		})
 	}
 }
+
+// Item 3: a .. segment is tested on the run before trailing dots and
+// slashes are removed.
+func TestNeedsWrittenTrailingDotDot(t *testing.T) {
+	for text, kept := range map[string]bool{
+		"lib/docs/one.md/..":     false,
+		"lib/docs/one.md/../":    false,
+		"lib/docs/one.md...//..": false,
+		"lib/docs/one.md.":       true,
+		"lib/docs/one.md...":     true,
+		"lib/docs/one.md/...":    true,
+	} {
+		root := writtenTree(t, map[string]string{"docs/a.md": text + "\n"})
+		got := needsRun(t, root, writtenOpt())
+		if _, ok := writtenKept(t, got)["lib/docs/one.md"]; ok != kept {
+			t.Errorf("%q: kept %v, want %v", text, ok, kept)
+		}
+		if kept {
+			continue
+		}
+		want := deps.NeedsWrittenName{Path: text, File: "docs/a.md", Line: 1, Why: deps.NeedsWrittenDotDot}
+		if !slices.Equal(got.WrittenPatterns, []deps.NeedsWrittenName{want}) {
+			t.Errorf("%q: patterns %+v, want %+v", text, got.WrittenPatterns, want)
+		}
+	}
+}
