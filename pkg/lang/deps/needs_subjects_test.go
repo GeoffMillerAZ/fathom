@@ -547,6 +547,22 @@ func lx67Reasons(t *testing.T, root string, r deps.NeedsReport, consumer func(st
 // consumer on the five platforms (cgo on where the host compiles it).
 func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consumer, provider func(string) bool) []lx67BuildStep {
 	scratch := filepath.Join(t.TempDir(), "tree")
+	lx67KeptTree(t, root, scratch, r, consumer, provider)
+	pkgs, buildPkgs := lx67BuildPkgs(pin, scratch, r)
+	steps := lx67BuildSteps(pin, scratch, pkgs, buildPkgs, func(platform string) bool { return platform == "linux/amd64" })
+	for _, s := range steps {
+		if !s.OK {
+			t.Errorf("B9 %s %s:\n%s", s.Platform, s.Step, s.Output)
+		}
+	}
+	return steps
+}
+
+// lx67KeptTree writes into scratch only the consumer directories the view
+// reports, the directories it passed through, the module files and the kept
+// set of root.
+func lx67KeptTree(t *testing.T, root, scratch string, r deps.NeedsReport, consumer, provider func(string) bool) {
+	t.Helper()
 	copyFile := func(rel string) {
 		src := filepath.Join(root, filepath.FromSlash(rel))
 		dst := filepath.Join(scratch, filepath.FromSlash(rel))
@@ -613,7 +629,12 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 	for _, k := range r.Kept {
 		copyFile(k.Path)
 	}
-	pkgs := []string{"./" + pin.Consumer}
+}
+
+// lx67BuildPkgs returns the consumer packages for vet and test, and those of
+// them that hold a non-test Go file in tree, for build.
+func lx67BuildPkgs(pin lx67Pin, tree string, r deps.NeedsReport) (pkgs, buildPkgs []string) {
+	pkgs = []string{"./" + pin.Consumer}
 	if lx67WholeConsumer(pin) {
 		pkgs = nil
 		for _, dir := range r.ConsumerDirs {
@@ -622,9 +643,8 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 	}
 	// go build refuses a named package that holds test files only; vet and
 	// test take it.
-	var buildPkgs []string
 	for _, p := range pkgs {
-		names, _ := filepath.Glob(filepath.Join(scratch, filepath.FromSlash(p), "*.go"))
+		names, _ := filepath.Glob(filepath.Join(tree, filepath.FromSlash(p), "*.go"))
 		for _, n := range names {
 			if !strings.HasSuffix(n, "_test.go") {
 				buildPkgs = append(buildPkgs, p)
@@ -632,20 +652,25 @@ func lx67Build(t *testing.T, pin lx67Pin, root string, r deps.NeedsReport, consu
 			}
 		}
 	}
+	return pkgs, buildPkgs
+}
+
+// lx67BuildSteps runs go build, go vet and go test -run '^$' of the consumer
+// packages in tree on the five platforms, cgo as cgoOn says.
+func lx67BuildSteps(pin lx67Pin, tree string, pkgs, buildPkgs []string, cgoOn func(platform string) bool) []lx67BuildStep {
 	var steps []lx67BuildStep
 	for _, platform := range lx67Platforms {
-		cgo := platform == "linux/amd64"
+		cgo := cgoOn(platform)
 		for _, step := range [][]string{{"build"}, {"vet"}, {"test", "-run", "^$", "-exec", "true"}} {
 			args := append(slices.Clone(step), pkgs...)
 			if step[0] == "build" {
 				args = append(slices.Clone(step), buildPkgs...)
 			}
-			cmd := lx67GoCmd(pin, scratch, platform, cgo, args...)
+			cmd := lx67GoCmd(pin, tree, platform, cgo, args...)
 			out, err := cmd.CombinedOutput()
 			s := lx67BuildStep{Platform: platform, Cgo: cgo, Step: step[0], OK: err == nil}
 			if err != nil {
-				s.Output = string(out[:min(len(out), 3000)])
-				t.Errorf("B9 %s %s: %v\n%s", platform, step[0], err, s.Output)
+				s.Output = fmt.Sprintf("%v\n%s", err, out[:min(len(out), 3000)])
 			}
 			steps = append(steps, s)
 		}
