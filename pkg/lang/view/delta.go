@@ -52,10 +52,11 @@ type DeltaDocResidual struct {
 }
 
 type deltaObservation struct {
-	symbol lang.Symbol
-	span   deltaSpan
-	exact  bool
-	reason string
+	symbol         lang.Symbol
+	writtenHeading []byte
+	span           deltaSpan
+	exact          bool
+	reason         string
 }
 
 type deltaName struct{ owner, name string }
@@ -70,10 +71,10 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares the exact Go and Python fingerprints supplied by the door.
-// It attests Go occurrence positions from source bytes. Python compares
-// unique identities with complete fingerprints and reports module coverage
-// as a residual. Equal tokens and admitted context produce no entry.
+// Delta compares exact Go, Python and Markdown fingerprints supplied by the
+// door. Go occurrence positions come from source bytes. Python and Markdown
+// compare unique identities. Markdown attests empty bodies and written heading
+// text from source bytes. Module or document coverage appears as a residual.
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc {
 	var src Sources
 	if len(sources) != 0 {
@@ -87,9 +88,17 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	doc.residual("reference", "outside-exact-scope", len(before.References), len(after.References))
 	doc.residual("unresolved", "outside-exact-scope", len(before.Unresolved), len(after.Unresolved))
 	python := pythonDeltaDocument(path, before.Dialect, after.Dialect)
-	if python {
+	markdown := markdownDeltaDocument(path, before.Dialect, after.Dialect)
+	record := ""
+	switch {
+	case python:
+		record = "<module>"
+	case markdown:
+		record = "<document>"
+	}
+	if record != "" {
 		doc.Residuals = append(doc.Residuals, DeltaDocResidual{
-			Record: "<module>", Reason: "outside-exact-scope",
+			Record: record, Reason: "outside-exact-scope",
 			Before: deltaSourcePresent(src.Before), After: deltaSourcePresent(src.After),
 		})
 	}
@@ -102,6 +111,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.residual("symbol", "dialect-changed", len(before.Symbols), len(after.Symbols))
 	case python:
 		doc.comparePython(before, after, src)
+	case markdown:
+		doc.compareMarkdown(before, after, src)
 	default:
 		doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
 	}
@@ -118,7 +129,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "go", "python":
+	case "go", "python", "markdown":
 		return true
 	default:
 		return false
@@ -154,7 +165,7 @@ func deltaPythonSideUsable(result lang.Result) bool {
 	return admitted
 }
 
-func deltaPythonOwnersDiffer(before, after lang.Result) bool {
+func deltaOwnersDiffer(before, after lang.Result) bool {
 	var owner string
 	for _, result := range []lang.Result{before, after} {
 		for _, symbol := range result.Symbols {
@@ -182,7 +193,7 @@ func (doc *DeltaDoc) comparePython(before, after lang.Result, src Sources) {
 		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
 		return
 	}
-	if deltaPythonOwnersDiffer(before, after) {
+	if deltaOwnersDiffer(before, after) {
 		doc.residual("symbol", "unknown-identity", len(before.Symbols), len(after.Symbols))
 		return
 	}
@@ -202,7 +213,7 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 			continue
 		}
 		id := DeltaIdentity{Dialect: result.Dialect, Kind: symbol.Kind, Name: symbol.Name, Owner: symbol.Package}
-		observation := deltaReadOccurrence(symbol, result.Dialect, scopes)
+		observation := deltaReadOccurrence(symbol, result.Dialect, scopes, src)
 		name := deltaName{id.Owner, id.Name}
 		hasContext := observation.hasContext()
 		if previous, seen := snapshot.names[name]; seen {
@@ -214,13 +225,16 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 	return snapshot
 }
 
-func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes) deltaObservation {
+func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src []byte) deltaObservation {
 	observation := deltaObservation{symbol: s, reason: "no-fingerprint"}
 	if !comparedDeltaDialect(dialect) {
 		return observation
 	}
-	if dialect == "python" {
+	switch dialect {
+	case "python":
 		return deltaReadPythonOccurrence(s)
+	case "markdown":
+		return deltaReadMarkdownOccurrence(s, src)
 	}
 	contextual := deltaFingerprint.MatchString(s.ContextFingerprint)
 	if s.FingerprintWithheld == "implicit-repeat" {
@@ -303,7 +317,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
-		if id.Dialect == "python" && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}
@@ -369,6 +383,8 @@ func compareDeltaOccurrence(id DeltaIdentity, before, after *deltaObservation) (
 		entry.Kind = "added"
 	case entry.After == nil:
 		entry.Kind = "removed"
+	case id.Dialect == "markdown":
+		return compareMarkdownDeltaPair(entry, before, after)
 	case before.hasContext() != after.hasContext():
 		return DeltaDocEntry{}, "context-unavailable"
 	case entry.Before.SignatureFingerprint != entry.After.SignatureFingerprint ||

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "path": "new.md",
+  "partial": false,
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "markdown",
+        "kind": "DocChunk",
+        "name": "Section",
+        "owner": "new",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "new.Section",
+        "name": "Section",
+        "package": "new",
+        "kind": "DocChunk",
+        "canonical": "section",
+        "line": 1,
+        "end_line": 2,
+        "signature": "h1",
+        "tier": "doc-claimed",
+        "body_fingerprint": "v1:sha256:54ec0eb87975af605089042e07c8fefa1d8c4c63097706fca0890b93ffa9cd12",
+        "signature_fingerprint": "v1:sha256:e2cc998acb626ead1500e80a8ceb3ce3f56ecbf5fabf533cf2eba22709c09a19",
+        "node": {
+          "start_byte": 0,
+          "end_byte": 16,
+          "line": 1,
+          "col": 1,
+          "end_line": 2,
+          "end_col": 7
+        }
+      },
+      "after": {
+        "key": "new.Section",
+        "name": "Section",
+        "package": "new",
+        "kind": "DocChunk",
+        "canonical": "section",
+        "line": 1,
+        "end_line": 2,
+        "signature": "h2",
+        "tier": "doc-claimed",
+        "body_fingerprint": "v1:sha256:cbd15ea3c851d0f010ee26b05719f60111f7e8df0ed11fcb3fb0271b31bff852",
+        "signature_fingerprint": "v1:sha256:9ee5124febf1df61c2e7128a12ed5ffd010a6fd28e49c44e6cb95832409892a7",
+        "node": {
+          "start_byte": 0,
+          "end_byte": 16,
+          "line": 1,
+          "col": 1,
+          "end_line": 2,
+          "end_col": 6
+        }
+      }
+    }
+  ],
+  "residuals": [
+    {
+      "record": "\u003cdocument\u003e",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
+    }
+  ]
+}

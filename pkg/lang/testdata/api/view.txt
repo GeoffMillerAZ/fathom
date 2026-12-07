@@ -131,10 +131,10 @@ type DeltaDoc struct {
     DeltaDoc is the provisional exact comparison of two file snapshots.
 
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
-    Delta compares the exact Go and Python fingerprints supplied by the door.
-    It attests Go occurrence positions from source bytes. Python compares unique
-    identities with complete fingerprints and reports module coverage as a
-    residual. Equal tokens and admitted context produce no entry.
+    Delta compares exact Go, Python and Markdown fingerprints supplied by the
+    door. Go occurrence positions come from source bytes. Python and Markdown
+    compare unique identities. Markdown attests empty bodies and written heading
+    text from source bytes. Module or document coverage appears as a residual.
 
 type DeltaDocEntry struct {
 	Kind     string        `json:"kind"`

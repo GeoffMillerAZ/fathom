@@ -448,7 +448,7 @@ Both queries answer `snap: "symbol"` with `start` 3 and `end` 7: the doc block a
 
 ## 19. What symbols changed between two revisions of a Go file
 
-`delta` (provisional) compares admitted Go and Python symbol fingerprints in two snapshots of one file and reports additions, removals and changes. Python entries require unique identities and complete fingerprints. The Python document always carries a `<module>` residual for source outside the admitted symbols. One snapshot can come from standard input with `-path` naming its logical path, so the old revision needs no checkout: here it is `HEAD`, and the new one is the working tree.
+`delta` (provisional) compares admitted Go and Python symbol fingerprints and unique Markdown sections in two snapshots of one file and reports additions, removals and changes. Python entries require unique identities and complete fingerprints. The Python document always carries a `<module>` residual for source outside the admitted symbols. Markdown compares exact `.md` snapshots under one logical path and carries a `<document>` residual for text outside sections. One snapshot can come from standard input with `-path` naming its logical path, so the old revision needs no checkout: here it is `HEAD`, and the new one is the working tree.
 
 ```sh recipe=delta
 git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
@@ -456,7 +456,7 @@ git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
 
 `entries` has one item per symbol whose tokens differ, with its `identity` (`dialect`, `kind`, `name`, `owner` and the `occurrence` among identical identities) and the `before` and `after` symbol records. Here `A` and `B` are `changed` and `T` (unchanged) has no entry. A symbol with equal tokens has no entry even when its lines moved, so a reformat is not a change and an edit inside a body is.
 
-**Unknown here.** The comparison is exact for Go symbols only: `residuals` counts what it did not compare, with the side counts (`reference`, `fact` and `unresolved` records are `outside-exact-scope`, here 2 references before and 3 after), so a count is an observation and not a claim of change. `partial` true means a snapshot was incomplete or skipped and the symbols were not compared (`partial-input`). Two snapshots in different dialects are `dialect-changed`, with no entries. Other dialects are not measured.
+**Unknown here.** `residuals` counts what the exact comparison could not cover, with the side counts (`reference`, `fact` and `unresolved` records are `outside-exact-scope`, here 2 references before and 3 after), so a count is an observation and not a claim of change. `partial` true means a snapshot was incomplete or skipped and the symbols were not compared (`partial-input`). Two snapshots in different dialects are `dialect-changed`, with no entries. Other dialects are not measured.
 
 ## 20. One document to write a policy check from
 

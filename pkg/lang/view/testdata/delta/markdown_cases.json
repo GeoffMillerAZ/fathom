@@ -1,0 +1,1040 @@
+[
+  {
+    "name": "section-added",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Tail",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "after": {
+            "signature": "h1",
+            "line": 3,
+            "end_line": 4
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "section-removed",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Tail",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 3,
+            "end_line": 4
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "retitle",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# End\nstable\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "End",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "after": {
+            "signature": "h1",
+            "line": 3,
+            "end_line": 4
+          }
+        },
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Tail",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 3,
+            "end_line": 4
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "move",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Tail\nstable\n# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "level",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "## Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Anchor",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          },
+          "after": {
+            "signature": "h2",
+            "line": 1,
+            "end_line": 2
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {
+      "Anchor": [
+        "signature"
+      ]
+    }
+  },
+  {
+    "name": "body",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nrevised\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Anchor",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          },
+          "after": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {
+      "Anchor": [
+        "body"
+      ]
+    }
+  },
+  {
+    "name": "subsection-inserted",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfirst\nsecond\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfirst\n## Child\nsecond\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Anchor",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 3
+          },
+          "after": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          }
+        },
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Child",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "after": {
+            "signature": "h2",
+            "line": 3,
+            "end_line": 4
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {
+      "Anchor": [
+        "body"
+      ]
+    }
+  },
+  {
+    "name": "body-becomes-empty",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "changed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Anchor",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          },
+          "after": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 1
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {
+      "Anchor": [
+        "body"
+      ]
+    }
+  },
+  {
+    "name": "body-stays-empty",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\n \t\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "line-ending-only",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\r\nfixed\r\n# Tail\r\nstable\r\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "edge-blank-line-only",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\n\nfixed\n \t\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "front-matter-edited",
+    "before": {
+      "path": "sample.md",
+      "source": "---\ntitle: Old\n---\n# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "---\ntitle: Revised\n---\n# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "leading-text-edited",
+    "before": {
+      "path": "sample.md",
+      "source": "Old introduction.\n\n# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "New introduction.\n\n# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "actual-paths-unchanged",
+    "before": {
+      "path": "new.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "new.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "new.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "empty-before",
+    "before": {
+      "path": "sample.md",
+      "source": ""
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "added",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Anchor",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "after": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 0,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "empty-after",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": ""
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [
+        {
+          "kind": "removed",
+          "identity": {
+            "dialect": "markdown",
+            "kind": "DocChunk",
+            "name": "Anchor",
+            "owner": "sample",
+            "occurrence": 1
+          },
+          "before": {
+            "signature": "h1",
+            "line": 1,
+            "end_line": 2
+          }
+        }
+      ],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 0
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "two-empty-sides",
+    "before": {
+      "path": "sample.md",
+      "source": ""
+    },
+    "after": {
+      "path": "sample.md",
+      "source": ""
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 0,
+          "after": 0
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "repeat",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n# Tail\nstable\n# Tail\nalternate\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 1,
+          "after": 2
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "userinfo-altered",
+    "before": {
+      "path": "sample.md",
+      "source": "# Connect https://example-user-a@example.invalid/app\nbody\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Connect https://example-user-b@example.invalid/app\nbody\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-identity",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "userinfo-repeat",
+    "before": {
+      "path": "sample.md",
+      "source": "# Connect https://example-user-a@example.invalid/app\nbody\n# Connect https://example-user-b@example.invalid/app\nbody\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Connect https://example-user-a@example.invalid/app\nbody\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-occurrence",
+          "before": 2,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "container-heading",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "> # Anchor\n> fixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "setext",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "Anchor\n======\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "bom",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "﻿\n# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "mdx",
+    "before": {
+      "path": "old.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.mdx",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.mdx",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "headingless-mdx",
+    "before": {
+      "path": "old.mdx",
+      "source": "<Notice>\nNo heading.\n</Notice>\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 0,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "headingless-markdown",
+    "before": {
+      "path": "sample.md",
+      "source": "Plain prose.\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 0,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "different-sdk-owners",
+    "before": {
+      "path": "before.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-identity",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "empty-text-heading",
+    "before": {
+      "path": "sample.md",
+      "source": "# Anchor\nfixed\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "#\n"
+    },
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "no-fingerprint",
+          "before": 1,
+          "after": 0
+        }
+      ]
+    },
+    "regions": {}
+  },
+  {
+    "name": "level-closing-hash",
+    "before": {
+      "path": "sample.md",
+      "source": "# lx74c synthetic heading ##\nBody.\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "## lx74c synthetic heading ###\nBody.\n"
+    },
+    "regions": {},
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-identity",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "level-userinfo",
+    "before": {
+      "path": "sample.md",
+      "source": "# lx74c https://fixture-a@example.invalid/api\nBody.\n"
+    },
+    "after": {
+      "path": "sample.md",
+      "source": "## lx74c https://fixture-b@example.invalid/api\nBody.\n"
+    },
+    "regions": {},
+    "want": {
+      "path": "sample.md",
+      "partial": false,
+      "entries": [],
+      "residuals": [
+        {
+          "record": "<document>",
+          "reason": "outside-exact-scope",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "record": "symbol",
+          "reason": "unknown-identity",
+          "before": 1,
+          "after": 1
+        }
+      ]
+    }
+  }
+]

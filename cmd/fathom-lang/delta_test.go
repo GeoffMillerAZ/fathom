@@ -135,3 +135,53 @@ func TestDeltaPythonUsesOneLogicalOwner(t *testing.T) {
 		t.Fatalf("stdin logical owner: %+v", report)
 	}
 }
+
+func TestMarkdownDeltaExactPathsAndStdin(t *testing.T) {
+	root := t.TempDir()
+	const before = "# Section\nBefore\n"
+	const after = "## Section\nAfter\n"
+	write(t, root, "old.md", before)
+	write(t, root, "new.md", after)
+	write(t, root, "old.mdx", before)
+	write(t, root, "old.MD", before)
+	write(t, root, "plain.mdx", "Only prose.\n")
+	read := func(args []string, input string) deltaReport {
+		t.Helper()
+		var out, errout bytes.Buffer
+		code := run(context.Background(), append([]string{"delta", "-root", root}, args...),
+			strings.NewReader(input), &out, &errout)
+		var report deltaReport
+		if code != 0 || errout.Len() != 0 {
+			t.Fatalf("delta exit %d: %s", code, errout.String())
+		}
+		if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+			t.Fatal(err)
+		}
+		if len(args) == 2 && args[0] == "old.md" {
+			checkGolden(t, "delta-markdown.json", out.Bytes())
+		}
+		return report
+	}
+	for _, report := range []deltaReport{
+		read([]string{"old.md", "new.md"}, ""),
+		read([]string{"-path", "new.md", "old.md", "-"}, after),
+	} {
+		if report.Path != "new.md" || report.Partial || len(report.Residuals) != 1 ||
+			report.Residuals[0].Record != "<document>" || len(report.Entries) != 1 ||
+			report.Entries[0].Kind != "changed" || report.Entries[0].Identity.Owner != "new" {
+			t.Fatalf("unexpected Markdown comparison: %+v", report)
+		}
+	}
+	for _, old := range []string{"old.mdx", "old.MD", "plain.mdx"} {
+		report := read([]string{old, "new.md"}, "")
+		reason := "no-fingerprint"
+		partial := old == "old.MD"
+		if partial {
+			reason = "partial-input"
+		}
+		if report.Partial != partial || len(report.Entries) != 0 || len(report.Residuals) != 2 ||
+			report.Residuals[0].Record != "<document>" || report.Residuals[1].Reason != reason {
+			t.Errorf("%s was treated as another exact .md snapshot: %+v", old, report)
+		}
+	}
+}

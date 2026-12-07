@@ -309,10 +309,10 @@ git show HEAD^:app.go | fathom-lang delta -path app.go - app.go
 The Go helper `view.Delta` takes two door results and their original bytes
 as `view.Sources`. Use an empty snapshot for a file known to be absent.
 The provisional JSON reports `added`, `removed` and `changed` for admitted
-Go and Python symbol occurrences. An occurrence uses dialect, kind, name,
-recorded owner and its one-based index. Go repeats need disjoint native
-nodes in source order. Python repeats always read `unknown-occurrence`.
-Renaming an admitted symbol produces a removal and an addition.
+Go and Python symbols and unique Markdown sections. An occurrence uses dialect,
+kind, name, recorded owner and its one-based index. Go repeats need disjoint
+native nodes in source order. Python and Markdown repeats read `unknown-occurrence`.
+Renaming an admitted symbol or section produces a removal and an addition.
 
 For Python, the command uses the new path or `-path` as the shared
 logical name. The library withholds comparisons across different
@@ -320,8 +320,15 @@ recorded owners. Each nonempty side needs usable symbol evidence.
 Every Python delta carries a `<module>` residual for source outside
 the comparison. The `partial` bit reports input health.
 
-For paired occurrences, the door compares the exact-node signature and
-body fingerprints with the authored context digest. A change in grouped
+For Markdown, both file paths and any stdin logical path must end in
+exactly `.md` to use a shared logical owner. The comparison uses flat
+heading identity, level and exact body text. A level change requires
+matching written heading text. Each document carries a `<document>`
+residual for text outside its sections. A populated side needs at least
+one exact section, and text in a supplied empty body is checked from the bytes.
+
+For paired Go and Python occurrences, the door compares the exact-node
+signature and body fingerprints with the authored context digest. A change in grouped
 const position or effective expression, or in an admitted directive,
 can produce a changed entry with equal node tokens. An implicit repeat
 needs a unique native const-spec position and an admitted context digest.

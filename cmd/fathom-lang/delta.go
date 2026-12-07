@@ -122,8 +122,12 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 				return entry[*deltaChildResult]{}, errors.New("invalid delta request")
 			}
 			_, shown, classified := resolvePath(root, input.Logical)
-			before, oldSrc, oldPath, oldError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[0], input.Stdin)
-			after, newSrc, newPath, newError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[1], input.Stdin)
+			markdownPath := filepath.Ext(classified) == ".md"
+			for _, snapshot := range input.Paths {
+				markdownPath = markdownPath && (snapshot == "-" || filepath.Ext(filepath.Clean(snapshot)) == ".md")
+			}
+			before, oldSrc, oldPath, oldError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[0], input.Stdin, markdownPath)
+			after, newSrc, newPath, newError := readDeltaSnapshot(ctx, reader, root, classified, input.Paths[1], input.Stdin, markdownPath)
 			if (before.Dialect == "python" || after.Dialect == "python") &&
 				(before.Dialect == "python" || oldSrc != nil && len(oldSrc) == 0) &&
 				(after.Dialect == "python" || newSrc != nil && len(newSrc) == 0) {
@@ -137,6 +141,15 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 			if ctx.Err() != nil {
 				return entry[*deltaChildResult]{}, ctx.Err()
 			}
+			if before.Dialect != "markdown" && after.Dialect != "markdown" &&
+				(before.Dialect != "" || after.Dialect != "" || filepath.Ext(shown) != ".md") {
+				if before.Skipped != "" {
+					oldSrc = nil
+				}
+				if after.Skipped != "" {
+					newSrc = nil
+				}
+			}
 			report := deltaReport{SchemaVersion: schemaVersion, BeforeError: oldError, AfterError: newError,
 				DeltaDoc: view.Delta(shown, before, after, view.Sources{Before: oldSrc, After: newSrc})}
 			result := &deltaChildResult{Report: report,
@@ -147,12 +160,13 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 	})
 }
 
-func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, path string, stdin []byte) (lang.Result, []byte, string, string) {
+func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, path string, stdin []byte, markdownPath bool) (lang.Result, []byte, string, string) {
 	src := stdin
 	classified := logical
 	if path != "-" {
 		file, shown, actual := resolvePath(root, path)
-		if !strings.EqualFold(filepath.Ext(actual), ".py") || !strings.EqualFold(filepath.Ext(logical), ".py") {
+		pythonPath := strings.EqualFold(filepath.Ext(actual), ".py") && strings.EqualFold(filepath.Ext(logical), ".py")
+		if !markdownPath && !pythonPath {
 			classified = actual
 		}
 		if beforeRead != nil {
@@ -188,8 +202,6 @@ func extractDeltaSnapshot(ctx context.Context, reader *lang.Reader, path string,
 	if err != nil {
 		return lang.Result{Incomplete: true}, nil, err.Error()
 	}
-	if got.Skipped != "" {
-		src = nil
-	}
+	// Retain bytes observed before a skip for the Markdown document residual.
 	return got, src, ""
 }
