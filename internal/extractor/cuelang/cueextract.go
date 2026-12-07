@@ -145,10 +145,19 @@ func (c *CUEExtractor) ExtractDoc(service, relPath string, src []byte) (extracto
 	return extractCUE(service, relPath, src), nil
 }
 
+// ExtractDoorDoc adds fingerprints for the standalone library's CUE reader.
+func (c *CUEExtractor) ExtractDoorDoc(service, relPath string, src []byte) (extractor.DocResult, error) {
+	return extractCUEFile(service, relPath, src, true), nil
+}
+
 // extractCUE is one CUE file's extraction (ExtractDoc's body, a function of
 // its own so a test can call it directly: Extract and ExtractDoc are method
 // names every extractor shares).
 func extractCUE(service, relPath string, src []byte) extractor.DocResult {
+	return extractCUEFile(service, relPath, src, false)
+}
+
+func extractCUEFile(service, relPath string, src []byte, door bool) extractor.DocResult {
 	f, reason, perr := parseCUE(relPath, src)
 	if perr != nil {
 		reason = cueIncomplete(perr)
@@ -206,12 +215,10 @@ func extractCUE(service, relPath string, src []byte) extractor.DocResult {
 	// cueTestdataReaches's doc comment for the mechanism.
 	w.nodes = append(w.nodes, cueTestdataReaches(service, pkg, relPath, w.nodes)...)
 
-	sort.SliceStable(w.nodes, func(i, j int) bool {
-		if w.nodes[i].Line != w.nodes[j].Line {
-			return w.nodes[i].Line < w.nodes[j].Line
-		}
-		return w.nodes[i].Name < w.nodes[j].Name
-	})
+	if door {
+		res.Fingerprints = cueFingerprints(relPath, src, reason, w.decls, len(w.nodes))
+	}
+	sort.Stable(cueDocumentOrder{nodes: w.nodes, facts: res.Fingerprints})
 	sortCUECross(res.CrossFile)
 	res.Nodes = w.nodes
 	res.Incomplete = reason

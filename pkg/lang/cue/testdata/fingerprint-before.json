@@ -1,0 +1,130 @@
+{
+  "dialect": "cue",
+  "language": "cue",
+  "skipped": "",
+  "symbols": [
+    {
+      "key": "demo.package/demo",
+      "name": "package/demo",
+      "package": "demo",
+      "kind": "CUEPackage",
+      "canonical": "package",
+      "line": 1,
+      "end_line": 1,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.strings",
+      "name": "strings",
+      "package": "demo",
+      "kind": "CUEImport",
+      "canonical": "import",
+      "line": 2,
+      "end_line": 2,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.#Rule",
+      "name": "#Rule",
+      "package": "demo",
+      "kind": "CUEDefinition",
+      "canonical": "type_alias",
+      "line": 4,
+      "end_line": 4,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.a",
+      "name": "a",
+      "package": "demo",
+      "kind": "CUEField",
+      "canonical": "field",
+      "line": 5,
+      "end_line": 5,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.a.b",
+      "name": "a.b",
+      "package": "demo",
+      "kind": "CUEField",
+      "canonical": "field",
+      "line": 5,
+      "end_line": 5,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.z",
+      "name": "z",
+      "package": "demo",
+      "kind": "CUEField",
+      "canonical": "field",
+      "line": 6,
+      "end_line": 6,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.Testuse",
+      "name": "Testuse",
+      "package": "demo",
+      "kind": "CUEField",
+      "canonical": "field",
+      "line": 7,
+      "end_line": 7,
+      "signature": "",
+      "tier": "verified"
+    },
+    {
+      "key": "demo.use",
+      "name": "use",
+      "package": "demo",
+      "kind": "CUEField",
+      "canonical": "field",
+      "line": 7,
+      "end_line": 7,
+      "signature": "",
+      "tier": "verified"
+    }
+  ],
+  "references": [
+    {
+      "from": "demo.Testuse",
+      "to": "demo.#Rule",
+      "to_key": "demo.#Rule",
+      "edge": "reference",
+      "raw": "",
+      "strategy": "",
+      "line": 0
+    },
+    {
+      "from": "demo.use",
+      "to": "demo.#Rule",
+      "to_key": "demo.#Rule",
+      "edge": "reference",
+      "raw": "",
+      "strategy": "",
+      "line": 0
+    }
+  ],
+  "unresolved": [
+    {
+      "from": "demo.use",
+      "edge": "references",
+      "raw": "#Rule",
+      "reason": "no-target",
+      "line": 7
+    }
+  ],
+  "facts": [],
+  "level": "L3",
+  "incomplete": false,
+  "notes": [
+    "siblings-empty: this file's classification reads sibling paths (chart, role or module roots), and none were given"
+  ]
+}

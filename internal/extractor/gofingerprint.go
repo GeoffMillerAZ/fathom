@@ -17,6 +17,7 @@ import (
 	"go/ast"
 	"go/scanner"
 	"go/token"
+	"iter"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
@@ -235,16 +236,26 @@ func scanGoTokens(span []byte) ([]goToken, bool) {
 	return toks, !failed
 }
 
-// encodeTokens is the v1 value of a stream: per token uvarint(len kind),
-// kind, uvarint(len text), text (prefix-free), then SHA-256.
 func encodeTokens(toks []goToken) string {
+	return EncodeFingerprintTokens(func(yield func(string, string) bool) {
+		for _, t := range toks {
+			if !yield(t.kind, t.text) {
+				return
+			}
+		}
+	})
+}
+
+// EncodeFingerprintTokens makes a v1 value from canonical (kind, text)
+// tokens, with lengths framing each part before hashing the stream.
+func EncodeFingerprintTokens(toks iter.Seq2[string, string]) string {
 	var buf bytes.Buffer
 	var n [binary.MaxVarintLen64]byte
-	for _, t := range toks {
-		buf.Write(n[:binary.PutUvarint(n[:], uint64(len(t.kind)))])
-		buf.WriteString(t.kind)
-		buf.Write(n[:binary.PutUvarint(n[:], uint64(len(t.text)))])
-		buf.WriteString(t.text)
+	for kind, text := range toks {
+		buf.Write(n[:binary.PutUvarint(n[:], uint64(len(kind)))])
+		buf.WriteString(kind)
+		buf.Write(n[:binary.PutUvarint(n[:], uint64(len(text)))])
+		buf.WriteString(text)
 	}
 	sum := sha256.Sum256(buf.Bytes())
 	return fingerprintPrefix + hex.EncodeToString(sum[:])

@@ -628,7 +628,9 @@ type Symbol struct {
 	// Comments outside protected literals are dropped from all three values.
 	// Equal TypeScript or JavaScript values do not imply equal diagnostics.
 	// Markdown hashes the heading level and raw name and the written body
-	// lines without their terminators or edge blank lines.
+	// lines without their terminators or edge blank lines. CUE hashes the
+	// field tokens on either side of the colon, dropping comments and
+	// normalizing separators. It reads authored tokens, never unified values.
 	// A written rename changes the relevant stream. Empty is unknown:
 	// a declaration with no body has no body value. The
 	// digest is unkeyed, so a value is no confidentiality control: anyone
@@ -651,7 +653,9 @@ type Symbol struct {
 	ContextFingerprint string `json:"context,omitempty"`
 	// Node is the authored byte range the fingerprints are taken from.
 	// It is the syntax node for code and a run of whole source lines for
-	// Markdown. Physical offsets keep //line directives from moving it.
+	// Markdown. A CUE range runs from the initial label or alias through
+	// the value or last attribute. Physical offsets keep //line directives
+	// from moving it.
 	// Nil when the exact range is unknown or its shape is outside the
 	// admitted cut. A TypeScript or JavaScript node includes the export
 	// wrapper and leading decorators where the native declaration owns them.
@@ -661,8 +665,9 @@ type Symbol struct {
 	// TypeScript class field, interface or type-literal property, enum
 	// member or constructor parameter property. "shared-spec" covers Go
 	// multi-name specs, Python chained or unpacked writes and TypeScript
-	// destructuring. "implicit-repeat" covers a Go implicit const repeat.
-	// For Markdown, "no-exact-node" can withhold every heading in a file.
+	// destructuring. CUE fields have their own values at every depth and
+	// never read "field". "implicit-repeat" covers a Go implicit const repeat.
+	// For Markdown and CUE, "no-exact-node" can withhold every symbol in a file.
 	// "no-exact-node" covers an unknown node or a shape outside the
 	// admitted cut. Empty otherwise.
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
