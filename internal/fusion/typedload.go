@@ -43,6 +43,10 @@ func typedImmutableDependency(p *packages.Package, repoPath string, moduleMode b
 	return err == nil && !filepath.IsLocal(rel)
 }
 
+// onTypedLoadCheck is a test hook: called as a package's type check starts,
+// with its path; the returned func, when not nil, runs when the check ends.
+var onTypedLoadCheck func(pkgPath string) func()
+
 type typedLoadNode struct {
 	p          *packages.Package
 	root       bool
@@ -67,6 +71,8 @@ type typedSourceLoader struct {
 	// Per-load, roots only: variants share ASTs without retaining dependency
 	// syntax in the parse memo after its type-check completes.
 	parsed map[string]*typedParseResult
+	// checkSlot admits one type check at a time (see checkFiles).
+	checkSlot chan struct{}
 }
 
 func loadTypedPackages(gov *typedPassGovernor, repoPath, dir string, patterns []string, env []string) ([]*packages.Package, *token.FileSet, error) {
@@ -80,7 +86,7 @@ func loadTypedPackages(gov *typedPassGovernor, repoPath, dir string, patterns []
 	}
 	ld := &typedSourceLoader{
 		gov: gov, repoPath: repoPath, fset: token.NewFileSet(),
-		cpu:       make(chan struct{}, runtime.GOMAXPROCS(0)),
+		cpu: make(chan struct{}, runtime.GOMAXPROCS(0)), checkSlot: make(chan struct{}, 1),
 		rootFiles: make(map[string]bool), parsed: make(map[string]*typedParseResult),
 	}
 	rootSet := make(map[*packages.Package]bool)
@@ -149,6 +155,35 @@ func (ld *typedSourceLoader) acquireCPU() bool {
 	case <-ld.gov.ctx.Done():
 		return false
 	}
+}
+
+// checkFiles type-checks one package's syntax while holding the load's
+// single check slot and a CPU token. It reports false, without checking,
+// when the load is canceled first, including while queued for the slot.
+//
+// One check at a time: go/types races when two checkers read a finished
+// dependency's lazily expanded generic instance, (*Checker).isComplete
+// reading a Named's right-hand side while (*Named).unpack writes it
+// (golang/go#81122, open; seen here with go1.27.4). Parsing stays parallel.
+// Revisit when the go.mod toolchain carries the upstream fix: then drop the
+// slot.
+func (ld *typedSourceLoader) checkFiles(tc *types.Config, p *packages.Package, syntax []*ast.File) (bool, error) {
+	select {
+	case ld.checkSlot <- struct{}{}:
+	case <-ld.gov.ctx.Done():
+		return false, nil
+	}
+	defer func() { <-ld.checkSlot }()
+	if !ld.acquireCPU() {
+		return false, nil
+	}
+	defer func() { <-ld.cpu }()
+	if onTypedLoadCheck != nil {
+		if after := onTypedLoadCheck(p.PkgPath); after != nil {
+			defer after()
+		}
+	}
+	return true, types.NewChecker(tc, ld.fset, p.Types, p.TypesInfo).Files(syntax)
 }
 
 func (ld *typedSourceLoader) parse(name string) (*ast.File, error) {
@@ -267,11 +302,10 @@ func (ld *typedSourceLoader) check(n *typedLoadNode) {
 	if p.Module != nil && p.Module.GoVersion != "" {
 		tc.GoVersion = "go" + p.Module.GoVersion
 	}
-	if !ld.acquireCPU() {
+	ok, typErr := ld.checkFiles(tc, p, syntax)
+	if !ok {
 		return
 	}
-	typErr := types.NewChecker(tc, ld.fset, p.Types, p.TypesInfo).Files(syntax)
-	<-ld.cpu
 	// Go 1.21/1.22 returned this without invoking Config.Error (#66525).
 	if typErr != nil && len(p.Errors) == 0 && len(syntax) > 0 {
 		if msg := typErr.Error(); strings.HasPrefix(msg, "package requires newer Go version") {
