@@ -823,7 +823,8 @@ func pyFirstCode(src []byte, from uint32) uint32 {
 //     directive that wraps the whole definition starts above the lead, and the
 //     run ends at it as before (R1-R2);
 //   - in c and cpp an own-line macro-like line (an identifier, or a call,
-//     alone on its line) that the parse folds into the start, ahead of the
+//     alone on its line; the identifier read as Clang reads one, with $,
+//     non-ASCII bytes and universal character names, macroIdentLen) that the parse folds into the start, ahead of the
 //     type or specifiers, makes the definition read 0 unless the macro's
 //     state at that line is attribute (macroEvents.stateAt): I9, an export
 //     macro joins the lead only when Clang sees it expand to an attribute,
@@ -952,9 +953,14 @@ func (t docText) prefixCode(leadLine, leadCol, nameLine, nameCol int) []prefixLi
 }
 
 // macroLine is the name of a macro-like line: an identifier, or an
-// identifier and one balanced (...), alone; "" for anything else.
+// identifier and one balanced (...), alone; "" for anything else. The name is
+// read as Clang reads an identifier (macroIdentLen), so a name holding $, a
+// non-ASCII byte or a universal character name is a macro line too (K581).
+// Such a name never has attribute evidence: macroEvents reads #define and
+// #undef names as ASCII identifiers (identLen), so none matches it, and the
+// line reads 0.
 func macroLine(code []byte) string {
-	n := identLen(code)
+	n := macroIdentLen(code)
 	if n == 0 {
 		return ""
 	}
@@ -974,6 +980,36 @@ func identLen(b []byte) int {
 		i++
 	}
 	return i
+}
+
+// macroIdentLen is the length of the identifier that starts b as Clang reads
+// one, 0 when none: ASCII letters, digits (not first) and _, plus $, any byte
+// >= 0x80, and a universal character name (\u or \U followed by hex digits,
+// \u{...} or \N{...}). Only macroLine uses it; identLen's callers keep ASCII.
+func macroIdentLen(b []byte) int {
+	i := 0
+	for i < len(b) {
+		c := b[i]
+		switch {
+		case c == '_' || c == '$' || c >= 0x80 || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || i > 0 && c >= '0' && c <= '9':
+			i++
+		case c == '\\' && i+2 < len(b) && (b[i+1] == 'u' || b[i+1] == 'N') && b[i+2] == '{':
+			e := bytes.IndexByte(b[i+3:], '}')
+			if e <= 0 {
+				return i
+			}
+			i += 3 + e + 1
+		case c == '\\' && i+2 < len(b) && (b[i+1] == 'u' || b[i+1] == 'U') && isHexDigit(b[i+2]):
+			i += 3
+		default:
+			return i
+		}
+	}
+	return i
+}
+
+func isHexDigit(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
 }
 
 // balancedEnd is the offset just past the close that balances the open at

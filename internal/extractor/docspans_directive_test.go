@@ -366,3 +366,52 @@ func TestDocSpansFoldedMacroLexicallyPlain(t *testing.T) {
 		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
 	}
 }
+
+// TestDocSpansFoldedMacroExtendedIdentifier (LX-6 W2 FIX 1 round 5, K581): an
+// own-line macro is recognized with identifier characters as Clang reads
+// them: ASCII letters, digits and _, plus $, any byte >= 0x80 and a universal
+// character name (\u or \U and hex digits, \u{...}, \N{...}). The A cases are
+// the final critic's, where the door bound and Clang, through the frozen
+// filter, reads 0; the X cases are their lead-character and delimited
+// forms. In a plain file the name has no attribute evidence (the file's
+// #define and #undef names are read as ASCII identifiers, so a name holding
+// any other character never matches one), and in a file that is not plain no
+// folded macro keeps its doc. The controls are a type alone on the line above
+// the name, spelled with such characters, and a plain file holding them
+// elsewhere: both still bind.
+func TestDocSpansFoldedMacroExtendedIdentifier(t *testing.T) {
+	for _, tc := range []struct {
+		dialect, path, src string
+		want               map[string]DocSpan
+	}{
+		{"c", "a05-utf8-ident.c", "#define API\u00e9\n\n/// Doc.\nAPI\u00e9\nint f_a05(void) { return 0; }\n",
+			map[string]DocSpan{"f_a05@5": {}}},
+		{"c", "a06-dollar-ident.c", "#define API$\n\n/// Doc.\nAPI$\nint f_a06(void) { return 0; }\n",
+			map[string]DocSpan{"f_a06@5": {}}},
+		{"c", "a07-ucn-undef.c", "#define K5_API\u00e9 __attribute__((used))\n#undef K5_API\\u00e9\n#define K5_API\\u00e9\n\n/// Doc.\nK5_API\u00e9\nint f_a07(void) { return 0; }\n",
+			map[string]DocSpan{"f_a07@7": {}}},
+		{"c", "a23-utf8-notplain.c", "#define API\u00e9\n/* ## */\n\n/// Doc.\nAPI\u00e9\nint f_a23(void) { return 0; }\n",
+			map[string]DocSpan{"f_a23@6": {}}},
+		{"c", "a24-dollar-notplain.c", "#define API$\nconst char *q = \"a??b\";\n\n/// Doc.\nAPI$\nint f_a24(void) { return 0; }\n",
+			map[string]DocSpan{"f_a24@6": {}}},
+		{"cpp", "a25-dollar.cpp", "#define API$\n\n// b\nAPI$\nint f_a25(int x) { return x; }\n",
+			map[string]DocSpan{"f_a25@5": {}}},
+		{"c", "x4-ucn-brace.c", "#define API\\u{e9}\n\n/// Doc.\nAPI\\u{e9}\nint f_x4(void) { return 0; }\n",
+			map[string]DocSpan{"f_x4@5": {}}},
+		{"c", "x6-ucn.c", "#define API\\u00e9\n\n/// Doc.\nAPI\\u00e9\nint f_x6(void) { return 0; }\n",
+			map[string]DocSpan{"f_x6@5": {}}},
+		{"c", "x7-ucn-lead.c", "#define \\u00e9API\n\n/// Doc.\n\\u00e9API\nint f_x7(void) { return 0; }\n",
+			map[string]DocSpan{"f_x7@5": {}}},
+		{"c", "x8-dollar-lead.c", "#define $API\n\n/// Doc.\n$API\nint f_x8(void) { return 0; }\n",
+			map[string]DocSpan{"f_x8@5": {}}},
+		// Controls.
+		{"c", "c1-utf8-type.c", "typedef int T\u00e9;\n\n/// Doc.\nT\u00e9\nf_c1(void) { return 0; }\n",
+			map[string]DocSpan{"f_c1@5": {3, 3}}},
+		{"c", "c2-dollar-type.c", "typedef int T$;\n\n/// Doc.\nT$\nf_c2(void) { return 0; }\n",
+			map[string]DocSpan{"f_c2@5": {3, 3}}},
+		{"c", "c3-plain-ext.c", "#define API __attribute__((used))\nint \u00e9x$;\n\n/// Doc.\nAPI\nint f_c3(void) { return 0; }\n",
+			map[string]DocSpan{"f_c3@6": {4, 4}}},
+	} {
+		t.Run(tc.dialect+"/"+tc.path, func(t *testing.T) { checkDoorDocSpans(t, tc.dialect, tc.path, tc.src, tc.want) })
+	}
+}
