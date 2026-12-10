@@ -720,6 +720,17 @@ exit "$rc"
 				t.Errorf("unexpected lexical summary: %s (%v)", last, err)
 			}
 		}},
+
+		"closure-go-config": {0, "closure", "json", func(t *testing.T, out, _ string) {
+			checkCookbookGoPackageClosure(t, out)
+			var report closureReport
+			if err := json.Unmarshal([]byte(out), &report); err != nil {
+				t.Fatal(err)
+			}
+			if report.GoConfig != "linux/amd64/cgo0" {
+				t.Fatalf("configured closure did not disclose the chosen build: %s", out)
+			}
+		}},
 	}
 	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target",
 		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided", "sql-readability-setup", "sql-readability", "sql-readability-unread"}

@@ -114,7 +114,7 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 			g.resolveImport(&cfg, dir, raw, line)
 		}
 	}
-	g.directives(parsed, pos, dir, hasEmbed)
+	g.directives(src, parsed, pos, dir, hasEmbed)
 }
 
 func (g goRead) unknown(code UnknownCode, raw string, line int, sources ...DecidableBy) {
@@ -574,11 +574,14 @@ func (g goRead) packageSources(dir, wantPackage, current string, workspaceTarget
 }
 
 func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTarget bool, pending *[]string) bool {
-	entries, code := packageEntries(g.repo, dir)
+	build, configured := g.repo.view.(*goBuildView)
+	entries, code := goPackageEntries(g.repo, dir)
 	if code != "" {
 		g.unknown(code, dir, 0, DecideObservation)
 		return false
 	}
+	target := configured && current == "" && !g.union
+	binds := target && build.directory(g.ctx, dir).canBind
 	foundOrdinary := false
 	readingTest := strings.HasSuffix(current, "_test.go")
 	for _, e := range entries {
@@ -602,6 +605,13 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			}
 			continue
 		}
+		if binds {
+			file := build.file(g.ctx, full)
+			if file.selection == goBuildUndecided {
+				g.configuredTargetUnknown(full, file.refusal, e.Type().IsRegular())
+			}
+			continue
+		}
 		conditionalName := goConditionalName(name)
 		valid, regular := validTreePath(full), e.Type().IsRegular()
 		if !valid || conditionalName || !regular {
@@ -611,12 +621,11 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			g.conditionalSourceUnknown(full, current != "" && conditionalName && valid && regular)
 			continue
 		}
-		src, code := readSource(g.repo, full)
+		f, err, code := goPackageFile(g.repo, full)
 		if code != "" {
 			g.unknown(code, full, 0, DecideObservation)
 			continue
 		}
-		f, err := parser.ParseFile(token.NewFileSet(), full, src, parser.ParseComments|parser.SkipObjectResolution)
 		if err != nil {
 			g.unknown(UnknownParseError, full, 0, DecideToolchain)
 			continue
@@ -645,7 +654,21 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			g.edge(KindBuildInput, full, full, ResolvedFile, "", 0)
 		}
 	}
+	if target {
+		return binds
+	}
 	return foundOrdinary
+}
+
+func (g goRead) configuredTargetUnknown(name string, code UnknownCode, regular bool) {
+	switch {
+	case !regular || code == UnknownUnsupportedConstruct || code == "":
+		g.conditionalSourceUnknown(name, false)
+	case code == UnknownParseError:
+		g.unknown(code, name, 0, DecideToolchain)
+	default:
+		g.unknown(code, name, 0, DecideObservation)
+	}
 }
 
 func (g goRead) deferImportConstraintStop(full string, file *ast.File, pending *[]string) bool {
@@ -655,15 +678,11 @@ func (g goRead) deferImportConstraintStop(full string, file *ast.File, pending *
 	if file == nil {
 		// Platform names are skipped before parsing and cannot choose the
 		// package clause. Check their source only to decide about this stop.
-		src, code := readSource(g.repo, full)
-		if code != "" {
+		parsed, err, code := goPackageFile(g.repo, full)
+		if code != "" || err != nil {
 			return false
 		}
-		var err error
-		file, err = parser.ParseFile(token.NewFileSet(), full, src, parser.ParseComments|parser.SkipObjectResolution)
-		if err != nil {
-			return false
-		}
+		file = parsed
 	}
 	if file.Name.Name == "main" || file.Name.Name == "documentation" {
 		return false
@@ -725,8 +744,12 @@ func hasCgoImport(file *ast.File) bool {
 }
 
 // Filename suffixes used by Go's build matching, including historical targets.
-var goTargets = strings.Fields("aix android darwin dragonfly freebsd hurd illumos ios js linux nacl netbsd openbsd plan9 solaris wasip1 windows zos " +
-	"386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm")
+var goTargetOS = strings.Fields("aix android darwin dragonfly freebsd hurd illumos ios js linux nacl netbsd openbsd plan9 solaris wasip1 windows zos")
+var goTargetArch = strings.Fields("386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm")
+
+func knownGoTarget(tag string) bool {
+	return slices.Contains(goTargetOS, tag) || slices.Contains(goTargetArch, tag)
+}
 
 func goConditionalName(name string) bool {
 	// go/build (goodOSArchFile) matches _GOOS/_GOARCH on the name cut at
@@ -735,7 +758,7 @@ func goConditionalName(name string) bool {
 	stem = strings.TrimSuffix(stem, "_test")
 	j := strings.LastIndexByte(stem, '_')
 	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
-		(j >= 0 && slices.Contains(goTargets, stem[j+1:]))
+		(j >= 0 && knownGoTarget(stem[j+1:]))
 }
 
 func nativeCompanion(name string) bool {
@@ -747,7 +770,19 @@ func nativeCompanion(name string) bool {
 	return false
 }
 
-func (g goRead) directives(f *ast.File, pos *token.FileSet, dir string, hasEmbed bool) {
+func (g goRead) directives(src []byte, f *ast.File, pos *token.FileSet, dir string, hasEmbed bool) {
+	var headerLines []int
+	if build, ok := g.repo.view.(*goBuildView); ok && hasBuildConstraint(f) {
+		// ReadFile can supply bytes independently of the repository view.
+		// Certify the header of the source this AST describes.
+		header := configuredGoHeader(src)
+		if len(header.lines) > 0 && (build.target.cgo || !hasCgoImport(f)) &&
+			build.file(g.ctx, g.out.Path).selection == goBuildIn &&
+			header.selection(g.ctx, build.target) == goBuildIn {
+			headerLines = header.lines
+		}
+	}
+
 	// KindEmbed belongs to a standalone var or a var spec. Flag directives elsewhere
 	// explicitly, even when the parser accepts the surrounding Go syntax.
 	embeds := make(map[*ast.CommentGroup]bool)
@@ -787,6 +822,9 @@ func (g goRead) directives(f *ast.File, pos *token.FileSet, dir string, hasEmbed
 				site := otherUnknownSite
 				if ok && goDependencyInertDirective(d) {
 					site = goInertDirectiveUnknownSite
+				}
+				if slices.Contains(headerLines, line) {
+					site = goConfiguredHeaderUnknownSite
 				}
 				g.unknownFrom(site, UnknownUnsupportedConstruct, "", line, DecideToolchain, DecideConfigFile)
 			}

@@ -1,0 +1,13 @@
+// deps_kinds=embed,import
+// tree_complete=true
+// go_config=linux/amd64/cgo0
+// complete=true stoppers=0 depth_cut=false
+digraph closure {
+  "d:dep/" [label="dep/"];
+  "f:dep/base.go" [label="dep/base.go"];
+  "f:dep/z_linux_amd64.go" [label="dep/z_linux_amd64.go"];
+  "f:p.go" [label="p.go", peripheries=2];
+  "d:dep/" -> "f:dep/base.go" [label="deps"];
+  "d:dep/" -> "f:dep/z_linux_amd64.go" [label="deps"];
+  "f:p.go" -> "d:dep/" [label="deps:2"];
+}

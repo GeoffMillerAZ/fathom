@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io/fs"
 	"maps"
 	"os"
 	"path"
@@ -22,6 +23,10 @@ func goPackageClosure(kinds graphKinds, reverse bool) bool {
 }
 
 func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDeps, kinds graphKinds) map[string][]string {
+	return goPackageExpansionsFromView(ctx, repo, repo.FS(), files, kinds)
+}
+
+func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, view fs.FS, files []deps.FileDeps, kinds graphKinds) map[string][]string {
 	follows := kinds.depsKindFilter()
 	candidates := map[string]bool{}
 	manifests := map[string]bool{}
@@ -49,7 +54,7 @@ func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDe
 		if !candidates[dir] {
 			continue
 		}
-		listing := deps.GoDirectoryMembers(ctx, repo.FS(), dir)
+		listing := deps.GoDirectoryMembers(ctx, view, dir)
 		if ctx.Err() == nil && listing.Listed && listing.Package != "" && listing.Package != "main" &&
 			listing.Package != "documentation" && len(listing.Conditional) == 0 && len(listing.Excluded) == 0 {
 			members[dir] = listing.Members
@@ -100,6 +105,49 @@ func (b *graphBuild) addGoPackageMembers(directories map[string][]string) {
 		for _, member := range members {
 			// A member absent from the read stays an undeclared arc endpoint.
 			b.arc(id, b.fileRef(member), "deps", 0, "package-member")
+		}
+	}
+}
+
+// configuredGoFiles keeps source outside the named build out of the walk.
+// A caller may still choose such a file as a seed and see its original stops.
+type configuredGoFiles struct {
+	in      map[string]bool
+	refused map[string][]deps.Unknown
+}
+
+func selectConfiguredGoFiles(ctx context.Context, view fs.FS, tree *graphTree) *configuredGoFiles {
+	result := &configuredGoFiles{in: make(map[string]bool), refused: make(map[string][]deps.Unknown)}
+	listed := make(map[string]bool)
+	tree.Deps = slices.DeleteFunc(tree.Deps, func(f deps.FileDeps) bool {
+		if !strings.HasSuffix(f.Path, ".go") {
+			return false
+		}
+		dir := path.Dir(f.Path)
+		if !listed[dir] {
+			listed[dir] = true
+			for _, name := range deps.GoDirectoryMembers(ctx, view, dir).Members {
+				result.in[name] = true
+			}
+		}
+		if result.in[f.Path] {
+			return false
+		}
+		result.refused[f.Path] = f.Unknowns
+		return true
+	})
+	return result
+}
+
+func (f *configuredGoFiles) stopSeeds(b *graphBuild, seeds []string) {
+	for _, seed := range seeds {
+		info := b.info[seed]
+		if info.Kind != "file" || !strings.HasSuffix(info.Path, ".go") || f.in[info.Path] {
+			continue
+		}
+		b.stop(seed, "unsupported-construct", 0, "")
+		for _, unknown := range f.refused[info.Path] {
+			b.stop(seed, string(unknown.Code), unknown.Line, "")
 		}
 	}
 }

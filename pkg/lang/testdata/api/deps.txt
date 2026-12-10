@@ -124,6 +124,15 @@ var ErrNeedsInput = errors.New("needs: invalid input")
     ErrNeedsInput identifies a malformed provider or consumer.
 
 
+FUNCTIONS
+
+func WithGoBuildConfig(tree fs.FS, config GoBuildConfig) (fs.FS, error)
+    WithGoBuildConfig returns a view of one stable tree for forward Go
+    dependency closure over imports and optional embeds. ReadFiles and
+    GoDirectoryMembers use the same explicit configuration when given this view.
+    Source bytes and all caller-supplied filesystem contents are preserved.
+
+
 TYPES
 
 type DecidableBy string
@@ -204,6 +213,9 @@ type FileRow struct {
     writes a FileDeps edge slice. TestRowsCarryEveryJSONTag fails when a field
     added to FileDeps is not copied here.
 
+type GoBuildConfig string
+    GoBuildConfig names one admitted GOOS/GOARCH/cgo0 or cgo1 configuration.
+
 type GoDirectoryMembership struct {
 	Members     []string
 	Conditional []string
@@ -220,6 +232,10 @@ type GoDirectoryMembership struct {
     unless every admitted member's clause and imports parse, all share one
     clause, and every candidate could be read. Listed attests the directory
     read.
+
+    With a WithGoBuildConfig view, Members lists the files selected by that
+    build. Package also requires known membership and compatible cgo exclusions.
+    Conditional and Excluded are empty in that view.
 
 func GoDirectoryMembers(ctx context.Context, view fs.FS, dir string) GoDirectoryMembership
     GoDirectoryMembers reads direct non-test Go members from a stable,

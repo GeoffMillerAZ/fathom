@@ -240,7 +240,7 @@ func (r *Reader) finishWithAdmission(f *result, state admission) {
 }
 
 func (r *Reader) finishGoKindCompleteness(f *result) {
-	const certifiedSites = goMembershipUnknownSite | goInertDirectiveUnknownSite
+	const certifiedSites = goMembershipUnknownSite | goInertDirectiveUnknownSite | goConfiguredHeaderUnknownSite
 	if r.resolvers["go"] == nil && (f.Measured || f.Trusted) && len(f.Unknowns) > 0 &&
 		f.unknownSites != 0 && f.unknownSites&^certifiedSites == 0 {
 		f.CompleteKinds = []Kind{KindEmbed, KindImport}

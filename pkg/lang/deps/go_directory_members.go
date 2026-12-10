@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -13,6 +14,10 @@ import (
 // Excluded lists candidates the header rule does not admit. Package is empty
 // unless every admitted member's clause and imports parse, all share one
 // clause, and every candidate could be read. Listed attests the directory read.
+//
+// With a WithGoBuildConfig view, Members lists the files selected by that
+// build. Package also requires known membership and compatible cgo exclusions.
+// Conditional and Excluded are empty in that view.
 type GoDirectoryMembership struct {
 	Members     []string
 	Conditional []string
@@ -29,6 +34,14 @@ type GoDirectoryMembership struct {
 // repository-rooted filesystem. Directory and source bounds are the Go
 // dependency reader's bounds. A dot or underscore prefix excludes an entry.
 func GoDirectoryMembers(ctx context.Context, view fs.FS, dir string) GoDirectoryMembership {
+	if configured, ok := view.(*goBuildView); ok {
+		directory := configured.directory(ctx, dir)
+		members := GoDirectoryMembership{Listed: directory.listed, Members: slices.Clone(directory.in)}
+		if directory.canExpand {
+			members.Package = directory.packageName
+		}
+		return members
+	}
 	u := newGoUnion(ctx, view)
 	entries, code := packageEntries(u.repo, dir)
 	membership := GoDirectoryMembership{Listed: code == "", entries: entries, files: u.files, failure: code}

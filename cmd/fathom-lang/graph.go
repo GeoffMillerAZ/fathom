@@ -132,6 +132,7 @@ const (
 
 // graphTree is what one tree read produced.
 type graphTree struct {
+	configuredGo     *configuredGoFiles
 	Inventory        []string            // regular files, sorted
 	GoPackageMembers map[string][]string // only for the approved forward Go closure
 	Deps             []deps.FileDeps     // when deps is selected
@@ -771,6 +772,7 @@ type graphRun struct {
 	root, trust, maxMemory string
 	kinds                  graphKinds
 	expandGoPackages       bool
+	goConfig               *deps.GoBuildConfig
 }
 
 type graphLoaded struct {
@@ -802,14 +804,24 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 		return graphLoaded{}, fmt.Errorf("opening graph root: %w", err)
 	}
 	defer repo.Close()
+	var view fs.FS = repo.FS()
+	if run.goConfig != nil {
+		view, err = deps.WithGoBuildConfig(view, *run.goConfig)
+		if err != nil {
+			return graphLoaded{}, usageError{err}
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
-	tree, err := readGraphTree(ctx, repo, run.kinds, defaultTreeLimits(), memory, reader)
+	tree, err := readGraphTreeFromView(ctx, repo, view, run.kinds, defaultTreeLimits(), memory, reader)
 	if err != nil {
 		return graphLoaded{}, err
 	}
+	if run.goConfig != nil {
+		tree.configuredGo = selectConfiguredGoFiles(ctx, view, &tree)
+	}
 	if run.expandGoPackages {
-		tree.GoPackageMembers = goPackageExpansions(ctx, repo, tree.Deps, run.kinds)
+		tree.GoPackageMembers = goPackageExpansionsFromView(ctx, repo, view, tree.Deps, run.kinds)
 	}
 	var matrix lang.CapabilityMatrix
 	if run.kinds.Links || run.kinds.Order {
@@ -830,6 +842,10 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 // cancellation after the inventory leaves each declared file with its own
 // not-read answer instead of a tree the links pass never saw.
 func readGraphTree(ctx context.Context, repo *os.Root, kinds graphKinds, limits linkLimits, memory uint64, reader *deps.Reader) (graphTree, error) {
+	return readGraphTreeFromView(ctx, repo, repo.FS(), kinds, limits, memory, reader)
+}
+
+func readGraphTreeFromView(ctx context.Context, repo *os.Root, view fs.FS, kinds graphKinds, limits linkLimits, memory uint64, reader *deps.Reader) (graphTree, error) {
 	paths, invSkipped := inventoryLinks(ctx, repo.FS(), limits.entries)
 	tree := graphTree{Inventory: paths, Skipped: invSkipped}
 	if kinds.Links || kinds.Order {
@@ -837,7 +853,7 @@ func readGraphTree(ctx context.Context, repo *os.Root, kinds graphKinds, limits 
 		tree.Results, tree.Skipped, tree.FilesRead = results, skipped, filesRead
 	}
 	if kinds.Deps {
-		files, skipped, err := readGraphDeps(ctx, repo, paths, limits, reader)
+		files, skipped, err := readGraphDepsFromView(ctx, repo, view, paths, limits, reader)
 		if err != nil {
 			return graphTree{}, err
 		}
@@ -865,6 +881,10 @@ func validTreePath(s string) bool {
 }
 
 func readGraphDeps(ctx context.Context, repo *os.Root, paths []string, limits linkLimits, reader *deps.Reader) ([]deps.FileDeps, []linkSkip, error) {
+	return readGraphDepsFromView(ctx, repo, repo.FS(), paths, limits, reader)
+}
+
+func readGraphDepsFromView(ctx context.Context, repo *os.Root, view fs.FS, paths []string, limits linkLimits, reader *deps.Reader) ([]deps.FileDeps, []linkSkip, error) {
 	var inputs []deps.Input
 	var skipped []linkSkip
 	var spent int64
@@ -893,7 +913,7 @@ func readGraphDeps(ctx context.Context, repo *os.Root, paths []string, limits li
 	if len(inputs) == 0 {
 		return nil, skipped, nil
 	}
-	files, err := reader.ReadFiles(ctx, repo.FS(), inputs)
+	files, err := reader.ReadFiles(ctx, view, inputs)
 	if errors.Is(err, deps.ErrInput) {
 		return nil, nil, usageError{err}
 	}

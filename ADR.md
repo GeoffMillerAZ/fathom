@@ -7613,6 +7613,10 @@ governs fact capability additions and measured admission.
    edge is a built-in Go import. Every importer must have a governing manifest free of local
    replacements. `package-member` names each added arc. Conditional or refused directories keep
    `directory-dependency`. Default kinds and the other graph walks keep the directory stopper.
+   F142 adds expansion of Go conditional directories under an explicit `-go-config` for
+   the same forward dependency scope. A directory expands only when its members are known
+   for that configuration and all other directory admission checks pass. Dotted tags are
+   left undecided. The report names the configuration and refused directories keep their stop.
 4. LU-D4. Verdict-shaped answers use yes, no and unknown. Expression and unknown values
    produce unknown in rule evaluation.
 5. LU-D5. Candidate rows carry their strategy and measured precision for the language.

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:p.go"
+  ],
+  "reverse": false,
+  "depth": 0,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "embed",
+    "import"
+  ],
+  "go_config": "linux/amd64/cgo0",
+  "nodes": [
+    {
+      "id": "d:dep/",
+      "kind": "directory",
+      "path": "dep",
+      "key": "",
+      "name": "dep",
+      "depth": 1
+    },
+    {
+      "id": "f:dep/base.go",
+      "kind": "file",
+      "path": "dep/base.go",
+      "key": "",
+      "name": "base.go",
+      "depth": 2
+    },
+    {
+      "id": "f:dep/z_linux_amd64.go",
+      "kind": "file",
+      "path": "dep/z_linux_amd64.go",
+      "key": "",
+      "name": "z_linux_amd64.go",
+      "depth": 2
+    },
+    {
+      "id": "f:p.go",
+      "kind": "file",
+      "path": "p.go",
+      "key": "",
+      "name": "p.go",
+      "depth": 0
+    }
+  ],
+  "arcs": [
+    {
+      "from": "d:dep/",
+      "to": "f:dep/base.go",
+      "kind": "deps",
+      "detail": "package-member",
+      "line": 0
+    },
+    {
+      "from": "d:dep/",
+      "to": "f:dep/z_linux_amd64.go",
+      "kind": "deps",
+      "detail": "package-member",
+      "line": 0
+    },
+    {
+      "from": "f:p.go",
+      "to": "d:dep/",
+      "kind": "deps",
+      "detail": "import",
+      "line": 2
+    }
+  ],
+  "complete": true,
+  "tree_complete": true,
+  "depth_cut": false,
+  "stoppers": [],
+  "trusted": [],
+  "files_read": 7,
+  "skipped": []
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/closure.schema.json",
   "title": "fathom-lang closure (provisional)",
-  "description": "The nodes reached from the seeds. The set is a lower bound unless complete is true. A closure claims the followed arcs from its seeds. Go package siblings are reached only through build-input. External and toolchain packages are terminal. The claim excludes tree files reached through an external module that imports back into the tree or through a local replace supplying an external module, workspaces above the tree root or selected by GOWORK, and the standard library when the tree is GOROOT. When complete_kinds covers every followed dependency kind, the file's unknowns add no stoppers. Forward deps-only closure with import, optionally with embed, follows package-member arcs from a proven unconditional Go package directory to its direct non-test files. Every other directory dependency carries directory-dependency. The directory stopper may name its files in a forward walk and may name any file under it in a reverse walk. A reverse closure, whatever its seeds, is incomplete in any tree where some edge names a directory. In reverse mode a stop counts only when it is inward, plus every tree file the read skipped. Going forward, a stopper at a seed or at the depth limit keeps the answer incomplete. In reverse only an inward stopper counts, so an inside seed or an inside node at the depth limit counts only through the next rule. A bounded reverse closure also counts a stopper inside the set when an unreached node reaches it within the bound minus one arc, because a hidden arc to a seed would bring that node inside the bound. When complete is true, membership is exact and each reported reverse depth is an upper bound.",
+  "description": "The nodes reached from the seeds. The set is a lower bound unless complete is true. A closure claims the followed arcs from its seeds. Go package siblings are reached only through build-input. External and toolchain packages are terminal. The claim excludes tree files reached through an external module that imports back into the tree or through a local replace supplying an external module, workspaces above the tree root or selected by GOWORK, and the standard library when the tree is GOROOT. When complete_kinds covers every followed dependency kind, the file's unknowns add no stoppers. Forward deps-only closure with import, optionally with embed, follows package-member arcs from a proven unconditional Go package directory to its direct non-test files. An explicit go_config in the same scope follows the files selected by that Go build. Dotted tags have no assigned truth value. A refused directory dependency carries directory-dependency. The directory stopper may name its files in a forward walk and may name any file under it in a reverse walk. A reverse closure, whatever its seeds, is incomplete in any tree where some edge names a directory. In reverse mode a stop counts only when it is inward, plus every tree file the read skipped. Going forward, a stopper at a seed or at the depth limit keeps the answer incomplete. In reverse only an inward stopper counts, so an inside seed or an inside node at the depth limit counts only through the next rule. A bounded reverse closure also counts a stopper inside the set when an unreached node reaches it within the bound minus one arc, because a hidden arc to a seed would bring that node inside the bound. When complete is true, membership is exact and each reported reverse depth is an upper bound.",
   "type": "object",
   "properties": {
     "schema_version": {
@@ -47,6 +47,21 @@
         ]
       },
       "uniqueItems": true
+    },
+    "go_config": {
+      "description": "The explicit GOOS, GOARCH and CGO_ENABLED selection for forward deps-only closure with import and optional embed.",
+      "enum": [
+        "darwin/amd64/cgo0",
+        "darwin/amd64/cgo1",
+        "darwin/arm64/cgo0",
+        "darwin/arm64/cgo1",
+        "linux/amd64/cgo0",
+        "linux/amd64/cgo1",
+        "linux/arm64/cgo0",
+        "linux/arm64/cgo1",
+        "windows/amd64/cgo0",
+        "windows/amd64/cgo1"
+      ]
     },
     "nodes": {
       "type": "array",

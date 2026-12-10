@@ -127,6 +127,7 @@ const (
 	otherUnknownSite unknownSite = 1 << iota
 	goMembershipUnknownSite
 	goInertDirectiveUnknownSite
+	goConfiguredHeaderUnknownSite
 )
 
 type result struct {

@@ -515,6 +515,18 @@ fathom-lang closure -kinds deps -deps-kinds import,embed cmd/tool/main.go
 These packages have unconditional direct members. A conditional package
 keeps its directory stopper and does not supply member arcs.
 
+To read the files one Linux amd64 build of the package reaches with cgo off,
+name that build explicitly:
+
+```sh recipe=closure-go-config
+fathom-lang closure -kinds deps -deps-kinds import,embed -go-config linux/amd64/cgo0 cmd/tool/main.go
+```
+
+The report names the requested build in `go_config`. When `complete` is true,
+`package-member` arcs name the package files selected for that build, and
+the walk follows only the requested kinds. A directory whose membership depends
+on a dotted build tag keeps its stopper.
+
 **Unknown here.** Never conclude "nothing depends on this" or "this loads nothing else" from a set with `complete` false. Exit 0 means the question was answered, complete or not. Exit 1 says the tree read was incomplete or a seed was never read.
 
 ## 23. Is there an import cycle

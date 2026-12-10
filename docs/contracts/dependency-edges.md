@@ -363,6 +363,18 @@ back into the tree or through a local replace supplying an external module,
 workspaces above the tree root or selected by GOWORK, and the standard library
 when the tree is GOROOT.
 
+Forward dependency-only closure over import, with optional embed, accepts an
+explicit `-go-config GOOS/GOARCH/cgo0|cgo1` from a closed list. A complete
+answer exactly names the tree files reached through the followed arcs by
+`go list` or `go build` for that GOOS and GOARCH, with CGO_ENABLED set
+explicitly, the gc compiler, no extra build tags, no overlay or alternate
+module file, no `boringcrypto` experiment, and the same known target names.
+The exclusions above still apply. No truth value is assigned to dotted tags.
+Directories expand only when membership can be settled and the ordinary
+import and package checks pass. The JSON echoes the scope in `go_config`
+and DOT names it in a comment. A Go file seed outside the selected build
+makes the answer incomplete and retains its unknowns as stoppers.
+
 An edge names the importing path, kind, safe raw operand, target, resolution,
 version if pinned, source line and provenance. Line is one-based when known
 and zero for unlocated evidence. Paths are logical

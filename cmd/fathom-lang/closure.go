@@ -10,11 +10,13 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 const closureUsage = `usage:
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
-                      [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+                      [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE]
+                      [-go-config GOOS/GOARCH/cgo0|cgo1] PATH[#KEY]...
 
 Walk the dependency graph of the tree from each PATH (or PATH#KEY, a symbol) and
 print the reached set as JSON, or as Graphviz DOT with -format dot. The set is a
@@ -42,6 +44,12 @@ carry directory-dependency. Every other walk leaves directory imports at
 the directory node, which can hide arcs to its files. This scope assumes
 build flags preserve the files and module graph, including no -overlay or
 -modfile, and the toolchain uses recognized Go target names.
+-go-config selects one named Go build for that same forward dependency scope.
+Its package-member arcs follow go list or go build with that GOOS, GOARCH and
+CGO_ENABLED, the gc compiler, no extra build tags or boringcrypto experiment,
+and the recognized target names. Dotted tags are undecided. A Go file seed
+outside the selected build retains its stoppers and makes the answer incomplete.
+The report echoes go_config when supplied.
 Going forward, a stopper at
 a seed or at the -depth limit keeps the answer incomplete. In reverse only an
 inward stopper counts, so an inside seed or an inside node at the depth limit
@@ -63,21 +71,22 @@ symbol, or two symbols, is refused (exit 2).
 `
 
 type closureReport struct {
-	SchemaVersion int               `json:"schema_version"`
-	Seeds         []string          `json:"seeds"`
-	Reverse       bool              `json:"reverse"`
-	Depth         int               `json:"depth"`
-	Kinds         []string          `json:"kinds"`
-	DepsKinds     []string          `json:"deps_kinds"`
-	Nodes         []graphNodeOut    `json:"nodes"`
-	Arcs          []graphArcOut     `json:"arcs"`
-	Complete      bool              `json:"complete"`
-	TreeComplete  bool              `json:"tree_complete"`
-	DepthCut      bool              `json:"depth_cut"`
-	Stoppers      []graphStopperOut `json:"stoppers"`
-	Trusted       []string          `json:"trusted"`
-	FilesRead     int               `json:"files_read"`
-	Skipped       []linkSkip        `json:"skipped"`
+	SchemaVersion int                `json:"schema_version"`
+	Seeds         []string           `json:"seeds"`
+	Reverse       bool               `json:"reverse"`
+	Depth         int                `json:"depth"`
+	Kinds         []string           `json:"kinds"`
+	DepsKinds     []string           `json:"deps_kinds"`
+	GoConfig      deps.GoBuildConfig `json:"go_config,omitempty"`
+	Nodes         []graphNodeOut     `json:"nodes"`
+	Arcs          []graphArcOut      `json:"arcs"`
+	Complete      bool               `json:"complete"`
+	TreeComplete  bool               `json:"tree_complete"`
+	DepthCut      bool               `json:"depth_cut"`
+	Stoppers      []graphStopperOut  `json:"stoppers"`
+	Trusted       []string           `json:"trusted"`
+	FilesRead     int                `json:"files_read"`
+	Skipped       []linkSkip         `json:"skipped"`
 }
 
 // graphVerbFlags declares the flags every graph verb shares.
@@ -156,6 +165,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	reverse := flags.Bool("reverse", false, "walk to what depends on the seeds")
 	depth := flags.Int("depth", 0, "stop at this many arcs from a seed (0 is unbounded)")
 	format := flags.String("format", "json", "json or dot")
+	goConfig := flags.String("go-config", "", "Go build configuration: GOOS/GOARCH/cgo0 or cgo1")
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
 	}
@@ -172,6 +182,15 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	run.expandGoPackages = goPackageClosure(run.kinds, *reverse)
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "go-config" {
+			config := deps.GoBuildConfig(*goConfig)
+			run.goConfig = &config
+		}
+	})
+	if run.goConfig != nil && !run.expandGoPackages {
+		return usageError{errors.New("-go-config requires forward closure with -kinds deps and -deps-kinds import or import,embed")}
+	}
 	loaded, err := loadGraph(ctx, run)
 	if err != nil {
 		return err
@@ -180,6 +199,10 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	seeds, err := graphSeeds(b, flags.Args())
 	if err != nil {
 		return err
+	}
+	if tree.configuredGo != nil {
+		tree.configuredGo.stopSeeds(b, seeds)
+		b.finish()
 	}
 	opts := depgraph.WalkOptions{Reverse: *reverse, Depth: *depth}
 	reach, err := depgraph.Closure(b.g, seeds, opts)
@@ -194,11 +217,19 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n// tree_complete=%t\n", strings.Join(run.kinds.followedDepsKinds(), ","), b.treeComplete(reach.Stoppers)); err != nil {
 			return err
 		}
+		if run.goConfig != nil {
+			if _, err := fmt.Fprintf(out, "// go_config=%s\n", *run.goConfig); err != nil {
+				return err
+			}
+		}
 		if err := depgraph.WriteDOTLabeled(out, reach, labels); err != nil {
 			return err
 		}
 	} else {
 		report := newClosureReport(b, tree, run.kinds, seeds, *reverse, *depth, reach)
+		if run.goConfig != nil {
+			report.GoConfig = *run.goConfig
+		}
 		if err := writeJSON(out, report); err != nil {
 			return err
 		}
