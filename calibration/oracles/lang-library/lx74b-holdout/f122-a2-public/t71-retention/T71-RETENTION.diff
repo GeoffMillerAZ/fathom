@@ -1,0 +1,116 @@
+--- workspace/tmp/f122-a2-public/native_preflight.py	2026-12-09 18:53:32
++++ workspace/tmp/f122-a2-public/t71-retention/native_preflight.py	2026-12-09 19:18:48
+@@ -167,7 +167,19 @@
+     (output/"native-capture.json").write_text(json.dumps(proof, sort_keys=True, indent=2)+"\n")
+ 
+ 
+-def classify(row, raw, lsp, cue):
++def diagnostic_class(stderr):
++    """A bounded class only: no stderr text, identifiers, literals, or paths."""
++    lower=stderr[:4096].lower()
++    if any(x in lower for x in (b"permission denied",b"no such file",b"input/output error")):
++        return "input-output"
++    if any(x in lower for x in (b"out of memory",b"resource temporarily unavailable")):
++        return "resource-limit"
++    if any(x in lower for x in (b"expected ",b"unexpected ",b"invalid ",b"missing ",b"illegal ",b"syntax error")):
++        return "parse-candidate"
++    return "unclassified-refusal"
++
++
++def classify(row, raw, lsp, cue, formatter_receipt=None):
+     # extractFile checks binary and size before the dialect gate or reader.
+     # No CUE model-container exemption can match a .cue path.
+     if b"\0" in raw[:8000]:
+@@ -192,6 +204,11 @@
+         return "experiment", tokens
+     # The independent CUE formatter is a syntax veto, not a product result.
+     parsed = subprocess.run([str(cue), "fmt", "-"], input=raw, capture_output=True, timeout=45)
++    if formatter_receipt is not None:
++        formatter_receipt.update({"formatter_exit":parsed.returncode,
++                                  "formatter_diagnostic_class":"accepted" if parsed.returncode==0 else diagnostic_class(parsed.stderr),
++                                  "formatter_stderr_sha256":sha(parsed.stderr),
++                                  "formatter_stderr_bytes":len(parsed.stderr)})
+     if parsed.returncode:
+         return "gap-syntax", tokens
+     return "eligible", tokens
+@@ -216,7 +233,11 @@
+     return len(head)>500*lines
+ 
+ 
+-def grade(frozen, capture, cue, cue_sha):
++def grade(frozen, capture, cue, cue_sha, file_receipt=None):
++    if file_receipt is not None:
++        parent=Path(file_receipt).parent
++        if stat.S_IMODE(parent.stat().st_mode)!=0o700:
++            raise ValueError("native result receipt parent must be mode 0700")
+     sources = checked_sources(frozen)
+     proof = json.loads((capture/"native-capture.json").read_bytes())
+     lsp_bytes = (capture/"lsp.ndjson").read_bytes()
+@@ -234,14 +255,23 @@
+                                   "gaps":Counter(),"causes":Counter(),"skipped":Counter(),
+                                   "withheld":Counter(),"shape":Counter()})
+     admitted = []
++    native_results = []
+     for row in sources:
+         subject = row["subject"]
+         c = counts[subject]
+         c["files"] += 1
+         raw = base64.b64decode(row["src"],validate=True)
++        source_result={"id":row["id"],"source_sha256":row["sha256"],
++                       "source_bytes":len(raw),"formatter_exit":None,
++                       "formatter_diagnostic_class":"not-invoked",
++                       "formatter_stderr_sha256":None,"formatter_stderr_bytes":0}
++        native_results.append(source_result)
+         native = lsp[row["id"]]
+         offered = static_count(native.get("symbols"))
+-        cause,tokens = classify(row,raw,native,cue)
++        cause,tokens = classify(row,raw,native,cue,source_result)
++        source_result["classification"]=cause
++        source_result["result"]=cause
++        source_result["lsp_static_offered"]=offered
+         if tokens and any(t.scope == () and t.text in (b"package", b"import")
+                           and i+1 < len(tokens) and tokens[i+1].text != b":"
+                           for i,t in enumerate(tokens)):
+@@ -261,9 +291,11 @@
+         if result["failures"] or len(result["fields"]) != offered:
+             c["gaps"]["native-span"] += 1
+             c["gap_native"] += offered
++            source_result["result"]="native-span"
+             continue
+         c["admitted"] += offered
+         c["admitted_files"] += bool(offered)
++        source_result["result"]="admitted"
+         for fact in result["fields"]:
+             c["shape"].update(fact["shape"])
+             admitted.append({"source_id":row["id"],**fact})
+@@ -291,6 +323,14 @@
+     pooled["hold_product"]=bool(pooled["gaps"])
+     pooled["a1_native_floor_possible"]=(pooled["admitted"]>=5000 and pooled["admitted_files"]>=100 and not pooled["gaps"])
+     pooled["a4_package_import_floor_possible"]=pooled["package_import_files"]>=30
++    if file_receipt is not None:
++        if len(native_results)!=len(sources) or {r["id"] for r in native_results}!={r["id"] for r in sources}:
++            raise ValueError("native file receipt does not cover selected sources")
++        descriptor=os.open(file_receipt,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
++        os.fchmod(descriptor,0o600)
++        with os.fdopen(descriptor,"wb") as sink:
++            for result in native_results:
++                sink.write(json.dumps(result,sort_keys=True,separators=(",",":")).encode()+b"\n")
+     summary["pooled"]=pooled
+     return summary, admitted
+ 
+@@ -314,13 +354,14 @@
+     gr.add_argument("capture",type=Path)
+     gr.add_argument("--cue",type=Path,required=True)
+     gr.add_argument("--cue-sha",required=True)
++    gr.add_argument("--file-receipt",type=Path)
+     args = ap.parse_args()
+     if args.command == "freeze":
+         freeze({"catalog":(args.catalog_repo,PINS["catalog"]),"dagger":(args.dagger_repo,PINS["dagger"])},args.output)
+     elif args.command == "collect":
+         collect(args.frozen,args.output,args.cue,args.lsp,args.cue_sha,args.lsp_sha)
+     else:
+-        print(json.dumps(grade(args.frozen,args.capture,args.cue,args.cue_sha)[0],sort_keys=True))
++        print(json.dumps(grade(args.frozen,args.capture,args.cue,args.cue_sha,args.file_receipt)[0],sort_keys=True))
+ 
+ 
+ if __name__ == "__main__":

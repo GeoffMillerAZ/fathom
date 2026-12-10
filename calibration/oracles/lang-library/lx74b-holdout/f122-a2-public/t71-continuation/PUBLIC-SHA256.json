@@ -1,0 +1,12 @@
+{
+  "README.md": "96b82cf02d6ce730cbc7b62e619bb24a5b0d028bb2e2b55bea26c718df0d15a9",
+  "T71-ADDITION.diff": "d9a7018f43801b560bd9095a7b955bb81a64f6bd9a7b2cc7bb976916b5dc1981",
+  "native_floors.py": "99ffb4eef571022d538590da4104cf55833fda7b42d29a53164bf5196ca6af35",
+  "native_preflight.py": "ed7a39b67f70754adae0ccb01eceb7fd3dcf0c98163c2768ecbe7c93e40f6070",
+  "native_source_status.py": "50474b6af6b6d51f8cdfe141eb9c6de9843d787852e54e1dde255d9c00c549db",
+  "seed/seed_short.py": "5c95f6238aa62076f246ac7a2395597b40bf346c2eff21529f72c853a4cbe58e",
+  "seed/t71_binding.py": "b8be08f8f0003121de424882beea41bf6c6a2f6ce81890b418c1a54752717bfe",
+  "seed/t71_binding.py.link": "../t71_binding.py",
+  "t71_binding.py": "b8be08f8f0003121de424882beea41bf6c6a2f6ce81890b418c1a54752717bfe",
+  "test_t71_continuation.py": "e89e508f801a91c7afcd5573f7037cd3ca776bf69a3799cd24bdb76654032b33"
+}

@@ -1,0 +1,615 @@
+--- F122/native_preflight.py
++++ T71/native_preflight.py
+@@ -16,6 +16,7 @@
+ 
+ from lexer import LexicalError, scan
+ from spans import observe, static_count
++import t71_binding
+ 
+ PINS = {"catalog": "bb2a97c2eef1378c32ff22c94b6f45a99e056fff",
+         "dagger": "ea275a3bafbc5b5c611e0b81bf2dd8a8add72f6b"}
+@@ -167,34 +168,40 @@
+     (output/"native-capture.json").write_text(json.dumps(proof, sort_keys=True, indent=2)+"\n")
+ 
+ 
+-def classify(row, raw, lsp, cue):
++def classify(row, raw, lsp, cue, source_result=None):
++    def finish(proposed,tokens):
++        cause,provenance=t71_binding.apply_status(row,raw,proposed)
++        if source_result is not None:
++            source_result.update(provenance)
++            source_result["classification"]=cause
++            source_result["result"]=cause
++        return cause,tokens
+     # extractFile checks binary and size before the dialect gate or reader.
+     # No CUE model-container exemption can match a .cue path.
+     if b"\0" in raw[:8000]:
+-        return "binary", None
++        return finish("binary",None)
+     if len(raw)>2*1024*1024:
+-        return "oversize", None
++        return finish("oversize",None)
+     if generated_or_minified(raw):
+-        return "generated", None
++        return finish("generated",None)
+     if row["path"].endswith("cue.mod/module.cue"):
+-        return "module", None
++        return finish("module",None)
+     if raw.startswith(b"\xef\xbb\xbf"):
+-        return "bom", None
++        return finish("bom",None)
+     if b"\r" in raw:
+-        return "cr", None
++        return finish("cr",None)
+     if lsp.get("error"):
+-        return "gap-lsp", None
++        return finish("gap-lsp",None)
+     try:
+         tokens = scan(raw)
+     except (LexicalError, UnicodeDecodeError):
+-        return "gap-lexer", None
++        return finish("gap-lexer",None)
+     if any(t.kind == "attr" and t.text.split(b"(",1)[0] == b"@experiment" for t in tokens):
+-        return "experiment", tokens
+-    # The independent CUE formatter is a syntax veto, not a product result.
+-    parsed = subprocess.run([str(cue), "fmt", "-"], input=raw, capture_output=True, timeout=45)
+-    if parsed.returncode:
+-        return "gap-syntax", tokens
+-    return "eligible", tokens
++        return finish("experiment",tokens)
++    # T73 has a source-bound status for every original catalog formatter call.
++    # Dagger's original zero-gap receipt supplies its success status. No
++    # frozen source invokes the formatter again in this continuation.
++    return finish("formatter",tokens)
+ 
+ 
+ def generated_or_minified(raw):
+@@ -217,6 +224,7 @@
+ 
+ 
+ def grade(frozen, capture, cue, cue_sha):
++    t71_binding.check_inputs(frozen,capture)
+     sources = checked_sources(frozen)
+     proof = json.loads((capture/"native-capture.json").read_bytes())
+     lsp_bytes = (capture/"lsp.ndjson").read_bytes()
+--- F122/native_floors.py
++++ T71/native_floors.py
+@@ -2,14 +2,18 @@
+ import argparse
+ import base64
+ from collections import Counter, defaultdict
++from fractions import Fraction
+ import hashlib
+ import json
++import os
+ import stat
+ from pathlib import Path
+ import subprocess
+ import sys
+ 
+ from native_preflight import CUE_SHA, LSP_SHA, checked_sources, grade, records, sha
++from spans import static_count
++import t71_binding
+ 
+ SEED_ORDER=("seed_pairs","supplement_sites","seed_short","seed_edits","seed_shape",
+             "near_miss_floor","shape_coverage")
+@@ -21,7 +25,8 @@
+ 
+ def seed_commands(q):
+     scripts=Path(__file__).resolve().parent/"seed"
+-    return [[sys.executable,str(scripts/(name+".py")),str(q)]
++    return [[sys.executable,str(scripts/(name+".py")),
++             str(q/"t61-proof" if name=="near_miss_floor" else q)]
+             + ([str(q/"t61-proof/A5-native-sites.json")] if name=="shape_coverage" else [])
+             for name in SEED_ORDER]
+ 
+@@ -52,6 +57,38 @@
+         for row in out:
+             sink.write(json.dumps(row,sort_keys=True,separators=(",",":"))+"\n")
+     return dict(Counter(r["cause"] for r in out))
++
++
++def reuse_a4(proof):
++    """Reuse the already sealed native A4 seeds without a second fmt pass."""
++    path=os.environ.get("T71_A4_REUSE")
++    want=os.environ.get("T71_A4_REUSE_SHA256")
++    if not path or not want:
++        raise ValueError("T71 A4 reuse path/digest missing")
++    source=Path(path).resolve()
++    if (stat.S_IMODE(source.parent.stat().st_mode)!=0o700 or
++        stat.S_IMODE(source.stat().st_mode)!=0o600):
++        raise ValueError("T71 A4 source custody changed")
++    raw=source.read_bytes()
++    if sha(raw)!=want:
++        raise ValueError("T71 A4 seed receipt digest changed")
++    rows=[json.loads(line) for line in raw.splitlines()]
++    counts=Counter(r["cause"] for r in rows)
++    if (len(rows)!=40 or counts!=dict.fromkeys(CAUSES,10) or
++        len({r["id"] for r in rows})!=40 or len({r["sha256"] for r in rows})!=40):
++        raise ValueError("T71 A4 seed supply changed")
++    for row in rows:
++        decoded=base64.b64decode(row["src"],validate=True)
++        if (row["id"] not in {f"a4:{row['cause']}:{i}" for i in range(10)} or
++            row["subject"]!="synthetic" or sha(decoded)!=row["sha256"] or
++            row["native_fmt_accepted"]!=(row["cause"]!="incomplete")):
++            raise ValueError("T71 A4 seed bytes/status changed")
++    destination=proof/"a4-native-seeds.jsonl"
++    fd=os.open(destination,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
++    os.fchmod(fd,0o600)
++    with os.fdopen(fd,"wb") as sink:
++        sink.write(raw)
++    return dict(counts)
+ 
+ 
+ def read_if(path):
+@@ -128,15 +165,33 @@
+     q=q.resolve(); cue=cue.resolve()
+     if stat.S_IMODE(q.stat().st_mode)!=0o700:
+         raise ValueError("native custody root must be mode 0700")
++    statuses=list(records(q/"NATIVE-SOURCE-STATUS.ndjson"))
++    diagnosis=json.loads((q/"T71-DIAGNOSIS.json").read_bytes())
++    if len(statuses)!=852 or len({r["id"] for r in statuses})!=852 or len(diagnosis["cases"])!=3:
++        raise ValueError("T71 source-status/diagnosis receipt incomplete")
++    binding,_,approved=t71_binding.load()
++    if diagnosis["sources_sha256"]!=binding["sources_sha256"] or {
++            (c["id"],c["sha256"],c["diagnostic_class"]) for c in diagnosis["cases"]}!={
++            (slot,item[0],"parse") for slot,item in approved.items()}:
++        raise ValueError("T71 source-status/diagnosis receipt unbound")
+     if sha(cue.read_bytes())!=CUE_SHA:
+         raise ValueError("unbound native CUE executable")
+     summary,facts=grade(q/"frozen",q/"wire",cue,CUE_SHA)
++    approved=t71_binding.check_inputs(q/"frozen",q/"wire")
++    lsp={r["id"]:r for r in records(q/"wire/lsp.ndjson")}
++    observed_incomplete=sum(static_count(lsp[slot].get("symbols")) for slot in approved)
++    identified_bytes=sum(size for _,size in approved.values())
++    admitted=summary["pooled"]["admitted"]
++    other_withheld=summary["pooled"]["native"]-admitted-observed_incomplete
++    observed,lower=t71_binding.bounds(admitted,other_withheld,identified_bytes,observed_incomplete)
++    if min(observed[1],lower[1])<=0 or summary["pooled"]["withheld"].get("incomplete")!=3:
++        raise ValueError("T71 admission population changed")
+     proof=q/"t61-proof"
+     proof.mkdir()
+     runtime=q/"native/bin"
+     runtime.mkdir(parents=True)
+     (runtime/"cue-v0.16.1").symlink_to(cue)
+-    a4_counts=a4_seeds(proof,cue)
++    a4_counts=reuse_a4(proof)
+     stages={}
+     if summary["pooled"]["hold_product"]:
+         stages={name:"held-native-gap" for name in SEED_ORDER}
+@@ -146,16 +201,28 @@
+             (proof/(name+".log")).write_text(result.stdout+result.stderr)
+             stages[name]="complete" if result.returncode==0 else "unpaid"
+     report=floor_report(q,summary,facts,a4_counts,stages)
++    report["t71_admission"]={"observed":{"numerator":observed[0],"denominator":observed[1],
++                                              "share":float(Fraction(*observed))},
++                            "conservative_lower":{"numerator":lower[0],"denominator":lower[1],
++                                                  "share":float(Fraction(*lower))},
++                            "identified_blob_bytes":identified_bytes,
++                            "other_withheld_native_fields":other_withheld,
++                            "identified_observed_native_fields":observed_incomplete,
++                            "bar_met":Fraction(*lower)>=Fraction(7,10)}
++    report["hold_product"]=report["hold_product"] or not report["t71_admission"]["bar_met"]
+     source_dir=Path(__file__).resolve().parent
+     scripts=[source_dir/"native_preflight.py",source_dir/"native_floors.py",
+              *sorted((source_dir/"seed").glob("*.py"))]
+     report["instrument_sha256"]={str(p.relative_to(source_dir)):sha(p.read_bytes())
+                                   for p in scripts if not p.is_symlink()}
+     report["native_runtime_sha256"]={"cue":CUE_SHA,"lsp":LSP_SHA}
++    report["t71_source_status_sha256"]=sha((q/"NATIVE-SOURCE-STATUS.ndjson").read_bytes())
++    report["t71_diagnosis_sha256"]=sha((q/"T71-DIAGNOSIS.json").read_bytes())
+     report["seed_argv"]={name:cmd for name,cmd in zip(SEED_ORDER,seed_commands(q))}
+     (q/"NATIVE-FLOORS.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+     receipts=[q/"frozen/sources.ndjson",q/"frozen/freeze.json",
+               *sorted((q/"wire").rglob("*")),*sorted(proof.rglob("*")),
++              q/"NATIVE-SOURCE-STATUS.ndjson",q/"T71-DIAGNOSIS.json",
+               q/"NATIVE-FLOORS.json",q/"native/bin/cue-v0.16.1"]
+     artifacts={str(p.relative_to(q)):sha(p.read_bytes()) for p in receipts if p.is_file()}
+     (q/"NATIVE-ARTIFACT-SHA256.json").write_text(json.dumps(artifacts,sort_keys=True,indent=2)+"\n")
+--- F122/seed/seed_short.py
++++ T71/seed/seed_short.py
+@@ -12,12 +12,14 @@
+ from lexer import CLOSE, OPEN, LexicalError, field, scan
+ from spans import observe
+ from native_preflight import checked_sources, classify, sha
++import t71_binding
+ from spans import static_count
+ 
+ SEED = 7461
+ OPS = {b"-", b"+", b"!", b"*", b"<", b">", b"=~", b"(", b"["}
+ 
+ def native_rows(q):
++    t71_binding.check_inputs(q/"frozen",q/"wire")
+     proof=json.loads((q/"wire/native-capture.json").read_bytes())
+     if proof["sources_sha256"]!=sha((q/"frozen/sources.ndjson").read_bytes()) or proof["lsp_sha256"]!=sha((q/"wire/lsp.ndjson").read_bytes()):
+         raise ValueError("stale native capture")
+--- /dev/null
++++ T71/t71_binding.py
+@@ -0,0 +1,137 @@
++"""T71-R2/R3(a) binding to a privately retained, native-only T73 pass."""
++import base64
++from functools import lru_cache
++import hashlib
++import json
++import os
++from pathlib import Path
++import stat
++
++
++def sha(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++
++def diagnostic_class(stderr):
++    low=stderr.lower()
++    if any(x in low for x in (b"permission denied",b"no such file",b"input/output error",
++                              b"out of memory",b"resource temporarily unavailable")):
++        return "non-parse"
++    if b"expected " in low:
++        return "parse/expected-token"
++    return "unclassified"
++
++
++@lru_cache(maxsize=1)
++def load():
++    name=os.environ.get("T71_BINDING")
++    if not name:
++        raise ValueError("T71 native identification binding missing")
++    path=Path(name).resolve()
++    if stat.S_IMODE(path.parent.stat().st_mode)!=0o700 or stat.S_IMODE(path.stat().st_mode)!=0o600:
++        raise ValueError("T71 binding custody must be 0700/0600")
++    binding=json.loads(path.read_bytes())
++    expected={"sources_sha256","lsp_sha256","identification_sha256","identification_path",
++              "original_grade_sha256","original_grade_path"}
++    if set(binding)!=expected:
++        raise ValueError("T71 binding schema mismatch")
++    identification=Path(binding["identification_path"]).resolve()
++    if stat.S_IMODE(identification.parent.stat().st_mode)!=0o700 or stat.S_IMODE(identification.stat().st_mode)!=0o600:
++        raise ValueError("T71 identification custody must be 0700/0600")
++    raw=identification.read_bytes()
++    if sha(raw)!=binding["identification_sha256"]:
++        raise ValueError("T71 identification digest mismatch")
++    grade_path=Path(binding["original_grade_path"]).resolve()
++    if stat.S_IMODE(grade_path.parent.stat().st_mode)!=0o700 or sha(grade_path.read_bytes())!=binding["original_grade_sha256"]:
++        raise ValueError("T71 original native grade digest/custody mismatch")
++    original=json.loads(grade_path.read_bytes())
++    dagger=original["dagger"]
++    if (dagger["files"]!=460 or dagger["gaps"] or dagger["skipped"] or
++        dagger["withheld"]!={"module":5} or original["catalog"]["gaps"]!={"gap-syntax":3}):
++        raise ValueError("T71 original native grade does not support dagger success provenance")
++    rows=[json.loads(line) for line in raw.splitlines()]
++    if len(rows)!=392 or len({r["id"] for r in rows})!=392:
++        raise ValueError("T73 catalog slots incomplete or duplicated")
++    refused=[r for r in rows if r.get("formatter_exit") not in (None,0) or r.get("formatter_status")]
++    if len(refused)!=3:
++        raise ValueError("T73 refusal count changed")
++    catalog={r["id"]:r for r in rows}
++    if any(not slot.startswith("catalog:") for slot in catalog):
++        raise ValueError("T73 catalog slot population changed")
++    approved={}
++    for row in refused:
++        if not row["id"].startswith("catalog:") or row.get("applicability")!="formatter" or row.get("formatter_exit")!=1:
++            raise ValueError("T73 refused slot is not a catalog formatter parse")
++        diagnostic=base64.b64decode(row["formatter_stderr_b64"],validate=True)
++        if diagnostic_class(diagnostic)!="parse/expected-token":
++            raise ValueError("T73 refused slot is not parse-classified")
++        if row["id"] in approved:
++            raise ValueError("duplicate T73 refused slot")
++        approved[row["id"]]=(row["source_sha256"],row["source_bytes"])
++    return binding,catalog,approved
++
++
++def check_inputs(frozen, capture):
++    binding,_,approved=load()
++    if sha((Path(frozen)/"sources.ndjson").read_bytes())!=binding["sources_sha256"]:
++        raise ValueError("T71 frozen source changed")
++    if sha((Path(capture)/"lsp.ndjson").read_bytes())!=binding["lsp_sha256"]:
++        raise ValueError("T71 frozen LSP changed")
++    proof=json.loads((Path(capture)/"native-capture.json").read_bytes())
++    if proof["sources_sha256"]!=binding["sources_sha256"] or proof["lsp_sha256"]!=binding["lsp_sha256"]:
++        raise ValueError("T71 native capture binding changed")
++    return approved
++
++
++def incomplete_slot(row, raw):
++    _,_,approved=load()
++    item=approved.get(row["id"])
++    if item is None:
++        return False
++    if item!=(sha(raw),len(raw)) or row["sha256"]!=item[0]:
++        raise ValueError("T71 approved incomplete slot bytes changed")
++    return True
++
++
++def apply_status(row,raw,proposed):
++    """Reuse T73 catalog status or original zero-gap dagger provenance, no fmt."""
++    _,catalog,_=load()
++    subject=row["subject"]
++    if row["sha256"]!=sha(raw):
++        raise ValueError("T71 source bytes changed")
++    if subject=="catalog":
++        recorded=catalog.get(row["id"])
++        if (recorded is None or recorded["source_sha256"]!=row["sha256"] or
++            recorded["source_bytes"]!=len(raw) or recorded["applicability"]!=proposed):
++            raise ValueError("T71 catalog applicability/status changed")
++        exit_code=recorded.get("formatter_exit")
++        if proposed=="formatter":
++            if exit_code==0 and not recorded.get("formatter_status"):
++                return "eligible",{"tool_status":0,"diagnostic_class":"accepted",
++                                   "success_provenance":"T73-source-bound"}
++            if exit_code==1 and row["id"] in approved_ids():
++                return "incomplete",{"tool_status":1,"diagnostic_class":"parse",
++                                     "success_provenance":"T73-source-bound"}
++            raise ValueError("T71 catalog formatter status is not classified")
++        if exit_code is not None or recorded.get("formatter_status"):
++            raise ValueError("T71 catalog non-formatter gate has tool status")
++        return proposed,{"tool_status":None,"diagnostic_class":"not-invoked",
++                         "success_provenance":"T73-source-bound"}
++    if subject=="dagger":
++        return ("eligible" if proposed=="formatter" else proposed),{
++            "tool_status":0 if proposed=="formatter" else None,
++            "diagnostic_class":"accepted-inferred" if proposed=="formatter" else "not-invoked",
++            "success_provenance":"F122-original-aggregate-zero-gap"}
++    raise ValueError("T71 unexpected subject")
++
++
++def approved_ids():
++    return set(load()[2])
++
++
++def bounds(admitted,other_withheld,identified_bytes,observed_incomplete):
++    """Exact (numerator, denominator) fractions for T71-R6."""
++    if min(admitted,other_withheld,identified_bytes,observed_incomplete)<0:
++        raise ValueError("negative native admission count")
++    return ((admitted,admitted+other_withheld+observed_incomplete),
++            (3*admitted,3*(admitted+other_withheld)+identified_bytes))
+--- /dev/null
++++ T71/native_source_status.py
+@@ -0,0 +1,58 @@
++"""T71/T73 source-bound status receipt from frozen inputs; no formatter call."""
++import base64
++from collections import Counter
++import json
++import os
++from pathlib import Path
++import stat
++import sys
++
++import native_preflight as p
++import t71_binding
++
++
++def write_exclusive(path,data):
++    if stat.S_IMODE(path.parent.stat().st_mode)!=0o700:
++        raise ValueError("native status custody must be 0700")
++    fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
++    os.fchmod(fd,0o600)
++    with os.fdopen(fd,"wb") as sink:
++        sink.write(data)
++
++
++def run(q):
++    q=Path(q).resolve()
++    if stat.S_IMODE(q.stat().st_mode)!=0o700:
++        raise ValueError("native status custody root must be 0700")
++    frozen,capture=q/"frozen",q/"wire"
++    approved=t71_binding.check_inputs(frozen,capture)
++    sources=p.checked_sources(frozen)
++    lsp_rows=list(p.records(capture/"lsp.ndjson"))
++    lsp={r["id"]:r for r in lsp_rows}
++    if len(lsp)!=len(lsp_rows) or set(lsp)!={r["id"] for r in sources}:
++        raise ValueError("native status LSP population changed")
++    result=[]
++    for row in sources:
++        raw=base64.b64decode(row["src"],validate=True)
++        item={"id":row["id"],"source_sha256":row["sha256"],"source_bytes":len(raw)}
++        p.classify(row,raw,lsp[row["id"]],None,item)
++        result.append(item)
++    counts=Counter((r["id"].split(":",1)[0],r["classification"]) for r in result)
++    if len(result)!=852 or counts!={('catalog','eligible'):389,('catalog','incomplete'):3,
++                                   ('dagger','eligible'):455,('dagger','module'):5}:
++        raise ValueError("T71 native source gate population changed")
++    if {r["id"] for r in result if r["classification"]=="incomplete"}!=set(approved):
++        raise ValueError("T71 natural incomplete slots changed")
++    status=b"".join((json.dumps(r,sort_keys=True,separators=(",",":"))+"\n").encode() for r in result)
++    binding,_,_=t71_binding.load()
++    diagnosis={"sources_sha256":binding["sources_sha256"],
++               "cases":[{"id":r["id"],"sha256":r["source_sha256"],"diagnostic_class":"parse"}
++                        for r in result if r["classification"]=="incomplete"]}
++    write_exclusive(q/"NATIVE-SOURCE-STATUS.ndjson",status)
++    write_exclusive(q/"T71-DIAGNOSIS.json",(json.dumps(diagnosis,sort_keys=True,indent=2)+"\n").encode())
++    print(json.dumps({"selected":len(result),"classification":{f"{s}/{c}":n for (s,c),n in counts.items()},
++                      "diagnosed":len(diagnosis["cases"]),"formatter_calls_on_frozen":0},sort_keys=True))
++
++
++if __name__=="__main__":
++    run(sys.argv[1])
+--- /dev/null
++++ T71/test_t71_continuation.py
+@@ -0,0 +1,180 @@
++"""Public-only T71 binding and exact admission controls."""
++import base64
++from fractions import Fraction
++import hashlib
++import json
++import os
++import stat
++import subprocess
++import sys
++from pathlib import Path
++import tempfile
++from unittest.mock import patch
++
++import native_preflight as p
++import t71_binding as b
++import native_source_status as status
++import native_floors as floors
++
++
++def write_bound(q,diagnostic=b"-:1:2: expected PRIVATE"):
++    raw=b"x: [\n"
++    rows=[]
++    for i in range(392):
++        refused=i<3
++        rows.append({"id":f"catalog:{i}","source_sha256":b.sha(raw if refused else b"x: 1\n"),
++                     "source_bytes":len(raw if refused else b"x: 1\n"),
++                     "applicability":"formatter","formatter_exit":1 if refused else 0,
++                     "formatter_stderr_b64":base64.b64encode(diagnostic if refused else b"").decode()})
++    identification=q/"identification.ndjson"
++    identification.write_bytes(b"".join((json.dumps(r)+"\n").encode() for r in rows))
++    identification.chmod(0o600)
++    frozen=q/"frozen";frozen.mkdir()
++    capture=q/"wire";capture.mkdir()
++    (frozen/"sources.ndjson").write_bytes(b"synthetic frozen source")
++    (capture/"lsp.ndjson").write_bytes(b"synthetic native LSP")
++    (capture/"native-capture.json").write_text(json.dumps({
++        "sources_sha256":b.sha((frozen/"sources.ndjson").read_bytes()),
++        "lsp_sha256":b.sha((capture/"lsp.ndjson").read_bytes())}))
++    original=q/"original-grade.json"
++    original.write_text(json.dumps({"catalog":{"gaps":{"gap-syntax":3}},
++        "dagger":{"files":460,"gaps":{},"skipped":{},"withheld":{"module":5}}}))
++    original.chmod(0o600)
++    manifest={"sources_sha256":b.sha((frozen/"sources.ndjson").read_bytes()),
++              "lsp_sha256":b.sha((capture/"lsp.ndjson").read_bytes()),
++              "identification_sha256":b.sha(identification.read_bytes()),
++              "identification_path":str(identification),
++              "original_grade_sha256":b.sha(original.read_bytes()),
++              "original_grade_path":str(original)}
++    binding=q/"binding.json";binding.write_text(json.dumps(manifest));binding.chmod(0o600)
++    return binding,frozen,capture,raw
++
++
++def reject(fn):
++    try: fn()
++    except ValueError: return
++    raise AssertionError("invalid T71 binding accepted")
++
++
++def main():
++    # The seed workers are separate Python processes launched from seed/.
++    seed=Path(__file__).resolve().parent/"seed"
++    child=subprocess.run([sys.executable,"-c","import sys; sys.path.insert(0,sys.argv[1]); import seed_pairs, supplement_sites, seed_short, seed_edits, seed_shape, near_miss_floor, shape_coverage, t71_binding",str(seed)],
++                         capture_output=True,text=True)
++    assert child.returncode==0, child.stderr
++    commands={Path(argv[1]).stem:argv for argv in floors.seed_commands(Path("/public/campaign"))}
++    assert commands["near_miss_floor"][2]=="/public/campaign/t61-proof"
++    assert commands["shape_coverage"][2:]==["/public/campaign","/public/campaign/t61-proof/A5-native-sites.json"]
++    with tempfile.TemporaryDirectory() as tmp:
++        proof=Path(tmp)
++        near=("string","number","operator","optional","quoted","attribute","list-comma")
++        unique=proof/"unique-witnesses.jsonl";short=proof/"short-witnesses.jsonl"
++        for target,kinds in ((unique,near[:5]),(short,near[5:])):
++            with target.open("w") as sink:
++                for kind in kinds:
++                    for i in range(50):
++                        sink.write(json.dumps({"case":kind,"source_id":"public:0","site":[i,i+1],
++                                               "before":{"start":i%30}})+"\n")
++        verify=subprocess.run([sys.executable,str(seed/"near_miss_floor.py"),str(proof)],
++                              capture_output=True,text=True)
++        assert verify.returncode==0, verify.stderr
++    with tempfile.TemporaryDirectory() as tmp:
++        q=Path(tmp)
++        binding,frozen,capture,raw=write_bound(q)
++        with patch.dict(os.environ,{"T71_BINDING":str(binding)}):
++            b.load.cache_clear()
++            approved=b.check_inputs(frozen,capture)
++            assert len(approved)==3
++            row={"id":"catalog:0","subject":"catalog","sha256":b.sha(raw),"path":"public.cue"}
++            with patch.object(p.subprocess,"run",side_effect=AssertionError("second fmt on approved blob")):
++                assert p.classify(row,raw,{"symbols":[]},Path("/unused"))[0]=="incomplete"
++            other={"id":"catalog:3","subject":"catalog","sha256":b.sha(b"x: 1\n"),"path":"public.cue"}
++            with patch.object(p.subprocess,"run",side_effect=AssertionError("repeat fmt on original success")) as run:
++                assert p.classify(other,b"x: 1\n",{"symbols":[]},Path("/native/cue"))[0]=="eligible"
++                assert run.call_count==0
++            reject(lambda:b.incomplete_slot(row,b"x: 2\n"))
++            (capture/"lsp.ndjson").write_bytes(b"changed")
++            reject(lambda:b.check_inputs(frozen,capture))
++            (capture/"lsp.ndjson").write_bytes(b"synthetic native LSP")
++            assert b.bounds(80,5,30,3)==((80,88),(240,285))
++            assert Fraction(*b.bounds(80,5,30,3)[1])>=Fraction(7,10)
++            bad=json.loads(binding.read_text())
++            bad["identification_sha256"]="0"*64
++            binding.write_text(json.dumps(bad));binding.chmod(0o600)
++            b.load.cache_clear()
++            reject(lambda:b.load())
++        with tempfile.TemporaryDirectory() as wrong:
++            # A non-parse retained refusal can never become natural incomplete.
++            other=Path(wrong)
++            new_binding,_,_,_=write_bound(other,b"permission denied: PRIVATE")
++            with patch.dict(os.environ,{"T71_BINDING":str(new_binding)}):
++                b.load.cache_clear()
++                reject(lambda:b.load())
++    with tempfile.TemporaryDirectory() as tmp:
++        q=Path(tmp)
++        binding,frozen,capture,_=write_bound(q)
++        sources=[]; native=[]
++        for subject,limit in (("catalog",392),("dagger",460)):
++            for i in range(limit):
++                if subject=="catalog" and i<3:
++                    raw=b"x: [\n"
++                elif subject=="dagger" and i<5:
++                    raw=b'module: "example.com/public"\n'
++                else:
++                    raw=b"x: 1\n"
++                path=(f"module{i}/cue.mod/module.cue" if subject=="dagger" and i<5 else f"fixture{i}.cue")
++                tree=frozen/"trees"/subject/path
++                tree.parent.mkdir(parents=True,exist_ok=True);tree.write_bytes(raw)
++                sources.append({"id":f"{subject}:{i}","subject":subject,"path":path,
++                                "physical":path,"sha256":b.sha(raw),"src":base64.b64encode(raw).decode()})
++                native.append({"id":f"{subject}:{i}","encoding":"utf-8","symbols":[]})
++        p.write_rows(frozen/"new-sources.ndjson",sources)
++        (frozen/"sources.ndjson").write_bytes((frozen/"new-sources.ndjson").read_bytes())
++        p.write_rows(capture/"new-lsp.ndjson",native)
++        (capture/"lsp.ndjson").write_bytes((capture/"new-lsp.ndjson").read_bytes())
++        source_sha=b.sha((frozen/"sources.ndjson").read_bytes())
++        lsp_sha=b.sha((capture/"lsp.ndjson").read_bytes())
++        (frozen/"freeze.json").write_text(json.dumps({"files":{"catalog":392,"dagger":460},
++                                                        "source_sha256":source_sha}))
++        (capture/"native-capture.json").write_text(json.dumps({"sources_sha256":source_sha,
++                                                                  "lsp_sha256":lsp_sha}))
++        receipt=json.loads(binding.read_text());receipt["sources_sha256"]=source_sha;receipt["lsp_sha256"]=lsp_sha
++        binding.write_text(json.dumps(receipt));binding.chmod(0o600)
++        with patch.dict(os.environ,{"T71_BINDING":str(binding)}), \
++             patch.object(p.subprocess,"run",side_effect=AssertionError("fmt on frozen original")):
++            b.load.cache_clear()
++            status.run(q)
++        result=list(p.records(q/"NATIVE-SOURCE-STATUS.ndjson"))
++        assert len(result)==852
++        assert sum(r["classification"]=="eligible" for r in result)==844
++        assert sum(r["classification"]=="incomplete" for r in result)==3
++        assert sum(r["classification"]=="module" for r in result)==5
++        assert sum(r["success_provenance"]=="F122-original-aggregate-zero-gap" for r in result)==460
++        assert stat.S_IMODE((q/"NATIVE-SOURCE-STATUS.ndjson").stat().st_mode)==0o600
++        assert stat.S_IMODE((q/"T71-DIAGNOSIS.json").stat().st_mode)==0o600
++        assert len(json.loads((q/"T71-DIAGNOSIS.json").read_text())["cases"])==3
++    with tempfile.TemporaryDirectory() as tmp:
++        q=Path(tmp)
++        origin=q/"original-a4.jsonl"
++        rows=[]
++        for cause in floors.CAUSES:
++            for i in range(10):
++                raw=floors.a4_payload(cause,i)
++                rows.append({"id":f"a4:{cause}:{i}","subject":"synthetic","cause":cause,
++                             "sha256":b.sha(raw),"src":base64.b64encode(raw).decode(),
++                             "native_fmt_accepted":cause!="incomplete"})
++        origin.write_bytes(b"".join((json.dumps(r)+"\n").encode() for r in rows))
++        origin.chmod(0o600)
++        proof=q/"proof";proof.mkdir(mode=0o700)
++        with patch.dict(os.environ,{"T71_A4_REUSE":str(origin),
++                                 "T71_A4_REUSE_SHA256":b.sha(origin.read_bytes())}), \
++             patch.object(floors.subprocess,"run",side_effect=AssertionError("A4 fmt repeated")):
++            counts=floors.reuse_a4(proof)
++        assert counts==dict.fromkeys(floors.CAUSES,10)
++        assert (proof/"a4-native-seeds.jsonl").read_bytes()==origin.read_bytes()
++        assert stat.S_IMODE((proof/"a4-native-seeds.jsonl").stat().st_mode)==0o600
++    print("PASS public T71 binding: three exact parse slots, zero repeat fmt on originals, digest/custody, exact 70% math")
++
++
++if __name__=="__main__":
++    main()
+diff --git a/T71/seed/t71_binding.py b/T71/seed/t71_binding.py
+new file mode 120000
+--- /dev/null
++++ b/T71/seed/t71_binding.py
+@@ -0,0 +1 @@
++../t71_binding.py
