@@ -494,3 +494,11 @@ revisions (line 300 in 50, met). K11 reads 23.47 percent with equal pairs
 (line 50 percent, not met), 2.69 percent without. Without kubevela the
 figures are 918 in 596 and 20.27 percent. This is the count's reading
 for the architect's ruling, not a ruling.
+
+## Ruling
+
+Ruling F139 accepts the count as delivered and reads it as STOP. The 50
+percent line is not lowered and the row is not built. The list-element
+arithmetic above stays arithmetic, not a second K11. K14 = 0 is
+accepted. LX-74v, field identity inside list elements, is registered
+with a sizing count.
