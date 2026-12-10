@@ -30,7 +30,8 @@ func TestClosureHonoursGoKindCompleteness(t *testing.T) {
 		{"imports", root, "import", true, "", false},
 		{"imports and embeds", root, "import,embed", false, "f:asset.txt", true},
 		{"default includes build inputs", root, "", false, "f:p.go", false},
-		{"own directive withholds scope", mixed, "import", false, "f:p.go", true},
+		{"inert directive certifies imports", mixed, "import", true, "", false},
+		{"default still follows other kinds", mixed, "", false, "f:p.go", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			args := []string{"closure", "-root", tc.root}

@@ -41,7 +41,7 @@
           "type": "boolean"
         },
         "complete_kinds": {
-          "description": "The edge kinds proved complete although complete is false, sorted by wire value, each once. Absent when none is. JSON data and built-in Go reads with only package membership unknowns can certify embed and import.",
+          "description": "The edge kinds proved complete although complete is false, sorted by wire value, each once. Absent when none is. JSON data and built-in Go reads whose unknowns concern only package membership or admitted inert directives can certify embed and import.",
           "type": "array",
           "items": {
             "enum": [

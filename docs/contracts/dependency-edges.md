@@ -126,18 +126,25 @@ their existing handling. Sibling scans and workspace probes retain their
 own unknowns.
 [Go target constraint reading](../bench/readings/library-excellence/lx-73a-go-target-constraints.md)
 
-When the built-in Go reader has only package membership unknowns, it can
-certify imports and embeds with `complete_kinds: ["embed", "import"]`.
-These sites are a source's own target-specific filename or a regular Go
-sibling with a target-specific filename or build constraint, including a
-constrained sibling with a different package clause. A name beginning with
-`.` or `_` cannot certify the source's own scope. Native companions, cgo imports,
-unreadable or malformed siblings, the source's own constraint or other
-directives, import-target unknowns and other causes withhold the certification.
-Every emission must qualify, including duplicate unknowns or ones removed
-by workspace resolution. A marked file still has `complete: false` and
-retains the same edges and unknowns. Supplied Go resolvers cannot make this claim.
-[Go completeness by kind reading](../bench/readings/library-excellence/lx-73g-go-kind-complete.md)
+The built-in Go reader can certify imports and embeds with
+`complete_kinds: ["embed", "import"]` when every unknown concerns package
+membership or an admitted inert directive. Membership sites are a source's own
+target-specific filename or a regular Go sibling with a target-specific
+filename or build constraint, including a constrained sibling with a different
+package clause. A name beginning with `.` or `_` cannot certify the source's
+own scope.
+
+The reader admits Go directive comments parsed as `generate`, `noinline`,
+`nocheckptr`, `nosplit`, `noescape`, `norace`, `uintptrescapes`, and `fix`
+with the exact argument `inline`. Their unmodelled lines cannot hide or
+change an import or embedded file. Native companions, cgo imports,
+unreadable or malformed siblings, the source's own constraint, any unlisted
+or malformed directive, import-target unknowns and other causes withhold
+certification. Every emission must qualify, including duplicates and ones
+removed by workspace resolution. A marked file still has `complete: false`
+and retains its edges and unknowns. Supplied Go resolvers cannot make this
+claim.
+[Go membership reading](../bench/readings/library-excellence/lx-73g-go-kind-complete.md) · [Go directive reading](../bench/readings/library-excellence/lx-73c-go-directive-completeness.md)
 
 Portable Go toolchain imports have resolution `runtime`, a `go:PACKAGE`
 identity and an empty version. The pinned inventory covers the 177 packages
@@ -341,8 +348,9 @@ which starts the 30-day PF-M1 window.
 `complete_kinds` is optional and sorted by wire value. The field is present
 only with `complete: false`. The schema admits the import and embed pair
 for measured or trusted JSON data with no unknowns and for built-in Go
-reads with package membership unknowns. When the file has unknowns, none
-can hide, add or change an edge of a listed kind. Every listed-kind construct
+reads whose unknowns concern only package membership or admitted inert
+directives. When the file has unknowns, none can hide, add or change an
+edge of a listed kind. Every listed-kind construct
 in the file's source has a resolved edge. A consumer with an explicit kind
 filter can use the field when it covers every requested kind.
 The graph views use `complete_kinds` to omit a file's unknowns from their

@@ -126,6 +126,7 @@ type unknownSite uint8
 const (
 	otherUnknownSite unknownSite = 1 << iota
 	goMembershipUnknownSite
+	goInertDirectiveUnknownSite
 )
 
 type result struct {

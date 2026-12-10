@@ -3,6 +3,7 @@ package boundaries_test
 import (
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/boundaries"
@@ -36,5 +37,33 @@ func TestGoScopedCompletenessBoundaries(t *testing.T) {
 				t.Fatalf("verdict = %+v, want %s", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestGoInertDirectiveBoundaries(t *testing.T) {
+	const file = "p.go"
+	const source = "package p\nimport _ \"net/http\"\n\n//go:generate echo fixture\n"
+	tree := fstest.MapFS{
+		"go.mod": {Data: []byte("module example.org/p\n\ngo 1.27\n")},
+		file:     {Data: []byte(source)},
+	}
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := reader.ReadFile(t.Context(), tree, deps.Input{Path: file}, []byte(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Complete || len(got.CompleteKinds) != 2 || len(got.Unknowns) != 1 {
+		t.Fatalf("expected only kind-scoped evidence: %+v", got)
+	}
+	rules, err := boundaries.ParseRules(strings.NewReader(`{"schema_version":1,"rules":[{"id":"scope","from":["**"],"deny":["go:net/http"],"reason":"No HTTP imports"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := boundaries.EvaluateBoundaries(rules, []deps.FileDeps{got})
+	if len(result) != 1 || result[0].Verdict != boundaries.VerdictViolated {
+		t.Fatalf("forbidden runtime import verdict = %+v", result)
 	}
 }

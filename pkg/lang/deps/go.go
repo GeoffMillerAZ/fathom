@@ -784,10 +784,29 @@ func (g goRead) directives(f *ast.File, pos *token.FileSet, dir string, hasEmbed
 					g.resolveEmbed(dir, arg.Arg, pos.PositionFor(arg.Pos, false).Line)
 				}
 			case strings.HasPrefix(comment.Text, "//go:") || constraint.IsPlusBuild(comment.Text):
-				g.unknown(UnknownUnsupportedConstruct, "", line, DecideToolchain, DecideConfigFile)
+				site := otherUnknownSite
+				if ok && goDependencyInertDirective(d) {
+					site = goInertDirectiveUnknownSite
+				}
+				g.unknownFrom(site, UnknownUnsupportedConstruct, "", line, DecideToolchain, DecideConfigFile)
 			}
 		}
 	}
+}
+
+// goDependencyInertDirective reports whether the directive can be left
+// unmodelled without hiding or changing an import or embed edge.
+func goDependencyInertDirective(d ast.Directive) bool {
+	if d.Tool != "go" {
+		return false
+	}
+	switch d.Name {
+	case "generate", "noinline", "nocheckptr", "nosplit", "noescape", "norace", "uintptrescapes":
+		return true
+	case "fix":
+		return d.Args == "inline"
+	}
+	return false
 }
 
 func (g goRead) resolveEmbed(dir, raw string, line int) {
