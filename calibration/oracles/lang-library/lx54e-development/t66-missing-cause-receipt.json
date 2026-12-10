@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "purpose": "Aggregate cause attribution for the 160 native-eligible declarations without a unique product symbol in the T66 enlarged TypeScript development census.",
+  "bindings": {
+    "census": {
+      "path": "docs/bench/readings/library-excellence/lx-54e-t66-regrade.json",
+      "sha256": "c345a6e3eeec72ae626becbf13fb6a60f7e5dd28b590749fafd11e025e663db5",
+      "readerSourceCommit": "13c3b4a300ea633734f8e03c5d9d2b982a363137"
+    },
+    "readers": {
+      "beforeSha256": "76f027c26c15d65006d6918098e20602f00ddf4e23345bac456eac8ec916681b",
+      "afterSha256": "9012733029ac9cff438f50001ce9a3c2d08f8712a767e43b4407185119acc445"
+    },
+    "native": {
+      "oraclePath": "calibration/oracles/lang-library/lx54e-holdout/native.cjs",
+      "oracleSha256": "93ed90a23007eb23da97b9b61c971bc65a4eeca55b950be27ff566e263981acf",
+      "runtime": "TypeScript 6.0.3",
+      "runtimePackagePath": "workspace/_lane-artifacts/lx54e/tools/typescript/package.json",
+      "runtimePackageSha256": "9332e97c30d3e53ed54910b89207ed657fb444066484df6e5b6965bf130865e9"
+    },
+    "classifier": {
+      "path": "calibration/oracles/lang-library/lx54e-development/grade-pools.cjs",
+      "sha256": "1d9eea09504071021d2337f0fcac55f37d0744d1d61588baf958440716495394"
+    },
+    "freshRegrade": {
+      "path": "calibration/oracles/lang-library/lx54e-development/t66-cause-regrade.json",
+      "sha256": "c59f5e33112955de7755fd6a069f490d8207716bdfac414355ac505d8131ee4f"
+    }
+  },
+  "method": {
+    "eligibleBase": "Native-accepted TypeScript declarations after the T66-R6 namespace-variable scope restatement. Incomplete product files are excluded from symbol joins and reported separately.",
+    "uniqueJoin": "Same source line, native shape mapped to an admitted product kind, native name equal to the final product-name component, owner equal to the preceding product-name components.",
+    "missingCause": "For a declaration with no unique join: readerOmission when no product symbol in that file has the native basename; ambiguousJoin when multiple candidate or same-basename product symbols prevent uniqueness; nativeOverAdmission when the sole same-basename symbol begins at the native node but its kind is outside the pinned native shape set; unresolved for any remaining case. The classifier consumes joined product symbols once.",
+    "output": "Counts only. No declaration identities, paths or private case rows are emitted."
+  },
+  "sourceInputs": [
+    {
+      "cohort": "fp-ts",
+      "files": 204,
+      "sourceFilesSha256": "15e241b819d1bc181798f8a2aa6f9ea2a0e8ae60140dfc3db39ccf7809e21290",
+      "pathManifestSha256": "e909621b23fa715b214ca41eedd70b4a5010292300ce72f2863345d9f2917ae1"
+    },
+    {
+      "cohort": "rxjs",
+      "files": 585,
+      "sourceFilesSha256": "57099e7300a492f4dfa6001886a669826dc4e6dbdaacf07aa29bfaae0ff6e18d",
+      "pathManifestSha256": "84ba630a0e9ef76ba427e8c9aa0be1d4360a09054be312580b94af79edc0c3e3"
+    },
+    {
+      "cohort": "react-bootstrap",
+      "files": 17,
+      "sourceFilesSha256": "4f4120eaf4909656e8162db382145d90e2761b95ea26d65f16d228501e95e0b2",
+      "pathManifestSha256": "c9bfd261f7d60d31f9abd18616ebda30510149e2897e3d0eb4bcbb2b223611fb"
+    },
+    {
+      "cohort": "headlessui",
+      "files": 85,
+      "sourceFilesSha256": "ebf022bd57aa289829a2da8d1f8162c0d34f0b4554fb50b2a68a3a8a7180d2cf",
+      "pathManifestSha256": "5b77f1da722d27f82895c85faa8fa50940444eb4adc70133361470f9d95ebbe9"
+    },
+    {
+      "cohort": "kysely",
+      "files": 435,
+      "sourceFilesSha256": "95e9dbca88d2b33f920df654990988cfe5289b0702a00fe8407c56e29ed1ef5d",
+      "gitHead": "51221fb192b0622b35c4b11013e84a2ba8228ab5"
+    },
+    {
+      "cohort": "date-fns",
+      "files": 1578,
+      "sourceFilesSha256": "4bdc9428d6835dba7237ad70b7f490fafb6800b775c1989d657c00b8d5f74d3f",
+      "gitHead": "cd53d2538cfa318404eff7ade6449b49bf34562e"
+    },
+    {
+      "cohort": "mikro-orm",
+      "files": 2136,
+      "sourceFilesSha256": "e34bc002a72372fb33b0ea7aa88bb332138bb198ce007b82a5609e3ebb16503c",
+      "gitHead": "0b67de86038ebf519f3fd8521f70d07bdbd5390e"
+    },
+    {
+      "cohort": "vscode-ls",
+      "files": 194,
+      "sourceFilesSha256": "ea342ee593586b9de831127e5de7186ed3012b756b11008abfc10fc3f6a8d0ac",
+      "gitHead": "5dc125786ebb9a8349c366a880cd201545efb414"
+    }
+  ],
+  "population": {
+    "files": 5234,
+    "eligibleAfterRestatement": 33065,
+    "productIncompleteFiles": 1,
+    "productIncompleteDeclarations": 2,
+    "comparedEligible": 33063,
+    "uniqueProductSymbols": 32903,
+    "missing": 160
+  },
+  "missingByShape": {
+    "interface": 41,
+    "function": 29,
+    "function-variable": 2,
+    "type": 1,
+    "method": 87
+  },
+  "missingCauseBeforeByShape": {
+    "readerOmission": {
+      "interface": 41,
+      "function": 21,
+      "function-variable": 2,
+      "type": 1,
+      "method": 86
+    },
+    "nativeOverAdmission": {},
+    "ambiguousJoin": {
+      "function": 8
+    },
+    "unresolved": {
+      "method": 1
+    }
+  },
+  "missingCauseAfterByShape": {
+    "readerOmission": {
+      "interface": 41,
+      "function": 21,
+      "function-variable": 2,
+      "type": 1,
+      "method": 86
+    },
+    "nativeOverAdmission": {},
+    "ambiguousJoin": {
+      "function": 8
+    },
+    "unresolved": {
+      "method": 1
+    }
+  },
+  "cohortCauseTotals": [
+    {
+      "cohort": "fp-ts",
+      "files": 204,
+      "missingBefore": {
+        "interface": 41,
+        "function": 24,
+        "function-variable": 2
+      },
+      "missingAfter": {
+        "interface": 41,
+        "function": 24,
+        "function-variable": 2
+      },
+      "causesBefore": {
+        "readerOmission": {
+          "interface": 41,
+          "function": 16,
+          "function-variable": 2
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {
+          "function": 8
+        },
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {
+          "interface": 41,
+          "function": 16,
+          "function-variable": 2
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {
+          "function": 8
+        },
+        "unresolved": {}
+      }
+    },
+    {
+      "cohort": "rxjs",
+      "files": 585,
+      "missingBefore": {},
+      "missingAfter": {},
+      "causesBefore": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      }
+    },
+    {
+      "cohort": "react-bootstrap",
+      "files": 17,
+      "missingBefore": {},
+      "missingAfter": {},
+      "causesBefore": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      }
+    },
+    {
+      "cohort": "headlessui",
+      "files": 85,
+      "missingBefore": {},
+      "missingAfter": {},
+      "causesBefore": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      }
+    },
+    {
+      "cohort": "kysely",
+      "files": 435,
+      "missingBefore": {
+        "function": 5
+      },
+      "missingAfter": {
+        "function": 5
+      },
+      "causesBefore": {
+        "readerOmission": {
+          "function": 5
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {
+          "function": 5
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      }
+    },
+    {
+      "cohort": "date-fns",
+      "files": 1578,
+      "missingBefore": {
+        "type": 1
+      },
+      "missingAfter": {
+        "type": 1
+      },
+      "causesBefore": {
+        "readerOmission": {
+          "type": 1
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {
+          "type": 1
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      }
+    },
+    {
+      "cohort": "mikro-orm",
+      "files": 2136,
+      "missingBefore": {
+        "method": 87
+      },
+      "missingAfter": {
+        "method": 87
+      },
+      "causesBefore": {
+        "readerOmission": {
+          "method": 86
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {
+          "method": 1
+        }
+      },
+      "causesAfter": {
+        "readerOmission": {
+          "method": 86
+        },
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {
+          "method": 1
+        }
+      }
+    },
+    {
+      "cohort": "vscode-ls",
+      "files": 194,
+      "missingBefore": {},
+      "missingAfter": {},
+      "causesBefore": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      },
+      "causesAfter": {
+        "readerOmission": {},
+        "nativeOverAdmission": {},
+        "ambiguousJoin": {},
+        "unresolved": {}
+      }
+    }
+  ],
+  "changeControls": {
+    "nativeOverAdmission": 0,
+    "badSpansBefore": 3,
+    "badSpansAfter": 0,
+    "changedFingerprintValues": 0,
+    "changedSpansOutsideThreeMeasuredRepairs": 0
+  },
+  "unresolved": {
+    "count": 1,
+    "shape": "method",
+    "interpretation": "One method remains unresolved by the declared join rules; it is not reclassified as an omission."
+  },
+  "replayCommand": "FATHOM_REPO_ROOT=<checkout> T66_ARTIFACTS_ROOT=<shared-workspace> T66_SPENT_ROOT=<checkout>/workspace/_lane-artifacts/t66/spent FATHOM_LX54E_RUNTIME=<shared-workspace>/lx54e node calibration/oracles/lang-library/lx54e-development/grade-pools.cjs"
+}
