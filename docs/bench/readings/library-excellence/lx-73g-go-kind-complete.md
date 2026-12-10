@@ -184,8 +184,12 @@ The LX-73h projection in the F115 count estimated a rise from 1,192 to
 come only from `go:generate`, `go:noinline` or `go:fix` lines. Own build-constraint
 lines remain registered under LX-73k.
 
-The independent operator first checks the native-only upper bound on each
-holdout bar before any product run. F117 requires at least 100 graded files
+The independent operator first checks the native-only supply on each
+holdout bar before any product run. That set bounds the marked files only
+together with the never-selected tracked files: files every native arm
+excludes through the build, with no package error in that arm. The
+never-selected count, N3, holds them apart (K641). F117 requires at least
+100 graded files
 with zero missing and zero wrong edges, and at least 100 boundary verdicts
 moved, each attributed to a marked file. A bar is inconclusive if its
 preflight cannot reach its fixed floor.
