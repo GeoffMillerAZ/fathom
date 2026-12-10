@@ -573,3 +573,16 @@ LX-74v sizing: GO. V3(ii) reads 204,317 of 401,865 (50.84 percent) with
 equal pairs on the full pool (line 50 percent, met), 3.09 percent
 without. Without NetMeta it reads 59.33 percent. This is the count's
 reading for the architect's ruling, not a ruling.
+
+## Ruling
+
+Ruling F149 accepts the count and reads the F139-R6 line as met, by 0.84
+points. The line is not raised after the reading. Without the kubevela
+subjects the count reads 46.67 percent, the largest subject alone 44.24
+percent, and without equal pairs 3.09 percent, so most answered
+endpoints are fields the delta can state as unchanged. Identity by
+index is admitted only for lists with an equal written element count at
+every level, and lists holding a comprehension, a let or `...` are
+withheld. Under those rules the count reads 201,652 of 401,865 (50.18
+percent), the definition a build must reproduce exactly. No reader name
+changes. A note follows grounding.
