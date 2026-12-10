@@ -1,0 +1,244 @@
+[
+  {
+    "name": "unconditional",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/b.go": "package dep\n"
+    },
+    "expand": true,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": [
+      "dep/a.go",
+      "dep/b.go"
+    ]
+  },
+  {
+    "name": "import only",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/b.go": "package dep\n"
+    },
+    "expand": true,
+    "importer_stop": "",
+    "kinds": "import",
+    "member_paths": [
+      "dep/a.go",
+      "dep/b.go"
+    ]
+  },
+  {
+    "name": "target suffix",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z_linux.go": "package dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "constraint header",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z.go": "//go:build linux\n\npackage dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "ignore in package",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z.go": "//go:build ignore\n\npackage dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "ignore generator",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z.go": "//go:build ignore\n\npackage main\nfunc main() {}\n"
+    },
+    "expand": false,
+    "importer_stop": "unsupported-construct",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "BOM constraint",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z.go": "\ufeff//go:build linux\n\npackage dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "documentation clause",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z.go": "package documentation\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "test file",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z_test.go": "package dep_test\nimport _ \"net/http\"\n"
+    },
+    "expand": true,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": [
+      "dep/a.go"
+    ]
+  },
+  {
+    "name": "parse failure",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/z.go": "package dep\nimport (\n"
+    },
+    "expand": false,
+    "importer_stop": "parse-error",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "nested module",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/go.mod": "module example.org/control/dep\n\ngo 1.26\n"
+    },
+    "expand": false,
+    "importer_stop": "unresolved-alias",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "local replace",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n\nreplace example.net/other => ./other\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "other/go.mod": "module example.net/other\n\ngo 1.26\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "subdirectory",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/sub/x.go": "package sub\n",
+      "dep/b.go": "package dep\n"
+    },
+    "expand": true,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": [
+      "dep/a.go",
+      "dep/b.go"
+    ]
+  },
+  {
+    "name": "default kinds",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n",
+      "dep/b.go": "package dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "",
+    "member_paths": []
+  },
+  {
+    "name": "embed without import",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "embed",
+    "member_paths": []
+  },
+  {
+    "name": "config ref also followed",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,config-ref",
+    "member_paths": []
+  },
+  {
+    "name": "pack reference also names directory",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  },
+  {
+    "name": "supplied resolver",
+    "files": {
+      "go.mod": "module example.org/control\n\ngo 1.26\n",
+      "p.go": "package app\nimport _ \"example.org/control/dep\"\n",
+      "dep/a.go": "package dep\n"
+    },
+    "expand": false,
+    "importer_stop": "",
+    "kinds": "import,embed",
+    "member_paths": []
+  }
+]

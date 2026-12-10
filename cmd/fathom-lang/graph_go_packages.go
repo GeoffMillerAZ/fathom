@@ -1,0 +1,105 @@
+package main
+
+import (
+	"context"
+	"maps"
+	"os"
+	"path"
+	"slices"
+	"strings"
+
+	"golang.org/x/mod/modfile"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+)
+
+// goPackageClosure is the forward closure scope whose logical imports may
+// expand to direct regular Go members. The default also follows build inputs.
+func goPackageClosure(kinds graphKinds, reverse bool) bool {
+	return !reverse && kinds.Deps && !kinds.Links && !kinds.Order &&
+		(slices.Equal(kinds.DepsKinds, []string{"import"}) || slices.Equal(kinds.DepsKinds, []string{"embed", "import"}))
+}
+
+func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDeps, kinds graphKinds) map[string][]string {
+	follows := kinds.depsKindFilter()
+	candidates := map[string]bool{}
+	manifests := map[string]bool{}
+	for _, file := range files {
+		builtin := file.Dialect == "go" && !file.SuppliedResolver
+		var checked, plainModule bool
+		for _, edge := range file.Edges {
+			if edge.Resolution != deps.ResolvedDirectory || !follows(edge.Kind) {
+				continue
+			}
+			allowed := builtin && edge.Kind == deps.KindImport && edge.Provenance == deps.ProvenanceBuiltin
+			if allowed && !checked {
+				plainModule = goImporterWithoutLocalReplace(repo, file, manifests)
+				checked = true
+			}
+			previous, seen := candidates[edge.To]
+			candidates[edge.To] = allowed && plainModule && (!seen || previous)
+		}
+	}
+	members := map[string][]string{}
+	for _, dir := range slices.Sorted(maps.Keys(candidates)) {
+		if ctx.Err() != nil {
+			break
+		}
+		if !candidates[dir] {
+			continue
+		}
+		listing := deps.GoDirectoryMembers(ctx, repo.FS(), dir)
+		if ctx.Err() == nil && listing.Listed && listing.Package != "" && listing.Package != "main" &&
+			listing.Package != "documentation" && len(listing.Conditional) == 0 && len(listing.Excluded) == 0 {
+			members[dir] = listing.Members
+		}
+	}
+	return members
+}
+
+// The closest ancestor go.mod witnessed by the built-in reader governs this
+// import. Workspace config edges can also name other manifests in the tree.
+func goImporterWithoutLocalReplace(repo *os.Root, file deps.FileDeps, cache map[string]bool) bool {
+	var manifest string
+	for _, edge := range file.Edges {
+		if edge.Kind != deps.KindConfigRef || edge.Provenance != deps.ProvenanceBuiltin ||
+			edge.Resolution != deps.ResolvedFile || path.Base(edge.To) != "go.mod" {
+			continue
+		}
+		dir := path.Dir(edge.To)
+		if (dir == "." || strings.HasPrefix(file.Path, dir+"/")) && len(edge.To) > len(manifest) {
+			manifest = edge.To
+		}
+	}
+	if manifest == "" {
+		return false
+	}
+	if plain, ok := cache[manifest]; ok {
+		return plain
+	}
+	cache[manifest] = false
+	data, err := readPathFilterFile(repo, manifest, lang.DefaultMaxFileBytes)
+	if err != nil {
+		return false
+	}
+	mod, err := modfile.Parse(manifest, data, nil)
+	if err != nil || mod.Module == nil {
+		return false
+	}
+	plain := !slices.ContainsFunc(mod.Replace, func(r *modfile.Replace) bool { return r.New.Version == "" })
+	cache[manifest] = plain
+	return plain
+}
+
+func (b *graphBuild) addGoPackageMembers(directories map[string][]string) {
+	for dir, members := range directories {
+		id := b.dirRef(dir)
+		b.nodes[id] = nil
+		delete(b.reasons, stopKey(id, "directory-dependency", 0))
+		for _, member := range members {
+			// A member absent from the read stays an undeclared arc endpoint.
+			b.arc(id, b.fileRef(member), "deps", 0, "package-member")
+		}
+	}
+}

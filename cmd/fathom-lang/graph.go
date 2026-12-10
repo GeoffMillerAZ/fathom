@@ -132,11 +132,12 @@ const (
 
 // graphTree is what one tree read produced.
 type graphTree struct {
-	Inventory []string          // regular files, sorted
-	Deps      []deps.FileDeps   // when deps is selected
-	Results   []view.FileResult // when links or order is selected
-	Skipped   []linkSkip
-	FilesRead int
+	Inventory        []string            // regular files, sorted
+	GoPackageMembers map[string][]string // only for the approved forward Go closure
+	Deps             []deps.FileDeps     // when deps is selected
+	Results          []view.FileResult   // when links or order is selected
+	Skipped          []linkSkip
+	FilesRead        int
 }
 
 type graphNodeInfo struct {
@@ -308,10 +309,9 @@ func (b *graphBuild) addSkips(skips []linkSkip) {
 	}
 }
 
-// dirNode declares a directory a dependency edge points at. The graph ends
-// there: the directory is not expanded to the files in it. It carries
-// directory-dependency, which hides the arcs to its files going forward and
-// may name any file under it going backward.
+// dirNode declares a directory a dependency edge points at. The unresolved
+// membership carries directory-dependency. Forward Go closure can replace
+// that stop with arcs to members after proving the unconditional package.
 func (b *graphBuild) dirNode(dir string) string {
 	id := b.dirRef(dir)
 	if _, done := b.nodes[id]; done {
@@ -589,6 +589,7 @@ func buildGraph(tree graphTree, kinds graphKinds, matrix lang.CapabilityMatrix) 
 	b.addSkips(tree.Skipped)
 	if kinds.Deps {
 		b.addDeps(tree.Deps)
+		b.addGoPackageMembers(tree.GoPackageMembers)
 	}
 	if kinds.Links {
 		b.addLinks(view.Links(tree.Results))
@@ -769,6 +770,7 @@ func (b *graphBuild) nodeOut(id string, depth int) graphNodeOut {
 type graphRun struct {
 	root, trust, maxMemory string
 	kinds                  graphKinds
+	expandGoPackages       bool
 }
 
 type graphLoaded struct {
@@ -805,6 +807,9 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 	tree, err := readGraphTree(ctx, repo, run.kinds, defaultTreeLimits(), memory, reader)
 	if err != nil {
 		return graphLoaded{}, err
+	}
+	if run.expandGoPackages {
+		tree.GoPackageMembers = goPackageExpansions(ctx, repo, tree.Deps, run.kinds)
 	}
 	var matrix lang.CapabilityMatrix
 	if run.kinds.Links || run.kinds.Order {

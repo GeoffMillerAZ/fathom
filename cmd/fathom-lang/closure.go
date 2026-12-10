@@ -26,7 +26,7 @@ kinds followed (import, embed, config-ref, build-input, include, exec; default
 import, embed, build-input, the load arcs; config-ref, include and exec are
 opt-in; refused without deps in -kinds). "deps_kinds" in the answer names them.
 A closure claims the followed arcs from its seeds. Go package siblings are
-reached only through build-input. External and toolchain packages are terminal.
+reached for their membership through build-input. External and toolchain packages are terminal.
 The claim excludes tree files reached through an external module that imports
 back into the tree or through a local replace supplying an external module,
 workspaces above the tree root or selected by GOWORK, and the standard library
@@ -35,10 +35,14 @@ Forward, "complete" is judged over the files those kinds reach. Reverse, any
 tree file outside the set with an inward stop (an unknown that may name a tree
 file, or outside-tree) still stops the answer. When complete_kinds covers
 every followed dependency kind, the file's unknowns add no stoppers.
-A directory import ends at its
-directory node, unexpanded: that node hides the arcs to the files under it, so
-any answer that reaches one, and every reverse answer in a tree where an edge
-names one, reads incomplete (directory-dependency). Going forward, a stopper at
+Forward closure with -kinds deps and -deps-kinds import or import,embed
+expands proven unconditional Go package directories. Each package-member
+arc names a direct non-test Go file. Conditional and refused directories
+carry directory-dependency. Every other walk leaves directory imports at
+the directory node, which can hide arcs to its files. This scope assumes
+build flags preserve the files and module graph, including no -overlay or
+-modfile, and the toolchain uses recognized Go target names.
+Going forward, a stopper at
 a seed or at the -depth limit keeps the answer incomplete. In reverse only an
 inward stopper counts, so an inside seed or an inside node at the depth limit
 counts only through the next rule: a bounded -reverse counts a stopper inside
@@ -167,6 +171,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	run.expandGoPackages = goPackageClosure(run.kinds, *reverse)
 	loaded, err := loadGraph(ctx, run)
 	if err != nil {
 		return err

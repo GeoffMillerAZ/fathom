@@ -209,10 +209,9 @@ set as JSON (or Graphviz DOT with -format dot). Its set is a lower bound unless 
 a node whose arcs the reader could not see, with the code that says why. In reverse only a stop that may name a tree
 file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order.
 -deps-kinds picks the deps edge kinds (default import, embed, build-input; config-ref, include and exec are
-opt-in), and every answer states the kinds followed. A
-directory import ends at the directory node, which is not expanded: it carries the stop directory-dependency, so
-the answer is incomplete. Going forward it hides the arcs to the files in it, going backward it may name any file
-under it. cycles lists every cycle. paths
+opt-in), and every answer states the kinds followed. Forward dependency-only closure with import and optional
+embed expands proven unconditional Go directories. Its package-member arcs reach direct non-test Go files.
+Other directory dependencies carry directory-dependency. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.
 fathom-lang occurrences (provisional) prints exact Go identifier ranges in JSON Lines.

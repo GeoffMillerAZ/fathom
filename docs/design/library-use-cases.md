@@ -137,7 +137,7 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | Row | What | V / E / R | Bar, fixed now |
 |---|---|---|---|
 | LX-40a | Shared matrix: any-of inputs, view evidence and view debt (F22). Ships ahead of graph views. | — | Group state, cap monotonicity, independent fact debt and the F22 graph cells. |
-| LX-40b | Go directory edges and package-granularity reach after the first LX-40 views. | 5 / 2 / 2 | Label each inferred direct-file visit and keep the directory stopper. Exclude tests from expansion. |
+| LX-40b | Exact Go package members in forward import and embed closure (F125). | 5 / 2 / 2 | Expand a proven unconditional directory to its direct regular non-test members. Conditional and refused directories keep their stopper. |
 | LX-40 | Graph views `closure`, `cycles`, `paths`. Census `pkg/depgraph` first and extend it, do not build a second graph package. `closure PATH... [-reverse] [-depth N] [-kinds deps,links]` gives the reached set with LU-D3 completeness. `cycles` gives strongly connected components. `paths A B` gives one shortest path with the source line of each edge. `-format dot` on closure. | 5 / 2 / 2 | Agreement with a naive reference on 10,000 generated graphs including cycles and unknowns. A closure through a file with an unknown never reads complete. For every file read complete on the pinned Go, Python and TypeScript dependency corpora, the reported forward closure is a subset of the native closure plus residue in preregistered classes. The opt-in reading opens with the complete-closure share per language and ranks stoppers by closures stopped and closures stopped by that code alone. DOT has a golden and a grammar test. |
 | LX-40c | Reading only over Compose, GitHub Actions and Kustomize link arcs. T22 ends the duplicate LX-31 pilot. | 4 / 2 / 2 | Reuse the same frozen 322, 380 and 446-file pools and native receipts. A complete closure is a subset of native plus preregistered residue and equal on closure-complete files. Report complete share first. |
 | LX-40d | Consume edge-kind completeness, then add separate tree completeness and stoppers in both directions, after LX-40 and LX-58 reach main. | 5 / 2 / 2 | Report the tree-complete share first. Every tree-complete closure equals the pinned native tree-file closure per language. |
@@ -178,9 +178,9 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 
 The accepted LX-40 design extends `pkg/depgraph` with a generic graph, `Closure`, `StronglyConnected`,
 `ShortestPath` and `WriteDOT`. `Dependents` and its callers keep their behavior, covered by the tying test.
-A private adapter in `cmd/fathom-lang` feeds the graph. The exact core reaches a directory edge at its directory node. A later bundle expands the edge to regular files
-directly in that directory, excluding `_test.go`. Files reached only by that expansion carry its provenance, and
-the answer carries `directory-dependency`. Reverse closure applies the checked-in unknown-code table to files
+A private adapter in `cmd/fathom-lang` feeds the graph. In forward dependency-only closure with import and optional embed,
+LX-40b expands proven unconditional Go directories to direct regular members, excluding `_test.go`.
+The arcs carry `package-member`. Conditional and refused directories retain `directory-dependency`. Reverse closure applies the checked-in unknown-code table to files
 outside its set. An ambiguous code is classed as able to name a tree file. LX-42 and LX-43 inherit this
 completeness rule. The stoppers reading lists `external-unpinned` per language. For JavaScript
 it counts the reported specifiers matching a package name declared in a tree `package.json`.

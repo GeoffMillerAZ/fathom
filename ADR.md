@@ -7607,7 +7607,12 @@ governs fact capability additions and measured admission.
    name a file within the tree. LX-40's reading reports the matching workspace count and
    LX-R27 records the follow-up. The exact core stops at a directory edge. Its later expansion adds only direct
    regular files, excluding _test.go, and discloses each file reached only that way and a directory-dependency stop. The result can
-   then have both extra and missing entries. Other incomplete closures are lower bounds.
+   then have both extra and missing entries. Other incomplete closures are lower bounds. F125 admits the
+   unconditional Go directory expansion as exact in forward dependency-only closure with import
+   and optional embed. Each member is a direct regular non-test Go file and each incoming followed
+   edge is a built-in Go import. Every importer must have a governing manifest free of local
+   replacements. `package-member` names each added arc. Conditional or refused directories keep
+   `directory-dependency`. Default kinds and the other graph walks keep the directory stopper.
 4. LU-D4. Verdict-shaped answers use yes, no and unknown. Expression and unknown values
    produce unknown in rule evaluation.
 5. LU-D5. Candidate rows carry their strategy and measured precision for the language.

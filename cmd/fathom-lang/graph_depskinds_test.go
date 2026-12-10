@@ -156,10 +156,19 @@ func TestClosureDepsKindsEachKindSelectsOnlyItsArcs(t *testing.T) {
 		if !slices.Equal(d.DepsKinds, []string{kind}) {
 			t.Errorf("%s: deps_kinds %v", kind, d.DepsKinds)
 		}
-		for _, det := range d.details() {
-			if det != kind {
-				t.Errorf("%s: arc of kind %q followed", kind, det)
+		memberArcs := 0
+		for _, arc := range d.Arcs {
+			if kind == "import" && arc.Detail == "package-member" && arc.Kind == "deps" &&
+				arc.From == "d:lib/" && arc.To == "f:lib/lib.go" && arc.Line == 0 {
+				memberArcs++
+				continue
 			}
+			if arc.Detail != kind {
+				t.Errorf("%s: unexpected arc followed: %+v", kind, arc)
+			}
+		}
+		if kind == "import" && memberArcs != 1 {
+			t.Errorf("import reached %d package members, want only lib/lib.go", memberArcs)
 		}
 		hasDir := slices.Contains(d.nodeIDs(), "d:lib/")
 		if kind == "import" && !hasDir {

@@ -358,7 +358,7 @@ func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
 		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|\n                      occurrences|annotate]",
-		"which is not expanded",
+		"proven unconditional Go directories", "Other directory dependencies carry directory-dependency",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
@@ -374,7 +374,13 @@ func TestGraphUsageNamesTheVerbs(t *testing.T) {
 				t.Errorf("%s -h still describes the expansion: %q", verb, bad)
 			}
 		}
-		if !strings.Contains(out, "unexpanded") {
+		if verb == "closure" {
+			for _, want := range []string{"-deps-kinds import or import,embed", "package-member", "Every other walk leaves directory imports"} {
+				if !strings.Contains(out, want) {
+					t.Errorf("closure -h lacks %q", want)
+				}
+			}
+		} else if !strings.Contains(out, "unexpanded") {
 			t.Errorf("%s -h does not name the unexpanded directory node", verb)
 		}
 	}

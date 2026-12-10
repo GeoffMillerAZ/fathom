@@ -216,6 +216,12 @@ func (u *goUnion) File(name string) needsGoFile {
 	// The header rule needs no parse, so a file whose package clause does
 	// not parse is still admitted or not, and only a followed one is U1.
 	f.Admitted, f.Ignore = goUnionAdmits(src)
+	f.Conditional = goConditionalName(base)
+	directives, constraintComment := goFileComments(name, src)
+	if constraintComment && !f.Conditional {
+		full, _ := parser.ParseFile(token.NewFileSet(), name, src, parser.ParseComments|parser.SkipObjectResolution)
+		f.Conditional = full != nil && hasBuildConstraint(full)
+	}
 	fset := token.NewFileSet()
 	parsed, err := parser.ParseFile(fset, name, src, parser.ImportsOnly|parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -234,10 +240,11 @@ func (u *goUnion) File(name string) needsGoFile {
 			line := fset.PositionFor(spec.Path.Pos(), false).Line
 			f.Imports = append(f.Imports, needsGoImport{Raw: raw, Line: line})
 			if raw == "C" {
+				f.Conditional = true
 				f.Cgo = append(f.Cgo, cgoPreamble(parsed, spec, fset)...)
 			}
 		}
-		f.Directives = goDirectiveLines(name, src)
+		f.Directives = directives
 	}
 	f.Package = parsed.Name.Name
 	return *f
@@ -271,22 +278,25 @@ func cgoPreamble(f *ast.File, spec *ast.ImportSpec, fset *token.FileSet) []needs
 	return out
 }
 
-// goDirectiveLines lists every //go: line comment by a lexical scan, which a
-// syntax error does not stop.
-func goDirectiveLines(name string, src []byte) []needsGoComment {
+// goFileComments lists the //go: line comments and screens for build
+// constraints. The full parse is only needed when a constraint is seen.
+func goFileComments(name string, src []byte) (directives []needsGoComment, buildConstraint bool) {
 	fset := token.NewFileSet()
 	var s scanner.Scanner
 	file := fset.AddFile(name, -1, len(src))
 	s.Init(file, src, nil, scanner.ScanComments)
-	var out []needsGoComment
 	for {
 		pos, tok, lit := s.Scan()
 		if tok == token.EOF {
-			return out
+			return directives, buildConstraint
 		}
-		if tok == token.COMMENT && strings.HasPrefix(lit, "//go:") {
-			out = append(out, needsGoComment{Line: file.Line(pos), Text: lit})
+		if tok != token.COMMENT {
+			continue
 		}
+		if strings.HasPrefix(lit, "//go:") {
+			directives = append(directives, needsGoComment{Line: file.Line(pos), Text: lit})
+		}
+		buildConstraint = buildConstraint || constraint.IsGoBuild(lit) || constraint.IsPlusBuild(lit)
 	}
 }
 

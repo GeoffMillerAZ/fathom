@@ -504,6 +504,17 @@ fathom-lang closure -reverse web/lib.ts
 
 `web/index.ts` is found at depth 1, and `complete` is false. A reverse answer is incomplete while any file outside the set might import the seed, and here that is every file the readers cannot decide: YAML and Terraform files, the `Dockerfile`, and two directory imports (`pkg/` and `svc/`, stopper `directory-dependency`, which end at the directory without reading the files in it). So "only `web/index.ts` imports `web/lib.ts`" is not shown. `-deps-kinds` picks the edge kinds, and `-kinds deps,links` (or `deps,links,order`) adds file links to the import arcs (`-kinds` replaces the default `deps`, so `-kinds links` alone drops the imports). `-format dot` prints Graphviz.
 
+For the in-module packages of `cmd/tool`, request the forward import-and-embed closure:
+
+```sh recipe=closure-go-package-members
+fathom-lang closure -kinds deps -deps-kinds import,embed cmd/tool/main.go
+```
+
+`cmd/tool/main.go` imports `svc`, which imports `pkg`. The report reaches
+`svc/svc.go` and `pkg/a.go` through `package-member` arcs from their directories.
+These packages have unconditional direct members. A conditional package
+keeps its directory stopper and does not supply member arcs.
+
 **Unknown here.** Never conclude "nothing depends on this" or "this loads nothing else" from a set with `complete` false. Exit 0 means the question was answered, complete or not. Exit 1 says the tree read was incomplete or a seed was never read.
 
 ## 23. Is there an import cycle
@@ -528,7 +539,7 @@ d=$(mktemp -d) && printf 'import b\n' > "$d/a.py" && printf 'import a\n' > "$d/b
 
 One component, `f:a.py` and `f:b.py`, with the arcs `a.py -> b.py` and `b.py -> a.py`, both on line 1.
 
-**Unknown here.** A cycle in the output is a fact. An empty `components` is a fact only with `complete` true. A directory import ends at its directory node and makes any tree with one read incomplete (`directory-dependency`), so use a narrower `-root` or inspect the stoppers individually.
+**Unknown here.** A cycle in the output is a fact. An empty `components` is a fact only with `complete` true. A cycle search ends a directory import at its directory node. Any tree with that edge reads incomplete (`directory-dependency`), so use a narrower `-root` or inspect the stoppers individually.
 
 ## 24. How does one file reach another
 

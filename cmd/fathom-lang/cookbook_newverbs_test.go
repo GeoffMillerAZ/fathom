@@ -536,6 +536,31 @@ func checkCookbookClosure(t *testing.T, root, out string) {
 	}
 }
 
+func checkCookbookGoPackageClosure(t *testing.T, out string) {
+	t.Helper()
+	var c closureReport
+	if err := json.Unmarshal([]byte(out), &c); err != nil {
+		t.Fatal(err)
+	}
+	var files, members []string
+	for _, node := range c.Nodes {
+		if node.Kind == "file" {
+			files = append(files, node.Path)
+		}
+	}
+	for _, arc := range c.Arcs {
+		if arc.Detail == "package-member" {
+			members = append(members, arc.To)
+		}
+	}
+	slices.Sort(files)
+	slices.Sort(members)
+	if !c.Complete || len(c.Stoppers) != 0 || !slices.Equal(files, []string{"cmd/tool/main.go", "pkg/a.go", "svc/svc.go"}) ||
+		!slices.Equal(members, []string{"f:pkg/a.go", "f:svc/svc.go"}) {
+		t.Errorf("forward Go package closure: complete %v, files %v, members %v, stoppers %+v", c.Complete, files, members, c.Stoppers)
+	}
+}
+
 // checkCookbookClosureFloor: recipe 22, app.py forward. The set is right as far as it goes (util.py, the one in-tree
 // import) and complete is false because line 1 imports os, which the tree cannot place. An agent that stopped at the
 // node list would call util.py the whole answer.

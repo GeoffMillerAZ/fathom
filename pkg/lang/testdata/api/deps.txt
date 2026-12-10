@@ -203,6 +203,28 @@ type FileRow struct {
     writes a FileDeps edge slice. TestRowsCarryEveryJSONTag fails when a field
     added to FileDeps is not copied here.
 
+type GoDirectoryMembership struct {
+	Members     []string
+	Conditional []string
+	Excluded    []string
+	Package     string
+	Listed      bool
+
+	// Has unexported fields.
+}
+    GoDirectoryMembership records direct, ordinary Go package members. Members
+    includes every regular candidate admitted by the union build-header rule.
+    Conditional lists the members guarded by a constraint, target name or cgo.
+    Excluded lists candidates the header rule does not admit. Package is empty
+    unless every admitted member's clause and imports parse, all share one
+    clause, and every candidate could be read. Listed attests the directory
+    read.
+
+func GoDirectoryMembers(ctx context.Context, view fs.FS, dir string) GoDirectoryMembership
+    GoDirectoryMembers reads direct non-test Go members from a stable,
+    repository-rooted filesystem. Directory and source bounds are the Go
+    dependency reader's bounds. A dot or underscore prefix excludes an entry.
+
 type HeaderRow struct {
 	RowsVersion   int
 	SchemaVersion int

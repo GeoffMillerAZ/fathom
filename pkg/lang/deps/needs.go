@@ -264,6 +264,7 @@ type needsGoComment struct {
 
 // needsGoFile is what the union read of one Go file observed.
 type needsGoFile struct {
+	Conditional bool
 	// Skip is the reader's reason a file was not read ("" when it was).
 	Skip string
 	// Package is the package clause, "" when none parses.
@@ -1069,26 +1070,23 @@ func (n *needsRun) readDir(dir string) ([]fs.DirEntry, string) {
 // non-test Go files (E4). A passed-through directory is followed the same
 // way and nothing in it is kept.
 func (n *needsRun) expand(dir string, chain []NeedsStep, pass bool) {
-	entries, code := n.readDir(dir)
-	if code != "" {
-		if code == "read-limit" {
+	membership := GoDirectoryMembers(n.ctx, n.fsys, dir)
+	if !membership.Listed {
+		if membership.failure == UnknownReadLimit {
 			n.limitReached("max_directory_entries")
 			n.stop(NeedsU7Limit, dir, 0, "", "max_directory_entries")
 			return
 		}
-		n.stop(NeedsU6Unread, dir, 0, "", code)
+		n.stop(NeedsU6Unread, dir, 0, "", string(membership.failure))
 		return
 	}
-	for _, e := range entries {
+	for _, e := range membership.entries {
 		name := e.Name()
 		full := path.Join(dir, name)
 		if e.IsDir() || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
 			continue
 		}
-		if strings.HasSuffix(name, ".go") {
-			if strings.HasSuffix(name, "_test.go") {
-				continue
-			}
+		if goDirectoryCandidate(e) {
 			if !pass {
 				n.rep.ProviderFiles++
 			}
@@ -1097,7 +1095,8 @@ func (n *needsRun) expand(dir string, chain []NeedsStep, pass bool) {
 				n.stop(NeedsU6Unread, full, 0, "", "irregular")
 				continue
 			}
-			f := n.r.File(full)
+			f := membership.files[full]
+			n.r.files[full] = f
 			if f.Skip != "" {
 				n.unread(full, f.Skip)
 				continue
@@ -1112,7 +1111,7 @@ func (n *needsRun) expand(dir string, chain []NeedsStep, pass bool) {
 				n.keep(full, dir, label, NeedsUnit, chain)
 			}
 			if f.Admitted {
-				n.follow(full, f, chain, pass)
+				n.follow(full, *f, chain, pass)
 			}
 			continue
 		}
