@@ -20,6 +20,8 @@ unexpanded directory node, which may hide arcs, so every run in a tree where an
 edge names a directory reads incomplete (directory-dependency). -deps-kinds sets the deps edge kinds
 followed (default import, embed, build-input; see closure); "deps_kinds" in the
 answer names them.
+When complete_kinds covers every followed dependency kind, the file's
+unknowns add no stoppers. The followed arcs have the scope described by closure.
 `
 
 type cycleOut struct {

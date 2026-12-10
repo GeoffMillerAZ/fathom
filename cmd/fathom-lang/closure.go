@@ -25,10 +25,17 @@ an inward stop counts (see class). -depth N stops at N arcs (0 is unbounded).
 kinds followed (import, embed, config-ref, build-input, include, exec; default
 import, embed, build-input, the load arcs; config-ref, include and exec are
 opt-in; refused without deps in -kinds). "deps_kinds" in the answer names them.
+A closure claims the followed arcs from its seeds. Go package siblings are
+reached only through build-input. External and toolchain packages are terminal.
+The claim excludes tree files reached through an external module that imports
+back into the tree or through a local replace supplying an external module,
+workspaces above the tree root or selected by GOWORK, and the standard library
+when the tree is GOROOT.
 Forward, "complete" is judged over the files those kinds reach. Reverse, any
 tree file outside the set with an inward stop (an unknown that may name a tree
-file, or outside-tree) still stops the answer. A reader unknown carries no kind,
-so it does not say which kind of arc it hides. A directory import ends at its
+file, or outside-tree) still stops the answer. When complete_kinds covers
+every followed dependency kind, the file's unknowns add no stoppers.
+A directory import ends at its
 directory node, unexpanded: that node hides the arcs to the files under it, so
 any answer that reaches one, and every reverse answer in a tree where an edge
 names one, reads incomplete (directory-dependency). Going forward, a stopper at

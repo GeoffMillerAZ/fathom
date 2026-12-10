@@ -345,6 +345,15 @@ reads with package membership unknowns. When the file has unknowns, none
 can hide, add or change an edge of a listed kind. Every listed-kind construct
 in the file's source has a resolved edge. A consumer with an explicit kind
 filter can use the field when it covers every requested kind.
+The graph views use `complete_kinds` to omit a file's unknowns from their
+stoppers when it covers every followed dependency kind.
+
+A closure claims the followed arcs from its seeds. Go package siblings are
+reached only through build-input. External and toolchain packages are terminal.
+The claim excludes tree files reached through an external module that imports
+back into the tree or through a local replace supplying an external module,
+workspaces above the tree root or selected by GOWORK, and the standard library
+when the tree is GOROOT.
 
 An edge names the importing path, kind, safe raw operand, target, resolution,
 version if pinned, source line and provenance. Line is one-based when known

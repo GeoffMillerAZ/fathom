@@ -234,7 +234,23 @@ func randomDepsReads(rng *rand.Rand, pool []string) ([]deps.FileDeps, []string) 
 	return reads, followed
 }
 
-// The scalar property: on random reads, addDeps gives each file exactly the
+// scopedStopInput projects a synthetic read onto the unknowns relevant to the
+// walk before applying the frozen stop oracles. Leave the original read intact.
+func scopedStopInput(fd deps.FileDeps, followed []string) deps.FileDeps {
+	uncovered := make(map[string]bool, len(followed))
+	for _, kind := range followed {
+		uncovered[kind] = true
+	}
+	for _, kind := range fd.CompleteKinds {
+		delete(uncovered, string(kind))
+	}
+	if len(uncovered) == 0 && len(followed) > 0 {
+		fd.Unknowns = nil
+	}
+	return fd
+}
+
+// The scalar property: after applying the kind scope, addDeps gives exactly the
 // stops, in order, and the unmeasured-reader reason that commit 1's frozen
 // rule gives. The draw must reach the reads where the r2 rule differed: an
 // incomplete read whose only unknowns are outside-tree with an uncovered
@@ -249,7 +265,7 @@ func TestDepsScalarStopsAreCommitOnesOnRandomReads(t *testing.T) {
 		b := buildGraph(graphTree{Deps: reads}, kinds, lang.CapabilityMatrix{})
 		for _, fd := range reads {
 			id := "f:" + fd.Path
-			want, reason := commitOneDepsStops(fd, kinds.followedDepsKinds())
+			want, reason := commitOneDepsStops(scopedStopInput(fd, kinds.followedDepsKinds()), kinds.followedDepsKinds())
 			if got := b.nodes[id]; !slices.Equal(got, want) {
 				t.Fatalf("draw %d %+v followed %v: stops %v, want commit 1's %v", i, fd, kinds.followedDepsKinds(), got, want)
 			}

@@ -150,7 +150,8 @@ func TestTreeExplainedReadIgnoresScalarUnmeasured(t *testing.T) {
 }
 
 // The tree property: on random reads (graph_scalarstops_test.go's draw), the
-// tree reading equals r2's frozen rule. Each read file's class equals r2's;
+// tree reading equals r2's frozen rule after applying the kind scope.
+// Each read file's class equals r2's;
 // in every view (forward and reverse closures, bounded and not, a cycle
 // search, a path search) tree_complete equals r2's, every r2 stopper is a
 // stopper with r2's class, and a stopper r2 did not have (commit 1's scalar
@@ -167,7 +168,8 @@ func TestTreeReadingIsR2sOnRandomReads(t *testing.T) {
 		r2Stops := map[string][]depgraph.Stop{}
 		for _, fd := range reads {
 			id := "f:" + fd.Path
-			r2Stops[id] = r2DepsStops(fd, kinds.followedDepsKinds())
+			scoped := scopedStopInput(fd, kinds.followedDepsKinds())
+			r2Stops[id] = r2DepsStops(scoped, kinds.followedDepsKinds())
 			if len(r2Stops[id]) > 0 || len(b.nodes[id]) > 0 {
 				got := b.stopperClass(depgraph.Stopper{ID: id, Stops: b.nodes[id]})
 				if want := r2Class(depgraph.Stopper{ID: id, Stops: r2Stops[id]}); got != want {
@@ -175,7 +177,7 @@ func TestTreeReadingIsR2sOnRandomReads(t *testing.T) {
 				}
 			}
 			hasUR := func(ss []depgraph.Stop) bool { return slices.Contains(ss, depgraph.Stop{Code: "unmeasured-reader"}) }
-			c1, _ := commitOneDepsStops(fd, kinds.followedDepsKinds())
+			c1, _ := commitOneDepsStops(scoped, kinds.followedDepsKinds())
 			switch {
 			case hasUR(r2Stops[id]) && !hasUR(c1):
 				refusedOnly++
@@ -347,8 +349,8 @@ func duplicatePathReads(rng *rand.Rand, reads []deps.FileDeps, pool []string) []
 }
 
 // The tree property over several reads of one path (K471): on random reads
-// with duplicated paths, each node's scalar stops are commit 1's per read, in
-// read order, and its class is sound: may whenever any read of the node is
+// with duplicated paths, apply the kind scope per read before taking each
+// node's scalar stops in commit 1's read order. Its class is sound: may whenever any read of the node is
 // unexplained and stops under r2's rule, or carries an unknown classed may,
 // and cannot otherwise. The draw must reach a node where an explained read's
 // own unmeasured-reader stop meets a read carrying that unknown at line 0.
@@ -367,6 +369,7 @@ func TestTreeClassSoundOnRandomDuplicatePathReads(t *testing.T) {
 		ownStop, carries := map[string]bool{}, map[string]bool{}
 		for _, fd := range reads {
 			id := "f:" + fd.Path
+			fd = scopedStopInput(fd, followed)
 			c1, _ := commitOneDepsStops(fd, followed)
 			scalar[id] = append(scalar[id], c1...)
 			// Each rule adds at most one stop to the read's unknowns.

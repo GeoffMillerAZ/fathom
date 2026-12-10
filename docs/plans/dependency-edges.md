@@ -80,6 +80,7 @@ the pools, native oracle and admission bars. Confirm each row without reading he
 - [-] LX-73e Close marked same-clause sibling edges at the [F112 closure ceiling](../bench/readings/library-excellence/lx-73b-lx-73e-go-constraints.md). The projection changed zero of 8,078 closure completion states. The direct boundary gains inform LX-73g. [F112] {id: LX-73e, disposition: refused, reason: "Following marked siblings changed zero of 8,078 closure completion states"}
 - [ ] Classify Go generate, noinline and fix directives for dependency evidence [F117] {id: LX-73c, needs: LX-73g}
 - [x] Certify Go import and embed evidence when only package membership is unknown [F117] {id: LX-73g, symbol: finishGoKindCompleteness, package: pkg/lang/deps, reachable_from: ReadFiles, needs: LX-73a}
+- [x] LX-73h Omit a file's dependency unknowns from the graph stoppers when its `complete_kinds` covers every followed kind. Verify the 541 preregistered Go import-and-embed closure gains on 8,078 starts and default output parity for closure, cycles and paths. [F120 reading](../bench/readings/library-excellence/lx-73h-go-graph-completeness.md) {id: LX-73h, symbol: addDeps, package: cmd/fathom-lang, reachable_from: "fathom::cmd/fathom-lang/main.buildGraph", needs: LX-73g}
 
 ## Deferred
 

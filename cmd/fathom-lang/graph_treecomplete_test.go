@@ -454,13 +454,19 @@ func TestDepsKindScopedDialectPinnedByReader(t *testing.T) {
 			t.Fatal(err)
 		}
 		files, _ := reader.ReadFiles(context.Background(), repo, inputs)
-		for _, kinds := range []graphKinds{{Deps: true}, {Deps: true, DepsKinds: depsKindNames}} {
+		for _, kinds := range []graphKinds{{Deps: true}, {Deps: true, DepsKinds: depsKindNames}, {Deps: true, DepsKinds: []string{"embed", "import"}}} {
 			b := newGraphBuild()
 			b.kinds = kinds
 			b.addDeps(files)
 			for _, fd := range files {
 				id := "f:" + fd.Path
 				_, reason := commitOneDepsStops(fd, kinds.followedDepsKinds())
+				if fd.Dialect == "go" && len(fd.CompleteKinds) != 0 && len(fd.Unknowns) > 0 {
+					certified := slices.Equal(kinds.DepsKinds, []string{"embed", "import"})
+					if hasStop := len(b.nodes[id]) != 0; hasStop == certified {
+						t.Errorf("%s/%s: marked Go stop=%v, covered by the import and embed scope=%v", root, fd.Path, hasStop, certified)
+					}
+				}
 				_, explained := b.treeExplained[stopKey(id, "unmeasured-reader", 0)]
 				if b.treeRefused[id] != (reason != "") || explained {
 					t.Errorf("%s/%s followed %v: tree refused %v explained %v, commit 1's unmeasured-reader stop %v: %+v",

@@ -325,7 +325,8 @@ func (b *graphBuild) dirNode(dir string) string {
 // completeness by kind: it reports complete false for every read and certifies
 // kinds through complete_kinds on a read without unknowns (JSON, LX-58).
 // For such a dialect an incomplete read is never explained by its unknowns.
-// A marked Go read always has membership unknowns classed may (LX-73g).
+// A marked Go read reports every membership unknown alongside the
+// certified kinds (LX-73g).
 // TestDepsKindScopedDialectPinnedByReader pins both reader shapes.
 func depsKindScopedDialect(dialect string) bool {
 	return dialect == "json"
@@ -338,9 +339,6 @@ func (b *graphBuild) addDeps(files []deps.FileDeps) {
 		from := b.addFile(fd.Path)
 		if fd.Trusted {
 			b.trusted = append(b.trusted, fd.Path)
-		}
-		for _, u := range fd.Unknowns {
-			b.stop(from, string(u.Code), u.Line, "")
 		}
 		// LX-58: a dependency read can be incomplete with no unknown (a JSON
 		// data file). complete_kinds then names the kinds its reader
@@ -359,6 +357,12 @@ func (b *graphBuild) addDeps(files []deps.FileDeps) {
 				missing = append(missing, k)
 			}
 		}
+		// Unknowns cannot hide an arc of a certified kind (LX-73h).
+		if len(fd.CompleteKinds) == 0 || len(missing) > 0 {
+			for _, u := range fd.Unknowns {
+				b.stop(from, string(u.Code), u.Line, "")
+			}
+		}
 		scalarStop := !fd.Complete && !slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return stopInward(string(u.Code)) }) && len(missing) > 0
 		// The tree reading (K401) tests the class where the scalar rule tests
 		// the direction. A measured or trusted read of a dialect whose complete
@@ -366,9 +370,9 @@ func (b *graphBuild) addDeps(files []deps.FileDeps) {
 		// unknowns are why it is incomplete, and each says its missing arc
 		// names no tree node (LX-40d). A kind-scoped dialect is never explained
 		// this way: its complete is false even with no unknown, and its reader
-		// withholds complete_kinds once any unknown exists. A Go read with
-		// complete_kinds has membership stops that count inward and are
-		// classed may, independent of the followed kinds. An unexplained
+		// withholds complete_kinds once any unknown exists. Go membership
+		// stops count inward and are classed may when a followed kind is
+		// outside the certified scope. An unexplained
 		// incomplete read with no unknown classed may and an uncovered kind is
 		// refused for the tree (treeRefused), with or without the scalar stop:
 		// an unexplained read whose only unknowns are outside-tree gets no
