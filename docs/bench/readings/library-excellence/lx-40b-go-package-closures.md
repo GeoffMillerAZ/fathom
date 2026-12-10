@@ -10,6 +10,8 @@ forward dependency-only closure with `import`, optionally with `embed`.
 The independent A6 campaign graded 18 distinct complete seeds against the
 floor of 20, with zero missing or extra files across 180 comparisons.
 [A6 holdout INCONCLUSIVE](lx-40b-a6-holdout.md)
+The separate A6b cohort passed with 28 against 20 and zero missing or extra
+files in 280 comparisons. [A6b holdout PASS](lx-40b-a6b-holdout.md)
 
 The product matched the 206 complete-seed file sets frozen before the build at
 SHA-256 `da2c62b48161437aa96295f2151341c269e7928914d97a14534637b8c1c9fbf7`. It matched 3,657 `package-member` arcs across 1,433
@@ -60,6 +62,6 @@ native fixtures measured 18 public cases in two configurations. All five
 grader mutations were rejected. The public API snapshot adds `GoDirectoryMembers`
 and its result type.
 
-The holdout is an independent campaign. Its native preflight must supply at
-least 20 graded complete seeds pooled, including at least one in each of two
-subjects. Go graph capability cells await that reading.
+The independent A6b grade cleared the pooled floor of 20 complete seeds and
+supplied at least one in each of two subjects. The Go closure capability is
+partial for the forward import and optional embed scope that was graded.

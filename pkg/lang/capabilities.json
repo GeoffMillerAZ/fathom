@@ -4710,9 +4710,9 @@
     "go": [
       {
         "view": "closure",
-        "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
-        "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-excellence/lx-40b-a6b-holdout.md",
+        "reason": "F148 grades forward dependency-only closure over import and optional embed through unconditional Go packages. The A6b holdout graded 28 of 244 candidate seeds, with zero missing or extra files across 280 seed and configuration pairs.",
+        "cap": "partial"
       },
       {
         "view": "cycles",

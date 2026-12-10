@@ -187,7 +187,12 @@ func TestCapabilitiesGraphViewStates(t *testing.T) {
 			if v.Name != "closure" && v.Name != "cycles" && v.Name != "paths" {
 				continue
 			}
-			if w, ok := want[d.ID]; ok && v.State != w {
+			w, ok := want[d.ID]
+			if d.ID == "go" && v.Name == "closure" {
+				// F148 grades the forward import and optional embed scope.
+				w = "partial"
+			}
+			if ok && v.State != w {
 				t.Errorf("%s %s = %s, want %s", d.ID, v.Name, v.State, w)
 			}
 			if v.Evidence != nil && v.State == "proven" && v.Evidence.Cap != "" {
