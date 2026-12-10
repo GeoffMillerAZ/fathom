@@ -166,6 +166,16 @@ class ModuleExclusion(unittest.TestCase):
                     self.assertEqual(truth['gaps'], {})
                 self.assertNotIn('testdata', (output / 'development.json').read_text())
 
+    def test_prefill_rejects_cache_in_same_checkout_outside_nested_module(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            module = root / 'nested'
+            module.mkdir()
+            cache = root / 'cache'
+            with self.assertRaisesRegex(ValueError, 'GOMODCACHE'):
+                god_run.prefill_listing(module, './...', '0', cache, checkout=root)
+            self.assertFalse(cache.exists())
+
     def test_healthy_download_is_reused_by_the_offline_native_listing(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -179,7 +189,9 @@ class ModuleExclusion(unittest.TestCase):
             evidence = output / 'private-development' / 'fixture' / 'truth-cgo0.json'
             files = json.loads(evidence.read_text())['truth']
             linked = next(file['Edges'] for file in files if file['Path'] == 'testdata/failing/failed.go')
-            identity = next(edge['NativeImport'] for edge in linked if edge['Kind'] == 'import')
+            imported = next(edge for edge in linked if edge['Kind'] == 'import')
+            self.assertEqual(imported['Resolution'], 'external')
+            identity = imported['NativeImport']
             self.assertEqual(identity['module'], 'example.org/fixture-dependency')
             self.assertEqual(identity['version'], 'v1.0.0')
 

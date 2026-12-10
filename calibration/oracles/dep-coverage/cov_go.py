@@ -67,11 +67,32 @@ class NativeFailure(ValueError):
         self.raw = raw
 
 
-def native(root, args, cgo, raw, cache=None, strict=False, *, allow_package_errors=True):
+def native_environment(cgo, cache):
     env = environment(cgo)
     if cache is not None:
         env.update(GOMODCACHE=str(cache), GOVCS='*:off', GOTELEMETRY='off',
                    GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
+    return env
+
+
+def check_cache_locations(checkout, cwd, env):
+    """Require effective Go caches and every GOPATH entry outside the checkout."""
+    keys = ('GOMODCACHE', 'GOCACHE', 'GOPATH')
+    values = json.loads(subprocess.check_output(['go', 'env', '-json', *keys],
+                                                cwd=cwd, env=env, timeout=30))
+    checkout = checkout.resolve()
+    for key in keys:
+        entries = values.get(key, '').split(os.pathsep) if key == 'GOPATH' else [values.get(key, '')]
+        for entry in entries:
+            location = Path(entry)
+            if not location.is_absolute():
+                raise ValueError(f'native preflight requires an absolute {key}')
+            if location.resolve().is_relative_to(checkout):
+                raise ValueError(f'native preflight refuses {key} under the subject checkout')
+
+
+def native(root, args, cgo, raw, cache=None, strict=False, *, allow_package_errors=True):
+    env = native_environment(cgo, cache)
     flags = ['-e'] if allow_package_errors else []
     proc = subprocess.run(['go', 'list', *flags, *args], cwd=root,
                           env=env, capture_output=True, timeout=180)
@@ -98,18 +119,35 @@ def edge(kind, raw, to, resolution='file'):
     return {'Kind': kind, 'Raw': raw, 'Line': 0, 'Resolution': resolution, 'To': to}
 
 
-def native_import_identity(target):
-    identity = {'package': target['ImportPath'], 'standard': bool(target.get('Standard'))}
+def native_import(root, modules, operand, target, import_identity):
+    """Classify an import using native module identity before using its directory."""
+    package = target.get('ImportPath')
+    if not package:
+        return None
+    identity = {'package': package, 'standard': bool(target.get('Standard'))}
+    result = edge('import', operand, 'go:' + operand, 'external')
     if not identity['standard']:
         module = target.get('Module') or {}
-        if not module.get('Path') or (not module.get('Main') and not module.get('Version')):
-            return None
-        if replaced := module.get('Replace'):
-            if not replaced.get('Version'):
+        if replacement := module.get('Replace'):
+            if not replacement.get('Version'):
                 return None
-            module = replaced
-        identity.update(module=module['Path'], version=module.get('Version', ''))
-    return identity
+            module = replacement
+        path, version = module.get('Path'), module.get('Version', '')
+        if not path:
+            return None
+        identity.update(module=path, version=version)
+        if not version:
+            manifest = Path(module.get('GoMod') or '')
+            if not module.get('Main') or not manifest.is_absolute() or manifest.name != 'go.mod':
+                return None
+            if relative(root, manifest) in modules:
+                directory = relative(root, target['Dir'])
+                if directory is None or not Path(target['Dir']).resolve().is_relative_to(manifest.resolve().parent):
+                    return None
+                result = edge('import', operand, directory, 'directory')
+    if import_identity:
+        result['NativeImport'] = identity
+    return result
 
 
 def module_manifests(tracked):
@@ -178,9 +216,11 @@ def index_listing(root, mod, packages, tracked, by_import, membership, excluded,
 def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=None,
             module_listings=None):
     root = root.resolve()
+    check_cache_locations(root, root, native_environment(cgo, cache))
     tracked = set(tracked if tracked is not None else
                   (p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()))
-    modules = module_manifests(tracked) if module_listings is None else sorted(module_listings)
+    tree_modules = set(module_manifests(tracked))
+    modules = sorted(tree_modules) if module_listings is None else sorted(module_listings)
     raw = []
     tables = {}
     membership = {}
@@ -271,17 +311,11 @@ def capture(root, selected, cgo, tracked=None, *, import_identity=False, cache=N
             if target is None or not target.get('Dir') or target.get('Error'):
                 gap = 'native-import-unavailable'
                 break
-            local = relative(root, target['Dir'])
-            if local is None:
-                edges.append(edge('import', operand, 'go:' + operand, 'external'))
-            else:
-                edges.append(edge('import', operand, local, 'directory'))
-            if import_identity:
-                identity = native_import_identity(target)
-                if identity is None:
-                    gap = 'native-import-identity-unavailable'
-                    break
-                edges[-1]['NativeImport'] = identity
+            bound = native_import(root, tree_modules, operand, target, import_identity)
+            if bound is None:
+                gap = 'native-import-identity-unavailable'
+                break
+            edges.append(bound)
         embed_prefix = {'TestGoFiles': 'Test', 'XTestGoFiles': 'XTest'}.get(field, '')
         patterns = q.get(embed_prefix + 'EmbedPatterns', [])
         if patterns:

@@ -32,12 +32,13 @@ def module_error(exit_code, stderr):
     return 'package-list'
 
 
-def prefill_listing(moddir, pattern, cgo, cache):
+def prefill_listing(moddir, pattern, cgo, cache, *, checkout):
     """Load one Go package pattern online, and retain its offline listing."""
     args = ['-deps', '-test', '-json', pattern]
-    env = cov_go.environment(cgo)
-    env.update(GOPROXY=PROXY, GOMODCACHE=str(cache), GOVCS='*:off',
-               GOTELEMETRY='off', GONOPROXY='none', GOPRIVATE='', GONOSUMDB='')
+    env = cov_go.native_environment(cgo, cache)
+    env['GOPROXY'] = PROXY
+    cov_go.check_cache_locations(checkout, moddir, env)
+    cache.mkdir(exist_ok=True)
     proc = subprocess.run(['go', 'list', *args], cwd=moddir, env=env, stdout=subprocess.DEVNULL,
                           stderr=subprocess.PIPE, timeout=900)
     if proc.returncode:
@@ -57,14 +58,13 @@ def prefill_listing(moddir, pattern, cgo, cache):
 
 def prefill(root, modules, contexts, cache, *, dry_run=False):
     """Load wildcard and explicit packages in their owning modules."""
-    cache.mkdir()
     exclusions = {}
     listings = {cgo: {} for cgo in contexts}
     for mod, files in modules.items():
         moddir = root / Path(mod).parent
         wildcard = {}
         for cgo in contexts:
-            listing = prefill_listing(moddir, './...', cgo, cache)
+            listing = prefill_listing(moddir, './...', cgo, cache, checkout=root)
             if listing.packages is None:
                 exclusions[mod] = module_error(listing.raw['exit'], listing.raw['stderr'])
                 break
@@ -76,7 +76,7 @@ def prefill(root, modules, contexts, cache, *, dry_run=False):
             explicit = {}
             for directory in cov_go.omitted_directories(root, mod, files, listing.packages):
                 path = './' + (root / directory).relative_to(moddir).as_posix()
-                named = prefill_listing(moddir, path, cgo, cache)
+                named = prefill_listing(moddir, path, cgo, cache, checkout=root)
                 if named.packages is None:
                     module_error(named.raw['exit'], named.raw['stderr'])
                 if not dry_run:

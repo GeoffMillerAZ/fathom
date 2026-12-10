@@ -1,6 +1,7 @@
 # LX-73g · Go import and embed completeness
 
-**Verdict: development PASS.** The independent holdout is pending.
+**Verdict: development PASS.** The first independent holdout records B4 PASS
+and B3 inconclusive under F121.
 
 The default measured reader adds `complete_kinds: ["embed", "import"]`
 to 1,091 of 8,078 Go files across nine pinned development
@@ -186,3 +187,45 @@ holdout bar before any product run. F117 requires at least 100 graded files
 with zero missing and zero wrong edges, and at least 100 boundary verdicts
 moved, each attributed to a marked file. A bar is inconclusive if its
 preflight cannot reach its fixed floor.
+
+## First independent holdout
+
+The independent operator ran the product once at LAND-168
+`7f762483412f419f402d3f950b7ab48f9d1001fe` across 516 tracked Go files.
+B4 passed. All 149 boundary verdicts that changed moved from unverified to
+clean on marked files, above the floor of 100.
+
+B3 is inconclusive. The raw grade reported 486 missing and 486 extra edges
+across 436 file-arm comparisons and 53 files. Each pair came from the
+native instrument classifying a versioned dependency as a repository
+directory because its cached directory sat inside the checkout. F121 records
+that result without adjusting the grade. Both subjects are spent.
+
+The repaired native adapter requires native module identity to establish a
+repository directory import. A versioned or foreign module target is external.
+Incomplete identity withholds the file from grading. Native preflight resolves
+`GOMODCACHE`, `GOCACHE` and each `GOPATH` entry and refuses a location inside
+the subject checkout. The new cohort stays sealed for its independent run.
+
+## Development grade on the two spent subjects
+
+F121-R4 grades the two spent pins in development using the reader from
+`6304a2131145cc9a0406c2ead68f0b97222517dc`, whose dependency source matches
+LAND-168, and the repaired native instrument. Each subject ran in ten arms
+across Darwin arm64 and amd64, Linux arm64 and amd64, and Windows amd64,
+with cgo off and on. The module cache, build cache and GOPATH all resolved
+outside each clean, pinned checkout.
+
+| Spent development pin | Go files | Marked | Graded files | Graded file-arm pairs | Missing edges | Wrong edges |
+|---|---:|---:|---:|---:|---:|---:|
+| ebpf | 404 | 114 | 114 | 1,010 | 0 | 0 |
+| tcell | 112 | 35 | 35 | 350 | 0 | 0 |
+| Total | 516 | 149 | 149 | 1,360 | 0 | 0 |
+
+Every marked file graded in at least one arm. Of the ungraded file-arm
+pairs, 122 were excluded by the native build
+selection and 8 had a refused
+explicit package listing. The grade compared both import and embed sets
+in both directions, including archive module, package and version identity.
+The fresh development run clears B3's 100-file floor with zero missing
+and zero wrong edges. The first holdout's B3 remains inconclusive.

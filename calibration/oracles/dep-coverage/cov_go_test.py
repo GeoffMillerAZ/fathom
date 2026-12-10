@@ -1,8 +1,10 @@
 """Fixture controls for COV-M3. No corpus input is used here."""
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('cov_go', Path(__file__).with_name('cov_go.py'))
 cov_go = importlib.util.module_from_spec(spec)
@@ -28,6 +30,51 @@ class NativeControl(unittest.TestCase):
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(src)
         return sorted(n for n in files if n.endswith('.go'))
+
+    def test_native_import_resolution_needs_module_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            main = {'Path': 'example.org/tree', 'Main': True, 'GoMod': str(root / 'go.mod')}
+            source = {'ImportPath': 'example.org/tree/app', 'Dir': str(root / 'app'),
+                      'Module': main, 'GoFiles': ['main.go']}
+            operands = [
+                ('example.org/dependency', root / 'cache/dependency@v1.2.3',
+                 {'Path': 'example.org/dependency', 'Version': 'v1.2.3'}, 'external', 'go:example.org/dependency'),
+                ('example.org/tree/lib', root / 'lib', main, 'directory', 'lib'),
+                ('example.org/tree/lib', root / 'lib', {'Path': 'example.org/tree', 'Main': True}, None, None),
+            ]
+            for operand, directory, module, resolution, target in operands:
+                target_record = {'ImportPath': operand, 'Dir': str(directory), 'Module': module}
+                wildcard = cov_go.PackageListing([source, target_record], {})
+                listing = {'go.mod': cov_go.ModuleListing(wildcard, {})}
+                named = {'ImportPath': 'command-line-arguments', 'Imports': [operand]}
+                for import_identity in (False, True):
+                    with self.subTest(module=module, import_identity=import_identity), \
+                            patch.object(cov_go, 'native', return_value=[named]):
+                        result = cov_go.capture(root, ['app/main.go'], '0', {'go.mod', 'app/main.go'},
+                                                import_identity=import_identity, module_listings=listing)
+                        if resolution is None:
+                            self.assertEqual(result['truth'], [])
+                            self.assertEqual(result['gaps'], {'app/main.go': 'native-import-identity-unavailable'})
+                        else:
+                            imports = [e for e in result['truth'][0]['Edges'] if e['Kind'] == 'import']
+                            self.assertEqual([(e['Resolution'], e['To']) for e in imports], [(resolution, target)])
+
+    def test_capture_rejects_effective_cache_paths_under_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp).resolve()
+            root = work / 'checkout'
+            root.mkdir()
+            alias = work / 'alias'
+            alias.symlink_to(root, target_is_directory=True)
+            for key, value in {
+                'GOMODCACHE': str(root / 'modules'),
+                'GOCACHE': str(alias / 'build'),
+                'GOPATH': os.pathsep.join([str(work / 'other'), str(alias / 'path')]),
+            }.items():
+                with self.subTest(variable=key), patch.dict(os.environ, {key: value}):
+                    with self.assertRaisesRegex(ValueError, key):
+                        cov_go.capture(root, [], '0', [], module_listings={})
 
     def test_native_membership_and_file_attribution(self):
         with tempfile.TemporaryDirectory() as tmp:
