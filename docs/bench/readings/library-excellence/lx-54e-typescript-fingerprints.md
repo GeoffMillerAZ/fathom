@@ -151,8 +151,8 @@ The TypeScript recount covered 5,234 files across the four development
 selections and four spent holdout selections. Three admitted function spans
 ended after their last noncomment token before repair; zero did afterward.
 All three values stayed byte-identical, and spans outside those three did not
-change. T46 B1-B9 regrades passed on the repaired reader: 3,626 B2 pairs,
-179 B7 pairs, 3,627 exact B8 nodes, and zero disagreements on every bar.
+change. The original T46 development B1-B9 grades remain as read. Fresh T66 regrades
+cover the enlarged B2/B7 populations and the full B8 span census below.
 
 The native scope recount found four unexported namespace variables of shape
 `variable` eligible before the instrument restatement and zero eligible
@@ -160,40 +160,11 @@ after. None had a product node before or after, consistent with the reader's
 scope. The public control verifies unexported namespace variables are refused
 while exported namespace and top-level variables remain eligible.
 
-The widened census covers 5,234 files and 33,063 eligible declarations after
-the restatement. The product has no uniquely matching symbol for 160 eligible
-native declarations, all recorded as issues: 41 interfaces, 29 functions, 2
-function variables, 1 type alias and 87 methods. The observed cause for every
-one is the same: no uniquely matching product symbol at the eligible native
-declaration. These are distinct from the four namespace variables removed by
-the restatement. The other 32,903 declarations have a matched product symbol.
-There are zero post-repair bad spans, zero changed fingerprint values and zero
-changed spans outside the three repaired declarations.
+The widened census covers 5,234 files and 33,065 native-eligible declarations after the scope restatement. One incomplete product file contains two declarations, leaving 33,063 declarations in the complete product comparison. The reader has a unique matching symbol for 32,903. The 160 unmatched declarations split into 151 reader omissions (41 interfaces, 21 functions, 2 function variables, 1 type alias and 86 methods), 8 ambiguous function joins, and 1 unresolved method join. The census found no native-over-admission case. The four unexported namespace variables removed by the restatement are separate. Across the matched population there are zero post-repair bad spans, zero changed fingerprint values and zero changed spans outside the three repaired declarations.
 
-On the enlarged T46 pool, B2's native denominator is 28,038 declarations:
-3,626 development pairs, 7,857 from the first spent holdout and 16,555 from
-the second. The original campaigns yielded product outcomes for 28,029 of
-those declarations: 3,626, 7,855 and 16,548 respectively. The nine incomplete
-outcomes remain attributed to the two failed holdouts. Regrading paired values
-after T66 found zero regional disagreements. B8's native denominator is
-28,039 nodes (3,627 development nodes plus the same two holdout populations);
-the original campaigns yielded 28,030 product nodes. T66 removed the three
-measured bad spans and leaves zero bad spans after repair. The holdout FAIL
-verdicts and their recorded unexpected fingerprints remain unchanged. B7
-remains 179 release-shifted pairs; neither holdout supplied predecessor-release
-pairs. The 160 unmatched native declarations remain separate measured issues
-under R6.
+The fresh T46 regrade uses the pinned TypeScript parser and the repaired reader on the authorized enlarged pool. B2 starts from 32,903 symbols admitted by the existing reader. It forms 32,902 exact pairs after one identity residual. The repaired product grades 28,032 pairs with zero regional disagreements; 4,870 pairs in transformed files with grammar ERROR/MISSING are withheld under T46-R3. The prior campaigns recorded 28,038 native offers and 28,029 product outcomes, including nine incomplete outcomes. Those holdout verdicts remain failed. Fresh B7 grades all 179 development shifted pairs with zero disagreements; neither holdout supplied predecessor pairs. The full native endpoint regrade finds three bad spans before and zero after, with no changed values and no span changes outside the measured defect. B8's historical 28,039 offers and 28,030 outcomes, and the two failed holdout verdicts, remain as read.
 
-On the enlarged T50 pool, B2 has 19,911 comparisons: 18,224 development pairs
-and 1,687 from the spent JavaScript holdout. B8 has 1,987 nodes: 300
-development nodes and those same 1,687 holdout declarations. The accepted
-JavaScript holdout had zero B2 and B8 issues; the post-repair output remained
-byte-identical across both spent subjects. T50 B7 remains 5,673
-release-shifted pairs because the holdout supplied no predecessor-release
-pairs. T46 and T50's paired-value regrades have zero disagreements, while the
-TypeScript holdout verdicts and the 160 unmatched declaration issues remain
-as recorded.
-
+The fresh T50 regrade covers all development B2 and B7 pairs: 18,224 B2 pairs and 5,673 shifted B7 pairs, with zero disagreements. B8 has 1,987 nodes, including all 1,687 spent holdout declarations, and zero issues. The accepted JavaScript holdout's 1,687 B2 outcomes remain unchanged because the repaired reader is byte-identical to its previous output across all 543 files of both spent subjects. T46's historical holdout FAILs and T50's accepted PASS remain unchanged.
 interface accessor withholding from T56 remains in force. LX-54e stays
 partial until the third TypeScript holdout runs after this delivery reaches
 main.

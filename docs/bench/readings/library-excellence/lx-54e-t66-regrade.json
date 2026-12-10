@@ -8,7 +8,7 @@
   },
   "population": {
     "files": 5234,
-    "eligibleAfterRestatement": 33063,
+    "eligibleAfterRestatement": 33065,
     "matchedProductSymbols": 32903,
     "missingUniqueProductSymbols": 160,
     "missingByShape": {
@@ -18,7 +18,30 @@
       "type": 1,
       "method": 87
     },
-    "missingCause": "no-uniquely-matching-product-symbol-at-eligible-native-declaration"
+    "missingCause": {
+      "readerOmission": {
+        "interface": 41,
+        "function": 21,
+        "function-variable": 2,
+        "type": 1,
+        "method": 86,
+        "total": 151
+      },
+      "ambiguousJoin": {
+        "function": 8,
+        "total": 8
+      },
+      "nativeOverAdmission": {
+        "total": 0
+      },
+      "unresolved": {
+        "method": 1,
+        "total": 1
+      }
+    },
+    "productCompleteEligible": 33063,
+    "incompleteProductFiles": 1,
+    "incompleteProductDeclarations": 2
   },
   "spanAndValueRegrade": {
     "badSpansBefore": 3,
@@ -29,26 +52,106 @@
   "T46": {
     "B2": {
       "nativeOffered": 28038,
-      "nativeByCohort": {"development": 3626, "T55Holdout": 7857, "T64Holdout": 16555},
+      "nativeByCohort": {
+        "development": 3626,
+        "T55Holdout": 7857,
+        "T64Holdout": 16555
+      },
       "originalProductOutcomes": 28029,
-      "productByCohort": {"development": 3626, "T55Holdout": 7855, "T64Holdout": 16548},
+      "productByCohort": {
+        "development": 3626,
+        "T55Holdout": 7855,
+        "T64Holdout": 16548
+      },
       "incompleteHoldoutOutcomes": 9,
       "postT66PairedValueDisagreements": 0,
       "heldHoldoutVerdictsRemainFailed": true
     },
-    "B7": {"shiftedPairs": 179, "postT66Disagreements": 0, "holdoutPredecessorPairs": 0},
+    "B7": {
+      "shiftedPairs": 179,
+      "postT66Disagreements": 0,
+      "holdoutPredecessorPairs": 0
+    },
     "B8": {
       "nativeOffered": 28039,
-      "nativeByCohort": {"development": 3627, "T55Holdout": 7857, "T64Holdout": 16555},
+      "nativeByCohort": {
+        "development": 3627,
+        "T55Holdout": 7857,
+        "T64Holdout": 16555
+      },
       "originalProductOutcomes": 28030,
       "postT66BadSpans": 0,
       "heldHoldoutVerdictsRemainFailed": true
     }
   },
   "T50": {
-    "B2": {"comparisons": 19911, "development": 18224, "spentHoldout": 1687, "disagreements": 0},
-    "B7": {"shiftedPairs": 5673, "disagreements": 0, "holdoutPredecessorPairs": 0},
-    "B8": {"nodes": 1987, "development": 300, "spentHoldout": 1687, "issues": 0},
+    "B2": {
+      "comparisons": 19911,
+      "development": 18224,
+      "spentHoldout": 1687,
+      "disagreements": 0
+    },
+    "B7": {
+      "shiftedPairs": 5673,
+      "disagreements": 0,
+      "holdoutPredecessorPairs": 0
+    },
+    "B8": {
+      "nodes": 1987,
+      "development": 300,
+      "spentHoldout": 1687,
+      "issues": 0
+    },
     "spentJavaScriptOutputByteIdentical": true
+  },
+  "freshRegrade": {
+    "runtime": {
+      "reader": "T66 repaired reader binary; source commit 13c3b4a300ea633734f8e03c5d9d2b982a363137",
+      "native": "TypeScript 6.0.3",
+      "printer": "Prettier 3.6.2 with each source filepath"
+    },
+    "T46": {
+      "B2": {
+        "originalMatchedSymbols": 32903,
+        "paired": 32902,
+        "grammarRefused": 4870,
+        "graded": 28032,
+        "regionalDisagreements": 0,
+        "identityResidual": 1
+      },
+      "B7": {
+        "developmentShiftedPairs": 179,
+        "graded": 179,
+        "disagreements": 0,
+        "holdoutPredecessorPairs": 0
+      },
+      "B8": {
+        "productComparableDeclarations": 33063,
+        "badSpansBefore": 3,
+        "badSpansAfter": 0,
+        "changedValues": 0,
+        "changedSpansOutsideRepair": 0
+      }
+    },
+    "T50": {
+      "B2": {
+        "developmentPairsRegraded": 18224,
+        "disagreements": 0,
+        "spentHoldoutPairs": 1687,
+        "spentHoldoutOutcomePreservedByByteIdentity": true
+      },
+      "B7": {
+        "developmentShiftedPairsRegraded": 5673,
+        "disagreements": 0,
+        "holdoutPredecessorPairs": 0
+      },
+      "B8": {
+        "nodes": 1987,
+        "developmentNodes": 300,
+        "spentHoldoutNodes": 1687,
+        "issues": 0
+      },
+      "spentJavaScriptOutputByteIdentical": true
+    }
   }
 }
