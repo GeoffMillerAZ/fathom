@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "purpose": "Aggregate cause attribution for the 160 native-eligible declarations without a unique product symbol in the T66 enlarged TypeScript development census.",
+  "version": 2,
+  "purpose": "Cause-only attribution for native-eligible TypeScript declarations without a unique product symbol in the T66 enlarged development census.",
   "bindings": {
     "census": {
       "path": "docs/bench/readings/library-excellence/lx-54e-t66-regrade.json",
@@ -20,18 +20,23 @@
     },
     "classifier": {
       "path": "calibration/oracles/lang-library/lx54e-development/grade-pools.cjs",
-      "sha256": "1d9eea09504071021d2337f0fcac55f37d0744d1d61588baf958440716495394"
+      "sha256": "78da71f23ea78acc879b542f63136cf3d09d81a052f30f4e23f640d09fc34997"
     },
     "freshRegrade": {
       "path": "calibration/oracles/lang-library/lx54e-development/t66-cause-regrade.json",
-      "sha256": "c59f5e33112955de7755fd6a069f490d8207716bdfac414355ac505d8131ee4f"
+      "sha256": "4e60cb76225af6eae2bb5eb89b2f4ba777567a072f07931e5753233521b7dc93"
     }
   },
+  "priorAcceptedR5SpanProof": {
+    "path": "docs/bench/readings/library-excellence/lx-54e-t66-regrade.json",
+    "sha256": "c345a6e3eeec72ae626becbf13fb6a60f7e5dd28b590749fafd11e025e663db5",
+    "scope": "Cited from the previously accepted T66 R5 regrade; not recalculated by this cause-only replay."
+  },
   "method": {
-    "eligibleBase": "Native-accepted TypeScript declarations after the T66-R6 namespace-variable scope restatement. Incomplete product files are excluded from symbol joins and reported separately.",
+    "eligibleBase": "Native-accepted TypeScript declarations after the T66-R6 namespace-variable scope restatement. The one incomplete product file is counted separately and its two declarations are excluded from cause joins.",
     "uniqueJoin": "Same source line, native shape mapped to an admitted product kind, native name equal to the final product-name component, owner equal to the preceding product-name components.",
     "missingCause": "For a declaration with no unique join: readerOmission when no product symbol in that file has the native basename; ambiguousJoin when multiple candidate or same-basename product symbols prevent uniqueness; nativeOverAdmission when the sole same-basename symbol begins at the native node but its kind is outside the pinned native shape set; unresolved for any remaining case. The classifier consumes joined product symbols once.",
-    "output": "Counts only. No declaration identities, paths or private case rows are emitted."
+    "output": "Population totals, cause counts and source digests only. No declaration identities, file paths or private case rows are emitted. No span or fingerprint-value delta is computed."
   },
   "sourceInputs": [
     {
@@ -85,10 +90,10 @@
   ],
   "population": {
     "files": 5234,
-    "eligibleAfterRestatement": 33065,
-    "productIncompleteFiles": 1,
-    "productIncompleteDeclarations": 2,
-    "comparedEligible": 33063,
+    "nativeEligibleAfterRestatement": 33065,
+    "completeProductComparisons": 33063,
+    "incompleteProductFiles": 1,
+    "incompleteProductDeclarations": 2,
     "uniqueProductSymbols": 32903,
     "missing": 160
   },
@@ -325,13 +330,6 @@
       }
     }
   ],
-  "changeControls": {
-    "nativeOverAdmission": 0,
-    "badSpansBefore": 3,
-    "badSpansAfter": 0,
-    "changedFingerprintValues": 0,
-    "changedSpansOutsideThreeMeasuredRepairs": 0
-  },
   "unresolved": {
     "count": 1,
     "shape": "method",

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "inputs": [
     {
       "cohort": "fp-ts",
@@ -81,17 +81,8 @@
           },
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {
-          "function-variable": 917,
-          "variable": 1701,
-          "function": 957,
-          "interface": 237,
-          "type": 43
-        },
-        "extra": {},
-        "incomplete": 0,
-        "records": 9283
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -120,21 +111,9 @@
           },
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {
-          "function-variable": 917,
-          "variable": 1701,
-          "function": 957,
-          "interface": 237,
-          "type": 43
-        },
-        "extra": {},
-        "incomplete": 0,
-        "records": 9283
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     },
     {
       "cohort": "rxjs",
@@ -157,11 +136,8 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 6589
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -181,15 +157,9 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 6589
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     },
     {
       "cohort": "react-bootstrap",
@@ -210,11 +180,8 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 104
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -232,15 +199,9 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 104
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     },
     {
       "cohort": "headlessui",
@@ -263,11 +224,8 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 786
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -287,15 +245,9 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 786
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     },
     {
       "cohort": "kysely",
@@ -322,18 +274,8 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {
-          "interface": 13,
-          "method": 218,
-          "function": 8,
-          "type": 27,
-          "variable": 2,
-          "class": 5
-        },
-        "extra": {},
-        "incomplete": 1,
-        "records": 8860
+        "incompleteFiles": 1,
+        "incompleteDeclarations": 2
       },
       "after": {
         "eligible": {
@@ -357,22 +299,9 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {
-          "interface": 13,
-          "method": 218,
-          "function": 8,
-          "type": 27,
-          "variable": 2,
-          "class": 5
-        },
-        "extra": {},
-        "incomplete": 1,
-        "records": 8860
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 1,
+        "incompleteDeclarations": 2
+      }
     },
     {
       "cohort": "date-fns",
@@ -399,15 +328,8 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {
-          "type": 18,
-          "interface": 32,
-          "enum": 1
-        },
-        "extra": {},
-        "incomplete": 0,
-        "records": 10341
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -431,19 +353,9 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {
-          "type": 18,
-          "interface": 32,
-          "enum": 1
-        },
-        "extra": {},
-        "incomplete": 0,
-        "records": 10341
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     },
     {
       "cohort": "mikro-orm",
@@ -472,20 +384,8 @@
             "method": 1
           }
         },
-        "badSpan": {
-          "function": 3
-        },
-        "noNode": {
-          "type": 272,
-          "interface": 65,
-          "method": 326,
-          "class": 6,
-          "function": 9,
-          "variable": 13
-        },
-        "extra": {},
-        "incomplete": 0,
-        "records": 35837
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -511,22 +411,9 @@
             "method": 1
           }
         },
-        "badSpan": {},
-        "noNode": {
-          "type": 272,
-          "interface": 65,
-          "method": 326,
-          "class": 6,
-          "function": 9,
-          "variable": 13
-        },
-        "extra": {},
-        "incomplete": 0,
-        "records": 35837
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 3,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     },
     {
       "cohort": "vscode-ls",
@@ -549,11 +436,8 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 7391
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
       },
       "after": {
         "eligible": {
@@ -573,15 +457,9 @@
           "ambiguousJoin": {},
           "unresolved": {}
         },
-        "badSpan": {},
-        "noNode": {},
-        "extra": {},
-        "incomplete": 0,
-        "records": 7391
-      },
-      "changedValues": 0,
-      "changedSpanInsideR4": 0,
-      "changedSpanOutsideR4": 0
+        "incompleteFiles": 0,
+        "incompleteDeclarations": 0
+      }
     }
   ],
   "totals": {
@@ -618,21 +496,7 @@
         "unresolved": {
           "method": 1
         }
-      },
-      "badSpan": {
-        "function": 3
-      },
-      "noNode": {
-        "function-variable": 917,
-        "variable": 1716,
-        "function": 974,
-        "interface": 347,
-        "type": 360,
-        "method": 544,
-        "class": 11,
-        "enum": 1
-      },
-      "extra": {}
+      }
     },
     "after": {
       "eligible": {
@@ -667,22 +531,7 @@
         "unresolved": {
           "method": 1
         }
-      },
-      "badSpan": {},
-      "noNode": {
-        "function-variable": 917,
-        "variable": 1716,
-        "function": 974,
-        "interface": 347,
-        "type": 360,
-        "method": 544,
-        "class": 11,
-        "enum": 1
-      },
-      "extra": {}
-    },
-    "changedValues": 0,
-    "changedSpanInsideR4": 3,
-    "changedSpanOutsideR4": 0
+      }
+    }
   }
 }
