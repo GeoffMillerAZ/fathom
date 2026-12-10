@@ -7,6 +7,10 @@ of the 19 development subjects supply none. The reading clears F125 by six
 seeds and exactly four subjects with at least 20 graded seeds. It covers
 forward dependency-only closure with `import`, optionally with `embed`.
 
+The independent A6 campaign graded 18 distinct complete seeds against the
+floor of 20, with zero missing or extra files across 180 comparisons.
+[A6 holdout INCONCLUSIVE](lx-40b-a6-holdout.md)
+
 The product matched the 206 complete-seed file sets frozen before the build at
 SHA-256 `da2c62b48161437aa96295f2151341c269e7928914d97a14534637b8c1c9fbf7`. It matched 3,657 `package-member` arcs across 1,433
 expanded directories. C4 previously found the same complete seeds and file
