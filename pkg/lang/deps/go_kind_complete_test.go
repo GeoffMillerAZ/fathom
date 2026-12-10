@@ -32,6 +32,10 @@ func TestGoScopedCompleteness(t *testing.T) {
 		{"other-clause", "p_linux.go", base, map[string]string{"q.go": "package q\n"}, false, "q.go"},
 		{"native-companion", "p_linux.go", base, map[string]string{"p.s": ""}, false, "p.s"},
 		{"cgo-sibling", "p_linux.go", base, map[string]string{"q.go": base + "import \"C\"\n"}, false, "q.go"},
+		// K643: the scan classes a target-named sibling by its name before parsing,
+		// so one that imports "C" still reads as membership today. Zero marked
+		// files on the LX-73g and LX-73c pools have such a sibling (F138-R6).
+		{"target-named-cgo-sibling", "p.go", base, map[string]string{"q_linux.go": base + "import \"C\"\n"}, true, "q_linux.go"},
 		{"constrained-cgo-sibling", "p_linux.go", base, map[string]string{"q.go": "//go:build cgo\n\n" + base + "import \"C\"\n"}, false, "q.go"},
 		{"conditional-import-target", "p_linux.go", base + "import _ \"example.org/p/lib\"\n", map[string]string{"lib/q_linux.go": "package lib\n"}, false, "lib/q_linux.go"},
 		{"same-tuple-from-both-scans", "p.go", "package main\nimport _ \"example.org/p\"\n", map[string]string{"q_linux.go": "package main\n"}, false, "q_linux.go"},
