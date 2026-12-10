@@ -1,0 +1,18 @@
+--- a/internal/fusion/typedload.go
++++ b/internal/fusion/typedload.go (oracle overlay)
+@@ -111,12 +111,15 @@
+ 		}
+ 	}
+ 	var wg sync.WaitGroup
++	var checkerGate sync.Mutex
+ 	var enqueue func(*typedLoadNode)
+ 	enqueue = func(n *typedLoadNode) {
+ 		wg.Add(1)
+ 		go func() {
+ 			defer wg.Done()
++			checkerGate.Lock()
+ 			ld.check(n)
++			checkerGate.Unlock()
+ 			for _, importer := range n.importers {
+ 				if importer.unfinished.Add(-1) == 0 {
+ 					enqueue(importer)

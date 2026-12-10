@@ -1,0 +1,22 @@
+--- product/needs_package_exposure.go
++++ observer/needs_package_exposure.go
+@@ -48,6 +48,9 @@
+ 	needsWriteAliasElsewhere = "alias-identifier-outside-selector"
+ 	needsWriteMissingImport  = "missing-import-spec"
+ )
++
++var lx70bProductObserver func(needsGoExposureImport, map[string]bool, int, string)
++var lx70bProductRows []NeedsGoPackageExposure
+ 
+ type needsGoExposureImport struct {
+ 	file, directory, importPath string
+@@ -91,6 +94,9 @@
+ 			source = n.needsGoExposureSource(file)
+ 		}
+ 		names, blank, reason := needsPackageWrittenNames(source, imp.importPath, group.defaultAlias)
++		if lx70bProductObserver != nil {
++			lx70bProductObserver(imp, names, blank, reason)
++		}
+ 		group.packageRow.SideEffectImports += blank
+ 		if reason != "" {
+ 			group.refused[reason]++

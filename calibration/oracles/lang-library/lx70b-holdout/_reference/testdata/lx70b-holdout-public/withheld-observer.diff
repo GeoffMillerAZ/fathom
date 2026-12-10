@@ -1,0 +1,12 @@
+--- product/needs_exposure.go
++++ observer/needs_exposure.go
+@@ -102,6 +102,9 @@
+ // attestations and adds qualified-name evidence from resolved Go imports.
+ func (n *needsRun) buildNeedsExposure(files []string, links []needsCheckLink, irregular []string, sizes map[string]int64) *NeedsExposure {
+ 	if n.rep.Check.Verdict == NeedsUnproven {
++		if lx70bProductObserver != nil {
++			lx70bProductRows = n.buildNeedsGoPackageExposure()
++		}
+ 		return &NeedsExposure{Withheld: NeedsUnproven}
+ 	}
+ 	groups := make(map[string]*needsExposureDirectory)
