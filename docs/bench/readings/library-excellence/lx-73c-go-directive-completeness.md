@@ -69,3 +69,6 @@ a boundary change outside the frozen population.
 Campaign A7 independently grades the sealed holdout after landing. Its first
 step is the native-only reachability check against the fixed 20-file pooled
 floor and three in each subject.
+
+The [A7 native retirement record](lx-73c-a7-native-retirement.md) records
+the preflight stops and the unspent retirement of the second subject.
