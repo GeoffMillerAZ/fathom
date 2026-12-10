@@ -241,6 +241,29 @@
     },
     {
       "dialects": [
+        "cue"
+      ],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "CUE field and definition exact-node spans and fingerprints meet the T61 development bars and the independent holdout accepted under T74.",
+      "scope": "T61 field and definition eligibility across 711 CUE files in the development pool, read through the optional cue.Option() door.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| Total \\| [0-9,]+ \\| (?P<emitted>[0-9,]+) \\| (?P<eligible>[0-9,]+) \\| [0-9,]+ \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-74b-cue-fields.md"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-74b-cue-holdout.md"
+        },
+        {
+          "path": "pkg/lang/cue/fingerprint_test.go",
+          "test": "TestCUEFingerprintDoor"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "c",
         "cpp",
         "csharp",
