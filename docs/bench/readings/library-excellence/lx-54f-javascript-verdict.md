@@ -22,4 +22,10 @@ T50 development bars were regraded with the T66 reader: B1 compared 2,200
 results and repeated 500 files, B2 compared 18,224 pairs, B7 compared 5,673
 shifted pairs, B8 checked 300 nodes, and every recorded bar had zero issues.
 The enlarged five-cohort census found no admitted JavaScript span past its
-last noncomment token, before or after the repair.
+last noncomment token, before or after the repair. T50's enlarged B2 accounting
+is 19,911 declarations: the 18,224 development comparisons plus 1,687 from
+the spent T65 holdout. B8 accounts for 1,987 nodes: 300 development nodes
+plus the same 1,687 holdout declarations. B7 remains 5,673 release-shifted
+pairs because the holdout protocol supplied no predecessor-release pairs.
+The T65 B2 and B8 outcomes were zero issues, and the post-repair byte replay
+was identical on all 543 files from both spent subjects.

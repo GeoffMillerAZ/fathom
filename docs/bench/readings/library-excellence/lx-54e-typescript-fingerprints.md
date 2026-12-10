@@ -158,7 +158,42 @@ The native scope recount found four unexported namespace variables of shape
 `variable` eligible before the instrument restatement and zero eligible
 after. None had a product node before or after, consistent with the reader's
 scope. The public control verifies unexported namespace variables are refused
-while exported namespace and top-level variables remain eligible. The
+while exported namespace and top-level variables remain eligible.
+
+The widened census covers 5,234 files and 33,063 eligible declarations after
+the restatement. The product has no uniquely matching symbol for 160 eligible
+native declarations, all recorded as issues: 41 interfaces, 29 functions, 2
+function variables, 1 type alias and 87 methods. The observed cause for every
+one is the same: no uniquely matching product symbol at the eligible native
+declaration. These are distinct from the four namespace variables removed by
+the restatement. The other 32,903 declarations have a matched product symbol.
+There are zero post-repair bad spans, zero changed fingerprint values and zero
+changed spans outside the three repaired declarations.
+
+On the enlarged T46 pool, B2's native denominator is 28,038 declarations:
+3,626 development pairs, 7,857 from the first spent holdout and 16,555 from
+the second. The original campaigns yielded product outcomes for 28,029 of
+those declarations: 3,626, 7,855 and 16,548 respectively. The nine incomplete
+outcomes remain attributed to the two failed holdouts. Regrading paired values
+after T66 found zero regional disagreements. B8's native denominator is
+28,039 nodes (3,627 development nodes plus the same two holdout populations);
+the original campaigns yielded 28,030 product nodes. T66 removed the three
+measured bad spans and leaves zero bad spans after repair. The holdout FAIL
+verdicts and their recorded unexpected fingerprints remain unchanged. B7
+remains 179 release-shifted pairs; neither holdout supplied predecessor-release
+pairs. The 160 unmatched native declarations remain separate measured issues
+under R6.
+
+On the enlarged T50 pool, B2 has 19,911 comparisons: 18,224 development pairs
+and 1,687 from the spent JavaScript holdout. B8 has 1,987 nodes: 300
+development nodes and those same 1,687 holdout declarations. The accepted
+JavaScript holdout had zero B2 and B8 issues; the post-repair output remained
+byte-identical across both spent subjects. T50 B7 remains 5,673
+release-shifted pairs because the holdout supplied no predecessor-release
+pairs. T46 and T50's paired-value regrades have zero disagreements, while the
+TypeScript holdout verdicts and the 160 unmatched declaration issues remain
+as recorded.
+
 interface accessor withholding from T56 remains in force. LX-54e stays
 partial until the third TypeScript holdout runs after this delivery reaches
 main.

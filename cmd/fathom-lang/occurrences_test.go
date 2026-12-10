@@ -59,6 +59,11 @@ func TestLX55OccurrencesCapabilityEvidence(t *testing.T) {
 			if row.State != "unmeasured" || evidence.Reading != "" || evidence.Cap != "unmeasured" || evidence.Row != "LX-55" {
 				t.Errorf("%s fallback evidence: %+v, evidence %+v", dialect.ID, row, evidence)
 			}
+		case "markdown":
+			const markdownReading = "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md"
+			if row.State != "unmeasured" || evidence.Reading != markdownReading || evidence.Cap != "unmeasured" || evidence.Row != "" {
+				t.Errorf("%s occurrence evidence: %+v, evidence %+v", dialect.ID, row, evidence)
+			}
 		default:
 			hasSpecific := evidence.Reading == reading && evidence.Row == ""
 			hasFallback := evidence.Reading == "" && evidence.Row == "LX-55"

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "readerCommit": "13c3b4a300ea633734f8e03c5d9d2b982a363137",
+  "scopeRestatement": {
+    "nativeNamespaceVariablesBefore": 4,
+    "nativeNamespaceVariablesAfter": 0,
+    "exportedNamespaceAndTopLevelControl": "eligible"
+  },
+  "population": {
+    "files": 5234,
+    "eligibleAfterRestatement": 33063,
+    "matchedProductSymbols": 32903,
+    "missingUniqueProductSymbols": 160,
+    "missingByShape": {
+      "interface": 41,
+      "function": 29,
+      "function-variable": 2,
+      "type": 1,
+      "method": 87
+    },
+    "missingCause": "no-uniquely-matching-product-symbol-at-eligible-native-declaration"
+  },
+  "spanAndValueRegrade": {
+    "badSpansBefore": 3,
+    "badSpansAfter": 0,
+    "changedValues": 0,
+    "changedSpansOutsideMeasuredDefect": 0
+  },
+  "T46": {
+    "B2": {
+      "nativeOffered": 28038,
+      "nativeByCohort": {"development": 3626, "T55Holdout": 7857, "T64Holdout": 16555},
+      "originalProductOutcomes": 28029,
+      "productByCohort": {"development": 3626, "T55Holdout": 7855, "T64Holdout": 16548},
+      "incompleteHoldoutOutcomes": 9,
+      "postT66PairedValueDisagreements": 0,
+      "heldHoldoutVerdictsRemainFailed": true
+    },
+    "B7": {"shiftedPairs": 179, "postT66Disagreements": 0, "holdoutPredecessorPairs": 0},
+    "B8": {
+      "nativeOffered": 28039,
+      "nativeByCohort": {"development": 3627, "T55Holdout": 7857, "T64Holdout": 16555},
+      "originalProductOutcomes": 28030,
+      "postT66BadSpans": 0,
+      "heldHoldoutVerdictsRemainFailed": true
+    }
+  },
+  "T50": {
+    "B2": {"comparisons": 19911, "development": 18224, "spentHoldout": 1687, "disagreements": 0},
+    "B7": {"shiftedPairs": 5673, "disagreements": 0, "holdoutPredecessorPairs": 0},
+    "B8": {"nodes": 1987, "development": 300, "spentHoldout": 1687, "issues": 0},
+    "spentJavaScriptOutputByteIdentical": true
+  }
+}
