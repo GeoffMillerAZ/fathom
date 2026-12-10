@@ -1,7 +1,9 @@
 # LX-73g · Go import and embed completeness
 
-**Verdict: development PASS.** The first independent holdout records B4 PASS
-and B3 inconclusive under F121.
+**Verdict: development PASS.** The first independent holdout recorded B4 PASS
+and B3 inconclusive. Campaign A4 recorded B3 PASS and B4 FAIL as graded.
+The two-cohort record gives the native supply, frozen grades and five-case
+diagnosis. [LX-73g independent holdouts](lx-73g-go-holdout.md)
 
 The default measured reader adds `complete_kinds: ["embed", "import"]`
 to 1,091 of 8,078 Go files across nine pinned development
@@ -205,7 +207,7 @@ The repaired native adapter requires native module identity to establish a
 repository directory import. A versioned or foreign module target is external.
 Incomplete identity withholds the file from grading. Native preflight resolves
 `GOMODCACHE`, `GOCACHE` and each `GOPATH` entry and refuses a location inside
-the subject checkout. The new cohort stays sealed for its independent run.
+the subject checkout. Campaign A4 used the repaired instrument.
 
 ## Development grade on the two spent subjects
 
