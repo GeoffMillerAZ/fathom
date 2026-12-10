@@ -24,8 +24,6 @@ def send(bar, path, old, new, selected):
             equal=native, decorated=left.decorated,
             span_changed=(old.src[left.start:left.end] != new.src[right.start:right.end]) if right else False,
         ))
-    if not comparison and bar != "B8":
-        return
     print(json.dumps(dict(
         bar=bar, path=path, before=base64.b64encode(old.src).decode(),
         after=base64.b64encode(new.src).decode() if new else None, comparisons=comparison,

@@ -76,3 +76,37 @@ The repeat preflight verified the same selected paths and frozen base
 inputs. The runtime and seeds were the same as the original preflight.
 The campaign result binds the repeat native plan seal and the clean
 product reader identity.
+
+## T66 diagnosis and development repair
+
+The failure remains recorded. The three span mismatches came from the
+reader taking a grammar node end through a same-line trailing comment; the
+four remaining declaration rows were unexported namespace variables that
+its native eligibility instrument had included outside the reader's
+inventory. The reader span repair and narrower native eligibility are
+recorded in the [T66 development reading](lx-54e-typescript-fingerprints.md).
+The third TypeScript holdout is still required before this capability can
+move from partial.
+
+## T64 second independent campaign and T66 diagnosis
+
+The second TypeScript campaign ran once on the LAND-166 reader (`b6dcae25c`)
+and the reviewed T60-R9 instrument. The aggregate verdict was FAIL: B2 graded
+16,548 of 16,555 declarations and missed seven spans; B8 recorded the same
+seven missing spans and three unexpected fingerprints. B3 (336), B5 (320) and
+B6 (352) passed. Every pooled and per-shape floor was met. The whole-file
+census found zero withheld files and zero unknown causes among 2,148
+native-accepted files with eligible declarations and 166 without.
+
+The relayed aggregate SHA-256 is
+`954397c170cdba5fd89dc0092ec533f3abeb5f8a5cd3c8378de0fdfcd6ccd390`. The
+architect's released case-file SHA-256 is
+`acb4f3f0e882d230b6d3adbc779f3b11cf6ee93ec9a71d49c8fea86503e0e156`. Its
+private rows remain in operator custody and are not reproduced here.
+
+T66 diagnoses the failures as three block-bodied declarations whose spans
+extended through trailing same-line comments, and four unexported namespace
+variables included by the native eligibility instrument despite having no
+product symbols. The reader and instrument corrections, enlarged-pool counts
+and regrades are recorded below and in the T66 development reading. The
+TypeScript fingerprint capability remains partial pending the third holdout.

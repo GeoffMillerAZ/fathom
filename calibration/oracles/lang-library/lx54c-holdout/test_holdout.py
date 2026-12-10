@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from controls import SEED, varied
 from holdout import Input, add_bar, aggregate, check_mutations, compare_b2, get_population, native, original_population, preflight_for_emit
+from pairs import send
 import random
 
 
@@ -18,6 +19,47 @@ VALID = b"def keep(x):\n    return (x,  1)\n"
 
 
 class InstrumentTests(unittest.TestCase):
+    def test_zero_length_tracked_source_is_admitted_and_has_a_census_event(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            repo = root / "subject"
+            repo.mkdir()
+
+            def git(*args, data=None):
+                return subprocess.check_output(
+                    ["git", "-C", repo, "-c", "user.name=Fixture",
+                     "-c", "user.email=fixture@example.invalid", *args], input=data
+                )
+
+            git("init", "-q")
+            (repo / "empty.py").write_bytes(b"")
+            git("add", "empty.py")
+            git("commit", "-q", "-m", "synthetic zero-length source")
+            commit = git("rev-parse", "HEAD").decode().strip()
+            manifest = root / "pins.json"
+            manifest.write_text(json.dumps({"subjects": [{"root": "subject", "commit": commit}]}))
+
+            _, population, slots = get_population(manifest)
+            admissions, counts, refused = original_population(population)
+            self.assertEqual(slots, [{"slot": 1, "files": 1}])
+            self.assertEqual(len(population), 1)
+            item = population[0]
+            self.assertIn(item, admissions)
+            self.assertEqual(counts[1]["admitted_files"], 1)
+            self.assertEqual(sum(admissions[item].values()), 0)
+            self.assertEqual(refused, {})
+
+            source, candidates, reason = native(item.bytes())
+            self.assertIsNone(reason)
+            self.assertEqual(candidates, ())
+            with contextlib.redirect_stdout(io.StringIO()) as stdout:
+                send("B2", item.path, source, source, [])
+            event = json.loads(stdout.getvalue())
+            self.assertEqual(event["path"], "empty.py")
+            self.assertEqual(event["before"], "")
+            self.assertEqual(event["after"], "")
+            self.assertEqual(event["comparisons"], [])
+
     def test_original_refusals_are_classified(self):
         _, _, reason = native(b"def bad(:\n")
         self.assertEqual(reason, "syntax")

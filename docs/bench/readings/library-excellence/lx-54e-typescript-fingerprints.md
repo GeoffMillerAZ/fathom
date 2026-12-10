@@ -88,6 +88,11 @@ about diagnostics or behavior.
 The admitted node includes the native export wrapper and leading
 decorators where the declaration owns them. Individual variable
 declarators use their native spans, even when adjacent on one line.
+The native instrument offers variable statements directly under the
+program, and statements directly in a namespace module block only when
+the statement itself has `export`. An unexported namespace variable is
+outside the instrument's eligible population and has no product symbol
+or fingerprint. LX-54p is registered to measure that wider inventory.
 Context includes the extension, module indicator, file and enclosing
 function directive prologues, enclosing class and namespace names and
 the declaration's authored decorators and export/default tokens. An
@@ -129,3 +134,31 @@ symbols and read `no-exact-node`. The ordinary interface methods,
 including names written as `get` and `set`, a class getter, an abstract
 method and an overload retain their exact facts. LX-54n records the
 withheld shape for a separate population of at least 30 signatures.
+
+## T66 reader and scope repair
+
+The T64 case release contained 17 bar events across seven declarations.
+Three block-bodied declarations had spans extending through same-line
+comments. Four unexported namespace variables had no product symbol at the
+native node. The three declarations' body, signature and context
+fingerprints were already correct: all three values remained byte-for-byte
+unchanged through the span fix, and spans outside this defect changed zero
+times.
+
+The failing-first fixtures exposed the grammar's overextended node end.
+The repaired span ends at the last lexical token that is not a comment.
+The TypeScript recount covered 5,234 files across the four development
+selections and four spent holdout selections. Three admitted function spans
+ended after their last noncomment token before repair; zero did afterward.
+All three values stayed byte-identical, and spans outside those three did not
+change. T46 B1-B9 regrades passed on the repaired reader: 3,626 B2 pairs,
+179 B7 pairs, 3,627 exact B8 nodes, and zero disagreements on every bar.
+
+The native scope recount found four unexported namespace variables of shape
+`variable` eligible before the instrument restatement and zero eligible
+after. None had a product node before or after, consistent with the reader's
+scope. The public control verifies unexported namespace variables are refused
+while exported namespace and top-level variables remain eligible. The
+interface accessor withholding from T56 remains in force. LX-54e stays
+partial until the third TypeScript holdout runs after this delivery reaches
+main.

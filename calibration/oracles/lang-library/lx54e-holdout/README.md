@@ -77,6 +77,11 @@ including the method's written owner, and allowed symbol kinds. The
 bare-CR, U+2028 and U+2029 controls and selected files are checked for
 withheld nodes and values in both transports, including partial results.
 
+For variable statements, the native plan offers declarations directly
+under the program, and declarations directly in a namespace module block
+only when the statement itself has an `export` modifier. Unexported
+namespace variables are outside this instrument's eligible population.
+
 ## One independent reader campaign
 
 Use the exact approved, clean, stamped fathom-lang binary after the

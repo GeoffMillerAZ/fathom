@@ -148,6 +148,7 @@ function list(sf, splitMembers = []) {
       statement = node.parent.parent;
       if (ts.isBindingPattern(node.name)) reason = 'shared-spec';
       else if (!ts.isVariableStatement(statement) || !(ts.isSourceFile(statement.parent) || ts.isModuleBlock(statement.parent))) reason = 'declarator-outside-module';
+      else if (ts.isModuleBlock(statement.parent) && !mods(statement).some(m => m.kind === ts.SyntaxKind.ExportKeyword)) reason = 'unexported-namespace-variable';
       else if (!node.initializer) reason = 'no-initializer';
     } else if (ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) || ts.isEnumMember(node) ||
                (ts.isParameter(node) && ts.isParameterPropertyDeclaration(node, node.parent))) {

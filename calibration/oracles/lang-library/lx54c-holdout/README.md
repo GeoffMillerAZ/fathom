@@ -127,3 +127,7 @@ Relay the aggregate outcome only. No fix is made against a held outcome.
 Run `python3 -B test_holdout.py` from this directory. These tests exercise
 synthetic inputs and require no transferred runtime. The approved runtime
 is required for a native preflight or to generate comparison cases.
+
+The census event hook emits a source event even when a selected file has
+zero bytes and no eligible declarations. The public synthetic control keeps
+such a tracked source in the preflight and verifies its empty event payload.

@@ -64,8 +64,10 @@ declarations in this cohort.
 | Context | 12,696 | 5,528 | 0 |
 
 The real B2 and B7 context must-differ populations are empty. B3 supplies
-the changing direction for every admitted context component. The
-independent T50 holdout is pending, so the fingerprint cell reads
-partial. The TSX census stopped at 1,377 witnessed nodes and 224 equal
-changed-body spans. LX-54j owns JSX and TSX. LX-54k owns the deferred
-CommonJS value slice.
+the changing direction for every admitted context component. T65 accepted the independent T50 holdout; see the [holdout verdict](lx-54f-javascript-verdict.md).
+T66 regraded T50 B1-B9 with zero disagreements and checked all five JavaScript
+cohorts (2,051 files) for spans past their last noncomment token. The count
+was zero before and after. The two spent holdout subjects produced byte-identical
+reader output before and after the shared TypeScript span repair. The TSX
+census stopped at 1,377 witnessed nodes and 224 equal changed-body spans.
+LX-54j owns JSX and TSX. LX-54k owns the deferred CommonJS value slice.

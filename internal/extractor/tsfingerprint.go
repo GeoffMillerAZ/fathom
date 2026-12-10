@@ -436,6 +436,21 @@ func isScriptClassField(kind string) bool {
 
 func (f *tsFingerprintFile) syntaxEnd(n *tsFingerprintSyntax) uint32 {
 	end := n.end
+	// tree-sitter-typescript can extend a declaration node through a
+	// same-line trailing comment when automatic semicolon insertion ends a
+	// block-bodied statement. The fingerprint span is the authored syntax
+	// node, so recover its end from the last lexical token in the capture.
+	// readTokens has already removed comment tokens while retaining tokens
+	// inside strings, templates and regular expressions as single leaves.
+	if stream := f.streamFor(n); stream != nil {
+		tokens := stream.tokensIn(tsFingerprintSpan{start: n.start, end: n.end})
+		for i := len(tokens) - 1; i >= 0; i-- {
+			if tokens[i].start < tokens[i].end {
+				end = tokens[i].end
+				break
+			}
+		}
+	}
 	if n.kind == "method_signature" || n.kind == "abstract_method_signature" ||
 		n.kind == "property_signature" || isScriptClassField(n.kind) ||
 		n.kind == "call_signature" || n.kind == "construct_signature" || n.kind == "index_signature" {

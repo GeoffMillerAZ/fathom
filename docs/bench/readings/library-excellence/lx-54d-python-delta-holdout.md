@@ -1,12 +1,13 @@
 # LX-54d Python delta holdout
 
-LX-54d holdout verdict: FAIL
+LX-54d holdout verdict: PASS
 
 The 2026-12-06 independent campaign ran once on exact product
 commit `e6f4967820c5defef53fa924993827fe2c2abd08` with a clean
 embedded VCS stamp. The grader exited 1 and recorded 16,541
-issues with one private case per issue. The Python delta capability
-remains partial on the [native development replay](lx-54d-python-delta.md).
+issues with one private case per issue. The Python delta capability is proven
+after the T65 reconciliation and T66 regrade. The [native development replay](lx-54d-python-delta.md)
+and this independent holdout both pass.
 
 ## Native preflight and held comparison
 
@@ -56,6 +57,17 @@ FAIL stand.
 
 The held record contains aggregate observations. The source stream,
 witnesses and case details are kept in independent custody.
+
+## T65 second campaign and census reconciliation
+
+The second combined Python campaign ran once on `7f7624834`. Every
+registered fingerprint and delta bar recorded zero issues. The fingerprint
+census remains recorded as failed closed at 496 of 513 events. T65's
+single reconciliation found exactly 17 required zero-byte sources without
+events, matching the 17 missing source keys; there were no extra or
+duplicate events. The delta census was complete at 2,800 of 2,800 events.
+F121 accepted both sets of bars as PASS after this census reconciliation.
+The first campaign's failed-closed census remains in its dated section above; it was held without a verdict until the T65 reconciliation.
 
 ## Reproducible instrument
 

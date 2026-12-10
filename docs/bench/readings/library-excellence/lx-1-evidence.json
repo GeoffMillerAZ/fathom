@@ -179,7 +179,7 @@
       ],
       "name": "fingerprint",
       "state": "proven",
-      "reason": "Python exact-node fingerprints meet the T43/T43a development bars and the independent T45 holdout accepted under T47. T60 regrades the continuation repair on the seven-pin development pool.",
+      "reason": "Python exact-node fingerprints meet the T43/T43a development bars and the independent T45 and T65 holdouts accepted under T47 and F121. T60 regrades the continuation repair on the seven-pin development pool.",
       "scope": "T43a measures Python definition eligibility on 4,078 files from three development pins. The seven-pin T60 repair regrade is recorded separately.",
       "reading": "fingerprint_eligible_symbols",
       "count_match": "(?m)^\\| \\*\\*T43a pooled\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
@@ -202,7 +202,7 @@
       ],
       "name": "fingerprint",
       "state": "partial",
-      "reason": "TypeScript exact-node fingerprints pass the T46 development bars. The independent holdout on 2026-12-06 failed B2 and B8 on incomplete reader outcomes, missing spans and unexpected fingerprints.",
+      "reason": "TypeScript exact-node fingerprints pass the T46 development bars. The T55 holdout failed B2 with two incomplete reader outcomes and B8 with one incomplete outcome, two missing spans and five unexpected fingerprints among 7,857 declarations. The T64 holdout failed B2 on seven missing spans and B8 on those seven plus three unexpected fingerprints among 16,555 declarations. T66 repaired the measured span defect and corrected the native eligibility scope; the third holdout remains owed.",
       "scope": "T46 eligibility across 891 non-declaration TypeScript files in the four pinned development selections.",
       "reading": "fingerprint_eligible_symbols",
       "count_match": "(?m)^\\| \\*\\*T46 pooled\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
@@ -224,8 +224,8 @@
         "javascript"
       ],
       "name": "fingerprint",
-      "state": "partial",
-      "reason": "Non-JSX JavaScript exact-node fingerprints meet the T50 development bars. The independent holdout is pending.",
+      "state": "proven",
+      "reason": "Non-JSX JavaScript exact-node fingerprints meet the T50 development bars and the independent T65 holdout accepted under T65-R7. T66 confirms byte-identical outputs on both spent JavaScript subjects after the shared span repair.",
       "scope": "T50 eligibility across 1,508 JavaScript files in the three pinned development selections.",
       "reading": "fingerprint_eligible_symbols",
       "count_match": "(?m)^\\| \\*\\*T50 pooled\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
@@ -1992,9 +1992,34 @@
           "test": "TestTerraformDeclarationsThroughReadFileAndModule"
         }
       ]
+    },
+    {
+      "dialects": ["markdown"],
+      "name": "read",
+      "state": "proven",
+      "reason": "T57 records one standalone Markdown sample read through the default reader.",
+      "scope": "The default-reader Markdown fixture; no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ]
+    },
+    {
+      "dialects": ["markdown"],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "LX-74a proves exact Markdown section spans and fingerprints on the native development pool.",
+      "scope": "The LX-74a native development selection; Markdown delta comparison is graded separately under LX-74c.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-74a-markdown-sections.md"
+        }
+      ]
     }
   ],
-  "optional_dialects": ["cue", "timoni"],
+  "optional_dialects": ["cue", "markdown", "timoni"],
   "view_fallback": [
     {
       "view": "delta",
@@ -2113,8 +2138,7 @@
       "view": "delta",
       "dialect": "python",
       "reading": "docs/bench/readings/library-excellence/lx-54d-python-delta-holdout.md",
-      "reason": "The LX-54d native development replay passed for unique, complete Python fingerprints. The independent holdout on 2026-12-06 failed.",
-      "cap": "partial"
+      "reason": "The LX-54d development replay and T65-reconciled independent Python holdout both pass. The first failed-closed census is retained beside the 17-source zero-byte reconciliation."
     },
     {
       "view": "occurrences",
@@ -2597,6 +2621,33 @@
       "dialect": "typescript",
       "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
       "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+    },
+    {
+      "view": "rows",
+      "dialect": "markdown",
+      "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
+      "reason": "Markdown row export has no separate reading; retain the generic unmeasured limit.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "markdown",
+      "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
+      "reason": "Markdown occurrence comparison remains unmeasured beyond the LX-74c delta cohort.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "markdown",
+      "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
+      "reason": "The shipped review view remains gated and has no Markdown review reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "markdown",
+      "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
+      "reason": "T72 accepts the independent Markdown delta holdout. Exact values answer 46,087 of 160,305 native sections (28.75%); the other 114,218 (71.25%) remain unknown-occurrence residuals because heading names repeat."
     }
   ]
 }

@@ -58,8 +58,23 @@ and raw evidence.
 | B8 native emit receipt | `c07ec40b3e7089d21d4f72420e0a0d400b5b5b0c8b4fdd3a19c5f34dbffbe39e` |
 
 The [capability evidence](lx-1-evidence.json) records this admission.
-Python delta and review remain capped at unmeasured under T44-R2
-pending a separate comparison reading.
+Python delta passed the T65 second holdout after its census reconciliation. Review remains capped at unmeasured under T44-R2 because no Python review comparison reading exists.
+
+## T65 second Python holdout and census reconciliation
+
+The combined second campaign on `7f7624834` recorded zero issues on every
+fingerprint and delta bar. Its fingerprint census failed closed at 496 of
+513 source events, while the delta census recorded all 2,800 of 2,800
+events. T65 reconciled the missing set against the frozen native zero-byte
+set: 17 missing events and 17 zero-byte sources, identical by key, with no
+extra or duplicate event. The first failed-closed receipt remains beside
+the reconciliation. F121 accepted the fingerprint and delta campaign as
+PASS. The Python continuation limitation is resolved for the fingerprint
+fact after the T60 repair and this holdout.
+
+T65-R6's public Python census hook emits an event for a zero-byte tracked
+source with no declarations. Its synthetic Git preflight control passes.
+The corrected hook instrument digest is `953c19c5f8b34d5a55f1d5003610e5f3368036b9a70e5e74af5e16c3ba21943d`. The public synthetic Git preflight control passes.
 
 ## 2026-12-06 T60 continuation repair and seven-pin regrade
 

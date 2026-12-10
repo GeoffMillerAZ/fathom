@@ -3,7 +3,7 @@ LX-54c development verdict: PASS
 # LX-54c Python exact-node fingerprints
 
 The development proof covers the three pinned Python selections. The fact
-reads partial pending the holdout. LX-54 remains the open breadth row.
+reads proven after the T47 and T65 holdouts. LX-54 remains the open breadth row.
 
 ## Count before build
 

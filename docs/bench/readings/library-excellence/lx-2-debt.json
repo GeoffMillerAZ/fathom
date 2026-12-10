@@ -710,9 +710,19 @@
     "row": "LX-55"
   },
   {
-    "dialect": "python",
-    "view": "delta",
-    "row": "LX-54d"
+    "dialect": "markdown",
+    "view": "rows",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "markdown",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "markdown",
+    "view": "review",
+    "row": "LX-43"
   },
   {
     "dialect": "python",

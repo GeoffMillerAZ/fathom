@@ -116,9 +116,10 @@ subject and side even when extraction fails. A refused-side negative
 control records the failed read and the absence of a delta while still
 reading its peer. The replay has no native-refused revisions.
 
-The Python delta cap is partial for this development reading.
-The independent operator owns the native-only holdout preflight and
-the single reader campaign. Its outcome is owed.
+This development replay passed its native bars. The second independent
+holdout passed under F121 after its one permitted zero-byte census
+reconciliation; the initial failed-closed census remains recorded beside
+the accepted campaign result.
 
 ## 2026-12-06 T60 diagnosis and repaired development regrade
 
@@ -152,5 +153,5 @@ describes the updated witness. The delta preflight SHA-256 is
 `4a0a01f0723abac666de68b8f915bb0985d0c75c48c2ad93263fc892f21ba974` and the aggregate SHA-256 is
 `43f88c592a5a4bcb5c3d47f5558a51a9040133ff0039bdc9e576565a015aee1b`.
 
-The historical holdout FAIL stands. Python delta stays partial until
-independent evidence from the second holdout.
+The first holdout FAIL stands as recorded. The second holdout and census
+reconciliation are documented in the independent reading.
