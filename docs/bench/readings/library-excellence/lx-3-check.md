@@ -1,6 +1,8 @@
-LX-3 verdict: PARTIAL
+LX-3a verdict: PASS
 
-Go, Python and JavaScript are proven on the enlarged pinned syntax replay. The table records the partial and withheld dialects. C, C++ and Rust have unmeasured native syntax debt. The row remains open.
+LX-3a ships `check` decided by the file alone. It passes on four things, all measured on this tree: the rerun reproduces the frozen corpus, seed and 24,839 case identities and every table cell is what the run measures; the dispatched verifier compares the delivered `check` binary with the raw door on every applicable original and mutant and on the withheld cohorts; the path, tree-context, native-reply and count controls each fail when their behavior is removed; and the T11 and T16 bars are unchanged. It does not require a dialect to be proven. Go, Python and JavaScript meet the bars, exactly the dialects that met them on 2026-12-02, and no dialect that met its bars then misses them now.
+
+LX-3 verdict: PARTIAL. The row stays open for the dialects that need tree context, the BuildKit adapter, emission for TypeScript and Dockerfile, the E3 section of LX-43a and SARIF. C, C++ and Rust have unmeasured native syntax debt.
 
 ## Scope and method
 
@@ -11,6 +13,18 @@ The scope correction removes out-of-scope Kustomize paths and replaces out-of-sc
 The native parser's acceptance attests syntax or its local decode boundary. Compose, Kubernetes, Helm and the workflow parser reject some document shapes that are valid YAML. Those rejections stay in the native denominator. Missing dispatch, parser observations or native grades are uncovered. A TypeScript mutant triggered the pinned compiler's await/using declaration assertion and is ungraded. Compose results are also ungraded, including unavailable local inputs, a panic and an unclassified SSH diagnostic. No syntax proof depends on executing source, rendering workloads or applying resources.
 
 T16 requires at least 200 accepted originals and 500 rejected mutants, zero false alarms, at least 90% detection and coverage of the entire enlisted syntax scope for proven. Below either population minimum the reading states sample below minimum. A false-alarm rate above 1% makes the cell ceiling and withholds every syntax error for that dialect.
+
+## Run record
+
+The replay ran on 2026-12-10 on the LX-3a tree (base `c94a48172`). The raw door is the calibration adapter linked against that tree's reader with the withholding hook overridden by `build_raw_door.py`, so the observations move with the tree. The reader files the run exercises are unchanged by the later verifier and documentation commits.
+
+- Corpus, seed and identities: the 24,839 case identities (dialect, origin, source path, path, mutation) match the earlier receipt one for one and in order. Every input digest matches.
+- Raw observations: dialect, observed, count and skipped are identical on every case. `incomplete` differs on 97 mutants (96 Kubernetes, 1 CloudFormation) that fail YAML decoding. The reader at this base marks them incomplete and the earlier receipt did not. No cell reads `incomplete`.
+- Native grades: re-measured here for Go (2,309 cases), Python (2,199) and Terraform (1,261, OpenTofu 1.13.0). All match the earlier grades. The pinned tools for the other dialects are not installed on the host that ran this replay: Java, C#, JavaScript, TypeScript, Docker Compose, Kubernetes, Helm, Kustomize, CloudFormation and GitHub Actions, with C, C++ and Rust holding no native grades. Their grades, and the Dockerfile grades the ruling freezes, are copied by identity and input digest from the earlier receipt through `--frozen-dockerfile` and `--frozen-dialect`. A missing or changed identity stops the replay. JavaScript is among the copied grades because the host has Node 26.12.0, not the pinned 26.10.0.
+- Determinism: a first run with no native tools and this run agree on every identity, input digest and raw observation.
+- Cells: every row of the table below equals the earlier table. The proven set is Go, Python and JavaScript.
+- Verifier: `verify_projection.py` ran with the raw door, the delivered `check` and the base `extract` (`c94a48172`). It replayed all 24,333 applicable cases through the raw door and the dispatched `check`, and compared `extract` and `extract -rows` bytes on 2,765 originals, 300 of them from the withheld cohorts. Its published-table and receipt-digest checks passed. Positions, kinds, expected tokens and caps match.
+- Tree-context withholding: the delivered `check` reads 926 of those 24,333 cases as unobserved with `needs-tree-context`: 766 CloudFormation, 133 Kubernetes and 27 Helm. Their table cells still count the raw reader's diagnostics on those files. The delivered check does not report them. A control that rewrites the unobserved state in the dispatched output fails the verifier.
 
 ## Per-dialect result
 
@@ -66,7 +80,7 @@ TypeScript withholds syntax findings after exceeding the false-alarm bar on nati
 
 Dockerfile withholds syntax findings after exceeding the false-alarm bar on native-accepted originals. The grammar flags shell-form RUN continuations with POSIX bracket tests and with PowerShell bracketed type literals. No filename admission changes. The deciding input for each ceiling is a pinned grammar that accepts the affected constructs. LX-53 is reserved for the TypeScript and Dockerfile re-pin or patch.
 
-C and C++ need pinned Clang syntax observations with the enrolled translation-unit and include context. Rust needs a pinned independent syntax parser. CMake and Templ are ceilings because their default line scanners cannot report a syntax failure. Authored Helm templates report unchecked even when their basename is values.yaml or the action appears in YAML comment text. Values files at the chart root still receive ordinary YAML syntax checks.
+C and C++ need pinned Clang syntax observations with the enrolled translation-unit and include context. Rust needs a pinned independent syntax parser. CMake and Templ are ceilings because their default line scanners cannot report a syntax failure. A file whose classification reads the tree around it reports `checked:false`, `check_state:"unobserved"` and reason `needs-tree-context`, whatever its path or root. That covers authored Helm templates, Ansible role files, CUE and Timoni module files and the other classes in the door's marker list. Chart-root values files are not among them and keep their ordinary YAML syntax check.
 
 The strict command fails for dirty inputs only in proven dialects. Other findings are advisory. Unreadable file arguments keep the standard input error status. The JSONC control observes an unfinished ARM block comment at its opening position without including its text.
 
@@ -76,26 +90,16 @@ The compatibility replay covers native-accepted originals in the ordinary wire c
 
 [Replay procedure](../../../../calibration/oracles/lang-library/lx3-check/README.md).
 
-Per-case receipt SHA-256 `442794b457464985a25ef507d55bd59614420dffdd5be7033c0fa21069ace7d0`. Each row binds the Git revision, path, source or mutation hash, raw door dialect, observation state and native acceptance verdict. The withheld rows count raw diagnostics before capability gating.
+Per-case receipt SHA-256 `59c44d4abb30b792f3271319a5c55828d1bed24da7c65bad31f6567247780a87`. Each row binds the Git revision, path, source or mutation hash, raw door dialect, observation state and native acceptance verdict. The withheld rows count raw diagnostics before capability gating.
 
-Count receipt SHA-256 `93a4616139455447953724cbe64641cfd013d966f781348bae4528791480f3a4`. The committed grade projection omits source and diagnostic text. The generator reduces its per-case grades into the same counts the verifier independently recomputes from the full receipt. Both render the table between the marker lines above from those counts, and the committed text must equal it byte for byte. No count is read from this reading.
+Count receipt SHA-256 `7f07c5f4d139e9013c09211cce60b68b403f3ff47690a97f6ab9fcc4e08f8fae`. The committed grade projection omits source and diagnostic text. The generator reduces its per-case grades into the same counts the verifier independently recomputes from the full receipt. Both render the table between the marker lines above from those counts, and the committed text must equal it byte for byte. No count is read from this reading.
 
 
-## Chart scope and verifier controls
+## File-only check and verifier controls
 
-Syntax observation respects an authored chart's template ancestry for YAML
-basenames even when the ordinary dialect route picks Compose. The observation
-stays unchecked and advisory. Relative, parent-relative, absolute and aliased spellings under the root
-use the same canonical position and chart ancestry. Context-dependent files
-outside the root have an unobserved state. Ordinary Compose and chart-root
-values inside the root and file-only checks retain their syntax observations.
+The check decides from the file alone. It reaches a file through the door `extract` uses (`resolvePath`) and has no path lookup of its own, so a regular file used as a directory, a symlink followed by a parent step and an unsearchable directory name the same file or the same error in both verbs. A file whose reading changes when its ancestors hold the door's marker files, or that the door notes with empty siblings, reads unobserved. A test pins the dialects the probe files read as tree dependent (Ansible, CUE, Docker Compose, Helm and Kubernetes), and another pins the door's marker fields. The check applies no outside-root logic.
 
-The verifier binds enrollment to the published aggregate before it calls a
-parser. It rejects a dropped original, a dropped trial and a substituted
-occurrence. Native batch replies have one boolean or explicit ungraded null
-per case. A reply the replay cannot decode leaves its cases ungraded with a
-reason. The Dockerfile grades are the frozen published ones. The verifier rejects
-a changed population or per-cell count. The pinned raw adapter provides exact positions, diagnostic kinds
-and expected tokens for the dispatched comparison. A fabricated same-count
-diagnostic or shifted position fails. A separate Go fixture has 128 errors
-and exposes the first 50 positions.
+The verifier binds enrollment to the published aggregate before it calls a parser. It rejects a dropped original, a dropped trial and a substituted occurrence. Native batch replies have one boolean or explicit ungraded null per case. A reply the replay cannot decode leaves its cases ungraded with a reason. The Dockerfile grades are the frozen published ones.
+
+The dispatched verifier places each input alone in its directory and compares the delivered `check` rows with the raw door. The raw door says which inputs the tree decides, by reading each file alone and again with every marker its ancestors can hold. The verifier requires the unobserved row, with the dialect of the file alone and no count or position, for exactly those inputs, and the ordinary projection for the rest. An observed row for a tree file, an unobserved row for an ordinary file and any other changed field each fail. The pinned raw adapter provides exact positions, diagnostic kinds and expected tokens. A fabricated same-count diagnostic or shifted position fails. A separate Go fixture has 128 errors and exposes the first 50 positions. The verifier rejects a changed population or per-cell count and regenerates the whole published table from the receipt for a byte comparison.
+
