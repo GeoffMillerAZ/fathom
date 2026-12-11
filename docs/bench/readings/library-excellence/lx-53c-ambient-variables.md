@@ -1,4 +1,6 @@
-LX-53c verdict: DEVELOPMENT PASS (T89 FIX 1 candidate; full gate and cold review pending)
+LX-53c verdict: DEVELOPMENT PASS
+
+The cold review and the full gate passed, the row is on main at `0965cab4b`, and its holdout is not run.
 
 # LX-53c TypeScript ambient variables
 
