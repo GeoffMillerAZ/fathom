@@ -1,0 +1,11 @@
+LX-53b T76 amended count reader binary stamp
+
+Binary used: repo/workspace/tmp/t76/fathom-lang
+SHA-256: 409d2e7960905651bcee192ac6d3c2ec34ad695976d3b5e2859bcda9b1bb0948
+Go toolchain: go1.27.4
+Module: github.com/geoffmilleraz/fathom v0.26.1-0.20261210062519-1f873a9ccd2c
+VCS revision: 1f873a9ccd2cfe3bafeeb1e463a1dd6f5e8878a8
+VCS time: 2026-12-10T06:25:19Z
+VCS modified: false
+GOOS/GOARCH: darwin/arm64
+CGO_ENABLED: 1
