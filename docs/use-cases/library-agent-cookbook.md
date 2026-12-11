@@ -256,7 +256,7 @@ The canonical kind and dialect narrow the name search.
 fathom-lang find -kind function -dialect go -max 10 A
 ```
 
-Check the last row for skipped paths and truncation. `unfit` in that row lists each TypeScript, TSX or JavaScript file the search read whose grammar could not fit part of it (reason `unfit-syntax`). Its matches are printed, but the reader may have missed declarations in it, so a name not found there is not shown absent, and the run exits 1.
+Check the last row for skipped paths and truncation. With `-dialect go`, as here, that row never holds `unfit`, because the list names only files the `-dialect` filter admits. Without the filter, or with `-dialect typescript` or `-dialect javascript`, `unfit` lists each TypeScript, TSX or JavaScript file the search read whose grammar could not fit part of it (reason `unfit-syntax`). Its matches are printed, but the reader may have missed declarations in it, so a name not found there is not shown absent, and the run exits 1.
 
 ## 8. Which files depend on this file, and which could not be decided
 
