@@ -194,6 +194,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			measured = []string{"inputs", "links", "refline", "unresolved", "resources", "docspan"}
 		case "resolved_link_sites":
 			measured = []string{"links"}
+		case "syntax_check":
+			measured = []string{"check"}
 		default:
 			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
 		}
@@ -226,6 +228,12 @@ func resolve(read readSource, r rule) (fact, error) {
 			var exclusions string
 			f.Coverage, exclusions, err = recordAgreementCoverage(b, r.CountMatch)
 			f.Reason += exclusions
+		case "syntax_check":
+			receipt, readErr := read(strings.TrimSuffix(f.Evidence[0].Path, ".md") + "-cases.json")
+			if readErr != nil {
+				return f, readErr
+			}
+			f.Coverage, f.State, f.Reason, err = resolveSyntaxCheck(b, receipt, r.Dialects, f.Reason)
 		case "resolved_link_sites":
 			var residue string
 			f.Coverage, residue, err = resolvedLinkSitesCoverage(b, r.CountMatch)
@@ -251,10 +259,10 @@ func resolve(read readSource, r rule) (fact, error) {
 				return f, fmt.Errorf("partial needs a primary committed reading")
 			}
 			c := f.Coverage
-			if c == nil || c.Numerator >= c.Denominator {
+			if c == nil || (c.Numerator >= c.Denominator && c.Measure != "syntax_check") {
 				return f, fmt.Errorf("partial needs a measured share below one")
 			}
-			if c.Numerator == 0 && (c.Measure != "complete_files" || !slices.ContainsFunc(f.Evidence, func(e citation) bool { return e.Test != "" })) {
+			if c.Numerator == 0 && c.Measure != "syntax_check" && (c.Measure != "complete_files" || !slices.ContainsFunc(f.Evidence, func(e citation) bool { return e.Test != "" })) {
 				return f, fmt.Errorf("zero complete-file share needs a named test for the partial capability")
 			}
 		}

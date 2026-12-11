@@ -27,6 +27,8 @@ const (
 	// KindSite is one recorded site of a reference: one row per entry of its Lines, or one row at its Line
 	// (NULL when 0) when it has no Lines. Rows version 2.
 	KindSite RowKind = "site"
+	// KindSyntaxError is one syntax position of the file.
+	KindSyntaxError RowKind = "syntax_error"
 )
 
 // FileRow is the per-file row: what the nested document holds for a file apart from its arrays, and what is
@@ -34,14 +36,15 @@ const (
 // file could not be read): its Error says why and the other fields are zero. NullArrays names the Result arrays
 // that are null, not empty, in the nested document, from symbols, references, unresolved, facts and notes.
 type FileRow struct {
-	Error      string
-	Dialect    string
-	Language   string
-	Skipped    string
-	Level      string
-	Incomplete bool
-	HasResult  bool
-	NullArrays []string
+	Error            string
+	Dialect          string
+	Language         string
+	Skipped          string
+	Level            string
+	Incomplete       bool
+	HasResult        bool
+	NullArrays       []string
+	SyntaxErrorCount int
 }
 
 // HeaderRow is the first row of an export.
@@ -51,7 +54,7 @@ type HeaderRow struct {
 }
 
 // Row is one line of the row export. Kind says which of the other fields it holds: Header for KindHeader;
-// Path and File for KindFile; Path, I and one of Symbol, Reference, Unresolved, Fact, Note or Site for the rest. I
+// Path and File for KindFile; Path, I and one of Symbol, Reference, Unresolved, Fact, Note, Site or SyntaxError for the rest. I
 // is the zero-based position in the Result's array (for a site, its position among the file's sites). Its JSON
 // form is MarshalJSON's.
 //
@@ -60,17 +63,18 @@ type HeaderRow struct {
 // (FromI) and of a fact's entity (EntityI). Nil is unknown, and loads as NULL: no one symbol is known, or the
 // Result carries no Joins. Join rows on (path, i), never on a key: keys repeat within a file.
 type Row struct {
-	Kind       RowKind
-	Path       string
-	I          int
-	Header     HeaderRow
-	File       FileRow
-	Symbol     lang.Symbol
-	Reference  lang.Reference
-	Unresolved lang.Unresolved
-	Fact       lang.Fact
-	Note       string
-	Site       SiteRow
+	Kind        RowKind
+	Path        string
+	I           int
+	Header      HeaderRow
+	File        FileRow
+	Symbol      lang.Symbol
+	Reference   lang.Reference
+	Unresolved  lang.Unresolved
+	Fact        lang.Fact
+	Note        string
+	Site        SiteRow
+	SyntaxError lang.SyntaxError
 	// BodyTokenCount is the size of a Go symbol's fingerprinted body.
 	// Zero when the row carries no count.
 	BodyTokenCount int
@@ -92,9 +96,9 @@ func Header(schemaVersion int) Row {
 	return Row{Kind: KindHeader, Header: HeaderRow{RowsVersion: RowsVersion, SchemaVersion: schemaVersion}}
 }
 
-// Rows returns the rows of one file: its file row, then its symbols, references, unresolved references, facts
-// and notes, each in array order. errText is the error the nested document shows for the file. When it is not
-// empty the file has no result: Rows returns the file row alone, with HasResult false, and ignores r. The rows
+// Rows returns the rows of one file: its file row, then its symbols, references, unresolved references, facts,
+// notes and syntax errors, each in array order. errText is the error the nested document shows for the file. When it
+// is not empty the file has no result: Rows returns the file row alone, with HasResult false, and ignores r. The rows
 // hold copies of r's values, so a later change to r changes no row already returned.
 func Rows(path string, errText string, r lang.Result) []Row {
 	if errText != "" {
@@ -109,10 +113,10 @@ func Rows(path string, errText string, r lang.Result) []Row {
 			null = append(null, a.name)
 		}
 	}
-	rows := make([]Row, 0, 1+len(r.Symbols)+len(r.References)+len(r.Unresolved)+len(r.Facts)+len(r.Notes))
+	rows := make([]Row, 0, 1+len(r.Symbols)+len(r.References)+len(r.Unresolved)+len(r.Facts)+len(r.Notes)+len(r.SyntaxErrors))
 	rows = append(rows, Row{Kind: KindFile, Path: path, File: FileRow{
 		Dialect: r.Dialect, Language: r.Language, Skipped: r.Skipped, Level: r.Level,
-		Incomplete: r.Incomplete, HasResult: true, NullArrays: null,
+		Incomplete: r.Incomplete, HasResult: true, NullArrays: null, SyntaxErrorCount: r.SyntaxErrorCount,
 	}})
 	j := r.Joins
 	for i, s := range r.Symbols {
@@ -158,6 +162,9 @@ func Rows(path string, errText string, r lang.Result) []Row {
 			site++
 		}
 	}
+	for i, position := range r.SyntaxErrors {
+		rows = append(rows, Row{Kind: KindSyntaxError, Path: path, I: i, SyntaxError: position})
+	}
 	return rows
 }
 
@@ -179,16 +186,17 @@ type (
 		SchemaVersion int     `json:"schema_version"`
 	}
 	fileLine struct {
-		Row        RowKind  `json:"row"`
-		Path       string   `json:"path"`
-		Error      string   `json:"error"`
-		Dialect    string   `json:"dialect"`
-		Language   string   `json:"language"`
-		Skipped    string   `json:"skipped"`
-		Level      string   `json:"level"`
-		Incomplete bool     `json:"incomplete"`
-		HasResult  bool     `json:"has_result"`
-		NullArrays []string `json:"null_arrays"`
+		Row              RowKind  `json:"row"`
+		Path             string   `json:"path"`
+		Error            string   `json:"error"`
+		Dialect          string   `json:"dialect"`
+		Language         string   `json:"language"`
+		Skipped          string   `json:"skipped"`
+		Level            string   `json:"level"`
+		Incomplete       bool     `json:"incomplete"`
+		HasResult        bool     `json:"has_result"`
+		NullArrays       []string `json:"null_arrays"`
+		SyntaxErrorCount int      `json:"syntax_error_count,omitempty"`
 	}
 	symbolLine struct {
 		Row  RowKind `json:"row"`
@@ -226,6 +234,12 @@ type (
 		ReferenceI int     `json:"reference_i"`
 		Line       *int    `json:"line"`
 	}
+	syntaxErrorLine struct {
+		Row  RowKind `json:"row"`
+		Path string  `json:"path"`
+		I    int     `json:"i"`
+		lang.SyntaxError
+	}
 	noteLine struct {
 		Row  RowKind `json:"row"`
 		Path string  `json:"path"`
@@ -246,7 +260,7 @@ func (r Row) MarshalJSON() ([]byte, error) {
 		if null == nil {
 			null = []string{}
 		}
-		return json.Marshal(fileLine{r.Kind, r.Path, f.Error, f.Dialect, f.Language, f.Skipped, f.Level, f.Incomplete, f.HasResult, null})
+		return json.Marshal(fileLine{r.Kind, r.Path, f.Error, f.Dialect, f.Language, f.Skipped, f.Level, f.Incomplete, f.HasResult, null, f.SyntaxErrorCount})
 	case KindSymbol:
 		return json.Marshal(symbolLine{r.Kind, r.Path, r.I, r.Symbol, r.BodyTokenCount})
 	case KindReference:
@@ -264,6 +278,8 @@ func (r Row) MarshalJSON() ([]byte, error) {
 		return json.Marshal(siteLine{r.Kind, r.Path, r.I, r.Site.Reference, line})
 	case KindNote:
 		return json.Marshal(noteLine{r.Kind, r.Path, r.I, r.Note})
+	case KindSyntaxError:
+		return json.Marshal(syntaxErrorLine{r.Kind, r.Path, r.I, r.SyntaxError})
 	}
 	return nil, &json.UnsupportedValueError{Str: "unknown row kind " + string(r.Kind)}
 }

@@ -27,6 +27,9 @@
     },
     {
       "$ref": "#/$defs/SiteRow"
+    },
+    {
+      "$ref": "#/$defs/SyntaxErrorRow"
     }
   ],
   "$defs": {
@@ -93,6 +96,10 @@
               "notes"
             ]
           }
+        },
+        "syntax_error_count": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -654,6 +661,52 @@
         "i",
         "reference_i",
         "line"
+      ],
+      "additionalProperties": false
+    },
+    "SyntaxErrorRow": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "syntax_error"
+        },
+        "path": {
+          "type": "string"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "error",
+            "missing"
+          ]
+        },
+        "expected": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "row",
+        "path",
+        "i",
+        "line",
+        "column",
+        "end_line",
+        "kind"
       ],
       "additionalProperties": false
     }

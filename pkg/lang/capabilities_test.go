@@ -179,9 +179,12 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 					!slices.Contains(strings.Fields("proven partial ceiling unmeasured not-applicable"), f.State) {
 					t.Errorf("%s/%s has unexpected capability %s", id, facts[j], f.State)
 				}
-				if f.State == "partial" && (f.Coverage == nil || f.Coverage.Share < 0 || f.Coverage.Share >= 1 ||
-					f.Scope == "" || len(f.Evidence) == 0) {
-					t.Errorf("%s/%s has no scoped partial proof", id, f.Name)
+				if f.State == "partial" {
+					c := f.Coverage
+					if c == nil || c.Share < 0 || c.Share > 1 || f.Scope == "" || len(f.Evidence) == 0 ||
+						(c.Share == 1 && (f.Name != "check" || c.Measure != "syntax_check")) {
+						t.Errorf("%s/%s has no scoped partial proof", id, f.Name)
+					}
 				}
 			}
 		}
@@ -190,6 +193,12 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		id, fact, state, tier string
 		n, d                  int
 	}{
+		{"go", "check", "proven", "", 1630, 1630},
+		{"javascript", "check", "proven", "", 1362, 1370},
+		{"python", "check", "proven", "", 1499, 1518},
+		{"java", "check", "partial", "", 1313, 1354},
+		{"dockerfile", "check", "ceiling", "", 0, 0},
+		{"typescript", "check", "ceiling", "", 0, 0},
 		{"c", "span", "partial", "A", 5242, 5251},
 		{"cpp", "span", "partial", "B", 5933, 5950},
 		{"csharp", "span", "partial", "B", 22497, 22499},
@@ -204,7 +213,11 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 	} {
 		f := findCapability(t, dialectCapability(t, m, tc.id).Capabilities, tc.fact)
 		c := f.Coverage
-		if f.State != tc.state || c == nil || c.Numerator != tc.n || c.Denominator != tc.d || c.OracleTier != tc.tier {
+		coverageAgrees := c == nil && tc.d == 0
+		if c != nil {
+			coverageAgrees = c.Numerator == tc.n && c.Denominator == tc.d && c.OracleTier == tc.tier
+		}
+		if f.State != tc.state || !coverageAgrees {
 			t.Errorf("%s/%s: state %q coverage %+v", tc.id, tc.fact, f.State, c)
 		}
 	}
@@ -310,6 +323,18 @@ func TestCapabilitiesReviewNeedsWhatItComposes(t *testing.T) {
 			if v.Name == "review" && (v.State == "proven" || v.State == "partial") {
 				t.Errorf("%s/review reads %s", row.ID, v.State)
 			}
+		}
+	}
+}
+
+func TestSyntaxCheckCeilingForDefaultLineScanners(t *testing.T) {
+	matrix := newReader(t).CapabilityMatrix()
+	for _, id := range []string{"cmake", "templ"} {
+		row := dialectCapability(t, matrix, id)
+		check := findCapability(t, row.Capabilities, "check")
+		if !row.Readable || check.State != "ceiling" || check.Coverage != nil ||
+			findCapability(t, row.Capabilities, "read").State != "proven" {
+			t.Errorf("%s exposed no syntax ceiling while its read remained available: %+v", id, row)
 		}
 	}
 }

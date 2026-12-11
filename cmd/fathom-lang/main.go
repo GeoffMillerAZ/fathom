@@ -4,6 +4,7 @@
 //
 //	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
 //	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+//	fathom-lang check [-root DIR] [-strict] PATH...
 //	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
 //	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
@@ -24,7 +25,7 @@
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|
 //	    occurrences|annotate]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
@@ -76,6 +77,7 @@ import (
 const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+  fathom-lang check [-root DIR] [-strict] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
   fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
   fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
@@ -100,8 +102,8 @@ const usage = `usage:
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
-                      occurrences|annotate]
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
+                      deps-rows|needs|occurrences|annotate]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
@@ -167,6 +169,10 @@ docspan state in the capability matrix, so a doc=- of an unmeasured dialect read
 the doc span is positions only, never comment text. JSON always carries doc_line and doc_end_line (omitted
 when 0), so -skeleton with -format json exits 2. -max-nodes below 0, an unknown -format and no PATH exit 2. Exit codes as
 extract.
+check reports each file's dialect, cleanliness, syntax error count and up to 50 positions.
+A skipped or incomplete file, including one without a syntax parser, cannot be clean.
+Outside -root, files that need tree context report an unobserved check.
+Exit codes as extract. With -strict, a non-clean file in a proven dialect also makes the command exit 1.
 extract -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the
 nested document, from the same reads, with the same flags and exit codes. The first line is {"row":"header",
 "rows_version":2,"schema_version":1}. Each file then has a {"row":"file",...} line and its symbol, reference,
@@ -218,7 +224,7 @@ fathom-lang occurrences (provisional) prints exact Go identifier ranges in JSON 
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, window, outline (the JSON form), links, inventory, find, facts, closure, cycles, paths, deps (the nested
+-rows), at, window, outline (the JSON form), links, inventory, check, find, facts, closure, cycles, paths, deps (the nested
 deps document), deps-rows (one line of deps -rows), review, occurrences, or annotate, embedded in the binary.
 The same files are under
 docs/schema/fathom-lang in the source tree.
@@ -301,6 +307,11 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	switch args[0] {
 	case "extract":
 		err = cmdExtract(ctx, args[1:], in, out)
+	case "check":
+		err = cmdCheck(ctx, args[1:], in, out)
+		if errors.Is(err, errCheckFindings) {
+			return 1
+		}
 	case "at":
 		err = cmdAt(ctx, args[1:], out)
 	case "find":
@@ -554,23 +565,37 @@ func parseError(err error) error {
 	return usageError{err}
 }
 
-// resolvePath maps a PATH argument to the file to read, the path the output
-// shows and the path the library classifies by. A relative PATH is read under
-// root and is its own classified path. An absolute PATH is read as given; the
-// library sees it relative to root when it lies under root, and otherwise by
-// its slash form, so a directory name such as .github/workflows still
-// classifies.
-func resolvePath(rootAbs, p string) (readPath, shown, classified string) {
-	if !filepath.IsAbs(p) {
-		rel := filepath.ToSlash(filepath.Clean(p))
-		return filepath.Join(rootAbs, filepath.FromSlash(rel)), rel, rel
+// canonicalPath resolves an argument against the root and reports its
+// canonical position inside that root. A missing path keeps its lexical
+// position so the reader can report the ordinary file error.
+func canonicalPath(root, input, physicalRoot string) (absolute, relative string, inside bool) {
+	absolute = input
+	if !filepath.IsAbs(absolute) {
+		absolute = root + string(filepath.Separator) + input
 	}
-	clean := filepath.Clean(p)
-	if rel, err := filepath.Rel(rootAbs, clean); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return clean, filepath.ToSlash(rel), filepath.ToSlash(rel)
+	if physicalRoot != "" {
+		if target, err := filepath.EvalSymlinks(absolute); err == nil {
+			absolute = target
+		} else if rel, err := filepath.Rel(root, filepath.Clean(absolute)); err == nil && filepath.IsLocal(rel) {
+			absolute = filepath.Join(physicalRoot, rel)
+		}
+		root = physicalRoot
 	}
-	slash := filepath.ToSlash(clean)
-	return clean, slash, slash
+	absolute = filepath.Clean(absolute)
+	if rel, err := filepath.Rel(root, absolute); err == nil && filepath.IsLocal(rel) {
+		return absolute, filepath.ToSlash(rel), true
+	}
+	return absolute, filepath.ToSlash(absolute), false
+}
+
+// resolvePath preserves the displayed form of outside-root relative arguments
+// for verbs that accept them.
+func resolvePath(root, input string) (readPath, shown, classified string) {
+	readPath, name, inside := canonicalPath(root, input, "")
+	if !inside && !filepath.IsAbs(input) {
+		name = filepath.ToSlash(filepath.Clean(input))
+	}
+	return readPath, name, name
 }
 
 // cmdDialects prints every dialect with its measured level.

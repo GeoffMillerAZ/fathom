@@ -337,6 +337,8 @@ type DocResult struct {
 	// Notes carries reason-and-line diagnostics from the standalone door.
 	// A note contains no source text and does not mark the read incomplete.
 	Notes []string
+	// Syntax is filled by standalone readers that reuse a live parse.
+	Syntax SyntaxReport
 }
 
 var docDecoders = map[string]bool{"yaml": true, "json": true, "jsonc": true, "toml": true, "xml": true, "compile-commands": true}

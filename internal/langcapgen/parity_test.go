@@ -85,10 +85,10 @@ func TestParityT22ToolDeps(t *testing.T) {
 	for _, id := range stopped {
 		setFact(input, id, "deps", rule{fact: fact{State: "not-applicable", Reason: "tool file loads use links"}})
 	}
-	debt := []debtEntry{{"c", "check", "LX-3"}}
+	debt := []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}}
 	for _, id := range []string{"helm", "terraform", "cloudformation"} {
 		setFact(input, id, "deps", rule{fact: fact{State: "unmeasured", Reason: "T12-R5 closing evidence is pending"}})
-		debt = append(debt, debtEntry{id, "deps", "LX-31"})
+		debt = append(debt, debtEntry{Dialect: id, Capability: "deps", Row: "LX-31"})
 	}
 	root := fixtureTree(t, input, debt)
 	root[planPath].Data = append(root[planPath].Data, []byte("- [ ] LX-31 Remaining tool evidence {id: LX-31}\n")...)
@@ -96,7 +96,7 @@ func TestParityT22ToolDeps(t *testing.T) {
 		t.Fatalf("T22 parity count = %d, err = %v, want %d", got, err, len(debt))
 	}
 	for _, id := range stopped {
-		rows := append(slices.Clone(debt), debtEntry{id, "deps", "LX-31"})
+		rows := append(slices.Clone(debt), debtEntry{Dialect: id, Capability: "deps", Row: "LX-31"})
 		root[debtPath] = fixtureJSON(t, rows)
 		expectParityError(t, root, id+"/deps: debt does not name an applicable unmeasured pair")
 	}
@@ -126,7 +126,7 @@ func fixtureJSON(t *testing.T, v any) *fstest.MapFile {
 }
 
 func TestParity(t *testing.T) {
-	initial := []debtEntry{{"c", "check", "LX-3"}}
+	initial := []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}}
 	root := fixtureTree(t, fixtureRegistry(), initial)
 	count, err := CheckParity(root)
 	if err != nil || count != 1 {
@@ -155,11 +155,11 @@ func TestParity(t *testing.T) {
 		row  debtEntry
 		want string
 	}{
-		{"wrong closure", debtEntry{"c", "check", "LX-4"}, "c/check: closing row LX-4, want LX-3"},
-		{"missing closure", debtEntry{"c", "check", "LX-404"}, "LX-404 is not an open closing row"},
-		{"no covered debt", debtEntry{"go", "check", "LX-3"}, "go/check: debt does not name an applicable unmeasured pair"},
-		{"no module debt", debtEntry{"go", "module", "LX-3"}, "go/module: debt does not name an applicable unmeasured pair"},
-		{"no inactive ring debt", debtEntry{"swift", "check", "LX-3"}, "swift/check: debt does not name an applicable unmeasured pair"},
+		{"wrong closure", debtEntry{Dialect: "c", Capability: "check", Row: "LX-4"}, "c/check: closing row LX-4, want LX-3"},
+		{"missing closure", debtEntry{Dialect: "c", Capability: "check", Row: "LX-404"}, "LX-404 is not an open closing row"},
+		{"no covered debt", debtEntry{Dialect: "go", Capability: "check", Row: "LX-3"}, "go/check: debt does not name an applicable unmeasured pair"},
+		{"no module debt", debtEntry{Dialect: "go", Capability: "module", Row: "LX-3"}, "go/module: debt does not name an applicable unmeasured pair"},
+		{"no inactive ring debt", debtEntry{Dialect: "swift", Capability: "check", Row: "LX-3"}, "swift/check: debt does not name an applicable unmeasured pair"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			copy := maps.Clone(root)
@@ -214,7 +214,7 @@ func TestParity(t *testing.T) {
 			}
 		}
 		setFact(input, "ansible", "check", rule{fact: fact{State: "unmeasured", Reason: "fixture gap"}})
-		rows := []debtEntry{{"ansible", "check", "LX-33"}}
+		rows := []debtEntry{{Dialect: "ansible", Capability: "check", Row: "LX-33"}}
 		root := fixtureTree(t, input, rows)
 		openRow := "- [ ] LX-33 Syntax for ansible [parity: ansible/check] {id: LX-33}\n"
 		t.Run("exact authorization", func(t *testing.T) {
@@ -237,9 +237,9 @@ func TestParity(t *testing.T) {
 func TestParityReflineToolClosers(t *testing.T) {
 	input := fixtureRegistry()
 	rows := []debtEntry{
-		{"c", "check", "LX-3"},
-		{"kubernetes", "refline", "LX-21"},
-		{"helm", "refline", "LX-24"},
+		{Dialect: "c", Capability: "check", Row: "LX-3"},
+		{Dialect: "kubernetes", Capability: "refline", Row: "LX-21"},
+		{Dialect: "helm", Capability: "refline", Row: "LX-24"},
 	}
 	for _, row := range rows[1:] {
 		setFact(input, row.Dialect, row.Capability, rule{fact: fact{State: "unmeasured", Reason: "route pending"}})
@@ -268,7 +268,7 @@ func TestParityEvidenceBinding(t *testing.T) {
 			Evidence: []citation{{Path: rangePath}},
 		}, Reading: "range_counts"})
 		setFact(input, "go", "check", rule{fact: fact{State: "unmeasured", Reason: "other open debt"}})
-		root := fixtureTree(t, input, []debtEntry{{"go", "check", "LX-3"}})
+		root := fixtureTree(t, input, []debtEntry{{Dialect: "go", Capability: "check", Row: "LX-3"}})
 		root[rangePath] = &fstest.MapFile{Data: []byte(`{"dialect":"c","counts":{"range_ok":1,"range_eligible":2}}`)}
 		if matrix, err := Generate(root); err == nil {
 			root[matrixPath] = &fstest.MapFile{Data: matrix}
@@ -287,7 +287,7 @@ func TestParityEvidenceBinding(t *testing.T) {
 				Evidence: []citation{{Path: fixtureTestPath, Test: "TestFixture"}},
 			}, DecidingInput: "additional source evidence"}
 			setFact(input, tc.dialect, tc.capability, ceiling)
-			rows := []debtEntry{{"c", "check", "LX-3"}}
+			rows := []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}}
 			want := "ceiling needs " + tc.row + " census evidence"
 			expectParityError(t, fixtureTree(t, input, rows), want)
 
@@ -329,7 +329,7 @@ func TestWriteReleaseFixture(t *testing.T) {
 	if *releaseFixture == "" {
 		t.Skip("the shell integration test requests this fixture")
 	}
-	root := fixtureTree(t, fixtureRegistry(), []debtEntry{{"c", "check", "LX-3"}})
+	root := fixtureTree(t, fixtureRegistry(), []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}})
 	if _, err := CheckParity(root); err != nil {
 		t.Fatal(err)
 	}

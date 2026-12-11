@@ -58,7 +58,13 @@ func TestKubernetesEmptyDocumentNotesKeepIncumbentDiagnostic(t *testing.T) {
 		got.Unresolved[0].Line != 1 {
 		t.Fatalf("malformed document lacks typed disclosure: %+v, %v", got, err)
 	}
+	if got.SyntaxErrorCount != 1 || !reflect.DeepEqual(got.SyntaxErrors, []SyntaxError{
+		{Line: 3, EndLine: 3, Kind: "error"},
+	}) {
+		t.Fatalf("malformed document lacks its syntax position: %+v", got.SyntaxErrors)
+	}
 	got.Unresolved = want.Unresolved
+	got.SyntaxErrors, got.SyntaxErrorCount = nil, 0
 	before, err := json.Marshal(want)
 	if err != nil {
 		t.Fatal(err)

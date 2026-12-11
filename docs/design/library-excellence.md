@@ -152,13 +152,18 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 - Sources: tree-sitter ERROR and MISSING nodes, the Go parser's error list, HCL diagnostics, the YAML, JSON and
   TOML decoders' error positions. A line scanner with no failure concept reads `ceiling`.
 - `fathom-lang check [-root DIR] [-strict] PATH...` prints `{"schema_version":1,"files":[{"path","error",
-  "dialect","clean","syntax_error_count","syntax_errors":[...],"incomplete"}]}`. Exit codes as `extract`, and
-  with `-strict` exit 1 when any file is not clean.
+  "dialect","checked","check_state","clean","syntax_error_count","syntax_errors":[...],"incomplete"}]}`.
+  An unread or withheld file has `checked:false`. A syntax finding outside a proven dialect is advisory.
+  The `-strict` flag fails for a file that is not clean in a proven dialect. Input errors keep the exit status of `extract`.
 - Proof. A mutation corpus per ring 1 dialect from its golden and pinned-corpus files, fixed seed: delete a
   closing delimiter, truncate mid-token, insert a stray token, duplicate an operator. Truth is the dialect's
-  native-tier parser where the language program already pins one, otherwise the capability reads `partial` with
-  the reason. Bars: zero reported errors on every unmutated file the native parser accepts (a false alarm fails
-  the row for that dialect), and at least 90 percent of native-rejected mutants reported. Publish per dialect.
+  native-tier parser where the language program already pins one. Bars: zero reported errors on every
+  unmutated file the native parser accepts, and at least 90 percent of native-rejected mutants reported.
+  T16 requires at least 200 native-accepted originals, 500 native-rejected mutants and the entire enrolled scope
+  covered for `proven`. The `syntax_check` metric gives measured misses a `partial` state with their detection
+  share and false-alarm count. Above one percent false alarms the check is a `ceiling` and the reader withholds
+  the dialect's syntax findings. The command gives the reason `grammar-false-alarms`. A dialect without a pinned
+  native syntax oracle reads `unmeasured`. Its debt names the missing oracle, and its capability record cites the behavior test. Publish the reading per dialect.
 
 ### 6.2 LX-4a tree reader and `find`, LX-4c supervision, LX-4b `annotate`
 

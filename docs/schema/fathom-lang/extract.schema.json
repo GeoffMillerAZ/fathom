@@ -109,6 +109,17 @@
           "items": {
             "type": "string"
           }
+        },
+        "syntax_error_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "syntax_errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SyntaxError"
+          },
+          "maxItems": 50
         }
       },
       "required": [
@@ -517,6 +528,39 @@
           "range_withheld"
         ]
       }
+    },
+    "SyntaxError": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "error",
+            "missing"
+          ]
+        },
+        "expected": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "column",
+        "end_line",
+        "kind"
+      ],
+      "additionalProperties": false
     }
   }
 }

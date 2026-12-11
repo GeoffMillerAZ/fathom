@@ -125,7 +125,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review", "needs", "occurrences", "annotate"}
+var schemaNames = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review", "needs", "occurrences", "annotate"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -183,7 +183,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|\n                      occurrences|annotate]"} {
+	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|\n                      deps-rows|needs|occurrences|annotate]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
@@ -224,7 +224,7 @@ func validateRows(check func([]byte) error, jsonl string) error {
 // HLP-3: every golden output validates against its schema.
 func TestSchemasAcceptGoldens(t *testing.T) {
 	golden := filepath.Join("testdata", "golden")
-	for _, c := range []struct{ schema, file string }{{"extract", "extract.json"}, {"at", "at.json"}, {"outline", "outline.json"}} {
+	for _, c := range []struct{ schema, file string }{{"extract", "extract.json"}, {"at", "at.json"}, {"outline", "outline.json"}, {"check", "check.json"}} {
 		b, err := os.ReadFile(filepath.Join(golden, c.file))
 		if err != nil {
 			t.Fatal(err)
@@ -351,7 +351,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		tags []string
 	}
 	resultScalars := []string{"dialect", "language", "skipped", "level", "incomplete"}
-	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes"}) {
+	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes", "syntax_errors", "syntax_error_count"}) {
 		t.Errorf("lang.Result's JSON tags changed to %v: extend the schemas, the rows and this guard", got)
 	}
 	check := func(which string, doc map[string]any, shapes []shape) {
@@ -364,7 +364,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
 					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow") ||
 					tag == "input_bytes" && s.def == "Unknown" ||
-					tag == "body_token_count" && s.def == "SymbolRow"
+					tag == "body_token_count" && s.def == "SymbolRow" ||
+					tag == "expected" && (s.def == "SyntaxError" || s.def == "SyntaxErrorRow") ||
+					tag == "syntax_errors" && s.def == "Result" ||
+					tag == "syntax_error_count" && (s.def == "Result" || s.def == "FileRow")
 				// LX-6: the doc span is additive and omitted when 0 (none or unknown).
 				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
 					optional = true
@@ -391,6 +394,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"Reference", jsonTags(lang.Reference{})},
 		{"Unresolved", jsonTags(lang.Unresolved{})},
 		{"Fact", jsonTags(lang.Fact{})},
+		{"SyntaxError", jsonTags(lang.SyntaxError{})},
+	})
+	check("check", loadSchemaDoc(t, "check"), []shape{
+		{"SyntaxError", jsonTags(lang.SyntaxError{})},
 	})
 	rowKey := []string{"row", "path", "i"}
 	check("rows", loadSchemaDoc(t, "rows"), []shape{
@@ -400,8 +407,9 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"FactRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Fact{})...), "entity_i")},
 		{"NoteRow", []string{"row", "path", "i", "note"}},
 		{"SiteRow", []string{"row", "path", "i", "reference_i", "line"}},
+		{"SyntaxErrorRow", append(append([]string{}, rowKey...), jsonTags(lang.SyntaxError{})...)},
 		{"HeaderRow", []string{"row", "rows_version", "schema_version"}},
-		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays")},
+		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count")},
 	})
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.
 	check("at", loadSchemaDoc(t, "at"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})

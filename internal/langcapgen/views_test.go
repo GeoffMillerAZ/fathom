@@ -204,7 +204,7 @@ func TestViewFallbackValidation(t *testing.T) {
 }
 
 func factDebt(dialect, capability, row string) debtFileEntry {
-	return debtFileEntry{debtEntry: debtEntry{dialect, capability, row}}
+	return debtFileEntry{debtEntry: debtEntry{Dialect: dialect, Capability: capability, Row: row}}
 }
 
 func viewDebt(dialect, view, row string) debtFileEntry {
@@ -298,7 +298,7 @@ func TestViewDebtGrammar(t *testing.T) {
 		{"proven view", initialDebt(debt, viewDebt("c", "closure", "LX-40")), "c/closure: view debt on a proven view"},
 		{"not applicable view", initialDebt(debt, viewDebt("kubernetes", "depsonly", "LX-40")), "kubernetes/depsonly: view debt on a not-applicable view"},
 		{"duplicate", initialDebt(debt, debt), "dockerfile/closure: duplicate view debt"},
-		{"capability and view", initialDebt(debtFileEntry{debtEntry{"dockerfile", "deps", "LX-40"}, "closure"}), "names both a capability and a view"},
+		{"capability and view", initialDebt(debtFileEntry{debtEntry{Dialect: "dockerfile", Capability: "deps", Row: "LX-40"}, "closure"}), "names both a capability and a view"},
 		{"cap without debt", initialDebt(), "dockerfile/closure: a capped view needs view debt"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

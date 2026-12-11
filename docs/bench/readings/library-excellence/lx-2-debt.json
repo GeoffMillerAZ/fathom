@@ -2,7 +2,8 @@
   {
     "dialect": "c",
     "capability": "check",
-    "row": "LX-3"
+    "row": "LX-3",
+    "reason": "Pinned Clang C syntax diagnostics over the enrolled translation units and their include context would close native syntax evidence."
   },
   {
     "dialect": "c",
@@ -23,11 +24,6 @@
     "dialect": "c",
     "capability": "unresolved",
     "row": "LX-12"
-  },
-  {
-    "dialect": "cloudformation",
-    "capability": "check",
-    "row": "LX-3"
   },
   {
     "dialect": "cloudformation",
@@ -65,9 +61,15 @@
     "row": "LX-12"
   },
   {
+    "dialect": "cmake",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
     "dialect": "cpp",
     "capability": "check",
-    "row": "LX-3"
+    "row": "LX-3",
+    "reason": "Pinned Clang C++ syntax diagnostics over the enrolled translation units and their include and macro context would close native syntax evidence."
   },
   {
     "dialect": "cpp",
@@ -91,11 +93,6 @@
   },
   {
     "dialect": "csharp",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "csharp",
     "capability": "deps",
     "row": "LX-16"
   },
@@ -116,11 +113,6 @@
   },
   {
     "dialect": "docker-compose",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "docker-compose",
     "capability": "docspan",
     "row": "LX-29"
   },
@@ -141,11 +133,6 @@
   },
   {
     "dialect": "dockerfile",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "dockerfile",
     "capability": "docspan",
     "row": "LX-29"
   },
@@ -153,11 +140,6 @@
     "dialect": "dockerfile",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "check",
-    "row": "LX-3"
   },
   {
     "dialect": "github-actions",
@@ -181,11 +163,6 @@
   },
   {
     "dialect": "go",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "go",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -193,11 +170,6 @@
     "dialect": "go",
     "capability": "unresolved",
     "row": "LX-12"
-  },
-  {
-    "dialect": "helm",
-    "capability": "check",
-    "row": "LX-3"
   },
   {
     "dialect": "helm",
@@ -236,11 +208,6 @@
   },
   {
     "dialect": "java",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "java",
     "capability": "deps",
     "row": "LX-15"
   },
@@ -261,11 +228,6 @@
   },
   {
     "dialect": "javascript",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "javascript",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -273,11 +235,6 @@
     "dialect": "javascript",
     "capability": "unresolved",
     "row": "LX-12"
-  },
-  {
-    "dialect": "kubernetes",
-    "capability": "check",
-    "row": "LX-3"
   },
   {
     "dialect": "kubernetes",
@@ -306,11 +263,6 @@
   },
   {
     "dialect": "kustomize",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "kustomize",
     "capability": "docspan",
     "row": "LX-29"
   },
@@ -336,11 +288,6 @@
   },
   {
     "dialect": "python",
-    "capability": "check",
-    "row": "LX-3"
-  },
-  {
-    "dialect": "python",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -352,7 +299,8 @@
   {
     "dialect": "rust",
     "capability": "check",
-    "row": "LX-3"
+    "row": "LX-3",
+    "reason": "Pinned Rust parser syntax diagnostics over the enrolled files, independent of rust-analyzer SCIP index output would close native syntax evidence."
   },
   {
     "dialect": "rust",
@@ -370,9 +318,9 @@
     "row": "LX-12"
   },
   {
-    "dialect": "terraform",
-    "capability": "check",
-    "row": "LX-3"
+    "dialect": "templ",
+    "view": "occurrences",
+    "row": "LX-55"
   },
   {
     "dialect": "terraform",
@@ -398,11 +346,6 @@
     "dialect": "terraform",
     "capability": "unresolved",
     "row": "LX-12"
-  },
-  {
-    "dialect": "typescript",
-    "capability": "check",
-    "row": "LX-3"
   },
   {
     "dialect": "typescript",

@@ -430,6 +430,12 @@ func jsonValue(dec *json.Decoder, src []byte, li lineIndex) (*docNode, error) {
 // stripJSONC blanks JSONC's comments and trailing commas with spaces,
 // keeping every newline (so lines stay true) and every string intact.
 func stripJSONC(src []byte) []byte {
+	out, _ := scanJSONC(src)
+	return out
+}
+
+// scanJSONC also locates an unfinished block comment for the syntax reader.
+func scanJSONC(src []byte) ([]byte, int) {
 	out := append([]byte(nil), src...)
 	inStr := false
 	for i := 0; i < len(out); i++ {
@@ -448,6 +454,7 @@ func stripJSONC(src []byte) []byte {
 				out[i] = ' '
 			}
 		case c == '/' && i+1 < len(out) && out[i+1] == '*':
+			start := i
 			out[i], out[i+1] = ' ', ' '
 			for i += 2; i < len(out); i++ {
 				if out[i] == '*' && i+1 < len(out) && out[i+1] == '/' {
@@ -459,13 +466,16 @@ func stripJSONC(src []byte) []byte {
 					out[i] = ' '
 				}
 			}
+			if i == len(out) {
+				return out, start
+			}
 		case c == ',':
 			if j := skipJSONCSpace(out, i+1); j < len(out) && (out[j] == '}' || out[j] == ']') {
 				out[i] = ' '
 			}
 		}
 	}
-	return out
+	return out, -1
 }
 
 // skipJSONCSpace returns the first offset from j that is neither

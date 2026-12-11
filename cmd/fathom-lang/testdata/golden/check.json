@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "path": "clean.go",
+      "error": "",
+      "checked": true,
+      "check_state": "proven",
+      "dialect": "go",
+      "clean": true,
+      "syntax_error_count": 0,
+      "syntax_errors": [],
+      "incomplete": false
+    },
+    {
+      "path": "broken.json",
+      "error": "",
+      "checked": true,
+      "check_state": "unmeasured",
+      "advisory": true,
+      "dialect": "generic-json",
+      "clean": false,
+      "syntax_error_count": 1,
+      "syntax_errors": [
+        {
+          "line": 2,
+          "column": 8,
+          "end_line": 2,
+          "kind": "error"
+        }
+      ],
+      "incomplete": true
+    },
+    {
+      "path": "missing.go",
+      "error": "open <root>/missing.go: no such file or directory",
+      "checked": false,
+      "check_state": "unmeasured",
+      "dialect": "",
+      "clean": false,
+      "syntax_error_count": 0,
+      "syntax_errors": [],
+      "incomplete": true
+    }
+  ]
+}

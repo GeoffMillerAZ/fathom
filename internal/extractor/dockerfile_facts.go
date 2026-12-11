@@ -41,8 +41,8 @@ func (x *DockerfileExtractor) DispatchLabel() string {
 
 // ExtractDoorDoc adds the semantic pass without changing the product's document route.
 func (x *DockerfileExtractor) ExtractDoorDoc(service, name string, src []byte) (DocResult, error) {
-	nodes, incomplete, err := x.ExtractReport(service, name, src)
-	doc := DocResult{Nodes: nodes, Incomplete: incomplete}
+	nodes, out, incomplete, err := x.ExtractDoor(service, name, src, DoorWant{Syntax: true})
+	doc := DocResult{Nodes: nodes, Incomplete: incomplete, Syntax: out.Syntax}
 	if err != nil {
 		return doc, err
 	}

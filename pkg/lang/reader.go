@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -358,6 +359,19 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		res.Incomplete = true
 	}
 	seed := res.fill(ex, r.canonicalKind(ex.PackDialect != ""))
+	ext := strings.ToLower(filepath.Ext(path))
+	isTemplate := (res.Dialect == "helm" || ext == ".yaml" || ext == ".yml") &&
+		authoredHelmTemplate(path, f.Siblings)
+	if !isTemplate && !r.capabilities.syntaxWithheld(res.Dialect) {
+		syntax := ex.Syntax
+		if ex.Doc != nil && ex.Doc.Syntax.Positions != nil {
+			syntax = ex.Doc.Syntax
+		}
+		if syntax.Positions == nil {
+			syntax = extractor.ReadNativeSyntax(ex.Extractor, res.Dialect, path, f.Src, err)
+		}
+		res.fillSyntax(syntax)
+	}
 	res.withhold(r.dialectKind(res.Dialect))
 	if _, isGo := ex.Extractor.(*extractor.GoExtractor); isGo {
 		res.refineGoTypes(f.Src)
@@ -367,6 +381,17 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	res.addSiblingNote(path, f.Siblings)
 	res.setJoins(seed, res.sort())
 	return res, nil
+}
+
+func (res *Result) fillSyntax(report extractor.SyntaxReport) {
+	if report.Positions == nil {
+		return
+	}
+	res.SyntaxErrors = make([]SyntaxError, len(report.Positions))
+	for i, p := range report.Positions {
+		res.SyntaxErrors[i] = SyntaxError(p)
+	}
+	res.SyntaxErrorCount = report.Count
 }
 
 // route reads f through the router. A panic in a built-in extractor is the
@@ -720,6 +745,22 @@ func (res *Result) sort() sortPerms {
 	})
 	sort.Strings(res.Notes)
 	return p
+}
+
+// A chart's templates/ directory controls syntax observation even for
+// basenames that the incumbent extractor classifies before template routing.
+func authoredHelmTemplate(file string, siblings []string) bool {
+	if !strings.Contains("/"+file, "/templates/") {
+		return false
+	}
+	for _, sibling := range siblings {
+		sibling = filepath.ToSlash(sibling)
+		if path.Base(sibling) == "Chart.yaml" &&
+			strings.HasPrefix(file, path.Join(path.Dir(sibling), "templates")+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // siblingIndex is the classification index for path and its siblings: the

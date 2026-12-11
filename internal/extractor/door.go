@@ -14,6 +14,8 @@ type DoorWant struct {
 	CallLines    bool
 	Fingerprints bool
 	DocSpans     bool
+	// Syntax asks for the file's syntax positions from the parse that read it.
+	Syntax bool
 }
 
 // DoorOut is the standalone door's side channel (F15-R3): one struct for every
@@ -24,6 +26,9 @@ type DoorOut struct {
 	CallLines    []CallLines
 	Fingerprints []NodeFingerprint
 	DocSpans     []DocSpan
+	// Syntax is filled only by a reader that keeps a live parse (a tree-sitter
+	// dialect); the zero report means no syntax check completed.
+	Syntax SyntaxReport
 }
 
 func (o *DoorOut) wantsCallLines() bool    { return o != nil && o.Want.CallLines }

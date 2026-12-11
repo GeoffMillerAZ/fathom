@@ -530,23 +530,28 @@ type Result struct {
 	// Incomplete is true when an engine could not fully read the file: the
 	// symbols, references and facts above are what it did read, and Notes says
 	// why. False means no engine reported a failure, which is not a promise
-	// that every construct was read: the tree-sitter dialects recover from a
-	// syntax error without reporting it, and the line scanners (CMake,
-	// templ) have no failure concept. A policy tool that must not pass a file
+	// that every construct was read. Tree-sitter can recover from syntax
+	// errors and still return useful facts. Line scanners such as CMake
+	// and templ have no syntax failure concept. A policy tool that must not pass a file
 	// it could not read should refuse when Incomplete is true.
 	Incomplete bool `json:"incomplete"`
 	// Notes disclose what the Reader could not know and that may have changed
 	// the result. Empty when nothing did. A note carries a reason and a line,
 	// never the file's text.
 	Notes []string `json:"notes"`
+	// SyntaxErrors holds up to 50 positions. An empty non-nil slice in a
+	// Go result means that the syntax parser completed with no errors.
+	// Both nil and empty are omitted from the nested JSON.
+	SyntaxErrors []SyntaxError `json:"syntax_errors,omitempty"`
+	// SyntaxErrorCount includes any positions omitted from SyntaxErrors.
+	SyntaxErrorCount int `json:"syntax_error_count,omitempty"`
 	// Joins holds exact positions and position-indexed body token counts
 	// for the row export. It is not part of the JSON document: a Result
 	// decoded from JSON, or built by hand, has none. Nil when the Reader
 	// did not compute it.
 	Joins *Joins `json:"-"`
 }
-    Result is what one file holds. Every slice is non-nil and sorted, so equal
-    inputs give byte-equal JSON.
+    Result is what one file holds. Equal inputs give byte-equal JSON.
 
 type Sniff struct {
 	Extensions []string
@@ -673,6 +678,16 @@ type Symbol struct {
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
 }
     Symbol is one definition.
+
+type SyntaxError struct {
+	Line     int    `json:"line"`
+	Column   int    `json:"column"`
+	EndLine  int    `json:"end_line"`
+	Kind     string `json:"kind"`               // error or missing
+	Expected string `json:"expected,omitempty"` // grammar token for missing
+}
+    SyntaxError is a parser observation with 1-based positions. A zero position
+    means the parser did not report it.
 
 type Unresolved struct {
 	From   string `json:"from"`

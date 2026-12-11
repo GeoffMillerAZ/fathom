@@ -396,7 +396,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate",
+	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -626,6 +626,17 @@ exit "$rc"
 		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"rows":         {0, "rows", "jsonl", nil},
 		"deps-rows":    {0, "deps-rows", "jsonl", nil},
+		"check-file": {0, "check", "json", func(t *testing.T, out, _ string) {
+			var doc struct {
+				Files []checkFile `json:"files"`
+			}
+			if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Files) != 1 {
+				t.Fatalf("check output: %s (%v)", out, err)
+			}
+			if f := doc.Files[0]; f.Path != "pkg/a.go" || f.Error != "" || f.Dialect != "go" || !f.Checked || !f.Clean {
+				t.Errorf("check verdict for pkg/a.go: %+v", f)
+			}
+		}},
 		"annotate-hits": {0, "annotate", "jsonl", func(t *testing.T, out, _ string) {
 			lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 			if len(lines) != 2 {

@@ -42,6 +42,7 @@ res, err := r.Extract(ctx, lang.File{Path: "infra/main.tf", Src: src, Siblings: 
 - **Bytes and a path.** `Path` is repository-relative with forward slashes. `Siblings` (the other paths in the same repository) is optional: some classifications read it (an Ansible role, a Helm chart, a Timoni module), and `Notes` says so when leaving it out may have changed the answer.
 - **Skipped, with a reason.** A file no dialect reads is not an error. `Skipped` is one of `binary`, `oversize`, `generated`, `ambiguous`, `unclassified`, `not-linked`, `busy` or `read-deadline` (see Reading hostile input), and a skipped file has no facts.
 - **Incomplete.** `res.Incomplete` is true when an engine could not fully read the file, and `Notes` gives a one-line reason (a decode failure, or the budget a very large file spent, such as the grammar module's 64 MiB memory limit). A policy tool that must not pass a file it could not read should refuse on it. The tree-sitter dialects recover from a syntax error without reporting it, so `false` means no engine reported a failure, not that every construct was read.
+- **Syntax diagnostics.** `res.SyntaxErrors` carries up to 50 parser observations with 1-based positions. A missing token carries its grammar name. A zero coordinate means the parser gave no position for it. `SyntaxErrorCount` includes observations beyond the saved 50. In Go, an empty non-nil slice records a completed check, and nil means syntax checking was unavailable. Both empty cases keep the nested `extract` JSON unchanged. Use `check` for a per-file cleanliness verdict.
 - **Credentials.** The door is not a secret scanner. It follows one rule about which of the file's own text lands in a `Result`, and the rule fails closed. A `Signature` from a code dialect on a list a test holds (Go, Java, Python, JavaScript, TypeScript, C, C++, CUDA, C#, Rust, Kotlin, Scala, Swift and Dart, each of whose string and char literal forms opens with a quote character) is kept up to its first quote character (`'`, `"` or a backtick) and reads `***` from there on, and in JavaScript, TypeScript and Scala from its first `<` if that comes first (JSX text and XML literals open with `<`, so generics are over-masked; regex and comment bodies are not covered), whatever a quote is (a comment's apostrophe or a C++ digit separator cuts too, and a Rust lifetime stays); a value written before the first quote stays. A `Signature` from any other code dialect (Ruby, PHP, Elixir and the rest) is empty. A `Signature` from a dialect that is no code (a manifest, a pipeline, a template) is empty unless the symbol's `Kind` is one whose `Signature` is a keyword or a declared name, and then it is cut at its first quote the same way, so a script's text is never returned. A `Fact` value under a credential-looking key (password, secret, token, apikey, credential, private_key) reads `***`, as does a literal a fact value binds with `=`, `:=` or `:`; other `Fact` values are returned as written. The userinfo of a URL, with or without its scheme, is dropped wherever it lands, without changing the URL's host. `Notes` carry a reason and a line, never the file's text. A name, a reference target and any value the rule does not name are returned as written, and an image reference or a module source is read from `Reference.To`.
 - **Limits that refuse.** A parser that recurses on nesting is handed no file nested past 10,000 levels, and a few parsers refuse a shape that cost them hours (a template that melds past a budget, a TOML document of 40,000 keys or a table header of 64 segments, a proto file with a bracket open at its end). Those files read `Incomplete` with the reason. No other shape is promised refused, or bounded in time or memory, in process: see Reading hostile input. A panic in an extractor is one file's `Incomplete`, not the batch's end.
 - **References.** `Reference.To` is the target as the dialect writes it (with a URL's userinfo dropped), and `ToKey` is the `Key` of the one symbol of the same file it names, empty otherwise (another file, an ambiguous name). `Edge` is the relation the dialect declared (`ref`, `depends_on`, `uses`, `references`), `call` for a call, and `reference` for a document dialect that declares none. `Line` is where it is written, 0 when the engine records none (a call read by the Go or a tree-sitter engine).
@@ -78,6 +79,7 @@ incumbent headings when it can read the input.
 ```
 fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
                     [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+fathom-lang check [-root DIR] [-strict] PATH...
 fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
 fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
@@ -95,8 +97,8 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
                    [-max-memory SIZE]
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
-fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|
-                    occurrences|annotate]
+fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
+                    deps-rows|needs|occurrences|annotate]
 fathom-lang dialects [-pack DIR]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
@@ -249,7 +251,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
 
-`schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -366,6 +368,21 @@ The Go SDK equivalent is `view.ReadOccurrences`.
 A lexical match can appear in multiple scopes and syntactic roles. Use
 the ranges to locate the authored tokens.
 
+
+### Check syntax
+
+Run `fathom-lang check -strict path/to/file` after an edit. Read `checked` for
+whether a parser observed syntax, `clean` for the file result, and
+`check_state` for the dialect's evidence. Strict mode exits 1 for an
+unclean file in a proven dialect. Other findings carry `advisory:true`.
+A grammar whose measured false-alarm rate exceeds one percent reports
+`checked:false` with reason `grammar-false-alarms`. An unreadable file
+still produces exit 1. Diagnostics carry positions and grammar token names.
+Authored Helm templates inside `-root` are recognized from a nearby
+`Chart.yaml` and remain unchecked without a template syntax parser.
+A file outside that root that needs tree context reports
+`check_state:"unobserved"` with reason `outside-root`. File-only checks
+remain available. See the ring 1 reading for each dialect's measured scope.
 
 ## Setup & notes
 

@@ -357,7 +357,7 @@ func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	out, _, _ := runGraph(t, "help")
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
-		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|find|facts|closure|cycles|paths|deps|deps-rows|needs|\n                      occurrences|annotate]",
+		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|\n                      deps-rows|needs|occurrences|annotate]",
 		"proven unconditional Go directories", "Other directory dependencies carry directory-dependency",
 	} {
 		if !strings.Contains(out, want) {

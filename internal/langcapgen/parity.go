@@ -21,6 +21,7 @@ type debtEntry struct {
 	Dialect    string `json:"dialect"`
 	Capability string `json:"capability,omitempty"`
 	Row        string `json:"row"`
+	Reason     string `json:"reason,omitempty"`
 }
 
 // debtFileEntry is one line of the debt file: fact debt, or with View, view

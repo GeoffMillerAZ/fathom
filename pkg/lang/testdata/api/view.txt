@@ -260,14 +260,15 @@ type FileResult struct {
     empty when the reader returned Result, including a skipped or partial read.
 
 type FileRow struct {
-	Error      string
-	Dialect    string
-	Language   string
-	Skipped    string
-	Level      string
-	Incomplete bool
-	HasResult  bool
-	NullArrays []string
+	Error            string
+	Dialect          string
+	Language         string
+	Skipped          string
+	Level            string
+	Incomplete       bool
+	HasResult        bool
+	NullArrays       []string
+	SyntaxErrorCount int
 }
     FileRow is the per-file row: what the nested document holds for a file apart
     from its arrays, and what is needed to rebuild the nested entry exactly.
@@ -792,17 +793,18 @@ type ReviewUnknownFile struct {
     ReviewUnknownFile is a changed path whose symbols were not compared.
 
 type Row struct {
-	Kind       RowKind
-	Path       string
-	I          int
-	Header     HeaderRow
-	File       FileRow
-	Symbol     lang.Symbol
-	Reference  lang.Reference
-	Unresolved lang.Unresolved
-	Fact       lang.Fact
-	Note       string
-	Site       SiteRow
+	Kind        RowKind
+	Path        string
+	I           int
+	Header      HeaderRow
+	File        FileRow
+	Symbol      lang.Symbol
+	Reference   lang.Reference
+	Unresolved  lang.Unresolved
+	Fact        lang.Fact
+	Note        string
+	Site        SiteRow
+	SyntaxError lang.SyntaxError
 	// BodyTokenCount is the size of a Go symbol's fingerprinted body.
 	// Zero when the row carries no count.
 	BodyTokenCount int
@@ -810,9 +812,9 @@ type Row struct {
 	FromI          *int
 	EntityI        *int
 }
-    Row is one line of the row export. Kind says which of the other fields
-    it holds: Header for KindHeader; Path and File for KindFile; Path,
-    I and one of Symbol, Reference, Unresolved, Fact, Note or Site for the rest.
+    Row is one line of the row export. Kind says which of the other fields it
+    holds: Header for KindHeader; Path and File for KindFile; Path, I and one of
+    Symbol, Reference, Unresolved, Fact, Note, Site or SyntaxError for the rest.
     I is the zero-based position in the Result's array (for a site, its position
     among the file's sites). Its JSON form is MarshalJSON's.
 
@@ -829,11 +831,11 @@ func Header(schemaVersion int) Row
 
 func Rows(path string, errText string, r lang.Result) []Row
     Rows returns the rows of one file: its file row, then its symbols,
-    references, unresolved references, facts and notes, each in array order.
-    errText is the error the nested document shows for the file. When it
-    is not empty the file has no result: Rows returns the file row alone,
-    with HasResult false, and ignores r. The rows hold copies of r's values,
-    so a later change to r changes no row already returned.
+    references, unresolved references, facts, notes and syntax errors, each in
+    array order. errText is the error the nested document shows for the file.
+    When it is not empty the file has no result: Rows returns the file row
+    alone, with HasResult false, and ignores r. The rows hold copies of r's
+    values, so a later change to r changes no row already returned.
 
 func (r Row) MarshalJSON() ([]byte, error)
     MarshalJSON is the stable encoding of a row: one compact JSON object whose
@@ -854,6 +856,8 @@ const (
 	// KindSite is one recorded site of a reference: one row per entry of its Lines, or one row at its Line
 	// (NULL when 0) when it has no Lines. Rows version 2.
 	KindSite RowKind = "site"
+	// KindSyntaxError is one syntax position of the file.
+	KindSyntaxError RowKind = "syntax_error"
 )
     The closed set of row kinds.
 

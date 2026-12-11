@@ -262,7 +262,7 @@
     {
       "name": "check",
       "state": "unmeasured",
-      "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+      "reason": "There is no committed native syntax proof for this dialect."
     },
     {
       "name": "deps",
@@ -334,7 +334,7 @@
     {
       "name": "check",
       "state": "unmeasured",
-      "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+      "reason": "There is no committed native syntax proof for this dialect."
     },
     {
       "name": "deps",
@@ -414,7 +414,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -493,7 +493,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -596,7 +596,13 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "Pinned Clang C syntax diagnostics over the enrolled translation units and their include context are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckUnmeasuredRingOneSyntax"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -775,8 +781,24 @@
     "cloudformation": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "cfn-lint 1.52.1 template decoder graded the enrolled syntax checks. Native-accepted originals: 256, false alarms: 0. Uncovered cases: 121.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 847,
+          "denominator": 912,
+          "share": 0.9287280701754386
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -875,11 +897,102 @@
         "reason": "No coverage proof for references that the reader saw and could not bind."
       }
     ],
+    "cmake": [
+      {
+        "name": "check",
+        "state": "ceiling",
+        "reason": "The default line scanner has no concept of a syntax failure. Deciding input: a grammar-backed CMake syntax parser.",
+        "evidence": [
+          {
+            "path": "pkg/lang/capabilities_test.go",
+            "test": "TestSyntaxCheckCeilingForDefaultLineScanners"
+          }
+        ]
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "unmeasured",
+        "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "cpp": [
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "Pinned Clang C++ syntax diagnostics over the enrolled translation units and their include and macro context are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckUnmeasuredRingOneSyntax"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -1059,8 +1172,24 @@
     "csharp": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "Roslyn 5.9.0 Preview syntax graded the enrolled syntax checks. Native-accepted originals: 256, false alarms: 0. Uncovered cases: 33.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 1334,
+          "denominator": 1478,
+          "share": 0.9025710419485792
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -1214,7 +1343,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -1311,8 +1440,24 @@
     "docker-compose": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "Compose 5.1.4 config graded the enrolled syntax checks. Native-accepted originals: 121, false alarms: 0. Uncovered cases: 6. Native sample below minimum (200 native-accepted originals and 500 native-rejected mutants).",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 409,
+          "denominator": 647,
+          "share": 0.6321483771251932
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -1442,8 +1587,18 @@
     "dockerfile": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "ceiling",
+        "reason": "grammar-false-alarms: BuildKit 0.33.1 parser and instruction parser graded the enrolled syntax checks. Native-accepted originals: 43, false alarms: 42. Uncovered cases: 0. Deciding input: A pinned tree-sitter Dockerfile grammar that accepts the native shell-form RUN bodies with continued POSIX bracket tests and PowerShell type literals in the LX-3 reading.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckWithheldGrammarIsAdvisory"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -1616,8 +1771,24 @@
     "github-actions": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "GitHub Workflow Parser 0.3.61 graded the enrolled syntax checks. Native-accepted originals: 188, false alarms: 0. Uncovered cases: 144. Native sample below minimum (200 native-accepted originals and 500 native-rejected mutants).",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 487,
+          "denominator": 978,
+          "share": 0.49795501022494887
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -1748,7 +1919,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -1826,8 +1997,24 @@
     "go": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "proven",
+        "reason": "Go 1.27.4 go/parser graded the enrolled syntax checks. Native-accepted originals: 257, false alarms: 0. Uncovered cases: 0.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 1630,
+          "denominator": 1630,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -2042,8 +2229,24 @@
     "helm": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "Helm 4.3.0 chart metadata loader graded the enrolled syntax checks. Native-accepted originals: 178, false alarms: 0. Uncovered cases: 27. Native sample below minimum (200 native-accepted originals and 500 native-rejected mutants).",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 500,
+          "denominator": 757,
+          "share": 0.6605019815059445
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -2133,8 +2336,24 @@
     "java": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "JavaParser 3.28.2 graded the enrolled syntax checks. Native-accepted originals: 257, false alarms: 2. Uncovered cases: 18.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 1313,
+          "denominator": 1354,
+          "share": 0.9697193500738552
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -2297,8 +2516,24 @@
     "javascript": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "proven",
+        "reason": "Node 26.10.0 authored JavaScript mode graded the enrolled syntax checks. Native-accepted originals: 256, false alarms: 0. Uncovered cases: 0.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 1362,
+          "denominator": 1370,
+          "share": 0.9941605839416059
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -2488,7 +2723,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -2651,7 +2886,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -2742,8 +2977,24 @@
     "kubernetes": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "kubectl 1.36.1 local annotate decode graded the enrolled syntax checks. Native-accepted originals: 254, false alarms: 0. Uncovered cases: 142.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 775,
+          "denominator": 951,
+          "share": 0.814931650893796
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -2884,8 +3135,24 @@
     "kustomize": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "Kustomize 5.8.1 cfg grep YAML decode graded the enrolled syntax checks. Native-accepted originals: 59, false alarms: 0. Uncovered cases: 0. Native sample below minimum (200 native-accepted originals and 500 native-rejected mutants).",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 158,
+          "denominator": 164,
+          "share": 0.9634146341463414
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -2993,7 +3260,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -3072,7 +3339,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -3157,7 +3424,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -3236,7 +3503,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -3334,7 +3601,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -3412,8 +3679,24 @@
     "python": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "proven",
+        "reason": "CPython 3.13 ast.parse graded the enrolled syntax checks. Native-accepted originals: 257, false alarms: 0. Uncovered cases: 0.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 1499,
+          "denominator": 1518,
+          "share": 0.9874835309617919
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -3609,7 +3892,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -3707,7 +3990,13 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "Pinned Rust parser syntax diagnostics over the enrolled files, independent of rust-analyzer SCIP index output are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckUnmeasuredRingOneSyntax"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -3876,7 +4165,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -4049,7 +4338,92 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "unmeasured",
+        "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "templ": [
+      {
+        "name": "check",
+        "state": "ceiling",
+        "reason": "The default line scanner has no concept of a syntax failure. Deciding input: a grammar-backed Templ syntax parser.",
+        "evidence": [
+          {
+            "path": "pkg/lang/capabilities_test.go",
+            "test": "TestSyntaxCheckCeilingForDefaultLineScanners"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -4127,8 +4501,24 @@
     "terraform": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "partial",
+        "reason": "OpenTofu 1.13.0 fmt from stdin graded the enrolled syntax checks. Native-accepted originals: 165, false alarms: 0. Uncovered cases: 0. Native sample below minimum (200 native-accepted originals and 500 native-rejected mutants).",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 984,
+          "denominator": 984,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckDiagnosticsAndStrictExit"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -4263,7 +4653,7 @@
       {
         "name": "check",
         "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "reason": "There is no committed native syntax proof for this dialect."
       },
       {
         "name": "deps",
@@ -4341,8 +4731,18 @@
     "typescript": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract."
+        "state": "ceiling",
+        "reason": "grammar-false-alarms: TypeScript 5.5.2 parseDiagnostics graded the enrolled syntax checks. Native-accepted originals: 257, false alarms: 7. Uncovered cases: 1. Deciding input: A pinned tree-sitter TypeScript grammar that accepts the seven native-accepted generic curried arrow signatures and overload assignments in the LX-3 reading.",
+        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/check_test.go",
+            "test": "TestCheckWithheldGrammarIsAdvisory"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -4572,6 +4972,14 @@
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
         "cap": "unmeasured"
       },
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "cmake": [
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
@@ -5015,6 +5423,14 @@
       }
     ],
     "taskfile": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "templ": [
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",

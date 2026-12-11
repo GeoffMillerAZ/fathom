@@ -55,7 +55,9 @@ var kitTables = []kitTable{
 		col("skipped", kitText), col("level", kitText),
 		// E5: the reader's own failure report, not a promise that every construct was read.
 		colAs("reader_failed", "incomplete", kitBool), col("has_result", kitBool),
-	}, Omit: []string{"row", "null_arrays"}},
+	}, Omit: []string{"row", "null_arrays",
+		// The syntax count stays in rows_raw; rows_syntax_error lists the positions.
+		"syntax_error_count"}},
 	{Name: "rows_symbol", Kind: view.KindSymbol, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("key", kitText), col("name", kitText), col("package", kitText),
 		col("kind", kitText), col("canonical", kitText), lineCol("line"), lineCol("end_line"),
@@ -87,6 +89,10 @@ var kitTables = []kitTable{
 	}, Omit: []string{"row"}},
 	{Name: "rows_site", Kind: view.KindSite, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("reference_i", kitInt), lineCol("line"),
+	}, Omit: []string{"row"}},
+	{Name: "rows_syntax_error", Kind: view.KindSyntaxError, Cols: []kitColumn{
+		col("path", kitText), col("i", kitInt), lineCol("line"), lineCol("column"), lineCol("end_line"),
+		col("kind", kitText), col("expected", kitText),
 	}, Omit: []string{"row"}},
 }
 

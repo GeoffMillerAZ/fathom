@@ -19,7 +19,11 @@ func TestSQLKitMatchesRowsSchema(t *testing.T) {
 	doc := loadSchemaDoc(t, "rows")
 	kinds := map[string]bool{}
 	for _, tb := range kitTables {
-		def := strings.ToUpper(string(tb.Kind[:1])) + string(tb.Kind[1:]) + "Row"
+		def := ""
+		for _, part := range strings.Split(string(tb.Kind), "_") {
+			def += strings.ToUpper(part[:1]) + part[1:]
+		}
+		def += "Row"
 		kinds[def] = true
 		props, _ := defOf(t, doc, def)
 		seen := map[string]bool{}
@@ -32,6 +36,9 @@ func TestSQLKitMatchesRowsSchema(t *testing.T) {
 			seen[c.Field] = true
 			want := map[kitType]string{kitText: "string", kitInt: "integer", kitBool: "boolean"}[c.Type]
 			got := fmt.Sprint(p["type"])
+			if _, ok := p["enum"]; ok && p["type"] == nil {
+				got = "string" // an enum of strings carries no type keyword
+			}
 			if !strings.Contains(got, want) {
 				t.Errorf("%s.%s: %s.%s has type %s, want %s", tb.Name, c.Name, def, c.Field, got, want)
 			}

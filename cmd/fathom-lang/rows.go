@@ -37,10 +37,10 @@ var schemaFS embed.FS
 // the schema of the version it runs. Provisional (CH-D6).
 func cmdSchema(args []string, out io.Writer) error {
 	if len(args) != 1 {
-		return usageError{errors.New("schema takes one name: extract, rows, at, window, outline, links, inventory, find, facts, closure, cycles, paths, deps, deps-rows, review, needs, occurrences, or annotate")}
+		return usageError{errors.New("schema takes one name: extract, rows, at, window, outline, links, inventory, check, find, facts, closure, cycles, paths, deps, deps-rows, review, needs, occurrences, or annotate")}
 	}
 	switch name := args[0]; name {
-	case "extract", "rows", "at", "window", "outline", "links", "inventory", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review", "needs", "occurrences", "annotate":
+	case "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "review", "needs", "occurrences", "annotate":
 		b, err := schemaFS.ReadFile("schemas/" + name + ".schema.json")
 		if err != nil {
 			return err
@@ -48,6 +48,6 @@ func cmdSchema(args []string, out io.Writer) error {
 		_, err = out.Write(b)
 		return err
 	default:
-		return usageError{fmt.Errorf("schema %q: want extract, rows, at, window, outline, links, inventory, find, facts, closure, cycles, paths, deps, deps-rows, review, needs, occurrences, or annotate", name)}
+		return usageError{fmt.Errorf("schema %q: want extract, rows, at, window, outline, links, inventory, check, find, facts, closure, cycles, paths, deps, deps-rows, review, needs, occurrences, or annotate", name)}
 	}
 }

@@ -17,13 +17,12 @@ import (
 type Extraction struct {
 	Nodes []core.SymbolNode
 	// CallLines is present only on the standalone door, indexed by Nodes.
-	CallLines []extractor.CallLines
-	// Fingerprints is present only on the standalone door, indexed by Nodes,
-	// for an extractor with exact source ranges (LX-54).
+	CallLines    []extractor.CallLines
 	Fingerprints []extractor.NodeFingerprint
 	// DocSpans is present only on the standalone door, indexed by Nodes, for a
 	// dialect with a doc-span rule (LX-6: the eight tree-sitter dialects).
 	DocSpans []extractor.DocSpan
+	Syntax   extractor.SyntaxReport // present only on the standalone door
 	ToolKind ToolKind
 	// Skipped names why no extractor ran: "binary", "oversize", "generated",
 	// "ambiguous", "unclassified" or "no-extractor"; "" when one did.
@@ -124,6 +123,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 	var err error
 	var doc *extractor.DocResult
 	var incomplete string
+	var syntax extractor.SyntaxReport
 	if dr, isDoorDoc := e.(interface {
 		ExtractDoorDoc(string, string, []byte) (extractor.DocResult, error)
 	}); wantDoc && isDoorDoc {
@@ -142,8 +142,8 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		nodes, doc, incomplete = res.Nodes, &res, res.Incomplete
 	} else if de, door := e.(extractor.DoorExtractor); wantDoc && door {
 		var out extractor.DoorOut
-		nodes, out, incomplete, err = de.ExtractDoor(serviceID, relPath, content, extractor.DoorWant{CallLines: true, Fingerprints: true, DocSpans: true})
-		callLines, fingerprints, docSpans = out.CallLines, out.Fingerprints, out.DocSpans
+		nodes, out, incomplete, err = de.ExtractDoor(serviceID, relPath, content, extractor.DoorWant{CallLines: true, Fingerprints: true, DocSpans: true, Syntax: true})
+		callLines, fingerprints, docSpans, syntax = out.CallLines, out.Fingerprints, out.DocSpans, out.Syntax
 	} else if re, located := e.(extractor.CallLineExtractor); wantDoc && located {
 		nodes, callLines, incomplete, err = re.ExtractCallLines(serviceID, relPath, content)
 	} else if re, reports := e.(extractor.ReportingExtractor); wantDoc && reports {
@@ -156,7 +156,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 			return Extraction{}, serr
 		}
 	}
-	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, DocSpans: docSpans, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
+	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, DocSpans: docSpans, Syntax: syntax, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
 	if counts {
 		out.TypeRefs = int(tr.TypeRefs() - before)
 	}

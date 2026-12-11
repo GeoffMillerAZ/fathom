@@ -632,7 +632,7 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 // (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
-	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans}}
+	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
 	case "python", "typescript", "javascript":
 		out.Want.Fingerprints = want.Fingerprints
@@ -901,6 +901,14 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				span = docs[len(nodes)-1]
 			}
 			out.DocSpans = append(out.DocSpans, span)
+		}
+	}
+	if out != nil && out.Want.Syntax && withInjections && len(injected) == 0 && (!swapped || rules.preprocessSameLength) {
+		report, reportErr := tsSyntax(p, tree, written)
+		if reportErr == nil {
+			out.Syntax = report
+		} else {
+			e.noteFault(l)
 		}
 	}
 	return nodes, injected, nil

@@ -5,7 +5,7 @@
     "signature": "No public declaration signature proof is recorded for this dialect.",
     "refline": "Reference positions are not graded for this dialect.",
     "unresolved": "No coverage proof for references that the reader saw and could not bind.",
-    "check": "The public reader can disclose parser failures or incomplete reads. It has no structured syntax-position contract.",
+    "check": "There is no committed native syntax proof for this dialect.",
     "docspan": "The public symbol carries no bound documentation span.",
     "links": "A complete set of the dialect's structural link forms has not been established.",
     "deps": "There is no admitted standalone dependency reader for this dialect.",
@@ -144,6 +144,376 @@
     }
   ],
   "evidence": [
+    {
+      "dialects": [
+        "cmake"
+      ],
+      "name": "read",
+      "state": "proven",
+      "reason": "The default standalone reader dispatches and reads a sample of its own.",
+      "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "cmake"
+      ],
+      "name": "check",
+      "state": "ceiling",
+      "reason": "The default line scanner has no concept of a syntax failure.",
+      "deciding_input": "a grammar-backed CMake syntax parser.",
+      "evidence": [
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestSyntaxCheckCeilingForDefaultLineScanners"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "templ"
+      ],
+      "name": "read",
+      "state": "proven",
+      "reason": "The default standalone reader dispatches and reads a sample of its own.",
+      "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "templ"
+      ],
+      "name": "check",
+      "state": "ceiling",
+      "reason": "The default line scanner has no concept of a syntax failure.",
+      "deciding_input": "a grammar-backed Templ syntax parser.",
+      "evidence": [
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestSyntaxCheckCeilingForDefaultLineScanners"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "go"
+      ],
+      "name": "check",
+      "state": "proven",
+      "reason": "Go 1.27.4 go/parser graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "java"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "JavaParser 3.28.2 graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "c"
+      ],
+      "name": "check",
+      "state": "unmeasured",
+      "reason": "Pinned Clang C syntax diagnostics over the enrolled translation units and their include context are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+      "evidence": [
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckUnmeasuredRingOneSyntax"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "cpp"
+      ],
+      "name": "check",
+      "state": "unmeasured",
+      "reason": "Pinned Clang C++ syntax diagnostics over the enrolled translation units and their include and macro context are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+      "evidence": [
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckUnmeasuredRingOneSyntax"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "csharp"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "Roslyn 5.9.0 Preview syntax graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "python"
+      ],
+      "name": "check",
+      "state": "proven",
+      "reason": "CPython 3.13 ast.parse graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "javascript"
+      ],
+      "name": "check",
+      "state": "proven",
+      "reason": "Node 26.10.0 authored JavaScript mode graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "typescript"
+      ],
+      "name": "check",
+      "state": "ceiling",
+      "reason": "TypeScript 5.5.2 parseDiagnostics graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckWithheldGrammarIsAdvisory"
+        }
+      ],
+      "deciding_input": "A pinned tree-sitter TypeScript grammar that accepts the seven native-accepted generic curried arrow signatures and overload assignments in the LX-3 reading."
+    },
+    {
+      "dialects": [
+        "rust"
+      ],
+      "name": "check",
+      "state": "unmeasured",
+      "reason": "Pinned Rust parser syntax diagnostics over the enrolled files, independent of rust-analyzer SCIP index output are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+      "evidence": [
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckUnmeasuredRingOneSyntax"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "dockerfile"
+      ],
+      "name": "check",
+      "state": "ceiling",
+      "reason": "BuildKit 0.33.1 parser and instruction parser graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckWithheldGrammarIsAdvisory"
+        }
+      ],
+      "deciding_input": "A pinned tree-sitter Dockerfile grammar that accepts the native shell-form RUN bodies with continued POSIX bracket tests and PowerShell type literals in the LX-3 reading."
+    },
+    {
+      "dialects": [
+        "docker-compose"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "Compose 5.1.4 config graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kubernetes"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "kubectl 1.36.1 local annotate decode graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "helm"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "Helm 4.3.0 chart metadata loader graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kustomize"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "Kustomize 5.8.1 cfg grep YAML decode graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "terraform"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "OpenTofu 1.13.0 fmt from stdin graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "cloudformation"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "cfn-lint 1.52.1 template decoder graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "github-actions"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "GitHub Workflow Parser 0.3.61 graded the enrolled syntax checks.",
+      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_test.go",
+          "test": "TestCheckDiagnosticsAndStrictExit"
+        }
+      ]
+    },
     {
       "dialects": [
         "go"
@@ -2042,7 +2412,7 @@
       ]
     }
   ],
-  "optional_dialects": ["cue", "markdown", "timoni"],
+  "optional_dialects": ["cmake", "cue", "markdown", "templ", "timoni"],
   "view_fallback": [
     {
       "view": "delta",
@@ -2187,6 +2557,13 @@
     {
       "view": "occurrences",
       "dialect": "cloudformation",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "cmake",
       "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
       "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
       "cap": "unmeasured"
@@ -2368,6 +2745,13 @@
     {
       "view": "occurrences",
       "dialect": "taskfile",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "templ",
       "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
       "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
       "cap": "unmeasured"

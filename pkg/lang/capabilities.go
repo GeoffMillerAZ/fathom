@@ -121,6 +121,15 @@ var loadCapabilities = sync.OnceValues(func() (*capabilityTable, error) {
 	return &table, nil
 })
 
+func (t *capabilityTable) syntaxWithheld(dialect string) bool {
+	for _, fact := range t.Dialects[dialect] {
+		if fact.Name == "check" {
+			return fact.State == "ceiling"
+		}
+	}
+	return false
+}
+
 func cloneCapabilities(facts []FactCapability) []FactCapability {
 	out := slices.Clone(facts)
 	for i := range out {

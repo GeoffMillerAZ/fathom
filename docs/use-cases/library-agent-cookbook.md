@@ -1,6 +1,6 @@
 # Agent Cookbook for the Language Library
 
-Twenty-nine jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
 The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
@@ -412,7 +412,7 @@ Trust a dialect for a question when its capability for that question is `proven`
 fathom-lang schema inventory
 ```
 
-The names `fathom-lang schema` prints are `at`, `closure`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
+The names `fathom-lang schema` prints are `at`, `check`, `closure`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
 
 **Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
 
@@ -675,6 +675,16 @@ In this tree the workflow's third step is `uses: './.github/actions/setup'`: its
 
 **Unknown here.** A `withheld` operand has no range a rename may edit: `alias` and `property` (the text sits at an anchor or behind a tag), `merge` (inherited through `<<`), `interpolation`, `block-scalar`, `multi-line`, `escape`, and `readback` (a defect). `not-written` is emitted only where the Compose default (`.` or `Dockerfile`) applies and no operand is written. A link with no `operands` (a remote reference, a Kubernetes or Kustomize link) has none measured. The range's `line` counts LF only.
 
+## 30. Is this file free of syntax errors
+
+After an edit, ask `check` for a verdict on each file you touched. `-strict` makes the exit 1 only when a file in a dialect with proven evidence is not clean.
+
+```sh recipe=check-file
+fathom-lang check -strict pkg/a.go
+```
+
+In this tree `pkg/a.go` reads `checked: true` and `clean: true` in the `go` dialect. A file that is withheld, skipped or unread reads `checked: false` and is never clean. A finding in a dialect that is not proven carries `advisory: true` and does not fail the run. The output validates against `fathom-lang schema check`.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, facts, sbom, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

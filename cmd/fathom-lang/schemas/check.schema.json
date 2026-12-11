@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/check.schema.json",
+  "title": "fathom-lang check (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "dialect": {
+            "type": "string"
+          },
+          "clean": {
+            "type": "boolean"
+          },
+          "syntax_error_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "syntax_errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/SyntaxError"
+            },
+            "maxItems": 50
+          },
+          "incomplete": {
+            "type": "boolean"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "check_state": {
+            "enum": [
+              "proven",
+              "partial",
+              "ceiling",
+              "unmeasured",
+              "not-applicable"
+            ]
+          },
+          "advisory": {
+            "const": true
+          },
+          "reason": {
+            "enum": [
+              "grammar-false-alarms"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "error",
+          "dialect",
+          "clean",
+          "syntax_error_count",
+          "syntax_errors",
+          "incomplete",
+          "checked",
+          "check_state"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SyntaxError": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "error",
+            "missing"
+          ]
+        },
+        "expected": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "column",
+        "end_line",
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

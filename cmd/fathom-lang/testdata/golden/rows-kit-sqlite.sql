@@ -74,6 +74,15 @@ CREATE VIEW rows_site AS SELECT
   json_extract(line, '$.reference_i') AS "reference_i",
   NULLIF(json_extract(line, '$.line'), 0) AS "line"
 FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'site';
+CREATE VIEW rows_syntax_error AS SELECT
+  json_extract(line, '$.path') AS "path",
+  json_extract(line, '$.i') AS "i",
+  NULLIF(json_extract(line, '$.line'), 0) AS "line",
+  NULLIF(json_extract(line, '$.column'), 0) AS "column",
+  NULLIF(json_extract(line, '$.end_line'), 0) AS "end_line",
+  json_extract(line, '$.kind') AS "kind",
+  json_extract(line, '$.expected') AS "expected"
+FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract(line, '$.row') = 'syntax_error';
 -- (path, row, i) carried by more than one distinct line; answers are exact only when this view is empty
 CREATE VIEW rows_identity_duplicates AS
 SELECT json_extract(line, '$.path') AS path, json_extract(line, '$.row') AS "row",

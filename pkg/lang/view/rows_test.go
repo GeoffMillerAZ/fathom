@@ -127,22 +127,23 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 		case "file":
 			flush()
 			var f struct {
-				Path       string   `json:"path"`
-				Error      string   `json:"error"`
-				HasResult  bool     `json:"has_result"`
-				Dialect    string   `json:"dialect"`
-				Language   string   `json:"language"`
-				Skipped    string   `json:"skipped"`
-				Level      string   `json:"level"`
-				Incomplete bool     `json:"incomplete"`
-				NullArrays []string `json:"null_arrays"`
+				Path             string   `json:"path"`
+				Error            string   `json:"error"`
+				HasResult        bool     `json:"has_result"`
+				Dialect          string   `json:"dialect"`
+				Language         string   `json:"language"`
+				Skipped          string   `json:"skipped"`
+				Level            string   `json:"level"`
+				Incomplete       bool     `json:"incomplete"`
+				SyntaxErrorCount int      `json:"syntax_error_count"`
+				NullArrays       []string `json:"null_arrays"`
 			}
 			if err := json.Unmarshal([]byte(line), &f); err != nil {
 				t.Fatal(err)
 			}
 			e := nestedEntry{Path: f.Path, Error: f.Error}
 			if f.HasResult {
-				e.Result = &lang.Result{Dialect: f.Dialect, Language: f.Language, Skipped: f.Skipped, Level: f.Level, Incomplete: f.Incomplete,
+				e.Result = &lang.Result{Dialect: f.Dialect, Language: f.Language, Skipped: f.Skipped, Level: f.Level, Incomplete: f.Incomplete, SyntaxErrorCount: f.SyntaxErrorCount,
 					Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{}, Notes: []string{}}
 			}
 			null = map[string]bool{}
@@ -170,6 +171,13 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 			json.Unmarshal([]byte(line), &s)
 			cur.Facts = append(cur.Facts, s)
 			wantI(len(cur.Facts) - 1)
+		case "syntax_error":
+			var s lang.SyntaxError
+			if err := json.Unmarshal([]byte(line), &s); err != nil {
+				t.Fatal(err)
+			}
+			cur.SyntaxErrors = append(cur.SyntaxErrors, s)
+			wantI(len(cur.SyntaxErrors) - 1)
 		case "note":
 			var s struct {
 				Note string `json:"note"`
@@ -251,6 +259,8 @@ func TestRowsUnreadableAndNullArrays(t *testing.T) {
 // HLP-3 lossless: synthetic documents, null against empty arrays, an unreadable file and an empty document.
 func TestRowsLosslessSynthetic(t *testing.T) {
 	full := sampleResult()
+	full.SyntaxErrorCount = 51
+	full.SyntaxErrors = []lang.SyntaxError{{Line: 3, Column: 4, EndLine: 3, Kind: "missing", Expected: ")"}}
 	empty := lang.Result{Dialect: "go", Language: "go", Level: "L3", Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{}, Notes: []string{}}
 	nulls := lang.Result{Language: "binary", Skipped: "binary"}
 	mixed := lang.Result{Dialect: "go", Symbols: []lang.Symbol{{Key: "k"}}, Facts: []lang.Fact{}, Incomplete: true, Notes: []string{"x", "y"}}
@@ -408,6 +418,8 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 	for i := range r.Facts {
 		r.Facts[i].Range, r.Facts[i].RangeWithheld = span, lang.RangeAlias
 	}
+	r.SyntaxErrorCount = 1
+	r.SyntaxErrors = []lang.SyntaxError{{Line: 3, Column: 4, EndLine: 3, Kind: "missing", Expected: ")"}}
 	rows := linesOf(t, view.Rows("a.go", "", r))
 	keysByKind := map[string]map[string]bool{}
 	for _, line := range rows {
@@ -442,8 +454,9 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 	check("reference", lang.Reference{})
 	check("unresolved", lang.Unresolved{})
 	check("fact", lang.Fact{})
+	check("syntax_error", lang.SyntaxError{})
 	// Result's scalar tags are file row keys, and its arrays are the other row kinds.
-	arrays := map[string]string{"symbols": "symbol", "references": "reference", "unresolved": "unresolved", "facts": "fact", "notes": "note"}
+	arrays := map[string]string{"symbols": "symbol", "references": "reference", "unresolved": "unresolved", "facts": "fact", "notes": "note", "syntax_errors": "syntax_error"}
 	for _, tag := range tags(lang.Result{}) {
 		if kind, ok := arrays[tag]; ok {
 			if keysByKind[kind] == nil {
