@@ -216,10 +216,11 @@
 ; its tables that way (headlessui's 220 `export let Button =
 ; forwardRefWithAs(ButtonFn) as ...` bindings were unmapped definitions, the
 ; targets of 8,010 references). A binding inside a function, a block or a loop
-; head (`for (var i ...)`), and an ambient `declare let`, are none: only a direct
-; child of the program or of an export statement is read. The kind stays
-; JSConst (canonical constant) so the scip oracle's kind intersection, and L1,
-; are unchanged.
+; head (`for (var i ...)`) is none: only a direct child of the program or of an
+; export statement is read. LX-53c adds direct-identifier ambient declarations
+; at those same two scopes. Binding patterns and ambient namespaces remain out;
+; an ambient keyword uses the same JSConst (canonical constant) as its ordinary
+; module-level form, with no new kind.
 (program
   [(lexical_declaration
      (variable_declarator
@@ -239,6 +240,27 @@
      (variable_declarator
        name: (identifier) @name
        value: (_)? @calls.from) @definition.constant)])
+
+; Direct ambient variable declarations (T89 / LX-53c): preserve the scope and
+; kind of the corresponding non-ambient module-level declaration. The
+; identifier-only name pattern deliberately excludes binding patterns.
+(program
+  (ambient_declaration
+    [(lexical_declaration
+       (variable_declarator
+         name: (identifier) @name) @definition.constant)
+     (variable_declaration
+       (variable_declarator
+         name: (identifier) @name) @definition.constant)]))
+
+(export_statement
+  declaration: (ambient_declaration
+    [(lexical_declaration
+       (variable_declarator
+         name: (identifier) @name) @definition.constant)
+     (variable_declaration
+       (variable_declarator
+         name: (identifier) @name) @definition.constant)]))
 
 (program
   [(lexical_declaration

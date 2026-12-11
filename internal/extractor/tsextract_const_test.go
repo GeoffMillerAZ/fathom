@@ -252,8 +252,8 @@ function f() {
 // bindings read as unmapped definitions, the targets of 8,010 references). One
 // bound to a function, a hook or a component stays that definition (one node,
 // one name, the earlier pattern's: oneDefPerNode); a binding inside a function,
-// a block or a loop head is none, and so is an ambient `declare let`, as an
-// ambient const is.
+// a block or a loop head is none. Direct identifier ambient declarations use
+// the same kind as their ordinary module-level keyword (LX-53c).
 func TestTSModuleLevelBindings(t *testing.T) {
 	e, err := NewTSExtractor("javascript")
 	if err != nil {
@@ -300,7 +300,7 @@ namespace NS {
 			"<module>": "JSModule",
 			"count":    "JSConst", "total": "JSConst", "join": "JSConst", "res": "JSConst", "more": "JSConst",
 			"first": "JSConst", "second": "JSConst", "pending": "JSConst", "typed": "JSConst",
-			"live": "JSConst", "legacy": "JSConst", "kept": "JSConst", "inner": "JSConst",
+			"live": "JSConst", "legacy": "JSConst", "kept": "JSConst", "inner": "JSConst", "ambient": "JSConst",
 			"handler": "JSFunc", "arrow": "JSFunc", "useThing": "JSHook", "f": "JSFunc",
 		}, map[string][]string{
 			"<module>": {"pair", "require"},
