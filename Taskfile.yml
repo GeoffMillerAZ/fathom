@@ -208,6 +208,7 @@ tasks:
       - {cmd: "[ '{{.TEST_PART}}' = none ] || {{.GATE_REC}} begin test", silent: true}
       - {defer: "[ '{{.TEST_PART}}' = none ] || {{.GATE_REC}} end test {{.EXIT_CODE}}", silent: true}
       - "case '{{.TEST_PART}}' in '' | shards) {{.GO}} vet -tags=fathom_grammar_audit ./internal/extractor/tsengine ./calibration/oracles/scip-clang/cpp-screen ;; esac"
+      - "case '{{.TEST_PART}}' in '' | shards) {{.GO}} vet -tags=fathom_engineprobe ./internal/extractor/tsengine ./internal/extractor ./pkg/lang ;; esac"
       - |
         export CGO_ENABLED=1
         part='{{.TEST_PART}}'
@@ -444,7 +445,7 @@ tasks:
     cmds: ["bash scripts/gate-log.sh validate bash scripts/gate-lease.sh task validate:unleased"]
 
   validate:unleased:
-    desc: Full gate — merge-debris-check, fmt-check, vet, cue-vet, vendor-check, testkit-schema-check, clean-clone-check, stranger-check, store-purego, scripts-check, config-audit, intent-index-check, intent-guard-check, bench-l0-gate, tenancy-lint, perfgate, simulink-gate, dependency-boundaries, lx-parity, test
+    desc: Full gate — merge-debris-check, fmt-check, vet, cue-vet, vendor-check, testkit-schema-check, clean-clone-check, stranger-check, store-purego, scripts-check, config-audit, intent-index-check, intent-guard-check, bench-l0-gate, tenancy-lint, perfgate, simulink-gate, dependency-boundaries, engineprobe, lx-parity, test
     # clean-clone-check is IN the gate, not a nice-to-have: the adopter build
     # broke silently once (go.work committed, app-kit unmirrored) and stayed
     # broken because every machine that ran validate had the siblings.
@@ -456,7 +457,7 @@ tasks:
     # scenariobench is not a dep: `task test` already runs
     # ./internal/scenariobench (race, under the test task's CGO_ENABLED=1), and
     # the dep ran it a second time (77–102 s each, measured 2026-09-30).
-    deps: [merge-debris-check, fmt-check, vet, cue-vet, vendor-check, testkit-schema-check, clean-clone-check, stranger-check, store-purego, scripts-check, config-audit, intent-index-check, intent-guard-check, bench-l0-gate, tenancy-lint, changelog-check, perfgate, simulink-gate, record-ids-check, dependency-boundaries, lx-parity]
+    deps: [merge-debris-check, fmt-check, vet, cue-vet, vendor-check, testkit-schema-check, clean-clone-check, stranger-check, store-purego, scripts-check, config-audit, intent-index-check, intent-guard-check, bench-l0-gate, tenancy-lint, changelog-check, perfgate, simulink-gate, record-ids-check, dependency-boundaries, engineprobe, lx-parity]
     # HK-5: the deferred summary prints where the time went, pass or fail
     # (a failing dependency prints it from its own end record instead).
     cmds: [{defer: "{{.GATE_REC}} summary", silent: true}, { task: test }]
@@ -470,6 +471,13 @@ tasks:
     # The tagged live evaluation runs here once. The regular test suite runs
     # its smaller native parity fixtures without repeating the repository scan.
     cmds: [{cmd: "{{.GATE_REC}} begin dependency-boundaries", silent: true}, {defer: "{{.GATE_REC}} end dependency-boundaries {{.EXIT_CODE}}", silent: true}, "CGO_ENABLED=1 {{.GATE_TIME}} gotest dependency-boundaries -- bash scripts/temp-path-canary.sh {{.GO}} test -tags=boundarygate -race -count=1 -v -run '^TestFamilyDependencyBoundaryGate$' ./cmd/fathom-lang"]
+
+  engineprobe:
+    desc: The engine probe test build (-tags fathom_engineprobe, LX-53b) - the engine counts every query run, can fail one on a test's order and reports a parser used after its lease was discarded; the door and reader tests that read it run only in this build
+    # LX-53b N-B1a, N-D2a, N-D2b and the N-B6 fault controls: the one-run,
+    # failed-query and discarded-parser tests exist only under the tag, so
+    # the untagged `task test` never runs them.
+    cmds: [{cmd: "{{.GATE_REC}} begin engineprobe", silent: true}, {defer: "{{.GATE_REC}} end engineprobe {{.EXIT_CODE}}", silent: true}, "CGO_ENABLED=1 {{.GATE_TIME}} gotest engineprobe -- bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh {{.GO}} test -tags=fathom_engineprobe -race -p 2 -count=1 -run '^(TestDoorRunsErrorQueryOnce|TestDoorOneRunControlFailsOnASecondRun|TestDoorSyntaxQueryFailureIsIncomplete|TestDoorFingerprintsOnlyFailedRun|TestDoorFaultControls|TestReader.*)$' ./internal/extractor ./pkg/lang"]
 
   push:
     desc: "Gated push (I40/I41, agentic-kit fathom-pack push gates — docs/project-intent/operating.md §5 in the vendored kit): refuses without the lefthook pre-push hook, then pushes HEAD:main over smart HTTP derived from origin"
