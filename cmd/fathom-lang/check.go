@@ -181,10 +181,16 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 	if positions == nil {
 		positions = []lang.SyntaxError{}
 	}
+	count := r.SyntaxErrorCount
+	if state == "ceiling" {
+		// LX-53b N-D2: a withheld dialect's count is no syntax finding. The
+		// verb states none and prints a count of zero.
+		count = 0
+	}
 	return checkObservation{
 		Checked: checked, CheckState: state, Advisory: state != "proven" && !clean, Reason: reason,
 		Dialect: r.Dialect, Clean: clean,
-		SyntaxErrorCount: r.SyntaxErrorCount, SyntaxErrors: positions, Incomplete: incomplete,
+		SyntaxErrorCount: count, SyntaxErrors: positions, Incomplete: incomplete,
 	}
 }
 

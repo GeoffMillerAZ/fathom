@@ -425,9 +425,10 @@ type TSExtractor struct {
 	// this extractor's lifetime (LB-F4): measured in readings, not stored.
 	typeRefs atomic.Int64
 
-	// injectFault is the first injected range that failed in the extraction in
-	// progress (its dialect, line and reason), "" when none did. ExtractReport
-	// reads it; the host's symbols stand either way. Guarded by mu.
+	// injectFault is the first part of the file that could not be read in the
+	// extraction in progress: an injected range that failed (its dialect,
+	// line and reason) or a failed syntax query, "" when none did.
+	// ExtractReport reads it; the symbols read stand either way. Guarded by mu.
 	injectFault string
 
 	// parses counts every source parse this extractor ran (extract, file
@@ -657,6 +658,14 @@ func (e *TSExtractor) extractReport(service, relPath string, src []byte, out *Do
 	return nodes, why, err
 }
 
+// noteReadFault records why part of the file could not be read, when no
+// earlier part was recorded. Caller holds e.mu.
+func (e *TSExtractor) noteReadFault(why string) {
+	if e.injectFault == "" {
+		e.injectFault = why
+	}
+}
+
 // noteInjectFault records the first injected range that failed. Caller holds
 // e.mu.
 func (e *TSExtractor) noteInjectFault(inj tsInjection, err error) {
@@ -754,7 +763,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		e.noteFault(l)
 		return nil, nil, fmt.Errorf("tsextract[%s] %s: parse: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 	}
-	defer func() { tree.Close() }() // the tree preprocessing swaps in, when it does
+	treeOpen := true
+	defer func() { // the tree preprocessing swaps in, when it does
+		if treeOpen {
+			tree.Close()
+		}
+	}()
 
 	rules := variant.rules
 	written := src
@@ -837,6 +851,17 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 
+	// LX-53b N-D2a: the file's one run of the error query. On a whole-file
+	// read the fingerprint guard and the syntax report both read it, so the
+	// first of the two runs it, ahead of the fingerprint read.
+	errorRun := tsErrorRun{p: p, tree: tree, src: written}
+	guardCount := errorRun.count
+	if !withInjections || len(injected) > 0 {
+		guardCount = func() (int, bool) { // an injected range keeps the guard's own count
+			n, err := tsErrorCount(p, tree)
+			return n, err == nil
+		}
+	}
 	pkg := pkgFromPath(relPath)
 	switch {
 	case pkgOverride != "":
@@ -856,9 +881,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		case rules.id == "python":
 			python = readPythonFacts(p, tree, src)
 		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":
-			typescript = readTypeScriptFingerprints(p, tree, relPath, src)
+			typescript = readTypeScriptFingerprints(p, tree, relPath, src, guardCount)
 		case rules.id == "javascript":
-			javascript = readJavaScriptFingerprints(p, tree, relPath, src)
+			javascript = readJavaScriptFingerprints(p, tree, relPath, src, guardCount)
 		}
 	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
@@ -904,14 +929,54 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 	if out != nil && out.Want.Syntax && withInjections && len(injected) == 0 && (!swapped || rules.preprocessSameLength) {
-		report, reportErr := tsSyntax(p, tree, written)
-		if reportErr == nil {
+		if report, reportErr := errorRun.run(); reportErr == nil {
 			out.Syntax = report
 		} else {
-			e.noteFault(l)
+			// LX-53b N-D2b: the count never goes missing in silence. The
+			// read is incomplete; the symbols read stand.
+			e.noteReadFault(tsSyntaxQueryFailed)
 		}
 	}
+	if errorRun.done && errorRun.err != nil {
+		// The fault is noted after the parser's last use on this file: the
+		// tree is closed first, and the lease discarded after it.
+		tree.Close()
+		treeOpen = false
+		e.noteFault(l)
+	}
 	return nodes, injected, nil
+}
+
+// tsSyntaxQueryFailed is the door's reason when the error query failed on a
+// whole-file read that asked for the syntax report (LX-53b N-D2b).
+const tsSyntaxQueryFailed = "syntax-query-failed"
+
+// tsErrorRun is a read's one run of the error query (LX-53b N-D2a), made by
+// its first reader: the syntax report, or the fingerprint guard, which reads
+// the report's count. done when it ran, err when it failed. After a failure
+// the parser is used for nothing more on the file.
+type tsErrorRun struct {
+	p      *tsengine.Parser
+	tree   *tsengine.Tree
+	src    []byte
+	report SyntaxReport
+	err    error
+	done   bool
+}
+
+func (r *tsErrorRun) run() (SyntaxReport, error) {
+	if !r.done {
+		r.report, r.err = tsSyntax(r.p, r.tree, r.src)
+		r.done = true
+	}
+	return r.report, r.err
+}
+
+// count is the tree's error count as the fingerprint guard reads it; ok is
+// false when the run failed, and then there are no fingerprints.
+func (r *tsErrorRun) count() (int, bool) {
+	report, err := r.run()
+	return report.Count, err == nil
 }
 
 // tsPreprocessed applies a dialect's pre-parse step (O148): when tree has a

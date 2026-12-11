@@ -83,11 +83,16 @@ type Result struct {
 	// the result. Empty when nothing did. A note carries a reason and a line,
 	// never the file's text.
 	Notes []string `json:"notes"`
-	// SyntaxErrors holds up to 50 positions. An empty non-nil slice in a
-	// Go result means that the syntax parser completed with no errors.
-	// Both nil and empty are omitted from the nested JSON.
+	// SyntaxErrors gives the positions SyntaxErrorCount counts, up to 50. An
+	// empty non-nil slice means a syntax check completed and found nothing.
+	// A nil slice with a count above zero means a dialect whose grammar is
+	// known to reject valid text (its check capability reads ceiling): the
+	// reader may have missed declarations there, and the count says nothing
+	// about whether the file is valid. Both nil and empty are omitted from
+	// the nested JSON.
 	SyntaxErrors []SyntaxError `json:"syntax_errors,omitempty"`
-	// SyntaxErrorCount includes any positions omitted from SyntaxErrors.
+	// SyntaxErrorCount is the number of places the dialect's grammar could
+	// not fit, including any positions omitted from SyntaxErrors.
 	SyntaxErrorCount int `json:"syntax_error_count,omitempty"`
 	// Joins holds exact positions and position-indexed body token counts
 	// for the row export. It is not part of the JSON document: a Result

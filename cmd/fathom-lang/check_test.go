@@ -220,15 +220,17 @@ func TestCheckWithheldGrammarIsAdvisory(t *testing.T) {
 			t.Errorf("withheld verdict: %+v", f)
 		}
 	}
+	// LX-53b N-D2: extract and rows carry the count of the tree-sitter door
+	// for both files, and never a position.
 	observed, stderr, code := runCmd(t, "extract", "-root", root, "Dockerfile", "bad.ts")
 	if code != 0 || stderr != "" || strings.Contains(observed, "\"syntax_errors\"") ||
-		strings.Contains(observed, "\"syntax_error_count\"") {
-		t.Fatalf("withheld syntax reached extract: exit %d: %s %s", code, observed, stderr)
+		strings.Count(observed, "\"syntax_error_count\"") != 2 {
+		t.Fatalf("withheld syntax in extract: exit %d: %s %s", code, observed, stderr)
 	}
 	rows, stderr, code := runCmd(t, "extract", "-rows", "-root", root, "Dockerfile", "bad.ts")
 	if code != 0 || stderr != "" || strings.Contains(rows, "\"syntax_error\"") ||
-		strings.Contains(rows, "\"syntax_error_count\"") {
-		t.Fatalf("withheld syntax reached rows: exit %d: %s %s", code, rows, stderr)
+		strings.Count(rows, "\"syntax_error_count\"") != 2 {
+		t.Fatalf("withheld syntax in rows: exit %d: %s %s", code, rows, stderr)
 	}
 }
 

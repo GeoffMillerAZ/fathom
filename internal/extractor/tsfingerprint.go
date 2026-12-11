@@ -86,15 +86,18 @@ func validTypeScriptFingerprintSource(src []byte) bool {
 	return true
 }
 
-func readTypeScriptFingerprints(p *tsengine.Parser, tree *tsengine.Tree, relPath string, src []byte) *tsFingerprintFile {
-	return readScriptFingerprintSyntax(p, tree, typescriptFingerprintExtension(relPath), src, tsFingerprintQuery)
+// readTypeScriptFingerprints reads the file's fingerprint syntax. errCount
+// gives the tree's error count from the read's one run of the error query
+// (LX-53b N-D2a); a tree with any error, or no count, has no fingerprints.
+func readTypeScriptFingerprints(p *tsengine.Parser, tree *tsengine.Tree, relPath string, src []byte, errCount func() (int, bool)) *tsFingerprintFile {
+	return readScriptFingerprintSyntax(p, tree, typescriptFingerprintExtension(relPath), src, tsFingerprintQuery, errCount)
 }
 
-func readScriptFingerprintSyntax(p *tsengine.Parser, tree *tsengine.Tree, ext string, src []byte, query string) *tsFingerprintFile {
+func readScriptFingerprintSyntax(p *tsengine.Parser, tree *tsengine.Tree, ext string, src []byte, query string, errCount func() (int, bool)) *tsFingerprintFile {
 	if ext == "" || !validTypeScriptFingerprintSource(src) {
 		return nil
 	}
-	if n, err := tsErrorCount(p, tree); n != 0 || err != nil {
+	if n, ok := errCount(); n != 0 || !ok {
 		return nil
 	}
 	q, ok := p.Cached(query).(*tsengine.Query)

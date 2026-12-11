@@ -28,7 +28,7 @@ type jsFingerprintFile struct {
 	jsx    map[*tsFingerprintSyntax]bool
 }
 
-func readJavaScriptFingerprints(p *tsengine.Parser, tree *tsengine.Tree, relPath string, src []byte) *jsFingerprintFile {
+func readJavaScriptFingerprints(p *tsengine.Parser, tree *tsengine.Tree, relPath string, src []byte, errCount func() (int, bool)) *jsFingerprintFile {
 	var ext string
 	switch path.Ext(relPath) {
 	case ".js":
@@ -43,7 +43,7 @@ func readJavaScriptFingerprints(p *tsengine.Parser, tree *tsengine.Tree, relPath
 	if bytes.HasPrefix(src, []byte("\uFEFF")) {
 		return nil
 	}
-	syntax := readScriptFingerprintSyntax(p, tree, ext, src, jsFingerprintQuery)
+	syntax := readScriptFingerprintSyntax(p, tree, ext, src, jsFingerprintQuery, errCount)
 	if syntax == nil || scriptCommentTokens(syntax.outer.tokens) {
 		return nil
 	}

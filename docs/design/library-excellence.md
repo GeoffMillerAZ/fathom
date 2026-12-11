@@ -147,7 +147,9 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 
 - `lang.Result` gains `SyntaxErrors []SyntaxError` (additive): `Line`, `Column`, `EndLine`, `Kind` (`error` or
   `missing`), and `Expected` (the grammar's name for a missing token, never file text). At most 50 per file, with
-  `SyntaxErrorCount` carrying the total. Empty for a clean read. Existing fields and goldens stay byte-identical
+  `SyntaxErrorCount` carrying the total. A withheld dialect read by the tree-sitter door fills the count and
+  leaves the list nil (LX-53b), so a count above the length of the list means a cap only where the dialect is
+  not withheld. Empty for a clean read. Existing fields and goldens stay byte-identical
   for files with no syntax error. If a golden changes for a clean file, stop and escalate.
 - Sources: tree-sitter ERROR and MISSING nodes, the Go parser's error list, HCL diagnostics, the YAML, JSON and
   TOML decoders' error positions. A line scanner with no failure concept reads `ceiling`.
@@ -180,8 +182,11 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   and nothing more. Three facts. (1) A zero count is omitted from `extract` and its rows (`omitempty` on both
   fields), so a clean file and a file with no completed check look alike there. `check` always prints
   `syntax_error_count` and `syntax_errors`, with `checked` and `clean` telling them apart. (2) The reader applies
-  the withholding: it skips the syntax fill for a dialect whose `check` fact is `ceiling`, so the count stays 0
-  and the list empty, and the verb reports `checked:false` with reason `grammar-false-alarms`. (3) For a
+  the withholding: it skips the syntax fill for a dialect whose `check` fact is `ceiling`, and the verb reports
+  `checked:false` with reason `grammar-false-alarms` and a printed count of 0. LX-53b keeps one part: for such a
+  dialect the reader keeps the count of the tree-sitter door's report and leaves the list nil, and nothing of a
+  document or native report. A consumer that states a syntax error states one only for a dialect that is not
+  withheld, and for a withheld dialect states unknown, whatever the count. (3) For a
   tree-sitter dialect the count is the number of captures of the reader's error query (`[(ERROR) (MISSING)]`),
   so nested error and missing nodes each count, and positions stop at 50 while the count goes on. The Go,
   HCL, JSON, YAML and TOML readers count one per parser diagnostic, and the JSON, YAML and TOML decoders stop at

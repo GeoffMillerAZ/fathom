@@ -362,7 +362,14 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	ext := strings.ToLower(filepath.Ext(path))
 	isTemplate := (res.Dialect == "helm" || ext == ".yaml" || ext == ".yml") &&
 		authoredHelmTemplate(path, f.Siblings)
-	if !isTemplate && !r.capabilities.syntaxWithheld(res.Dialect) {
+	switch {
+	case isTemplate:
+	case r.capabilities.syntaxWithheld(res.Dialect):
+		// LX-53b N-D2: a withheld dialect keeps the count of the tree-sitter
+		// door's report and no position, and nothing of a document or native
+		// report. The count is no syntax finding: a consumer states unknown.
+		res.SyntaxErrorCount = treeSitterDoorSyntax(ex).Count
+	default:
 		syntax := ex.Syntax
 		if ex.Doc != nil && ex.Doc.Syntax.Positions != nil {
 			syntax = ex.Doc.Syntax
@@ -381,6 +388,20 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	res.addSiblingNote(path, f.Siblings)
 	res.setJoins(seed, res.sort())
 	return res, nil
+}
+
+// treeSitterDoorSyntax is the tree-sitter door's syntax report for the read,
+// the zero report when the door gave none. The door's report is the
+// extraction's own; a reader whose door engine is the tags engine (the
+// Dockerfile reader) relays the same report in its document result.
+func treeSitterDoorSyntax(ex langroute.Extraction) extractor.SyntaxReport {
+	if ex.Syntax.Positions != nil {
+		return ex.Syntax
+	}
+	if d, ok := ex.Extractor.(interface{ DoorEngine() string }); ok && d.DoorEngine() == "tags" && ex.Doc != nil {
+		return ex.Doc.Syntax
+	}
+	return extractor.SyntaxReport{}
 }
 
 func (res *Result) fillSyntax(report extractor.SyntaxReport) {
