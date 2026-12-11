@@ -13,7 +13,8 @@ ratios  Reads run records against the orders file. Per pool and order, ratio = C
 
 The pools come from one or more pool files (the subjects.json shape: pool, subject, perFile with
 path, dialect and sha256). A pool added later, such as the Dockerfile pool of N-C4, is one more
-pool file and one more name in each order; nothing here changes.
+pool file and one more name in each order. A pool whose files are not one T83 subject at its pin
+gives its own root, read relative to its pool file.
 """
 
 import argparse
@@ -49,11 +50,15 @@ def sha256_file(p):
 
 
 def load_pools(paths):
+    """Pools by name. A pool may give its own root, a directory read relative to its pool file; it is
+    kept resolved. Without one the pool reads under SUBJECTS/subject."""
     pools = {}
     for p in paths:
         for pool in json.loads(Path(p).read_text())["pools"]:
             if pool["pool"] in pools:
                 raise ValueError(f"pool {pool['pool']} is listed twice")
+            if "root" in pool:
+                pool["root"] = str((Path(p).resolve().parent / pool["root"]).resolve())
             pools[pool["pool"]] = pool
     return pools
 
@@ -76,9 +81,14 @@ def make_plan(pools, orders_doc, order, subjects_dir):
     pool_dialects = {f["dialect"] for p in pools.values() for f in p["perFile"]}
     if not pool_dialects <= warm_dialects:
         raise ValueError(f"no warm-up file for {sorted(pool_dialects - warm_dialects)}")
-    members = {(p["subject"], f["path"]) for p in pools.values() for f in p["perFile"]}
+    root = Path(subjects_dir).resolve()
+
+    def pool_root(p):
+        return p["root"] if "root" in p else str(root / p["subject"])
+
+    members = {(pool_root(p), f["path"]) for p in pools.values() for f in p["perFile"]}
     for w in orders_doc["warmup"]:
-        if (w["subject"], w["path"]) in members:
+        if (str(root / w["subject"]), w["path"]) in members:
             raise ValueError(f"warm-up file {w['subject']}/{w['path']} is in a pool")
     named = named_skip(orders_doc)
     if named is not None:
@@ -88,12 +98,11 @@ def make_plan(pools, orders_doc, order, subjects_dir):
         if member["sha256"] != named["sha256"]:
             raise ValueError(f"named skip {named['path']}: sha256 {named['sha256']}, the pool file has"
                              f" {member['sha256']}")
-    root = Path(subjects_dir).resolve()
     return {
         "expected_skip": named,
         "warmup": [{"root": str(root / w["subject"]), "path": w["path"], "dialect": reader_dialect(w["dialect"]),
                     "sha256": w["sha256"]} for w in orders_doc["warmup"]],
-        "pools": [{"pool": n, "root": str(root / pools[n]["subject"]),
+        "pools": [{"pool": n, "root": pool_root(pools[n]),
                    "files": [{"path": f["path"], "dialect": reader_dialect(f["dialect"]), "sha256": f["sha256"]}
                              for f in pools[n]["perFile"]]} for n in names],
     }

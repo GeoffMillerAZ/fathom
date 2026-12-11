@@ -72,7 +72,11 @@ The reader reads `.tsx` as its `typescript` dialect with the tsx grammar, so
 the driver checks a `tsx` file against `typescript` (`READER_DIALECT`).
 
 A pool added later, such as the Dockerfile files of N-C4, is one more pool
-file, one more name in each order and a warm-up file for its grammar.
+file, one more name in each order and a warm-up file for its grammar. A pool
+whose files are not one subject at its pin (the N-C4 files come from a public
+pin and a repository golden) gives its own `"root"`, a directory read relative
+to its pool file, in place of `SUBJECTS/subject`. A warm-up file is refused
+when its directory and path are a member's of any pool, rooted or not.
 
 ```sh
 python3 cost.py run --tree TREE --pools POOLS.json --subjects SUBJECTS \

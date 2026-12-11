@@ -3,6 +3,9 @@
 preregistration, the report, and the plan checks."""
 
 import datetime
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
 import cost
@@ -379,6 +382,54 @@ class Plan(unittest.TestCase):
         doc["warmup"][0]["path"] = "a.ts"
         with self.assertRaisesRegex(ValueError, "in a pool"):
             cost.make_plan(pools_doc(), doc, "A", "/subjects")
+
+    def test_a_pool_without_a_root_reads_under_its_subject(self):
+        plan = cost.make_plan(pools_doc(), orders_doc(), "A", "/subjects")
+        self.assertEqual(plan["pools"][0]["root"], str(Path("/subjects").resolve() / "t"))
+
+
+def rooted_pool_file(tmp, root):
+    """A pool file whose pool names its own root, as the N-C4 Dockerfile pool does: its files come
+    from two sources and live outside the T83 subjects."""
+    path = Path(tmp) / "pools" / "n-c4-pool.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"pools": [{"pool": "N-C4/dockerfile", "subject": "docker-n-c4", "root": root,
+                                           "perFile": [{"path": "Dockerfile", "dialect": "dockerfile",
+                                                        "sha256": "5"}]}]}))
+    return path
+
+
+class RootedPool(unittest.TestCase):
+    """A pool file may give a pool's root: a directory, read relative to the pool file. Without it the
+    pool reads under SUBJECTS/subject."""
+
+    def doc(self, warm_subject="s"):
+        doc = orders_doc(("q", "N-C4/dockerfile", "p"))
+        doc["warmup"].append({"dialect": "dockerfile", "subject": warm_subject, "path": "Dockerfile",
+                              "sha256": "6"})
+        return doc
+
+    def test_a_relative_root_is_read_from_the_pool_file_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pools = dict(pools_doc(), **cost.load_pools([rooted_pool_file(tmp, "n-c4")]))
+            plan = cost.make_plan(pools, self.doc(), "A", "/subjects")
+            rooted = plan["pools"][1]
+            self.assertEqual(rooted["pool"], "N-C4/dockerfile")
+            self.assertEqual(rooted["root"], str((Path(tmp) / "pools" / "n-c4").resolve()))
+            self.assertEqual(rooted["files"], [{"path": "Dockerfile", "dialect": "dockerfile", "sha256": "5"}])
+            self.assertEqual(plan["pools"][0]["root"], str(Path("/subjects").resolve() / "t"))
+
+    def test_an_absolute_root_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pools = cost.load_pools([rooted_pool_file(tmp, "/elsewhere/n-c4")])
+            self.assertEqual(pools["N-C4/dockerfile"]["root"], str(Path("/elsewhere/n-c4").resolve()))
+
+    def test_a_warmup_file_at_a_rooted_member_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pools = dict(pools_doc(), **cost.load_pools([rooted_pool_file(tmp, "n-c4")]))
+            # The warm-up's subject resolves to the rooted pool's directory under another name.
+            with self.assertRaisesRegex(ValueError, "in a pool"):
+                cost.make_plan(pools, self.doc(warm_subject="n-c4"), "A", str(Path(tmp) / "pools"))
 
 
 if __name__ == "__main__":
