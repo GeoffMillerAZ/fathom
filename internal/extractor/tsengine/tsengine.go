@@ -412,6 +412,7 @@ func (p *Parser) Close() error {
 }
 
 func (p *Parser) call(name string, args ...uint64) ([]uint64, error) {
+	probeCall(p, name)
 	// The closed check makes an ABANDONED op goroutine (see bounded) stop
 	// entering the module as soon as its in-flight guest call returns, and
 	// turns the caller's deferred best-effort frees (Tree.Close, cursor
@@ -817,7 +818,11 @@ type Match struct {
 // (measured; see grammars/budget.c). A guest cancellation makes next_match
 // report exhaustion, so the cancelled flag is checked afterwards and
 // surfaces as an error — never a silently truncated match set.
-func (q *Query) Run(t *Tree) ([]Match, error) {
+func (q *Query) Run(t *Tree) (_ []Match, err error) {
+	if err := probeQueryRun(q); err != nil {
+		return nil, err
+	}
+	defer probeQueryDone(q, &err)
 	p := q.p
 	qPtr, remap, none := q.guarded(t.src)
 	if none {

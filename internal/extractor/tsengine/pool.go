@@ -82,6 +82,7 @@ func (l *Lease) Discard() {
 		return
 	}
 	l.done = true
+	probeDiscard(l.e.p)
 	l.pool.release(l.e, true)
 }
 
