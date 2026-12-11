@@ -233,3 +233,29 @@ func TestCapabilitiesMatrixAgreesWithGenerator(t *testing.T) {
 		}
 	}
 }
+
+// The dialects whose check cell reads ceiling are the ones the reader withholds
+// syntax findings for. The set changes only by a ruling, so the gate pins it.
+func TestSyntaxWithheldDialectsArePinned(t *testing.T) {
+	table, err := loadCapabilities()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fallback := range [][]FactCapability{table.Defaults, table.Builtin} {
+		for _, fact := range fallback {
+			if fact.Name == "check" && fact.State == "ceiling" {
+				t.Fatalf("a fallback check cell reads ceiling: %+v", fact)
+			}
+		}
+	}
+	var got []string
+	for dialect := range table.Dialects {
+		if table.syntaxWithheld(dialect) {
+			got = append(got, dialect)
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"cmake", "dockerfile", "templ", "typescript"}; !slices.Equal(got, want) {
+		t.Fatalf("check cells reading ceiling = %v, want %v", got, want)
+	}
+}
