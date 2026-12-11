@@ -1,0 +1,643 @@
+{
+  "row": "LX-53b T87 R7/R11 FIX 3 aggregate replay",
+  "runtime": {
+    "node": "v26.12.0",
+    "nodeDarwinArm64ArchiveSHA256": "2a154d4a5458930e0a2d6a1ecf64eddf5a2b3e1c13636b609c2ecb042e8c4553",
+    "typescript": "6.0.3",
+    "typescriptPackageIntegrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+    "typescriptCompilerSHA256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39",
+    "readerCommit": "1f873a9ccd2cfe3bafeeb1e463a1dd6f5e8878a8",
+    "readerTree": "8bb79ae5f4110b3f573c3a2394035f75b3dd66dd",
+    "readerBinarySHA256": "3fa0d884da809c738ba13dbea984560a0fac599711ab17375d5f963e8c04b5d3",
+    "scannerBinarySHA256": "6650f79b36961df4faff69954543d22055af0760fdce1531e7ec73626456b556"
+  },
+  "specializedKindSitesSHA256": "930f2c00259ba6e34ccc836491c4a1894dda297ce276eaed275e3c2296c531d7",
+  "selectionManifestSHA256": "d31fa7c4b68604335e39cdb8b503c52184c85504493002e6d598cebe8211a1d1",
+  "poolAssemblyManifestSHA256": "1b6fd082b50e51ad337082bb79e708c670defc3be449162855255ac986548056",
+  "fullReplaySHA256": "e2e9d0d7ded3749f93679297196b8c4d7e4a8e5ed2010d46f5bd982c29ceac5f",
+  "fullReplayLogSHA256": "929105efca91be55c9e779ec9367b056c8e31ff43d6816baf3b0419135764747",
+  "poolCount": 28,
+  "fileMemberships": 9382,
+  "k1Names": 519,
+  "k1FileMemberships": 1031,
+  "pools": [
+    {
+      "label": "LX-6/gcanti/fp-ts",
+      "dialect": "typescript",
+      "population": 204,
+      "k1Files": 34,
+      "candidateA": {
+        "flagged": 39,
+        "k1Flagged": 7,
+        "falseAlarms": 33
+      },
+      "candidateB": {
+        "flagged": 39,
+        "k1Flagged": 7,
+        "falseAlarms": 33
+      },
+      "candidateC": {
+        "flagged": 3,
+        "k1Flagged": 3,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-6-TSX/gcanti/fp-ts",
+      "dialect": "tsx",
+      "population": 0,
+      "k1Files": 0,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-6/ReactiveX/rxjs",
+      "dialect": "typescript",
+      "population": 586,
+      "k1Files": 55,
+      "candidateA": {
+        "flagged": 2,
+        "k1Flagged": 0,
+        "falseAlarms": 2
+      },
+      "candidateB": {
+        "flagged": 1,
+        "k1Flagged": 0,
+        "falseAlarms": 1
+      },
+      "candidateC": {
+        "flagged": 2,
+        "k1Flagged": 0,
+        "falseAlarms": 2
+      }
+    },
+    {
+      "label": "LX-6-TSX/ReactiveX/rxjs",
+      "dialect": "tsx",
+      "population": 0,
+      "k1Files": 0,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-6/react-bootstrap/react-bootstrap",
+      "dialect": "typescript",
+      "population": 17,
+      "k1Files": 0,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-6-TSX/react-bootstrap/react-bootstrap",
+      "dialect": "tsx",
+      "population": 216,
+      "k1Files": 11,
+      "candidateA": {
+        "flagged": 1,
+        "k1Flagged": 1,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-6/tailwindlabs/headlessui",
+      "dialect": "typescript",
+      "population": 86,
+      "k1Files": 12,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 5,
+        "k1Flagged": 0,
+        "falseAlarms": 5
+      }
+    },
+    {
+      "label": "LX-6-TSX/tailwindlabs/headlessui",
+      "dialect": "tsx",
+      "population": 115,
+      "k1Files": 50,
+      "candidateA": {
+        "flagged": 41,
+        "k1Flagged": 1,
+        "falseAlarms": 41
+      },
+      "candidateB": {
+        "flagged": 40,
+        "k1Flagged": 0,
+        "falseAlarms": 40
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54/T66/fp-ts",
+      "dialect": "typescript",
+      "population": 204,
+      "k1Files": 34,
+      "candidateA": {
+        "flagged": 39,
+        "k1Flagged": 7,
+        "falseAlarms": 33
+      },
+      "candidateB": {
+        "flagged": 39,
+        "k1Flagged": 7,
+        "falseAlarms": 33
+      },
+      "candidateC": {
+        "flagged": 3,
+        "k1Flagged": 3,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54/T66/rxjs",
+      "dialect": "typescript",
+      "population": 585,
+      "k1Files": 55,
+      "candidateA": {
+        "flagged": 2,
+        "k1Flagged": 0,
+        "falseAlarms": 2
+      },
+      "candidateB": {
+        "flagged": 1,
+        "k1Flagged": 0,
+        "falseAlarms": 1
+      },
+      "candidateC": {
+        "flagged": 2,
+        "k1Flagged": 0,
+        "falseAlarms": 2
+      }
+    },
+    {
+      "label": "LX-54/T66/react-bootstrap",
+      "dialect": "typescript",
+      "population": 17,
+      "k1Files": 0,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54/T66/headlessui",
+      "dialect": "typescript",
+      "population": 85,
+      "k1Files": 11,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 5,
+        "k1Flagged": 0,
+        "falseAlarms": 5
+      }
+    },
+    {
+      "label": "LX-54/T66/kysely",
+      "dialect": "typescript",
+      "population": 435,
+      "k1Files": 48,
+      "candidateA": {
+        "flagged": 14,
+        "k1Flagged": 2,
+        "falseAlarms": 12
+      },
+      "candidateB": {
+        "flagged": 9,
+        "k1Flagged": 1,
+        "falseAlarms": 8
+      },
+      "candidateC": {
+        "flagged": 19,
+        "k1Flagged": 1,
+        "falseAlarms": 18
+      }
+    },
+    {
+      "label": "LX-54/T66/date-fns",
+      "dialect": "typescript",
+      "population": 1578,
+      "k1Files": 90,
+      "candidateA": {
+        "flagged": 5,
+        "k1Flagged": 1,
+        "falseAlarms": 4
+      },
+      "candidateB": {
+        "flagged": 5,
+        "k1Flagged": 1,
+        "falseAlarms": 4
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54/T66/mikro-orm",
+      "dialect": "typescript",
+      "population": 2136,
+      "k1Files": 128,
+      "candidateA": {
+        "flagged": 15,
+        "k1Flagged": 2,
+        "falseAlarms": 14
+      },
+      "candidateB": {
+        "flagged": 13,
+        "k1Flagged": 2,
+        "falseAlarms": 12
+      },
+      "candidateC": {
+        "flagged": 25,
+        "k1Flagged": 5,
+        "falseAlarms": 23
+      }
+    },
+    {
+      "label": "LX-54/T66/vscode-ls",
+      "dialect": "typescript",
+      "population": 194,
+      "k1Files": 76,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 7,
+        "k1Flagged": 5,
+        "falseAlarms": 4
+      }
+    },
+    {
+      "label": "LX-54f/eslint",
+      "dialect": "javascript",
+      "population": 389,
+      "k1Files": 221,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 1,
+        "k1Flagged": 0,
+        "falseAlarms": 1
+      }
+    },
+    {
+      "label": "LX-54f/openlayers",
+      "dialect": "javascript",
+      "population": 373,
+      "k1Files": 18,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54f/webpack",
+      "dialect": "javascript",
+      "population": 746,
+      "k1Files": 35,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 9,
+        "k1Flagged": 0,
+        "falseAlarms": 9
+      }
+    },
+    {
+      "label": "LX-54f/koa",
+      "dialect": "javascript",
+      "population": 82,
+      "k1Files": 5,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54f/mocha",
+      "dialect": "javascript",
+      "population": 461,
+      "k1Files": 58,
+      "candidateA": {
+        "flagged": 2,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 2,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 7,
+        "k1Flagged": 7,
+        "falseAlarms": 7
+      }
+    },
+    {
+      "label": "LX-54j/fp-ts",
+      "dialect": "tsx",
+      "population": 0,
+      "k1Files": 0,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54j/rxjs",
+      "dialect": "tsx",
+      "population": 0,
+      "k1Files": 0,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54j/react-bootstrap",
+      "dialect": "tsx",
+      "population": 216,
+      "k1Files": 11,
+      "candidateA": {
+        "flagged": 1,
+        "k1Flagged": 1,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54j/headlessui",
+      "dialect": "tsx",
+      "population": 115,
+      "k1Files": 50,
+      "candidateA": {
+        "flagged": 41,
+        "k1Flagged": 1,
+        "falseAlarms": 41
+      },
+      "candidateB": {
+        "flagged": 40,
+        "k1Flagged": 0,
+        "falseAlarms": 40
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54j/redash",
+      "dialect": "tsx",
+      "population": 117,
+      "k1Files": 18,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54j/grommet",
+      "dialect": "tsx",
+      "population": 168,
+      "k1Files": 3,
+      "candidateA": {
+        "flagged": 1,
+        "k1Flagged": 0,
+        "falseAlarms": 1
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    },
+    {
+      "label": "LX-54j/excalidraw",
+      "dialect": "tsx",
+      "population": 257,
+      "k1Files": 8,
+      "candidateA": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateB": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      },
+      "candidateC": {
+        "flagged": 0,
+        "k1Flagged": 0,
+        "falseAlarms": 0
+      }
+    }
+  ],
+  "r7": {
+    "inputP4SHA256": "899cb16da639a9a06b5b3de60dfd6ae26e36bad2640a6887598efb9434a4eb51",
+    "uniqueFileNameRows": 81,
+    "poolMemberships": 148,
+    "stages": {
+      "other": 81
+    },
+    "spanEvidence": "No comparable emitted node ranges were exposed; S5 is omitted; all 81 rows are other.",
+    "stageReceiptSHA256": "097dd0aa14c3819ac1f2cf872896452c539d92288f483138435e95e762dd2037"
+  },
+  "c2": {
+    "status": "bounded missing provenance; no before/after is claimed",
+    "figures": [
+      {
+        "capability": "TypeScript docspan record_agreement_files",
+        "published": "1216/1224",
+        "missing": "per-file agreement result keyed by the 83 affected LX-6 memberships"
+      },
+      {
+        "capability": "TypeScript fingerprint_eligible_symbols",
+        "published": "3627/16762",
+        "missing": "per-symbol eligibility and grade joined to affected file memberships"
+      },
+      {
+        "capability": "TypeScript range_agreement",
+        "published": "3678/3710",
+        "missing": "file-to-range identity join for eligible definitions"
+      }
+    ]
+  }
+}
