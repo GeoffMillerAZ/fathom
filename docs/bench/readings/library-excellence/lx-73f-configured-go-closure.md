@@ -121,3 +121,6 @@ pooled, at least five in each of two subjects, and 2,000 graded verdicts,
 with zero disagreements. The operator enrolls the public product pin
 from `git ls-remote` and checks the preflight before running the product.
 Development evidence leaves the existing closure capability state in place.
+
+The [F162 holdout reading](lx-73f-go-holdout.md) records the independent
+PASS across all ten configurations.
