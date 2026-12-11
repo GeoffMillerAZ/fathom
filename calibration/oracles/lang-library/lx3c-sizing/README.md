@@ -50,9 +50,11 @@ commit named or is modified.
 Populations:
 
 - `pools`: every membership of a pool file in the `subjects.json` shape,
-  read from the subjects at their pins, each checked by digest. The named
-  skip of the LX-53b orders file is read like any other member; it reaches
-  no syntax step.
+  read from the subjects at their pins, each checked by digest. A pool that
+  gives its own `root` (N-C4) is read from that directory, relative to the
+  pool file, as the LX-53b cost instrument reads it. The named skip of the
+  LX-53b orders file is read like any other member; it reaches no syntax
+  step.
 - `lx3`: every applicable case of the LX-3 frozen corpus, original and
   mutants, regenerated with the replay's own `entries` and `variants`
   (`../lx3-check/replay.py`) from the pins checkout. Each case's identity and
@@ -70,11 +72,20 @@ Verdict, over every syntax step of the prototype's raw reads:
 
 - (a) the final answer, count 0, against `tsErrorCount == 0` on the same tree.
   A step whose run failed is counted as a failed syntax run (F170-R5) and
-  has no answer;
-- for a gate (`k1`, `k2`): (b1) flag clean while `tsErrorCount > 0`, the
-  unsound direction, and (b2) flag set while `tsErrorCount == 0`, by pool and
-  by grammar (F170-R2). K1 steps on a blob without the export are counted
-  as `flag_absent`;
+  has no answer. On K3 (`Gate` `joined`) there is no separate syntax run:
+  its `ReportErr` is nil by construction, so `failed_syntax_runs` is written
+  as null, not 0, and is no measurement. A joined run that fails is a
+  tags-query fault: the read errs, which shows as an `Incomplete` difference
+  and a result difference in the output reading, and is read there;
+- for a gate (`k1`, `k2`): (b1) the gate skipped the query
+  (`Gate == "skip"`) while `tsErrorCount > 0`, the unsound direction, read on
+  the gate's decision as F170-R2 defines it; and (b2) flag set while
+  `tsErrorCount == 0`, by pool and by grammar (F170-R2). K1 steps on a blob
+  without the export are counted as `flag_absent`. The gate is checked
+  against the probe's own re-read of the flag on every step,
+  `gate_flag_splits`, a count whose line is zero: a clean flag read without
+  error must skip, anything else (flag set, a read error, no export) must
+  query;
 - on every tree: the K1 flag against the K2 flag wherever both exist
   (F170-R3);
 - on `lx3`: steps with the K2 flag set and `tsErrorCount == 0`, by grammar
@@ -83,4 +94,28 @@ Verdict, over every syntax step of the prototype's raw reads:
 
 `--kind probe` reads a tree that carries only the hook: its output against
 the unmodified tree shows the hook changes nothing, and its failed syntax
-runs are the unmodified tree's.
+runs are the unmodified tree's. That tree has no gate (every step queries),
+so its (b1) reads the K2 flag (`b1_basis: "flag"`) and no split is counted.
+
+## Limits
+
+What the readings on the LX-3c receipts (`95d18ee71` and the three
+prototypes) cover, and what they do not:
+
+- (a), (b1) and `gate_flag_splits` on `lx3` read 11,824 syntax steps of the
+  24,333 LX-3 reads, over 9 grammars by dialect: c, cpp, csharp, dockerfile,
+  java, javascript, python, rust, typescript.
+- 12,509 LX-3 reads reach no syntax step and are outside every verdict
+  count. 35 of them are tree-sitter reads, 33 csharp and 2 cpp. 376 are
+  skipped as generated or unclassified (18 of them java). The other 12,098
+  are dialects the tree-sitter door does not read: Go, Terraform and the
+  document dialects.
+- The K1/K2 cross-check (F170-R3) exists only where the K1 export exists,
+  the JavaScript and TypeScript blobs: 9,381 pool steps and 4,624 LX-3
+  steps.
+- Hosted ranges (vue, svelte, html) and the range-import strip are not
+  exercised: no read of either population is a hosted dialect. The pools
+  are TypeScript, TSX and JavaScript only.
+- TypeScript's public syntax is withheld (`SyntaxErrors` nil), so TS and TSX
+  are compared on the raw side only; the public side of those reads compares
+  nil with nil.

@@ -56,10 +56,15 @@ def key(*parts):
 
 
 def pool_inputs(pool_file, subjects_dir):
-    """One input per pool membership, in pool file order."""
+    """One input per pool membership, in pool file order. A pool may give its own root, a directory
+    read relative to the pool file, as the LX-53b cost instrument reads it (N-C4); without one the
+    pool reads under SUBJECTS/subject."""
     doc = json.loads(Path(pool_file).read_text())
     for pool in doc["pools"]:
-        root = Path(subjects_dir) / pool["subject"]
+        if "root" in pool:
+            root = Path(pool_file).resolve().parent / pool["root"]
+        else:
+            root = Path(subjects_dir) / pool["subject"]
         for f in pool["perFile"]:
             src = (root / f["path"]).read_bytes()
             if hashlib.sha256(src).hexdigest() != f["sha256"]:
@@ -208,18 +213,32 @@ def grammar(step):
     return "tsx" if step["EntryPoint"] == "tree_sitter_tsx" else step["Dialect"]
 
 
-def verdict_reading(proto, flag, group_of=None, native_of=None):
+def expected_gate(step, flag):
+    """What a gate tree's step must have done by its flag: skip on a clean flag read without error,
+    the query otherwise (a set flag, a flag read error, or a K1 step on a blob without the export)."""
+    if flag == "K1":
+        clean = step["K1Present"] and not step["K1Err"] and not step["K1Flag"]
+    else:
+        clean = not step["K2Err"] and not step["K2Flag"]
+    return "skip" if clean else "query"
+
+
+def verdict_reading(proto, flag, group_of=None, native_of=None, gated=True):
     """flag: "K1", "K2" or None (K3). group_of(ident) names the pool; native_of(ident) the
-    receipt's native grade (True, False or None)."""
-    steps = failed = probe_errors = 0
+    receipt's native grade (True, False or None). gated: the tree's Gate follows the flag (K1, K2);
+    False on the hook-only tree, which always queries, so its (b1) reads the K2 flag."""
+    steps = failed = probe_errors = joined = 0
     gates = collections.Counter()
-    a, b1, b2, cross, absent = [], [], [], [], 0
+    a, b1, b2, cross, splits, absent = [], [], [], [], [], 0
     b2_group, b2_dialect = collections.Counter(), collections.Counter()
     hidden = collections.Counter()
     for ident, rec in proto.items():
         for step in rec["probe"]:
             steps += 1
             gates[step["Gate"]] += 1
+            if flag is not None and gated and step["Gate"] != expected_gate(step, flag):
+                splits.append((rec["path"], f"{ident} gate={step['Gate']} want={expected_gate(step, flag)}"))
+            joined += step["Gate"] == "joined"
             if step["ReportErr"]:
                 failed += 1
                 continue
@@ -236,6 +255,9 @@ def verdict_reading(proto, flag, group_of=None, native_of=None):
                 hidden[(grammar(step), {True: "accepted", False: "rejected", None: "ungraded"}[native_of(ident)])] += 1
             if flag is None:
                 continue
+            if gated and step["Gate"] == "skip" and not truth_clean:
+                # F170-R2 (b1) on the gate's decision: the query was skipped over a tree with errors.
+                b1.append((rec["path"], f"{ident} tsErrorCount={step['TSErrorCount']}"))
             if flag == "K1" and not step["K1Present"]:
                 absent += 1
                 continue
@@ -243,21 +265,30 @@ def verdict_reading(proto, flag, group_of=None, native_of=None):
             if err:
                 probe_errors += 1
                 continue
-            if not value and not truth_clean:
+            if not gated and not value and not truth_clean:
                 b1.append((rec["path"], f"{ident} tsErrorCount={step['TSErrorCount']}"))
             if value and truth_clean:
                 b2.append(where)
                 if group_of is not None:
                     b2_group[group_of(ident)] += 1
                 b2_dialect[grammar(step)] += 1
-    out = dict(syntax_steps=steps, gates=dict(sorted(gates.items())), failed_syntax_runs=failed,
+    # A joined step (K3) has no separate syntax run: its ReportErr is nil by construction, so the count
+    # of failed runs is no measurement there (None when every step is joined).
+    out = dict(syntax_steps=steps, gates=dict(sorted(gates.items())),
+               failed_syntax_runs=None if steps and joined == steps else failed,
                probe_errors=probe_errors, a_disagreements=len(a), a_first=first(a),
                k1_k2_differences=len(cross), k1_k2_first=first(cross))
+    if joined:
+        out.update(joined_steps=joined, joined_failure_reads_through=(
+            "a joined-run failure is a tags-query fault, not a failed syntax run: read it through"
+            " incomplete_differences and result_differences of the output reading"))
     if flag is not None:
-        out.update(flag=flag, flag_absent=absent,
+        out.update(flag=flag, flag_absent=absent, b1_basis="gate" if gated else "flag",
                    b1_flag_clean_count_positive=len(b1), b1_first=first(b1),
                    b2_flag_set_count_zero=len(b2), b2_first=first(b2),
                    b2_by_pool=dict(sorted(b2_group.items())), b2_by_dialect=dict(sorted(b2_dialect.items())))
+        if gated:
+            out.update(gate_flag_splits=len(splits), gate_flag_splits_first=first(splits))
     if native_of is not None:
         out["flag_set_count_zero_by_dialect_native"] = {f"{d}/{n}": c for (d, n), c in sorted(hidden.items())}
     return out
@@ -282,7 +313,7 @@ def cmd_compare(a):
     flag = {"k1": "K1", "k2": "K2", "k3": None, "probe": "K2"}[a.kind]
     summary = dict(population=a.population, kind=a.kind, base=a.base_commit, proto=a.proto_commit,
                    output=output_reading(base, proto),
-                   verdict=verdict_reading(proto, flag, group_of, native_of))
+                   verdict=verdict_reading(proto, flag, group_of, native_of, gated=a.kind != "probe"))
     if bh["probe"]:
         summary["base_failed_syntax_runs"] = sum(s["ReportErr"] for r in base.values() for s in r["probe"])
     Path(a.out).write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
