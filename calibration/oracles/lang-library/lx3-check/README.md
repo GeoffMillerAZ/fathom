@@ -99,8 +99,22 @@ records which dialects were copied.
 `verify_projection.py` replays the frozen input hashes against the exact raw
 runner and compares `extract` and `extract -rows` bytes on each accepted
 original with no syntax diagnostics and each accepted original of both
-withheld dialects. Pass the supported baseline and candidate CLI binaries
-with `--base-cli`, `--candidate-cli` and an ignored `--wire-tree`.
+withheld dialects. On a withheld dialect (LX-53b N-D2) it removes
+`syntax_error_count` from both sides first and requires the rest to be
+byte-identical, no file to list a position, and the candidate's count to be
+the admitted count: the raw door's count for a withheld dialect the
+tree-sitter door reads (TypeScript with TSX, and Dockerfile), zero for any
+other withheld dialect, and a zero count printed as none. Pass the supported
+baseline and candidate CLI binaries with `--base-cli`, `--candidate-cli` and
+an ignored `--wire-tree`. Two baselines:
+
+- The extract baseline, `--base-cli`, runs only `extract`, so the historical
+  baseline built at `ed488fdbe`, which has no `check` verb, still runs.
+- The check baseline, `--check-base-cli`, is optional. Give an exact build of
+  `8a2ec2e08`, the commit LX-53b step 1 starts from. On a withheld dialect the
+  candidate's `check -strict` bytes must then equal the baseline's. Without
+  it the verifier requires only that the candidate's `check` withholds every
+  finding.
 Before reading inputs, the verifier checks the aggregate against the digest in
 the published reading and compares any per-dialect shard with its aggregate
 partition. It regenerates the whole published table from the full receipt (the

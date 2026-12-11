@@ -550,3 +550,204 @@ class PinnedBinaries(unittest.TestCase):
                 capture_output=True, text=True, cwd=name)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("--dotnet", run.stderr)
+
+
+class WithheldWire(unittest.TestCase):
+    """LX-53b N-D2: a withheld dialect's extract and rows carry the tree-sitter door's count and no position.
+
+    The wire proof admits exactly that count and nothing else: everything else stays byte-identical."""
+
+    @staticmethod
+    def extract(results):
+        import json
+
+        files = [{"path": p, "error": "", "result": r} for p, r in results]
+        return (json.dumps({"schema_version": 1, "files": files}, indent=2) + "\n").encode()
+
+    @staticmethod
+    def rows(results):
+        import json
+
+        lines = [{"row": "header", "rows_version": 2, "schema_version": 1}]
+        for path, r in results:
+            line = {"row": "file", "path": path, "error": "", "dialect": r["dialect"], "incomplete": r["incomplete"],
+                    "has_result": True, "null_arrays": []}
+            line.update({k: r[k] for k in ("syntax_error_count",) if k in r})
+            lines.append(line)
+            for i, site in enumerate(r.get("syntax_errors", [])):
+                lines.append({"row": "syntax_error", "path": path, "i": i, **site})
+            for i, symbol in enumerate(r["symbols"]):
+                lines.append({"row": "symbol", "path": path, "i": i, **symbol})
+        return b"".join(json.dumps(l, separators=(",", ":")).encode() + b"\n" for l in lines)
+
+    @staticmethod
+    def result(**extra):
+        r = {"dialect": "typescript", "skipped": "", "symbols": [{"name": "<module>", "line": 1}],
+             "incomplete": False, "notes": []}
+        r.update(extra)
+        return r
+
+    def base(self):
+        return [("bad.ts", self.result()), ("clean.ts", self.result())]
+
+    def candidate(self, **flagged):
+        return [("bad.ts", self.result(**({"syntax_error_count": 2} | flagged))), ("clean.ts", self.result())]
+
+    counts = {"bad.ts": 2, "clean.ts": 0}
+
+    def admit(self, before, after, counts=None):
+        from verify_projection import withheld_wire
+
+        for render, rows in ((self.extract, False), (self.rows, True)):
+            withheld_wire(render(before), render(after), counts or self.counts, rows)
+
+    def test_the_door_count_is_admitted_and_nothing_else(self):
+        self.admit(self.base(), self.candidate())
+        self.admit(self.base(), self.base(), {"bad.ts": 0, "clean.ts": 0})
+
+    def test_a_planted_count_difference_fails(self):
+        """Control 1: the admitted count is exact, the raw door's own."""
+        for label, after, counts in (
+            ("one more", self.candidate(syntax_error_count=3), None),
+            ("one fewer", self.candidate(syntax_error_count=1), None),
+            ("count dropped", self.base(), None),
+            ("count on the wrong file", self.candidate(), {"bad.ts": 0, "clean.ts": 2}),
+        ):
+            for render, rows in ((self.extract, False), (self.rows, True)):
+                from verify_projection import withheld_wire
+
+                with self.subTest(label, rows=rows), self.assertRaisesRegex(ValueError, "withheld count differs"):
+                    withheld_wire(render(self.base()), render(after), counts or self.counts, rows)
+
+    def test_a_listed_position_fails(self):
+        """Control 2: a withheld file lists no position."""
+        from verify_projection import withheld_wire
+
+        site = {"line": 1, "column": 0, "end_line": 1, "kind": "error"}
+        after = self.candidate(syntax_errors=[site])
+        for render, rows in ((self.extract, False), (self.rows, True)):
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "withheld file lists a position"):
+                withheld_wire(render(self.base()), render(after), self.counts, rows)
+
+    def test_a_printed_zero_count_fails(self):
+        """Control 3: a withheld file with no unfit node prints no count."""
+        from verify_projection import withheld_wire
+
+        after = [self.candidate()[0], ("clean.ts", self.result(syntax_error_count=0))]
+        for render, rows in ((self.extract, False), (self.rows, True)):
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "withheld file prints a zero count"):
+                withheld_wire(render(self.base()), render(after), self.counts, rows)
+
+    def test_any_other_change_fails(self):
+        from verify_projection import withheld_wire
+
+        moved = self.candidate()
+        moved[0][1]["symbols"][0]["line"] = 2
+        smuggled = self.candidate()
+        smuggled[1][1]["symbols"][0]["syntax_error_count"] = 2
+        for label, after in (("a moved symbol", moved), ("a count key elsewhere", smuggled),
+                             ("an incomplete read", [("bad.ts", self.result(syntax_error_count=2, incomplete=True)),
+                                                     self.candidate()[1]])):
+            for render, rows in ((self.extract, False), (self.rows, True)):
+                with self.subTest(label, rows=rows), self.assertRaisesRegex(ValueError, "wire projection changed"):
+                    withheld_wire(render(self.base()), render(after), self.counts, rows)
+
+    def test_check_output_is_byte_identical_to_base(self):
+        """Control 4: check output for a withheld file does not change, and still withholds."""
+        import json
+
+        from verify_projection import withheld_check
+
+        row = {"path": "bad.ts", "checked": False, "check_state": "ceiling", "reason": "grammar-false-alarms",
+               "syntax_error_count": 0, "syntax_errors": []}
+        same = json.dumps({"files": [row]}, indent=2).encode()
+        withheld_check(same, same, ["bad.ts"])
+        changed = json.dumps({"files": [row]}, indent=1).encode()
+        with self.assertRaisesRegex(ValueError, "withheld check output changed"):
+            withheld_check(same, changed, ["bad.ts"])
+        counted = json.dumps({"files": [row | {"syntax_error_count": 2}]}, indent=2).encode()
+        with self.assertRaisesRegex(ValueError, "withholding failed"):
+            withheld_check(counted, counted, ["bad.ts"])
+
+
+FAKE_CLI = '''
+import json, sys
+from pathlib import Path
+
+config = json.loads(Path(__file__).with_suffix(".json").read_text())
+verb, args = sys.argv[1], sys.argv[2:]
+rows = "-rows" in args
+paths = [a for a in args[2:] if a not in ("-rows", "-strict")]
+if verb == "check":
+    if not config["check"]:
+        sys.stderr.write("unknown verb check\\n")
+        sys.exit(2)
+    files = [{"path": p, "checked": False, "check_state": "ceiling", "reason": "grammar-false-alarms",
+              "syntax_error_count": 0, "syntax_errors": []} for p in paths]
+    sys.stdout.write(json.dumps({"files": files}, indent=2) + "\\n")
+    sys.exit(0)
+counts = config["counts"]
+if rows:
+    out = [{"row": "header"}]
+    for p in paths:
+        line = {"row": "file", "path": p}
+        if counts.get(p):
+            line["syntax_error_count"] = counts[p]
+        out += [line, {"row": "symbol", "path": p, "i": 0}]
+    sys.stdout.write("".join(json.dumps(l, separators=(",", ":")) + "\\n" for l in out))
+else:
+    files = []
+    for p in paths:
+        result = {"dialect": config["dialect"], "notes": []}
+        if counts.get(p):
+            result["syntax_error_count"] = counts[p]
+        files.append({"path": p, "error": "", "result": result})
+    sys.stdout.write(json.dumps({"schema_version": 1, "files": files}, indent=2) + "\\n")
+'''
+
+
+class WithheldWireRun(unittest.TestCase):
+    """verify_wire end to end on fake CLIs: the extract baseline needs no check verb, and only the
+    tree-sitter door's withheld dialects admit a count."""
+
+    def cli(self, root, name, dialect, counts, check):
+        import json
+        import stat
+        import sys
+
+        path = Path(root) / name
+        path.write_text(f"#!{sys.executable}\n" + FAKE_CLI)
+        path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        path.with_suffix(".json").write_text(json.dumps({"dialect": dialect, "counts": counts, "check": check}))
+        return str(path)
+
+    def run_wire(self, dialect, raw, printed, base_check=False, check_base=False):
+        from verify_projection import verify_wire
+
+        cases = [({"path": p, "origin": "o", "mutation": "original", "dialect": dialect,
+                   "door": {"native": True, "observed": True, "count": n, "dialect": dialect}}, b"x\n", [])
+                 for p, n in raw.items()]
+        observations = [{"dialect": dialect, "count": n} for n in raw.values()]
+        with tempfile.TemporaryDirectory() as root:
+            base = self.cli(root, "base", dialect, {}, base_check)
+            candidate = self.cli(root, "candidate", dialect, printed, True)
+            return verify_wire(base, candidate, Path(root) / "tree", cases, observations, True,
+                               base if check_base else None)
+
+    def test_the_extract_baseline_needs_no_check_verb(self):
+        report = self.run_wire("typescript", {"bad.ts": 2, "clean.ts": 0}, {"bad.ts": 2})
+        self.assertEqual(report, {"withheld": 2, "withheld_flagged": 1})
+        with self.assertRaisesRegex(ValueError, "unexpected check exit"):
+            self.run_wire("typescript", {"bad.ts": 2}, {"bad.ts": 2}, check_base=True)
+        self.run_wire("typescript", {"bad.ts": 2}, {"bad.ts": 2}, base_check=True, check_base=True)
+
+    def test_a_dockerfile_door_count_is_admitted(self):
+        self.run_wire("dockerfile", {"Dockerfile": 1}, {"Dockerfile": 1})
+
+    def test_a_planted_count_on_a_document_or_native_ceiling_fails(self):
+        """Control: a withheld dialect the tree-sitter door does not read keeps no count, whatever the raw door says."""
+        for dialect, path in (("cmake", "CMakeLists.txt"), ("templ", "page.templ")):
+            with self.subTest(dialect):
+                self.run_wire(dialect, {path: 3}, {})
+                with self.assertRaisesRegex(ValueError, "withheld count differs"):
+                    self.run_wire(dialect, {path: 3}, {path: 3})

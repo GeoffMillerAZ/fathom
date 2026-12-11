@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
 
 from replay import DIALECTS, invoke, tally
@@ -99,9 +100,94 @@ def wire(cli, verb, root, paths, rows=False, strict=False):
     return result.stdout
 
 
-def verify_wire(base, candidate, tree, inputs, withheld):
+COUNT_KEY = "syntax_error_count"
+# LX-53b N-D2: the withheld dialects whose count is the tree-sitter door's report. Any other withheld
+# dialect (a document or native ceiling such as CMake or Templ) keeps no count.
+DOOR_COUNTED = frozenset({"typescript", "dockerfile"})
+
+
+def admitted_count(dialect, raw_count):
+    """The count a withheld file's extract prints: the raw door's for a tree-sitter door dialect, else zero."""
+    return raw_count if dialect in DOOR_COUNTED else 0
+EXTRACT_COUNT = re.compile(rb',\n[ ]*"syntax_error_count": (-?\d+)(?=[,\n])')
+ROWS_COUNT = re.compile(rb',"syntax_error_count":(-?\d+)(?=[,}])')
+
+
+def strip_count(data, rows):
+    """Remove each file's syntax_error_count from extract or extract -rows bytes.
+
+    Returns the remaining bytes and each path's printed count (None when it
+    prints none). The remaining bytes must parse to the document with exactly
+    those keys removed, so no other byte can be dropped by the removal. A file
+    that lists a syntax position fails: a withheld dialect lists none."""
+    if rows:
+        lines, counts = [], {}
+        for line in data.splitlines(keepends=True):
+            doc = json.loads(line)
+            if doc.get("row") == "syntax_error":
+                raise ValueError(f"withheld file lists a position: {doc.get('path')}")
+            if doc.get("row") == "file":
+                stripped, n = ROWS_COUNT.subn(b"", line)
+                if n != (COUNT_KEY in doc) or json.loads(stripped) != {k: v for k, v in doc.items() if k != COUNT_KEY}:
+                    raise ValueError(f"wire projection changed: a count key outside the file row: {doc['path']}")
+                counts[doc["path"]] = doc.get(COUNT_KEY)
+                line = stripped
+            lines.append(line)
+        return b"".join(lines), counts
+    doc = json.loads(data)
+    counts = {}
+    for f in doc["files"]:
+        result = f.get("result") or {}
+        if result.get("syntax_errors"):
+            raise ValueError(f"withheld file lists a position: {f['path']}")
+        counts[f["path"]] = result.pop(COUNT_KEY, None)
+    stripped, n = EXTRACT_COUNT.subn(b"", data)
+    if n != sum(c is not None for c in counts.values()) or json.loads(stripped) != doc:
+        raise ValueError("wire projection changed: a count key outside a file's result")
+    return stripped, counts
+
+
+def withheld_wire(before, after, counts, rows):
+    """LX-53b N-D2 on a withheld dialect: extract and rows gain the tree-sitter door's count, nothing else.
+
+    counts maps each path to the raw door's count. The candidate prints that
+    count exactly, prints none when it is zero, and lists no position. With
+    the count removed from both sides the bytes are identical."""
+    before, _ = strip_count(before, rows)
+    stripped, printed = strip_count(after, rows)
+    if set(printed) != set(counts):
+        raise ValueError("wire projection changed: the files differ")
+    for path, want in sorted(counts.items()):
+        got = printed[path]
+        if got == 0:
+            raise ValueError(f"withheld file prints a zero count: {path}, rows={rows}")
+        if (got or 0) != want:
+            raise ValueError(f"withheld count differs: {path} printed {got}, raw door {want}, rows={rows}")
+    if before != stripped:
+        raise ValueError(f"wire projection changed: rows={rows}")
+
+
+def withheld_check(before, after, names):
+    """check output on a withheld dialect withholds every finding, and is byte-identical to the
+    check baseline's when one is given (before is None without one)."""
+    if before is not None and before != after:
+        raise ValueError(f"withheld check output changed: {names[0]}")
+    for row, path in zip(json.loads(after)["files"], names, strict=True):
+        check = (row["path"], row["checked"], row["check_state"], row["reason"],
+                 row["syntax_error_count"], row["syntax_errors"])
+        if check != (path, False, "ceiling", "grammar-false-alarms", 0, []):
+            raise ValueError(f"withholding failed: {path}")
+
+
+def verify_wire(base, candidate, tree, inputs, observations, withheld, check_base=None):
+    """Compare extract and extract -rows of base and candidate on the accepted originals.
+
+    base needs only the extract verb, so the historical extract baseline
+    (which predates check) still runs. check_base, when given, is the check
+    baseline: on a withheld dialect its check -strict bytes must equal the
+    candidate's."""
     selected = defaultdict(list)
-    for case, raw, siblings in inputs:
+    for (case, raw, siblings), observed in zip(inputs, observations, strict=True):
         if case["mutation"] != "original" or case["door"]["native"] is not True:
             continue
         if not withheld and (
@@ -109,30 +195,34 @@ def verify_wire(base, candidate, tree, inputs, withheld):
             or case["door"]["dialect"] != case["dialect"]
         ):
             continue
-        selected[case["origin"]].append((case["path"], raw))
+        selected[case["origin"]].append((case["path"], raw, admitted_count(observed["dialect"], observed["count"])))
     report = Counter()
     for identity, paths in sorted(selected.items()):
         root = tree / identity
-        for path, raw in paths:
+        for path, raw, _ in paths:
             f = root / path
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(raw)
         for i in range(0, len(paths), 96):
-            names = [p for p, _ in paths[i:i+96]]
+            batch = paths[i:i+96]
+            names = [p for p, _, _ in batch]
             for rows in (False, True):
                 before = wire(base, "extract", root, names, rows=rows)
                 after = wire(candidate, "extract", root, names, rows=rows)
-                if before != after:
+                if withheld:
+                    try:
+                        withheld_wire(before, after, {p: n for p, _, n in batch}, rows)
+                    except ValueError as e:
+                        raise ValueError(f"{e}: {root.name}/{names[0]}") from None
+                elif before != after:
                     raise ValueError(f"wire projection changed: {root.name}/{names[0]}, rows={rows}")
             if withheld:
-                result = json.loads(wire(candidate, "check", root, names, strict=True))
-                for row, path in zip(result["files"], names, strict=True):
-                    check = (row["path"], row["checked"], row["check_state"], row["reason"],
-                             row["syntax_error_count"], row["syntax_errors"])
-                    if check != (path, False, "ceiling", "grammar-false-alarms", 0, []):
-                        raise ValueError(f"withholding failed: {root.name}/{path}")
-                    report["withheld"] += 1
-            report["byte_identical"] += len(names)
+                withheld_check(wire(check_base, "check", root, names, strict=True) if check_base else None,
+                               wire(candidate, "check", root, names, strict=True), names)
+                report["withheld"] += len(names)
+                report["withheld_flagged"] += sum(n > 0 for _, _, n in batch)
+            else:
+                report["byte_identical"] += len(names)
     return dict(report)
 
 
@@ -201,6 +291,7 @@ def main():
     p.add_argument("--raw-door", required=True)
     p.add_argument("--base-cli")
     p.add_argument("--candidate-cli")
+    p.add_argument("--check-base-cli", help="check baseline, an exact build of the base the candidate's check must equal")
     p.add_argument("--wire-tree", type=Path)
     p.add_argument("--check-tree", type=Path)
     p.add_argument("--dialect", action="append", choices=DIALECTS)
@@ -234,7 +325,8 @@ def main():
         if a.check_tree:
             report.update(verify_candidate(a.candidate_cli, a.check_tree / dialect, inputs, states, observations))
         if a.wire_tree:
-            report.update(verify_wire(a.base_cli, a.candidate_cli, a.wire_tree / dialect, inputs, ceiling))
+            report.update(verify_wire(a.base_cli, a.candidate_cli, a.wire_tree / dialect, inputs, observations, ceiling,
+                                      a.check_base_cli))
         output[dialect] = report
         print(dialect, report, flush=True)
     print(json.dumps(output, sort_keys=True))
