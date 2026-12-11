@@ -1,38 +1,65 @@
 #!/usr/bin/env python3
-"""Fixtures for the ratio and governing arithmetic of cost.py and for its plan checks."""
+"""Fixtures for cost.py: the ratio and governing arithmetic, the ties of the runs to the
+preregistration, the report, and the plan checks."""
 
+import datetime
 import unittest
 
 import cost
 
 BASE = "b" * 40
 HEAD = "h" * 40
+ORDERS_SHA = "o" * 64
+SCHEDULE = [("base", "A"), ("head", "A"), ("base", "B"), ("head", "B"), ("head", "C"), ("base", "C")]
+
+
+def orders_prereg():
+    return {"orders": {"A": ["p", "q"], "B": ["q", "p"], "C": ["p", "q"]},
+            "schedule": [{"side": s, "order": o} for s, o in SCHEDULE],
+            "duplicates": [["p", "q"]]}
 
 
 def pool(name, cpu, files=10, size=1000, **faults):
     p = {"pool": name, "files": files, "bytes": size, "cpu_ns": cpu, "errors": 0,
-         "dialect_mismatch": 0, "skipped": {}}
+         "dialect_mismatch": 0, "skipped": {}, "modules_at_span": 3, "rewarm": 3, "rewarm_cpu_ns": 1}
     p.update(faults)
     return p
 
 
-def run(commit, order, pools):
-    return {"tree_commit": commit, "order": order, "result": {"pools": pools}}
+def run(commit, order, pools, slot):
+    return {"tree_commit": commit, "order": order,
+            "started_at": f"2026-12-11T0{slot}:00:00.000000Z",
+            "finished_at": f"2026-12-11T0{slot}:30:00.000000Z",
+            "orders_sha256": ORDERS_SHA, "plan_sha256": "plan-" + order, "driver_sha256": "d" * 64,
+            "result": {"go_version": "go1.0", "gomaxprocs": 4, "num_cpu": 8, "grammars": 3, "pools": pools}}
 
 
 def six(base_cpu, head_cpu):
-    """Six runs over pools p and q; *_cpu maps order to (p, q) CPU."""
+    """The six runs in schedule order over pools p and q; *_cpu maps order to (p, q) CPU."""
     runs = []
-    for order in "ABC":
-        runs.append(run(BASE, order, [pool("p", base_cpu[order][0]), pool("q", base_cpu[order][1])]))
-        runs.append(run(HEAD, order, [pool("p", head_cpu[order][0]), pool("q", head_cpu[order][1])]))
+    for slot, (side, order) in enumerate(SCHEDULE, 1):
+        commit, cpu = (BASE, base_cpu) if side == "base" else (HEAD, head_cpu)
+        runs.append(run(commit, order, [pool("p", cpu[order][0]), pool("q", cpu[order][1])], slot))
     return runs
+
+
+def flat():
+    return six({o: (100, 100) for o in "ABC"}, {o: (100, 100) for o in "ABC"})
+
+
+def ratios(runs, prereg=None, orders_sha=ORDERS_SHA):
+    return cost.ratios(runs, prereg or orders_prereg(), orders_sha, BASE, HEAD, 1.10)
+
+
+def find(runs, side, order):
+    commit = BASE if side == "base" else HEAD
+    return next(r for r in runs if r["tree_commit"] == commit and r["order"] == order)
 
 
 class Ratios(unittest.TestCase):
     def test_highest_order_governs(self):
-        rep = cost.ratios(six({"A": (100, 200), "B": (100, 200), "C": (100, 200)},
-                              {"A": (105, 210), "B": (108, 190), "C": (102, 220)}), BASE, HEAD, 1.10)
+        rep = ratios(six({"A": (100, 200), "B": (100, 200), "C": (100, 200)},
+                         {"A": (105, 210), "B": (108, 190), "C": (102, 220)}))
         p, q = rep["pools"]
         self.assertEqual(p["pool"], "p")
         self.assertAlmostEqual(p["ratios"]["A"], 1.05)
@@ -47,56 +74,178 @@ class Ratios(unittest.TestCase):
         self.assertFalse(rep["trigger"])
 
     def test_one_order_over_the_line_fires(self):
-        rep = cost.ratios(six({"A": (100, 100), "B": (100, 100), "C": (100, 100)},
-                              {"A": (100, 100), "B": (100, 100), "C": (100, 111)}), BASE, HEAD, 1.10)
+        rep = ratios(six({o: (100, 100) for o in "ABC"},
+                         {"A": (100, 100), "B": (100, 100), "C": (100, 111)}))
         self.assertTrue(rep["pools"][1]["over_line"])
         self.assertTrue(rep["trigger"])
 
     def test_head_over_base_not_the_reverse(self):
-        rep = cost.ratios(six({"A": (200, 100), "B": (200, 100), "C": (200, 100)},
-                              {"A": (100, 100), "B": (100, 100), "C": (100, 100)}), BASE, HEAD, 1.10)
+        rep = ratios(six({o: (200, 100) for o in "ABC"}, {o: (100, 100) for o in "ABC"}))
         self.assertAlmostEqual(rep["pools"][0]["governing"], 0.5)
 
-    def test_ratios_pair_runs_of_the_same_order(self):
+    def test_ratios_pair_runs_of_the_same_order_whatever_the_input_order(self):
         runs = six({"A": (100, 100), "B": (50, 100), "C": (100, 100)},
                    {"A": (100, 100), "B": (55, 100), "C": (100, 100)})
-        rep = cost.ratios(list(reversed(runs)), BASE, HEAD, 1.10)
+        rep = ratios(list(reversed(runs)))
         self.assertAlmostEqual(rep["pools"][0]["ratios"]["B"], 1.10)
 
     def test_a_missing_side_is_refused(self):
-        runs = six({o: (1, 1) for o in "ABC"}, {o: (1, 1) for o in "ABC"})
         with self.assertRaisesRegex(ValueError, "lacks"):
-            cost.ratios(runs[:-1], BASE, HEAD, 1.10)
+            ratios(flat()[:-1])
 
     def test_a_duplicate_run_is_refused(self):
-        runs = six({o: (1, 1) for o in "ABC"}, {o: (1, 1) for o in "ABC"})
+        runs = flat()
         with self.assertRaisesRegex(ValueError, "two"):
-            cost.ratios(runs + [runs[0]], BASE, HEAD, 1.10)
+            ratios(runs + [runs[0]])
 
     def test_a_foreign_commit_is_refused(self):
-        runs = six({o: (1, 1) for o in "ABC"}, {o: (1, 1) for o in "ABC"})
+        runs = flat()
         runs[0]["tree_commit"] = "c" * 40
         with self.assertRaisesRegex(ValueError, "neither"):
-            cost.ratios(runs, BASE, HEAD, 1.10)
+            ratios(runs)
 
     def test_a_run_with_a_fault_is_refused(self):
         for fault in ({"errors": 1}, {"dialect_mismatch": 1}, {"skipped": {"read-deadline": 1}}, {"cpu_ns": 0}):
-            runs = six({o: (1, 1) for o in "ABC"}, {o: (1, 1) for o in "ABC"})
+            runs = flat()
             runs[3]["result"]["pools"][0].update(fault)
             with self.assertRaises(ValueError, msg=str(fault)):
-                cost.ratios(runs, BASE, HEAD, 1.10)
+                ratios(runs)
 
     def test_sides_reading_different_files_are_refused(self):
-        runs = six({o: (1, 1) for o in "ABC"}, {o: (1, 1) for o in "ABC"})
+        runs = flat()
         runs[1]["result"]["pools"][0]["files"] = 11
         with self.assertRaisesRegex(ValueError, "different files"):
-            cost.ratios(runs, BASE, HEAD, 1.10)
+            ratios(runs)
 
     def test_a_different_pool_set_is_refused(self):
-        runs = six({o: (1, 1) for o in "ABC"}, {o: (1, 1) for o in "ABC"})
+        runs = flat()
         runs[5]["result"]["pools"].pop()
         with self.assertRaisesRegex(ValueError, "pool set"):
-            cost.ratios(runs, BASE, HEAD, 1.10)
+            ratios(runs)
+
+
+class Modules(unittest.TestCase):
+    """K761: a span that started with fewer pooled modules than the run's grammars is refused."""
+
+    def test_a_span_with_fewer_modules_than_grammars_is_refused(self):
+        runs = flat()
+        runs[2]["result"]["pools"][1]["modules_at_span"] = 2
+        with self.assertRaisesRegex(ValueError, "modules"):
+            ratios(runs)
+
+    def test_a_pool_without_its_rewarm_is_refused(self):
+        runs = flat()
+        runs[4]["result"]["pools"][0]["rewarm"] = 0
+        with self.assertRaisesRegex(ValueError, "rewarm"):
+            ratios(runs)
+
+
+class Prereg(unittest.TestCase):
+    """K762: the runs are tied to the preregistration."""
+
+    def test_a_record_carries_utc_start_and_finish(self):
+        t0 = datetime.datetime(2026, 12, 11, 8, 0, 0, tzinfo=datetime.timezone.utc)
+        t1 = t0 + datetime.timedelta(minutes=5)
+        rec = cost.make_record(commit=HEAD, order="A", orders_sha256=ORDERS_SHA, plan_sha256="p",
+                               driver_sha256="d", binary_sha256="x", result={}, started=t0, finished=t1)
+        self.assertEqual(rec["started_at"], "2026-12-11T08:00:00.000000Z")
+        self.assertEqual(rec["finished_at"], "2026-12-11T08:05:00.000000Z")
+
+    def test_a_record_without_timestamps_is_refused(self):
+        runs = flat()
+        del runs[0]["finished_at"]
+        with self.assertRaisesRegex(ValueError, "finished_at"):
+            ratios(runs)
+
+    def test_an_order_outside_the_prereg_is_refused(self):
+        runs = flat()
+        find(runs, "head", "C")["order"] = "D"
+        find(runs, "base", "C")["order"] = "D"
+        with self.assertRaisesRegex(ValueError, "order"):
+            ratios(runs)
+
+    def test_an_order_of_the_prereg_without_runs_is_refused(self):
+        prereg = orders_prereg()
+        prereg["orders"]["D"] = ["p", "q"]
+        with self.assertRaisesRegex(ValueError, "lacks"):
+            ratios(flat(), prereg)
+
+    def test_sides_with_different_plans_are_refused(self):
+        runs = flat()
+        find(runs, "head", "B")["plan_sha256"] = "other"
+        with self.assertRaisesRegex(ValueError, "plan_sha256"):
+            ratios(runs)
+
+    def test_runs_under_different_orders_files_are_refused(self):
+        runs = flat()
+        runs[3]["orders_sha256"] = "x" * 64
+        with self.assertRaisesRegex(ValueError, "orders_sha256"):
+            ratios(runs)
+
+    def test_runs_under_an_orders_file_other_than_the_one_given_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "orders_sha256"):
+            ratios(flat(), orders_sha="y" * 64)
+
+    def test_runs_of_different_drivers_are_refused(self):
+        runs = flat()
+        runs[5]["driver_sha256"] = "e" * 64
+        with self.assertRaisesRegex(ValueError, "driver_sha256"):
+            ratios(runs)
+
+    def test_runs_under_different_go_versions_are_refused(self):
+        runs = flat()
+        runs[1]["result"]["go_version"] = "go2.0"
+        with self.assertRaisesRegex(ValueError, "go_version"):
+            ratios(runs)
+
+    def test_runs_under_different_gomaxprocs_are_refused(self):
+        runs = flat()
+        runs[1]["result"]["gomaxprocs"] = 8
+        with self.assertRaisesRegex(ValueError, "gomaxprocs"):
+            ratios(runs)
+
+    def test_runs_on_different_cpu_counts_are_refused(self):
+        runs = flat()
+        runs[1]["result"]["num_cpu"] = 10
+        with self.assertRaisesRegex(ValueError, "num_cpu"):
+            ratios(runs)
+
+    def test_head_first_in_order_a_is_refused(self):
+        runs = flat()
+        b, h = find(runs, "base", "A"), find(runs, "head", "A")
+        for k in ("started_at", "finished_at"):
+            b[k], h[k] = h[k], b[k]
+        with self.assertRaisesRegex(ValueError, "schedule"):
+            ratios(runs)
+
+    def test_base_first_in_order_c_is_refused(self):
+        runs = flat()
+        b, h = find(runs, "base", "C"), find(runs, "head", "C")
+        for k in ("started_at", "finished_at"):
+            b[k], h[k] = h[k], b[k]
+        with self.assertRaisesRegex(ValueError, "schedule"):
+            ratios(runs)
+
+    def test_overlapping_runs_are_refused(self):
+        runs = flat()
+        runs[2]["finished_at"] = "2026-12-11T04:10:00.000000Z"
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            ratios(runs)
+
+
+class Report(unittest.TestCase):
+    """K764: each ratio stands beside both sides' CPU, the file count and the duplicate spread."""
+
+    def test_report_carries_cpu_files_and_duplicate_spread(self):
+        rep = ratios(six({"A": (100, 200), "B": (100, 200), "C": (100, 200)},
+                         {"A": (105, 210), "B": (108, 190), "C": (102, 220)}))
+        p = rep["pools"][0]
+        self.assertEqual(p["files"], 10)
+        self.assertEqual(p["cpu_ms"]["B"], {"base": 100 / 1e6, "head": 108 / 1e6})
+        self.assertEqual(p["duplicate"]["partner"], "q")
+        self.assertAlmostEqual(p["duplicate"]["spread"]["A"]["base"], 0.5)
+        self.assertAlmostEqual(p["duplicate"]["spread"]["B"]["head"], 108 / 190)
+        self.assertAlmostEqual(rep["pools"][1]["duplicate"]["spread"]["C"]["head"], 220 / 102)
 
 
 def pools_doc():

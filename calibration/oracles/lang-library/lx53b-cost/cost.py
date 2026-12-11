@@ -3,11 +3,13 @@
 
 run     Copies main.go into a gitignored directory of the tree under test, builds it with that
         tree's module, removes the copy, and runs the binary once over every pool in one order.
-        Writes one run record: the tree's commit, the order, the digests of the plan, the driver
-        source and the binary, and the driver's own output.
-ratios  Reads run records. Per pool and order, ratio = CPU(head) / CPU(base) for the run pair of
-        that order. The highest ratio of the orders governs the pool. The trigger fires when any
-        pool's governing ratio is over the line.
+        Writes one run record: the tree's commit, the order, the UTC start and finish, the digests
+        of the orders file, the plan, the driver source and the binary, and the driver's output.
+ratios  Reads run records against the orders file. Per pool and order, ratio = CPU(head) / CPU(base)
+        for the run pair of that order. The highest ratio of the orders governs the pool. The
+        trigger fires when any pool's governing ratio is over the line. It refuses runs that are not
+        the preregistered ones: orders, plans, driver, toolchain, machine shape and the schedule by
+        UTC start and finish.
 
 The pools come from one or more pool files (the subjects.json shape: pool, subject, perFile with
 path, dialect and sha256). A pool added later, such as the Dockerfile pool of N-C4, is one more
@@ -15,6 +17,7 @@ pool file and one more name in each order; nothing here changes.
 """
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -99,6 +102,33 @@ def build(tree, out, go_cmd, build_flags=""):
         shutil.rmtree(pkg)
 
 
+UTC_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
+
+
+def utc(t):
+    return t.astimezone(datetime.timezone.utc).strftime(UTC_FORMAT)
+
+
+def parse_utc(text):
+    return datetime.datetime.strptime(text, UTC_FORMAT).replace(tzinfo=datetime.timezone.utc)
+
+
+def make_record(commit, order, orders_sha256, plan_sha256, driver_sha256, binary_sha256, result, started, finished):
+    return {
+        "tree_commit": commit,
+        "order": order,
+        "started_at": utc(started),
+        "finished_at": utc(finished),
+        "orders_sha256": orders_sha256,
+        "plan_sha256": plan_sha256,
+        "driver_sha256": driver_sha256,
+        "binary_sha256": binary_sha256,
+        "gomaxprocs_env": os.environ.get("GOMAXPROCS", ""),
+        "gogc_env": os.environ.get("GOGC", ""),
+        "result": result,
+    }
+
+
 def cmd_run(a):
     pools = load_pools(a.pools)
     orders_doc = json.loads(Path(a.orders).read_text())
@@ -108,48 +138,84 @@ def cmd_run(a):
     a.bin_dir.mkdir(parents=True, exist_ok=True)
     binary = a.bin_dir / f"lx53b-cost-{commit[:12]}"
     build(a.tree, binary, a.go, a.build_flags)
+    started = datetime.datetime.now(datetime.timezone.utc)
     proc = subprocess.run([str(binary)], input=plan_bytes, stdout=subprocess.PIPE, check=True)
+    finished = datetime.datetime.now(datetime.timezone.utc)
     result = json.loads(proc.stdout)
     if result["vcs_revision"] != commit or result["vcs_modified"] != "false":
         raise RuntimeError(f"the binary stamps {result['vcs_revision']} modified={result['vcs_modified']},"
                            f" the tree is {commit}")
-    record = {
-        "tree_commit": commit,
-        "order": a.order,
-        "orders_sha256": sha256_file(a.orders),
-        "plan_sha256": sha256_bytes(plan_bytes),
-        "driver_sha256": sha256_file(DRIVER),
-        "binary_sha256": sha256_file(binary),
-        "gomaxprocs_env": os.environ.get("GOMAXPROCS", ""),
-        "gogc_env": os.environ.get("GOGC", ""),
-        "result": result,
-    }
+    record = make_record(commit, a.order, sha256_file(a.orders), sha256_bytes(plan_bytes), sha256_file(DRIVER),
+                         sha256_file(binary), result, started, finished)
     Path(a.out).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
     for p in result["pools"]:
         print(f"{p['position']:>2} {p['pool']:<42} files={p['files']:>5} cpu_ms={p['cpu_ns'] / 1e6:10.2f}"
-              f" wall_ms={p['wall_ns'] / 1e6:10.2f}")
+              f" wall_ms={p['wall_ns'] / 1e6:10.2f} modules={p['modules_at_span']}"
+              f" rewarm_ms={p['rewarm_cpu_ns'] / 1e6:.2f}")
 
 
 def run_faults(run):
     """Why a run cannot be read, per pool. Empty when it can."""
     faults = []
+    grammars = run["result"]["grammars"]
     for p in run["result"]["pools"]:
         if p["errors"] or p["dialect_mismatch"] or p["skipped"]:
             faults.append(f"{p['pool']}: errors={p['errors']} dialect_mismatch={p['dialect_mismatch']}"
                           f" skipped={p['skipped']}")
         if p["cpu_ns"] <= 0:
             faults.append(f"{p['pool']}: no CPU time recorded")
+        if p["modules_at_span"] < grammars:
+            faults.append(f"{p['pool']}: {p['modules_at_span']} modules at the span, fewer than {grammars} grammars")
+        if p["rewarm"] < grammars:
+            faults.append(f"{p['pool']}: rewarm read {p['rewarm']} files, fewer than {grammars} grammars")
     return faults
 
 
-def ratios(runs, base, head, line):
-    """Per pool: the ratio of each order and the governing (highest) ratio. Raises on a schedule or
-    a run that cannot be read."""
-    pairs = {}
+RECORD_FIELDS = ("tree_commit", "order", "started_at", "finished_at", "orders_sha256", "plan_sha256",
+                 "driver_sha256", "result")
+SAME_IN_RECORDS = ("orders_sha256", "driver_sha256")
+SAME_IN_RESULTS = ("go_version", "gomaxprocs", "num_cpu")
+
+
+def check_prereg(runs, sides, orders_doc, orders_sha256):
+    """The runs are the preregistered ones: one orders file, one driver, one toolchain and machine
+    shape, equal plans on the two sides of an order, and the schedule kept with no overlap."""
+    for field in SAME_IN_RECORDS:
+        if len({r[field] for r in runs}) != 1:
+            raise ValueError(f"the runs differ in {field}")
+    if runs[0]["orders_sha256"] != orders_sha256:
+        raise ValueError("the runs' orders_sha256 is not the orders file given")
+    for field in SAME_IN_RESULTS:
+        if len({r["result"][field] for r in runs}) != 1:
+            raise ValueError(f"the runs differ in {field}")
+    for o in orders_doc["orders"]:
+        plans = {r["plan_sha256"] for r in runs if r["order"] == o}
+        if len(plans) != 1:
+            raise ValueError(f"order {o}: the two sides differ in plan_sha256")
+    timed = sorted(zip(runs, sides), key=lambda rs: parse_utc(rs[0]["started_at"]))
+    for (r1, _), (r2, _) in zip(timed, timed[1:]):
+        if parse_utc(r1["finished_at"]) > parse_utc(r2["started_at"]):
+            raise ValueError(f"runs overlap: order {r1['order']} and order {r2['order']}")
+    got = [(side, r["order"]) for r, side in timed]
+    want = [(s["side"], s["order"]) for s in orders_doc["schedule"]]
+    if got != want:
+        raise ValueError(f"the runs do not follow the schedule: {got}, want {want}")
+
+
+def ratios(runs, orders_doc, orders_sha256, base, head, line):
+    """Per pool: both sides' CPU and the ratio of each order, the governing (highest) ratio and the
+    duplicate spread. Raises on a run that cannot be read or that is not the preregistered one."""
+    for run in runs:
+        for field in RECORD_FIELDS:
+            if field not in run:
+                raise ValueError(f"a run record lacks {field}")
+    pairs, sides = {}, []
     for run in runs:
         side = {base: "base", head: "head"}.get(run["tree_commit"])
         if side is None:
             raise ValueError(f"run of {run['tree_commit']} is neither base nor head")
+        if run["order"] not in orders_doc["orders"]:
+            raise ValueError(f"order {run['order']} is not in the orders file")
         key = (run["order"], side)
         if key in pairs:
             raise ValueError(f"two {side} runs of order {run['order']}")
@@ -157,38 +223,59 @@ def ratios(runs, base, head, line):
         if faults:
             raise ValueError(f"{side} run of order {run['order']}: " + "; ".join(faults))
         pairs[key] = {p["pool"]: p for p in run["result"]["pools"]}
-    orders = sorted({o for o, _ in pairs})
+        sides.append(side)
+    orders = sorted(orders_doc["orders"])
     for o in orders:
         if (o, "base") not in pairs or (o, "head") not in pairs:
             raise ValueError(f"order {o} lacks a base or a head run")
+    check_prereg(runs, sides, orders_doc, orders_sha256)
     pool_names = sorted(pairs[(orders[0], "base")])
     for key, got in pairs.items():
         if sorted(got) != pool_names:
             raise ValueError(f"run {key} reads a different pool set")
+    partner = {}
+    for a_, b_ in orders_doc.get("duplicates", []):
+        partner[a_], partner[b_] = b_, a_
     table = []
     for name in pool_names:
-        per = {}
+        per, cpu_ms = {}, {}
         for o in orders:
             b, h = pairs[(o, "base")][name], pairs[(o, "head")][name]
             if b["files"] != h["files"] or b["bytes"] != h["bytes"]:
                 raise ValueError(f"{name} order {o}: the two sides read different files")
             per[o] = h["cpu_ns"] / b["cpu_ns"]
+            cpu_ms[o] = {"base": b["cpu_ns"] / 1e6, "head": h["cpu_ns"] / 1e6}
         governing = max(per.values())
-        table.append({"pool": name, "ratios": per, "governing": governing,
-                      "governing_order": min(o for o in orders if per[o] == governing),
-                      "over_line": governing > line})
+        row = {"pool": name, "files": pairs[(orders[0], "base")][name]["files"], "cpu_ms": cpu_ms,
+               "ratios": per, "governing": governing,
+               "governing_order": min(o for o in orders if per[o] == governing),
+               "over_line": governing > line, "duplicate": None}
+        if name in partner:
+            other = partner[name]
+            row["duplicate"] = {"partner": other, "spread": {
+                o: {s: pairs[(o, s)][name]["cpu_ns"] / pairs[(o, s)][other]["cpu_ns"] for s in ("base", "head")}
+                for o in orders}}
+        table.append(row)
     return {"base": base, "head": head, "line": line, "orders": orders, "pools": table,
             "trigger": any(r["over_line"] for r in table)}
 
 
 def cmd_ratios(a):
     runs = [json.loads(Path(p).read_text()) for p in a.runs]
-    rep = ratios(runs, a.base, a.head, a.line)
+    orders_doc = json.loads(Path(a.orders).read_text())
+    rep = ratios(runs, orders_doc, sha256_file(a.orders), a.base, a.head, a.line)
     if a.out:
         Path(a.out).write_text(json.dumps(rep, indent=1, sort_keys=True) + "\n")
     for r in rep["pools"]:
-        cells = " ".join(f"{o}={r['ratios'][o]:.4f}" for o in rep["orders"])
-        print(f"{r['pool']:<42} {cells} governing={r['governing']:.4f}{' OVER' if r['over_line'] else ''}")
+        cells = " ".join(f"{o}={r['ratios'][o]:.4f} ({r['cpu_ms'][o]['head']:.1f}/{r['cpu_ms'][o]['base']:.1f} ms)"
+                         for o in rep["orders"])
+        dup = ""
+        if r["duplicate"]:
+            dup = f" vs {r['duplicate']['partner']}: " + " ".join(
+                f"{o}={r['duplicate']['spread'][o]['base']:.3f}/{r['duplicate']['spread'][o]['head']:.3f}"
+                for o in rep["orders"])
+        print(f"{r['pool']:<42} files={r['files']:>5} {cells} governing={r['governing']:.4f}"
+              f"{' OVER' if r['over_line'] else ''}{dup}")
     print("trigger:", "FIRES" if rep["trigger"] else "does not fire", f"(line {rep['line']})")
 
 
@@ -208,6 +295,7 @@ def main(argv=None):
     r.set_defaults(fn=cmd_run)
     q = sub.add_parser("ratios", help="per-pool ratios and the governing ratio")
     q.add_argument("runs", nargs="+", type=Path)
+    q.add_argument("--orders", type=Path, required=True, help="the preregistered orders file")
     q.add_argument("--base", required=True, help="the baseline commit (full hash)")
     q.add_argument("--head", required=True, help="the commit under test (full hash)")
     q.add_argument("--line", type=float, default=1.10)
