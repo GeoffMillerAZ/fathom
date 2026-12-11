@@ -61,7 +61,7 @@ One header line, one line per symbol (`START-END kind name  signature`, nested b
 fathom-lang outline -format json -max-nodes 50 app.py web/index.ts
 ```
 
-**Unknown here.** `END` is `?` when the extractor computed no end line, so that symbol's span and its children are not known. `incomplete` or `skipped=REASON` in the header says the read was partial, and symbols may be missing. A footer ending in `omitted=N` says `-max-nodes` dropped N nodes. The outline holds only strings the read carries, never source text, so it cannot show a body: read the lines it names.
+**Unknown here.** `END` is `?` when the extractor computed no end line, so that symbol's span and its children are not known. `incomplete` or `skipped=REASON` in the header says the read was partial, and symbols may be missing. `syntax_error_count=N` in the header of a TypeScript, TSX or JavaScript file says its grammar could not fit N places in it: the reader may have missed declarations there, so the outline is what was read, not everything the file holds, and its nesting does not say which symbol is innermost. A footer ending in `omitted=N` says `-max-nodes` dropped N nodes. The outline holds only strings the read carries, never source text, so it cannot show a body: read the lines it names.
 
 ## 2. Which function a stack-trace line or a diff hunk belongs to
 
@@ -91,7 +91,7 @@ Lines 7 to 14 reach both `A` and `B` and no single symbol holds them, so `status
 
 **Unknown here.** `status` is `unknown` when the read cannot decide: the file read incomplete or skipped, or a symbol with no end line may hold the line. Then `enclosing` is a hint or null, and `complete` false says `touched` may be missing symbols. `none` means the read was complete and no symbol holds the range, which is a fact about the file, not a failure to look. Act on `found` and `none`. Treat `unknown` as "read the file". Exit 2 is a bad query (a line below 1, an end below the start). Exit 1 is a file that could not be read, with its `error` set.
 
-On Python, JavaScript and TypeScript the reader emits a symbol that spans the whole file, so every line is `found`, often as that module symbol. Check `enclosing.canonical` before you treat `found` as inside a function. On Go, `none` is a line outside every declaration (the package clause, imports, top-level comments). Both are measured in [the HLP-1 reading](../bench/readings/library-roadmap/hlp-1-span-lookups.md).
+On Python, JavaScript and TypeScript the reader emits a symbol that spans the whole file, so every line is `found`, often as that module symbol. The exception is a TypeScript, TSX or JavaScript file whose grammar could not fit part of it (`syntax_error_count` above zero in `extract`): the reader may have missed a declaration there, so every line of that file is `unknown`, with the nearest symbol read as the hint. Check `enclosing.canonical` before you treat `found` as inside a function. On Go, `none` is a line outside every declaration (the package clause, imports, top-level comments). Both are measured in [the HLP-1 reading](../bench/readings/library-roadmap/hlp-1-span-lookups.md).
 
 ## 3. Which symbols a diff touches
 
@@ -256,7 +256,7 @@ The canonical kind and dialect narrow the name search.
 fathom-lang find -kind function -dialect go -max 10 A
 ```
 
-Check the last row for skipped paths and truncation.
+Check the last row for skipped paths and truncation. `unfit` in that row lists each TypeScript, TSX or JavaScript file the search read whose grammar could not fit part of it (reason `unfit-syntax`). Its matches are printed, but the reader may have missed declarations in it, so a name not found there is not shown absent, and the run exits 1.
 
 ## 8. Which files depend on this file, and which could not be decided
 

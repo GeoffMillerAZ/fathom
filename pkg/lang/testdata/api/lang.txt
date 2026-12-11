@@ -530,10 +530,14 @@ type Result struct {
 	// Incomplete is true when an engine could not fully read the file: the
 	// symbols, references and facts above are what it did read, and Notes says
 	// why. False means no engine reported a failure, which is not a promise
-	// that every construct was read. Tree-sitter can recover from syntax
-	// errors and still return useful facts. Line scanners such as CMake
-	// and templ have no syntax failure concept. A policy tool that must not pass a file
-	// it could not read should refuse when Incomplete is true.
+	// that every construct was read. A tree-sitter dialect reports the
+	// places its grammar could not fit in SyntaxErrorCount, and does not set
+	// Incomplete for them. Line scanners such as CMake and templ have no
+	// syntax failure concept. A policy tool that must not pass a file it
+	// could not read should refuse when Incomplete is true. In any
+	// tree-sitter dialect a SyntaxErrorCount above zero is a ground not to
+	// state absence; in a withheld dialect it is no ground to refuse a file.
+	// pkg/lang/view applies this to TypeScript and JavaScript only.
 	Incomplete bool `json:"incomplete"`
 	// Notes disclose what the Reader could not know and that may have changed
 	// the result. Empty when nothing did. A note carries a reason and a line,

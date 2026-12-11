@@ -5,7 +5,7 @@
   "tools": [
     {
       "name": "outline_file",
-      "description": "Print the shape of one source file before reading it: its symbols nested by line span, with kinds, names and signatures, and a footer of counts. Read a file under about 50 lines whole instead. A header flag 'incomplete' or 'skipped=' means the outline may be partial, and an end line of '?' means that symbol's span is unknown.",
+      "description": "Print the shape of one source file before reading it: its symbols nested by line span, with kinds, names and signatures, and a footer of counts. Read a file under about 50 lines whole instead. A header flag 'incomplete', 'skipped=' or 'syntax_error_count=' (a TypeScript or JavaScript file the grammar could not fully fit) means the outline may be partial, and an end line of '?' means that symbol's span is unknown.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -40,7 +40,7 @@
     },
     {
       "name": "enclosing_symbol",
-      "description": "Say which symbol contains each source location (a stack-trace line or a diff hunk). status is found, none or unknown; unknown means the read cannot decide, so read the file. For a range, enclosing is the symbol holding the whole range and touched lists every symbol it reaches.",
+      "description": "Say which symbol contains each source location (a stack-trace line or a diff hunk). status is found, none or unknown; unknown means the read cannot decide (the read was partial, or the grammar could not fully fit a TypeScript or JavaScript file), so read the file. For a range, enclosing is the symbol holding the whole range and touched lists every symbol it reaches.",
       "input_schema": {
         "type": "object",
         "properties": {

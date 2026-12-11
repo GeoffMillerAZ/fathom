@@ -89,10 +89,14 @@ Rules:
 8. **Incomplete.** `Result.Incomplete` is true when an engine could not fully read the file, and `Notes` carries a one-line reason
    with no stack. A policy tool that must not pass a file it could not read refuses on it. The doc engine, the HCL reader, the
    Kubernetes (an embedded document too), Helm, generic JSON and TOML, proto, notebook, nginx, Caddy, HAProxy, Rego and go.mod
-   readers, a tree-sitter injected range that failed, and a Go extractor's error set it. Two kinds of engine report nothing:
-   the tree-sitter grammars recover from a syntax error without reporting it (the pinned grammar blobs export no `has_error`),
-   and the line scanners (CMake, templ) have no failure concept. For them `false` means no engine reported a failure, which
-   the type documents. The decode failure travels on an internal field (`DocResult.Incomplete`,
+   readers, a tree-sitter injected range that failed, a tree-sitter whole-file read whose syntax query failed (note
+   `syntax-query-failed`) and a Go extractor's error set it. A tree-sitter dialect reports the places its grammar could not
+   fit in `SyntaxErrorCount`, and does not set `Incomplete` for them. A policy tool refuses on `Incomplete`. In any
+   tree-sitter dialect an unfit count above zero is a ground not to state absence. In a withheld dialect it is no ground to
+   refuse a file. `pkg/lang/view` applies this to the honoured dialects only, TypeScript (with TSX) and JavaScript: every
+   by-line answer for such a file is `unknown`, `find` lists it as `unfit-syntax` and the outline carries the count (LX-53b).
+   The line scanners (CMake, templ) have no failure concept. For them `false` means no engine reported a failure, which the
+   type documents. The decode failure travels on an internal field (`DocResult.Incomplete`,
    `ReportingExtractor`) that only the door reads, so the product's behavior and node output do not change: routing parity is
    byte-identical.
 9. **References.** A `Reference` has `To`, the target exactly as the dialect names it (a Go call `pkg.Func`, a Terraform `var.name`,
