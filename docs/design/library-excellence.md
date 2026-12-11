@@ -175,6 +175,18 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   share and false-alarm count. Above one percent false alarms the check is a `ceiling` and the reader withholds
   the dialect's syntax findings. The command gives the reason `grammar-false-alarms`. A dialect without a pinned
   native syntax oracle reads `unmeasured`. Its debt names the missing oracle, and its capability record cites the behavior test. Publish the reading per dialect.
+- LX-3a (F160) is the `check` verb decided by the file alone. It carries `Result.SyntaxErrors` and
+  `SyntaxErrorCount`, the `syntax_check` evidence metric, the withholding above, the output fields and the verb,
+  and nothing more. Three facts. (1) A zero count is omitted from `extract` and its rows (`omitempty` on both
+  fields), so a clean file and a file with no completed check look alike there. `check` always prints
+  `syntax_error_count` and `syntax_errors`, with `checked` and `clean` telling them apart. (2) The reader applies
+  the withholding: it skips the syntax fill for a dialect whose `check` fact is `ceiling`, so the count stays 0
+  and the list empty, and the verb reports `checked:false` with reason `grammar-false-alarms`. (3) For a
+  tree-sitter dialect the count is the number of captures of the reader's error query (`[(ERROR) (MISSING)]`),
+  so nested error and missing nodes each count, and positions stop at 50 while the count goes on. The Go,
+  HCL, JSON, YAML and TOML readers count one per parser diagnostic, and the JSON, YAML and TOML decoders stop at
+  the first. LX-3 stays open for dialects that need tree context, the BuildKit adapter, emission for
+  TypeScript and Dockerfile, the E3 section of LX-43a and SARIF.
 
 ### 6.2 LX-4a tree reader and `find`, LX-4c supervision, LX-4b `annotate`
 
