@@ -1,0 +1,71 @@
+{
+ "base": "95d18ee71e8c82e372d16380eb730d19be10048c",
+ "kind": "probe",
+ "output": {
+  "incomplete_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "incomplete_first": {
+   "public": [],
+   "raw": []
+  },
+  "proto_syntax_aggregate_sha256": {
+   "public": "eb7216fd7dc8f205a4a9132cd132abe840c55f354642b2177bc1a1cbefa0696a",
+   "raw": "dd37020326c09b663b8afe4bf6be2c626a2b6cb558d63b7d84cd55c93b1d6f0f"
+  },
+  "reads": 24333,
+  "result_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_first": {
+   "public": [],
+   "raw": []
+  }
+ },
+ "population": "lx3",
+ "proto": "9d8e99de24b07b20c7503274b396de143830b896",
+ "verdict": {
+  "a_disagreements": 0,
+  "a_first": [],
+  "b1_basis": "flag",
+  "b1_first": [],
+  "b1_flag_clean_count_positive": 0,
+  "b2_by_dialect": {
+   "csharp": 20
+  },
+  "b2_by_pool": {},
+  "b2_first": [
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tdelete-delimiter",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tdelete-delimiter-2",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tduplicate-operator",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tduplicate-operator-2",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\tSrc/Newtonsoft.Json.Tests/Documentation/Samples/Schema/JTokenIsValidWithMessages.cs\toriginal",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs\tSrc/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs\tduplicate-operator-2",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs\tSrc/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs\tinsert-stray",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs\tSrc/Newtonsoft.Json.Tests/JsonValidatingReaderTests.cs\toriginal",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Schema/JsonSchemaGeneratorTests.cs\tSrc/Newtonsoft.Json.Tests/Schema/JsonSchemaGeneratorTests.cs\tduplicate-operator",
+   "csharp\t4e13299d4b0ec96bd4df9954ef646bd2d1b5bf2a\tSrc/Newtonsoft.Json.Tests/Schema/JsonSchemaGeneratorTests.cs\tSrc/Newtonsoft.Json.Tests/Schema/JsonSchemaGeneratorTests.cs\toriginal"
+  ],
+  "b2_flag_set_count_zero": 20,
+  "failed_syntax_runs": 0,
+  "flag": "K2",
+  "flag_absent": 0,
+  "flag_set_count_zero_by_dialect_native": {
+   "csharp/accepted": 17,
+   "csharp/rejected": 3
+  },
+  "gates": {
+   "query": 11824
+  },
+  "k1_k2_differences": 0,
+  "k1_k2_first": [],
+  "probe_errors": 0,
+  "syntax_steps": 11824
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "base": "95d18ee71e8c82e372d16380eb730d19be10048c",
+ "kind": "k1",
+ "output": {
+  "incomplete_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "incomplete_first": {
+   "public": [],
+   "raw": []
+  },
+  "proto_syntax_aggregate_sha256": {
+   "public": "eb7216fd7dc8f205a4a9132cd132abe840c55f354642b2177bc1a1cbefa0696a",
+   "raw": "dd37020326c09b663b8afe4bf6be2c626a2b6cb558d63b7d84cd55c93b1d6f0f"
+  },
+  "reads": 24333,
+  "result_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_first": {
+   "public": [],
+   "raw": []
+  }
+ },
+ "population": "lx3",
+ "proto": "c9a98754020d333baa969d656a3908fd72c9e60a",
+ "verdict": {
+  "a_disagreements": 0,
+  "a_first": [],
+  "b1_basis": "gate",
+  "b1_first": [],
+  "b1_flag_clean_count_positive": 0,
+  "b2_by_dialect": {},
+  "b2_by_pool": {},
+  "b2_first": [],
+  "b2_flag_set_count_zero": 0,
+  "failed_syntax_runs": 0,
+  "flag": "K1",
+  "flag_absent": 7200,
+  "flag_set_count_zero_by_dialect_native": {
+   "csharp/accepted": 17,
+   "csharp/rejected": 3
+  },
+  "gate_flag_splits": 0,
+  "gate_flag_splits_first": [],
+  "gates": {
+   "query": 9995,
+   "skip": 1829
+  },
+  "k1_k2_differences": 0,
+  "k1_k2_first": [],
+  "probe_errors": 0,
+  "syntax_steps": 11824
+ }
+}

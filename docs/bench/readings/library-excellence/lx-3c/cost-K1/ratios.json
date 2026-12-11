@@ -1,0 +1,881 @@
+{
+ "base": "c17fbd141db74b8119ac4afebf76c22ddfc93622",
+ "head": "c9a98754020d333baa969d656a3908fd72c9e60a",
+ "line": 1.1,
+ "orders": [
+  "A",
+  "B",
+  "C"
+ ],
+ "pools": [
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 4479.964,
+     "head": 4470.897
+    },
+    "B": {
+     "base": 4496.664,
+     "head": 4437.827
+    },
+    "C": {
+     "base": 4414.904,
+     "head": 4363.439
+    }
+   },
+   "duplicate": null,
+   "files": 1578,
+   "governing": 0.9979760998079449,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54/T66/date-fns",
+   "ratios": {
+    "A": 0.9979760998079449,
+    "B": 0.9869154110691837,
+    "C": 0.9883428948851436
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 3630.386,
+     "head": 3891.903
+    },
+    "B": {
+     "base": 3607.082,
+     "head": 3772.663
+    },
+    "C": {
+     "base": 3630.442,
+     "head": 3695.208
+    }
+   },
+   "duplicate": {
+    "partner": "LX-6/gcanti/fp-ts",
+    "spread": {
+     "A": {
+      "base": 1.0366187321930407,
+      "head": 1.022733525814548
+     },
+     "B": {
+      "base": 1.018005043342548,
+      "head": 1.0019895505437733
+     },
+     "C": {
+      "base": 1.005353478570301,
+      "head": 0.9720504532867267
+     }
+    }
+   },
+   "files": 204,
+   "governing": 1.0720355907057817,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54/T66/fp-ts",
+   "ratios": {
+    "A": 1.0720355907057817,
+    "B": 1.0459044180309736,
+    "C": 1.017839701061193
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 376.221,
+     "head": 372.101
+    },
+    "B": {
+     "base": 411.479,
+     "head": 377.431
+    },
+    "C": {
+     "base": 377.733,
+     "head": 386.721
+    }
+   },
+   "duplicate": {
+    "partner": "LX-6/tailwindlabs/headlessui",
+    "spread": {
+     "A": {
+      "base": 1.0069750946830294,
+      "head": 1.0022436622601463
+     },
+     "B": {
+      "base": 1.1154396655949947,
+      "head": 0.9912960117664054
+     },
+     "C": {
+      "base": 0.9646208888446246,
+      "head": 1.0337894734028192
+     }
+    }
+   },
+   "files": 85,
+   "governing": 1.023794585064053,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54/T66/headlessui",
+   "ratios": {
+    "A": 0.9890489898224714,
+    "B": 0.917254586503807,
+    "C": 1.023794585064053
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 3211.016,
+     "head": 3221.588
+    },
+    "B": {
+     "base": 3040.803,
+     "head": 3214.555
+    },
+    "C": {
+     "base": 3187.015,
+     "head": 3136.279
+    }
+   },
+   "duplicate": null,
+   "files": 435,
+   "governing": 1.057140169882758,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-54/T66/kysely",
+   "ratios": {
+    "A": 1.0032924158584073,
+    "B": 1.057140169882758,
+    "C": 0.9840804012532103
+   },
+   "skip": {
+    "path": "site/src/components/snippets.generated.ts",
+    "reason": "generated",
+    "sha256": "6d0ad16a0b63fa6dad2d24055e886cead1567c3117e23b139bc21035ce05f63d"
+   }
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 19704.784,
+     "head": 19546.213
+    },
+    "B": {
+     "base": 19554.032,
+     "head": 19391.392
+    },
+    "C": {
+     "base": 19442.604,
+     "head": 19427.152
+    }
+   },
+   "duplicate": null,
+   "files": 2136,
+   "governing": 0.9992052504901092,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54/T66/mikro-orm",
+   "ratios": {
+    "A": 0.9919526648959969,
+    "B": 0.9916825338119525,
+    "C": 0.9992052504901092
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 31.284,
+     "head": 32.119
+    },
+    "B": {
+     "base": 32.461,
+     "head": 31.286
+    },
+    "C": {
+     "base": 33.077,
+     "head": 34.479
+    }
+   },
+   "duplicate": {
+    "partner": "LX-6/react-bootstrap/react-bootstrap",
+    "spread": {
+     "A": {
+      "base": 0.9531992687385741,
+      "head": 0.9931049409436646
+     },
+     "B": {
+      "base": 1.0680068434559453,
+      "head": 0.9870334731993564
+     },
+     "C": {
+      "base": 0.9289726450598214,
+      "head": 1.049972592727937
+     }
+    }
+   },
+   "files": 17,
+   "governing": 1.042385947939656,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54/T66/react-bootstrap",
+   "ratios": {
+    "A": 1.026690960235264,
+    "B": 0.9638027171066819,
+    "C": 1.042385947939656
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 4562.183,
+     "head": 4503.309
+    },
+    "B": {
+     "base": 4497.083,
+     "head": 4526.826
+    },
+    "C": {
+     "base": 4539.339,
+     "head": 4509.411
+    }
+   },
+   "duplicate": {
+    "partner": "LX-6/ReactiveX/rxjs",
+    "spread": {
+     "A": {
+      "base": 1.0065964504446543,
+      "head": 0.995613235109772
+     },
+     "B": {
+      "base": 1.0007062893351868,
+      "head": 1.0051817590357701
+     },
+     "C": {
+      "base": 1.011144254048897,
+      "head": 0.9938744213396621
+     }
+    }
+   },
+   "files": 585,
+   "governing": 1.0066138427954299,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-54/T66/rxjs",
+   "ratios": {
+    "A": 0.9870952129715095,
+    "B": 1.0066138427954299,
+    "C": 0.993406969605046
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 2632.987,
+     "head": 2618.926
+    },
+    "B": {
+     "base": 2638.844,
+     "head": 2608.682
+    },
+    "C": {
+     "base": 2619.969,
+     "head": 2707.888
+    }
+   },
+   "duplicate": null,
+   "files": 194,
+   "governing": 1.0335572672806435,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54/T66/vscode-ls",
+   "ratios": {
+    "A": 0.9946596773930141,
+    "B": 0.9885699950432841,
+    "C": 1.0335572672806435
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 2507.102,
+     "head": 2501.667
+    },
+    "B": {
+     "base": 2515.754,
+     "head": 2477.798
+    },
+    "C": {
+     "base": 2519.08,
+     "head": 2484.211
+    }
+   },
+   "duplicate": null,
+   "files": 389,
+   "governing": 0.9978321584044048,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54f/eslint",
+   "ratios": {
+    "A": 0.9978321584044048,
+    "B": 0.9849126742916835,
+    "C": 0.9861580418247932
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 395.134,
+     "head": 389.773
+    },
+    "B": {
+     "base": 391.912,
+     "head": 380.904
+    },
+    "C": {
+     "base": 382.62,
+     "head": 376.649
+    }
+   },
+   "duplicate": null,
+   "files": 82,
+   "governing": 0.9864324507635385,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54f/koa",
+   "ratios": {
+    "A": 0.9864324507635385,
+    "B": 0.971912061891445,
+    "C": 0.9843944383461398
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 1927.343,
+     "head": 1930.181
+    },
+    "B": {
+     "base": 1932.194,
+     "head": 1937.76
+    },
+    "C": {
+     "base": 1934.363,
+     "head": 1919.031
+    }
+   },
+   "duplicate": null,
+   "files": 461,
+   "governing": 1.002880663121819,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-54f/mocha",
+   "ratios": {
+    "A": 1.001472493479365,
+    "B": 1.002880663121819,
+    "C": 0.9920738765164553
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 3356.328,
+     "head": 3357.334
+    },
+    "B": {
+     "base": 3320.815,
+     "head": 3393.269
+    },
+    "C": {
+     "base": 3397.532,
+     "head": 3451.366
+    }
+   },
+   "duplicate": null,
+   "files": 373,
+   "governing": 1.0218181380173241,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-54f/openlayers",
+   "ratios": {
+    "A": 1.0002997323265188,
+    "B": 1.0218181380173241,
+    "C": 1.0158450310401785
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 9623.715,
+     "head": 9656.229
+    },
+    "B": {
+     "base": 9845.926,
+     "head": 9562.719
+    },
+    "C": {
+     "base": 9609.134,
+     "head": 9605.701
+    }
+   },
+   "duplicate": null,
+   "files": 746,
+   "governing": 1.003378528977635,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54f/webpack",
+   "ratios": {
+    "A": 1.003378528977635,
+    "B": 0.9712361234484191,
+    "C": 0.9996427357553761
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 1398.381,
+     "head": 1397.799
+    },
+    "B": {
+     "base": 1390.211,
+     "head": 1393.409
+    },
+    "C": {
+     "base": 1389.907,
+     "head": 1395.774
+    }
+   },
+   "duplicate": null,
+   "files": 257,
+   "governing": 1.004221145731333,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54j/excalidraw",
+   "ratios": {
+    "A": 0.9995838044138186,
+    "B": 1.0023003702315691,
+    "C": 1.004221145731333
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 935.787,
+     "head": 929.798
+    },
+    "B": {
+     "base": 916.917,
+     "head": 931.605
+    },
+    "C": {
+     "base": 927.185,
+     "head": 962.513
+    }
+   },
+   "duplicate": null,
+   "files": 168,
+   "governing": 1.0381024283179732,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54j/grommet",
+   "ratios": {
+    "A": 0.9936000393251884,
+    "B": 1.0160188981118248,
+    "C": 1.0381024283179732
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 816.922,
+     "head": 805.939
+    },
+    "B": {
+     "base": 811.879,
+     "head": 809.152
+    },
+    "C": {
+     "base": 806.329,
+     "head": 834.297
+    }
+   },
+   "duplicate": {
+    "partner": "LX-6-TSX/tailwindlabs/headlessui",
+    "spread": {
+     "A": {
+      "base": 0.9946766931208556,
+      "head": 0.9782178337996201
+     },
+     "B": {
+      "base": 1.030810856106814,
+      "head": 0.9672095091467204
+     },
+     "C": {
+      "base": 1.0506900973120605,
+      "head": 1.0339905635473328
+     }
+    }
+   },
+   "files": 115,
+   "governing": 1.0346855935976507,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-54j/headlessui",
+   "ratios": {
+    "A": 0.9865556319942418,
+    "B": 0.996641125093764,
+    "C": 1.0346855935976507
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 440.853,
+     "head": 442.027
+    },
+    "B": {
+     "base": 447.537,
+     "head": 441.79
+    },
+    "C": {
+     "base": 449.93,
+     "head": 446.486
+    }
+   },
+   "duplicate": {
+    "partner": "LX-6-TSX/react-bootstrap/react-bootstrap",
+    "spread": {
+     "A": {
+      "base": 0.9753471269657253,
+      "head": 0.995560790814373
+     },
+     "B": {
+      "base": 1.0725486201814194,
+      "head": 1.0045476250028422
+     },
+     "C": {
+      "base": 1.0237105497270818,
+      "head": 1.000100797193806
+     }
+    }
+   },
+   "files": 216,
+   "governing": 1.0026630191923385,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54j/react-bootstrap",
+   "ratios": {
+    "A": 1.0026630191923385,
+    "B": 0.987158603646179,
+    "C": 0.9923454759629275
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 230.018,
+     "head": 229.122
+    },
+    "B": {
+     "base": 237.732,
+     "head": 226.171
+    },
+    "C": {
+     "base": 225.668,
+     "head": 221.392
+    }
+   },
+   "duplicate": null,
+   "files": 117,
+   "governing": 0.9961046526793556,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-54j/redash",
+   "ratios": {
+    "A": 0.9961046526793556,
+    "B": 0.951369609476217,
+    "C": 0.9810518106244571
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 451.996,
+     "head": 443.998
+    },
+    "B": {
+     "base": 417.265,
+     "head": 439.79
+    },
+    "C": {
+     "base": 439.509,
+     "head": 446.441
+    }
+   },
+   "duplicate": {
+    "partner": "LX-54j/react-bootstrap",
+    "spread": {
+     "A": {
+      "base": 1.025275999029155,
+      "head": 1.0044590036355245
+     },
+     "B": {
+      "base": 0.9323586653170576,
+      "head": 0.9954729622671405
+     },
+     "C": {
+      "base": 0.9768386193407863,
+      "head": 0.9998992129652442
+     }
+    }
+   },
+   "files": 216,
+   "governing": 1.0539824811570584,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-6-TSX/react-bootstrap/react-bootstrap",
+   "ratios": {
+    "A": 0.9823051531429482,
+    "B": 1.0539824811570584,
+    "C": 1.0157721457353546
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 821.294,
+     "head": 823.885
+    },
+    "B": {
+     "base": 787.612,
+     "head": 836.584
+    },
+    "C": {
+     "base": 767.428,
+     "head": 806.871
+    }
+   },
+   "duplicate": {
+    "partner": "LX-54j/headlessui",
+    "spread": {
+     "A": {
+      "base": 1.0053517961323113,
+      "head": 1.0222671939191428
+     },
+     "B": {
+      "base": 0.9701100779796004,
+      "head": 1.033902159297635
+     },
+     "C": {
+      "base": 0.951755424894801,
+      "head": 0.9671268145516525
+     }
+    }
+   },
+   "files": 115,
+   "governing": 1.0621778235984216,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-6-TSX/tailwindlabs/headlessui",
+   "ratios": {
+    "A": 1.0031547777044518,
+    "B": 1.0621778235984216,
+    "C": 1.0513963524916996
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 4532.286,
+     "head": 4523.151
+    },
+    "B": {
+     "base": 4493.909,
+     "head": 4503.49
+    },
+    "C": {
+     "base": 4489.309,
+     "head": 4537.204
+    }
+   },
+   "duplicate": {
+    "partner": "LX-54/T66/rxjs",
+    "spread": {
+     "A": {
+      "base": 0.9934467775624082,
+      "head": 1.0044060933859968
+     },
+     "B": {
+      "base": 0.9992942091573582,
+      "head": 0.9948449531746968
+     },
+     "C": {
+      "base": 0.9889785715497345,
+      "head": 1.0061633326392294
+     }
+    }
+   },
+   "files": 586,
+   "governing": 1.010668679745591,
+   "governing_order": "C",
+   "over_line": false,
+   "pool": "LX-6/ReactiveX/rxjs",
+   "ratios": {
+    "A": 0.9979844608217575,
+    "B": 1.0021319968873423,
+    "C": 1.010668679745591
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 3502.142,
+     "head": 3805.393
+    },
+    "B": {
+     "base": 3543.285,
+     "head": 3765.172
+    },
+    "C": {
+     "base": 3611.11,
+     "head": 3801.457
+    }
+   },
+   "duplicate": {
+    "partner": "LX-54/T66/fp-ts",
+    "spread": {
+     "A": {
+      "base": 0.9646748307204799,
+      "head": 0.9777717995540999
+     },
+     "B": {
+      "base": 0.9823134045746673,
+      "head": 0.9980143999079695
+     },
+     "C": {
+      "base": 0.9946750285502426,
+      "head": 1.0287531852063538
+     }
+    }
+   },
+   "files": 204,
+   "governing": 1.0865901496855352,
+   "governing_order": "A",
+   "over_line": false,
+   "pool": "LX-6/gcanti/fp-ts",
+   "ratios": {
+    "A": 1.0865901496855352,
+    "B": 1.0626218325649786,
+    "C": 1.0527114931419979
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 32.82,
+     "head": 32.342
+    },
+    "B": {
+     "base": 30.394,
+     "head": 31.697
+    },
+    "C": {
+     "base": 35.606,
+     "head": 32.838
+    }
+   },
+   "duplicate": {
+    "partner": "LX-54/T66/react-bootstrap",
+    "spread": {
+     "A": {
+      "base": 1.0490985807441504,
+      "head": 1.0069429309754352
+     },
+     "B": {
+      "base": 0.9363235883059672,
+      "head": 1.0131368663299878
+     },
+     "C": {
+      "base": 1.0764579617256704,
+      "head": 0.9524058122335335
+     }
+    }
+   },
+   "files": 17,
+   "governing": 1.0428703033493452,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-6/react-bootstrap/react-bootstrap",
+   "ratios": {
+    "A": 0.9854357099329677,
+    "B": 1.0428703033493452,
+    "C": 0.9222602932090097
+   },
+   "skip": null
+  },
+  {
+   "cpu_ms": {
+    "A": {
+     "base": 373.615,
+     "head": 371.268
+    },
+    "B": {
+     "base": 368.894,
+     "head": 380.745
+    },
+    "C": {
+     "base": 391.587,
+     "head": 374.081
+    }
+   },
+   "duplicate": {
+    "partner": "LX-54/T66/headlessui",
+    "spread": {
+     "A": {
+      "base": 0.9930732202614952,
+      "head": 0.9977613604908345
+     },
+     "B": {
+      "base": 0.8965074766877532,
+      "head": 1.0087804128436721
+     },
+     "C": {
+      "base": 1.0366767002088777,
+      "head": 0.967314937642383
+     }
+    }
+   },
+   "files": 86,
+   "governing": 1.0321257597033293,
+   "governing_order": "B",
+   "over_line": false,
+   "pool": "LX-6/tailwindlabs/headlessui",
+   "ratios": {
+    "A": 0.9937181323019686,
+    "B": 1.0321257597033293,
+    "C": 0.9552947365464124
+   },
+   "skip": null
+  }
+ ],
+ "trigger": false
+}

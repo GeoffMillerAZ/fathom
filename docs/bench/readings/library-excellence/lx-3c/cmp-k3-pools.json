@@ -1,0 +1,47 @@
+{
+ "base": "95d18ee71e8c82e372d16380eb730d19be10048c",
+ "kind": "k3",
+ "output": {
+  "incomplete_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "incomplete_first": {
+   "public": [],
+   "raw": []
+  },
+  "proto_syntax_aggregate_sha256": {
+   "public": "9d5985c71984023fccc432b52f1bd125cb04027c38c4f5f9820ce7ecb33a525b",
+   "raw": "6754276295a0a9846017b9536155ba5fc6d70ff6f80ede5fd7312e8d7eb3d4a5"
+  },
+  "reads": 9382,
+  "result_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_first": {
+   "public": [],
+   "raw": []
+  }
+ },
+ "population": "pools",
+ "proto": "09eccef34404d5d3049455271378d589fdf229e1",
+ "verdict": {
+  "a_disagreements": 0,
+  "a_first": [],
+  "failed_syntax_runs": null,
+  "gates": {
+   "joined": 9381
+  },
+  "joined_failure_reads_through": "a joined-run failure is a tags-query fault, not a failed syntax run: read it through incomplete_differences and result_differences of the output reading",
+  "joined_steps": 9381,
+  "k1_k2_differences": 0,
+  "k1_k2_first": [],
+  "probe_errors": 0,
+  "syntax_steps": 9381
+ }
+}

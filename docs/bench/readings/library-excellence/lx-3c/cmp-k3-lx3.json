@@ -1,0 +1,51 @@
+{
+ "base": "95d18ee71e8c82e372d16380eb730d19be10048c",
+ "kind": "k3",
+ "output": {
+  "incomplete_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "incomplete_first": {
+   "public": [],
+   "raw": []
+  },
+  "proto_syntax_aggregate_sha256": {
+   "public": "eb7216fd7dc8f205a4a9132cd132abe840c55f354642b2177bc1a1cbefa0696a",
+   "raw": "dd37020326c09b663b8afe4bf6be2c626a2b6cb558d63b7d84cd55c93b1d6f0f"
+  },
+  "reads": 24333,
+  "result_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_differences": {
+   "public": 0,
+   "raw": 0
+  },
+  "syntax_first": {
+   "public": [],
+   "raw": []
+  }
+ },
+ "population": "lx3",
+ "proto": "09eccef34404d5d3049455271378d589fdf229e1",
+ "verdict": {
+  "a_disagreements": 0,
+  "a_first": [],
+  "failed_syntax_runs": null,
+  "flag_set_count_zero_by_dialect_native": {
+   "csharp/accepted": 17,
+   "csharp/rejected": 3
+  },
+  "gates": {
+   "joined": 11824
+  },
+  "joined_failure_reads_through": "a joined-run failure is a tags-query fault, not a failed syntax run: read it through incomplete_differences and result_differences of the output reading",
+  "joined_steps": 11824,
+  "k1_k2_differences": 0,
+  "k1_k2_first": [],
+  "probe_errors": 0,
+  "syntax_steps": 11824
+ }
+}

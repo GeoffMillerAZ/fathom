@@ -1,0 +1,197 @@
+{
+ "duplicates": [
+  [
+   "LX-6/react-bootstrap/react-bootstrap",
+   "LX-54/T66/react-bootstrap"
+  ],
+  [
+   "LX-6/tailwindlabs/headlessui",
+   "LX-54/T66/headlessui"
+  ],
+  [
+   "LX-6-TSX/react-bootstrap/react-bootstrap",
+   "LX-54j/react-bootstrap"
+  ],
+  [
+   "LX-6-TSX/tailwindlabs/headlessui",
+   "LX-54j/headlessui"
+  ],
+  [
+   "LX-6/gcanti/fp-ts",
+   "LX-54/T66/fp-ts"
+  ],
+  [
+   "LX-6/ReactiveX/rxjs",
+   "LX-54/T66/rxjs"
+  ]
+ ],
+ "expected_skip": {
+  "path": "site/src/components/snippets.generated.ts",
+  "pool": "LX-54/T66/kysely",
+  "reason": "generated",
+  "ruling": "F167-R2",
+  "sha256": "6d0ad16a0b63fa6dad2d24055e886cead1567c3117e23b139bc21035ce05f63d"
+ },
+ "note": "N-B9 orders and warm-up files, preregistered before any timing. A: ascending by pool bytes, the LX-54 programs (LX-54, LX-54f, LX-54j) before LX-6 and LX-6-TSX, so each duplicate pair is split. B: A reversed. C: all 24 ascending by bytes (ties by name) as S, then C[k] = S[(11k+13) mod 24]. schedule: the six runs in time order, side base = c17fbd141, head = 95d18ee71; cost.py ratios checks the run start times against it. duplicates: the same subject under two programs; the report gives each pair's CPU ratio per order and side beside every ratio. expected_skip: the one member ruling F167-R2 names as skipped by the reader (reason generated); its Extract stays inside the pool span, it counts as one skip and no dialect mismatch, and no other skip is admitted (F167-R4).",
+ "orders": {
+  "A": [
+   "LX-54/T66/react-bootstrap",
+   "LX-54f/koa",
+   "LX-54/T66/headlessui",
+   "LX-54j/redash",
+   "LX-54j/react-bootstrap",
+   "LX-54j/headlessui",
+   "LX-54f/mocha",
+   "LX-54j/grommet",
+   "LX-54/T66/vscode-ls",
+   "LX-54j/excalidraw",
+   "LX-54/T66/fp-ts",
+   "LX-54/T66/kysely",
+   "LX-54f/eslint",
+   "LX-54/T66/date-fns",
+   "LX-54/T66/rxjs",
+   "LX-54f/openlayers",
+   "LX-54f/webpack",
+   "LX-54/T66/mikro-orm",
+   "LX-6/react-bootstrap/react-bootstrap",
+   "LX-6/tailwindlabs/headlessui",
+   "LX-6-TSX/react-bootstrap/react-bootstrap",
+   "LX-6-TSX/tailwindlabs/headlessui",
+   "LX-6/gcanti/fp-ts",
+   "LX-6/ReactiveX/rxjs"
+  ],
+  "B": [
+   "LX-6/ReactiveX/rxjs",
+   "LX-6/gcanti/fp-ts",
+   "LX-6-TSX/tailwindlabs/headlessui",
+   "LX-6-TSX/react-bootstrap/react-bootstrap",
+   "LX-6/tailwindlabs/headlessui",
+   "LX-6/react-bootstrap/react-bootstrap",
+   "LX-54/T66/mikro-orm",
+   "LX-54f/webpack",
+   "LX-54f/openlayers",
+   "LX-54/T66/rxjs",
+   "LX-54/T66/date-fns",
+   "LX-54f/eslint",
+   "LX-54/T66/kysely",
+   "LX-54/T66/fp-ts",
+   "LX-54j/excalidraw",
+   "LX-54/T66/vscode-ls",
+   "LX-54j/grommet",
+   "LX-54f/mocha",
+   "LX-54j/headlessui",
+   "LX-54j/react-bootstrap",
+   "LX-54j/redash",
+   "LX-54/T66/headlessui",
+   "LX-54f/koa",
+   "LX-54/T66/react-bootstrap"
+  ],
+  "C": [
+   "LX-54j/excalidraw",
+   "LX-54/T66/react-bootstrap",
+   "LX-54j/grommet",
+   "LX-54f/webpack",
+   "LX-6-TSX/tailwindlabs/headlessui",
+   "LX-6/ReactiveX/rxjs",
+   "LX-6-TSX/react-bootstrap/react-bootstrap",
+   "LX-54/T66/date-fns",
+   "LX-54j/redash",
+   "LX-54/T66/kysely",
+   "LX-54/T66/headlessui",
+   "LX-54/T66/fp-ts",
+   "LX-6/react-bootstrap/react-bootstrap",
+   "LX-54/T66/vscode-ls",
+   "LX-54/T66/mikro-orm",
+   "LX-54f/mocha",
+   "LX-54f/openlayers",
+   "LX-54j/headlessui",
+   "LX-54/T66/rxjs",
+   "LX-54j/react-bootstrap",
+   "LX-54f/eslint",
+   "LX-6/tailwindlabs/headlessui",
+   "LX-6/gcanti/fp-ts",
+   "LX-54f/koa"
+  ]
+ },
+ "pool_bytes": {
+  "LX-54/T66/date-fns": 3046031,
+  "LX-54/T66/fp-ts": 2286482,
+  "LX-54/T66/headlessui": 266461,
+  "LX-54/T66/kysely": 2704317,
+  "LX-54/T66/mikro-orm": 11438001,
+  "LX-54/T66/react-bootstrap": 17218,
+  "LX-54/T66/rxjs": 3061205,
+  "LX-54/T66/vscode-ls": 1930881,
+  "LX-54f/eslint": 2716218,
+  "LX-54f/koa": 229354,
+  "LX-54f/mocha": 1279922,
+  "LX-54f/openlayers": 3703187,
+  "LX-54f/webpack": 8873439,
+  "LX-54j/excalidraw": 2094161,
+  "LX-54j/grommet": 1410549,
+  "LX-54j/headlessui": 1274512,
+  "LX-54j/react-bootstrap": 637226,
+  "LX-54j/redash": 380690,
+  "LX-6-TSX/react-bootstrap/react-bootstrap": 637226,
+  "LX-6-TSX/tailwindlabs/headlessui": 1274512,
+  "LX-6/ReactiveX/rxjs": 3061205,
+  "LX-6/gcanti/fp-ts": 2286482,
+  "LX-6/react-bootstrap/react-bootstrap": 17218,
+  "LX-6/tailwindlabs/headlessui": 266595
+ },
+ "schedule": [
+  {
+   "order": "A",
+   "side": "base"
+  },
+  {
+   "order": "A",
+   "side": "head"
+  },
+  {
+   "order": "B",
+   "side": "base"
+  },
+  {
+   "order": "B",
+   "side": "head"
+  },
+  {
+   "order": "C",
+   "side": "head"
+  },
+  {
+   "order": "C",
+   "side": "base"
+  }
+ ],
+ "warmup": [
+  {
+   "bytes": 2218,
+   "dialect": "typescript",
+   "path": "examples/fp-ts-to-the-max-I.ts",
+   "pin": "669cd3ed7cb5726024331a7a1cf35125669feb30",
+   "sha256": "217fafc6f41f937739f17450e7fa707c6f1b7f407b90463d624dee67e13f41f3",
+   "subject": "fp-ts",
+   "url": "https://github.com/gcanti/fp-ts.git"
+  },
+  {
+   "bytes": 2713,
+   "dialect": "tsx",
+   "path": "playgrounds/react/page-examples/menu/menu.tsx",
+   "pin": "d13526d02a2de92c4ad7b62c15cd980636543fe2",
+   "sha256": "86cd89b1b15bd79b1480c4296a976f6654c9732c572ce1f8e49c42077cdf42dc",
+   "subject": "headlessui",
+   "url": "https://github.com/tailwindlabs/headlessui.git"
+  },
+  {
+   "bytes": 2071,
+   "dialect": "javascript",
+   "path": "tests/lib/rules/no-sync.js",
+   "pin": "a438ec39512c3381f4785a1f3058982ce9845970",
+   "sha256": "89ceff645d9c4bf622fdd77ef82566d5686e7838059d9826f59501f699bbfd8d",
+   "subject": "eslint",
+   "url": "https://github.com/eslint/eslint.git"
+  }
+ ]
+}
