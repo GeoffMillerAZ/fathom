@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 import subprocess
 
 from replay import DIALECTS, invoke, tally
-from receipt_counts import published_digest as receipt_digest, verify_compact_receipt, verify_reading_counts
+from receipt_counts import check_state, published_digest as receipt_digest, verify_compact_receipt, verify_reading_counts
 
 
 reading_path = Path(__file__).resolve().parents[4] / "docs/bench/readings/library-excellence/lx-3-check.md"
@@ -129,18 +129,6 @@ def verify_wire(base, candidate, tree, inputs, withheld):
     return dict(report)
 
 
-def check_state(stats):
-    if stats["rejected"] == 0:
-        return "unmeasured"
-    if stats["false_alarms"] > stats["accepted"] // 100:
-        return "ceiling"
-    if (stats["accepted"] >= 200 and stats["rejected"] >= 500
-            and stats["false_alarms"] == 0 and stats["uncovered"] == 0
-            and 10 * stats["reported"] >= 9 * stats["rejected"]):
-        return "proven"
-    return "partial"
-
-
 def check_projection(case, row, states, positions):
     raw = case["door"]
     dialect = raw["dialect"]
@@ -212,7 +200,7 @@ def main():
     reading = reading_path.read_text()
     compact = reading_path.with_name(reading_path.stem + "-cases.json").read_bytes()
     verify_compact_receipt(reading, compact, receipts, aggregate_digest)
-    verify_reading_counts(reading, stats, states)
+    verify_reading_counts(reading, stats)
     output = {}
     for dialect in dialects:
         cases = receipts[dialect]

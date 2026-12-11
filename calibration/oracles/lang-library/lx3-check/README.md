@@ -103,12 +103,18 @@ withheld dialects. Pass the supported baseline and candidate CLI binaries
 with `--base-cli`, `--candidate-cli` and an ignored `--wire-tree`.
 Before reading inputs, the verifier checks the aggregate against the digest in
 the published reading and compares any per-dialect shard with its aggregate
-partition. It derives all published populations and cells from the full
-receipt, regenerates the committed compact grade projection for byte
-comparison, and checks both published digests. The projection groups three
+partition. It regenerates the whole published table from the full receipt (the
+population line, the header and one row per dialect in name order) and
+compares it byte for byte with the committed text between the two marker
+lines `<!-- lx3-syntax-table:begin -->` and `<!-- lx3-syntax-table:end -->`.
+No count is read out of the reading. A changed digit, a removed row, a row
+appended with or without its leading pipe, and a table row or population
+line outside the markers each fail. It also regenerates the committed
+compact grade projection for byte comparison and checks both published
+digests. The projection groups three
 characters per case: original or mutant, native grade, and raw observation.
 An unavailable mutation uses `---`. The capability generator recomputes
-its coverage from the compact case grades and verifies the same reading.
+its coverage from the compact case grades and renders and compares the same table.
 
 The verifier checks the candidate's dispatched observations after withholding
 on each applicable original and mutant, including the total count, capped

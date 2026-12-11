@@ -9,7 +9,15 @@ import (
 	"strings"
 )
 
-const syntaxTableHeader = "| Dialect | Native parser | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |"
+// The published syntax table sits between two marker lines. The text between
+// them is the table the receipts produce, byte for byte, and nothing is read
+// back out of it (F160-R3(C)).
+const (
+	syntaxTableBegin  = "<!-- lx3-syntax-table:begin -->\n"
+	syntaxTableEnd    = "<!-- lx3-syntax-table:end -->"
+	syntaxTableHeader = "| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |"
+	syntaxTableRule   = "|---|---:|---:|---:|---:|---|"
+)
 
 type syntaxGradeReceipt struct {
 	SchemaVersion   int                 `json:"schema_version"`
@@ -122,56 +130,73 @@ func syntaxGradeCounts(receipt, reading []byte) (map[string]syntaxCounts, error)
 	return counts, nil
 }
 
-func verifySyntaxReading(reading []byte, counts map[string]syntaxCounts) error {
-	lines := strings.Split(string(reading), "\n")
-	header := slices.Index(lines, syntaxTableHeader)
-	if header < 0 || header+2 >= len(lines) || slices.Contains(lines[header+1:], syntaxTableHeader) {
-		return fmt.Errorf("expected exactly one published syntax cell table")
-	}
-	seen := make(map[string]bool, len(counts))
-	for _, line := range lines[header+2:] {
-		if !strings.HasPrefix(line, "|") {
-			break
-		}
-		columns := strings.Split(strings.Trim(line, "|"), "|")
-		if len(columns) != 7 {
-			return fmt.Errorf("invalid published syntax cell row")
-		}
-		for i := range columns {
-			columns[i] = strings.TrimSpace(columns[i])
-		}
-		dialect := columns[0]
-		n, exists := counts[dialect]
-		expected := []string{fmt.Sprint(n.accepted), fmt.Sprint(n.falseAlarms),
-			fmt.Sprintf("%d / %d", n.reported, n.rejected), fmt.Sprint(n.uncovered), n.state()}
-		if !exists || seen[dialect] || !slices.Equal(columns[2:], expected) {
-			return fmt.Errorf("%s: published syntax cell counts differ from the receipts", dialect)
-		}
-		seen[dialect] = true
-	}
-	if len(seen) != len(counts) {
-		return fmt.Errorf("published syntax cell table omits receipt cohorts")
-	}
+// renderSyntaxTable is the whole published table from the receipt counts alone:
+// the population line, a blank line, the header and rule, and one row per
+// dialect in name order. The Python verifier renders the same text.
+func renderSyntaxTable(counts map[string]syntaxCounts) string {
 	var cases, noSite, accepted, rejectedOriginals, rejected int
-	for _, n := range counts {
+	dialects := make([]string, 0, len(counts))
+	for dialect, n := range counts {
+		dialects = append(dialects, dialect)
 		cases += n.cases
 		noSite += n.inapplicable
 		accepted += n.accepted
 		rejectedOriginals += n.rejectedOriginals
 		rejected += n.rejected
 	}
-	const populationPrefix = "Replay population: "
-	want := populationPrefix + fmt.Sprintf("%d cases, %d applicable, %d with no edit site, "+
-		"%d accepted originals, %d rejected originals, %d rejected mutants.",
-		cases, cases-noSite, noSite, accepted, rejectedOriginals, rejected)
-	var populations []string
-	for _, line := range lines {
-		if strings.HasPrefix(line, populationPrefix) {
-			populations = append(populations, line)
+	slices.Sort(dialects)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Replay population: %d cases, %d applicable, %d with no edit site, "+
+		"%d accepted originals, %d rejected originals, %d rejected mutants.\n\n%s\n%s\n",
+		cases, cases-noSite, noSite, accepted, rejectedOriginals, rejected, syntaxTableHeader, syntaxTableRule)
+	for _, dialect := range dialects {
+		n := counts[dialect]
+		fmt.Fprintf(&b, "| %s | %d | %d | %d / %d | %d | %s |\n",
+			dialect, n.accepted, n.falseAlarms, n.reported, n.rejected, n.uncovered, n.state())
+	}
+	return b.String()
+}
+
+// verifySyntaxReading compares the reading's text between its two marker lines
+// with the table the receipts produce. Text that looks like a table row or a
+// population line outside the markers fails too, so a row appended past the
+// block, with or without its leading pipe, is not published.
+func verifySyntaxReading(reading []byte, counts map[string]syntaxCounts) error {
+	const refusal = "published syntax table"
+	lines := strings.Split(string(reading), "\n")
+	begin, end := -1, -1
+	markers := 0
+	for i, line := range lines {
+		if strings.Contains(line, "lx3-syntax-table") {
+			markers++
+		}
+		switch line {
+		case strings.TrimSuffix(syntaxTableBegin, "\n"):
+			if begin >= 0 {
+				return fmt.Errorf("%s: expected one begin marker line", refusal)
+			}
+			begin = i
+		case syntaxTableEnd:
+			if end >= 0 {
+				return fmt.Errorf("%s: expected one end marker line", refusal)
+			}
+			end = i
 		}
 	}
-	if !slices.Equal(populations, []string{want}) {
-		return fmt.Errorf("published replay population differs from the receipts")
+	if begin < 0 || end < 0 || begin >= end || markers != 2 {
+		return fmt.Errorf("%s: expected one table between its two marker lines", refusal)
+	}
+	for i, line := range lines {
+		if i >= begin && i <= end {
+			continue
+		}
+		if strings.HasPrefix(strings.TrimLeft(line, " \t"), "|") || strings.Count(line, "|") >= 3 ||
+			strings.HasPrefix(line, "Replay population:") {
+			return fmt.Errorf("%s: table text outside its marker lines", refusal)
+		}
+	}
+	if got := strings.Join(lines[begin+1:end], "\n") + "\n"; got != renderSyntaxTable(counts) {
+		return fmt.Errorf("%s differs from the table the receipts produce", refusal)
 	}
 	return nil
 }

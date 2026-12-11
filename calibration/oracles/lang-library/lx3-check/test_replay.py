@@ -203,28 +203,78 @@ class FrozenDockerfileGrades(unittest.TestCase):
 
 
 class PublishedCounts(unittest.TestCase):
-    def test_single_cell_count_and_population_tampering_fail(self):
-        from receipt_counts import population_format, table_header, verify_reading_counts
+    """F160-R3(C): nothing reads a count out of the published reading. The whole
+    table is regenerated from the receipts and compared byte for byte with the
+    text between two marker lines."""
 
-        tallies = {
-            "go": dict(cases=4, inapplicable=1, accepted=1, rejected_originals=1,
-                       false_alarms=0, rejected=1, reported=1, uncovered=0),
-            "c": dict(cases=1, inapplicable=0, accepted=0, rejected_originals=0,
-                      false_alarms=0, rejected=0, reported=0, uncovered=1),
+    tallies = {
+        "go": dict(cases=4, inapplicable=1, accepted=1, rejected_originals=1,
+                   false_alarms=0, rejected=1, reported=1, uncovered=0),
+        "c": dict(cases=1, inapplicable=0, accepted=0, rejected_originals=0,
+                  false_alarms=0, rejected=0, reported=0, uncovered=1),
+    }
+
+    def reading(self):
+        from receipt_counts import BEGIN_MARKER, END_MARKER, render_table
+
+        return "\n".join(["Prose before.", BEGIN_MARKER, render_table(self.tallies).rstrip("\n"),
+                          END_MARKER, "Prose after.", ""])
+
+    def test_the_table_is_regenerated_from_the_receipts(self):
+        from receipt_counts import verify_reading_counts
+
+        reading = self.reading()
+        self.assertIn("| c | 0 | 0 | 0 / 0 | 1 | unmeasured |", reading)
+        self.assertIn("| go | 1 | 0 | 1 / 1 | 0 | partial |", reading)
+        verify_reading_counts(reading, self.tallies)
+
+    def test_the_rendered_text_is_pinned_and_shared_with_the_generator(self):
+        from receipt_counts import render_table
+
+        # internal/langcapgen's TestRenderSyntaxTable pins the same literal.
+        self.assertEqual(render_table(self.tallies), (
+            "Replay population: 5 cases, 4 applicable, 1 with no edit site, 1 accepted originals, "
+            "1 rejected originals, 1 rejected mutants.\n\n"
+            "| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |\n"
+            "|---|---:|---:|---:|---:|---|\n"
+            "| c | 0 | 0 | 0 / 0 | 1 | unmeasured |\n"
+            "| go | 1 | 0 | 1 / 1 | 0 | partial |\n"))
+
+    def test_controls_each_fail(self):
+        from receipt_counts import END_MARKER, verify_reading_counts
+
+        reading = self.reading()
+        row = "| go | 1 | 0 | 1 / 1 | 0 | partial |"
+        controls = {
+            "changed digit": reading.replace("1 / 1", "0 / 1", 1),
+            "changed digit in the population": reading.replace("4 applicable", "5 applicable", 1),
+            "removed row": reading.replace(row + "\n", "", 1),
+            "appended row without a leading pipe, inside the block": reading.replace(
+                END_MARKER, row[1:] + "\n" + END_MARKER, 1),
+            "appended row without a leading pipe, past the block": reading.replace(
+                END_MARKER + "\n", END_MARKER + "\n" + row[1:] + "\n", 1),
+            "appended row with its pipe, past the block": reading.replace(
+                END_MARKER + "\n", END_MARKER + "\n" + row + "\n", 1),
+            "duplicated row": reading.replace(row + "\n", row + "\n" + row + "\n", 1),
+            "a second table elsewhere": reading + "\n" + row + "\n",
+            "a second population line": reading + "\nReplay population: 0 cases.\n",
+            "no markers": reading.replace(END_MARKER, "").replace(
+                "<!-- lx3-syntax-table:begin -->", ""),
+            "a second begin marker": reading.replace("Prose after.", "<!-- lx3-syntax-table:begin -->\nProse after."),
+            "an edited state": reading.replace("| partial |", "| proven |", 1),
         }
-        states = {"go": "partial", "c": "unmeasured"}
-        reading = "\n".join([
-            population_format.format(5, 4, 1, 1, 1, 1),
-            table_header,
-            "|---|---|---|---|---|---|---|",
-            "| go | Native | 1 | 0 | 1 / 1 | 0 | partial |",
-            "| c | Unavailable | 0 | 0 | 0 / 0 | 1 | unmeasured |",
-        ])
-        verify_reading_counts(reading, tallies, states)
-        for old, new in (("1 / 1", "0 / 1"), ("| 1 | unmeasured |", "| 0 | unmeasured |"),
-                         ("4 applicable", "5 applicable")):
-            with self.subTest(new=new), self.assertRaisesRegex(ValueError, "published"):
-                verify_reading_counts(reading.replace(old, new, 1), tallies, states)
+        for label, text in controls.items():
+            with self.subTest(label), self.assertRaisesRegex(ValueError, "published syntax table"):
+                verify_reading_counts(text, self.tallies)
+
+    def test_published_reading_is_the_table_of_its_committed_receipt(self):
+        from pathlib import Path
+        from receipt_counts import render_table, tallies_from_compact, verify_reading_counts
+
+        readings = Path(__file__).resolve().parents[4] / "docs/bench/readings/library-excellence"
+        compact = (readings / "lx-3-check-cases.json").read_bytes()
+        verify_reading_counts((readings / "lx-3-check.md").read_text(), tallies_from_compact(compact))
+        self.assertEqual(sum(row["cases"] for row in tallies_from_compact(compact).values()), 24839)
 
     def test_compact_receipt_is_the_projection_of_the_full_receipt(self):
         from hashlib import sha256

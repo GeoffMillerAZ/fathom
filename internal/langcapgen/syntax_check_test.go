@@ -8,7 +8,9 @@ import (
 	"testing"
 )
 
-func syntaxFixture(t *testing.T, grades map[string][]string, rows []string, population string) (reading, receipt []byte) {
+// syntaxFixture publishes grades the way the generator's reading does: the
+// table between its two marker lines is the one the receipts produce.
+func syntaxFixture(t *testing.T, grades map[string][]string) (reading, receipt []byte) {
 	t.Helper()
 	aggregate := strings.Repeat("a", 64)
 	var err error
@@ -16,8 +18,16 @@ func syntaxFixture(t *testing.T, grades map[string][]string, rows []string, popu
 	if err != nil {
 		t.Fatal(err)
 	}
-	reading = fmt.Appendf(nil, "Per-case receipt SHA-256 `%s`\nCount receipt SHA-256 `%x`\n%s\n%s\n|---|---|---|---|---|---|---|\n%s\n",
-		aggregate, sha256.Sum256(receipt), population, syntaxTableHeader, strings.Join(rows, "\n"))
+	counts := make(map[string]syntaxCounts, len(grades))
+	for dialect, batches := range grades {
+		n, err := countSyntaxCases(batches)
+		if err != nil {
+			t.Fatal(err)
+		}
+		counts[dialect] = n
+	}
+	reading = fmt.Appendf(nil, "Per-case receipt SHA-256 `%s`\nCount receipt SHA-256 `%x`\n%s%s%s\nAfter.\n",
+		aggregate, sha256.Sum256(receipt), syntaxTableBegin, renderSyntaxTable(counts), syntaxTableEnd)
 	return reading, receipt
 }
 
@@ -49,15 +59,10 @@ func TestSyntaxCheckReading(t *testing.T) {
 			if c.state == "ceiling" {
 				r.DecidingInput = "Pinned grammar that accepts these constructs."
 			}
-			total := c.accepted + c.rejected + c.uncovered
 			grades := strings.Repeat("oac", c.accepted-c.alarms) + strings.Repeat("oad", c.alarms) +
 				strings.Repeat("mrd", c.covered) + strings.Repeat("mrc", c.rejected-c.covered) +
 				strings.Repeat("muu", c.uncovered)
-			population := fmt.Sprintf("Replay population: %d cases, %d applicable, 0 with no edit site, "+
-				"%d accepted originals, 0 rejected originals, %d rejected mutants.", total, total, c.accepted, c.rejected)
-			rows := []string{fmt.Sprintf("| go | Native | %d | %d | %d / %d | %d | %s |",
-				c.accepted, c.alarms, c.covered, c.rejected, c.uncovered, c.state)}
-			reading, receipt := syntaxFixture(t, map[string][]string{"go": {grades}}, rows, population)
+			reading, receipt := syntaxFixture(t, map[string][]string{"go": {grades}})
 			load := func(path string) ([]byte, error) {
 				if path == readingPath {
 					return reading, nil
@@ -99,24 +104,51 @@ func TestSyntaxCheckReading(t *testing.T) {
 	}
 }
 
+func TestRenderSyntaxTable(t *testing.T) {
+	// The Python verifier test test_the_rendered_text_is_pinned_and_shared_with_the_generator pins the same literal.
+	got := renderSyntaxTable(map[string]syntaxCounts{
+		"go": {cases: 4, inapplicable: 1, accepted: 1, rejectedOriginals: 1, rejected: 1, reported: 1},
+		"c":  {cases: 1, uncovered: 1},
+	})
+	want := "Replay population: 5 cases, 4 applicable, 1 with no edit site, 1 accepted originals, " +
+		"1 rejected originals, 1 rejected mutants.\n\n" +
+		"| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |\n" +
+		"|---|---:|---:|---:|---:|---|\n" +
+		"| c | 0 | 0 | 0 / 0 | 1 | unmeasured |\n" +
+		"| go | 1 | 0 | 1 / 1 | 0 | partial |\n"
+	if got != want {
+		t.Fatalf("rendered table:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// F160-R3(C): nothing reads a count out of the reading. The generator renders the
+// whole table from the receipts and compares it byte for byte with the text
+// between the two marker lines.
 func TestSyntaxCheckRefusesPublishedCountTampering(t *testing.T) {
-	population := "Replay population: 5 cases, 4 applicable, 1 with no edit site, 1 accepted originals, 1 rejected originals, 1 rejected mutants."
-	original := "| go | Native | 1 | 0 | 1 / 1 | 0 | partial |"
-	unmeasured := "| c | Unavailable | 0 | 0 | 0 / 0 | 1 | unmeasured |"
-	reading, receipt := syntaxFixture(t, map[string][]string{"go": {"oacmrdorc---"}, "c": {"ouu"}},
-		[]string{original, unmeasured}, population)
+	reading, receipt := syntaxFixture(t, map[string][]string{"go": {"oacmrdorc---"}, "c": {"ouu"}})
 	c, _, _, err := resolveSyntaxCheck(reading, receipt, []string{"go"}, "Native parser.")
 	if err != nil || c.Numerator != 1 || c.Denominator != 1 {
 		t.Fatalf("intact receipt did not yield coverage: %+v, %v", c, err)
 	}
-	for _, patch := range [][2]string{
-		{"1 / 1", "0 / 1"}, {"| 1 | unmeasured |", "| 0 | unmeasured |"},
-		{"4 applicable", "5 applicable"}, {original, original + "\n" + original},
+	row := "| go | 1 | 0 | 1 / 1 | 0 | partial |"
+	text := string(reading)
+	for label, corrupt := range map[string]string{
+		"changed digit":                         strings.Replace(text, "1 / 1", "0 / 1", 1),
+		"changed digit in the population":       strings.Replace(text, "4 applicable", "5 applicable", 1),
+		"removed row":                           strings.Replace(text, row+"\n", "", 1),
+		"appended row, no leading pipe, inside": strings.Replace(text, syntaxTableEnd, row[1:]+"\n"+syntaxTableEnd, 1),
+		"appended row, no leading pipe, past":   strings.Replace(text, syntaxTableEnd+"\n", syntaxTableEnd+"\n"+row[1:]+"\n", 1),
+		"appended row with its pipe, past":      strings.Replace(text, syntaxTableEnd+"\n", syntaxTableEnd+"\n"+row+"\n", 1),
+		"duplicated row":                        strings.Replace(text, row+"\n", row+"\n"+row+"\n", 1),
+		"second table":                          text + row + "\n",
+		"second population line":                text + "Replay population: 0 cases.\n",
+		"edited state":                          strings.Replace(text, "| partial |", "| proven |", 1),
+		"no markers":                            strings.ReplaceAll(strings.ReplaceAll(text, syntaxTableBegin, ""), syntaxTableEnd, ""),
+		"second begin marker":                   strings.Replace(text, "After.", syntaxTableBegin+"After.", 1),
 	} {
-		corrupt := []byte(strings.Replace(string(reading), patch[0], patch[1], 1))
-		_, _, _, err := resolveSyntaxCheck(corrupt, receipt, []string{"go"}, "Native parser.")
-		if err == nil || !strings.Contains(err.Error(), "published") {
-			t.Errorf("accepted changed reading %q: %v", patch[1], err)
+		_, _, _, err := resolveSyntaxCheck([]byte(corrupt), receipt, []string{"go"}, "Native parser.")
+		if err == nil || !strings.Contains(err.Error(), "published syntax table") {
+			t.Errorf("%s: accepted a changed reading: %v", label, err)
 		}
 	}
 	// A valid count symbol does not make a tampered receipt publishable.

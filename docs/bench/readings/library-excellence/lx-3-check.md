@@ -12,29 +12,51 @@ The native parser's acceptance attests syntax or its local decode boundary. Comp
 
 T16 requires at least 200 accepted originals and 500 rejected mutants, zero false alarms, at least 90% detection and coverage of the entire enlisted syntax scope for proven. Below either population minimum the reading states sample below minimum. A false-alarm rate above 1% makes the cell ceiling and withholds every syntax error for that dialect.
 
-Replay population: 24839 cases, 24333 applicable, 506 with no edit site, 2804 accepted originals, 7 rejected originals, 14187 rejected mutants.
-
 ## Per-dialect result
 
-| Dialect | Native parser | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |
-|---|---|---:|---:|---:|---:|---|
-| go | Go 1.27.4 go/parser | 257 | 0 | 1630 / 1630 | 0 | proven |
-| java | JavaParser 3.28.2 | 257 | 2 | 1313 / 1354 | 18 | partial |
-| c | Unavailable | 0 | 0 | 0 / 0 | 25 | unmeasured |
-| cpp | Unavailable | 0 | 0 | 0 / 0 | 25 | unmeasured |
-| csharp | Roslyn 5.9.0 Preview syntax | 256 | 0 | 1334 / 1478 | 33 | partial |
-| python | CPython 3.13 ast.parse | 257 | 0 | 1499 / 1518 | 0 | proven |
-| javascript | Node 26.10.0 authored JavaScript mode | 256 | 0 | 1362 / 1370 | 0 | proven |
-| typescript | TypeScript 5.5.2 parseDiagnostics | 257 | 7 | 1408 / 1420 | 1 | ceiling |
-| rust | Unavailable | 0 | 0 | 0 / 0 | 25 | unmeasured |
-| dockerfile | BuildKit 0.33.1 parser and instruction parser | 43 | 42 | 22 / 24 | 0 | ceiling |
-| docker-compose | Compose 5.1.4 config | 121 | 0 | 409 / 647 | 6 | partial |
-| kubernetes | kubectl 1.36.1 local annotate decode | 254 | 0 | 775 / 951 | 142 | partial |
-| helm | Helm 4.3.0 chart metadata loader | 178 | 0 | 500 / 757 | 27 | partial |
-| kustomize | Kustomize 5.8.1 cfg grep YAML decode | 59 | 0 | 158 / 164 | 0 | partial |
-| terraform | OpenTofu 1.13.0 fmt from stdin | 165 | 0 | 984 / 984 | 0 | partial |
-| cloudformation | cfn-lint 1.52.1 template decoder | 256 | 0 | 847 / 912 | 121 | partial |
-| github-actions | GitHub Workflow Parser 0.3.61 | 188 | 0 | 487 / 978 | 144 | partial |
+<!-- lx3-syntax-table:begin -->
+Replay population: 24839 cases, 24333 applicable, 506 with no edit site, 2804 accepted originals, 7 rejected originals, 14187 rejected mutants.
+
+| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |
+|---|---:|---:|---:|---:|---|
+| c | 0 | 0 | 0 / 0 | 25 | unmeasured |
+| cloudformation | 256 | 0 | 847 / 912 | 121 | partial |
+| cpp | 0 | 0 | 0 / 0 | 25 | unmeasured |
+| csharp | 256 | 0 | 1334 / 1478 | 33 | partial |
+| docker-compose | 121 | 0 | 409 / 647 | 6 | partial |
+| dockerfile | 43 | 42 | 22 / 24 | 0 | ceiling |
+| github-actions | 188 | 0 | 487 / 978 | 144 | partial |
+| go | 257 | 0 | 1630 / 1630 | 0 | proven |
+| helm | 178 | 0 | 500 / 757 | 27 | partial |
+| java | 257 | 2 | 1313 / 1354 | 18 | partial |
+| javascript | 256 | 0 | 1362 / 1370 | 0 | proven |
+| kubernetes | 254 | 0 | 775 / 951 | 142 | partial |
+| kustomize | 59 | 0 | 158 / 164 | 0 | partial |
+| python | 257 | 0 | 1499 / 1518 | 0 | proven |
+| rust | 0 | 0 | 0 / 0 | 25 | unmeasured |
+| terraform | 165 | 0 | 984 / 984 | 0 | partial |
+| typescript | 257 | 7 | 1408 / 1420 | 1 | ceiling |
+<!-- lx3-syntax-table:end -->
+
+Native parsers:
+
+- go: Go 1.27.4 go/parser
+- java: JavaParser 3.28.2
+- c: Unavailable
+- cpp: Unavailable
+- csharp: Roslyn 5.9.0 Preview syntax
+- python: CPython 3.13 ast.parse
+- javascript: Node 26.10.0 authored JavaScript mode
+- typescript: TypeScript 5.5.2 parseDiagnostics
+- rust: Unavailable
+- dockerfile: BuildKit 0.33.1 parser and instruction parser
+- docker-compose: Compose 5.1.4 config
+- kubernetes: kubectl 1.36.1 local annotate decode
+- helm: Helm 4.3.0 chart metadata loader
+- kustomize: Kustomize 5.8.1 cfg grep YAML decode
+- terraform: OpenTofu 1.13.0 fmt from stdin
+- cloudformation: cfn-lint 1.52.1 template decoder
+- github-actions: GitHub Workflow Parser 0.3.61
 
 Docker Compose, Helm, Kustomize, Terraform and GitHub Actions report sample below minimum. Dockerfile also falls below the two population minimums and its false-alarm rate independently triggers withholding.
 
@@ -56,7 +78,7 @@ The compatibility replay covers native-accepted originals in the ordinary wire c
 
 Per-case receipt SHA-256 `442794b457464985a25ef507d55bd59614420dffdd5be7033c0fa21069ace7d0`. Each row binds the Git revision, path, source or mutation hash, raw door dialect, observation state and native acceptance verdict. The withheld rows count raw diagnostics before capability gating.
 
-Count receipt SHA-256 `93a4616139455447953724cbe64641cfd013d966f781348bae4528791480f3a4`. The committed grade projection omits source and diagnostic text. The generator reduces its per-case grades into the same counts the verifier independently recomputes from the full receipt.
+Count receipt SHA-256 `93a4616139455447953724cbe64641cfd013d966f781348bae4528791480f3a4`. The committed grade projection omits source and diagnostic text. The generator reduces its per-case grades into the same counts the verifier independently recomputes from the full receipt. Both render the table between the marker lines above from those counts, and the committed text must equal it byte for byte. No count is read from this reading.
 
 
 ## Chart scope and verifier controls

@@ -31,40 +31,95 @@ def published_digest(reading, label):
     return matches[0]
 
 
-def populations(tallies):
-    fields = ("cases", "inapplicable", "accepted", "rejected_originals", "rejected")
-    cases, no_site, accepted, rejected_originals, rejected = (
-        sum(row[k] for row in tallies.values()) for k in fields
-    )
-    return cases, cases - no_site, no_site, accepted, rejected_originals, rejected
-
-
-table_header = "| Dialect | Native parser | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |"
+BEGIN_MARKER = "<!-- lx3-syntax-table:begin -->"
+END_MARKER = "<!-- lx3-syntax-table:end -->"
+table_header = "| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |"
+table_rule = "|---|---:|---:|---:|---:|---|"
 population_format = ("Replay population: {} cases, {} applicable, {} with no edit site, "
                      "{} accepted originals, {} rejected originals, {} rejected mutants.")
 
 
-def verify_reading_counts(reading, tallies, states):
-    expected = {dialect: (
-        str(row["accepted"]), str(row["false_alarms"]), f'{row["reported"]} / {row["rejected"]}',
-        str(row["uncovered"]), states[dialect],
-    ) for dialect, row in tallies.items()}
-    lines = reading.splitlines()
-    if lines.count(table_header) != 1:
-        raise ValueError("expected one published syntax cell table")
-    start = lines.index(table_header) + 2
-    rows = {}
-    for line in itertools.takewhile(lambda s: s.startswith("|"), lines[start:]):
-        fields = [item.strip() for item in line.strip("|").split("|")]
-        if len(fields) != 7 or fields[0] in rows:
-            raise ValueError("invalid published syntax cell row")
-        rows[fields[0]] = tuple(fields[2:])
-    if rows != expected:
-        differing = sorted(d for d in rows.keys() | expected.keys() if rows.get(d) != expected.get(d))
-        raise ValueError("published syntax cell counts differ from the receipts: " + ", ".join(differing))
-    population_rows = [line for line in lines if line.startswith("Replay population: ")]
-    if population_rows != [population_format.format(*populations(tallies))]:
-        raise ValueError("published replay population differs from the receipts")
+def check_state(stats):
+    if stats["rejected"] == 0:
+        return "unmeasured"
+    if stats["false_alarms"] > stats["accepted"] // 100:
+        return "ceiling"
+    if (stats["accepted"] >= 200 and stats["rejected"] >= 500
+            and stats["false_alarms"] == 0 and stats["uncovered"] == 0
+            and 10 * stats["reported"] >= 9 * stats["rejected"]):
+        return "proven"
+    return "partial"
+
+
+def tallies_from_compact(receipt):
+    """Count the compact grade receipt the way the capability generator does."""
+    tallies = {}
+    for dialect, batches in json.loads(receipt)["dialects"].items():
+        row = dict(cases=0, inapplicable=0, accepted=0, false_alarms=0, rejected_originals=0,
+                   rejected=0, reported=0, uncovered=0)
+        for batch in batches:
+            if not batch or len(batch) % 3:
+                raise ValueError("invalid syntax receipt batch")
+            for kind, native, raw in itertools.batched(batch, 3):
+                row["cases"] += 1
+                if (kind, native, raw) == ("-", "-", "-"):
+                    row["inapplicable"] += 1
+                    continue
+                if kind not in "om" or native not in "aru" or raw not in "cdu":
+                    raise ValueError("invalid syntax receipt case")
+                row["uncovered"] += native == "u" or raw == "u"
+                if kind == "o" and native == "a":
+                    row["accepted"] += 1
+                    row["false_alarms"] += raw == "d"
+                elif kind == "o" and native == "r":
+                    row["rejected_originals"] += 1
+                elif kind == "m" and native == "r":
+                    row["rejected"] += 1
+                    row["reported"] += raw == "d"
+        tallies[dialect] = row
+    if not tallies or not any(row["cases"] for row in tallies.values()):
+        raise ValueError("empty syntax receipt cohort")
+    return tallies
+
+
+def render_table(tallies):
+    """The whole published syntax table, as text, from the receipts alone.
+
+    Nothing here reads the reading. The block is the population line, a blank
+    line, the table header and rule, and one row per dialect in name order."""
+    fields = ("cases", "inapplicable", "accepted", "rejected_originals", "rejected")
+    cases, no_site, accepted, rejected_originals, rejected = (
+        sum(row[k] for row in tallies.values()) for k in fields)
+    lines = [population_format.format(cases, cases - no_site, no_site, accepted, rejected_originals, rejected),
+             "", table_header, table_rule]
+    for dialect in sorted(tallies):
+        row = tallies[dialect]
+        lines.append(f"| {dialect} | {row['accepted']} | {row['false_alarms']} | "
+                     f"{row['reported']} / {row['rejected']} | {row['uncovered']} | {check_state(row)} |")
+    return "\n".join(lines) + "\n"
+
+
+def looks_like_table_row(line):
+    return line.lstrip().startswith("|") or line.count("|") >= 3
+
+
+def verify_reading_counts(reading, tallies):
+    """Compare the committed text between the two marker lines, byte for byte,
+    with the table the receipts produce. Anything that looks like a table row or
+    a population line outside the markers fails too: a row appended past the
+    block, with or without its leading pipe, is not published."""
+    lines = reading.split("\n")
+    begins = [i for i, line in enumerate(lines) if line == BEGIN_MARKER]
+    ends = [i for i, line in enumerate(lines) if line == END_MARKER]
+    if len(begins) != 1 or len(ends) != 1 or begins[0] >= ends[0] or sum("lx3-syntax-table" in l for l in lines) != 2:
+        raise ValueError("expected one published syntax table between its two marker lines")
+    inside = range(begins[0], ends[0] + 1)
+    for i, line in enumerate(lines):
+        if i not in inside and (looks_like_table_row(line) or line.startswith("Replay population:")):
+            raise ValueError("published syntax table text outside its marker lines")
+    published = "\n".join(lines[begins[0] + 1:ends[0]]) + "\n"
+    if published != render_table(tallies):
+        raise ValueError("published syntax table differs from the table the receipts produce")
 
 
 def verify_compact_receipt(reading, receipt, cases, aggregate_sha256):
