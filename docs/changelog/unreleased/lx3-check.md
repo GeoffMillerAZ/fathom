@@ -11,4 +11,7 @@
   grammar exceeds the false-alarm limit reports `checked:false` with reason
   `grammar-false-alarms`. Strict mode fails for findings in a proven dialect.
   The Go reader exposes `Result.SyntaxErrors` and `SyntaxErrorCount` for the
-  dialects that meet the limit.
+  dialects that meet the limit. For TypeScript, TSX and Dockerfile, which do
+  not, it exposes `SyntaxErrorCount` alone, which `extract` and `extract -rows`
+  print as `syntax_error_count` when above zero: the places the grammar could
+  not fit, no statement that the file is invalid (LX-53b).
