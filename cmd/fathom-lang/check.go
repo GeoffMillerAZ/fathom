@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/langroute"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
@@ -127,9 +128,17 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 			f, err := readOne(ctx, r, root, header.Siblings, path)
 			row := entry[*checkChildResult]{Path: f.Path, Error: f.Error}
 			if f.Result != nil {
-				row.Result = &checkChildResult{
-					Observation: observeSyntax(*f.Result, checks[f.Result.Dialect]), Abandoned: abandoned(f),
+				observation := observeSyntax(*f.Result, checks[f.Result.Dialect])
+				if err == nil && !abandoned(f) {
+					tree, terr := treeDependent(ctx, r, root, path, *f.Result)
+					if terr != nil {
+						return row, terr
+					}
+					if tree {
+						observation = unobservedTree(*f.Result)
+					}
 				}
+				row.Result = &checkChildResult{Observation: observation, Abandoned: abandoned(f)}
 			}
 			return row, err
 		}
@@ -161,5 +170,64 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 		Checked: checked, CheckState: state, Advisory: state != "proven" && !clean, Reason: reason,
 		Dialect: r.Dialect, Clean: clean,
 		SyntaxErrorCount: r.SyntaxErrorCount, SyntaxErrors: positions, Incomplete: incomplete,
+	}
+}
+
+// treeDependent reports whether the file's reading changes when the ancestors
+// of its path hold the markers the door's classifier reads (langroute.
+// TreeMarkers). The file is read as given, with no siblings, and again with
+// every marker. A difference in dialect, skip reason or syntax verdict means
+// the file alone does not decide the check, whatever its path or root. The
+// door's own siblings-empty note reaches the same answer without a second
+// read for the files it names. The
+// second read goes through the same readOne, so the same path door names the
+// same file.
+func treeDependent(ctx context.Context, r *lang.Reader, root, path string, alone lang.Result) (bool, error) {
+	_, _, classified := resolvePath(root, path)
+	again, err := readOne(ctx, r, root, langroute.TreeMarkers(classified), path)
+	if err != nil {
+		return false, err
+	}
+	if again.Result == nil {
+		return false, nil
+	}
+	return disclosesSiblings(alone) || syntaxVerdict(alone) != syntaxVerdict(*again.Result), nil
+}
+
+// siblingsEmptyNote is the door's own disclosure that a file's classification
+// reads sibling paths (chart, role or module roots) and none were given. A
+// file the door says that of is not decided by the file alone, even when the
+// two readings agree (a CUE file the door does not link reads the same with
+// or without the tree).
+const siblingsEmptyNote = "siblings-empty:"
+
+func disclosesSiblings(r lang.Result) bool {
+	for _, note := range r.Notes {
+		if strings.HasPrefix(note, siblingsEmptyNote) {
+			return true
+		}
+	}
+	return false
+}
+
+// syntaxVerdict is what a check reads from a Result: the dialect, whether the
+// file was skipped, whether a syntax check completed and what it found.
+type verdict struct {
+	dialect, skipped string
+	checked          bool
+	count, shown     int
+	incomplete       bool
+}
+
+func syntaxVerdict(r lang.Result) verdict {
+	return verdict{r.Dialect, r.Skipped, r.SyntaxErrors != nil, r.SyntaxErrorCount, len(r.SyntaxErrors), r.Incomplete}
+}
+
+// unobservedTree is the row of a file the tree decides: no syntax verdict is
+// given from the file alone.
+func unobservedTree(r lang.Result) checkObservation {
+	return checkObservation{
+		CheckState: "unobserved", Reason: "needs-tree-context", Advisory: true,
+		Dialect: r.Dialect, SyntaxErrors: []lang.SyntaxError{}, Incomplete: true,
 	}
 }

@@ -47,7 +47,8 @@
               "partial",
               "ceiling",
               "unmeasured",
-              "not-applicable"
+              "not-applicable",
+              "unobserved"
             ]
           },
           "advisory": {
@@ -55,7 +56,8 @@
           },
           "reason": {
             "enum": [
-              "grammar-false-alarms"
+              "grammar-false-alarms",
+              "needs-tree-context"
             ]
           }
         },

@@ -1,0 +1,163 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+)
+
+// F160-R3(T): a file whose classification reads the tree reads unobserved.
+func TestCheckNeedsTreeContext(t *testing.T) {
+	root := t.TempDir()
+	const (
+		configMap = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: sample}\n# {{ .Release.Name\n"
+		compose   = "services:\n  web:\n    image: alpine:3\n# {{ .Release.Name\n"
+		plain     = "mode: safe\n"
+		manifest  = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: sample}\n"
+	)
+	files := map[string]string{
+		"chart/Chart.yaml":             "apiVersion: v2\nname: chart\nversion: 0.1.0\n",
+		"chart/values.yaml":            plain,
+		"chart/templates/cm.yaml":      configMap,
+		"chart/templates/compose.yaml": compose,
+		"chart/templates/values.yaml":  plain + "# {{ .Release.Name\n",
+		"web/vars/main.yml":            "greeting: hello\n",
+		"mod/templates/config.cue":     "package config\nname: \"x\"\n",
+		"deploy/app.yaml":              manifest,
+		"compose.yaml":                 "services:\n  web:\n    image: alpine:3\n",
+		"main.go":                      "package p\n",
+	}
+	for name, src := range files {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The markers are on disk, and check must not look: it is decided by the file alone.
+	for _, marker := range []string{"web/tasks/main.yml", "mod/timoni.cue"} {
+		full := filepath.Join(root, filepath.FromSlash(marker))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("x: 1\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unobserved := []string{"chart/templates/cm.yaml", "chart/templates/compose.yaml", "chart/templates/values.yaml",
+		"web/vars/main.yml", "mod/templates/config.cue"}
+	observed := []string{"chart/Chart.yaml", "chart/values.yaml", "deploy/app.yaml", "compose.yaml", "main.go"}
+	read := func(args ...string) []checkFile {
+		t.Helper()
+		out, stderr, code := runCmd(t, append([]string{"check", "-strict"}, args...)...)
+		var report struct{ Files []checkFile }
+		if err := json.Unmarshal([]byte(out), &report); err != nil || code != 0 || stderr != "" || len(report.Files) != len(args)-2 {
+			t.Fatalf("check exited %d: %s %s (%v)", code, out, stderr, err)
+		}
+		return report.Files
+	}
+	for _, spelling := range []struct {
+		name   string
+		prefix string
+		root   string
+	}{{"relative", "", root}, {"absolute", root, t.TempDir()}} {
+		t.Run(spelling.name, func(t *testing.T) {
+			args := []string{"-root", spelling.root}
+			for _, name := range append(append([]string{}, unobserved...), observed...) {
+				args = append(args, filepath.Join(spelling.prefix, filepath.FromSlash(name)))
+			}
+			rows := read(args...)
+			out, _, _ := runCmd(t, append([]string{"check"}, args...)...)
+			if err := validator(t, "check")([]byte(out)); err != nil {
+				t.Errorf("check output does not validate against its schema: %v", err)
+			}
+			for _, row := range rows[:len(unobserved)] {
+				if row.Checked || row.CheckState != "unobserved" || row.Reason != "needs-tree-context" || row.Clean ||
+					!row.Incomplete || !row.Advisory || row.SyntaxErrorCount != 0 || row.SyntaxErrors == nil || len(row.SyntaxErrors) != 0 {
+					t.Errorf("tree-context file was not reported unobserved: %+v", row)
+				}
+			}
+			for _, row := range rows[len(unobserved):] {
+				if !row.Checked || row.Reason != "" || row.CheckState == "unobserved" || !row.Clean {
+					t.Errorf("file decided by itself lost its observation: %+v", row)
+				}
+			}
+		})
+	}
+}
+
+// The dialects the door reads as tree-dependent are listed from the door's own
+// reading of probe files, one per mechanism, and a test pins the list. A probe
+// the door reads the same with or without the tree, and carries no
+// siblings-empty note, is not in it.
+func TestTreeContextDialectsPinned(t *testing.T) {
+	probes := []struct{ path, src string }{
+		{"chart/templates/cm.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: x}\n"},
+		{"chart/templates/compose.yaml", "services:\n  web:\n    image: alpine:3\n"},
+		{"chart/templates/values.yaml", "mode: safe\n"},
+		{"web/tasks/main.yml", "- name: say\n  debug: msg=hi\n"},
+		{"web/vars/main.yml", "greeting: hello\n"},
+		{"roles/web/vars/main.yml", "greeting: hello\n"},
+		{"svc/config.cue", "package svc\nname: \"x\"\n"},
+		{"mod/templates/config.cue", "package config\nname: \"x\"\n"},
+		// Controls the file alone decides.
+		{"main.go", "package p\n"},
+		{"deploy/app.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: x}\n"},
+		{"chart/Chart.yaml", "apiVersion: v2\nname: chart\nversion: 0.1.0\n"},
+		{"chart/values.yaml", "mode: safe\n"},
+		{"compose.yaml", "services:\n  web:\n    image: alpine:3\n"},
+		{"main.tf", "variable \"x\" {}\n"},
+	}
+	root := t.TempDir()
+	r, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	got := map[string]bool{}
+	var decided []string
+	for _, p := range probes {
+		full := filepath.Join(root, filepath.FromSlash(p.path))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(p.src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		first, err := readOne(context.Background(), r, root, nil, p.path)
+		if err != nil || first.Result == nil {
+			t.Fatalf("%s: %v %+v", p.path, err, first)
+		}
+		tree, err := treeDependent(context.Background(), r, root, p.path, *first.Result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tree {
+			if d := first.Result.Dialect; d != "" { // an unclassified file names no dialect
+				got[d] = true
+			}
+		} else {
+			decided = append(decided, p.path)
+		}
+	}
+	var list []string
+	for d := range got {
+		list = append(list, d)
+	}
+	slices.Sort(list)
+	want := []string{"ansible", "cue", "docker-compose", "helm", "kubernetes"}
+	if !slices.Equal(list, want) {
+		t.Errorf("tree-context dialects %v, pinned %v", list, want)
+	}
+	wantDecided := []string{"main.go", "deploy/app.yaml", "chart/Chart.yaml", "chart/values.yaml", "compose.yaml", "main.tf"}
+	if !slices.Equal(decided, wantDecided) {
+		t.Errorf("files decided alone %v, want %v", decided, wantDecided)
+	}
+}

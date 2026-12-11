@@ -171,6 +171,7 @@ when 0), so -skeleton with -format json exits 2. -max-nodes below 0, an unknown 
 extract.
 check reports each file's dialect, cleanliness, syntax error count and up to 50 positions.
 A skipped or incomplete file, including one without a syntax parser, cannot be clean.
+A file whose classification reads the tree (chart, role, module markers) reports an unobserved check.
 Exit codes as extract. With -strict, a non-clean file in a proven dialect also makes the command exit 1.
 extract -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the
 nested document, from the same reads, with the same flags and exit codes. The first line is {"row":"header",

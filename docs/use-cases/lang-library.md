@@ -380,6 +380,9 @@ A grammar whose measured false-alarm rate exceeds one percent reports
 still produces exit 1. Diagnostics carry positions and grammar token names.
 `check` resolves each PATH exactly as `extract` does, so one spelling names one file in both verbs
 or is that file's error in both.
+A file whose dialect or syntax verdict changes when its ancestor directories hold a chart, role, module or
+Timoni marker is not decided by the file alone. `check` reports it `checked:false`, `check_state:"unobserved"`,
+reason `needs-tree-context`, whatever its path or root.
 See the ring 1 reading for each dialect's measured scope.
 
 ## Setup & notes

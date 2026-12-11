@@ -1,0 +1,1 @@
+{"schema_version":1,"files":[{"path":"chart/templates/cm.yaml","error":"","checked":false,"check_state":"unobserved","advisory":true,"reason":"needs-tree-context","dialect":"kubernetes","clean":false,"syntax_error_count":0,"syntax_errors":[],"incomplete":true}]}

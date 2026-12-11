@@ -158,6 +158,14 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   `check` reaches a file through the same path door `extract` uses (`resolvePath`): it has no lookup of its own
   and no fallback that cleans a path after an error. A path that door cannot resolve is that file's `error`.
   For every spelling, `check` and `extract` name the same file or both report an error.
+  Tree context. `check` is decided by the file alone and reads no sibling list. The door classifies and
+  checks a file with no siblings and again with every marker its classifier can read on the file's ancestor
+  directories (`langroute.TreeMarkers`: a `Chart.yaml`, a `timoni.cue`, a `cue.mod/module.cue`, a role's
+  `tasks/main.yml`). When the two readings differ in dialect, skip reason or syntax verdict, or the door's
+  own `siblings-empty` note says the file's classification reads sibling paths, the file's classification
+  depends on the tree. The row reads `checked:false`, `check_state:"unobserved"`, reason
+  `needs-tree-context`, `advisory:true`, `incomplete:true`, count 0, with the dialect the file alone reads as.
+  A test pins the dialects this yields. There is no outside-root state.
 - Proof. A mutation corpus per ring 1 dialect from its golden and pinned-corpus files, fixed seed: delete a
   closing delimiter, truncate mid-token, insert a stray token, duplicate an operator. Truth is the dialect's
   native-tier parser where the language program already pins one. Bars: zero reported errors on every
