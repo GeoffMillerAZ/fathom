@@ -1,0 +1,117 @@
+{
+  "schema": "tools-a-lx54q-count-v1",
+  "reader_commit": "1f873a9ccd2cfe3bafeeb1e463a1dd6f5e8878a8",
+  "reader_binary_sha256": "409d2e7960905651bcee192ac6d3c2ec34ad695976d3b5e2859bcda9b1bb0948",
+  "m1": {
+    "development_memberships": 9382,
+    "spent_memberships": 1114,
+    "memory_limit_files": [
+      {
+        "subject": "ioredis",
+        "pin": "faa95dbe7abfd548cc61d06ec803c5c5f1c745a1",
+        "path": "lib/utils/RedisCommander.ts",
+        "source_bytes": 830435,
+        "native_declarations": 3255,
+        "subject_declarations": 4478,
+        "share_of_subject_declarations": 0.7268870031263958,
+        "share_of_development_offered_declarations": 0.43475357285962335,
+        "reader_result": "incomplete: grammar module memory limit (64 MiB)"
+      }
+    ],
+    "other_memory_limit_files": 0,
+    "note": "T79 historical type-graphql grammarRefused=2 label did not reproduce as memory refusal in the registered-file replay; all 439 current tracked files read complete."
+  },
+  "m2": {
+    "caps_mib": [
+      128,
+      256,
+      512
+    ],
+    "complete_at_all_caps": true,
+    "reader_symbols": 3279,
+    "result_bytes": 2838216,
+    "result_sha256": "1cbdc0425a8632af2b3878e44cbecf30d423d9d9b65dbb65dba15ef8d5efdef7",
+    "native_name_line_matches": 3255,
+    "native_unmatched": 0,
+    "reader_wall_seconds": {
+      "128": 1.473,
+      "256": 1.962,
+      "512": 1.905
+    },
+    "measured_grammar_peak_pages": 1081,
+    "measured_grammar_peak_mib": 67.5625
+  },
+  "m3": {
+    "selection": "50 largest memberships per dialect over the combined registered JavaScript, TSX, and TypeScript development and spent pools; overlapping pool membership retained",
+    "selected_files_per_dialect": {
+      "javascript": 50,
+      "tsx": 50,
+      "typescript": 50
+    },
+    "reader_completed": 149,
+    "memory_refusals": 1,
+    "ordinary_sample_max_peak": {
+      "javascript": {
+        "pages": 539,
+        "mib": 33.6875,
+        "bytes": 725560
+      },
+      "tsx": {
+        "pages": 528,
+        "mib": 33.0,
+        "bytes": 353818
+      },
+      "typescript": {
+        "pages": 478,
+        "mib": 29.875,
+        "bytes": 136734
+      }
+    },
+    "cut_trials": [
+      {
+        "fraction_of_T79_selected_overload_signatures_removed": 0.25,
+        "overloads_removed": 779,
+        "source_bytes": 617415,
+        "parse_diagnostics": 0,
+        "remaining_overload_signatures": 2352,
+        "peak_pages": 891,
+        "peak_mib": 55.6875
+      },
+      {
+        "fraction_of_T79_selected_overload_signatures_removed": 0.5,
+        "overloads_removed": 1558,
+        "source_bytes": 363854,
+        "parse_diagnostics": 0,
+        "remaining_overload_signatures": 1573,
+        "peak_pages": 660,
+        "peak_mib": 41.25
+      }
+    ],
+    "refused_sample": "ioredis/lib/utils/RedisCommander.ts; reader refused at 64 MiB, the failed parse has no captured PeakModulePages value"
+  },
+  "m4": {
+    "go": {
+      "pool": "LX-54 Go development pins cobra v1.9.1, cli v2.69.0, prometheus v3.9.1",
+      "tracked_source_files": 1391,
+      "largest_sample_count": 20,
+      "largest_bytes": 309458,
+      "smallest_sample_bytes": 82243,
+      "incomplete": 0,
+      "errors": 0
+    },
+    "python": {
+      "pool": "LX-54d registered Python development pins fastapi 0.119.1, Flask 3.1.3, Django 5.2.9",
+      "tracked_source_files": 4078,
+      "largest_sample_count": 20,
+      "largest_bytes": 374496,
+      "smallest_sample_bytes": 100336,
+      "incomplete": 0,
+      "errors": 0
+    }
+  },
+  "m5": {
+    "code": "internal/extractor/tsengine/tsengine.go:120-172, MemoryLimitPages=1024 pages (64 MiB), budgeted() maps module growth to BudgetMemory",
+    "purpose": "caps each grammar module so a failed allocation is surfaced as a bounded per-file extraction fault rather than unbounded linear memory growth",
+    "governing": "RT-107, docs/design/responsible-tenant.md \u00a77.2; ADR-047, ADR.md decision 7"
+  }
+}

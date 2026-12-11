@@ -1,0 +1,122 @@
+{
+  "row": "T79",
+  "evidenceRole": "development-only; does not join private held rows",
+  "perDeclarationEvidence": {
+    "sha256": "d9932b51e24079c372d69edfce266985e637912e2c3fe32ee7aca48d8f5e0a4e",
+    "bytes": 3012208,
+    "custody": "lane development only; declaration rows are not in this repository or bundle"
+  },
+  "transportReceipts": [
+    {
+      "transport": "current in-process",
+      "resultSha256": "d960c4fd616ca81e8c6fe1e6cafd25782d33e4f949903e56dd3d37f205bf4c81",
+      "resultBytes": 506,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrBytes": 0
+    },
+    {
+      "transport": "current worker",
+      "resultSha256": "d960c4fd616ca81e8c6fe1e6cafd25782d33e4f949903e56dd3d37f205bf4c81",
+      "resultBytes": 506,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrBytes": 0
+    },
+    {
+      "transport": "pre-T66 in-process",
+      "resultSha256": "d960c4fd616ca81e8c6fe1e6cafd25782d33e4f949903e56dd3d37f205bf4c81",
+      "resultBytes": 506,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrBytes": 0
+    },
+    {
+      "transport": "pre-T66 worker",
+      "resultSha256": "d960c4fd616ca81e8c6fe1e6cafd25782d33e4f949903e56dd3d37f205bf4c81",
+      "resultBytes": 506,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrBytes": 0
+    }
+  ],
+  "d6Evidence": {
+    "sha256": "dd8781bdb5174426118218d373013f0b76e99a4715318c2ea32a76686ac8ea83",
+    "bytes": 7951,
+    "files": 5234
+  },
+  "d0": {
+    "developmentOffered": 7487,
+    "currentFingerprinted": 4232,
+    "a5Offered": 7486,
+    "a5Graded": 4231,
+    "a5Missing": 3255,
+    "differenceRetained": true
+  },
+  "d1": {
+    "overloadSignature": 3115,
+    "interfaceOrTypeLiteralMethodSignature": 127,
+    "typeAlias": 10,
+    "interface": 3
+  },
+  "d2": {
+    "readerOutcome": "whole-file incomplete",
+    "symbols": 0,
+    "spans": 0,
+    "duplicateIdentities": 0,
+    "grammarMemoryLimitMiB": 64
+  },
+  "d3": {
+    "preT66Fingerprints": 0,
+    "nativeAgreement": "undefined; zero denominator"
+  },
+  "d4": {
+    "readerCurrent": "1f873a9ccd2cfe3bafeeb1e463a1dd6f5e8878a8",
+    "readerPreT66": "6d11ec8547d65d1695b2e9ad67ed72df91f16c69",
+    "nativeDiagnostics": 0,
+    "allFourReceiptsAgree": true
+  },
+  "d6": {
+    "frozenPoolFiles": 5234
+  },
+  "decision": "T79-R5 pre-T66 gap branch: gap predates T66; refer class table and D6 to architect for exact-core-first class rows; A5 remains FAIL.",
+  "recordRevision": "r3",
+  "populationBinding": {
+    "selectionSourceSha256": "04720201b6245c1bbb7e44b12f755c1955501469a7155a981816f07086489742",
+    "subjects": [
+      {
+        "subject": "tsoa",
+        "repository": "lukeautry/tsoa",
+        "commit": "0c53697c6d8413623a183b4e032859f628aac2a6",
+        "selectedFiles": 226,
+        "selectedPathsSha256": "0d8802e18d48a207482836b7b3798bdfa56eb51155e09e781b684ebb8d6587e9"
+      },
+      {
+        "subject": "type-graphql",
+        "repository": "MichalLytek/type-graphql",
+        "commit": "899ad79ee8d304e6550f48883f61aef161fd8f01",
+        "selectedFiles": 439,
+        "selectedPathsSha256": "fd38df5005beefff21964cb11d752c21d7cae28ab87cd79bd6ca6374f92e6479"
+      },
+      {
+        "subject": "ioredis",
+        "repository": "redis/ioredis",
+        "commit": "faa95dbe7abfd548cc61d06ec803c5c5f1c745a1",
+        "selectedFiles": 449,
+        "selectedPathsSha256": "10ae98f5e6d480f4bf9385e10ad952808618d4c2c75dea16c826f83f3d35eabf"
+      }
+    ],
+    "totals": {
+      "selectedFiles": 1114,
+      "nativeEligibleDeclarations": 7486
+    },
+    "t77AggregateReadingSha256": "4b84a158a55b7b61996745363ad5f96e6141b355b3201c2b3146dff95df01857",
+    "t77CompleteManifestSha256": "bbec45fc5e95c75d5dad53e2b2dac904a6ee99e951ef8af18762195201e32b11",
+    "t77CompleteNativeReceiptSha256": "dcdf9a603eb4f0feac1e0116c2f95d8fd1931482780756797fecc492234f466d",
+    "spentPartManifestSha256": "48bc4957b42b6120dfff5002f018ad94c91a76ef5fb59059e31b5f057247c738",
+    "membershipIdentitySha256": "33966e9aaddae9aa21cda548c9d5a90f6f1f05d6e7c34b698b323809fc7c3c6e",
+    "membershipIdentityEncoding": "SHA-256 over UTF-8 lines sorted bytewise, each repository TAB commit TAB path LF; source trees are fixed by the recorded commits.",
+    "partDigestEncoding": "SHA-256 of UTF-8 canonical JSON with sorted keys, compact separators, and one final LF; bytes are the lane-held spent-part manifest.",
+    "sourceBindings": {
+      "selectionSource": "workspace/tmp/t79/selection.json",
+      "completeManifestAndNativeReceiptIncluded": true,
+      "a5AggregateReadingIncluded": true
+    }
+  }
+}
