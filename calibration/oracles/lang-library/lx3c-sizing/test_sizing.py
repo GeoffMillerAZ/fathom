@@ -219,5 +219,16 @@ class ReadRun(unittest.TestCase):
                 sizing.read_run(p)
 
 
+class DriverOutsideTheModule(unittest.TestCase):
+    """The driver only compiles with the run's overlay, so it must not be a .go file the module builds."""
+
+    def test_no_go_file_in_the_instrument_directory(self):
+        self.assertEqual(sorted(p.name for p in sizing.HERE.glob("*.go")), [])
+
+    def test_driver_is_the_text_copy(self):
+        self.assertEqual(sizing.DRIVER.name, "main.go.txt")
+        self.assertTrue(sizing.DRIVER.is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
