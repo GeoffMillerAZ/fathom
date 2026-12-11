@@ -527,3 +527,26 @@ class PinnedBinaries(unittest.TestCase):
         full = self.args(actions="/a", typescript="/ts", roslyn="/r", js_node="node", dotnet="/d")
         with self.assertRaisesRegex(ValueError, "--js-node .* path"):
             require_tools(["typescript"], set(), full, check_files=False)
+
+    def test_a_directory_is_not_an_executable_file(self):
+        import tempfile
+        from replay import require_tools
+
+        with tempfile.TemporaryDirectory() as name:
+            full = self.args(actions="/a", typescript="/ts", roslyn="/r", js_node="/bin/sh", dotnet=name)
+            with self.assertRaisesRegex(ValueError, "--dotnet is not an executable file"):
+                require_tools(["csharp"], set(), full)
+
+    def test_main_refuses_a_graded_dialect_without_its_binary(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        here = Path(__file__).with_name("replay.py")
+        with tempfile.TemporaryDirectory() as name:
+            run = subprocess.run(
+                [sys.executable, str(here), "--repo", name, "--pins", name, "--scratch", name,
+                 "--door", name, "--dialect", "csharp", "--roslyn", "/x/Parse.dll"],
+                capture_output=True, text=True, cwd=name)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("--dotnet", run.stderr)

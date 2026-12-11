@@ -303,7 +303,7 @@ def require_tools(dialects, frozen_dialects, args, check_files=True):
             continue
         if not os.path.isabs(value):
             raise ValueError(f"--{flag.replace('_', '-')} must be an absolute path, not a name looked up on PATH: {value}")
-        if check_files and not os.access(value, os.X_OK):
+        if check_files and not (os.path.isfile(value) and os.access(value, os.X_OK)):
             raise ValueError(f"--{flag.replace('_', '-')} is not an executable file: {value}")
 
 
