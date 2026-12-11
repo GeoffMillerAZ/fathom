@@ -1,4 +1,6 @@
-LX-74v count: STOP. V-W1 answers 200,102 of 401,865 native field endpoints (49.79 percent) with equal pairs, 831 under the 200,933 that F152-R4 sets. V-W0 reproduces the sizing exactly first: 201,652 and 204,317 with equal pairs, and every other control figure, in every subject column. The whole difference from 201,652 (-1,550) is rules the note states: lists written as an operand of `+`, `&` or `|` (-1,192), list embeddings in a struct (-284), lists under a struct comprehension (-8), and V-Q4's "P is not a residual" (-66). No cause falls outside V-D2's text. Two rules of the note's text are escalated under F152-R8 (I4 `depth`, I7 `placed` under a pattern label), neither moves V-W1. This is the count's reading, not a ruling.
+LX-74v count: STOP, accepted by architect ruling F163. V-W1 answers 200,102 of 401,865 native field endpoints (49.79 percent) with equal pairs, 831 under the 200,933 that F152-R4 sets. The line is not moved and LX-74v is not built. The control V-W0 reproduced the sizing exactly first: 201,652 and 204,317 with equal pairs, and every other control figure, in every subject column. The whole gap of 1,550 from 201,652 comes from rules the note wrote: lists written as an operand of `+`, `&` or `|` (-1,192), list embeddings in a struct (-284), lists under a struct comprehension (-8), and V-Q4's "P is not a residual" (-66). That split depends on the order the rules were switched on: left out alone, `placed` costs 1,706 and the other rules together give back 156. Without equal pairs the row would have answered 12,260 endpoints (3.05 percent), which is 733 indexed statements in 76 revisions. No cause falls outside V-D2's text.
+
+For a successor, from F163 and not applied to this count: `depth` is the label count (F163-R4), which this count already used. A list anywhere under a pattern or dynamic label is not placed (F163-R5). V-W3 counted 34,319 placed lists under the narrower reading, and under the ruled reading it is 33,904 (415 fewer). V-W1 does not change, because Q4 refuses every field under a non-static label. No recount is ordered, and no `ListPath` member or scope clause is added (F163-R7).
 
 # LX-74v counts: V-W0 to V-W6 on the LX-74h pool
 
@@ -34,6 +36,8 @@ the build. `w.json` carries both under `escalations`.
   placed when a non-static label sits above its holder?
 
 No V-W3 count row is escalated.
+
+Ruled by F163: E1 is the label count (F163-R4). E2 takes the broad reading: no list below a pattern or dynamic label is placed (F163-R5). Neither ruling moves V-W1.
 
 ## Instrument
 
