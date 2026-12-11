@@ -127,3 +127,34 @@ def verify_compact_receipt(reading, receipt, cases, aggregate_sha256):
         raise ValueError("compact count receipt does not match its published digest")
     if receipt != compact_receipt(cases, aggregate_sha256):
         raise ValueError("compact count receipt differs from the full receipt")
+
+
+def native_provenance(cases):
+    """Which dialects' native grades this run measured and which it copied.
+
+    A copied grade carries native_source "frozen" in the full receipt. A dialect is
+    measured when it has native grades and none of them were copied."""
+    copied, measured = [], []
+    for dialect in sorted(cases):
+        graded = [c for c in cases[dialect] if "door" in c and c["door"]["native"] is not None]
+        frozen = [c for c in cases[dialect] if c.get("native_source") == "frozen"]
+        if frozen and any(c.get("native_source") != "frozen" for c in graded):
+            raise ValueError(f"{dialect} mixes copied and measured native grades")
+        if frozen:
+            copied.append(dialect)
+        elif graded:
+            measured.append(dialect)
+    return measured, copied
+
+
+measured_format = "Native grades measured on this host: {}."
+copied_format = "Native grades copied from the earlier receipt, not measured on this host: {}."
+
+
+def verify_native_disclosure(reading, cases):
+    """The reading names the measured and the copied dialects exactly as the full
+    receipt marks them, each once."""
+    measured, copied = native_provenance(cases)
+    for line in (measured_format.format(", ".join(measured)), copied_format.format(", ".join(copied))):
+        if reading.split("\n").count(line) != 1:
+            raise ValueError(f"reading does not disclose the native grade provenance exactly: {line}")

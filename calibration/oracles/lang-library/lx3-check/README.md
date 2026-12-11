@@ -51,7 +51,7 @@ python3 calibration/oracles/lang-library/lx3-check/build_raw_door.py \
   --repo "$PWD" --scratch "$SCRATCH/raw" --out "$SCRATCH/lx3-raw"
 python3 calibration/oracles/lang-library/lx3-check/replay.py \
   --repo "$PWD" --pins "$PINS" --scratch "$SCRATCH/replay" \
-  --door "$SCRATCH/lx3-raw" --frozen-dockerfile "$FROZEN_CASES" $FROZEN_DIALECTS --tofu "$TOFU" \
+  --door "$SCRATCH/lx3-raw" --frozen-dockerfile "$FROZEN_CASES" --frozen-sha256 "$FROZEN_SHA256" $FROZEN_DIALECTS --tofu "$TOFU" \
   --actions "$ACTIONS_TOOLS" --compose "$COMPOSE" --kubectl "$KUBECTL" \
   --helm "$HELM" --kustomize "$KUSTOMIZE" --python "$PYTHON313" \
   --cfn-python "$CFN_PYTHON" --java "$JAVA" --javaparser "$JAVAPARSER_JAR" \
@@ -122,3 +122,9 @@ for exactly those files and the ordinary projection for every other. A tree
 file read as observed, or an ordinary file read as unobserved, fails.
 Specify `--check-tree` with the raw and candidate binaries to run this
 projection by itself.
+
+`--frozen-sha256` is the digest of the file given to `--frozen-dockerfile`, which the
+reading publishes. A different file stops the replay. `--frozen-dialect` without
+`--frozen-dockerfile`, and a tool flag for a dialect it names, are errors. Each copied case
+carries `native_source:"frozen"` in the full receipt, and the verifier requires the reading to name
+the measured and copied dialects exactly as those marks do.

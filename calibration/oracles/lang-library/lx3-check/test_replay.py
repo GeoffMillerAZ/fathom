@@ -251,16 +251,54 @@ class FrozenDockerfileGrades(unittest.TestCase):
                 file.write_bytes(b"x")
                 self.assertIs(native_check(kube, file, plain), True)
             live.assert_called_once()
-        # Without a frozen receipt the cell is ungraded, never graded by a live tool.
-        self.assertIsNone(native_check(case, Path("Dockerfile"), SimpleNamespace(frozen_dockerfile=None)))
+        # Copied grades are marked, so the receipt says which cells were not measured here.
+        self.assertEqual(case.get("native_source"), "frozen")
+        # Without a frozen receipt a copied dialect stops the replay, never a silent ungraded cell.
+        with self.assertRaisesRegex(ValueError, "no --frozen-dockerfile"):
+            native_check(case, Path("Dockerfile"), SimpleNamespace(frozen_dockerfile=None))
 
     def test_a_dockerfile_replay_needs_the_frozen_grades(self):
+        from types import SimpleNamespace
         from replay import require_frozen_dockerfile
 
         require_frozen_dockerfile(["go", "dockerfile"], {"k": 1})
         require_frozen_dockerfile(["go", "python"], None)  # no Dockerfile case to grade
         with self.assertRaisesRegex(ValueError, "--frozen-dockerfile"):
             require_frozen_dockerfile(["go", "dockerfile"], None)
+        # A frozen dialect with no frozen receipt, and a tool flag for a copied dialect, are errors.
+        with self.assertRaisesRegex(ValueError, "--frozen-dialect needs"):
+            require_frozen_dockerfile(["kustomize"], None, ["kustomize"], SimpleNamespace())
+        with self.assertRaisesRegex(ValueError, "--kubectl is ignored"):
+            require_frozen_dockerfile(["kubernetes"], {"k": 1}, ["kubernetes"], SimpleNamespace(kubectl="kubectl"))
+        require_frozen_dockerfile(["kubernetes"], {"k": 1}, ["kubernetes"], SimpleNamespace(kubectl=None))
+
+
+class NativeProvenance(unittest.TestCase):
+    """The reading names which native grades the run measured and which it copied."""
+
+    cases = {
+        "go": [{"door": {"native": True}}],
+        "kubernetes": [{"door": {"native": False}, "native_source": "frozen"}, {"unavailable": "no site"}],
+        "c": [{"door": {"native": None}}],
+    }
+
+    def test_the_reading_names_exactly_the_marked_dialects(self):
+        from receipt_counts import copied_format, measured_format, native_provenance, verify_native_disclosure
+
+        self.assertEqual(native_provenance(self.cases), (["go"], ["kubernetes"]))
+        good = f"{measured_format.format('go')}\n{copied_format.format('kubernetes')}\n"
+        verify_native_disclosure(good, self.cases)
+        for label, reading in {
+            "no disclosure": "",
+            "a copied dialect listed as measured": good.replace("go.", "go, kubernetes.", 1),
+            "a dropped copied dialect": good.replace("kubernetes.", ".", 1),
+            "a duplicated line": good + good,
+        }.items():
+            with self.assertRaisesRegex(ValueError, "provenance", msg=label):
+                verify_native_disclosure(reading, self.cases)
+        mixed = {"go": [{"door": {"native": True}, "native_source": "frozen"}, {"door": {"native": True}}]}
+        with self.assertRaisesRegex(ValueError, "mixes"):
+            native_provenance(mixed)
 
 
 class PublishedCounts(unittest.TestCase):

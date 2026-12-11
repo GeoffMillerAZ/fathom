@@ -245,21 +245,40 @@ def frozen_dockerfile_grade(case, frozen):
         raise ValueError(f"frozen {case['dialect']} grade is missing or its input changed: {case['path']} {case['mutation']}")
     if entry["native_problem"]:
         case["native_problem"] = entry["native_problem"]
+    case["native_source"] = "frozen"  # the receipt records which grades were copied, not measured
     return entry["native"]
 
 
-def require_frozen_dockerfile(dialects, frozen):
-    """A replay that includes Dockerfile fails loudly without the frozen grades,
-    rather than leaving every Dockerfile case silently ungraded."""
+# The tool flags a dialect's live grading takes. A flag given for a dialect whose
+# grades are copied would be ignored, so the replay refuses the pair.
+TOOL_FLAGS = {
+    "terraform": ("tofu",), "javascript": ("js_node",), "docker-compose": ("compose",), "kubernetes": ("kubectl",),
+    "helm": ("helm",), "kustomize": ("kustomize",), "cloudformation": ("cfn_python",), "github-actions": ("actions",),
+    "java": ("java", "javaparser"), "csharp": ("roslyn",), "typescript": ("typescript",), "python": ("python",),
+}
+
+
+def require_frozen_dockerfile(dialects, frozen, frozen_dialects=(), tools=None):
+    """A replay that copies grades fails loudly without the frozen receipt, rather
+    than leaving those cases silently ungraded, and refuses a tool flag for a
+    dialect whose grades are copied."""
     if "dockerfile" in dialects and not frozen:
         raise ValueError("a replay that includes dockerfile needs --frozen-dockerfile")
+    if frozen_dialects and not frozen:
+        raise ValueError("--frozen-dialect needs --frozen-dockerfile")
+    for dialect in frozen_dialects:
+        for flag in TOOL_FLAGS.get(dialect, ()):
+            if getattr(tools, flag, None):
+                raise ValueError(f"--{flag.replace('_', '-')} is ignored: {dialect} grades are copied by --frozen-dialect")
 
 
 def native_check(case, file, args):
     dialect = case["dialect"]
     if dialect in getattr(args, "frozen_dialects", {"dockerfile"}):
         frozen = getattr(args, "frozen_dockerfile", None)
-        return frozen_dockerfile_grade(case, frozen) if frozen else None
+        if not frozen:
+            raise ValueError(f"{dialect} grades are copied and there is no --frozen-dockerfile")
+        return frozen_dockerfile_grade(case, frozen)
     content = file.read_bytes()
     if dialect == "terraform" and args.tofu:
         return read_acceptance([args.tofu, "fmt", "-no-color", "-write=false", "-list=false", "-"], content, dialect=dialect)
@@ -354,6 +373,8 @@ def main():
     parser.add_argument("--door", required=True)
     parser.add_argument("--frozen-dockerfile", type=Path,
                         help="published cases.json whose Dockerfile native grades are copied, never regraded")
+    parser.add_argument("--frozen-sha256",
+                        help="SHA-256 of the --frozen-dockerfile file, which the reading publishes; a different file stops the replay")
     parser.add_argument("--frozen-dialect", action="append", default=[],
                         choices=[d for d in DIALECTS if d not in ("dockerfile", "go")],
                         help="also copy this dialect's native grades from --frozen-dockerfile's cases.json, "
@@ -377,10 +398,13 @@ def main():
                         help="limit this replay to these dialects, in corpus order")
     args = parser.parse_args()
     if args.frozen_dockerfile:
-        args.frozen_dockerfile = freeze_dockerfile_grades(json.loads(args.frozen_dockerfile.read_text()))
+        frozen_bytes = args.frozen_dockerfile.read_bytes()
+        if hashlib.sha256(frozen_bytes).hexdigest() != args.frozen_sha256:
+            raise ValueError("--frozen-dockerfile does not match --frozen-sha256")
+        args.frozen_dockerfile = freeze_dockerfile_grades(json.loads(frozen_bytes))
     dialects = [d for d in DIALECTS if not args.dialect or d in args.dialect]
     args.frozen_dialects = {"dockerfile", *args.frozen_dialect}
-    require_frozen_dockerfile(dialects, args.frozen_dockerfile)
+    require_frozen_dockerfile(dialects, args.frozen_dockerfile, args.frozen_dialect, args)
     args.scratch.mkdir(parents=True, exist_ok=True)
     auto = args.scratch / "javascript-auto"
     auto.mkdir(exist_ok=True)

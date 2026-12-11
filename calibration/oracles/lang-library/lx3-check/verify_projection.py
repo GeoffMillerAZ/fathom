@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 import subprocess
 
 from replay import DIALECTS, invoke, tally
-from receipt_counts import check_state, published_digest as receipt_digest, verify_compact_receipt, verify_reading_counts
+from receipt_counts import check_state, published_digest as receipt_digest, verify_compact_receipt, verify_native_disclosure, verify_reading_counts
 
 
 reading_path = Path(__file__).resolve().parents[4] / "docs/bench/readings/library-excellence/lx-3-check.md"
@@ -215,6 +215,7 @@ def main():
     compact = reading_path.with_name(reading_path.stem + "-cases.json").read_bytes()
     verify_compact_receipt(reading, compact, receipts, aggregate_digest)
     verify_reading_counts(reading, stats)
+    verify_native_disclosure(reading, receipts)
     output = {}
     for dialect in dialects:
         cases = receipts[dialect]
