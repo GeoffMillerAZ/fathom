@@ -253,14 +253,15 @@
        (variable_declarator
          name: (identifier) @name) @definition.constant)]))
 
-(export_statement
-  declaration: (ambient_declaration
-    [(lexical_declaration
-       (variable_declarator
-         name: (identifier) @name) @definition.constant)
-     (variable_declaration
-       (variable_declarator
-         name: (identifier) @name) @definition.constant)]))
+(program
+  (export_statement
+    declaration: (ambient_declaration
+      [(lexical_declaration
+         (variable_declarator
+           name: (identifier) @name) @definition.constant)
+       (variable_declaration
+         (variable_declarator
+           name: (identifier) @name) @definition.constant)])))
 
 (program
   [(lexical_declaration

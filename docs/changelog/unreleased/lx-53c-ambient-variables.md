@@ -1,3 +1,3 @@
-TypeScript and TSX extraction now reads direct-identifier program-level ambient
-`const`, `let` and `var` declarations with the same kind as their ordinary
-module-level forms. Ambient binding patterns and namespaces remain unread.
+### Added
+
+- TypeScript and TSX extraction now reads direct-identifier ambient variable declarations at program level with the existing kind for the matching ordinary keyword form.
