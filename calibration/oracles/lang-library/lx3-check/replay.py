@@ -224,14 +224,14 @@ def read_acceptance(cmd, content=None, *, dialect=None):
 
 
 def freeze_dockerfile_grades(frozen_cases):
-    """Index the Dockerfile grades of a published receipt by case identity.
+    """Index the native grades of a published receipt by case identity (Go grades with the door).
 
     F160-R3(N): the BuildKit adapter is not part of this replay. The Dockerfile
     cell keeps the native grades the earlier delivery published, and a replay
     copies them. It never regrades them with a live tool."""
     grades = {}
     for case in frozen_cases:
-        if case["dialect"] == "dockerfile" and "sha256" in case:
+        if case["dialect"] != "go" and "sha256" in case:
             key = (case["origin"], case["source_path"], case["path"], case["mutation"])
             grades[key] = dict(sha256=case["sha256"], native=case["door"]["native"],
                                native_problem=case.get("native_problem"))
@@ -242,7 +242,7 @@ def frozen_dockerfile_grade(case, frozen):
     key = (case["origin"], case["source_path"], case["path"], case["mutation"])
     entry = frozen.get(key)
     if entry is None or entry["sha256"] != case.get("sha256"):
-        raise ValueError(f"frozen Dockerfile grade is missing or its input changed: {case['path']} {case['mutation']}")
+        raise ValueError(f"frozen {case['dialect']} grade is missing or its input changed: {case['path']} {case['mutation']}")
     if entry["native_problem"]:
         case["native_problem"] = entry["native_problem"]
     return entry["native"]
@@ -257,7 +257,7 @@ def require_frozen_dockerfile(dialects, frozen):
 
 def native_check(case, file, args):
     dialect = case["dialect"]
-    if dialect == "dockerfile":
+    if dialect in getattr(args, "frozen_dialects", {"dockerfile"}):
         frozen = getattr(args, "frozen_dockerfile", None)
         return frozen_dockerfile_grade(case, frozen) if frozen else None
     content = file.read_bytes()
@@ -354,6 +354,10 @@ def main():
     parser.add_argument("--door", required=True)
     parser.add_argument("--frozen-dockerfile", type=Path,
                         help="published cases.json whose Dockerfile native grades are copied, never regraded")
+    parser.add_argument("--frozen-dialect", action="append", default=[],
+                        choices=[d for d in DIALECTS if d not in ("dockerfile", "go")],
+                        help="also copy this dialect's native grades from --frozen-dockerfile's cases.json, "
+                             "for a host that lacks its pinned tool; the reading says which dialects were copied")
     parser.add_argument("--tofu")
     parser.add_argument("--actions")
     parser.add_argument("--compose")
@@ -375,6 +379,7 @@ def main():
     if args.frozen_dockerfile:
         args.frozen_dockerfile = freeze_dockerfile_grades(json.loads(args.frozen_dockerfile.read_text()))
     dialects = [d for d in DIALECTS if not args.dialect or d in args.dialect]
+    args.frozen_dialects = {"dockerfile", *args.frozen_dialect}
     require_frozen_dockerfile(dialects, args.frozen_dockerfile)
     args.scratch.mkdir(parents=True, exist_ok=True)
     auto = args.scratch / "javascript-auto"
@@ -391,6 +396,7 @@ def main():
                           if args.cfn_python else None,
         "typescript": ["node", str(Path(__file__).with_name("native-ts.mjs")), args.typescript] if args.typescript else None,
     }
+    batch = {d: command for d, command in batch.items() if d not in args.frozen_dialects}
     cases = []
     for dialect in dialects:
         group, requests = [], []

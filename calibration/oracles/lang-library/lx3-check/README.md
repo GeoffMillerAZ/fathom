@@ -51,7 +51,7 @@ python3 calibration/oracles/lang-library/lx3-check/build_raw_door.py \
   --repo "$PWD" --scratch "$SCRATCH/raw" --out "$SCRATCH/lx3-raw"
 python3 calibration/oracles/lang-library/lx3-check/replay.py \
   --repo "$PWD" --pins "$PINS" --scratch "$SCRATCH/replay" \
-  --door "$SCRATCH/lx3-raw" --frozen-dockerfile "$FROZEN_CASES" --tofu "$TOFU" \
+  --door "$SCRATCH/lx3-raw" --frozen-dockerfile "$FROZEN_CASES" $FROZEN_DIALECTS --tofu "$TOFU" \
   --actions "$ACTIONS_TOOLS" --compose "$COMPOSE" --kubectl "$KUBECTL" \
   --helm "$HELM" --kustomize "$KUSTOMIZE" --python "$PYTHON313" \
   --cfn-python "$CFN_PYTHON" --java "$JAVA" --javaparser "$JAVAPARSER_JAR" \
@@ -83,8 +83,11 @@ The BuildKit adapter is not part of this replay. The Dockerfile cell keeps the
 native grades the earlier delivery published: `--frozen-dockerfile` names that
 delivery's `cases.json`, and the replay copies each Dockerfile case's grade by
 identity (origin, path, mutation) after checking its input digest. A missing
-or changed identity stops the replay. Without the flag a Dockerfile case is
-ungraded.
+or changed identity stops the replay. A replay that includes Dockerfile
+without the flag stops. A host that lacks the pinned tool for another dialect
+names it with `--frozen-dialect` (repeatable, `FROZEN_DIALECTS` above) and
+copies that dialect's grades the same way. Omit its tool flag then. The reading
+records which dialects were copied.
 
 `verify_projection.py` replays the frozen input hashes against the exact raw
 runner and compares `extract` and `extract -rows` bytes on each accepted

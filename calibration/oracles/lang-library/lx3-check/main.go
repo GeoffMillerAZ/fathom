@@ -36,30 +36,33 @@ type observation struct {
 	// TreeDependent is present only when asked for: the file's reading changes
 	// with the tree around it, so the file alone does not decide its check.
 	TreeDependent *bool `json:"tree_dependent,omitempty"`
+	// AloneDialect is the dialect the file has with no siblings, the one a
+	// check row names. The observation's own dialect reads the request's siblings.
+	AloneDialect *string `json:"alone_dialect,omitempty"`
 }
 
 // treeDependent is the door's two-read test as the standalone check applies
 // it: read the file alone and again with every marker its ancestors can hold
 // (langroute.TreeMarkers). A changed dialect, skip reason or syntax verdict, or
 // the door's own siblings-empty note, means the tree decides.
-func treeDependent(reader *lang.Reader, s subject) (bool, error) {
+func treeDependent(reader *lang.Reader, s subject) (bool, string, error) {
 	alone, err := reader.Extract(context.Background(), lang.File{Path: s.Path, Src: s.Source})
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	again, err := reader.Extract(context.Background(), lang.File{Path: s.Path, Src: s.Source, Siblings: langroute.TreeMarkers(s.Path)})
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	for _, note := range alone.Notes {
 		if strings.HasPrefix(note, "siblings-empty:") {
-			return true, nil
+			return true, alone.Dialect, nil
 		}
 	}
 	verdict := func(r lang.Result) [6]any {
 		return [6]any{r.Dialect, r.Skipped, r.SyntaxErrors != nil, r.SyntaxErrorCount, len(r.SyntaxErrors), r.Incomplete}
 	}
-	return verdict(alone) != verdict(again), nil
+	return verdict(alone) != verdict(again), alone.Dialect, nil
 }
 
 func run(in io.Reader, out io.Writer) error {
@@ -98,11 +101,11 @@ func run(in io.Reader, out io.Writer) error {
 			Native: native, Incomplete: result.Incomplete, Skipped: result.Skipped, Positions: positions,
 		}
 		if s.Tree {
-			tree, err := treeDependent(reader, s)
+			tree, alone, err := treeDependent(reader, s)
 			if err != nil {
 				return err
 			}
-			row.TreeDependent = &tree
+			row.TreeDependent, row.AloneDialect = &tree, &alone
 		}
 		results = append(results, row)
 	}

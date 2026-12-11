@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -168,22 +169,22 @@ class DispatchedProjection(unittest.TestCase):
 
         states = {"helm": "partial"}
         case = {"path": "stack/templates/service.yaml", "dialect": "helm", "mutation": "original",
-                "door": {"dialect": "kubernetes", "observed": False, "skipped": "", "count": 0, "incomplete": False}}
+                "door": {"dialect": "helm", "observed": False, "skipped": "", "count": 0, "incomplete": False}}
         row = {"path": case["path"], "error": "", "dialect": "kubernetes", "checked": False,
                "check_state": "unobserved", "reason": "needs-tree-context", "advisory": True,
                "clean": False, "incomplete": True, "syntax_error_count": 0, "syntax_errors": []}
-        check_projection(case, row, states, [], tree=True)
+        check_projection(case, row, states, [], tree=True, alone="kubernetes")
         with self.assertRaisesRegex(ValueError, "dispatched syntax projection differs"):
             check_projection(case, row, states, [], tree=False)  # unobserved without a tree dependence
         for bad in ({"check_state": "partial"}, {"reason": ""}, {"checked": True}, {"clean": True},
                     {"incomplete": False}, {"advisory": False}, {"dialect": "helm"},
                     {"syntax_error_count": 1}):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "dispatched syntax (projection|diagnostic)"):
-                check_projection(case, {**row, **bad}, states, [], tree=True)
+                check_projection(case, {**row, **bad}, states, [], tree=True, alone="kubernetes")
         observed = {**row, "checked": True, "check_state": "partial", "reason": "", "advisory": False,
                     "clean": True, "incomplete": False}
         with self.assertRaisesRegex(ValueError, "dispatched syntax projection differs"):
-            check_projection(case, observed, states, [], tree=True)  # an r5-shaped observation of a tree file
+            check_projection(case, observed, states, [], tree=True, alone="kubernetes")  # an r5-shaped observation of a tree file
 
 
 class RawDoor(unittest.TestCase):
@@ -228,11 +229,28 @@ class FrozenDockerfileGrades(unittest.TestCase):
         with patch("replay.invoke", side_effect=AssertionError("a native tool ran")):
             self.assertIs(native_check(case, Path("Dockerfile"), args), True)
         changed = dict(case, sha256="zz")
-        with self.assertRaisesRegex(ValueError, "frozen Dockerfile"):
+        with self.assertRaisesRegex(ValueError, "frozen .* grade"):
             native_check(changed, Path("Dockerfile"), args)
         absent = dict(case, mutation="insert-stray")
-        with self.assertRaisesRegex(ValueError, "frozen Dockerfile"):
+        with self.assertRaisesRegex(ValueError, "frozen .* grade"):
             native_check(absent, Path("Dockerfile"), args)
+        # A dialect named with --frozen-dialect takes its grades the same way,
+        # because the host has no pinned tool for it. Others still run their tool.
+        kube = {"dialect": "kubernetes", "origin": "o", "source_path": "k", "path": "app.yaml",
+                "mutation": "original", "sha256": "kk"}
+        both = freeze_dockerfile_grades(frozen + [dict(kube, door={"native": False})])
+        args = SimpleNamespace(frozen_dockerfile=both, frozen_dialects={"dockerfile", "kubernetes"}, kubectl="kubectl")
+        with patch("replay.read_acceptance", side_effect=AssertionError("a native tool ran")):
+            self.assertIs(native_check(kube, Path("app.yaml"), args), False)
+            with self.assertRaisesRegex(ValueError, "frozen .* grade"):
+                native_check(dict(kube, sha256="zz"), Path("app.yaml"), args)
+        with patch("replay.read_acceptance", return_value=True) as live:
+            plain = SimpleNamespace(frozen_dockerfile=both, frozen_dialects={"dockerfile"}, kubectl="kubectl")
+            with tempfile.TemporaryDirectory() as scratch:
+                file = Path(scratch) / "app.yaml"
+                file.write_bytes(b"x")
+                self.assertIs(native_check(kube, file, plain), True)
+            live.assert_called_once()
         # Without a frozen receipt the cell is ungraded, never graded by a live tool.
         self.assertIsNone(native_check(case, Path("Dockerfile"), SimpleNamespace(frozen_dockerfile=None)))
 

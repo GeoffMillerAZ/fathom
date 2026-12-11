@@ -77,7 +77,7 @@ def verify_raw(door, inputs):
         if any(case["door"][k] != observed[k] for k in keys):
             raise ValueError(f"exact grammar projection differs: {case['dialect']}/{case['path']} {case['mutation']}")
         validate_positions(observed.get("positions"), observed["count"])
-        if type(observed.get("tree_dependent")) is not bool:
+        if type(observed.get("tree_dependent")) is not bool or type(observed.get("alone_dialect")) is not str:
             raise ValueError(f"raw door gave no tree verdict: {case['dialect']}/{case['path']}")
     return actual
 
@@ -131,13 +131,14 @@ def verify_wire(base, candidate, tree, inputs, withheld):
     return dict(report)
 
 
-def check_projection(case, row, states, positions, tree=False):
+def check_projection(case, row, states, positions, tree=False, alone=""):
     """Compare one dispatched check row with what the raw door read.
 
     F160-R3(T): a file the tree decides (tree=True, from the raw door's own
-    two-read test) reads unobserved with its alone dialect and no verdict."""
+    two-read test) reads unobserved with the dialect the file alone has (the
+    raw door read it with the case's siblings, which the check never sees)."""
     raw = case["door"]
-    dialect = raw["dialect"]
+    dialect = alone if tree else raw["dialect"]
     state = states.get(dialect, "unmeasured")
     withheld = state == "ceiling"
     if tree:
@@ -171,19 +172,19 @@ def verify_candidate(cli, tree, inputs, states, observations):
     written. The raw door reports which files the tree decides."""
     groups = defaultdict(list)
     for (case, raw, siblings), observed in zip(inputs, observations, strict=True):
-        groups[case["origin"],case["mutation"]].append((case,raw,siblings,observed["positions"],observed["tree_dependent"]))
+        groups[case["origin"],case["mutation"]].append((case,raw,siblings,observed["positions"],observed["tree_dependent"],observed["alone_dialect"]))
     total = unobserved = 0
     for (origin,mutation), items in sorted(groups.items()):
         root = tree / origin / mutation
-        for case, raw, _, _, _ in items:
+        for case, raw, *_ in items:
             target = root / case["path"]
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
         for i in range(0,len(items),96):
             batch = items[i:i+96]
             result = json.loads(wire(cli, "check", root, [case["path"] for case, *_ in batch]))
-            for (case, _, _, positions, tree_dependent), row in zip(batch, result["files"], strict=True):
-                check_projection(case, row, states, positions, tree=tree_dependent)
+            for (case, _, _, positions, tree_dependent, alone), row in zip(batch, result["files"], strict=True):
+                check_projection(case, row, states, positions, tree=tree_dependent, alone=alone)
                 total += 1
                 unobserved += tree_dependent
     return {"dispatched_check_cases": total, "tree_context_unobserved": unobserved}

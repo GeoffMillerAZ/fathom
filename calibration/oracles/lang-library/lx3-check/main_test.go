@@ -52,10 +52,35 @@ func TestTreeVerdictNamesTheFilesTheTreeDecides(t *testing.T) {
 		{"Path": "notes.cue", "Source": source("a: 1\n"), "Tree": true},
 	})
 	want := []bool{false, true, true, true}
+	alone := []string{"go", "kubernetes", "ansible", "cue"}
 	for i, row := range rows {
+		if row["alone_dialect"] != alone[i] {
+			t.Errorf("row %d: alone_dialect = %v, want %v", i, row["alone_dialect"], alone[i])
+		}
 		got, ok := row["tree_dependent"].(bool)
 		if !ok || got != want[i] {
 			t.Errorf("row %d: tree_dependent = %v, want %v (%v)", i, row["tree_dependent"], want[i], strings.TrimSpace(row["dialect"].(string)))
 		}
+	}
+}
+
+// The observation reads the request's siblings. The tree verdict names the
+// dialect the file has alone, which is what a check row carries.
+func TestAloneDialectIgnoresTheRequestSiblings(t *testing.T) {
+	yaml := "apiVersion: v1\nkind: Service\nmetadata:\n  name: x\n"
+	rows := runSubjects(t, []map[string]any{{
+		"Path": "stack/templates/service.yaml", "Source": source(yaml), "Tree": true,
+		"Siblings": []string{"stack/Chart.yaml"},
+	}})
+	if rows[0]["dialect"] == rows[0]["alone_dialect"] || rows[0]["tree_dependent"] != true {
+		t.Fatalf("siblings did not change the dialect or the tree verdict is off: %v", rows[0])
+	}
+}
+
+// A file the door names no dialect for still carries an alone dialect (empty).
+func TestAloneDialectIsPresentWhenEmpty(t *testing.T) {
+	rows := runSubjects(t, []map[string]any{{"Path": "blob.unknownext", "Source": source("x"), "Tree": true}})
+	if value, ok := rows[0]["alone_dialect"]; !ok || value != "" {
+		t.Fatalf("alone_dialect = %v, present = %v", value, ok)
 	}
 }
