@@ -188,10 +188,10 @@ the row. If it fails, correct the wrong definite claim or return an unknown
 with the applicable reason. Deliver one commit per reproduced row. F35 assigns these rows to the cloud
 audit lanes.
 
-- [ ] AUD-1 Preserve directory intent for TypeScript and JavaScript relative specifiers ending in a slash or written as `.` or `..`. Prove that `./utils/` selects `utils/index.ts` when `utils.ts` is also present, as Node and TypeScript do. [AUD-1] {id: AUD-1}
-- [ ] AUD-2 Match `kubernetes.io/metadata.name` in a Kubernetes namespace selector using the platform-fixed Namespace name. Prove the link when the matching Namespace and its Pods are present in the tree. [AUD-2] {id: AUD-2}
+- [x] AUD-1 Preserve directory intent for TypeScript and JavaScript relative specifiers ending in a slash or written as `.` or `..`. Prove that `./utils/` selects `utils/index.ts` when `utils.ts` is also present, as Node and TypeScript do. [AUD-1] {id: AUD-1, symbol: tsjsDirectoryRequest, package: pkg/lang/deps, reachable_from: cmdDeps, min_tier: verified}
+- [ ] AUD-2 Match `kubernetes.io/metadata.name` in a Kubernetes namespace selector using the platform-fixed Namespace name. Prove the link when the matching Namespace and its Pods are present in the tree. [AUD-2] {id: AUD-2, symbol: namespaceLabels, package: pkg/lang/view, reachable_from: cmdLinks, min_tier: verified}
 - [ ] AUD-3 Give `needs-render` for same-named objects under Kustomization children that set different namespaces. Prove that the authored joiner leaves this transform unresolved with that reason. [AUD-3] {id: AUD-3}
-- [ ] AUD-4 Read a Terraform required provider with no source as the implied `hashicorp/<name>` address with implied provenance, or leave its reference empty with a reason. Prove the inventory excludes the bare local name as an address in this case. [AUD-4] {id: AUD-4}
+- [ ] AUD-4 Read a Terraform required provider with no source as the implied `hashicorp/<name>` address with implied provenance, or leave its reference empty with a reason. Prove the inventory excludes the bare local name as an address in this case. [AUD-4] {id: AUD-4, symbol: terraformImpliedProviderSource, package: internal/extractor, reachable_from: cmdInventory, min_tier: verified}
 - [ ] AUD-5 Report standalone `override.tf` and `*_override.tf` as override files with the module reader's unknown reason. Prove that their blocks emit no managed resources in a standalone read. [AUD-5] {id: AUD-5}
 - [ ] AUD-6 Use the reading's actual uncompared-file tally in the generated matrix reason, or omit the number. Prove that the published reason is accurate on a measured reading with uncompared files. [AUD-6] {id: AUD-6}
 
