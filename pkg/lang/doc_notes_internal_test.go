@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -125,5 +126,21 @@ func checkKubernetesEmbeddedDiagnostic(t *testing.T, src []byte, templateLine in
 	}
 	if len(got.Unresolved) != 1 || got.Unresolved[0].Reason != "templated" || got.Unresolved[0].Line != templateLine {
 		t.Fatalf("missing template disclosure: %+v", got.Unresolved)
+	}
+}
+
+// siblingDirs decides which YAML and CUE files the door treats as tree
+// dependent by directory name. The check verb reads those files as unobserved
+// (cmd/fathom-lang TestTreeContextDirectoryNamesPinned probes the same list), so
+// a name added or removed here must move that list and the LX-3 reading with it.
+func TestSiblingDirsPinned(t *testing.T) {
+	var got []string
+	for name := range siblingDirs {
+		got = append(got, name)
+	}
+	slices.Sort(got)
+	want := []string{"defaults", "group_vars", "handlers", "host_vars", "inventory", "meta", "roles", "tasks", "templates", "vars"}
+	if !slices.Equal(got, want) {
+		t.Errorf("siblingDirs %v, pinned %v", got, want)
 	}
 }

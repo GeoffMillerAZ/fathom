@@ -97,6 +97,8 @@ func TestCheckNeedsTreeContext(t *testing.T) {
 // reading of probe files, one per mechanism, and a test pins the list. A probe
 // the door reads the same with or without the tree, and carries no
 // siblings-empty note, is not in it.
+const cloudFormation = "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n  Bucket:\n    Type: AWS::S3::Bucket\n"
+
 func TestTreeContextDialectsPinned(t *testing.T) {
 	probes := []struct{ path, src string }{
 		{"chart/templates/cm.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: x}\n"},
@@ -105,6 +107,7 @@ func TestTreeContextDialectsPinned(t *testing.T) {
 		{"web/tasks/main.yml", "- name: say\n  debug: msg=hi\n"},
 		{"web/vars/main.yml", "greeting: hello\n"},
 		{"roles/web/vars/main.yml", "greeting: hello\n"},
+		{"templates/t.yaml", cloudFormation},
 		{"svc/config.cue", "package svc\nname: \"x\"\n"},
 		{"mod/templates/config.cue", "package config\nname: \"x\"\n"},
 		// Controls the file alone decides.
@@ -114,6 +117,7 @@ func TestTreeContextDialectsPinned(t *testing.T) {
 		{"chart/values.yaml", "mode: safe\n"},
 		{"compose.yaml", "services:\n  web:\n    image: alpine:3\n"},
 		{"main.tf", "variable \"x\" {}\n"},
+		{"stacks/t.yaml", cloudFormation},
 	}
 	root := t.TempDir()
 	r, err := lang.New()
@@ -131,11 +135,11 @@ func TestTreeContextDialectsPinned(t *testing.T) {
 		if err := os.WriteFile(full, []byte(p.src), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		first, err := readOne(context.Background(), r, root, nil, p.path)
+		first, src, err := readOneSource(context.Background(), r, root, nil, p.path)
 		if err != nil || first.Result == nil {
 			t.Fatalf("%s: %v %+v", p.path, err, first)
 		}
-		tree, err := treeDependent(context.Background(), r, root, p.path, *first.Result)
+		tree, err := treeDependent(context.Background(), r, root, p.path, src, *first.Result)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,12 +156,59 @@ func TestTreeContextDialectsPinned(t *testing.T) {
 		list = append(list, d)
 	}
 	slices.Sort(list)
-	want := []string{"ansible", "cue", "docker-compose", "helm", "kubernetes"}
+	want := []string{"ansible", "cloudformation", "cue", "docker-compose", "helm", "kubernetes"}
 	if !slices.Equal(list, want) {
 		t.Errorf("tree-context dialects %v, pinned %v", list, want)
 	}
-	wantDecided := []string{"main.go", "deploy/app.yaml", "chart/Chart.yaml", "chart/values.yaml", "compose.yaml", "main.tf"}
+	wantDecided := []string{"main.go", "deploy/app.yaml", "chart/Chart.yaml", "chart/values.yaml", "compose.yaml", "main.tf", "stacks/t.yaml"}
 	if !slices.Equal(decided, wantDecided) {
 		t.Errorf("files decided alone %v, want %v", decided, wantDecided)
+	}
+}
+
+// The directory names that make a YAML file tree dependent are pinned beside
+// pkg/lang's siblingDirs (TestSiblingDirsPinned there pins the same list). A
+// file under each reads unobserved whatever its content, and the same file
+// under a name outside the list is decided alone, so removing a name from the
+// door's list fails here and adding one fails there.
+var treeDirectoryNames = []string{
+	"defaults", "group_vars", "handlers", "host_vars", "inventory", "meta", "roles", "tasks", "templates", "vars",
+}
+
+func TestTreeContextDirectoryNamesPinned(t *testing.T) {
+	root := t.TempDir()
+	r, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	probe := func(name string) bool {
+		rel := name + "/t.yaml"
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(cloudFormation), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		first, src, err := readOneSource(context.Background(), r, root, nil, rel)
+		if err != nil || first.Result == nil {
+			t.Fatalf("%s: %v %+v", rel, err, first)
+		}
+		tree, err := treeDependent(context.Background(), r, root, rel, src, *first.Result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tree
+	}
+	for _, name := range treeDirectoryNames {
+		if !probe(name) {
+			t.Errorf("a file under %s/ is decided alone, but the door reads %s as a tree directory", name, name)
+		}
+	}
+	for _, name := range []string{"stacks", "deploy"} {
+		if probe(name) {
+			t.Errorf("a file under %s/ reads as tree dependent, but %s is not in the pinned list", name, name)
+		}
 	}
 }

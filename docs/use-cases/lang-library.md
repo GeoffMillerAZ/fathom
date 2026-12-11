@@ -382,7 +382,10 @@ still produces exit 1. Diagnostics carry positions and grammar token names.
 or is that file's error in both.
 A file whose dialect or syntax verdict changes when its ancestor directories hold a chart, role, module or
 Timoni marker is not decided by the file alone. `check` reports it `checked:false`, `check_state:"unobserved"`,
-reason `needs-tree-context`, whatever its path or root.
+reason `needs-tree-context`, whatever its path or root. The classes include CloudFormation, Kubernetes
+and Helm files under a `templates`, `tasks`, `handlers`, `defaults`, `vars`, `meta`, `roles`, `group_vars`,
+`host_vars` or `inventory` directory, and every CUE file. `-strict` passes over these files: an
+unobserved file is never a strict finding, so run `check` without `-strict` to list them.
 See the ring 1 reading for each dialect's measured scope.
 
 ## Setup & notes

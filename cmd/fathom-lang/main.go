@@ -535,22 +535,29 @@ func extractInProcess(ctx context.Context, cfg readConfig, rootAbs string, sibs,
 // readOne reads one PATH. A file that cannot be read is a result of its own; the
 // error returned is only for a cancelled run.
 func readOne(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string) (fileResult, error) {
+	f, _, err := readOneSource(ctx, r, rootAbs, sibs, p)
+	return f, err
+}
+
+// readOneSource is readOne and the bytes it read, so a second reading of the same
+// file works from what the first one saw.
+func readOneSource(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string) (fileResult, []byte, error) {
 	readPath, shown, classified := resolvePath(rootAbs, p)
 	if beforeRead != nil {
 		beforeRead(shown)
 	}
 	src, err := os.ReadFile(readPath)
 	if err != nil {
-		return fileResult{Path: shown, Error: err.Error()}, nil
+		return fileResult{Path: shown, Error: err.Error()}, nil, nil
 	}
 	got, err := r.Extract(ctx, lang.File{Path: classified, Src: src, Siblings: sibs})
 	if err != nil {
 		if ctx.Err() != nil {
-			return fileResult{}, fmt.Errorf("%s: %w", shown, err) // the run was cancelled: stop
+			return fileResult{}, nil, fmt.Errorf("%s: %w", shown, err) // the run was cancelled: stop
 		}
-		return fileResult{Path: shown, Error: err.Error()}, nil
+		return fileResult{Path: shown, Error: err.Error()}, nil, nil
 	}
-	return fileResult{Path: shown, Result: &got}, nil
+	return fileResult{Path: shown, Result: &got}, src, nil
 }
 
 // beforeRead is a test seam, nil in the command: it runs in the process that reads, with the path about to be read,

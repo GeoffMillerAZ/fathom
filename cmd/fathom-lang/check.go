@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"path/filepath"
 	"strings"
@@ -125,12 +126,12 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 			}
 		}
 		read := func(ctx context.Context, path string) (entry[*checkChildResult], error) {
-			f, err := readOne(ctx, r, root, header.Siblings, path)
+			f, src, err := readOneSource(ctx, r, root, header.Siblings, path)
 			row := entry[*checkChildResult]{Path: f.Path, Error: f.Error}
 			if f.Result != nil {
 				observation := observeSyntax(*f.Result, checks[f.Result.Dialect])
 				if err == nil && !abandoned(f) {
-					tree, terr := treeDependent(ctx, r, root, path, *f.Result)
+					tree, terr := treeDependent(ctx, r, root, path, src, *f.Result)
 					if terr != nil {
 						return row, terr
 					}
@@ -179,19 +180,15 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 // every marker. A difference in dialect, skip reason or syntax verdict means
 // the file alone does not decide the check, whatever its path or root. The
 // door's own siblings-empty note reaches the same answer without a second
-// read for the files it names. The
-// second read goes through the same readOne, so the same path door names the
-// same file.
-func treeDependent(ctx context.Context, r *lang.Reader, root, path string, alone lang.Result) (bool, error) {
-	_, _, classified := resolvePath(root, path)
-	again, err := readOne(ctx, r, root, langroute.TreeMarkers(classified), path)
+// reading for the files it names. The second reading uses the bytes the first
+// one read, and resolvePath names the same file.
+func treeDependent(ctx context.Context, r *lang.Reader, root, path string, src []byte, alone lang.Result) (bool, error) {
+	_, shown, classified := resolvePath(root, path)
+	again, err := r.Extract(ctx, lang.File{Path: classified, Src: src, Siblings: langroute.TreeMarkers(classified)})
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("%s: %w", shown, err) // the second reading failed: the file is not decided either way
 	}
-	if again.Result == nil {
-		return false, nil
-	}
-	return disclosesSiblings(alone) || syntaxVerdict(alone) != syntaxVerdict(*again.Result), nil
+	return disclosesSiblings(alone) || syntaxVerdict(alone) != syntaxVerdict(again), nil
 }
 
 // siblingsEmptyNote is the door's own disclosure that a file's classification

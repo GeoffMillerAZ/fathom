@@ -148,6 +148,7 @@ func TestSyntaxCheckRefusesPublishedCountTampering(t *testing.T) {
 		"edited state":                          strings.Replace(text, "| partial |", "| proven |", 1),
 		"no markers":                            strings.ReplaceAll(strings.ReplaceAll(text, syntaxTableBegin, ""), syntaxTableEnd, ""),
 		"second begin marker":                   strings.Replace(text, "After.", syntaxTableBegin+"After.", 1),
+		"stray marker mention":                  strings.Replace(text, "After.", "After lx3-syntax-table.", 1),
 	} {
 		_, _, _, err := resolveSyntaxCheck([]byte(corrupt), receipt, []string{"go"}, "Native parser.")
 		if err == nil || !strings.Contains(err.Error(), "published syntax table") {
