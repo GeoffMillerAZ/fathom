@@ -47,19 +47,8 @@ resources.
 ## Run the replay
 
 ```sh
-git worktree add --detach "$RAW_CHECKOUT" 49bdd7e2d5896283e40351df6fcdbc7f7acdaf71
-python3 - "$RAW_CHECKOUT" "$PWD" "$SCRATCH/raw-overlay.json" <<'PYTHON'
-import json
-from pathlib import Path
-import sys
-
-raw, delivered, overlay = map(Path, sys.argv[1:])
-probe = Path("calibration/oracles/lang-library/lx3-check/main.go")
-overlay.write_text(json.dumps({"Replace": {
-    str((raw / probe).resolve()): str((delivered / probe).resolve())
-}}))
-PYTHON
-(cd "$RAW_CHECKOUT" && go build -overlay "$SCRATCH/raw-overlay.json" -o "$SCRATCH/lx3-raw" ./calibration/oracles/lang-library/lx3-check)
+python3 calibration/oracles/lang-library/lx3-check/build_raw_door.py \
+  --repo "$PWD" --scratch "$SCRATCH/raw" --out "$SCRATCH/lx3-raw"
 python3 calibration/oracles/lang-library/lx3-check/replay.py \
   --repo "$PWD" --pins "$PINS" --scratch "$SCRATCH/replay" \
   --door "$SCRATCH/lx3-raw" --frozen-dockerfile "$FROZEN_CASES" --tofu "$TOFU" \
@@ -69,10 +58,11 @@ python3 calibration/oracles/lang-library/lx3-check/replay.py \
   --roslyn "$ROSLYN_DLL" --js-node "$NODE2610" --typescript "$TYPESCRIPT_TOOLS"
 ```
 
-The pinned raw runner reads the same parsers before the delivery withholds
-any dialect. The overlay replaces only the calibration adapter so the raw
-reader also serializes positions. Go 1.27.4 builds the adapter and supplies
-the Go native oracle.
+`build_raw_door.py` links the calibration adapter against the tree under test
+with one change, applied through a Go build overlay: the capability table
+never withholds syntax findings, so the raw reader counts every diagnostic
+the tree's parsers produce and serializes positions. The cells therefore move
+with the tree. Go 1.27.4 builds the adapter and supplies the Go native oracle.
 The published runner contains no mode to bypass withholding. A targeted
 TypeScript compiler assertion produces an ungraded case and remains in
 the uncovered count. A text-based native tool must emit a recognized parser
@@ -118,5 +108,14 @@ its coverage from the compact case grades and renders and compares the same tabl
 
 The verifier checks the candidate's dispatched observations after withholding
 on each applicable original and mutant, including the total count, capped
-positions, grammar kinds and expected tokens. Specify `--check-tree` with
-the raw and candidate binaries to run this projection by itself.
+positions, grammar kinds and expected tokens. Each file sits alone in its
+directory, because the check decides from the file alone. The raw door
+reports, for each input, whether the file's reading changes when its
+ancestors hold the markers the door's classifier reads (its dialect, skip
+reason or syntax verdict differs, or the door notes empty siblings). The
+verifier requires `check_state:"unobserved"`, `checked:false`, reason
+`needs-tree-context`, advisory and incomplete, with no count or position,
+for exactly those files and the ordinary projection for every other. A tree
+file read as observed, or an ordinary file read as unobserved, fails.
+Specify `--check-tree` with the raw and candidate binaries to run this
+projection by itself.

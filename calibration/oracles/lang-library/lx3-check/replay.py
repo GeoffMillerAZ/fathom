@@ -248,6 +248,13 @@ def frozen_dockerfile_grade(case, frozen):
     return entry["native"]
 
 
+def require_frozen_dockerfile(dialects, frozen):
+    """A replay that includes Dockerfile fails loudly without the frozen grades,
+    rather than leaving every Dockerfile case silently ungraded."""
+    if "dockerfile" in dialects and not frozen:
+        raise ValueError("a replay that includes dockerfile needs --frozen-dockerfile")
+
+
 def native_check(case, file, args):
     dialect = case["dialect"]
     if dialect == "dockerfile":
@@ -368,6 +375,7 @@ def main():
     if args.frozen_dockerfile:
         args.frozen_dockerfile = freeze_dockerfile_grades(json.loads(args.frozen_dockerfile.read_text()))
     dialects = [d for d in DIALECTS if not args.dialect or d in args.dialect]
+    require_frozen_dockerfile(dialects, args.frozen_dockerfile)
     args.scratch.mkdir(parents=True, exist_ok=True)
     auto = args.scratch / "javascript-auto"
     auto.mkdir(exist_ok=True)

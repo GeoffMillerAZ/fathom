@@ -191,7 +191,7 @@ func verifySyntaxReading(reading []byte, counts map[string]syntaxCounts) error {
 			continue
 		}
 		if strings.HasPrefix(strings.TrimLeft(line, " \t"), "|") || strings.Count(line, "|") >= 3 ||
-			strings.HasPrefix(line, "Replay population:") {
+			strings.HasPrefix(strings.TrimLeft(line, " \t"), "Replay population:") {
 			return fmt.Errorf("%s: table text outside its marker lines", refusal)
 		}
 	}

@@ -17,12 +17,15 @@ import (
 type Extraction struct {
 	Nodes []core.SymbolNode
 	// CallLines is present only on the standalone door, indexed by Nodes.
-	CallLines    []extractor.CallLines
+	CallLines []extractor.CallLines
+	// Fingerprints is present only on the standalone door, indexed by Nodes,
+	// for an extractor with exact source ranges (LX-54).
 	Fingerprints []extractor.NodeFingerprint
 	// DocSpans is present only on the standalone door, indexed by Nodes, for a
 	// dialect with a doc-span rule (LX-6: the eight tree-sitter dialects).
 	DocSpans []extractor.DocSpan
-	Syntax   extractor.SyntaxReport // present only on the standalone door
+	// Syntax is present only on the standalone door.
+	Syntax   extractor.SyntaxReport
 	ToolKind ToolKind
 	// Skipped names why no extractor ran: "binary", "oversize", "generated",
 	// "ambiguous", "unclassified" or "no-extractor"; "" when one did.

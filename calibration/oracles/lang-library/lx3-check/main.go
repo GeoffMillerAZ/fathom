@@ -10,7 +10,9 @@ import (
 	"go/token"
 	"io"
 	"os"
+	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/langroute"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
@@ -18,6 +20,9 @@ type subject struct {
 	Path, Oracle string
 	Source       []byte
 	Siblings     []string
+	// Tree asks for the tree verdict. The replay never sets it, so the frozen
+	// receipts keep their keys.
+	Tree bool
 }
 
 type observation struct {
@@ -28,6 +33,33 @@ type observation struct {
 	Incomplete bool               `json:"incomplete"`
 	Skipped    string             `json:"skipped"`
 	Positions  []lang.SyntaxError `json:"positions"`
+	// TreeDependent is present only when asked for: the file's reading changes
+	// with the tree around it, so the file alone does not decide its check.
+	TreeDependent *bool `json:"tree_dependent,omitempty"`
+}
+
+// treeDependent is the door's two-read test as the standalone check applies
+// it: read the file alone and again with every marker its ancestors can hold
+// (langroute.TreeMarkers). A changed dialect, skip reason or syntax verdict, or
+// the door's own siblings-empty note, means the tree decides.
+func treeDependent(reader *lang.Reader, s subject) (bool, error) {
+	alone, err := reader.Extract(context.Background(), lang.File{Path: s.Path, Src: s.Source})
+	if err != nil {
+		return false, err
+	}
+	again, err := reader.Extract(context.Background(), lang.File{Path: s.Path, Src: s.Source, Siblings: langroute.TreeMarkers(s.Path)})
+	if err != nil {
+		return false, err
+	}
+	for _, note := range alone.Notes {
+		if strings.HasPrefix(note, "siblings-empty:") {
+			return true, nil
+		}
+	}
+	verdict := func(r lang.Result) [6]any {
+		return [6]any{r.Dialect, r.Skipped, r.SyntaxErrors != nil, r.SyntaxErrorCount, len(r.SyntaxErrors), r.Incomplete}
+	}
+	return verdict(alone) != verdict(again), nil
 }
 
 func run(in io.Reader, out io.Writer) error {
@@ -61,10 +93,18 @@ func run(in io.Reader, out io.Writer) error {
 		if positions == nil {
 			positions = []lang.SyntaxError{}
 		}
-		results = append(results, observation{
+		row := observation{
 			Dialect: result.Dialect, Observed: result.SyntaxErrors != nil, Count: result.SyntaxErrorCount,
 			Native: native, Incomplete: result.Incomplete, Skipped: result.Skipped, Positions: positions,
-		})
+		}
+		if s.Tree {
+			tree, err := treeDependent(reader, s)
+			if err != nil {
+				return err
+			}
+			row.TreeDependent = &tree
+		}
+		results = append(results, row)
 	}
 	return json.NewEncoder(out).Encode(results)
 }

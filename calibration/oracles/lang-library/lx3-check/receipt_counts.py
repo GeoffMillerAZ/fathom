@@ -115,7 +115,7 @@ def verify_reading_counts(reading, tallies):
         raise ValueError("expected one published syntax table between its two marker lines")
     inside = range(begins[0], ends[0] + 1)
     for i, line in enumerate(lines):
-        if i not in inside and (looks_like_table_row(line) or line.startswith("Replay population:")):
+        if i not in inside and (looks_like_table_row(line) or line.lstrip().startswith("Replay population:")):
             raise ValueError("published syntax table text outside its marker lines")
     published = "\n".join(lines[begins[0] + 1:ends[0]]) + "\n"
     if published != render_table(tallies):

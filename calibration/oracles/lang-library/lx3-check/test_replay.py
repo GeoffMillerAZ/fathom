@@ -1,5 +1,6 @@
 import os
 import unittest
+from pathlib import Path
 
 from replay import grade_batch, javascript_mode, read_acceptance
 
@@ -161,6 +162,40 @@ class DispatchedProjection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dispatched syntax projection differs"):
             check_projection(case, row, states, [position])
 
+    def test_tree_context_file_must_read_unobserved(self):
+        """F160-R3(T): a file the tree decides reads unobserved, never a verdict from the file alone."""
+        from verify_projection import check_projection
+
+        states = {"helm": "partial"}
+        case = {"path": "stack/templates/service.yaml", "dialect": "helm", "mutation": "original",
+                "door": {"dialect": "kubernetes", "observed": False, "skipped": "", "count": 0, "incomplete": False}}
+        row = {"path": case["path"], "error": "", "dialect": "kubernetes", "checked": False,
+               "check_state": "unobserved", "reason": "needs-tree-context", "advisory": True,
+               "clean": False, "incomplete": True, "syntax_error_count": 0, "syntax_errors": []}
+        check_projection(case, row, states, [], tree=True)
+        with self.assertRaisesRegex(ValueError, "dispatched syntax projection differs"):
+            check_projection(case, row, states, [], tree=False)  # unobserved without a tree dependence
+        for bad in ({"check_state": "partial"}, {"reason": ""}, {"checked": True}, {"clean": True},
+                    {"incomplete": False}, {"advisory": False}, {"dialect": "helm"},
+                    {"syntax_error_count": 1}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "dispatched syntax (projection|diagnostic)"):
+                check_projection(case, {**row, **bad}, states, [], tree=True)
+        observed = {**row, "checked": True, "check_state": "partial", "reason": "", "advisory": False,
+                    "clean": True, "incomplete": False}
+        with self.assertRaisesRegex(ValueError, "dispatched syntax projection differs"):
+            check_projection(case, observed, states, [], tree=True)  # an r5-shaped observation of a tree file
+
+
+class RawDoor(unittest.TestCase):
+    def test_raw_door_differs_from_the_tree_only_in_the_withholding_hook(self):
+        from build_raw_door import MARKER, SOURCE, raw_source
+
+        source = (Path(__file__).resolve().parents[4] / SOURCE).read_text()
+        raw = raw_source(source)
+        self.assertEqual(raw.replace(MARKER + "\treturn false\n", MARKER, 1), source)
+        with self.assertRaisesRegex(ValueError, "withholding hook"):
+            raw_source(source.replace("syntaxWithheld", "other"))
+
 
 class FrozenDockerfileGrades(unittest.TestCase):
     """F160-R3(N): the BuildKit adapter is not part of the replay. The Dockerfile cell keeps the grades r5 published."""
@@ -200,6 +235,14 @@ class FrozenDockerfileGrades(unittest.TestCase):
             native_check(absent, Path("Dockerfile"), args)
         # Without a frozen receipt the cell is ungraded, never graded by a live tool.
         self.assertIsNone(native_check(case, Path("Dockerfile"), SimpleNamespace(frozen_dockerfile=None)))
+
+    def test_a_dockerfile_replay_needs_the_frozen_grades(self):
+        from replay import require_frozen_dockerfile
+
+        require_frozen_dockerfile(["go", "dockerfile"], {"k": 1})
+        require_frozen_dockerfile(["go", "python"], None)  # no Dockerfile case to grade
+        with self.assertRaisesRegex(ValueError, "--frozen-dockerfile"):
+            require_frozen_dockerfile(["go", "dockerfile"], None)
 
 
 class PublishedCounts(unittest.TestCase):
@@ -262,6 +305,11 @@ class PublishedCounts(unittest.TestCase):
                 "<!-- lx3-syntax-table:begin -->", ""),
             "a second begin marker": reading.replace("Prose after.", "<!-- lx3-syntax-table:begin -->\nProse after."),
             "an edited state": reading.replace("| partial |", "| proven |", 1),
+            "a blank line before the table": reading.replace(
+                "<!-- lx3-syntax-table:begin -->\n", "<!-- lx3-syntax-table:begin -->\n\n", 1),
+            "a blank line after the table": reading.replace(
+                END_MARKER, "\n" + END_MARKER, 1),
+            "an indented population line past the block": reading + "\n  Replay population: 0 cases.\n",
         }
         for label, text in controls.items():
             with self.subTest(label), self.assertRaisesRegex(ValueError, "published syntax table"):

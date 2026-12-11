@@ -67,7 +67,7 @@ def frozen_inputs(dialect, cases, scratch):
 def verify_raw(door, inputs):
     requests = [
         dict(Path=case["path"], Source=base64.b64encode(raw).decode(),
-             Siblings=siblings, Oracle="go" if case["dialect"] == "go" else "")
+             Siblings=siblings, Oracle="go" if case["dialect"] == "go" else "", Tree=True)
         for case, raw, siblings in inputs
     ]
     actual = json.loads(invoke([door], json.dumps(requests).encode(), timeout=2400))
@@ -77,6 +77,8 @@ def verify_raw(door, inputs):
         if any(case["door"][k] != observed[k] for k in keys):
             raise ValueError(f"exact grammar projection differs: {case['dialect']}/{case['path']} {case['mutation']}")
         validate_positions(observed.get("positions"), observed["count"])
+        if type(observed.get("tree_dependent")) is not bool:
+            raise ValueError(f"raw door gave no tree verdict: {case['dialect']}/{case['path']}")
     return actual
 
 
@@ -129,17 +131,28 @@ def verify_wire(base, candidate, tree, inputs, withheld):
     return dict(report)
 
 
-def check_projection(case, row, states, positions):
+def check_projection(case, row, states, positions, tree=False):
+    """Compare one dispatched check row with what the raw door read.
+
+    F160-R3(T): a file the tree decides (tree=True, from the raw door's own
+    two-read test) reads unobserved with its alone dialect and no verdict."""
     raw = case["door"]
     dialect = raw["dialect"]
     state = states.get(dialect, "unmeasured")
     withheld = state == "ceiling"
-    checked = raw["observed"] and not raw["skipped"] and not withheld
-    count = 0 if withheld else raw["count"]
-    incomplete = raw["incomplete"] or not checked
-    clean = not incomplete and count == 0
-    expected = (case["path"], dialect, checked, state, clean, incomplete,
-                not clean and state != "proven", "grammar-false-alarms" if withheld else "", count)
+    if tree:
+        withheld, state = False, "unobserved"
+        checked, count, incomplete, clean = False, 0, True, False
+        reason, advisory = "needs-tree-context", True
+        positions = []
+    else:
+        checked = raw["observed"] and not raw["skipped"] and not withheld
+        count = 0 if withheld else raw["count"]
+        incomplete = raw["incomplete"] or not checked
+        clean = not incomplete and count == 0
+        reason = "grammar-false-alarms" if withheld else ""
+        advisory = not clean and state != "proven"
+    expected = (case["path"], dialect, checked, state, clean, incomplete, advisory, reason, count)
     observed = tuple(row[k] for k in ("path","dialect","checked","check_state","clean","incomplete")) + (
         row.get("advisory",False), row.get("reason",""), row["syntax_error_count"])
     flags = (row["checked"], row["clean"], row["incomplete"], row.get("advisory", False))
@@ -147,33 +160,33 @@ def check_projection(case, row, states, positions):
             or any(type(flag) is not bool for flag in flags)):
         raise ValueError(f"dispatched syntax projection differs: {case['dialect']}/{case['path']} {case['mutation']}")
     validate_positions(row.get("syntax_errors"), count)
-    if row["syntax_errors"] != ([] if withheld else positions):
+    if row["syntax_errors"] != ([] if withheld or tree else positions):
         raise ValueError(f"dispatched syntax diagnostic differs: {case['dialect']}/{case['path']} {case['mutation']}")
 
 
 def verify_candidate(cli, tree, inputs, states, observations):
+    """Run the candidate's check on every input, alone in a directory.
+
+    The check reads the file named and nothing around it, so no marker file is
+    written. The raw door reports which files the tree decides."""
     groups = defaultdict(list)
     for (case, raw, siblings), observed in zip(inputs, observations, strict=True):
-        groups[case["origin"],case["mutation"]].append((case,raw,siblings,observed["positions"]))
-    total = 0
+        groups[case["origin"],case["mutation"]].append((case,raw,siblings,observed["positions"],observed["tree_dependent"]))
+    total = unobserved = 0
     for (origin,mutation), items in sorted(groups.items()):
         root = tree / origin / mutation
-        for case, raw, siblings, _ in items:
+        for case, raw, _, _, _ in items:
             target = root / case["path"]
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
-            for sibling in siblings:
-                marker = root / sibling
-                if not marker.exists():
-                    marker.parent.mkdir(parents=True, exist_ok=True)
-                    marker.touch()
         for i in range(0,len(items),96):
             batch = items[i:i+96]
-            result = json.loads(wire(cli, "check", root, [case["path"] for case, _, _, _ in batch]))
-            for (case, _, _, positions), row in zip(batch, result["files"], strict=True):
-                check_projection(case, row, states, positions)
+            result = json.loads(wire(cli, "check", root, [case["path"] for case, *_ in batch]))
+            for (case, _, _, positions, tree_dependent), row in zip(batch, result["files"], strict=True):
+                check_projection(case, row, states, positions, tree=tree_dependent)
                 total += 1
-    return {"dispatched_check_cases":total}
+                unobserved += tree_dependent
+    return {"dispatched_check_cases": total, "tree_context_unobserved": unobserved}
 
 
 def main():
