@@ -30,10 +30,11 @@ commit before it. N-B8 times the step 1 tree over the main it stands on.
   and order, ratio = CPU(head) / CPU(base). The highest ratio of the orders
   governs. The trigger fires when any pool's governing ratio is over the
   line (default 1.10). Beside each ratio it reports both sides' CPU, the
-  file count and, for a duplicate pool, its CPU over its partner's per order
-  and side. It refuses, and does not read:
-  - a run with an error, a skip, a dialect mismatch, a span that started
-    with fewer modules than grammars, or a pool not rewarmed;
+  file count, the named skip beside its pool's ratio and, for a duplicate
+  pool, its CPU over its partner's per order and side. It refuses, and does not read:
+  - a run with an error, an incomplete read, a dialect mismatch, a skip
+    other than the named one, the named skip absent or changed, a span that
+    started with fewer modules than grammars, or a pool not rewarmed;
   - a record without its UTC `started_at` and `finished_at`;
   - an order not in the orders file, or an order of it without exactly one
     base and one head run;
@@ -42,8 +43,8 @@ commit before it. N-B8 times the step 1 tree over the main it stands on.
     or CPU count, or whose orders file is not the one given;
   - runs that overlap or do not follow the file's `schedule` by start time.
 - `test_cost.py` holds the fixtures of that arithmetic, of each refusal and
-  of the plan checks. `main_test.go` holds the driver's rewarm and module
-  refusal.
+  of the plan checks. `main_test.go` holds the driver's rewarm, module
+  refusal and named-skip rule.
 
 Inputs, by digest in the record that reads them:
 
@@ -54,6 +55,17 @@ Inputs, by digest in the record that reads them:
   "subject", "path", "sha256"}], "schedule": [{"side", "order"}, ...],
   "duplicates": [[pool, pool], ...]}`. Every order is a permutation of every pool
   given, and every dialect a pool holds has a warm-up file in no pool.
+
+The orders file may name one expected skip (ruling F167-R2): `"expected_skip":
+{"pool", "path", "sha256", "reason"}`. The driver checks the member's bytes
+against that digest and that `Reader.Extract`, called inside the pool's span
+like every other member, returns `Skipped` with that reason. It records the
+member as the pool's `expected_skip` and one skip, and not as a dialect
+mismatch. Any other skip, a dialect mismatch, an error or an incomplete read
+in any pool fails the run, and the driver writes no record. `cost.py ratios`
+refuses a record whose named skip is absent, differs from the orders file or
+from the other side, or that carries any other skip. Only the orders file,
+fixed by its digest, names the skip: no flag adds one at run time (F167-R4).
 
 A pool file's `dialect` names the grammar (`typescript`, `tsx`, `javascript`).
 The reader reads `.tsx` as its `typescript` dialect with the tsx grammar, so

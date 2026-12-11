@@ -13,15 +13,23 @@ ORDERS_SHA = "o" * 64
 SCHEDULE = [("base", "A"), ("head", "A"), ("base", "B"), ("head", "B"), ("head", "C"), ("base", "C")]
 
 
+NAMED = {"pool": "q", "path": "g.generated.ts", "sha256": "6" * 64, "reason": "generated"}
+
+
 def orders_prereg():
     return {"orders": {"A": ["p", "q"], "B": ["q", "p"], "C": ["p", "q"]},
             "schedule": [{"side": s, "order": o} for s, o in SCHEDULE],
-            "duplicates": [["p", "q"]]}
+            "duplicates": [["p", "q"]],
+            "expected_skip": dict(NAMED)}
 
 
 def pool(name, cpu, files=10, size=1000, **faults):
-    p = {"pool": name, "files": files, "bytes": size, "cpu_ns": cpu, "errors": 0,
-         "dialect_mismatch": 0, "skipped": {}, "modules_at_span": 3, "rewarm": 3, "rewarm_cpu_ns": 1}
+    p = {"pool": name, "files": files, "bytes": size, "cpu_ns": cpu, "errors": 0, "incomplete": 0,
+         "dialect_mismatch": 0, "skipped": {}, "expected_skip": None,
+         "modules_at_span": 3, "rewarm": 3, "rewarm_cpu_ns": 1}
+    if name == NAMED["pool"]:
+        p["skipped"] = {"generated": 1}
+        p["expected_skip"] = {k: NAMED[k] for k in ("path", "sha256", "reason")}
     p.update(faults)
     return p
 
@@ -137,6 +145,61 @@ class Modules(unittest.TestCase):
         runs = flat()
         runs[4]["result"]["pools"][0]["rewarm"] = 0
         with self.assertRaisesRegex(ValueError, "rewarm"):
+            ratios(runs)
+
+
+class NamedSkip(unittest.TestCase):
+    """F167-R2: the one named expected skip, and no other."""
+
+    def test_the_named_skip_passes(self):
+        rep = ratios(flat())
+        self.assertEqual(rep["pools"][1]["skip"], {"path": "g.generated.ts", "sha256": "6" * 64,
+                                                   "reason": "generated"})
+        self.assertIsNone(rep["pools"][0]["skip"])
+
+    def test_a_record_without_the_named_skip_is_refused(self):
+        for side in ("base", "head"):
+            runs = flat()
+            q = find(runs, side, "B")["result"]["pools"][1]
+            q["expected_skip"], q["skipped"] = None, {}
+            with self.assertRaisesRegex(ValueError, "named skip", msg=side):
+                ratios(runs)
+
+    def test_a_named_skip_differing_from_the_other_side_is_refused(self):
+        runs = flat()
+        find(runs, "head", "C")["result"]["pools"][1]["expected_skip"]["sha256"] = "7" * 64
+        with self.assertRaisesRegex(ValueError, "named skip"):
+            ratios(runs)
+
+    def test_the_named_skip_with_another_reason_is_refused(self):
+        runs = flat()
+        q = find(runs, "base", "A")["result"]["pools"][1]
+        q["expected_skip"]["reason"], q["skipped"] = "binary", {"binary": 1}
+        with self.assertRaisesRegex(ValueError, "named skip"):
+            ratios(runs)
+
+    def test_any_other_skip_is_refused(self):
+        runs = flat()
+        runs[0]["result"]["pools"][0]["skipped"] = {"generated": 1}
+        with self.assertRaisesRegex(ValueError, "skipped"):
+            ratios(runs)
+
+    def test_a_second_skip_in_the_named_pool_is_refused(self):
+        runs = flat()
+        runs[0]["result"]["pools"][1]["skipped"] = {"generated": 2}
+        with self.assertRaisesRegex(ValueError, "skipped"):
+            ratios(runs)
+
+    def test_without_a_named_skip_in_the_orders_file_every_skip_is_refused(self):
+        prereg = orders_prereg()
+        del prereg["expected_skip"]
+        with self.assertRaisesRegex(ValueError, "skipped"):
+            ratios(flat(), prereg)
+
+    def test_an_incomplete_read_is_refused(self):
+        runs = flat()
+        runs[3]["result"]["pools"][0]["incomplete"] = 1
+        with self.assertRaisesRegex(ValueError, "incomplete"):
             ratios(runs)
 
 
@@ -259,6 +322,30 @@ def orders_doc(order=("q", "p")):
     return {"orders": {"A": list(order)},
             "warmup": [{"dialect": "typescript", "subject": "s", "path": "w.ts", "sha256": "2"},
                        {"dialect": "javascript", "subject": "t", "path": "w.js", "sha256": "3"}]}
+
+
+class PlanSkip(unittest.TestCase):
+    """F167-R2: the plan carries the named skip from the orders file, checked against the pool file."""
+
+    def doc(self, **change):
+        doc = orders_doc()
+        doc["expected_skip"] = dict({"pool": "p", "path": "a.ts", "sha256": "0", "reason": "generated"}, **change)
+        return doc
+
+    def test_the_plan_carries_the_named_skip(self):
+        plan = cost.make_plan(pools_doc(), self.doc(), "A", "/subjects")
+        self.assertEqual(plan["expected_skip"], {"pool": "p", "path": "a.ts", "sha256": "0", "reason": "generated"})
+
+    def test_a_plan_without_a_named_skip_carries_none(self):
+        self.assertIsNone(cost.make_plan(pools_doc(), orders_doc(), "A", "/subjects")["expected_skip"])
+
+    def test_a_named_skip_outside_its_pool_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "named skip"):
+            cost.make_plan(pools_doc(), self.doc(path="z.ts"), "A", "/subjects")
+
+    def test_a_named_skip_whose_hash_differs_from_the_pool_file_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "named skip"):
+            cost.make_plan(pools_doc(), self.doc(sha256="9"), "A", "/subjects")
 
 
 class Plan(unittest.TestCase):

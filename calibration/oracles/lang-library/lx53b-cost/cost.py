@@ -58,6 +58,15 @@ def load_pools(paths):
     return pools
 
 
+def named_skip(orders_doc):
+    """The one member a ruling names as skipped by the reader (F167-R2), or None. It lives in the
+    preregistered orders file, so it is fixed by that file's digest; nothing adds one at run time."""
+    named = orders_doc.get("expected_skip")
+    if named is None:
+        return None
+    return {k: named[k] for k in ("pool", "path", "sha256", "reason")}
+
+
 def make_plan(pools, orders_doc, order, subjects_dir):
     """The driver's plan for one order: warm-up files, then every pool in that order."""
     names = orders_doc["orders"][order]
@@ -71,8 +80,17 @@ def make_plan(pools, orders_doc, order, subjects_dir):
     for w in orders_doc["warmup"]:
         if (w["subject"], w["path"]) in members:
             raise ValueError(f"warm-up file {w['subject']}/{w['path']} is in a pool")
+    named = named_skip(orders_doc)
+    if named is not None:
+        member = {f["path"]: f for f in pools.get(named["pool"], {"perFile": []})["perFile"]}.get(named["path"])
+        if member is None:
+            raise ValueError(f"named skip {named['pool']}/{named['path']} is not a member of the pools")
+        if member["sha256"] != named["sha256"]:
+            raise ValueError(f"named skip {named['path']}: sha256 {named['sha256']}, the pool file has"
+                             f" {member['sha256']}")
     root = Path(subjects_dir).resolve()
     return {
+        "expected_skip": named,
         "warmup": [{"root": str(root / w["subject"]), "path": w["path"], "dialect": reader_dialect(w["dialect"]),
                     "sha256": w["sha256"]} for w in orders_doc["warmup"]],
         "pools": [{"pool": n, "root": str(root / pools[n]["subject"]),
@@ -154,14 +172,23 @@ def cmd_run(a):
               f" rewarm_ms={p['rewarm_cpu_ns'] / 1e6:.2f}")
 
 
-def run_faults(run):
-    """Why a run cannot be read, per pool. Empty when it can."""
+def run_faults(run, named=None):
+    """Why a run cannot be read, per pool. Empty when it can. The only skip admitted is the named
+    one, in its pool, with its path, digest and reason, counted once."""
     faults = []
     grammars = run["result"]["grammars"]
     for p in run["result"]["pools"]:
-        if p["errors"] or p["dialect_mismatch"] or p["skipped"]:
+        if p["errors"] or p["dialect_mismatch"] or p["incomplete"]:
             faults.append(f"{p['pool']}: errors={p['errors']} dialect_mismatch={p['dialect_mismatch']}"
-                          f" skipped={p['skipped']}")
+                          f" incomplete={p['incomplete']}")
+        if named is not None and p["pool"] == named["pool"]:
+            want = {k: named[k] for k in ("path", "sha256", "reason")}
+            if p.get("expected_skip") != want:
+                faults.append(f"{p['pool']}: named skip {p.get('expected_skip')}, want {want}")
+            if p["skipped"] != {named["reason"]: 1}:
+                faults.append(f"{p['pool']}: skipped={p['skipped']}, want only the named skip")
+        elif p["skipped"] or p.get("expected_skip"):
+            faults.append(f"{p['pool']}: skipped={p['skipped']} expected_skip={p.get('expected_skip')}")
         if p["cpu_ns"] <= 0:
             faults.append(f"{p['pool']}: no CPU time recorded")
         if p["modules_at_span"] < grammars:
@@ -219,7 +246,7 @@ def ratios(runs, orders_doc, orders_sha256, base, head, line):
         key = (run["order"], side)
         if key in pairs:
             raise ValueError(f"two {side} runs of order {run['order']}")
-        faults = run_faults(run)
+        faults = run_faults(run, named_skip(orders_doc))
         if faults:
             raise ValueError(f"{side} run of order {run['order']}: " + "; ".join(faults))
         pairs[key] = {p["pool"]: p for p in run["result"]["pools"]}
@@ -243,13 +270,16 @@ def ratios(runs, orders_doc, orders_sha256, base, head, line):
             b, h = pairs[(o, "base")][name], pairs[(o, "head")][name]
             if b["files"] != h["files"] or b["bytes"] != h["bytes"]:
                 raise ValueError(f"{name} order {o}: the two sides read different files")
+            if b.get("expected_skip") != h.get("expected_skip"):
+                raise ValueError(f"{name} order {o}: the named skip differs between the sides")
             per[o] = h["cpu_ns"] / b["cpu_ns"]
             cpu_ms[o] = {"base": b["cpu_ns"] / 1e6, "head": h["cpu_ns"] / 1e6}
         governing = max(per.values())
         row = {"pool": name, "files": pairs[(orders[0], "base")][name]["files"], "cpu_ms": cpu_ms,
                "ratios": per, "governing": governing,
                "governing_order": min(o for o in orders if per[o] == governing),
-               "over_line": governing > line, "duplicate": None}
+               "over_line": governing > line, "duplicate": None,
+               "skip": pairs[(orders[0], "base")][name].get("expected_skip")}
         if name in partner:
             other = partner[name]
             row["duplicate"] = {"partner": other, "spread": {
@@ -274,8 +304,11 @@ def cmd_ratios(a):
             dup = f" vs {r['duplicate']['partner']}: " + " ".join(
                 f"{o}={r['duplicate']['spread'][o]['base']:.3f}/{r['duplicate']['spread'][o]['head']:.3f}"
                 for o in rep["orders"])
+        skip = ""
+        if r["skip"]:
+            skip = f" skip: {r['skip']['path']} ({r['skip']['reason']}, sha256 {r['skip']['sha256'][:12]})"
         print(f"{r['pool']:<42} files={r['files']:>5} {cells} governing={r['governing']:.4f}"
-              f"{' OVER' if r['over_line'] else ''}{dup}")
+              f"{' OVER' if r['over_line'] else ''}{dup}{skip}")
     print("trigger:", "FIRES" if rep["trigger"] else "does not fire", f"(line {rep['line']})")
 
 

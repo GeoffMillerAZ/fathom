@@ -56,10 +56,24 @@ type warmFile struct {
 	SHA256  string `json:"sha256"`
 }
 
-type plan struct {
-	Warmup []warmFile `json:"warmup"`
-	Pools  []planPool `json:"pools"`
+// expectedSkip is the one pool member a ruling names as skipped by the reader
+// (F167-R2). It comes from the preregistered orders file through the plan.
+type expectedSkip struct {
+	Pool   string `json:"pool,omitempty"` // empty in a pool's record, which names its pool already
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Reason string `json:"reason"`
 }
+
+type plan struct {
+	Warmup       []warmFile    `json:"warmup"`
+	Pools        []planPool    `json:"pools"`
+	ExpectedSkip *expectedSkip `json:"expected_skip"`
+}
+
+// traceSpan is a test seam, nil in the command: it sees each pool's span open
+// and close and every Extract call inside it.
+var traceSpan func(event, pool, path string)
 
 type warmOut struct {
 	Path          string `json:"path"`
@@ -87,6 +101,7 @@ type poolOut struct {
 	DialectMismatch int            `json:"dialect_mismatch"`
 	Symbols         int            `json:"symbols"`
 	ResultSHA256    string         `json:"result_sha256"`
+	ExpectedSkip    *expectedSkip  `json:"expected_skip"`
 }
 
 type output struct {
@@ -182,6 +197,22 @@ func execute(p plan, modules func() int) (output, error) {
 	if len(p.Pools) == 0 {
 		return out, fmt.Errorf("plan: no pools")
 	}
+	if p.ExpectedSkip != nil {
+		found := false
+		for _, pool := range p.Pools {
+			for _, f := range pool.Files {
+				found = found || (pool.Pool == p.ExpectedSkip.Pool && f.Path == p.ExpectedSkip.Path)
+			}
+		}
+		if !found {
+			return out, fmt.Errorf("named skip %s/%s is not in the plan", p.ExpectedSkip.Pool, p.ExpectedSkip.Path)
+		}
+	}
+	trace := func(event, pool, path string) {
+		if traceSpan != nil {
+			traceSpan(event, pool, path)
+		}
+	}
 	ctx := context.Background()
 	r, err := lang.New()
 	if err != nil {
@@ -219,6 +250,20 @@ func execute(p plan, modules func() int) (output, error) {
 			}
 			size += int64(len(srcs[j]))
 		}
+		// The named skip of this pool, if any: its bytes must hash as named. Its
+		// Extract call stays inside the span like every other member's.
+		named := -1
+		if p.ExpectedSkip != nil && p.ExpectedSkip.Pool == pool.Pool {
+			for j, f := range pool.Files {
+				if f.Path == p.ExpectedSkip.Path {
+					named = j
+				}
+			}
+			sum := sha256.Sum256(srcs[named])
+			if got := hex.EncodeToString(sum[:]); got != p.ExpectedSkip.SHA256 {
+				return out, fmt.Errorf("named skip %s: sha256 %s, want %s", p.ExpectedSkip.Path, got, p.ExpectedSkip.SHA256)
+			}
+		}
 		results := make([]lang.Result, len(pool.Files))
 		errs := make([]error, len(pool.Files))
 
@@ -232,12 +277,15 @@ func execute(p plan, modules func() int) (output, error) {
 		if err != nil {
 			return out, err
 		}
+		trace("open", pool.Pool, "")
 		t0 := time.Now()
 		for j, f := range pool.Files {
+			trace("extract", pool.Pool, f.Path)
 			results[j], errs[j] = r.Extract(ctx, lang.File{Path: f.Path, Src: srcs[j]})
 		}
 		wall := time.Since(t0)
 		u1, s1, err := cpu()
+		trace("close", pool.Pool, "")
 		if err != nil {
 			return out, err
 		}
@@ -248,20 +296,34 @@ func execute(p plan, modules func() int) (output, error) {
 			Skipped: map[string]int{}}
 		h := sha256.New()
 		for j, f := range pool.Files {
+			// Any error, incomplete read, dialect mismatch or skip fails the run,
+			// except the named skip with its reason (F167-R2, R4).
 			if errs[j] != nil {
-				po.Errors++
-				fmt.Fprintf(h, "%s\terror\t%s\n", f.Path, errs[j])
-				continue
+				return out, fmt.Errorf("%s %s: %w", pool.Pool, f.Path, errs[j])
 			}
 			res := results[j]
-			if res.Incomplete {
-				po.Incomplete++
-			}
-			if res.Skipped != "" {
+			if j == named {
+				if res.Skipped == "" {
+					return out, fmt.Errorf("%s %s: the named member was not skipped", pool.Pool, f.Path)
+				}
+				if res.Skipped != p.ExpectedSkip.Reason {
+					return out, fmt.Errorf("%s %s: skipped as %q, want %q", pool.Pool, f.Path, res.Skipped, p.ExpectedSkip.Reason)
+				}
 				po.Skipped[res.Skipped]++
+				named := *p.ExpectedSkip
+				named.Pool = ""
+				po.ExpectedSkip = &named
+			} else {
+				if res.Skipped != "" {
+					return out, fmt.Errorf("%s %s: skipped as %q, and no skip but the named one is admitted",
+						pool.Pool, f.Path, res.Skipped)
+				}
+				if res.Dialect != f.Dialect {
+					return out, fmt.Errorf("%s %s: read as dialect %q, want %q", pool.Pool, f.Path, res.Dialect, f.Dialect)
+				}
 			}
-			if res.Dialect != f.Dialect {
-				po.DialectMismatch++
+			if res.Incomplete {
+				return out, fmt.Errorf("%s %s: incomplete read", pool.Pool, f.Path)
 			}
 			po.Symbols += len(res.Symbols)
 			b, err := json.Marshal(res)
