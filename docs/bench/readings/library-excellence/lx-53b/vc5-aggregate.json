@@ -1,0 +1,23 @@
+{
+  "reader_commit": "aad3518c1f2c6a27833525ff31057328ef4e7c0a",
+  "input_sha256": "a164715ffa0ce0d33acf088607f608ffa23b84a7673158460383a043996eed09",
+  "count_receipt_sha256": "f6d2b3b94e579f82f517c1056a7a2a1f7b20290e3b0b5d076535c50206033941",
+  "count_instrument_sha256": "4dcac4ee43ad6efa2491b1ad7faf2d552cb8ffdeee0236bd3c5018a88e496426",
+  "flagged_memberships": 203,
+  "flagged_with_module_answer": 203,
+  "flagged_without_module_answer": 0,
+  "flagged_module_span_mismatch": 0,
+  "largest_typescript_pool": "LX-54/T66/mikro-orm",
+  "largest_typescript_pool_pin": "0b67de86038ebf519f3fd8521f70d07bdbd5390e",
+  "largest_typescript_pool_path_sha256": "342367a5224286619fc8454aedd84d91f471421b229900de9698ce8a75041f5d",
+  "largest_pool_files": 2136,
+  "largest_pool_unflagged_files": 2121,
+  "largest_pool_unflagged_lines_found": 341910,
+  "largest_pool_unflagged_lines_unknown": 0,
+  "largest_pool_unflagged_lines_none": 0,
+  "typescript_javascript_files": 9382,
+  "files_without_full_span_module": 1,
+  "module_kinds": {
+    "JSModule": 9381
+  }
+}

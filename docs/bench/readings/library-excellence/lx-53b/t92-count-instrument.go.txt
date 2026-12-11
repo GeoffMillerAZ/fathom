@@ -1,0 +1,191 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"syscall"
+
+	"github.com/geoffmilleraz/fathom/internal/extractor"
+	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+const errorQuery = "[(ERROR) (MISSING)] @error"
+
+type input struct {
+	Pool string `json:"pool"`
+	Path string `json:"path"`
+	Dialect string `json:"dialect"`
+	Abs string `json:"abs"`
+}
+type dockerCase struct {
+	Origin string `json:"origin"`
+	SourcePath string `json:"source_path"`
+	Path string `json:"path"`
+	Mutation string `json:"mutation"`
+	SHA256 string `json:"sha256"`
+}
+type rowResult struct {
+	Pool, Path, Dialect, SourceSHA256 string
+	Count, Lines, Found, None int
+	QueryCPUMicros, ReadCPUMicros int64
+}
+type poolResult struct {
+	Pool, Dialect string
+	Memberships, Flagged int
+	QueryCPUMicros, ReadCPUMicros int64
+	FlaggedLineFound, FlaggedLineNone int
+}
+type report struct {
+	ReaderCommit, InputSHA256, GroundingSHA256, DockerCasesSHA256 string
+	Memberships int
+	Flagged int
+	GroundingFlagged, ActualFlagged int
+	GroundingMissingFromActual, ActualOutsideGrounding int
+	P1Memberships, P1Flagged int
+	P1NotFlagged int
+	PooledShare float64
+	DockerMemberships, DockerFlagged int
+	DockerQueryShare float64
+	Stop bool
+	Pools []poolResult
+}
+
+func cpuMicros() int64 {
+	var r syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &r); err != nil { panic(err) }
+	return (r.Utime.Sec+r.Stime.Sec)*1_000_000 + int64(r.Utime.Usec) + int64(r.Stime.Usec)
+}
+func readJSONL[T any](p string) []T {
+	f, err := os.Open(p); if err != nil { panic(err) }; defer f.Close()
+	var out []T
+	s := bufio.NewScanner(f); s.Buffer(make([]byte, 64<<10), 4<<20)
+	for s.Scan() { var x T; if err := json.Unmarshal(s.Bytes(), &x); err != nil { panic(err) }; out=append(out,x) }
+	if err:=s.Err(); err!=nil { panic(err) }; return out
+}
+func sha(b []byte) string { h:=sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+func lines(src []byte) int {
+	if len(src)==0 { return 0 }
+	n:=strings.Count(string(src), "\n")
+	if src[len(src)-1]!='\n' { n++ }
+	return n
+}
+func main() {
+	runtime.GOMAXPROCS(1)
+	// The module is the clean public-base worktree; the frozen lane inputs
+	// and custody records live in the shared primary checkout's workspace.
+	root, err := filepath.Abs("../../.."); if err != nil { panic(err) }
+	manifestPath:=filepath.Join(root,"workspace/tmp/t79/T83-errors-input.json")
+	manifestBytes,err:=os.ReadFile(manifestPath); if err!=nil {panic(err)}
+	var ins []input; if err=json.Unmarshal(manifestBytes,&ins);err!=nil{panic(err)}
+	groundPath:=filepath.Join(root,"workspace/tmp/t87-g5/regions-bound-r1.jsonl")
+	groundBytes,err:=os.ReadFile(groundPath);if err!=nil{panic(err)}
+	type groundRow struct {
+		Pool string `json:"pool"`
+		Path string `json:"path"`
+		Dialect string `json:"dialect"`
+		SourceSHA256 string `json:"source_sha256"`
+		Regions []json.RawMessage `json:"regions"`
+	}
+	groundRows:=readJSONL[groundRow](groundPath)
+	ground:=map[string]string{}
+	for _,g:=range groundRows { if len(g.Regions)>0 { ground[g.Pool+"\x00"+g.Path]=g.SourceSHA256 } }
+	if len(ground)!=203 { panic(fmt.Sprintf("grounding flagged rows=%d, want 203",len(ground))) }
+	// T87's accepted P1 name memberships, keyed by the source identity rather
+	// than by source text. These are public aggregate-record rows.
+	p1:=map[string]bool{}
+	readerBytes,err:=os.ReadFile("../../../../out/tools-a-T87-G1-G6-grounding-r3.md");if err!=nil{panic(err)}
+	inP1:=false
+	for _,line:=range strings.Split(string(readerBytes),"\n") {
+		if strings.Contains(line,"P1 name membership crosswalk") { inP1=true; continue }
+		if inP1 && strings.HasPrefix(line,"| **Total") { break }
+		if !inP1 || !strings.HasPrefix(line,"|") { continue }
+		c:=strings.Split(line,"|"); if len(c)<6 || strings.TrimSpace(c[1])=="Pool" || strings.TrimSpace(c[1])=="---" { continue }
+		pool:=strings.TrimSpace(c[1]); path:=strings.Trim(strings.TrimSpace(c[2]),"`"); name:=strings.Trim(strings.TrimSpace(c[3]),"`")
+		if pool!="" && path!="" && name!="" { p1[pool+"\x00"+path+"\x00"+name]=true }
+	}
+	if len(p1)!=86 { panic(fmt.Sprintf("P1 rows=%d, want 86",len(p1))) }
+	reader,err:=lang.New();if err!=nil{panic(err)};defer reader.Close()
+	ctx:=context.Background()
+	type dialectState struct { parser *tsengine.Parser; query *tsengine.Query }
+	ds:=map[string]*dialectState{}
+	defer func(){for _,d:=range ds{d.parser.Close();d.query.Close()}}()
+	poolMap:=map[string]*poolResult{}
+	actual:=map[string]bool{}
+	allRaw:=make([]rowResult,0,len(ins)+43)
+	for _,in:=range ins {
+		pool:=poolMap[in.Pool];if pool==nil{pool=&poolResult{Pool:in.Pool,Dialect:in.Dialect};poolMap[in.Pool]=pool}
+		pool.Memberships++
+		src,err:=os.ReadFile(in.Abs);if err!=nil{panic(fmt.Sprintf("%s/%s read: %v",in.Pool,in.Path,err))}
+		readStart:=cpuMicros();result,err:=reader.Extract(ctx,lang.File{Path:in.Path,Src:src});readCPU:=cpuMicros()-readStart;if err!=nil{panic(err)}
+		ix:=view.NewIndex(result)
+		state:=ds[in.Dialect]
+		if state==nil {
+			targetDialect:=in.Dialect;if targetDialect=="tsx"{targetDialect="typescript"}
+			target,e:=extractor.ProbeTargetFor(targetDialect,in.Path);if e!=nil{panic(e)}
+			p,e:=tsengine.NewParser(ctx,target.Blob,target.EntryPoint);if e!=nil{panic(e)}
+			q,e:=p.CompileQuery(errorQuery);if e!=nil{p.Close();panic(e)}
+			state=&dialectState{p,q};ds[in.Dialect]=state
+		}
+		probe,e:=extractor.ProbeParse(state.parser,extractor.ProbeTarget{},src);if e!=nil{panic(fmt.Sprintf("%s/%s probe: %v",in.Pool,in.Path,e))}
+		qStart:=cpuMicros();matches,e:=state.query.Run(probe.Tree);queryCPU:=cpuMicros()-qStart
+		if e!=nil{probe.Tree.Close();panic(e)}
+		if len(matches)!=probe.WrittenErrors {probe.Tree.Close();panic(fmt.Sprintf("%s/%s query count %d != ProbeParse %d",in.Pool,in.Path,len(matches),probe.WrittenErrors))}
+		count:=probe.WrittenErrors;probe.Tree.Close()
+		r:=rowResult{Pool:in.Pool,Path:in.Path,Dialect:in.Dialect,SourceSHA256:sha(src),Count:count,Lines:lines(src),QueryCPUMicros:queryCPU,ReadCPUMicros:readCPU}
+		if count>0 {
+			pool.Flagged++; key:=in.Pool+"\x00"+in.Path;actual[key]=true
+			for n:=1;n<=r.Lines;n++ { _,s:=ix.Enclosing(n); if s==view.StatusFound { r.Found++ } else if s==view.StatusNone { r.None++ } }
+			pool.FlaggedLineFound+=r.Found;pool.FlaggedLineNone+=r.None
+		}
+		pool.QueryCPUMicros+=queryCPU;pool.ReadCPUMicros+=readCPU;allRaw=append(allRaw,r)
+	}
+	// N-C4 is the 43 native-accepted original Dockerfile cases in LX-3 r3.
+	dockerManifest:=filepath.Join(root,"workspace/_lane-artifacts/lx3/r3-final-replay/dockerfile-cases.json")
+	dockerBytes,err:=os.ReadFile(dockerManifest);if err!=nil{panic(err)}
+	var cases []dockerCase;if err=json.Unmarshal(dockerBytes,&cases);err!=nil{panic(err)}
+	dockerPool:=&poolResult{Pool:"LX-3/Dockerfile",Dialect:"dockerfile"};poolMap[dockerPool.Pool]=dockerPool
+	for _,c:=range cases {
+		if c.Mutation!="original" {continue}
+		var p string
+		if c.Origin=="golden" {p=filepath.Join(root,c.SourcePath)} else {p=filepath.Join(root,"workspace/_lane-artifacts/lx3/pins/dockerfile",c.SourcePath)}
+		src,err:=os.ReadFile(p);if err!=nil{panic(fmt.Sprintf("Dockerfile source %s: %v",c.SourcePath,err))}
+		if sha(src)!=c.SHA256 {panic(fmt.Sprintf("Dockerfile source digest mismatch %s",c.SourcePath))}
+		dockerPool.Memberships++
+		readStart:=cpuMicros();result,err:=reader.Extract(ctx,lang.File{Path:"Dockerfile",Src:src});readCPU:=cpuMicros()-readStart;if err!=nil{panic(err)}
+		state:=ds["dockerfile"];if state==nil {target,e:=extractor.ProbeTargetFor("dockerfile","Dockerfile");if e!=nil{panic(e)};p,e:=tsengine.NewParser(ctx,target.Blob,target.EntryPoint);if e!=nil{panic(e)};q,e:=p.CompileQuery(errorQuery);if e!=nil{p.Close();panic(e)};state=&dialectState{p,q};ds["dockerfile"]=state}
+		probe,e:=extractor.ProbeParse(state.parser,extractor.ProbeTarget{},src);if e!=nil{panic(e)}
+		qStart:=cpuMicros();matches,e:=state.query.Run(probe.Tree);queryCPU:=cpuMicros()-qStart
+		if e!=nil{probe.Tree.Close();panic(e)};if len(matches)!=probe.WrittenErrors{probe.Tree.Close();panic("Dockerfile query and ProbeParse counts differ")}
+		count:=probe.WrittenErrors;probe.Tree.Close()
+		r:=rowResult{Pool:dockerPool.Pool,Path:c.SourcePath,Dialect:"dockerfile",SourceSHA256:sha(src),Count:count,Lines:lines(src),QueryCPUMicros:queryCPU,ReadCPUMicros:readCPU}
+		if count>0 {dockerPool.Flagged++;ix:=view.NewIndex(result);for n:=1;n<=r.Lines;n++{_,s:=ix.Enclosing(n);if s==view.StatusFound{r.Found++}else if s==view.StatusNone{r.None++}};dockerPool.FlaggedLineFound+=r.Found;dockerPool.FlaggedLineNone+=r.None}
+		dockerPool.QueryCPUMicros+=queryCPU;dockerPool.ReadCPUMicros+=readCPU;allRaw=append(allRaw,r)
+	}
+	if dockerPool.Memberships!=43 {panic(fmt.Sprintf("Dockerfile originals=%d, want 43",dockerPool.Memberships))}
+	var flagged int;var totalQuery,totalRead int64
+	var missing,unexpected int
+	for k:=range ground{if !actual[k]{missing++}}
+	for k:=range actual{if _,ok:=ground[k];!ok{unexpected++}}
+	var p1Flagged int
+	for k:=range p1 {parts:=strings.Split(k,"\x00");if actual[parts[0]+"\x00"+parts[1]]{p1Flagged++}}
+	res:=report{ReaderCommit:"aad3518c1f2c6a27833525ff31057328ef4e7c0a",InputSHA256:sha(manifestBytes),GroundingSHA256:sha(groundBytes),DockerCasesSHA256:sha(dockerBytes),Memberships:len(ins),GroundingFlagged:len(ground),ActualFlagged:len(actual),GroundingMissingFromActual:missing,ActualOutsideGrounding:unexpected,P1Memberships:len(p1),P1Flagged:p1Flagged,P1NotFlagged:len(p1)-p1Flagged,DockerMemberships:dockerPool.Memberships,DockerFlagged:dockerPool.Flagged}
+	for _,p:=range poolMap {res.Pools=append(res.Pools,*p);if p.Pool!="LX-3/Dockerfile"{flagged+=p.Flagged};totalQuery+=p.QueryCPUMicros;totalRead+=p.ReadCPUMicros}
+	res.Flagged=flagged;res.PooledShare=float64(flagged)/float64(len(ins));if dockerPool.ReadCPUMicros>0{res.DockerQueryShare=float64(dockerPool.QueryCPUMicros)/float64(dockerPool.ReadCPUMicros)}
+	for _,p:=range res.Pools {share:=0.0;if p.ReadCPUMicros>0{share=float64(p.QueryCPUMicros)/float64(p.ReadCPUMicros)};if p.Pool!="LX-3/Dockerfile"&&share>0.10{res.Stop=true};if p.Pool=="LX-3/Dockerfile"&&share>0.10{res.Stop=true}}
+	if res.P1NotFlagged>0||res.GroundingMissingFromActual>0||res.ActualOutsideGrounding>0||res.PooledShare>0.05||res.DockerQueryShare>0.10 {res.Stop=true}
+	_ = totalQuery; _ = totalRead
+	outDir:=filepath.Join(root,"workspace/tmp/lx53b-count");if err=os.MkdirAll(outDir,0700);err!=nil{panic(err)}
+	rawPath:=filepath.Join(outDir,"per-membership.jsonl");f,err:=os.Create(rawPath);if err!=nil{panic(err)};enc:=json.NewEncoder(f);for _,r:=range allRaw{if err=enc.Encode(r);err!=nil{panic(err)}};if err=f.Close();err!=nil{panic(err)}
+	resBytes,_:=json.MarshalIndent(res,"","  ");if err=os.WriteFile(filepath.Join(outDir,"aggregate.json"),append(resBytes,'\n'),0600);err!=nil{panic(err)}
+	fmt.Println(string(resBytes))
+}

@@ -1,0 +1,86 @@
+// V-C5 test-only census for T95. Run from a clean checkout at the recorded reader commit.
+package main
+
+import (
+ "bufio"
+ "crypto/sha256"
+ "encoding/hex"
+ "encoding/json"
+ "fmt"
+ "os"
+ "os/exec"
+ "path/filepath"
+ "sort"
+ "strings"
+
+ "context"
+ "github.com/geoffmilleraz/fathom/pkg/lang"
+ "github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+type input struct { Pool string `json:"pool"`; Path string `json:"path"`; Dialect string `json:"dialect"`; Abs string `json:"abs"` }
+type oldRow struct { Pool string; Path string; Dialect string; SourceSHA256 string; Count int }
+type member struct { Pool string `json:"pool"`; Path string `json:"path"`; SourceSHA256 string `json:"source_sha256"`; Count int `json:"count"`; AnswerLine int `json:"answer_line"`; Kind string `json:"kind"`; SpanStartLine int `json:"span_start_line"`; SpanEndLine int `json:"span_end_line"` }
+type summary struct { ReaderCommit string `json:"reader_commit"`; InputSHA256 string `json:"input_sha256"`; CountReceiptSHA256 string `json:"count_receipt_sha256"`; CountInstrumentSHA256 string `json:"count_instrument_sha256"`; FlaggedMemberships int `json:"flagged_memberships"`; FlaggedWithModuleAnswer int `json:"flagged_with_module_answer"`; FlaggedWithoutModuleAnswer int `json:"flagged_without_module_answer"`; FlaggedModuleSpanMismatch int `json:"flagged_module_span_mismatch"`; LargestTypeScriptPool string `json:"largest_typescript_pool"`; LargestTypeScriptPoolPin string `json:"largest_typescript_pool_pin"`; LargestTypeScriptPoolPathSHA256 string `json:"largest_typescript_pool_path_sha256"`; LargestPoolFiles int `json:"largest_pool_files"`; LargestPoolUnflaggedFiles int `json:"largest_pool_unflagged_files"`; LargestPoolUnflaggedLinesFound int `json:"largest_pool_unflagged_lines_found"`; LargestPoolUnflaggedLinesUnknown int `json:"largest_pool_unflagged_lines_unknown"`; LargestPoolUnflaggedLinesNone int `json:"largest_pool_unflagged_lines_none"`; TypeScriptAndJavaScriptFiles int `json:"typescript_javascript_files"`; FilesWithoutFullSpanModule int `json:"files_without_full_span_module"`; ModuleKinds map[string]int `json:"module_kinds"`; Members []member `json:"members"` }
+func digest(b []byte) string { h:=sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+func fileDigest(path string) string { b,e:=os.ReadFile(path); if e!=nil { panic(e) }; return digest(b) }
+func lineCount(b []byte) int { if len(b)==0{return 0}; n:=strings.Count(string(b),"\n"); if b[len(b)-1]!='\n'{n++}; return n }
+func main(){
+ head,e:=exec.Command("git","rev-parse","HEAD").Output();if e!=nil||strings.TrimSpace(string(head))!="aad3518c1f2c6a27833525ff31057328ef4e7c0a"{panic("reader checkout is not the recorded T92 baseline")}
+ root:=os.Getenv("FATHOM_LX53B_VC5_ROOT");if root==""{root="."}
+ manifestPath:=filepath.Join(root,"workspace/tmp/t79/T83-errors-input.json")
+ countPath:=filepath.Join(root,"workspace/tmp/lx53b-count/per-membership.jsonl")
+ instrumentPath:=filepath.Join(root,"workspace/tmp/lx53b-count/main.go")
+ manifestBytes,e:=os.ReadFile(manifestPath);if e!=nil{panic(e)}
+ var files []input;if e=json.Unmarshal(manifestBytes,&files);e!=nil{panic(e)}
+ allCounts:=map[string]oldRow{};flagged:=map[string]oldRow{}
+ f,e:=os.Open(countPath);if e!=nil{panic(e)};scan:=bufio.NewScanner(f);scan.Buffer(make([]byte,64<<10),4<<20)
+ for scan.Scan(){var r oldRow;if e=json.Unmarshal(scan.Bytes(),&r);e!=nil{panic(e)};key:=r.Pool+"\x00"+r.Path;allCounts[key]=r;if r.Count>0&&(r.Dialect=="typescript"||r.Dialect=="tsx"||r.Dialect=="javascript"){flagged[key]=r}}
+ if e=scan.Err();e!=nil{panic(e)};f.Close()
+ if len(flagged)!=203{panic(fmt.Sprintf("flagged count %d, want 203",len(flagged)))}
+ const largest="LX-54/T66/mikro-orm"
+ const largestPin="0b67de86038ebf519f3fd8521f70d07bdbd5390e"
+ const largestPathDigest="342367a5224286619fc8454aedd84d91f471421b229900de9698ce8a75041f5d"
+ var largestPaths []string
+ for _,in:=range files{if in.Pool==largest{largestPaths=append(largestPaths,in.Path)}}
+ sort.Strings(largestPaths);largestHash:=sha256.New();for _,p:=range largestPaths{largestHash.Write([]byte(p));largestHash.Write([]byte{0})}
+ if hex.EncodeToString(largestHash.Sum(nil))!=largestPathDigest{panic("largest pool path digest mismatch")}
+ largestCount:=len(largestPaths)
+ if largestCount!=2136{panic(fmt.Sprintf("largest pool count %d, want 2136",largestCount))}
+ r,e:=lang.New();if e!=nil{panic(e)};defer r.Close()
+ out:=summary{ReaderCommit:"aad3518c1f2c6a27833525ff31057328ef4e7c0a",InputSHA256:digest(manifestBytes),CountReceiptSHA256:fileDigest(countPath),CountInstrumentSHA256:fileDigest(instrumentPath),FlaggedMemberships:len(flagged),LargestTypeScriptPool:largest,LargestTypeScriptPoolPin:largestPin,LargestTypeScriptPoolPathSHA256:largestPathDigest,LargestPoolFiles:largestCount,ModuleKinds:map[string]int{}}
+ largestFlagged:=0
+ for _,in:=range files {
+  if in.Dialect!="typescript"&&in.Dialect!="tsx"&&in.Dialect!="javascript" {continue}
+  src,e:=os.ReadFile(in.Abs);if e!=nil{panic(fmt.Sprintf("read %s/%s: %v",in.Pool,in.Path,e))}
+  key:=in.Pool+"\x00"+in.Path;old,isFlagged:=flagged[key];receipt,ok:=allCounts[key];if !ok||receipt.Dialect!=in.Dialect||digest(src)!=receipt.SourceSHA256{panic("source digest or count-receipt membership mismatch")};if isFlagged&&digest(src)!=old.SourceSHA256{panic("source digest mismatch in flagged membership")}
+  result,e:=r.Extract(context.Background(),lang.File{Path:in.Path,Src:src});if e!=nil{panic(e)}
+  ix:=view.NewIndex(result);lines:=lineCount(src)
+  moduleSymbols:=make([]lang.Symbol,0,1)
+  for _,s:=range result.Symbols{if strings.Contains(strings.ToLower(s.Kind),"module"){moduleSymbols=append(moduleSymbols,s);out.ModuleKinds[s.Kind]++}}
+  moduleFull:=false
+  for _,s:=range moduleSymbols{if s.Line==1&&s.EndLine>=lines{moduleFull=true}}
+  if !moduleFull{out.FilesWithoutFullSpanModule++}
+  if isFlagged {
+   m:=member{Pool:in.Pool,Path:in.Path,SourceSHA256:digest(src),Count:old.Count}
+   for line:=1;line<=lines;line++{sym,status:=ix.Enclosing(line);if status==view.StatusFound&&strings.Contains(strings.ToLower(sym.Kind),"module"){
+    m.AnswerLine=line;m.Kind=sym.Kind;m.SpanStartLine=sym.Line;m.SpanEndLine=sym.EndLine;break
+   }}
+   if m.AnswerLine>0{out.FlaggedWithModuleAnswer++;if m.SpanStartLine!=1||m.SpanEndLine!=lines{out.FlaggedModuleSpanMismatch++}}else{out.FlaggedWithoutModuleAnswer++}
+   out.Members=append(out.Members,m)
+  }
+  if in.Pool==largest {
+   if isFlagged{largestFlagged++;continue}
+   out.LargestPoolUnflaggedFiles++
+   for line:=1;line<=lines;line++{_,status:=ix.Enclosing(line);switch status{case view.StatusFound:out.LargestPoolUnflaggedLinesFound++;case view.StatusUnknown:out.LargestPoolUnflaggedLinesUnknown++;case view.StatusNone:out.LargestPoolUnflaggedLinesNone++}}
+  }
+ }
+ if out.FlaggedWithModuleAnswer+out.FlaggedWithoutModuleAnswer!=203{panic("flagged membership accounting mismatch")};if out.FlaggedModuleSpanMismatch!=0{panic(fmt.Sprintf("flagged module span mismatches %d",out.FlaggedModuleSpanMismatch))}
+ if out.LargestPoolUnflaggedFiles+largestFlagged!=largestCount{panic("largest pool accounting mismatch")};if len(allCounts)!=9382+43{panic(fmt.Sprintf("count receipt rows %d, want TS family plus Dockerfile",len(allCounts)))}
+ sort.Slice(out.Members,func(i,j int)bool{if out.Members[i].Pool!=out.Members[j].Pool{return out.Members[i].Pool<out.Members[j].Pool};return out.Members[i].Path<out.Members[j].Path})
+ out.TypeScriptAndJavaScriptFiles=0
+ for _,in:=range files{if in.Dialect=="typescript"||in.Dialect=="tsx"||in.Dialect=="javascript"{out.TypeScriptAndJavaScriptFiles++}}
+ b,e:=json.MarshalIndent(out,"","  ");if e!=nil{panic(e)}
+ dest:=filepath.Join(root,"workspace/tmp/lx53b-count/vc5.json");if e=os.WriteFile(dest,append(b,'\n'),0600);e!=nil{panic(e)}
+ fmt.Printf("V-C5 complete: flagged=%d, module-answer=%d, missing=%d, largest-pool-unflagged-files=%d, lines found/unknown/none=%d/%d/%d, TS+JS files=%d, missing-full-module-span=%d\n",out.FlaggedMemberships,out.FlaggedWithModuleAnswer,out.FlaggedWithoutModuleAnswer,out.LargestPoolUnflaggedFiles,out.LargestPoolUnflaggedLinesFound,out.LargestPoolUnflaggedLinesUnknown,out.LargestPoolUnflaggedLinesNone,out.TypeScriptAndJavaScriptFiles,out.FilesWithoutFullSpanModule)
+}
