@@ -140,6 +140,7 @@ func TestSyntaxCheckRefusesPublishedCountTampering(t *testing.T) {
 		"appended row, no leading pipe, past":   strings.Replace(text, syntaxTableEnd+"\n", syntaxTableEnd+"\n"+row[1:]+"\n", 1),
 		"appended row with its pipe, past":      strings.Replace(text, syntaxTableEnd+"\n", syntaxTableEnd+"\n"+row+"\n", 1),
 		"duplicated row":                        strings.Replace(text, row+"\n", row+"\n"+row+"\n", 1),
+		"CRLF on the go row only":               strings.Replace(text, row+"\n", row+"\r\n", 1),
 		"second table":                          text + row + "\n",
 		"second population line":                text + "Replay population: 0 cases.\n",
 		"indented population line past":         text + "  Replay population: 0 cases.\n",

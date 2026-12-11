@@ -94,6 +94,17 @@ The strict command fails for dirty inputs only in proven dialects. Other finding
 
 The compatibility replay covers native-accepted originals in the ordinary wire cohort and every native-accepted original from the withheld dialects. The dispatched verifier compares the candidate check result on every applicable original and mutant. It rejects a candidate wrapper that removes the Python diagnostics.
 
+### F165 delta: code changes after `673f1a46d`
+
+These fix the cold review of that head. The measured cells, the copied-grade statements and the receipts above are unchanged here and move with the native-run delivery.
+
+1. `check`: a second reading that ends in a deadline, a busy reader or an abandoned parser is an operational outcome. The file keeps its first observation, read as incomplete, and is never reported as `needs-tree-context`. A proven dirty first observation still fails `-strict`. The supervisor recycles the child when either reading is abandoned.
+2. `check`: a parent interrupt handler covers the read and ends before the output is written, so an interrupt exits 1 and keeps the completed rows.
+3. `verify_projection.py`: the reading is read as bytes with no newline translation, so a CRLF row fails the table check. The generator's byte comparison already refused it, and a control now pins that.
+4. `replay.py`: the frozen grade key is the full case identity with dialect. A duplicate full key is an error.
+5. `replay.py`: node and dotnet are the binaries given by `--js-node` and `--dotnet` (absolute paths), never found on `PATH`. A graded dialect whose tool flag is missing is an error.
+6. The replay README states that an invalid batch reply leaves its chunk ungraded and the replay continues.
+
 ## Replay receipt
 
 [Replay procedure](../../../../calibration/oracles/lang-library/lx3-check/README.md).

@@ -60,9 +60,14 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *child {
 		return runCheckChild(ctx, rootAbs, memory, in, out)
 	}
-	files, unreadable, err := superviseAll(ctx, &supervisor[*checkChildResult]{
+	// The interrupt handler covers the read only and ends before the output is
+	// written, so an interrupt keeps the completed rows and a blocked write
+	// keeps the default signal (the supervised-read contract, LX-4c).
+	readCtx, stop := supervisedInterrupt(ctx)
+	files, unreadable, err := superviseAll(readCtx, &supervisor[*checkChildResult]{
 		root: rootAbs, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask(),
 	}, fs.Args())
+	stop()
 	if err != nil {
 		return err
 	}
@@ -130,16 +135,25 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 			row := entry[*checkChildResult]{Path: f.Path, Error: f.Error}
 			if f.Result != nil {
 				observation := observeSyntax(*f.Result, checks[f.Result.Dialect])
-				if err == nil && !abandoned(f) {
-					tree, terr := treeDependent(ctx, r, root, path, src, *f.Result)
+				recycle := abandoned(f)
+				if err == nil && !recycle {
+					tree, operational, terr := treeDependent(ctx, r, root, path, src, *f.Result)
 					if terr != nil {
 						return row, terr
 					}
-					if tree {
+					switch {
+					case tree:
 						observation = unobservedTree(*f.Result)
+					case operational:
+						// The second reading did not finish. That says nothing about the tree:
+						// the file keeps its first observation, read as incomplete.
+						observation = undecidedTree(observation)
 					}
+					// A second reading that was abandoned leaves a parser running in the child,
+					// whichever way the file reads.
+					recycle = operational
 				}
-				row.Result = &checkChildResult{Observation: observation, Abandoned: abandoned(f)}
+				row.Result = &checkChildResult{Observation: observation, Abandoned: recycle}
 			}
 			return row, err
 		}
@@ -182,13 +196,27 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 // door's own siblings-empty note reaches the same answer without a second
 // reading for the files it names. The second reading uses the bytes the first
 // one read, and resolvePath names the same file.
-func treeDependent(ctx context.Context, r *lang.Reader, root, path string, src []byte, alone lang.Result) (bool, error) {
+//
+// A second reading that ends in a deadline, a busy reader or an abandoned
+// parser is an operational outcome, not a verdict. It is reported as
+// operational and never compared: a refused reading is not evidence that the
+// tree matters.
+func treeDependent(ctx context.Context, r *lang.Reader, root, path string, src []byte, alone lang.Result) (tree, operational bool, err error) {
 	_, shown, classified := resolvePath(root, path)
-	again, err := r.Extract(ctx, lang.File{Path: classified, Src: src, Siblings: langroute.TreeMarkers(classified)})
+	again, err := secondRead(ctx, r, lang.File{Path: classified, Src: src, Siblings: langroute.TreeMarkers(classified)})
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", shown, err) // the second reading failed: the file is not decided either way
+		return false, false, fmt.Errorf("%s: %w", shown, err) // the second reading failed: the file is not decided either way
 	}
-	return disclosesSiblings(alone) || syntaxVerdict(alone) != syntaxVerdict(again), nil
+	if abandoned(fileResult{Result: &again}) {
+		return disclosesSiblings(alone), true, nil
+	}
+	return disclosesSiblings(alone) || syntaxVerdict(alone) != syntaxVerdict(again), false, nil
+}
+
+// secondRead is the tree-context reading. It is a test seam, the reader's own Extract in the command, so a test
+// can make only the second reading pass its deadline.
+var secondRead = func(ctx context.Context, r *lang.Reader, f lang.File) (lang.Result, error) {
+	return r.Extract(ctx, f)
 }
 
 // siblingsEmptyNote is the door's own disclosure that a file's classification
@@ -218,6 +246,15 @@ type verdict struct {
 
 func syntaxVerdict(r lang.Result) verdict {
 	return verdict{r.Dialect, r.Skipped, r.SyntaxErrors != nil, r.SyntaxErrorCount, len(r.SyntaxErrors), r.Incomplete}
+}
+
+// undecidedTree is the row of a file whose second reading was refused: the first
+// observation stays, read as incomplete, so no clean verdict and no tree verdict
+// is claimed and a proven dirty file still fails -strict.
+func undecidedTree(o checkObservation) checkObservation {
+	o.Incomplete, o.Clean = true, false
+	o.Advisory = o.CheckState != "proven"
+	return o
 }
 
 // unobservedTree is the row of a file the tree decides: no syntax verdict is

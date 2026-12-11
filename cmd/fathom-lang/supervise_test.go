@@ -33,6 +33,7 @@ func TestMain(m *testing.M) {
 	}
 	if os.Getenv(childEnv) != "" {
 		beforeRead = injectFault
+		secondRead = injectSecondRead
 		os.Exit(run(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 	}
 	childCommand = func(ctx context.Context, args []string) (*exec.Cmd, error) {
@@ -70,6 +71,17 @@ func injectFault(path string) {
 		p.Kill()
 		time.Sleep(time.Minute)
 	}
+}
+
+// injectSecondRead makes only the tree-context reading of a file named fault-second*.go pass its deadline, the
+// way the reader reports one: a skipped, incomplete result with the deadline note and no error. The first
+// reading of the file, which has no siblings, is the reader's own.
+func injectSecondRead(ctx context.Context, r *lang.Reader, f lang.File) (lang.Result, error) {
+	if strings.HasPrefix(filepath.Base(f.Path), "fault-second") {
+		return lang.Result{Dialect: "go", Skipped: lang.SkipDeadline, Incomplete: true,
+			Notes: []string{"read-deadline: the read passed its deadline and was abandoned, so none of its facts are returned"}}, nil
+	}
+	return r.Extract(ctx, f)
 }
 
 // recurse overflows the stack: a fatal error no recover catches.

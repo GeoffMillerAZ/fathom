@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -139,9 +140,9 @@ func TestTreeContextDialectsPinned(t *testing.T) {
 		if err != nil || first.Result == nil {
 			t.Fatalf("%s: %v %+v", p.path, err, first)
 		}
-		tree, err := treeDependent(context.Background(), r, root, p.path, src, *first.Result)
-		if err != nil {
-			t.Fatal(err)
+		tree, operational, err := treeDependent(context.Background(), r, root, p.path, src, *first.Result)
+		if err != nil || operational {
+			t.Fatalf("%s: %v (operational %v)", p.path, err, operational)
 		}
 		if tree {
 			if d := first.Result.Dialect; d != "" { // an unclassified file names no dialect
@@ -195,9 +196,9 @@ func TestTreeContextDirectoryNamesPinned(t *testing.T) {
 		if err != nil || first.Result == nil {
 			t.Fatalf("%s: %v %+v", rel, err, first)
 		}
-		tree, err := treeDependent(context.Background(), r, root, rel, src, *first.Result)
-		if err != nil {
-			t.Fatal(err)
+		tree, operational, err := treeDependent(context.Background(), r, root, rel, src, *first.Result)
+		if err != nil || operational {
+			t.Fatalf("%s: %v (operational %v)", rel, err, operational)
 		}
 		return tree
 	}
@@ -210,5 +211,81 @@ func TestTreeContextDirectoryNamesPinned(t *testing.T) {
 		if probe(name) {
 			t.Errorf("a file under %s/ reads as tree dependent, but %s is not in the pinned list", name, name)
 		}
+	}
+}
+
+// F165 delta: a second reading that ends in a deadline is an operational outcome. The file keeps its first
+// observation, read as incomplete, and is never reported as needing the tree.
+func TestCheckSecondReadOperationalIsNotATreeVerdict(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "fault-second-dirty.go", "package p\nfunc bad( {\n")
+	write(t, root, "fault-second-clean.go", "package p\n")
+	write(t, root, "after.go", "package p\nfunc OK() {}\n")
+	write(t, root, "dirty.go", "package p\nfunc bad( {\n")
+	read := func(code int, args ...string) []checkFile {
+		t.Helper()
+		out, stderr, got := runCmd(t, append([]string{"check", "-root", root}, args...)...)
+		var report struct{ Files []checkFile }
+		if err := json.Unmarshal([]byte(out), &report); err != nil || got != code || stderr != "" || len(report.Files) != len(args)-boolArgs(args) {
+			t.Fatalf("check exited %d, want %d: %s %s (%v)", got, code, out, stderr, err)
+		}
+		return report.Files
+	}
+	rows := read(1, "-strict", "fault-second-dirty.go", "fault-second-clean.go", "after.go")
+	for _, row := range rows[:2] {
+		if row.Reason == "needs-tree-context" || row.CheckState != "proven" || row.Clean || !row.Incomplete || !row.Checked {
+			t.Errorf("a refused second reading changed the first observation into a tree verdict: %+v", row)
+		}
+	}
+	if rows[0].SyntaxErrorCount == 0 || len(rows[0].SyntaxErrors) == 0 {
+		t.Errorf("the proven dirty first observation lost its diagnostics: %+v", rows[0])
+	}
+	if !rows[2].Clean || !rows[2].Checked || rows[2].Reason != "" {
+		t.Errorf("the file after the abandoned read was not read afresh: %+v", rows[2])
+	}
+	// -strict fails on the proven dirty first observation, with the dirty file alone and with nothing else.
+	read(1, "-strict", "fault-second-dirty.go")
+	// The same bytes with no refused reading read dirty, with a diagnostic, and fail -strict.
+	if got := read(1, "-strict", "dirty.go")[0]; got.SyntaxErrorCount != rows[0].SyntaxErrorCount {
+		t.Errorf("the control and the refused reading disagree on the first observation: %+v %+v", got, rows[0])
+	}
+	read(0, "-strict", "after.go")
+}
+
+// boolArgs counts the flags in a check argument list, which are not files.
+func boolArgs(args []string) int {
+	n := 0
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
+			n++
+		}
+	}
+	return n
+}
+
+// F165 delta: the supervisor recycles the child when the second reading is abandoned, as it does for the first.
+func TestCheckRecyclesTheChildWhenTheSecondReadIsAbandoned(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "fault-second.go", "package p\nfunc bad( {\n")
+	write(t, root, "after.go", "package p\nfunc OK() {}\n")
+	memory, err := parseSize(defaultMaxMemory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sup := &supervisor[*checkChildResult]{root: root, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask()}
+	defer sup.stop()
+	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || f.Result.Abandoned || sup.cmd == nil {
+		t.Fatalf("an ordinary read abandoned or ended the child: %+v %v", f, err)
+	}
+	pid := sup.cmd.Process.Pid
+	f, err := sup.read(t.Context(), "fault-second.go")
+	if err != nil || f.Result == nil || !f.Result.Abandoned {
+		t.Fatalf("the abandoned second reading was not reported abandoned: %+v %v", f, err)
+	}
+	if sup.cmd != nil {
+		t.Fatal("the child that abandoned the second reading was not recycled")
+	}
+	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || !f.Result.Observation.Clean || sup.cmd == nil || sup.cmd.Process.Pid == pid {
+		t.Fatalf("the next read did not run in a fresh child: %+v %v", f, err)
 	}
 }

@@ -203,3 +203,65 @@ func TestSupervisedChildHonorsSIGINTWithoutParentOwner(t *testing.T) {
 		t.Fatalf("child must exit by SIGINT: %v", err)
 	}
 }
+
+// F165 delta: an interrupt during the read of `check` exits 1 and keeps the rows the run completed, as the
+// supervised verbs do. The handler covers the read only.
+func TestCheckSIGINTKeepsCompletedRows(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.go", "package sample\nfunc Preserved() {}\n")
+	fifo := filepath.Join(root, "blocked.go")
+	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "check", "-root", root, "a.go", "blocked.go")
+	cmd.Env = append(os.Environ(), "FATHOM_LANG_TEST_MAIN=1")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	finished := make(chan struct{})
+	go func() {
+		err := cmd.Wait()
+		close(finished)
+		done <- err
+	}()
+	t.Cleanup(func() {
+		select {
+		case <-finished:
+		default:
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			<-finished
+		}
+	})
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		fd, err := syscall.Open(fifo, syscall.O_WRONLY|syscall.O_NONBLOCK|syscall.O_CLOEXEC, 0)
+		if err == nil {
+			defer syscall.Close(fd)
+			break
+		}
+		if !errors.Is(err, syscall.ENXIO) || time.Now().After(deadline) {
+			t.Fatalf("did not witness the blocked read: %v", err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGINT); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		var exit *exec.ExitError
+		var report struct{ Files []checkFile }
+		decodeErr := json.Unmarshal(stdout.Bytes(), &report)
+		if !errors.As(err, &exit) || exit.ExitCode() != 1 || decodeErr != nil || len(report.Files) != 2 ||
+			report.Files[0].Path != "a.go" || !report.Files[0].Clean || !report.Files[0].Checked ||
+			report.Files[1].Path != "blocked.go" || report.Files[1].Error != "context canceled" || report.Files[1].Checked {
+			t.Fatalf("SIGINT exit %v: %s\n%s (decode: %v)", err, stderr.String(), stdout.String(), decodeErr)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("check did not exit after SIGINT")
+	}
+}
