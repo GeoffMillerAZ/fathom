@@ -1,0 +1,180 @@
+// Command lx3c-sizing reads files through the public reader on one tree for
+// the LX-3c sizing (ruling F169-R4): the verdict and output readings, not the
+// cost. It reads JSON lines on stdin, one input each, and writes one JSON line
+// per input:
+//
+//   - "public": the read as the reader serves it;
+//   - "raw": the same read with syntax withholding off (the raw door of the
+//     LX-3 replay), so every dialect's syntax report is compared;
+//   - "probe": on a prototype tree only, what each syntax step of the raw read
+//     saw (gate, count, failure) and the probe's own readings on the same
+//     tree (tsErrorCount, the K1 export flag, the K2 memory flag).
+//
+// The runner (sizing.py) builds it inside the tree under test with a build
+// overlay that adds lang.LX3CSetRaw, and adds probe.go only on a tree that
+// carries the scratch probe hook.
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"runtime/debug"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+)
+
+type input struct {
+	ID       string   `json:"id"`
+	Path     string   `json:"path"`
+	Source   string   `json:"source"` // base64
+	SHA256   string   `json:"sha256"`
+	Siblings []string `json:"siblings"`
+}
+
+// syntaxOut is one read's syntax fields and a digest of them. Nil is kept
+// apart from empty: the reader's JSON omits both.
+type syntaxOut struct {
+	Dialect      string `json:"dialect"`
+	Skipped      string `json:"skipped"`
+	Incomplete   bool   `json:"incomplete"`
+	Count        int    `json:"count"`
+	Nil          bool   `json:"nil"`
+	Positions    int    `json:"positions"`
+	SyntaxSHA256 string `json:"syntax_sha256"`
+	ResultSHA256 string `json:"result_sha256"`
+}
+
+type record struct {
+	ID     string            `json:"id"`
+	Path   string            `json:"path"`
+	Public syntaxOut         `json:"public"`
+	Raw    syntaxOut         `json:"raw"`
+	Probe  []json.RawMessage `json:"probe"`
+}
+
+type header struct {
+	Header      bool   `json:"header"`
+	VCSRevision string `json:"vcs_revision"`
+	VCSModified string `json:"vcs_modified"`
+	Probe       bool   `json:"probe"`
+}
+
+// installProbe is set by probe.go on a tree with the probe hook: it starts
+// or stops recording syntax steps into sink.
+var installProbe func(sink func(json.RawMessage))
+
+func digest(v any) (string, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+func summarize(r lang.Result) (syntaxOut, error) {
+	out := syntaxOut{Dialect: r.Dialect, Skipped: r.Skipped, Incomplete: r.Incomplete,
+		Count: r.SyntaxErrorCount, Nil: r.SyntaxErrors == nil, Positions: len(r.SyntaxErrors)}
+	var err error
+	if out.SyntaxSHA256, err = digest(struct {
+		Nil    bool
+		Count  int
+		Errors []lang.SyntaxError
+	}{out.Nil, r.SyntaxErrorCount, r.SyntaxErrors}); err != nil {
+		return out, err
+	}
+	out.ResultSHA256, err = digest(r)
+	return out, err
+}
+
+func buildSetting(key string) string {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, s := range info.Settings {
+			if s.Key == key {
+				return s.Value
+			}
+		}
+	}
+	return ""
+}
+
+func run(in io.Reader, w io.Writer) error {
+	ctx := context.Background()
+	r, err := lang.New()
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	enc := json.NewEncoder(w)
+	if err := enc.Encode(header{Header: true, VCSRevision: buildSetting("vcs.revision"),
+		VCSModified: buildSetting("vcs.modified"), Probe: installProbe != nil}); err != nil {
+		return err
+	}
+	sc := bufio.NewScanner(in)
+	sc.Buffer(make([]byte, 1<<20), 1<<30)
+	for sc.Scan() {
+		var f input
+		if err := json.Unmarshal(sc.Bytes(), &f); err != nil {
+			return err
+		}
+		src, err := base64.StdEncoding.DecodeString(f.Source)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f.ID, err)
+		}
+		sum := sha256.Sum256(src)
+		if got := hex.EncodeToString(sum[:]); got != f.SHA256 {
+			return fmt.Errorf("%s: sha256 %s, want %s", f.ID, got, f.SHA256)
+		}
+		rec := record{ID: f.ID, Path: f.Path, Probe: []json.RawMessage{}}
+		file := lang.File{Path: f.Path, Src: src, Siblings: f.Siblings}
+
+		lang.LX3CSetRaw(false)
+		res, err := r.Extract(ctx, file)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f.ID, err)
+		}
+		if rec.Public, err = summarize(res); err != nil {
+			return err
+		}
+
+		lang.LX3CSetRaw(true)
+		if installProbe != nil {
+			installProbe(func(m json.RawMessage) { rec.Probe = append(rec.Probe, m) })
+		}
+		res, err = r.Extract(ctx, file)
+		if installProbe != nil {
+			installProbe(nil)
+		}
+		lang.LX3CSetRaw(false)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f.ID, err)
+		}
+		if rec.Raw, err = summarize(res); err != nil {
+			return err
+		}
+		if err := enc.Encode(rec); err != nil {
+			return err
+		}
+	}
+	return sc.Err()
+}
+
+func main() {
+	out := bufio.NewWriter(os.Stdout)
+	if err := run(os.Stdin, out); err != nil {
+		out.Flush()
+		fmt.Fprintln(os.Stderr, "lx3c-sizing:", err)
+		os.Exit(1)
+	}
+	if err := out.Flush(); err != nil {
+		fmt.Fprintln(os.Stderr, "lx3c-sizing:", err)
+		os.Exit(1)
+	}
+}

@@ -1,0 +1,26 @@
+package main
+
+// Copied in as probe.go only on a tree that carries the LX-3c scratch probe
+// hook (extractor.LX3CProbe). It records each syntax step of the raw read.
+
+import (
+	"encoding/json"
+
+	"github.com/geoffmilleraz/fathom/internal/extractor"
+)
+
+func init() {
+	installProbe = func(sink func(json.RawMessage)) {
+		if sink == nil {
+			extractor.LX3CProbe = nil
+			return
+		}
+		extractor.LX3CProbe = func(r extractor.LX3CRecord) {
+			b, err := json.Marshal(r)
+			if err != nil {
+				panic(err)
+			}
+			sink(b)
+		}
+	}
+}
