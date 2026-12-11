@@ -72,6 +72,14 @@
           "items": {
             "$ref": "#/$defs/Skip"
           }
+        },
+        "unfit": {
+          "description": "LX-53b: each file the search read and its -dialect filter admits whose dialect is TypeScript (with TSX) or JavaScript and whose grammar could not fit part of it (syntax_error_count above zero), whether or not -max cut the matches short. Its matches are printed, but the reader may have missed declarations in it, so a name not found there is not shown absent. Omitted when empty. A run that lists a file here exits as an incomplete tree read.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Unfit"
+          }
         }
       },
       "required": [
@@ -219,6 +227,27 @@
         },
         "subtree": {
           "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Unfit": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "path_bytes": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Original pathname bytes when path uses an escaped display for invalid UTF-8."
+        },
+        "reason": {
+          "const": "unfit-syntax"
         }
       },
       "required": [

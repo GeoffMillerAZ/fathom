@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "row": "summary",
+  "files_read": 2,
+  "files_skipped": 0,
+  "truncated": false,
+  "skipped": [],
+  "unfit": [
+    {
+      "path": "web/overloads.ts",
+      "reason": "unfit-syntax"
+    }
+  ]
+}

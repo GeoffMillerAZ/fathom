@@ -37,7 +37,15 @@ type findSummary struct {
 	FilesSkipped  int        `json:"files_skipped"`
 	Truncated     bool       `json:"truncated"`
 	Skipped       []linkSkip `json:"skipped"`
+	// Unfit lists each file the search read and its -dialect filter admits
+	// for which view.UnfitSyntax holds, with reason unfit-syntax, whether or
+	// not -max cut the matches short (LX-53b N-D5). Its matches are printed,
+	// but the reader may have missed declarations in it. Omitted when empty.
+	Unfit []linkSkip `json:"unfit,omitempty"`
 }
+
+// findUnfitReason is the reason of an entry of the summary's unfit list.
+const findUnfitReason = "unfit-syntax"
 
 type treeSkipWire struct {
 	linkSkip
@@ -65,7 +73,8 @@ func (s findSummary) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		summary
 		Skipped []treeSkipWire `json:"skipped"`
-	}{summary(s), treeSkipDisplay(s.Skipped)})
+		Unfit   []treeSkipWire `json:"unfit,omitempty"`
+	}{summary(s), treeSkipDisplay(s.Skipped), treeSkipDisplay(s.Unfit)})
 }
 
 func cmdFind(ctx context.Context, args []string, out io.Writer) error {
@@ -103,13 +112,18 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	})
 	files, skipped, filesRead := report.Files, report.Skipped, report.FilesRead
 	writer := json.NewEncoder(out)
+	// LX-53b N-D5: every flagged file the search reads and the filter admits,
+	// listed whatever -max does to the matches.
+	var unfit []linkSkip
+	for _, file := range files {
+		if findReads(file, *dialect) && view.UnfitSyntax(file.Result) {
+			unfit = append(unfit, linkSkip{Path: file.Path, Reason: findUnfitReason})
+		}
+	}
 	written, truncated := 0, false
 more:
 	for _, file := range files {
-		if file.Result.Incomplete || file.Result.Skipped != "" {
-			continue
-		}
-		if *dialect != "" && file.Result.Dialect != *dialect {
+		if !findReads(file, *dialect) {
 			continue
 		}
 		for _, sym := range file.Result.Symbols {
@@ -130,10 +144,26 @@ more:
 			written++
 		}
 	}
-	if err := writer.Encode(findSummary{schemaVersion, "summary", filesRead, len(skipped), truncated, skipped}); err != nil {
+	if err := writer.Encode(findSummary{schemaVersion, "summary", filesRead, len(skipped), truncated, skipped, unfit}); err != nil {
 		return err
 	}
+	if len(unfit) != 0 {
+		if treeReadExit(skipped, "") != nil {
+			return errors.New("find tree read incomplete; see skipped and unfit paths")
+		}
+		return errors.New("find tree read incomplete; see unfit paths")
+	}
 	return treeReadExit(skipped, "find tree read incomplete; see skipped paths")
+}
+
+// findReads reports whether find reads the matches of file: a complete read
+// that the -dialect filter admits. An incomplete or skipped read is listed
+// under skipped by the tree read.
+func findReads(file view.FileResult, dialect string) bool {
+	if file.Result.Incomplete || file.Result.Skipped != "" {
+		return false
+	}
+	return dialect == "" || file.Result.Dialect == dialect
 }
 
 func findNameMatch(pattern, name string, glob bool) string {

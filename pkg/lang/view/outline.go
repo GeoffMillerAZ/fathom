@@ -22,20 +22,27 @@ type OutlineOptions struct {
 // Result it came from, or the path the caller passed. The counts are those of the whole Result, not of what
 // MaxNodes kept. Omitted is the number of nodes MaxNodes dropped.
 type OutlineDoc struct {
-	Path       string        `json:"path"`
-	Dialect    string        `json:"dialect"`
-	Language   string        `json:"language"`
-	Level      string        `json:"level"`
-	Skipped    string        `json:"skipped"`
-	Incomplete bool          `json:"incomplete"`
-	Nodes      []OutlineNode `json:"nodes"`
-	docSpan    string
-	Symbols    int `json:"symbols"`
-	References int `json:"references"`
-	Unresolved int `json:"unresolved"`
-	Facts      int `json:"facts"`
-	Notes      int `json:"notes"`
-	Omitted    int `json:"omitted"`
+	Path       string `json:"path"`
+	Dialect    string `json:"dialect"`
+	Language   string `json:"language"`
+	Level      string `json:"level"`
+	Skipped    string `json:"skipped"`
+	Incomplete bool   `json:"incomplete"`
+	// SyntaxErrorCount is the Result's count of places the grammar could not
+	// fit, for a file for which UnfitSyntax holds (TypeScript, TSX or
+	// JavaScript), and 0, omitted, for every other file (LX-53b). Above zero,
+	// the listing and the nesting are what the reader read: they are no
+	// statement that the file holds nothing else, and no statement of which
+	// symbol is innermost. Incomplete stays the Result's own.
+	SyntaxErrorCount int           `json:"syntax_error_count,omitempty"`
+	Nodes            []OutlineNode `json:"nodes"`
+	docSpan          string
+	Symbols          int `json:"symbols"`
+	References       int `json:"references"`
+	Unresolved       int `json:"unresolved"`
+	Facts            int `json:"facts"`
+	Notes            int `json:"notes"`
+	Omitted          int `json:"omitted"`
 }
 
 // OutlineNode is one symbol. SpanKnown is false when the symbol has no known span (EndLine is then not an end).
@@ -65,6 +72,9 @@ func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc {
 		Path: path, Dialect: r.Dialect, Language: r.Language, Level: r.Level, Skipped: r.Skipped, Incomplete: r.Incomplete,
 		Symbols: len(r.Symbols), References: len(r.References), Unresolved: len(r.Unresolved), Facts: len(r.Facts), Notes: len(r.Notes),
 		docSpan: o.DocSpan,
+	}
+	if UnfitSyntax(r) {
+		d.SyntaxErrorCount = r.SyntaxErrorCount
 	}
 	syms := slices.Clone(r.Symbols)
 	slices.SortFunc(syms, order)
@@ -166,7 +176,7 @@ func limit(ns []OutlineNode, max int) ([]OutlineNode, int) {
 
 // Text is the line-oriented form: a header, one line per node, two spaces of indent per depth, and a footer.
 //
-//	# <path> dialect=<d> level=<l>[ incomplete][ skipped=<reason>]
+//	# <path> dialect=<d> level=<l>[ incomplete][ syntax_error_count=<n>][ skipped=<reason>]
 //	<indent><line>-<end or ?> <canonical or kind> <name>[  <signature>]
 //	# symbols=<n> references=<n> unresolved=<n> facts=<n> notes=<n>[ omitted=<n>]
 //
@@ -174,7 +184,8 @@ func limit(ns []OutlineNode, max int) ([]OutlineNode, int) {
 // and tabs), so the text form writes each run of whitespace that holds a newline or CR as one space and drops such
 // a run at either end of a string. A run without a newline is written as it is. Only Text does this: the nodes and
 // the JSON form keep every string unchanged, so a node is always exactly one line and the outline holds one more
-// line per node than it has nodes besides the header and the footer. The footer counts are those of the whole Result and omitted appears only when
+// line per node than it has nodes besides the header and the footer. syntax_error_count appears only when
+// SyntaxErrorCount is above zero. The footer counts are those of the whole Result and omitted appears only when
 // MaxNodes dropped nodes, so a truncated outline always says so on its last line.
 func (d OutlineDoc) Text() string { return d.write(false) }
 
@@ -194,6 +205,9 @@ func (d OutlineDoc) write(skeleton bool) string {
 	b.WriteString("# " + oneLine(d.Path) + " dialect=" + oneLine(d.Dialect) + " level=" + oneLine(d.Level))
 	if d.Incomplete {
 		b.WriteString(" incomplete")
+	}
+	if d.SyntaxErrorCount > 0 {
+		b.WriteString(" syntax_error_count=" + strconv.Itoa(d.SyntaxErrorCount))
 	}
 	if d.Skipped != "" {
 		b.WriteString(" skipped=" + oneLine(d.Skipped))

@@ -71,6 +71,11 @@
         "incomplete": {
           "type": "boolean"
         },
+        "syntax_error_count": {
+          "description": "LX-53b: for a TypeScript (with TSX) or JavaScript file, the number of places its grammar could not fit, omitted when zero and for every other dialect. Above zero, the listing and the nesting are what the reader read: no statement that the file holds nothing else, and no statement of which symbol is innermost.",
+          "type": "integer",
+          "minimum": 1
+        },
         "nodes": {
           "type": "array",
           "items": {

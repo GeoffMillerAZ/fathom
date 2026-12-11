@@ -99,6 +99,15 @@ func Slice(src []byte, s lang.Symbol) ([]byte, bool)
     endings, and false when the span is unknown or does not lie inside src.
     It reads nothing but src, and the returned slice shares src's memory.
 
+func UnfitSyntax(r lang.Result) bool
+    UnfitSyntax reports whether r is a read of an honoured dialect (TypeScript,
+    TSX or JavaScript) whose grammar could not fit part of the file:
+    SyntaxErrorCount above zero. The reader may have missed declarations in
+    such a file, so the view states no innermost symbol and no absence for any
+    of its lines. It refuses nothing: the read is not incomplete, and what it
+    holds was read. A Result decoded from JSON written before the count existed,
+    or built by hand without it, reads false.
+
 func WriteJSONLines(w io.Writer, rows []Row) error
     WriteJSONLines writes each row as its MarshalJSON line followed by a
     newline: JSON Lines. It is what fathom-lang extract -rows prints.
@@ -288,7 +297,9 @@ type Index struct {
 }
     Index answers span lookups over one Result. It is immutable after NewIndex
     and safe for concurrent use. The zero Index holds no symbols and reads as
-    incomplete: every answer is unknown.
+    incomplete: every answer is unknown. A Result for which UnfitSyntax is
+    true is treated as an incomplete read (LX-53b): every answer is unknown,
+    with the candidate as a hint.
 
 func NewIndex(r lang.Result) *Index
     NewIndex builds the lookup once. It keeps copies of what it needs, so a
@@ -305,24 +316,25 @@ func (ix *Index) EnclosingRange(start, end int) (lang.Symbol, Status)
     line of start..end: the latest Line, then the earliest EndLine, then the
     largest Key (the last symbol in listing order).
 
-    The status is found only when the read is complete, a known span holds the
-    whole range, and no symbol with an unknown span could be the innermost:
-    none has a Line below 1, or a Line at or after the candidate's Line and
-    at or before start. A symbol with an unknown span that starts before the
-    candidate's Line can only be outer and does not block found. It is none only
-    when the read is complete, no known span holds the range and no symbol with
-    an unknown span starts at or before start, a Line below 1 counting as before
-    start. Otherwise it is unknown, and the candidate (possibly the zero Symbol)
-    is returned as a hint. A Skipped Result, start below 1 and end below start
-    are unknown with the zero Symbol.
+    The status is found only when the read is complete and UnfitSyntax does not
+    hold, a known span holds the whole range, and no symbol with an unknown
+    span could be the innermost: none has a Line below 1, or a Line at or after
+    the candidate's Line and at or before start. A symbol with an unknown span
+    that starts before the candidate's Line can only be outer and does not block
+    found. It is none only when the read is complete, UnfitSyntax does not hold,
+    no known span holds the range and no symbol with an unknown span starts at
+    or before start, a Line below 1 counting as before start. Otherwise it is
+    unknown, and the candidate (possibly the zero Symbol) is returned as a hint.
+    A Skipped Result, start below 1 and end below start are unknown with the
+    zero Symbol.
 
 func (ix *Index) Touched(start, end int) (syms []lang.Symbol, complete bool)
-    Touched returns every symbol whose known span intersects start..end, plus
-    every symbol with an unknown span whose Line lies in the range, sorted by
-    Line, then EndLine descending, then Key. complete is false when the read is
-    Incomplete or Skipped, or a symbol with an unknown span starts before start
-    (it may have reached into the range). start below 1 and end below start give
-    an empty set and false.
+    Touched returns every symbol whose known span intersects start..end,
+    plus every symbol with an unknown span whose Line lies in the range,
+    sorted by Line, then EndLine descending, then Key. complete is false when
+    the read is Incomplete or Skipped, UnfitSyntax holds, or a symbol with an
+    unknown span starts before start (it may have reached into the range).
+    start below 1 and end below start give an empty set and false.
 
 type InputKind string
     InputKind identifies the declaration recorded by an inventory entry.
@@ -439,13 +451,20 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
     the same inventory, time and data bounds as ReadTree.
 
 type OutlineDoc struct {
-	Path       string        `json:"path"`
-	Dialect    string        `json:"dialect"`
-	Language   string        `json:"language"`
-	Level      string        `json:"level"`
-	Skipped    string        `json:"skipped"`
-	Incomplete bool          `json:"incomplete"`
-	Nodes      []OutlineNode `json:"nodes"`
+	Path       string `json:"path"`
+	Dialect    string `json:"dialect"`
+	Language   string `json:"language"`
+	Level      string `json:"level"`
+	Skipped    string `json:"skipped"`
+	Incomplete bool   `json:"incomplete"`
+	// SyntaxErrorCount is the Result's count of places the grammar could not
+	// fit, for a file for which UnfitSyntax holds (TypeScript, TSX or
+	// JavaScript), and 0, omitted, for every other file (LX-53b). Above zero,
+	// the listing and the nesting are what the reader read: they are no
+	// statement that the file holds nothing else, and no statement of which
+	// symbol is innermost. Incomplete stays the Result's own.
+	SyntaxErrorCount int           `json:"syntax_error_count,omitempty"`
+	Nodes            []OutlineNode `json:"nodes"`
 
 	Symbols    int `json:"symbols"`
 	References int `json:"references"`
@@ -487,7 +506,7 @@ func (d OutlineDoc) Text() string
     Text is the line-oriented form: a header, one line per node, two spaces of
     indent per depth, and a footer.
 
-        # <path> dialect=<d> level=<l>[ incomplete][ skipped=<reason>]
+        # <path> dialect=<d> level=<l>[ incomplete][ syntax_error_count=<n>][ skipped=<reason>]
         <indent><line>-<end or ?> <canonical or kind> <name>[  <signature>]
         # symbols=<n> references=<n> unresolved=<n> facts=<n> notes=<n>[ omitted=<n>]
 
@@ -497,8 +516,9 @@ func (d OutlineDoc) Text() string
     at either end of a string. A run without a newline is written as it is. Only
     Text does this: the nodes and the JSON form keep every string unchanged,
     so a node is always exactly one line and the outline holds one more line per
-    node than it has nodes besides the header and the footer. The footer counts
-    are those of the whole Result and omitted appears only when MaxNodes dropped
+    node than it has nodes besides the header and the footer. syntax_error_count
+    appears only when SyntaxErrorCount is above zero. The footer counts are
+    those of the whole Result and omitted appears only when MaxNodes dropped
     nodes, so a truncated outline always says so on its last line.
 
 type OutlineNode struct {

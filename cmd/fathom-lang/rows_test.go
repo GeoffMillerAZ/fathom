@@ -367,7 +367,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					tag == "body_token_count" && s.def == "SymbolRow" ||
 					tag == "expected" && (s.def == "SyntaxError" || s.def == "SyntaxErrorRow") ||
 					tag == "syntax_errors" && s.def == "Result" ||
-					tag == "syntax_error_count" && (s.def == "Result" || s.def == "FileRow")
+					tag == "syntax_error_count" && (s.def == "Result" || s.def == "FileRow" || s.def == "Outline")
+				// LX-53b N-D6: the outline's unfit count is omitted when 0 and for every dialect but TypeScript and JavaScript.
 				// LX-6: the doc span is additive and omitted when 0 (none or unknown).
 				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
 					optional = true
