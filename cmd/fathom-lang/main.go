@@ -171,7 +171,6 @@ when 0), so -skeleton with -format json exits 2. -max-nodes below 0, an unknown 
 extract.
 check reports each file's dialect, cleanliness, syntax error count and up to 50 positions.
 A skipped or incomplete file, including one without a syntax parser, cannot be clean.
-Outside -root, files that need tree context report an unobserved check.
 Exit codes as extract. With -strict, a non-clean file in a proven dialect also makes the command exit 1.
 extract -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the
 nested document, from the same reads, with the same flags and exit codes. The first line is {"row":"header",
@@ -565,37 +564,23 @@ func parseError(err error) error {
 	return usageError{err}
 }
 
-// canonicalPath resolves an argument against the root and reports its
-// canonical position inside that root. A missing path keeps its lexical
-// position so the reader can report the ordinary file error.
-func canonicalPath(root, input, physicalRoot string) (absolute, relative string, inside bool) {
-	absolute = input
-	if !filepath.IsAbs(absolute) {
-		absolute = root + string(filepath.Separator) + input
+// resolvePath maps a PATH argument to the file to read, the path the output
+// shows and the path the library classifies by. A relative PATH is read under
+// root and is its own classified path. An absolute PATH is read as given; the
+// library sees it relative to root when it lies under root, and otherwise by
+// its slash form, so a directory name such as .github/workflows still
+// classifies.
+func resolvePath(rootAbs, p string) (readPath, shown, classified string) {
+	if !filepath.IsAbs(p) {
+		rel := filepath.ToSlash(filepath.Clean(p))
+		return filepath.Join(rootAbs, filepath.FromSlash(rel)), rel, rel
 	}
-	if physicalRoot != "" {
-		if target, err := filepath.EvalSymlinks(absolute); err == nil {
-			absolute = target
-		} else if rel, err := filepath.Rel(root, filepath.Clean(absolute)); err == nil && filepath.IsLocal(rel) {
-			absolute = filepath.Join(physicalRoot, rel)
-		}
-		root = physicalRoot
+	clean := filepath.Clean(p)
+	if rel, err := filepath.Rel(rootAbs, clean); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return clean, filepath.ToSlash(rel), filepath.ToSlash(rel)
 	}
-	absolute = filepath.Clean(absolute)
-	if rel, err := filepath.Rel(root, absolute); err == nil && filepath.IsLocal(rel) {
-		return absolute, filepath.ToSlash(rel), true
-	}
-	return absolute, filepath.ToSlash(absolute), false
-}
-
-// resolvePath preserves the displayed form of outside-root relative arguments
-// for verbs that accept them.
-func resolvePath(root, input string) (readPath, shown, classified string) {
-	readPath, name, inside := canonicalPath(root, input, "")
-	if !inside && !filepath.IsAbs(input) {
-		name = filepath.ToSlash(filepath.Clean(input))
-	}
-	return readPath, name, name
+	slash := filepath.ToSlash(clean)
+	return clean, slash, slash
 }
 
 // cmdDialects prints every dialect with its measured level.

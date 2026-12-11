@@ -155,6 +155,9 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   "dialect","checked","check_state","clean","syntax_error_count","syntax_errors":[...],"incomplete"}]}`.
   An unread or withheld file has `checked:false`. A syntax finding outside a proven dialect is advisory.
   The `-strict` flag fails for a file that is not clean in a proven dialect. Input errors keep the exit status of `extract`.
+  `check` reaches a file through the same path door `extract` uses (`resolvePath`): it has no lookup of its own
+  and no fallback that cleans a path after an error. A path that door cannot resolve is that file's `error`.
+  For every spelling, `check` and `extract` name the same file or both report an error.
 - Proof. A mutation corpus per ring 1 dialect from its golden and pinned-corpus files, fixed seed: delete a
   closing delimiter, truncate mid-token, insert a stray token, duplicate an operator. Truth is the dialect's
   native-tier parser where the language program already pins one. Bars: zero reported errors on every

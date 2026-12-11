@@ -5,9 +5,7 @@ import (
 	"errors"
 	"flag"
 	"io"
-	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -60,36 +58,13 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *child {
 		return runCheckChild(ctx, rootAbs, memory, in, out)
 	}
-	physicalRoot := rootAbs
-	if physical, err := filepath.EvalSymlinks(rootAbs); err == nil {
-		physicalRoot = physical
-	}
-	rows := make([]checkFile, fs.NArg())
-	var paths, chartPaths []string
-	var positions []int
-	for i, input := range fs.Args() {
-		_, path, inside := canonicalPath(rootAbs, input, physicalRoot)
-		if inside {
-			chartPaths = append(chartPaths, path)
-		}
-		if inside || !needsCheckTreeContext(path) {
-			paths = append(paths, path)
-			positions = append(positions, i)
-			continue
-		}
-		rows[i] = checkFile{Path: path, checkObservation: checkObservation{
-			CheckState: "unobserved", Reason: "outside-root", Advisory: true,
-			SyntaxErrors: []lang.SyntaxError{}, Incomplete: true,
-		}}
-	}
 	files, unreadable, err := superviseAll(ctx, &supervisor[*checkChildResult]{
-		// The positions are already canonical. Reading them through the
-		// supplied root retains that spelling in ordinary file errors.
-		root: rootAbs, sibs: checkSiblings(physicalRoot, chartPaths), deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask(),
-	}, paths)
+		root: rootAbs, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask(),
+	}, fs.Args())
 	if err != nil {
 		return err
 	}
+	rows := make([]checkFile, len(files))
 	dirty := false
 	for i, f := range files {
 		observation := checkObservation{CheckState: "unmeasured", SyntaxErrors: []lang.SyntaxError{}, Incomplete: true}
@@ -97,7 +72,7 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 			observation = f.Result.Observation
 		}
 		dirty = dirty || observation.strictFinding()
-		rows[positions[i]] = checkFile{Path: f.Path, Error: f.Error, checkObservation: observation}
+		rows[i] = checkFile{Path: f.Path, Error: f.Error, checkObservation: observation}
 	}
 	if err := writeJSON(out, struct {
 		SchemaVersion int         `json:"schema_version"`
@@ -125,7 +100,10 @@ func checkTask() task[*checkChildResult] {
 		abandoned: func(f entry[*checkChildResult]) bool {
 			return f.Result != nil && f.Result.Abandoned
 		},
-		shown: func(_, path string) string { return path },
+		shown: func(root, path string) string {
+			_, shown, _ := resolvePath(root, path)
+			return shown
+		},
 	}
 }
 
@@ -146,11 +124,7 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 			}
 		}
 		read := func(ctx context.Context, path string) (entry[*checkChildResult], error) {
-			siblings := header.Siblings
-			if filepath.IsAbs(path) {
-				siblings = nil
-			}
-			f, err := readOne(ctx, r, root, siblings, path)
+			f, err := readOne(ctx, r, root, header.Siblings, path)
 			row := entry[*checkChildResult]{Path: f.Path, Error: f.Error}
 			if f.Result != nil {
 				row.Result = &checkChildResult{
@@ -161,45 +135,6 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 		}
 		return read, func() { r.Close() }, nil
 	})
-}
-
-// YAML routes can depend on chart ancestry even when a basename has a
-// definite route. CUE and template routing can also require tree markers.
-func needsCheckTreeContext(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".yaml", ".yml", ".cue", ".tpl", ".gotmpl":
-		return true
-	}
-	return false
-}
-
-// checkSiblings reads only chart markers on the canonical paths' ancestor
-// chains. Outside-root paths never reach it.
-func checkSiblings(root string, paths []string) []string {
-	repo, err := os.OpenRoot(root)
-	if err != nil {
-		return nil
-	}
-	defer repo.Close()
-	var siblings []string
-	seen := make(map[string]bool)
-	for _, name := range paths {
-		for dir := filepath.Dir(filepath.FromSlash(name)); ; dir = filepath.Dir(dir) {
-			marker := filepath.ToSlash(filepath.Join(dir, "Chart.yaml"))
-			if seen[marker] {
-				break
-			}
-			seen[marker] = true
-			if info, err := repo.Stat(marker); err == nil && info.Mode().IsRegular() {
-				siblings = append(siblings, marker)
-			}
-			if filepath.Dir(dir) == dir {
-				break
-			}
-		}
-	}
-	slices.Sort(siblings)
-	return siblings
 }
 
 func (o checkObservation) strictFinding() bool {

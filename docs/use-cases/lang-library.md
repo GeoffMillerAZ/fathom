@@ -378,11 +378,9 @@ unclean file in a proven dialect. Other findings carry `advisory:true`.
 A grammar whose measured false-alarm rate exceeds one percent reports
 `checked:false` with reason `grammar-false-alarms`. An unreadable file
 still produces exit 1. Diagnostics carry positions and grammar token names.
-Authored Helm templates inside `-root` are recognized from a nearby
-`Chart.yaml` and remain unchecked without a template syntax parser.
-A file outside that root that needs tree context reports
-`check_state:"unobserved"` with reason `outside-root`. File-only checks
-remain available. See the ring 1 reading for each dialect's measured scope.
+`check` resolves each PATH exactly as `extract` does, so one spelling names one file in both verbs
+or is that file's error in both.
+See the ring 1 reading for each dialect's measured scope.
 
 ## Setup & notes
 
