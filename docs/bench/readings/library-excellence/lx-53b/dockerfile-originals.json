@@ -1,0 +1,709 @@
+{
+  "source_manifest_sha256": "07842956bda44bf3afa39c9cdd8cbaa79d6221a46bf5ab662777efd8208443c4",
+  "selection": "dialect == dockerfile and mutation == original",
+  "count": 43,
+  "sources": [
+    {
+      "name": "docker-library/python",
+      "url": "https://github.com/docker-library/python.git",
+      "commit": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "files": 42
+    },
+    {
+      "name": "repository golden",
+      "repository_commit": "aad3518c1f2c6a27833525ff31057328ef4e7c0a",
+      "files": 1,
+      "source_path": "internal/extractor/dialects/dockerfile/testdata/minimal.dockerfile"
+    }
+  ],
+  "cases": [
+    {
+      "dialect": "dockerfile",
+      "origin": "golden",
+      "source_path": "internal/extractor/dialects/dockerfile/testdata/minimal.dockerfile",
+      "path": "Dockerfile",
+      "mutation": "original",
+      "sha256": "24bba29d4b4ddb28c811e2e23e776ea766dadf549894d6fef3baa8b7b0b41065",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 0,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/windows/windowsservercore-ltsc2022/Dockerfile",
+      "path": "3.13/windows/windowsservercore-ltsc2022/Dockerfile",
+      "mutation": "original",
+      "sha256": "5027336766e47fc510e811c6a380ed45fe6aa2e393b46e7b5effa255ec1e5e1b",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 1,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/trixie/Dockerfile",
+      "path": "3.15-rc/trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "c16b9fee5f2050ca3ec461e32473d553887f0233e617a85a95d926bab8eb2cda",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.10/slim-trixie/Dockerfile",
+      "path": "3.10/slim-trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "780a45053845054718abac5888cc7ac22dc589e9ecc2a74e43d446fa77a80521",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.11/slim-bookworm/Dockerfile",
+      "path": "3.11/slim-bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "2d441c7262bc1cb166be812e67f35dfb4342324062ab5fb0bd15ca9bab639731",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/windows/windowsservercore-ltsc2022/Dockerfile",
+      "path": "3.14/windows/windowsservercore-ltsc2022/Dockerfile",
+      "mutation": "original",
+      "sha256": "94b61b1bd352d418e3ec6d5e91bdfee176e139ba737ce979bfb1d6b745fb1468",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 1,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.12/slim-trixie/Dockerfile",
+      "path": "3.12/slim-trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "91f9d6def10451c93d7bbc8f6535888e08e10ed66ca518890f9c2f0cb68cdc3a",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/trixie/Dockerfile",
+      "path": "3.14/trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "6bc1345a29c2e0c0719736142b8ea91a6bc024de2974551aa79f307e8c88b7de",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/alpine3.24/Dockerfile",
+      "path": "3.15-rc/alpine3.24/Dockerfile",
+      "mutation": "original",
+      "sha256": "ead699faeeee9b76949ab74d02fba37a10a49e94e4491ce39fa659be5d5cdc37",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/slim-trixie/Dockerfile",
+      "path": "3.13/slim-trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "9ae550b6ac91df5bc30795db8583c65e64db84fa4e27913b6388f833f9fa43fe",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/trixie/Dockerfile",
+      "path": "3.13/trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "9b6e60cf22e22e704f720c7ca6542aa2ec5dafd97cf8db8628f8b4c91f4f27bb",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.11/bookworm/Dockerfile",
+      "path": "3.11/bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "d681c51ea51effc91b578b95790ebeff18a839b2a7e90f8d53d10716f00646ae",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.12/alpine3.24/Dockerfile",
+      "path": "3.12/alpine3.24/Dockerfile",
+      "mutation": "original",
+      "sha256": "32e7f9988c406bd285d0a06175fb71287cd438b86cdd5d4a6849ad872608a252",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.10/alpine3.24/Dockerfile",
+      "path": "3.10/alpine3.24/Dockerfile",
+      "mutation": "original",
+      "sha256": "b46312630eed92dfe270aeb9a316c63b8c5552a56398e059dba003c59b1f0b77",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.12/slim-bookworm/Dockerfile",
+      "path": "3.12/slim-bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "858f10051e8839e5f3d7229cc4c2c7568f55e0477a780e9224f8f1f0746fc8b2",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/windows/windowsservercore-ltsc2025/Dockerfile",
+      "path": "3.15-rc/windows/windowsservercore-ltsc2025/Dockerfile",
+      "mutation": "original",
+      "sha256": "037dcda874453e2cfa39293f54f219ee3b79b9a806ad1afc67256126a611fbd1",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 1,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/alpine3.23/Dockerfile",
+      "path": "3.15-rc/alpine3.23/Dockerfile",
+      "mutation": "original",
+      "sha256": "2ad7d37fd2c406e23f502defec5bdf85bf193344fce5c7a9e547ef34af9b524e",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/slim-bookworm/Dockerfile",
+      "path": "3.15-rc/slim-bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "006d4020fd36ecebcc0d521036d67a36ec8e5793ffbfe3921e927eeea794ab21",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/windows/windowsservercore-ltsc2025/Dockerfile",
+      "path": "3.14/windows/windowsservercore-ltsc2025/Dockerfile",
+      "mutation": "original",
+      "sha256": "8fe320faf5f79aa8e8af75e72c72979f91970a6e786b6a44d6c010c8ba3d044a",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 1,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.10/slim-bookworm/Dockerfile",
+      "path": "3.10/slim-bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "4f365f64d39d3c609a37d48dc2bd10296b1ff69fba2a0e96294a00b45785bbdb",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.10/alpine3.23/Dockerfile",
+      "path": "3.10/alpine3.23/Dockerfile",
+      "mutation": "original",
+      "sha256": "082555eece488ec2f889433133a59f574e9ca35ed67e97e2816656c76120574f",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/slim-trixie/Dockerfile",
+      "path": "3.15-rc/slim-trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "cef0bae380e48fcdff8ebf4101809bef9aa2736d5e9d5c32e41d7ab45ec9086c",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.10/bookworm/Dockerfile",
+      "path": "3.10/bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "ef710d028592d8aa87cb3d56731b51aabcccc653a1423dd177d7d946044db0af",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/windows/windowsservercore-ltsc2025/Dockerfile",
+      "path": "3.13/windows/windowsservercore-ltsc2025/Dockerfile",
+      "mutation": "original",
+      "sha256": "3343a24cfdd9eb3859ed0fec601fd56491d8a3f38a353e51847429d11da49d82",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 1,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.10/trixie/Dockerfile",
+      "path": "3.10/trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "4e7e76c0d9a3ebce9dd82913a106e5586832863cb877bc30dfbfca933d3b955a",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/alpine3.24/Dockerfile",
+      "path": "3.14/alpine3.24/Dockerfile",
+      "mutation": "original",
+      "sha256": "dcb38770a141b1bf2345a4b95befa25c98fbd335f2df0b8d87004442b455e649",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/windows/windowsservercore-ltsc2022/Dockerfile",
+      "path": "3.15-rc/windows/windowsservercore-ltsc2022/Dockerfile",
+      "mutation": "original",
+      "sha256": "daa05d1c3d4315608c22147dcdeaf3a50203e2eafc5a82bbce08257e1a04d68b",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 1,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/bookworm/Dockerfile",
+      "path": "3.13/bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "5ebefe7d842f16f797f4ba42b4e0802692679613322679865b9c3482078fc27d",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/bookworm/Dockerfile",
+      "path": "3.14/bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "5d27c0a8c8b0caa66e0d0f43acb9ea65d6aa89ea6cdc126b9baf748a55a50c7b",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/alpine3.23/Dockerfile",
+      "path": "3.13/alpine3.23/Dockerfile",
+      "mutation": "original",
+      "sha256": "ece0f96481a7bed54af4afc29815eb77716678ed7cd8d36d2b6c906bf26b5f27",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.15-rc/bookworm/Dockerfile",
+      "path": "3.15-rc/bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "d022fc4c99ca8fa8b0e69d18b640b4a3691a3061500b1170f18ca635163c183c",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/alpine3.23/Dockerfile",
+      "path": "3.14/alpine3.23/Dockerfile",
+      "mutation": "original",
+      "sha256": "119b0e2b74f823104888d19ed2966dd2b45eb541525a17a593f7ce53ddf3c3f4",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/slim-trixie/Dockerfile",
+      "path": "3.14/slim-trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "4abd3e86a4f5f89e615405ce0cb90411a8164f14a4949a11818ce1490585e158",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.12/trixie/Dockerfile",
+      "path": "3.12/trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "64a147d26e6f59d9ffe426d7f353366bedfb8e8d8f6be1ba578c7166aaf3d2a4",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.11/alpine3.24/Dockerfile",
+      "path": "3.11/alpine3.24/Dockerfile",
+      "mutation": "original",
+      "sha256": "0e514f73c4682988dababca8908217d925543dae879a204f0b2682b0eef8a86b",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.12/bookworm/Dockerfile",
+      "path": "3.12/bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "a33021d442679a1b7b76b6a41147693c40bb929063dd4ddace469bb2ccb8bca2",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/alpine3.24/Dockerfile",
+      "path": "3.13/alpine3.24/Dockerfile",
+      "mutation": "original",
+      "sha256": "5c552b36d0e730a5453dca62f96e32b7970a19389e711a556b69d33bac2ff2c8",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.11/trixie/Dockerfile",
+      "path": "3.11/trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "6d468b7d22b6f57eaf5dd8561b223dccfb42ed469872dd50c0be590d2cb4ef83",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.13/slim-bookworm/Dockerfile",
+      "path": "3.13/slim-bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "9167a49bf538f7df8fb2a7f04c0a4ff2ad157a317ac2ae54e22c761e718f9b20",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.11/slim-trixie/Dockerfile",
+      "path": "3.11/slim-trixie/Dockerfile",
+      "mutation": "original",
+      "sha256": "e43d257e7f8585d5c11d3f96e5250ed33c32c55a30e8c62c0c195b8419a30933",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.14/slim-bookworm/Dockerfile",
+      "path": "3.14/slim-bookworm/Dockerfile",
+      "mutation": "original",
+      "sha256": "4d28141c84eba983030c4e07b191c3a93b3c582ab28335bede7b46a276205c0d",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.12/alpine3.23/Dockerfile",
+      "path": "3.12/alpine3.23/Dockerfile",
+      "mutation": "original",
+      "sha256": "865a02e085e8f15f012619b702260ed9687ffb515a8d14de5367719f542fc471",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    },
+    {
+      "dialect": "dockerfile",
+      "origin": "8f2cb2e1c9cae4d8f772fe61f1427c96acea3257",
+      "source_path": "3.11/alpine3.23/Dockerfile",
+      "path": "3.11/alpine3.23/Dockerfile",
+      "mutation": "original",
+      "sha256": "b1912d3529fc8195cb8617db15cb99410b807dcafa3d31051a10634a36174285",
+      "door": {
+        "dialect": "dockerfile",
+        "observed": true,
+        "count": 2,
+        "native": true,
+        "incomplete": false,
+        "skipped": ""
+      }
+    }
+  ]
+}
