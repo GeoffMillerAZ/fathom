@@ -22,9 +22,7 @@ source shape only.
 
 Use the exact versions in the [reading](../../../../docs/bench/readings/library-excellence/lx-3-check.md).
 The [oracle registry](../../README.md) links pins and installation
-procedures for the native tools. Build the existing BuildKit count
-adapter under `calibration/oracles/deps-docker` with
-`go build -o <scratch>/buildkit-count ./lx20`. Use the checksum-pinned
+procedures for the native tools. Use the checksum-pinned
 OpenTofu, kubectl, Kustomize, Helm and Compose binaries. Use JavaParser
 Core 3.28.2 with the JDK and checksum in the JavaParser oracle's README.
 Build the small Roslyn adapter from a scratch copy of `roslyn/`.
@@ -64,7 +62,7 @@ PYTHON
 (cd "$RAW_CHECKOUT" && go build -overlay "$SCRATCH/raw-overlay.json" -o "$SCRATCH/lx3-raw" ./calibration/oracles/lang-library/lx3-check)
 python3 calibration/oracles/lang-library/lx3-check/replay.py \
   --repo "$PWD" --pins "$PINS" --scratch "$SCRATCH/replay" \
-  --door "$SCRATCH/lx3-raw" --buildkit "$BUILDKIT_COUNT" --tofu "$TOFU" \
+  --door "$SCRATCH/lx3-raw" --frozen-dockerfile "$FROZEN_CASES" --tofu "$TOFU" \
   --actions "$ACTIONS_TOOLS" --compose "$COMPOSE" --kubectl "$KUBECTL" \
   --helm "$HELM" --kustomize "$KUSTOMIZE" --python "$PYTHON313" \
   --cfn-python "$CFN_PYTHON" --java "$JAVA" --javaparser "$JAVAPARSER_JAR" \
@@ -86,8 +84,17 @@ The driver emits per-dialect counts to stdout and writes `cases.json`
 under the supplied scratch directory. The case file contains no source
 bytes or parser messages. A mutation without a lexical site is recorded
 as inapplicable. Keep the raw case file and check its SHA-256 against the
-published receipt. An invalid BuildKit reply contributes one listed ungraded
-case, with its reason in `native_problem`.
+published receipt. A batch adapter whose reply cannot be decoded, whatever
+the decoder raises (a recursion limit included), records every case of that
+chunk as ungraded with its reason in `native_problem`, and the replay goes on.
+A tool that exits unsuccessfully still stops it.
+
+The BuildKit adapter is not part of this replay. The Dockerfile cell keeps the
+native grades the earlier delivery published: `--frozen-dockerfile` names that
+delivery's `cases.json`, and the replay copies each Dockerfile case's grade by
+identity (origin, path, mutation) after checking its input digest. A missing
+or changed identity stops the replay. Without the flag a Dockerfile case is
+ungraded.
 
 `verify_projection.py` replays the frozen input hashes against the exact raw
 runner and compares `extract` and `extract -rows` bytes on each accepted

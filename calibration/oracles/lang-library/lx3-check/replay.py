@@ -223,32 +223,39 @@ def read_acceptance(cmd, content=None, *, dialect=None):
 
 
 
-def buildkit_grade(command, file):
-    def unique_fields(pairs):
-        counts = dict(pairs)
-        if len(counts) != len(pairs):
-            raise ValueError("duplicate count")
-        return counts
+def freeze_dockerfile_grades(frozen_cases):
+    """Index the Dockerfile grades of a published receipt by case identity.
 
-    try:
-        counts = json.loads(invoke([command, str(file)]), object_pairs_hook=unique_fields)
-    except (ValueError, OSError, subprocess.SubprocessError) as err:
-        raise NativeOperationalError("BuildKit did not return a valid count object") from err
-    if (not isinstance(counts, dict) or counts.get("files") != 1
-            or any(type(count) is not int or count < 0 for count in counts.values())):
-        raise NativeOperationalError("BuildKit did not return integer counts for exactly one file")
-    outcomes = [counts.get(name, 0) for name in ("parsed", "parser-rejected", "instruction-rejected")]
-    if sum(outcomes) != 1:
-        raise NativeOperationalError("BuildKit did not return exactly one parse outcome")
-    return outcomes[0] == 1
+    F160-R3(N): the BuildKit adapter is not part of this replay. The Dockerfile
+    cell keeps the native grades the earlier delivery published, and a replay
+    copies them. It never regrades them with a live tool."""
+    grades = {}
+    for case in frozen_cases:
+        if case["dialect"] == "dockerfile" and "sha256" in case:
+            key = (case["origin"], case["source_path"], case["path"], case["mutation"])
+            grades[key] = dict(sha256=case["sha256"], native=case["door"]["native"],
+                               native_problem=case.get("native_problem"))
+    return grades
+
+
+def frozen_dockerfile_grade(case, frozen):
+    key = (case["origin"], case["source_path"], case["path"], case["mutation"])
+    entry = frozen.get(key)
+    if entry is None or entry["sha256"] != case.get("sha256"):
+        raise ValueError(f"frozen Dockerfile grade is missing or its input changed: {case['path']} {case['mutation']}")
+    if entry["native_problem"]:
+        case["native_problem"] = entry["native_problem"]
+    return entry["native"]
+
 
 def native_check(case, file, args):
     dialect = case["dialect"]
+    if dialect == "dockerfile":
+        frozen = getattr(args, "frozen_dockerfile", None)
+        return frozen_dockerfile_grade(case, frozen) if frozen else None
     content = file.read_bytes()
     if dialect == "terraform" and args.tofu:
         return read_acceptance([args.tofu, "fmt", "-no-color", "-write=false", "-list=false", "-"], content, dialect=dialect)
-    if dialect == "dockerfile" and args.buildkit:
-        return buildkit_grade(args.buildkit, file)
     if dialect == "javascript" and args.js_node:
         mode = case["javascript_mode"]
         if mode == "auto":
@@ -275,16 +282,30 @@ def native_check(case, file, args):
     return None
 
 
+def decode_batch_reply(reply, expected):
+    graded = json.loads(reply)
+    if (not isinstance(graded, list) or len(graded) != expected
+            or any(type(value) is not bool and value is not None for value in graded)):
+        raise ValueError("invalid native batch reply: expected one boolean or null per case")
+    return graded
+
+
 def grade_batch(cases, command):
     if not cases or not command:
         return
     for offset in range(0, len(cases), 96):
         chunk = cases[offset:offset+96]
         files = [str(c["scratch_file"]) for c in chunk]
-        graded = json.loads(invoke([*command, *files]))
-        if (not isinstance(graded, list) or len(graded) != len(chunk)
-                or any(type(value) is not bool and value is not None for value in graded)):
-            raise ValueError("invalid native batch reply: expected one boolean or null per case")
+        reply = invoke([*command, *files])  # a tool that fails stops the replay
+        try:
+            graded = decode_batch_reply(reply, len(chunk))
+        except Exception as failure:  # whatever the decoder raises, a recursion limit included
+            # A reply that cannot be decoded names no grade for any case in the
+            # chunk. Record each as ungraded with the reason and keep going.
+            for case in chunk:
+                case["door"]["native"] = None
+                case["native_problem"] = f"native batch reply could not be decoded: {type(failure).__name__}"
+            continue
         for case, accepted in zip(chunk, graded, strict=True):
             case["door"]["native"] = accepted
 
@@ -324,7 +345,8 @@ def main():
     parser.add_argument("--pins", type=Path, required=True)
     parser.add_argument("--scratch", type=Path, required=True)
     parser.add_argument("--door", required=True)
-    parser.add_argument("--buildkit")
+    parser.add_argument("--frozen-dockerfile", type=Path,
+                        help="published cases.json whose Dockerfile native grades are copied, never regraded")
     parser.add_argument("--tofu")
     parser.add_argument("--actions")
     parser.add_argument("--compose")
@@ -343,6 +365,8 @@ def main():
     parser.add_argument("--dialect", action="append", choices=DIALECTS,
                         help="limit this replay to these dialects, in corpus order")
     args = parser.parse_args()
+    if args.frozen_dockerfile:
+        args.frozen_dockerfile = freeze_dockerfile_grades(json.loads(args.frozen_dockerfile.read_text()))
     dialects = [d for d in DIALECTS if not args.dialect or d in args.dialect]
     args.scratch.mkdir(parents=True, exist_ok=True)
     auto = args.scratch / "javascript-auto"

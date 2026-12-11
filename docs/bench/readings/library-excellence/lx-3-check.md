@@ -71,8 +71,8 @@ values inside the root and file-only checks retain their syntax observations.
 The verifier binds enrollment to the published aggregate before it calls a
 parser. It rejects a dropped original, a dropped trial and a substituted
 occurrence. Native batch replies have one boolean or explicit ungraded null
-per case. BuildKit must return exactly one validated integer result per
-file. A malformed reply remains ungraded with a reason. The verifier rejects
+per case. A reply the replay cannot decode leaves its cases ungraded with a
+reason. The Dockerfile grades are the frozen published ones. The verifier rejects
 a changed population or per-cell count. The pinned raw adapter provides exact positions, diagnostic kinds
 and expected tokens for the dispatched comparison. A fabricated same-count
 diagnostic or shifted position fails. A separate Go fixture has 128 errors

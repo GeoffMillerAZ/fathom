@@ -50,19 +50,51 @@ class ReplayRefusals(unittest.TestCase):
         with patch("replay.subprocess.run", return_value=rejected):
             self.assertIs(read_acceptance(["tofu","fmt"]), False)
 
-    def test_native_batch_requires_one_boolean_or_null_per_case(self):
+    def test_undecodable_native_batch_reply_is_ungraded_and_the_replay_continues(self):
+        import sys
         from unittest.mock import patch
 
-        for reply in ('["failed", null]', '[0, true]', '[true]', '{"a": false}', '[true, null, false]'):
-            with self.subTest(reply=reply), patch("replay.invoke", return_value=reply.encode()):
+        class Unforeseen(Exception):
+            """A decoder failure nobody anticipated."""
+
+        deep = b"[" * (sys.getrecursionlimit() + 1)  # json.loads raises RecursionError
+        wrong_shape = ('["failed", null]', '[0, true]', '[true]', '{"a": false}', '[true, null, false]')
+        for label, reply in [("recursion", deep), ("short malformed", b"[tru"), ("empty", b"")] + [
+                (shape, shape.encode()) for shape in wrong_shape]:
+            with self.subTest(reply=label), patch("replay.invoke", return_value=reply):
                 cases = [{"scratch_file": "a", "door": {}}, {"scratch_file": "b", "door": {}}]
-                with self.assertRaisesRegex(ValueError, "native batch"):
-                    grade_batch(cases, ["native-oracle"])
-                self.assertEqual([case["door"] for case in cases], [{}, {}])
+                grade_batch(cases, ["native-oracle"])  # does not raise
+                for case in cases:
+                    self.assertIsNone(case["door"]["native"])
+                    self.assertIn("native batch reply", case["native_problem"])
+        with self.subTest(reply="unforeseen"), patch("replay.invoke", return_value=b"[true]"), \
+                patch("replay.json.loads", side_effect=Unforeseen("boom")):
+            cases = [{"scratch_file": "a", "door": {}}]
+            grade_batch(cases, ["native-oracle"])
+            self.assertIsNone(cases[0]["door"]["native"])
+            self.assertIn("Unforeseen", cases[0]["native_problem"])
+        # The replay continues: a bad first chunk does not grade or stop the second.
+        replies = [deep, b"[" + b",".join([b"true"] * 4) + b"]"]
+        with patch("replay.invoke", side_effect=replies):
+            cases = [{"scratch_file": str(i), "door": {}} for i in range(100)]
+            grade_batch(cases, ["native-oracle"])
+        self.assertEqual([c["door"]["native"] for c in cases[:96]], [None] * 96)
+        self.assertEqual([c["door"]["native"] for c in cases[96:]], [True] * 4)
+        self.assertEqual(sum("native_problem" in c for c in cases), 96)
         with patch("replay.invoke", return_value=b"[false, null]"):
             cases = [{"scratch_file": "a", "door": {}}, {"scratch_file": "b", "door": {}}]
             grade_batch(cases, ["native-oracle"])
         self.assertEqual([case["door"]["native"] for case in cases], [False, None])
+        self.assertTrue(all("native_problem" not in case for case in cases))
+
+    def test_native_tool_failure_still_stops_the_replay(self):
+        import subprocess
+        from unittest.mock import patch
+
+        failed = subprocess.CalledProcessError(1, ["native-oracle"])
+        with patch("replay.invoke", side_effect=failed):
+            with self.assertRaises(subprocess.CalledProcessError):
+                grade_batch([{"scratch_file": "a", "door": {}}], ["native-oracle"])
 
     def test_git_sparse_selection_respects_directory_boundaries(self):
         from pathlib import Path
@@ -130,34 +162,44 @@ class DispatchedProjection(unittest.TestCase):
             check_projection(case, row, states, [position])
 
 
-class BuildKitGrade(unittest.TestCase):
-    def test_single_validated_outcome(self):
+class FrozenDockerfileGrades(unittest.TestCase):
+    """F160-R3(N): the BuildKit adapter is not part of the replay. The Dockerfile cell keeps the grades r5 published."""
+
+    def test_replay_has_no_buildkit_adapter(self):
+        import replay
+
+        self.assertFalse(hasattr(replay, "buildkit_grade"))
+        self.assertNotIn("--buildkit", open(replay.__file__).read())
+
+    def test_frozen_grade_is_copied_by_identity_and_never_regraded(self):
         from pathlib import Path
         from types import SimpleNamespace
         from unittest.mock import patch
-        from replay import NativeOperationalError, native_check
+        from replay import freeze_dockerfile_grades, native_check
 
-        case = {"dialect": "dockerfile"}
-        args = SimpleNamespace(buildkit="fake-buildkit")
-        with patch("replay.Path.read_bytes", return_value=b""):
-            for raw, want in (
-                (b'{"files":1,"parsed":1,"stages":3}', True),
-                (b'{"files":1,"parser-rejected":1}', False),
-                (b'{"files":1,"instruction-rejected":1}', False),
-                (b'{"files":1,"parsed":0,"instruction-rejected":1}', False),
-            ):
-                with self.subTest(raw=raw), patch("replay.invoke", return_value=raw):
-                    self.assertIs(native_check(case, Path("Dockerfile"), args), want)
-            for raw in (
-                b'{}', b'{"files":1}', b'{"files":true,"parsed":1}', b'{"files":1.0,"parsed":1}',
-                b'{"files":1,"parsed":"1"}', b'{"files":1,"parsed":true}',
-                b'{"files":1,"parsed":2}', b'{"files":1,"parsed":1,"instruction-rejected":1}',
-                b'{"files":1,"parser-rejected":1,"instruction-rejected":1}',
-                b'{"files":1,"parsed":0,"parsed":1}', b'{"files":1,"parsed":-1}', b'null',
-            ):
-                with self.subTest(raw=raw), patch("replay.invoke", return_value=raw):
-                    with self.assertRaisesRegex(NativeOperationalError, "BuildKit"):
-                        native_check(case, Path("Dockerfile"), args)
+        frozen = [
+            {"dialect": "dockerfile", "origin": "o", "source_path": "p", "path": "Dockerfile", "mutation": "original",
+             "sha256": "aa", "door": {"native": True}},
+            {"dialect": "dockerfile", "origin": "o", "source_path": "p", "path": "Dockerfile", "mutation": "truncate-token",
+             "sha256": "bb", "door": {"native": None}, "native_problem": "BuildKit did not return a valid count object"},
+            {"dialect": "go", "origin": "o", "source_path": "q", "path": "a.go", "mutation": "original",
+             "sha256": "cc", "door": {"native": True}},
+        ]
+        grades = freeze_dockerfile_grades(frozen)
+        self.assertEqual(len(grades), 2)
+        case = {"dialect": "dockerfile", "origin": "o", "source_path": "p", "path": "Dockerfile",
+                "mutation": "original", "sha256": "aa"}
+        args = SimpleNamespace(frozen_dockerfile=grades)
+        with patch("replay.invoke", side_effect=AssertionError("a native tool ran")):
+            self.assertIs(native_check(case, Path("Dockerfile"), args), True)
+        changed = dict(case, sha256="zz")
+        with self.assertRaisesRegex(ValueError, "frozen Dockerfile"):
+            native_check(changed, Path("Dockerfile"), args)
+        absent = dict(case, mutation="insert-stray")
+        with self.assertRaisesRegex(ValueError, "frozen Dockerfile"):
+            native_check(absent, Path("Dockerfile"), args)
+        # Without a frozen receipt the cell is ungraded, never graded by a live tool.
+        self.assertIsNone(native_check(case, Path("Dockerfile"), SimpleNamespace(frozen_dockerfile=None)))
 
 
 class PublishedCounts(unittest.TestCase):
