@@ -16,8 +16,13 @@ from receipt_counts import check_state, published_digest as receipt_digest, veri
 reading_path = Path(__file__).resolve().parents[4] / "docs/bench/readings/library-excellence/lx-3-check.md"
 
 
+def load_reading(path):
+    """The reading's exact bytes as text: no newline translation, so a CRLF row stays a CRLF row."""
+    return path.read_bytes().decode("utf-8")
+
+
 def published_digest():
-    return receipt_digest(reading_path.read_text(), "Per-case receipt")
+    return receipt_digest(load_reading(reading_path), "Per-case receipt")
 
 
 def load_receipts(replay, expected):
@@ -211,7 +216,7 @@ def main():
     receipts = load_receipts(a.replay, aggregate_digest)
     stats = dict(tally([case for group in receipts.values() for case in group], receipts))
     states = {dialect: check_state(row) for dialect, row in stats.items()}
-    reading = reading_path.read_text()
+    reading = load_reading(reading_path)
     compact = reading_path.with_name(reading_path.stem + "-cases.json").read_bytes()
     verify_compact_receipt(reading, compact, receipts, aggregate_digest)
     verify_reading_counts(reading, stats)

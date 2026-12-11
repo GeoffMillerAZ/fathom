@@ -223,6 +223,11 @@ def read_acceptance(cmd, content=None, *, dialect=None):
 
 
 
+def frozen_key(case):
+    """The full case identity. Dialect is part of it: two dialects may share the rest."""
+    return (case["dialect"], case["origin"], case["source_path"], case["path"], case["mutation"])
+
+
 def freeze_dockerfile_grades(frozen_cases):
     """Index the native grades of a published receipt by case identity (Go grades with the door).
 
@@ -232,15 +237,16 @@ def freeze_dockerfile_grades(frozen_cases):
     grades = {}
     for case in frozen_cases:
         if case["dialect"] != "go" and "sha256" in case:
-            key = (case["origin"], case["source_path"], case["path"], case["mutation"])
+            key = frozen_key(case)
+            if key in grades:
+                raise ValueError(f"duplicate frozen grade identity: {'/'.join(key)}")
             grades[key] = dict(sha256=case["sha256"], native=case["door"]["native"],
                                native_problem=case.get("native_problem"))
     return grades
 
 
 def frozen_dockerfile_grade(case, frozen):
-    key = (case["origin"], case["source_path"], case["path"], case["mutation"])
-    entry = frozen.get(key)
+    entry = frozen.get(frozen_key(case))
     if entry is None or entry["sha256"] != case.get("sha256"):
         raise ValueError(f"frozen {case['dialect']} grade is missing or its input changed: {case['path']} {case['mutation']}")
     if entry["native_problem"]:
@@ -254,7 +260,7 @@ def frozen_dockerfile_grade(case, frozen):
 TOOL_FLAGS = {
     "terraform": ("tofu",), "javascript": ("js_node",), "docker-compose": ("compose",), "kubernetes": ("kubectl",),
     "helm": ("helm",), "kustomize": ("kustomize",), "cloudformation": ("cfn_python",), "github-actions": ("actions",),
-    "java": ("java", "javaparser"), "csharp": ("roslyn",), "typescript": ("typescript",), "python": ("python",),
+    "java": ("java", "javaparser"), "csharp": ("roslyn", "dotnet"), "typescript": ("typescript",), "python": ("python",),
 }
 
 
@@ -270,6 +276,51 @@ def require_frozen_dockerfile(dialects, frozen, frozen_dialects=(), tools=None):
         for flag in TOOL_FLAGS.get(dialect, ()):
             if getattr(tools, flag, None):
                 raise ValueError(f"--{flag.replace('_', '-')} is ignored: {dialect} grades are copied by --frozen-dialect")
+
+
+# Binaries a batch adapter runs besides its own tool flag. They are given by flag and
+# invoked by that path, so the replay never takes a tool from PATH for a graded dialect.
+NEEDS_BINARY = {"typescript": ("js_node",), "github-actions": ("js_node",)}
+BINARY_FLAGS = ("js_node", "dotnet")
+
+
+def require_tools(dialects, frozen_dialects, args, check_files=True):
+    """Every graded dialect of this replay has the binaries it needs, given by flag.
+
+    A missing flag is an error, never a dialect left ungraded. node and dotnet
+    must be paths (absolute), so a bare name cannot resolve through PATH."""
+    needed = set()
+    for dialect in dialects:
+        if dialect in frozen_dialects or dialect in WITHOUT_NATIVE or dialect == "go":
+            continue
+        for flag in (*TOOL_FLAGS.get(dialect, ()), *NEEDS_BINARY.get(dialect, ())):
+            if not getattr(args, flag, None):
+                raise ValueError(f"{dialect} is graded and needs --{flag.replace('_', '-')}")
+            needed.add(flag)
+    for flag in BINARY_FLAGS:
+        value = getattr(args, flag, None)
+        if flag not in needed and not value:
+            continue
+        if not os.path.isabs(value):
+            raise ValueError(f"--{flag.replace('_', '-')} must be an absolute path, not a name looked up on PATH: {value}")
+        if check_files and not os.access(value, os.X_OK):
+            raise ValueError(f"--{flag.replace('_', '-')} is not an executable file: {value}")
+
+
+def batch_commands(args):
+    """The batch adapters' commands. node and dotnet are the binaries given by flag."""
+    here = Path(__file__)
+    node, dotnet = args.js_node, args.dotnet
+    return {
+        "github-actions": [node, str(here.with_name("workflow.mjs")), args.actions] if node and args.actions else None,
+        "java": [args.java, "-cp", args.javaparser, str(here.with_name("NativeJava.java"))]
+                if args.java and args.javaparser else None,
+        "csharp": [dotnet, args.roslyn] if dotnet and args.roslyn else None,
+        "python": [args.python, str(here.with_name("native-python.py")), "python"] if args.python else None,
+        "cloudformation": [args.cfn_python, str(here.with_name("native-python.py")), "cloudformation"]
+                          if args.cfn_python else None,
+        "typescript": [node, str(here.with_name("native-ts.mjs")), args.typescript] if node and args.typescript else None,
+    }
 
 
 def native_check(case, file, args):
@@ -390,7 +441,8 @@ def main():
     parser.add_argument("--java")
     parser.add_argument("--javaparser")
     parser.add_argument("--roslyn")
-    parser.add_argument("--js-node")
+    parser.add_argument("--js-node", help="absolute path of the pinned node, used for javascript, typescript and github-actions")
+    parser.add_argument("--dotnet", help="absolute path of the pinned dotnet, used for csharp")
     parser.add_argument("--typescript")
     parser.add_argument("--workers", type=int, choices=(1, 4), default=4)
     parser.add_argument("--max-pinned", type=int, default=PINNED_SAMPLE)
@@ -405,21 +457,13 @@ def main():
     dialects = [d for d in DIALECTS if not args.dialect or d in args.dialect]
     args.frozen_dialects = {"dockerfile", *args.frozen_dialect}
     require_frozen_dockerfile(dialects, args.frozen_dockerfile, args.frozen_dialect, args)
+    require_tools(dialects, args.frozen_dialects, args)
     args.scratch.mkdir(parents=True, exist_ok=True)
     auto = args.scratch / "javascript-auto"
     auto.mkdir(exist_ok=True)
     (auto / "package.json").write_text("{}\n")
 
-    batch = {
-        "github-actions": ["node", str(Path(__file__).with_name("workflow.mjs")), args.actions] if args.actions else None,
-        "java": [args.java, "-cp", args.javaparser, str(Path(__file__).with_name("NativeJava.java"))]
-                if args.java and args.javaparser else None,
-        "csharp": ["dotnet", args.roslyn] if args.roslyn else None,
-        "python": [args.python, str(Path(__file__).with_name("native-python.py")), "python"] if args.python else None,
-        "cloudformation": [args.cfn_python, str(Path(__file__).with_name("native-python.py")), "cloudformation"]
-                          if args.cfn_python else None,
-        "typescript": ["node", str(Path(__file__).with_name("native-ts.mjs")), args.typescript] if args.typescript else None,
-    }
+    batch = batch_commands(args)
     batch = {d: command for d, command in batch.items() if d not in args.frozen_dialects}
     cases = []
     for dialect in dialects:

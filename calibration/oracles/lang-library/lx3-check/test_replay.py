@@ -377,7 +377,7 @@ class PublishedCounts(unittest.TestCase):
 
         readings = Path(__file__).resolve().parents[4] / "docs/bench/readings/library-excellence"
         compact = (readings / "lx-3-check-cases.json").read_bytes()
-        verify_reading_counts((readings / "lx-3-check.md").read_text(), tallies_from_compact(compact))
+        verify_reading_counts((readings / "lx-3-check.md").read_bytes().decode(), tallies_from_compact(compact))
         self.assertEqual(sum(row["cases"] for row in tallies_from_compact(compact).values()), 24839)
 
     def test_compact_receipt_is_the_projection_of_the_full_receipt(self):
@@ -401,3 +401,129 @@ class PublishedCounts(unittest.TestCase):
             verify_compact_receipt(reading(receipt), changed, cases, digest)
         with self.assertRaisesRegex(ValueError, "differs from the full receipt"):
             verify_compact_receipt(reading(changed), changed, cases, digest)
+
+
+class ExactReadingBytes(unittest.TestCase):
+    """F165 delta: the verifier reads the published reading as bytes, so a row that ends in CRLF is not translated away."""
+
+    def test_a_crlf_row_in_the_published_reading_fails(self):
+        import tempfile
+        import verify_projection
+        from receipt_counts import BEGIN_MARKER, END_MARKER, render_table, verify_reading_counts
+
+        tallies = PublishedCounts.tallies
+        table = render_table(tallies).rstrip("\n")
+        row = "| go | 1 | 0 | 1 / 1 | 0 | partial |"
+        text = "\n".join(["Prose.", BEGIN_MARKER, table, END_MARKER, "After.", ""])
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / "reading.md"
+            path.write_bytes(text.replace(row, row + "\r").encode())  # only the Go row ends in CRLF
+            read = verify_projection.load_reading(path)
+            self.assertIn(row + "\r\n", read)
+            with self.assertRaisesRegex(ValueError, "published syntax table"):
+                verify_reading_counts(read, tallies)
+            path.write_bytes(text.encode())
+            verify_reading_counts(verify_projection.load_reading(path), tallies)  # the intact bytes pass
+        for label, bad in {
+            "changed digit": text.replace("1 / 1", "0 / 1", 1),
+            "removed row": text.replace(row + "\n", "", 1),
+            "appended row": text.replace(END_MARKER, row[1:] + "\n" + END_MARKER, 1),
+        }.items():
+            with self.subTest(label), self.assertRaisesRegex(ValueError, "published syntax table"):
+                verify_reading_counts(bad, tallies)
+
+
+class FrozenIdentity(unittest.TestCase):
+    """F165 delta: the frozen grade key is the full case identity, dialect included."""
+
+    base = {"origin": "o", "source_path": "p", "path": "x.yaml", "mutation": "original", "sha256": "aa"}
+
+    def test_two_dialects_with_one_remaining_key_keep_their_own_grades(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from replay import freeze_dockerfile_grades, native_check
+
+        frozen = [dict(self.base, dialect="kubernetes", door={"native": True}),
+                  dict(self.base, dialect="kustomize", door={"native": False})]
+        grades = freeze_dockerfile_grades(frozen)
+        self.assertEqual(len(grades), 2)
+        args = SimpleNamespace(frozen_dockerfile=grades, frozen_dialects={"kubernetes", "kustomize"})
+        with patch("replay.invoke", side_effect=AssertionError("a native tool ran")):
+            self.assertIs(native_check(dict(self.base, dialect="kubernetes"), Path("x.yaml"), args), True)
+            self.assertIs(native_check(dict(self.base, dialect="kustomize"), Path("x.yaml"), args), False)
+
+    def test_a_duplicate_full_identity_is_an_error(self):
+        from replay import freeze_dockerfile_grades
+
+        one = dict(self.base, dialect="kubernetes", door={"native": True})
+        for other in (one, dict(one, door={"native": False})):
+            with self.subTest(other=other), self.assertRaisesRegex(ValueError, "duplicate frozen grade"):
+                freeze_dockerfile_grades([one, other])
+
+
+class PinnedBinaries(unittest.TestCase):
+    """F165 delta (I1): a graded dialect runs the binary given by flag, never one found on PATH."""
+
+    def args(self, **given):
+        from types import SimpleNamespace
+
+        names = ("tofu actions compose kubectl helm kustomize python cfn_python java javaparser roslyn "
+                 "js_node typescript dotnet").split()
+        return SimpleNamespace(**{name: given.get(name) for name in names})
+
+    def test_the_batch_commands_use_the_given_node_and_dotnet(self):
+        from replay import batch_commands
+
+        args = self.args(js_node="/pin/node", dotnet="/pin/dotnet", actions="/pin/actions",
+                         typescript="/pin/ts", roslyn="/pin/Parse.dll")
+        commands = batch_commands(args)
+        self.assertEqual(commands["github-actions"][0], "/pin/node")
+        self.assertEqual(commands["typescript"][0], "/pin/node")
+        self.assertEqual(commands["csharp"][0], "/pin/dotnet")
+
+    def test_a_decoy_node_on_path_is_never_used(self):
+        import tempfile
+        from unittest.mock import patch
+        from replay import batch_commands, grade_batch
+
+        with tempfile.TemporaryDirectory() as name:
+            decoy = Path(name) / "node"
+            decoy.write_text("#!/bin/sh\necho decoy >&2\nexit 7\n")
+            decoy.chmod(0o755)
+            real = Path(name) / "real"
+            real.mkdir()
+            pinned = real / "node"
+            pinned.write_text("#!/bin/sh\necho '[true]'\n")
+            pinned.chmod(0o755)
+            args = self.args(js_node=str(pinned), actions="a", typescript="t")
+            with patch.dict(os.environ, {"PATH": name}):
+                commands = batch_commands(args)
+                case = {"scratch_file": "f", "door": {}}
+                grade_batch([case], commands["typescript"])
+            self.assertIs(case["door"]["native"], True)  # the pinned binary answered, the decoy would exit 7
+
+    def test_a_missing_tool_flag_for_a_graded_dialect_is_an_error(self):
+        from replay import require_tools
+
+        full = self.args(tofu="/t", actions="/a", compose="/c", kubectl="/k", helm="/h", kustomize="/ku",
+                         python="/p", cfn_python="/cp", java="/j", javaparser="/jp", roslyn="/r",
+                         js_node="/n", typescript="/ts", dotnet="/d")
+        every = ["go", "java", "csharp", "python", "javascript", "typescript", "terraform", "docker-compose",
+                 "kubernetes", "helm", "kustomize", "cloudformation", "github-actions", "c", "cpp", "rust"]
+        require_tools(every, set(), full, check_files=False)
+        for flag, dialect in (("js_node", "typescript"), ("js_node", "github-actions"), ("js_node", "javascript"),
+                              ("dotnet", "csharp"), ("roslyn", "csharp"), ("actions", "github-actions"),
+                              ("kubectl", "kubernetes")):
+            args = self.args(**{k: v for k, v in vars(full).items() if k != flag})
+            with self.subTest(flag=flag, dialect=dialect), self.assertRaisesRegex(ValueError, f"--{flag.replace('_', '-')}"):
+                require_tools([dialect], set(), args, check_files=False)
+        # A copied dialect needs no tool, and an absent dialect is not asked for one.
+        require_tools(["csharp"], {"csharp"}, self.args(), check_files=False)
+        require_tools(["go", "c"], set(), self.args(), check_files=False)
+
+    def test_node_and_dotnet_must_be_paths_never_names_looked_up_on_path(self):
+        from replay import require_tools
+
+        full = self.args(actions="/a", typescript="/ts", roslyn="/r", js_node="node", dotnet="/d")
+        with self.assertRaisesRegex(ValueError, "--js-node .* path"):
+            require_tools(["typescript"], set(), full, check_files=False)

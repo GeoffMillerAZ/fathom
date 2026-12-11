@@ -55,7 +55,7 @@ python3 calibration/oracles/lang-library/lx3-check/replay.py \
   --actions "$ACTIONS_TOOLS" --compose "$COMPOSE" --kubectl "$KUBECTL" \
   --helm "$HELM" --kustomize "$KUSTOMIZE" --python "$PYTHON313" \
   --cfn-python "$CFN_PYTHON" --java "$JAVA" --javaparser "$JAVAPARSER_JAR" \
-  --roslyn "$ROSLYN_DLL" --js-node "$NODE2610" --typescript "$TYPESCRIPT_TOOLS"
+  --roslyn "$ROSLYN_DLL" --dotnet "$DOTNET" --js-node "$NODE2610" --typescript "$TYPESCRIPT_TOOLS"
 ```
 
 `build_raw_door.py` links the calibration adapter against the tree under test
@@ -67,8 +67,9 @@ The published runner contains no mode to bypass withholding. A targeted
 TypeScript compiler assertion produces an ungraded case and remains in
 the uncovered count. A text-based native tool must emit a recognized parser
 diagnostic to count an unsuccessful exit as rejection. Other unsuccessful
-exits are recorded ungraded in the uncovered count. A missing tool or an
-invalid batch reply stops the replay.
+exits are recorded ungraded in the uncovered count. A graded dialect whose
+tool flag is missing stops the replay. An invalid batch reply leaves its chunk
+ungraded and the replay continues.
 
 The driver emits per-dialect counts to stdout and writes `cases.json`
 under the supplied scratch directory. The case file contains no source
@@ -77,13 +78,19 @@ as inapplicable. Keep the raw case file and check its SHA-256 against the
 published receipt. A batch adapter whose reply cannot be decoded, whatever
 the decoder raises (a recursion limit included), records every case of that
 chunk as ungraded with its reason in `native_problem`, and the replay goes on.
-A tool that exits unsuccessfully still stops it.
+A batch tool that exits unsuccessfully still stops it.
+
+The replay runs exactly the binaries the flags name and never looks one up on
+`PATH`. `--js-node` is the Node for JavaScript, TypeScript and GitHub Actions,
+and `--dotnet` is the dotnet for C#. Both must be absolute paths to
+executables. A graded dialect whose flags are absent is an error. A copied
+dialect needs none.
 
 The BuildKit adapter is not part of this replay. The Dockerfile cell keeps the
 native grades the earlier delivery published: `--frozen-dockerfile` names that
 delivery's `cases.json`, and the replay copies each Dockerfile case's grade by
-identity (origin, path, mutation) after checking its input digest. A missing
-or changed identity stops the replay. A replay that includes Dockerfile
+identity (dialect, origin, source path, path, mutation) after checking its input digest. A missing,
+duplicated or changed identity stops the replay. A replay that includes Dockerfile
 without the flag stops. A host that lacks the pinned tool for another dialect
 names it with `--frozen-dialect` (repeatable, `FROZEN_DIALECTS` above) and
 copies that dialect's grades the same way. Omit its tool flag then. The reading
