@@ -297,6 +297,19 @@ pooled totals equal the ledger and N1 above.
 The cap binds in 32 docusaurus revisions and nowhere else. One fifth of the
 capped supply is 1,654, so the R4 k floor is the lesser value, 1,000.
 
+Provenance (ruling F207-R1 a): the pass behind this table is
+`lx74d-holdout/split.py`, landed unchanged (SHA-256
+`ba45f60804ffe61365b871d12e3e6f945401ac9cf2daccfa3027602560fd2c4c`). It ran
+from the lane's scratch before it was committed.
+
+Holdout entry point (rulings F204 and F207): `lx74d-holdout.py`, with the
+stages `freeze`, `native`, `product` and `b1`. Every file it loads is listed
+by digest in `holdout-sources.sha256`, whose SHA-256 is
+`c88eb6884e2ac79d25c6c16d13ed4c60cedd5ad8ce074bb700afd374457582d8`. Each stage
+refuses a mismatch before its first check and prints that digest first. The
+operator compares it with this line. Its controls ran on development data and
+made-up repositories only.
+
 ## Status
 
 The count is a record. Plan row LX-74d stays unchecked until its holdout
