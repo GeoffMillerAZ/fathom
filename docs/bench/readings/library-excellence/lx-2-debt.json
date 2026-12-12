@@ -559,6 +559,11 @@
   },
   {
     "dialect": "cue",
+    "view": "delta",
+    "row": "LX-74h"
+  },
+  {
+    "dialect": "cue",
     "view": "occurrences",
     "row": "LX-55"
   },

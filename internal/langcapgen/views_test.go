@@ -676,6 +676,29 @@ func TestViewNeedsNonGoCappedOnLX67f(t *testing.T) {
 	}
 }
 
+// TestViewDeltaCUECappedOnLX74h is F222's registry control: the delta verb
+// compares Go, Python and Markdown, so the CUE delta cell is capped at
+// unmeasured and owes a view debt on the open row LX-74h.
+func TestViewDeltaCUECappedOnLX74h(t *testing.T) {
+	read := realRead(t, nil, nil)
+	matrix, err := decodeFile[table](read, matrixPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := decodeFile[[]debtFileEntry](read, debtPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := matrix.FinalViewState("cue", "delta"); got != "unmeasured" {
+		t.Errorf("cue/delta reads %s, want unmeasured", got)
+	}
+	if !slices.ContainsFunc(rows, func(r debtFileEntry) bool {
+		return r.Dialect == "cue" && r.View == "delta" && r.Row == "LX-74h"
+	}) {
+		t.Error("cue/delta has no view debt on LX-74h")
+	}
+}
+
 // TestViewShippedPartialNeedsEvidence is FIX 2's K71 partial case on the real
 // registry: Python reads read proven and deps partial, so shipping closure
 // derives partial; without a Python citation parity refuses it, and the cited

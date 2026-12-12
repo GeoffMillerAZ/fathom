@@ -2534,6 +2534,13 @@
       "reason": "The LX-54d development replay and T65-reconciled independent Python holdout both pass. The first failed-closed census is retained beside the 17-source zero-byte reconciliation."
     },
     {
+      "view": "delta",
+      "dialect": "cue",
+      "reading": "docs/bench/readings/library-excellence/lx-74h-count.md",
+      "reason": "The delta verb compares Go, Python and Markdown. CUE comparison stopped at its count (LX-74h).",
+      "cap": "unmeasured"
+    },
+    {
       "view": "occurrences",
       "dialect": "ansible",
       "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
