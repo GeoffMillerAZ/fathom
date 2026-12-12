@@ -191,7 +191,7 @@ reports `not-applicable`. The parity gate uses the following applicability and c
   so nested error and missing nodes each count, and positions stop at 50 while the count goes on. The Go,
   HCL, JSON, YAML and TOML readers count one per parser diagnostic, and the JSON, YAML and TOML decoders stop at
   the first. LX-3 stays open for dialects that need tree context, the BuildKit adapter, emission for
-  TypeScript and Dockerfile, the E3 section of LX-43a and SARIF.
+  TypeScript and Dockerfile, the E3 section of LX-43a for dialects outside LX-43e and SARIF.
 
 ### 6.2 LX-4a tree reader and `find`, LX-4c supervision, LX-4b `annotate`
 

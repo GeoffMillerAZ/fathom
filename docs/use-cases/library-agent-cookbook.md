@@ -597,7 +597,7 @@ What it states exactly, each checked against a byte or parser comparison of the 
 - `changed_files`: one row per changed path with its status and, per side, the dialect and `complete`.
 - `symbols`: for Go only, one entry per symbol whose tokens differ: `A` and `B` changed, `C` added and `Run` removed, each with its lines. Every other changed file (`app.py`, `util.py`) is listed in `unknown_files` as `dialect-unmeasured` and emits no symbol entry, so none is dropped without a count.
 
-For Go, `symbol_set` and `signature_text` use exact symbol identities and the authored context digest. A definite answer describes the written declarations. Unknown evidence stays explicit. The scoped [LX-43d reading](../bench/readings/library-excellence/lx-43d-review-context.md) passed for those two properties. `dependency_edges`, `new_syntax_error` and `external_inputs` retain their own evidence limits. `new_syntax_error` is always `unknown` and `dependency_edges` never reads `yes` for a non-empty change. `inputs` and `resources` are empty here because no input or resource file changed. The output validates against `fathom-lang schema review` as printed.
+For Go, `symbol_set` and `signature_text` use exact symbol identities and the authored context digest. A definite answer describes the written declarations. Unknown evidence stays explicit. The scoped [LX-43d reading](../bench/readings/library-excellence/lx-43d-review-context.md) passed for those two properties. `dependency_edges`, `new_syntax_error` and `external_inputs` retain their own evidence limits. `new_syntax_error` reads `yes` only when the `syntax` section lists a file, a Go or JavaScript file whose new side has a syntax error its old side did not (LX-43e), and `unknown` otherwise, never `no`. `dependency_edges` never reads `yes` for a non-empty change. `inputs` and `resources` are empty here because no input or resource file changed. The output validates against `fathom-lang schema review` as printed.
 
 **Unknown here.** `header.complete` false (exit 1) says the delta is partial: read `header.refused`, `header.limits_hit`, `header.canceled`, `header.skipped` (each skipped path with its side and reason), `header.failures` and `files.residuals` before trusting a list, since a path in a residual is neither changed nor unchanged. A moved file counts as a change under its path identity for symbols, inputs and resources. `symbols.residual` counts what the exact comparison did not cover, and `inputs_unknown` and `resources_unknown` name the changed paths whose input or resource read was not complete, so an empty `inputs` is a floor when they are not empty. Symbols are exact for Go only: the same change in any other dialect reads `unknown_files`. `header.trust` is empty: no unmeasured reader is trusted.
 
@@ -696,6 +696,8 @@ fathom-lang check -strict pkg/a.go
 ```
 
 In this tree `pkg/a.go` reads `checked: true` and `clean: true` in the `go` dialect. A file that is withheld, skipped or unread reads `checked: false` and is never clean. A finding in a dialect that is not proven carries `advisory: true` and does not fail the run. The output validates against `fathom-lang schema check`.
+
+For Python, `check` reports a syntax error, and `-strict` exits 1, on an annotation that compares a subscripted name, such as `x: List[str] == []`, which CPython 3.13 accepts. T16 counts false alarms on accepted originals only. The LX-43e count found 23 among 424 accepted mutants.
 
 ## Maintained
 

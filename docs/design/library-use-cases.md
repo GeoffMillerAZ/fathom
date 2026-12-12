@@ -4,7 +4,7 @@ Status: Accepted for build on owner direction of 2026-12-02.
 Decision: [ADR-119](../../ADR.md#adr-119-bounded-standalone-views-for-library-use-cases-2026-12-02).
 Plan: [library excellence](../plans/library-excellence.md#use-case-wave).
 Companion: [library excellence](library-excellence.md).
-Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, LX-69a to LX-69e, LX-70f, U19, LX-R38, LX-R39, LX-R40, and ADR-119.
+Reserved IDs: LX-40 to LX-63, LX-4a, LX-4b, LX-4c, LX-40a, LX-40b, LX-40c, LX-40d, LX-54b, LX-55a, LX-55b, LX-5b, LX-R18 to LX-R31, LX-R32, LX-R33, LX-R34, LX-R35, LX-R36, LX-R37, LX-41r, LX-65, LX-43a, LX-43b, LX-66 to LX-70, LX-69a to LX-69e, LX-70f, LX-43e, LX-3t, U19, LX-R38, LX-R39, LX-R40, and ADR-119.
 
 ## 1. Owner direction
 
@@ -145,8 +145,9 @@ forms without writing the joiner. Below 20 percent, escalate before building.
 | LX-41r | Go reader test-file charge after GOD-4. | Unrated | Imports exclude a target package's `_test.go` files. Measure the output change independently of the rollup. |
 | LX-42 | `treedelta OLD NEW`: the first bundle reports files added, removed, changed and moved on exact identical content. Later layers compare per-file `delta` after rebuilt LX-5a, dependency edges, links, inventory pin classes and resource classes. | 5 / 3 / 2 | On 200 pinned commit pairs changed paths agree with `git diff --name-status`. The later per-file report equals `delta` on the two blobs. Fixtures for every inventory family prove the output reports pin-class weakening (digest to tag or exact to range). |
 | LX-43 | `review OLD NEW`: compose the exact and reverse-reach sections under F54. | 5 / 3 / 2 | The exact section equals its source views. The reverse section is proved separately per oracle language. |
-| LX-43a | Exact sections E0, E1, E2, E4 and E7–E10. Add E3 syntax when LX-3 lands. | Unrated | On main: treedelta, fileclass, Go fingerprints and rebuilt delta. Run B1–B3 and B7–B9. Resource classes are before and after pairs. Apply F46 to fingerprints. |
+| LX-43a | Exact sections E0, E1, E2, E4 and E7–E10. The E3 syntax section is LX-43e for the dialects that row names and stays with LX-3 for the rest. | Unrated | On main: treedelta, fileclass, Go fingerprints and rebuilt delta. Run B1–B3 and B7–B9. Resource classes are before and after pairs. Apply F46 to fingerprints. |
 | LX-43b | Reverse load-arc reach and test selection E5 and E6. | Unrated | After LX-40, LX-40d and LX-58, count C2 from stoppers before pinning the pool. The language ships only if C3 clears. Run B4–B6, including native superset and excess median at most 2.0 and p90 at most 5.0 over at least 30 pairs per oracle language. Report config-ref stoppers separately. |
+| LX-43e | E3, the syntax section of `review`, for Go, Python and JavaScript (F180). Delivered for Go and JavaScript; Python is not admitted (F213-R3). | Unrated | N43e-B1 zero false yes for Python and JavaScript over at least 200 members each, N43e-B1g Go by construction, N43e-B2 E3 equals its source with zero differences. |
 | LX-44 | `fileclass` fact: test, generated, vendored, or none, each with the rule that decided it. Census first of the rules per ring 1 language. | 4 / 2 / 2 | Zero wrong on hand-labelled fixtures per rule. On the pinned corpus, agreement with the native signal where one exists (Go's generated-code marker, the test file conventions each language's test runner uses). A file no rule decides reads none, never a guess. |
 | LX-45 | `neighbors NAME\|PATH:LINE`: caller and callee candidates by name, with strategy `same-file`, `imported-file` (the definition is in a file the caller's dependency edges reach) or `tree-name`. Census first. | 4 / 3 / 3 | Precision per strategy and language against resolved edges from the oracle the language program already pins. `same-file` at least 0.95 and `imported-file` at least 0.90, else the strategy is withheld for that language (LU-D5). `tree-name` is published with its precision and is off unless asked for. Recall is published, with no bar. |
 | LX-46 | `facts [-root DIR]` composes a policy input document from existing views. The first cut includes a fail-or-unknown Rego helper and three proof recipes for unpinned base images, workflow write grants and registry disclosure. The use-case guide copies the proven fixtures as examples. | 5 / 2 / 2 | The document equals its source views. Tests use the pinned Conftest build and OPA 1.21.2, and prove typed unknown and the `unknown:` denial with a nonzero exit. The syntax-check section joins after LX-3. A pass requires proven capabilities and that section. Seven later recipe bundles carry their own dependencies under T26. |
@@ -237,6 +238,36 @@ structural preservation summary records yes, no or unknown for each of the symbo
 or move), signatures, dependency edges (modulo renamed nodes), syntax validity and external inputs. These
 are source properties. The views make no claim that behavior is preserved. LX-49 adds a duplicate-body query
 using the fingerprints.
+
+The syntax section (E3, LX-43e under F180 and F213) is the top-level `syntax` list of `review`, always present
+and sorted by path bytes. Each entry carries the path, the dialect, the case (`changed` or `added`) and the new
+side's syntax error count, and no position. E3 reads the observation the `check` verb makes for a side,
+including its second reading, and has no second implementation of the verdict. The admitted dialects are fixed
+in code: Go and JavaScript. A side is decided when its dialect is admitted and its observation reads `proven`,
+checked, complete and not `unobserved`; a Go side that counts an error is decided though the reader marks it
+incomplete, since a Go count comes only from the Go parser's error list on the same bytes. A side whose second
+reading failed or was abandoned is undecided, whatever its count, and the header names it with source `syntax`.
+A file is listed when it is changed, both sides are decided and read the same dialect, the old side counts no
+error and the new side counts one or more; or when it is added, its new side is decided and counts one or more,
+and the old tree, read whole, holds no file with its bytes. A moved, removed or skipped file is never listed.
+The second reading runs only for a side of a file the first readings would list.
+
+The property `new_syntax_error` reads `yes` when E3 lists a file and `unknown` otherwise, never `no`. A `yes`
+states, for each listed file, that its new side has a syntax error by the dialect's native tool at the pin and in
+the mode LX-3a's run record names (for JavaScript, the module mode that record used); for a changed file, that
+the check read no error on the old side; for an added file, that no file with the same bytes existed in the old
+tree. The check may miss an error that was already there, since its detection bar is 90 percent.
+
+N43e-B1, zero false `yes`: a member is a file whose new side is decided and accepted by the native tool and whose
+old side, if it has one, is decided and counts zero, from two sources counted apart: pairs of the LX-3 corpus
+regenerated at its pins (an accepted original as OLD, an accepted mutant as NEW) and the changed and added files
+of the LX-43a pool, each new side graded by the native tool. E3 lists no member. The minimum is 200 members per
+dialect, and a new side byte-identical to an original LX-3a enrolled does not count. N43e-B1g: the Go check is
+the Go parser and so is the native tool, so a false `yes` cannot occur by construction. N43e-B2, E3 equals its
+source: an instrument outside the product runs the delivered `check` on each side and applies the rules above,
+taking from the review's own output which sides it read, on every pair of the LX-43a pool and every corpus pair
+of N43e-B1 and N43e-B3 (Go's corpus pairs included), with zero differences and at least 100 files of admitted
+dialects with an error count above zero on a side.
 
 The LX-49 dependency producer slice is `fathom-lang deps -tree`, with a companion that binds the
 tree transport and its inventory/skip set (T112-R1). `fathom-lang facts` is the existing overlap,

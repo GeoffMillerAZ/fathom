@@ -146,3 +146,9 @@ The check decides from the file alone. It reaches a file through the door `extra
 The verifier binds enrollment to the published aggregate before it calls a parser. It rejects a dropped original, a dropped trial and a substituted occurrence. Native batch replies have one boolean or explicit ungraded null per case. A reply the replay cannot decode leaves its cases ungraded with a reason. The Dockerfile grades are the frozen published ones.
 
 The dispatched verifier places each input alone in its directory and compares the delivered `check` rows with the raw door. The raw door says which inputs the tree decides, by reading each file alone and again with every marker its ancestors can hold. The verifier requires the unobserved row, with the dialect of the file alone and no count or position, for exactly those inputs, and the ordinary projection for the rest. An observed row for a tree file, an unobserved row for an ordinary file and any other changed field each fail. The pinned raw adapter provides exact positions, diagnostic kinds and expected tokens. A fabricated same-count diagnostic or shifted position fails. A separate Go fixture has 128 errors and exposes the first 50 positions. The verifier rejects a changed population or per-cell count and regenerates the whole published table from the receipt for a byte comparison.
+
+## 2026-12-12 LX-43e finding (F213-R4)
+
+For Python, `check` reports a syntax error, and `-strict` exits 1, on an annotation that compares a subscripted name, such as `x: List[str] == []`, which CPython 3.13 accepts. T16 counts false alarms on accepted originals only. The LX-43e count found 23 among 424 accepted mutants.
+
+The 23 are duplicate-operator mutants of the fastapi pin (`x: T = v` read as `x: T == v`). JavaScript reads 0 of 686 on the same count. The cells above are unchanged: Python stays `proven` under T16 as written. Whether accepted mutants join the false-alarm bar is the deferred row LX-3t.
