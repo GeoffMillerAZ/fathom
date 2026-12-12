@@ -33,6 +33,12 @@
 # the count of issue 440's phase 1), and every file kept by a written path
 # is a regular non-Go mirror file whose chain's line holds its path (B1).
 #
+# LX-69g (F192-R4): on the same tracked tree the check's declared count per
+# kit equals declared_count. A pin that adds a file under a directory the
+# builder keeps whole (a kit's fathom-pack, a directory on an include line,
+# a directory a test walks) fails here, the declared files named, until the
+# count is changed in the same change.
+#
 # Usage:
 #   bash scripts/kit-needs-check_test.sh
 
@@ -50,6 +56,10 @@ SEED=68
 # names or stops naming a mirror file outside third_party moves it: the
 # failure names the files, and the pin is updated with the reading.
 written_redundant() { case "$1" in app-kit) echo 7 ;; agentic-kit) echo 17 ;; esac; }
+# LX-69g: the files the check declares on the tracked tree, per kit (the
+# reasons c, d, e and include of kit-closure.sh; LX-70a's reading, 7 and
+# 21). The failure names the declared files; the pin moves with the reading.
+declared_count() { case "$1" in app-kit) echo 7 ;; agentic-kit) echo 21 ;; esac; }
 
 fail() {
   echo "FAIL: $1" >&2
@@ -331,6 +341,12 @@ for kit in app-kit agentic-kit; do
     and $actual == $expected
   ' "${report}" >/dev/null || fail "${kit}: exposure disagrees with git modes, wc, check counts or native declaration reasons"
   ok "${kit} X6: exposure matches git modes, wc, check counts and native declaration reasons"
+  # LX-69g: the declared count is pinned, and a difference names the files.
+  n="$(jq -r '.check.counts.declared' "${report}")"
+  want="$(declared_count "${kit}")"
+  [ "${n}" -eq "${want}" ] \
+    || { jq -r '.check.declared[].path' "${report}" >&2; fail "${kit}: ${n} files declared, want ${want} (LX-69g): the declared files are listed above; change the pin with the reading"; }
+  ok "${kit} LX-69g: ${n} files declared"
   red="$(jq -r '[.kept[] | select(.reason == "written path") | .path] as $w | [.check.redundant_declarations[] | select(.path as $p | $w | index($p)) | .path] | .[]' "${report}")"
   n="$(printf '%s' "${red}" | grep -c . || true)"
   want="$(written_redundant "${kit}")"
