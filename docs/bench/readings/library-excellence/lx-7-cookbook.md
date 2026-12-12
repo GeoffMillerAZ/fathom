@@ -1,6 +1,51 @@
-LX-7 verdict: PARTIAL (every verb the usage text and dispatch publish on this base, 26 of 26, has a recipe that ran it, including window, delta, facts, sbom, closure, cycles, paths and review; check and annotate are unpublished and wait on LX-3 and LX-4b)
+LX-7 verdict: PASS
 
 # LX-7 cookbook recipes for every verb
+
+## RS-5 item 4 reread on public main `26521f2cda23fc5a679f84b5d7c2329438829c47`
+
+The prior 26-verb reading below is retained as history. This reread uses the current usage text and dispatch switch, which publish 30 verbs. The recipe map has no pending verbs. Each published verb has the listed executed recipe and the guard test verifies the usage-to-dispatch-to-recipe mapping.
+
+| Verb | Recipe | Executed test |
+|---|---|---|
+| `extract` | `rows` | `TestAgentCookbook/recipe/rows` |
+| `at` | `at-line` | `TestAgentCookbook/recipe/at-line` |
+| `outline` | `outline` | `TestAgentCookbook/recipe/outline` |
+| `links` | `links` | `TestAgentCookbook/recipe/links` |
+| `inventory` | `inventory` | `TestAgentCookbook/recipe/inventory` |
+| `find` | `find` | `TestAgentCookbook/recipe/find` |
+| `occurrences` | `occurrences` | `TestAgentCookbook/recipe/occurrences` |
+| `treedelta` | `treedelta` | `TestAgentCookbook/recipe/treedelta` |
+| `schema` | `schema` | `TestAgentCookbook/recipe/schema` |
+| `rows` | `rows-sql-kit` | `TestAgentCookbook/recipe/rows-sql-kit` |
+| `dialects` | `dialects` | `TestAgentCookbook/recipe/dialects` |
+| `capabilities` | `capabilities` | `TestAgentCookbook/recipe/capabilities` |
+| `resources` | `resources` | `TestAgentCookbook/recipe/resources` |
+| `deps` | `deps` | `TestAgentCookbook/recipe/deps` |
+| `pathfilters` | `pathfilters` | `TestAgentCookbook/recipe/pathfilters` |
+| `boundaries` | `boundaries` | `TestAgentCookbook/recipe/boundaries` |
+| `contract` | `catalog-contract` | `TestAgentCookbook/recipe/catalog-contract` |
+| `rollup` | `rollup-dependents` | `TestAgentCookbook/recipe/rollup-dependents` |
+| `catalog` | `catalog-contract` | `TestAgentCookbook/recipe/catalog-contract` |
+| `window` | `window` | `TestAgentCookbook/recipe/window` |
+| `delta` | `delta` | `TestAgentCookbook/recipe/delta` |
+| `facts` | `facts` | `TestAgentCookbook/recipe/facts` |
+| `sbom` | `sbom` | `TestAgentCookbook/recipe/sbom` |
+| `closure` | `closure` | `TestAgentCookbook/recipe/closure` |
+| `cycles` | `cycles` | `TestAgentCookbook/recipe/cycles` |
+| `paths` | `paths` | `TestAgentCookbook/recipe/paths` |
+| `review` | `review` | `TestAgentCookbook/recipe/review` |
+| `needs` | `needs` | `TestAgentCookbook/recipe/needs` |
+| `annotate` | `annotate-hits` | `TestAgentCookbook/recipe/annotate-hits` |
+| `check` | `check-file` | `TestAgentCookbook/recipe/check-file` |
+
+`TestCookbookCoversEveryVerb` passes with an empty pending map, and `TestAgentCookbook` passes while executing the listed recipes. The cookbook already has the readability report and the row export: recipe 15 joins `capabilities`, `extract -rows`, and `dialects`; its readability table covers the full tracked fixture population. `TestAgentCookbook/recipe/readability-rows` and `TestAgentCookbook/recipe/sql-readability` check that report and export.
+
+Coverage is 30 of 30 published verbs with executed recipes, so this reread meets the reading's 100% coverage bar. LX-3 and LX-6 remain open plan needs; they are eligibility only and do not alter this reading's verdict.
+
+The focused command `go test ./cmd/fathom-lang -run '^(TestAgentCookbook|TestCookbookCoversEveryVerb)$' -count=1` passed on this pin.
+
+## Earlier 26-verb reading
 
 The plan box stays open: `check` (LX-3) and `annotate` (LX-4b) are not published on this tree, so they cannot have an executed recipe, and the plan row needs them. The second bundle covers every other verb that landed on main since the first: `window` (LX-6 phase 1), `delta` (LX-5a, row [x]), `facts` (LX-46), `sbom` (LX-47, a verb of its own in the usage text and dispatch switch, not an inventory form), `closure`, `cycles` and `paths` (LX-40), and `review` (LX-43a, provisional, its own verdict MISS).
 
