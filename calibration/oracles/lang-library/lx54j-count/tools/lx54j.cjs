@@ -75,6 +75,25 @@ function bodyTokens(entry, sf) {
   return out;
 }
 
+function jsxSiteBytes(entry, sf) {
+  if (!entry.body) return [];
+  const spans = [];
+  function visit(node) {
+    const jsxRoot = ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node);
+    if (jsxRoot) {
+      const start = node.getStart(sf);
+      if (entry.body[0] <= start && node.end <= entry.body[1]) {
+        spans.push([start, sf.text.slice(start, node.end)]);
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(entry.node);
+  spans.sort((a, b) => a[0] - b[0]);
+  return spans.map(([, text]) => text);
+}
+
 // ---- region of one token by the native AST (prereg classes 1-4) ----
 const STRUCT = new Set([K.JsxElement, K.JsxSelfClosingElement, K.JsxOpeningElement, K.JsxClosingElement, K.JsxFragment,
   K.JsxOpeningFragment, K.JsxClosingFragment, K.JsxAttribute, K.JsxAttributes, K.JsxNamespacedName]);
@@ -193,7 +212,11 @@ async function file(rel, raw, population, opts) {
       if (lhs[r] === null && rhs[r] === null) { verdicts[r] = 'absent'; continue; }
       verdicts[r] = native.same(lhs[r], rhs[r]) ? (changedSpan ? 'equal-changed-span' : 'equal-unchanged-span') : 'changed-stream';
     }
+    const bodyStreamsEqual = lhs.body !== null && rhs.body !== null && native.same(lhs.body, rhs.body);
+    const jsxSitePair = bodyStreamsEqual && JSON.stringify(jsxSiteBytes(x[ordinal], left.sf)) !==
+      JSON.stringify(jsxSiteBytes(y[ordinal], right.sf));
     const row = { verdict: verdicts.body, signature: verdicts.signature, context: verdicts.context,
+      changedSpan, jsxSitePair,
       printedOriginalDiffers: printedOrig === null ? undefined : printedOrig !== printed };
     if (opts.classify && verdicts.body === 'changed-stream') {
       const A = bodyTokens(x[ordinal], left.sf), B = bodyTokens(y[ordinal], right.sf);
@@ -210,7 +233,7 @@ function blob(raw) { return createHash('sha1').update('blob ' + raw.length + '\0
 const JSXK = new Set([K.JsxElement, K.JsxSelfClosingElement, K.JsxFragment, K.JsxText, K.JsxExpression, K.JsxOpeningElement]);
 const hasJsx = sf => { let f = false; (function w(n) { if (f) return; if (JSXK.has(n.kind)) { f = true; return; } ts.forEachChild(n, w); })(sf); return f; };
 
-module.exports = { file, classify, region, runs, bodyTokens, ntokens, blob, hasJsx, native, prettier, ts,
+module.exports = { file, classify, region, runs, bodyTokens, ntokens, jsxSiteBytes, blob, hasJsx, native, prettier, ts,
   expansionSites, expandSites };
 
 // CLI: node lx54j.cjs <mode> <manifest.json> <subjectRoot> <out.jsonl>

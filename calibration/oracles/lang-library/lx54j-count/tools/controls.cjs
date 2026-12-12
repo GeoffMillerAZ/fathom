@@ -96,6 +96,10 @@ const cases = [
   const emptyExpressionSF = native.parse('control.tsx', Buffer.from('const X = () => <div>{}</div>;')).sf;
   check('R4 empty JSX expression has no expansion site', 'false', String(expansionSites(emptyExpressionSF)
     .some(site => site.kind === 'jsx-expression')));
+  const siteResult = await file('jsx-site.tsx', Buffer.from('function View(){return <i/>;}\n'), null,
+    { classify: true });
+  const siteRow = siteResult.rows.find(row => row.name === 'View');
+  check('R5 equal body stream with changed outer JSX bytes is a JSX-site pair', 'true', String(siteRow?.jsxSitePair));
 
   // J1/m2: a change in only the `...` of a JSX expression container is jsx-structure (delimiters are
   // structure; the reading taken in the count). Prettier 3.6.2 makes no brace- or spread-only change on
