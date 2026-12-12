@@ -67,6 +67,7 @@ func TestDepsTreeMatchesExplicitValuesAndBindsCompanion(t *testing.T) {
 	if err := json.Unmarshal(companionBytes, &companion); err != nil {
 		t.Fatal(err)
 	}
+	checkGolden(t, "deps-tree-companion.json", companionBytes)
 	wantDigest := sha256.Sum256([]byte(transport))
 	if companion.SchemaVersion != 1 || companion.Root != root || companion.TransportKind != "deps" ||
 		companion.TransportSHA256 != hex.EncodeToString(wantDigest[:]) {
@@ -171,6 +172,38 @@ func TestDepsTreeExportsEveryLimitSkip(t *testing.T) {
 				t.Errorf("companion skips %v do not include %q", companion.Skipped, tc.want)
 			}
 		})
+	}
+}
+
+func TestDepsTreeCanceledAfterInventoryKeepsRootSkipBesideVCSkip(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	companionPath := filepath.Join(t.TempDir(), "companion.json")
+	var transport bytes.Buffer
+	err := cmdDepsTreeWithLimits(ctx, root, "", false, companionPath, "", false,
+		linkLimits{entries: 100, files: 10, bytes: 1 << 20, fileBytes: 1 << 20}, cancel, &transport)
+	if err == nil {
+		t.Fatal("canceled tree unexpectedly succeeded")
+	}
+	b, err := os.ReadFile(companionPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var companion struct {
+		Skipped []linkSkip `json:"skips"`
+	}
+	if err := json.Unmarshal(b, &companion); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(companion.Skipped, linkSkip{Path: ".", Reason: "canceled", Subtree: true}) {
+		t.Errorf("canceled inventory has no root skip: %+v", companion.Skipped)
+	}
+	if !slices.Contains(companion.Skipped, linkSkip{Path: ".git", Reason: "vcs-metadata", Subtree: true}) {
+		t.Errorf("canceled inventory lost its existing VCS skip: %+v", companion.Skipped)
 	}
 }
 
@@ -291,6 +324,17 @@ func TestDepsTreeMissingCommitIsUnknown(t *testing.T) {
 	}
 	if companion.Commit.State != "unknown" {
 		t.Errorf("missing commit state = %q, want unknown", companion.Commit.State)
+	}
+}
+
+func TestDepsTreeRejectsExplicitEmptyCommit(t *testing.T) {
+	companionPath := filepath.Join(t.TempDir(), "companion.json")
+	_, _, code := runCmd(t, "deps", "-tree", "-root", filepath.Join("testdata", "deps-tree"), "-commit", "", "-companion", companionPath)
+	if code != 2 {
+		t.Fatalf("explicit empty commit exit %d, want usage exit 2", code)
+	}
+	if _, err := os.Stat(companionPath); !os.IsNotExist(err) {
+		t.Fatalf("empty commit wrote companion (stat error %v)", err)
 	}
 }
 

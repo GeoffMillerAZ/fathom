@@ -66,6 +66,9 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	seen := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { seen[f.Name] = true })
 	if *tree {
+		if seen["commit"] && *commit == "" {
+			return usageError{errors.New("deps -tree -commit cannot be empty")}
+		}
 		if flags.NArg() != 0 || seen["dialect"] || seen["export"] || *companion == "" {
 			return usageError{errors.New("deps -tree requires -companion, takes no PATH, and refuses -dialect and -export")}
 		}

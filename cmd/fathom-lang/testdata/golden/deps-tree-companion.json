@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "root": "testdata/deps-tree",
+  "commit": {
+    "state": "asserted",
+    "value": "caller-commit",
+    "source": "caller"
+  },
+  "transport_kind": "deps",
+  "transport_sha256": "c54e4203f345de2c79bfae5373c2d5f5aeee16ed6f7b28cd4c78de8261119c16",
+  "files": [
+    "README.md",
+    "go.mod",
+    "lib/lib.go",
+    "main.go"
+  ],
+  "skips": [],
+  "readers": [
+    {
+      "id": "c",
+      "measured": false,
+      "kinds": [
+        "include"
+      ]
+    },
+    {
+      "id": "dockerfile",
+      "measured": false,
+      "kinds": [
+        "build-input",
+        "config-ref"
+      ]
+    },
+    {
+      "id": "go",
+      "measured": true,
+      "kinds": [
+        "build-input",
+        "config-ref",
+        "embed",
+        "import"
+      ]
+    },
+    {
+      "id": "java",
+      "measured": false,
+      "kinds": [
+        "import"
+      ]
+    },
+    {
+      "id": "javascript",
+      "measured": true,
+      "kinds": [
+        "config-ref",
+        "import"
+      ]
+    },
+    {
+      "id": "json",
+      "measured": true,
+      "kinds": [
+        "embed",
+        "import"
+      ]
+    },
+    {
+      "id": "python",
+      "measured": true,
+      "kinds": [
+        "import"
+      ]
+    },
+    {
+      "id": "rust",
+      "measured": false,
+      "kinds": [
+        "build-input",
+        "import"
+      ]
+    },
+    {
+      "id": "typescript",
+      "measured": true,
+      "kinds": [
+        "config-ref",
+        "import"
+      ]
+    }
+  ]
+}

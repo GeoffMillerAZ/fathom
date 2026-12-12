@@ -857,8 +857,11 @@ func readGraphTreeFromViewAfterInventory(ctx context.Context, repo *os.Root, vie
 	if afterInventory != nil {
 		afterInventory()
 	}
-	if canceledRoot && ctx.Err() != nil && len(tree.Skipped) == 0 {
-		tree.Skipped = []linkSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
+	if canceledRoot && ctx.Err() != nil {
+		if !slices.ContainsFunc(tree.Skipped, func(skip linkSkip) bool { return skip.Path == "." }) {
+			tree.Skipped = append(tree.Skipped, linkSkip{Path: ".", Reason: treeContextReason(ctx), Subtree: true})
+			slices.SortFunc(tree.Skipped, func(a, b linkSkip) int { return cmp.Compare(a.Path, b.Path) })
+		}
 		return tree, nil
 	}
 	if kinds.Links || kinds.Order {

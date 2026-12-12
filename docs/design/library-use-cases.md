@@ -238,6 +238,13 @@ or move), signatures, dependency edges (modulo renamed nodes), syntax validity a
 are source properties. The views make no claim that behavior is preserved. LX-49 adds a duplicate-body query
 using the fingerprints.
 
+The LX-49 dependency producer slice is `fathom-lang deps -tree`, with a companion that binds the
+tree transport and its inventory/skip set (T112-R1). `fathom-lang facts` is the existing overlap,
+but it is not reused: it reads through the supervised language route, omits files without a
+dialect, has no trust option, emits a different document, and has no companion. Dependency rows
+move to version 2 under T110-R6 and T112-R6; the nested `deps` document stays unchanged. The
+producer is a deterministic transform with no decision port, so no decision model applies.
+
 ## 6. Register (rated, not selected)
 
 | Id | Idea | V / E / R | State and trigger |

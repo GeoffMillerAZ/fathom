@@ -353,7 +353,7 @@ func TestReadersNeverReturnNilArrays(t *testing.T) {
 	}
 }
 
-// T112 moves dependency rows to v2 for tree skip rows; extract rows keep their own version.
+// T110-R6 and T112-R6 authorize the dependency rows v2 change for tree skip rows; extract rows keep their own version.
 func TestRowsVersionPinned(t *testing.T) {
 	if deps.RowsVersion != 2 {
 		t.Errorf("deps.RowsVersion = %d, want 2", deps.RowsVersion)
