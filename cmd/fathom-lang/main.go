@@ -25,7 +25,7 @@
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|deps-tree|needs|
 //	    occurrences|annotate]
 //	fathom-lang dialects [-pack DIR]
 //	fathom-lang capabilities [-pack DIR]
@@ -103,13 +103,14 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                      deps-rows|needs|occurrences|annotate]
+                      deps-rows|deps-tree|needs|occurrences|annotate]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang dialects [-pack DIR]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
                         [-in-process] PATH...
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
+  fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-rows] -companion FILE [-commit ID]
   fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
   fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
   fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
@@ -223,9 +224,13 @@ PATH was never read, 2 on misuse. See fathom-lang closure -h.
 fathom-lang occurrences (provisional) prints exact Go identifier ranges in JSON Lines.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
+fathom-lang deps -tree (provisional) reads dependencies from one bounded tree inventory and writes a companion
+with the exact transport digest, inventory, skips and dependency reader dialects. Its commit is unknown unless
+the caller supplies -commit. No Go build configuration is applied.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
 -rows), at, window, outline (the JSON form), links, inventory, check, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), review, occurrences, or annotate, embedded in the binary.
+deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, occurrences,
+or annotate, embedded in the binary.
 The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects prints {"schema_version":1,"dialects":[...]} with every dialect and

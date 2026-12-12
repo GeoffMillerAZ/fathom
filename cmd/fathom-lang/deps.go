@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -18,6 +21,8 @@ import (
 const depsUsage = `usage:
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID]
                    [-export | -rows] PATH...
+  fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-rows]
+                   -companion FILE [-commit ID]
 
 Read direct dependencies from repository-relative slash paths. Output is a
 JSON document with per-file edges and unknowns. -export prints only the
@@ -31,6 +36,11 @@ nested file except its two arrays) followed by its edge rows and its unknown row
 path and i. A file that is not complete has an edge list that is a floor, so
 no edge row is not "no dependency" unless its file row says complete.
 -rows has no meaning with -export, which prints no rows: that is exit 2.
+-tree reads the plain repository dependency tree once. It refuses PATH,
+-dialect and -export. Its companion records the caller-spelled root, caller
+commit assertion when supplied, exact transport digest, skips, inventory,
+and the dependency reader's dialect/kind table. In rows mode, skip rows
+follow all file rows.
 `
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
@@ -41,6 +51,9 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
 	export := flags.Bool("export", false, "write a declared-edge list")
 	rows := flags.Bool("rows", false, "print JSON Lines rows (provisional) in place of the nested document")
+	tree := flags.Bool("tree", false, "read the repository dependency tree")
+	companion := flags.String("companion", "", "write the tree companion JSON")
+	commit := flags.String("commit", "", "caller-asserted tree commit")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			if _, err := fmt.Fprint(out, depsUsage); err != nil {
@@ -49,6 +62,17 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 			return nil
 		}
 		return usageError{errors.New("invalid deps flags; see fathom-lang deps -h")}
+	}
+	seen := map[string]bool{}
+	flags.Visit(func(f *flag.Flag) { seen[f.Name] = true })
+	if *tree {
+		if flags.NArg() != 0 || seen["dialect"] || seen["export"] || *companion == "" {
+			return usageError{errors.New("deps -tree requires -companion, takes no PATH, and refuses -dialect and -export")}
+		}
+		return cmdDepsTree(ctx, *root, *trust, *rows, *companion, *commit, seen["commit"], out)
+	}
+	if seen["companion"] || seen["commit"] {
+		return usageError{errors.New("-companion and -commit require -tree")}
 	}
 	if flags.NArg() == 0 {
 		return usageError{errors.New("deps needs at least one PATH")}
@@ -97,6 +121,109 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		return errors.New("cannot write dependency JSON")
 	}
 	return err
+}
+
+type depsTreeCommit struct {
+	State  string `json:"state"`
+	Value  string `json:"value,omitempty"`
+	Source string `json:"source,omitempty"`
+}
+
+type depsTreeReader struct {
+	ID       string      `json:"id"`
+	Measured bool        `json:"measured"`
+	Kinds    []deps.Kind `json:"kinds"`
+}
+
+type depsTreeCompanion struct {
+	SchemaVersion   int              `json:"schema_version"`
+	Root            string           `json:"root"`
+	Commit          depsTreeCommit   `json:"commit"`
+	TransportKind   string           `json:"transport_kind"`
+	TransportSHA256 string           `json:"transport_sha256"`
+	Files           []string         `json:"files"`
+	Skipped         []linkSkip       `json:"skips"`
+	Readers         []depsTreeReader `json:"readers"`
+}
+
+func cmdDepsTree(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, out io.Writer) error {
+	return cmdDepsTreeWithLimits(ctx, root, trust, rows, companionPath, commit, commitSet, defaultTreeLimits(), nil, out)
+}
+
+func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, limits linkLimits, afterInventory func(), out io.Writer) error {
+	var opts []deps.Option
+	if trust != "" {
+		opts = append(opts, deps.TrustUnmeasured(trust))
+	}
+	reader, err := deps.New(opts...)
+	if err != nil {
+		return usageError{err}
+	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return errors.New("cannot open dependency root")
+	}
+	defer repo.Close()
+	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	defer cancel()
+	ctx, stop := supervisedInterrupt(ctx)
+	defer stop()
+	tree, err := readGraphTreeFromViewAfterInventory(ctx, repo, repo.FS(), graphKinds{Deps: true}, limits, 0, reader, afterInventory, true)
+	if err != nil {
+		return err
+	}
+	files := tree.Deps
+	if files == nil {
+		files = []deps.FileDeps{}
+	}
+	var transport bytes.Buffer
+	if rows {
+		if err := writeDepsTreeRows(&transport, files, tree.Skipped); err != nil {
+			return errors.New("cannot write dependency rows")
+		}
+	} else {
+		if err := writeJSON(&transport, struct {
+			SchemaVersion int             `json:"schema_version"`
+			Files         []deps.FileDeps `json:"files"`
+		}{schemaVersion, files}); err != nil {
+			return errors.New("cannot write dependency JSON")
+		}
+	}
+	digest := sha256.Sum256(transport.Bytes())
+	commitFact := depsTreeCommit{State: "unknown"}
+	if commitSet {
+		commitFact = depsTreeCommit{State: "asserted", Value: commit, Source: "caller"}
+	}
+	readerRows := make([]depsTreeReader, 0, len(reader.Dialects()))
+	for _, d := range reader.Dialects() {
+		readerRows = append(readerRows, depsTreeReader{d.ID, d.Measured, d.Kinds})
+	}
+	companion := depsTreeCompanion{
+		SchemaVersion: schemaVersion, Root: root, Commit: commitFact,
+		TransportKind: "deps", TransportSHA256: hex.EncodeToString(digest[:]),
+		Files: nonNilClone(tree.Inventory), Skipped: slices.Clone(tree.Skipped), Readers: readerRows,
+	}
+	if rows {
+		companion.TransportKind = "deps-rows"
+	}
+	var companionBytes bytes.Buffer
+	if err := writeJSON(&companionBytes, companion); err != nil {
+		return errors.New("cannot encode dependency tree companion")
+	}
+	if err := os.WriteFile(companionPath, companionBytes.Bytes(), 0o644); err != nil {
+		return errors.New("cannot write dependency tree companion")
+	}
+	if _, err := out.Write(transport.Bytes()); err != nil {
+		return errors.New("cannot write dependency tree transport")
+	}
+	return treeReadExit(tree.Skipped, "deps -tree read incomplete; see companion skips")
+}
+
+func nonNilClone(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return slices.Clone(values)
 }
 
 type dependencyUnit struct {
@@ -148,9 +275,16 @@ func boolInt(b bool) int {
 // document lists them. It is the one place the binary shapes dependency rows, so a Go consumer of deps.Rows gets
 // the same lines. view.WriteLines is the writer extract -rows uses.
 func writeDepsRows(out io.Writer, files []deps.FileDeps) error {
+	return writeDepsTreeRows(out, files, nil)
+}
+
+func writeDepsTreeRows(out io.Writer, files []deps.FileDeps, skips []linkSkip) error {
 	rows := []deps.Row{deps.Header(schemaVersion)}
 	for _, f := range files {
 		rows = append(rows, deps.Rows(f)...)
+	}
+	for _, skip := range skips {
+		rows = append(rows, deps.Row{Kind: deps.RowSkip, Path: skip.Path, Skip: skip})
 	}
 	return view.WriteLines(out, rows)
 }

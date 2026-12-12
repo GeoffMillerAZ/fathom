@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"go/parser"
@@ -395,7 +397,7 @@ func checkOutline(t *testing.T, out string) {
 // `extract` document.
 var schemaVerb = map[string]string{
 	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
-	"deps": "deps", "deps-rows": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
+	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check",
 }
 
@@ -573,6 +575,23 @@ exit "$rc"
 			return fmt.Errorf("schema %q has no row in schemaVerb", schema)
 		}
 		files, _ := filepath.Glob(filepath.Join(capDir, os.Getenv("COOKBOOK_RECIPE")+"."+verb+".*"))
+		if schema == "deps-tree" {
+			var companion struct {
+				Digest string `json:"transport_sha256"`
+			}
+			if err := json.Unmarshal([]byte(out), &companion); err != nil {
+				return fmt.Errorf("deps-tree recipe output is not its companion: %w", err)
+			}
+			for _, f := range files {
+				if b, err := os.ReadFile(f); err == nil {
+					digest := sha256.Sum256(b)
+					if companion.Digest == hex.EncodeToString(digest[:]) {
+						return nil
+					}
+				}
+			}
+			return fmt.Errorf("deps-tree companion does not bind any captured deps transport (%d captured)", len(files))
+		}
 		for _, f := range files {
 			if b, err := os.ReadFile(f); err == nil && string(b) == out {
 				return nil
@@ -623,6 +642,7 @@ exit "$rc"
 		}},
 		"diff-symbols": {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
 		"deps":         {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
+		"deps-tree":    {0, "deps-tree", "json", nil},
 		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"rows":         {0, "rows", "jsonl", nil},
 		"deps-rows":    {0, "deps-rows", "jsonl", nil},

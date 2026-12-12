@@ -50,7 +50,7 @@ func DepsFiles(lines []string) (version int, files []deps.FileDeps, err error) {
 				RowsVersion   int    `json:"rows_version"`
 				SchemaVersion int    `json:"schema_version"`
 			}
-			if err := strict(line, &h); err != nil || n != 0 || h.RowsVersion != 1 {
+			if err := strict(line, &h); err != nil || n != 0 || h.RowsVersion != 2 {
 				return 0, nil, fmt.Errorf("line %d: bad header: %v", n+1, err)
 			}
 			version = h.SchemaVersion
@@ -94,6 +94,16 @@ func DepsFiles(lines []string) (version int, files []deps.FileDeps, err error) {
 				return 0, nil, fmt.Errorf("line %d: unknown row out of order", n+1)
 			}
 			cur.Unknowns = append(cur.Unknowns, u.Unknown)
+		case "skip":
+			var skip struct {
+				Row     string `json:"row"`
+				Path    string `json:"path"`
+				Reason  string `json:"reason"`
+				Subtree bool   `json:"subtree,omitempty"`
+			}
+			if err := strict(line, &skip); err != nil || skip.Path == "" || skip.Reason == "" {
+				return 0, nil, fmt.Errorf("line %d: bad skip row: %v", n+1, err)
+			}
 		default:
 			return 0, nil, fmt.Errorf("line %d: unknown row kind %q", n+1, kind.Row)
 		}

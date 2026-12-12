@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/deps-rows.schema.json",
   "title": "fathom-lang deps -rows, one line (provisional)",
-  "description": "One line of fathom-lang deps -rows. Provisional: the shape may change in a minor release. A file row carries complete, measured and trusted: a consumer that finds no edge for a file whose complete is false has not found that the file has no dependency.",
+  "description": "One line of fathom-lang deps -rows. Version 2 adds skip rows after all file rows; each skip is identical to the tree companion skip.",
   "oneOf": [
     {
       "$ref": "#/$defs/HeaderRow"
@@ -15,6 +15,9 @@
     },
     {
       "$ref": "#/$defs/UnknownRow"
+    },
+    {
+      "$ref": "#/$defs/SkipRow"
     }
   ],
   "$defs": {
@@ -26,7 +29,7 @@
           "const": "header"
         },
         "rows_version": {
-          "const": 1
+          "const": 2
         },
         "schema_version": {
           "const": 1
@@ -230,6 +233,30 @@
         "raw",
         "line",
         "decidable_by"
+      ],
+      "additionalProperties": false
+    },
+    "SkipRow": {
+      "description": "One skipped path from deps -tree, after the file rows. It is identical to the companion skip.",
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "skip"
+        },
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row",
+        "path",
+        "reason"
       ],
       "additionalProperties": false
     }

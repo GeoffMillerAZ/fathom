@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/deps-tree.schema.json",
+  "title": "fathom-lang deps -tree companion (provisional)",
+  "description": "Binds one deps tree transport to its caller-spelled root, optional caller commit assertion, complete inventory, skips and the reader dialect/kind table.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "root": {
+      "type": "string"
+    },
+    "commit": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unknown"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "asserted"
+            },
+            "value": {
+              "type": "string"
+            },
+            "source": {
+              "const": "caller"
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "transport_kind": {
+      "enum": [
+        "deps",
+        "deps-rows"
+      ]
+    },
+    "transport_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "skips": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    },
+    "readers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Reader"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "root",
+    "commit",
+    "transport_kind",
+    "transport_sha256",
+    "files",
+    "skips",
+    "readers"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Reader": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "measured": {
+          "type": "boolean"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "import",
+              "include",
+              "embed",
+              "build-input",
+              "exec",
+              "config-ref"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "measured",
+        "kinds"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

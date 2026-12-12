@@ -846,8 +846,21 @@ func readGraphTree(ctx context.Context, repo *os.Root, kinds graphKinds, limits 
 }
 
 func readGraphTreeFromView(ctx context.Context, repo *os.Root, view fs.FS, kinds graphKinds, limits linkLimits, memory uint64, reader *deps.Reader) (graphTree, error) {
+	return readGraphTreeFromViewAfterInventory(ctx, repo, view, kinds, limits, memory, reader, nil, false)
+}
+
+// readGraphTreeFromViewAfterInventory is the deterministic deadline seam used
+// to prove a cancellation between inventory and dependency reads.
+func readGraphTreeFromViewAfterInventory(ctx context.Context, repo *os.Root, view fs.FS, kinds graphKinds, limits linkLimits, memory uint64, reader *deps.Reader, afterInventory func(), canceledRoot bool) (graphTree, error) {
 	paths, invSkipped := inventoryLinks(ctx, repo.FS(), limits.entries)
 	tree := graphTree{Inventory: paths, Skipped: invSkipped}
+	if afterInventory != nil {
+		afterInventory()
+	}
+	if canceledRoot && ctx.Err() != nil && len(tree.Skipped) == 0 {
+		tree.Skipped = []linkSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
+		return tree, nil
+	}
 	if kinds.Links || kinds.Order {
 		results, skipped, filesRead := readTreeFilesFrom(ctx, repo, paths, invSkipped, limits, memory)
 		tree.Results, tree.Skipped, tree.FilesRead = results, skipped, filesRead

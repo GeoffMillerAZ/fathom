@@ -108,7 +108,7 @@ const NeedsWrittenPath = "written path"
     NeedsWrittenPath is the reason of a file kept by a written path, and the
     kind of its one chain step (LX-69a). It never appears in reaches.
 
-const RowsVersion = 1
+const RowsVersion = 2
     RowsVersion is the version of the dependency row shape. It is its own
     number: it does not follow the extract rows' (view.RowsVersion) and moves
     only when the dependency rows change. Provisional (CH-D6).
@@ -702,6 +702,7 @@ type Row struct {
 	File    FileRow
 	Edge    Edge
 	Unknown Unknown
+	Skip    view.TreeSkip
 }
     Row is one line of the dependency row export. Kind says which of the other
     fields it holds: Header for RowHeader; Path and File for RowFile; Path,
@@ -736,9 +737,19 @@ const (
 	RowFile    RowKind = view.KindFile
 	RowEdge    RowKind = "edge"
 	RowUnknown RowKind = "unknown"
+	RowSkip    RowKind = "skip"
 )
     The closed set of dependency row kinds. Header and file are the extract
     rows' names.
+
+type SkipRow struct {
+	Row     RowKind `json:"row"`
+	Path    string  `json:"path"`
+	Reason  string  `json:"reason"`
+	Subtree bool    `json:"subtree,omitempty"`
+}
+    SkipRow is one tree path that was not read. It is identical to a tree
+    companion skip and is emitted after every file row in dependency rows v2.
 
 type Unknown struct {
 	From        string        `json:"from"`

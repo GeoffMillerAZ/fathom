@@ -330,6 +330,7 @@ func TestDepsSchemasCoverEveryJSONTag(t *testing.T) {
 		{"deps-rows", rowsDoc, "EdgeRow", append(append([]string{}, rowKey...), edgeTags...), optionalOf(deps.Edge{})},
 		{"deps-rows", rowsDoc, "UnknownRow", append(append([]string{}, rowKey...), unknownTags...), optionalOf(deps.Unknown{})},
 		{"deps-rows", rowsDoc, "HeaderRow", []string{"row", "rows_version", "schema_version"}, nil},
+		{"deps-rows", rowsDoc, "SkipRow", []string{"row", "path", "reason", "subtree"}, optionalOf(deps.SkipRow{})},
 	} {
 		props, required := propsAndRequired(t, c.doc, c.def)
 		if !sameSet(props, c.tags) {

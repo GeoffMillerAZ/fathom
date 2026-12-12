@@ -1,4 +1,4 @@
-{"row":"header","rows_version":1,"schema_version":1}
+{"row":"header","rows_version":2,"schema_version":1}
 {"row":"file","path":"lib/lib.go","dialect":"go","measured":true,"trusted":false,"complete":true}
 {"row":"edge","path":"lib/lib.go","i":0,"from":"lib/lib.go","kind":"config-ref","raw":"go.mod","to":"go.mod","resolution":"file","version":"","line":0,"provenance":"builtin"}
 {"row":"file","path":"main.go","dialect":"go","measured":true,"trusted":false,"complete":true}

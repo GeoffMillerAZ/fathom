@@ -47,7 +47,7 @@ func sampleFile() deps.FileDeps {
 func TestRowsOrderAndShape(t *testing.T) {
 	got := linesOfRows(t, append([]deps.Row{deps.Header(1)}, deps.Rows(sampleFile())...))
 	want := []string{
-		`{"row":"header","rows_version":1,"schema_version":1}`,
+		`{"row":"header","rows_version":2,"schema_version":1}`,
 		`{"row":"file","path":"a.go","dialect":"go","measured":false,"trusted":true,"complete":false,"complete_kinds":["embed","import"]}`,
 		`{"row":"edge","path":"a.go","i":0,"from":"a.go","kind":"import","raw":"b","to":"b.go","resolution":"file","version":"","line":3,"provenance":"builtin"}`,
 		`{"row":"edge","path":"a.go","i":1,"from":"a.go","kind":"import","raw":"x/y","to":"go:x/y","resolution":"external","version":"v1.2.3","line":4,"provenance":"builtin"}`,
@@ -353,12 +353,12 @@ func TestReadersNeverReturnNilArrays(t *testing.T) {
 	}
 }
 
-// The dependency rows keep their own version: the extract rows' version moving must not move this one (K199).
+// T112 moves dependency rows to v2 for tree skip rows; extract rows keep their own version.
 func TestRowsVersionPinned(t *testing.T) {
-	if deps.RowsVersion != 1 {
-		t.Errorf("deps.RowsVersion = %d, want 1", deps.RowsVersion)
+	if deps.RowsVersion != 2 {
+		t.Errorf("deps.RowsVersion = %d, want 2", deps.RowsVersion)
 	}
-	if h := deps.Header(1); h.Header.RowsVersion != 1 {
-		t.Errorf("deps header rows_version = %d, want 1", h.Header.RowsVersion)
+	if h := deps.Header(1); h.Header.RowsVersion != 2 {
+		t.Errorf("deps header rows_version = %d, want 2", h.Header.RowsVersion)
 	}
 }

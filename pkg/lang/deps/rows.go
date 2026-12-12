@@ -9,7 +9,7 @@ import (
 
 // RowsVersion is the version of the dependency row shape. It is its own number: it does not follow the extract rows'
 // (view.RowsVersion) and moves only when the dependency rows change. Provisional (CH-D6).
-const RowsVersion = 1
+const RowsVersion = 2
 
 // RowKind names a kind of row. It is the value of a row's "row" field, and the same type as view.RowKind.
 type RowKind = view.RowKind
@@ -20,6 +20,7 @@ const (
 	RowFile    RowKind = view.KindFile
 	RowEdge    RowKind = "edge"
 	RowUnknown RowKind = "unknown"
+	RowSkip    RowKind = "skip"
 )
 
 // HeaderRow is the first row of an export.
@@ -39,6 +40,16 @@ type Row struct {
 	File    FileRow
 	Edge    Edge
 	Unknown Unknown
+	Skip    view.TreeSkip
+}
+
+// SkipRow is one tree path that was not read. It is identical to a tree
+// companion skip and is emitted after every file row in dependency rows v2.
+type SkipRow struct {
+	Row     RowKind `json:"row"`
+	Path    string  `json:"path"`
+	Reason  string  `json:"reason"`
+	Subtree bool    `json:"subtree,omitempty"`
 }
 
 // FileRow is the file row's content: every field of FileDeps except its two row-exploded arrays, with the JSON
@@ -125,6 +136,8 @@ func (r Row) MarshalJSON() ([]byte, error) {
 			u.DecidableBy = []DecidableBy{}
 		}
 		return json.Marshal(unknownLine{r.Kind, r.Path, r.I, u})
+	case RowSkip:
+		return json.Marshal(SkipRow{r.Kind, r.Skip.Path, r.Skip.Reason, r.Skip.Subtree})
 	}
 	return nil, &json.UnsupportedValueError{Str: "unknown row kind " + string(r.Kind)}
 }
