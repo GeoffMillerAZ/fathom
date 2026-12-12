@@ -305,7 +305,7 @@ from the lane's scratch before it was committed.
 Holdout entry point (rulings F204 and F207): `lx74d-holdout.py`, with the
 stages `freeze`, `native`, `product` and `b1`. Every file it loads is listed
 by digest in `holdout-sources.sha256`, whose SHA-256 is
-`c88eb6884e2ac79d25c6c16d13ed4c60cedd5ad8ce074bb700afd374457582d8`. Each stage
+`d8205966e7f55b333d1711879c96d25d2d9e798248e6e4162b5ffdb00a6b12f6`. Each stage
 refuses a mismatch before its first check and prints that digest first. The
 operator compares it with this line. Its controls ran on development data and
 made-up repositories only.

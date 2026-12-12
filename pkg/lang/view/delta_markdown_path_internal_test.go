@@ -69,12 +69,18 @@ func TestLX74dPathWitnessDevelopmentReplay(t *testing.T) {
 	}
 	scanner := bufio.NewScanner(f)
 	scanner.Buffer(make([]byte, 64*1024), 8*1024*1024)
+	// Offered counts every side and expected endpoint before the reader runs;
+	// sides and endpoints count only what a usable side admits. An unusable
+	// side stays offered and is a mismatch.
+	offeredSides, offeredEndpoints := 0, 0
 	sides, endpoints, mismatches := 0, 0, 0
 	for scanner.Scan() {
 		var in item
 		if err := json.Unmarshal(scanner.Bytes(), &in); err != nil {
 			t.Fatal(err)
 		}
+		offeredSides++
+		offeredEndpoints += len(in.Expected)
 		source, err := base64.StdEncoding.DecodeString(in.Source)
 		if err != nil {
 			t.Fatal(err)
@@ -110,6 +116,7 @@ func TestLX74dPathWitnessDevelopmentReplay(t *testing.T) {
 	if err := scanner.Err(); err != nil {
 		t.Fatal(err)
 	}
+	t.Logf("LX-74d B1 path replay offered: %d endpoints on %d sides", offeredEndpoints, offeredSides)
 	if mismatches != 0 {
 		t.Fatalf("LX-74d B1 path replay: %d mismatches across %d endpoints and %d usable sides", mismatches, endpoints, sides)
 	}

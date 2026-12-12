@@ -287,6 +287,34 @@ class Synthetic(Builds):
             H.witness_check = original
         self.assertTrue(self.opened().exists())
 
+    # -- F210-R3: the informational measures ------------------------------------
+
+    def test_informational_measures_are_sealed_and_a_missing_field_is_refused(self):
+        out = self.copy_out("ready")
+        plan = json.loads((out / "plan.json").read_bytes())
+        self.assertEqual(plan["informational"]["pooled"]["b7_endpoints"], sum(s["info"]["b7_endpoints"] for s in plan["natural"]))
+        site = dict(plan["natural"][0], info={k: v for k, v in plan["natural"][0]["info"].items() if k != "n3_depth"})
+        self.assertEqual(self.product(out, digest=self.reseal(out, dict(plan, natural=[site] + plan["natural"][1:]))), 2)
+        self.assertEqual(self.product(out, digest=self.reseal(out, {k: v for k, v in plan.items() if k != "informational"})), 2)
+        self.assertFalse(self.opened().exists())
+
+    def test_informational_measures_decide_nothing(self):
+        for name, ready in (("ready", True), ("level6", False)):
+            plan = json.loads((self.native[name][1] / "plan.json").read_bytes())
+            natural = [dict(s, info=dict(s["info"], b7_answered=0, n3_depth=s["info"]["n3_depth"] + 7)) for s in plan["natural"]]
+            names = [s["name"] for s in plan["subjects"]]
+            changed = dict(plan, natural=natural, informational=H.informational(natural, names))
+            self.assertNotEqual(changed["informational"], plan["informational"])
+            for p in (plan, changed):
+                if ready:
+                    try:
+                        H.confirm_checks(p)
+                    except H.Refused as e:
+                        self.fail(f"a ready plan was refused: {e}")
+                else:
+                    with self.assertRaisesRegex(H.Refused, "second check"):
+                        H.confirm_checks(p)
+
     # -- F207-R3 g: the binary receipt -------------------------------------------
 
     def test_binary_receipt_refuses_a_differing_binary(self):
@@ -428,23 +456,93 @@ class EmptyPool(unittest.TestCase):
 
 
 class B1(unittest.TestCase):
-    """F207-R3 d. `go test` exits 0 on a skip, so an operator reading its exit code passes a skip."""
+    """F210-R2 f: logs of the real replay (made-up inputs: two usable sides; one wrong path;
+    one setext side the reader finds unusable), fed to the exact classifier. `go test`
+    exits 0 on a skip, so an operator reading its exit code passes a skip."""
 
-    PASS = ("=== RUN   TestLX74dPathWitnessDevelopmentReplay\n    delta_markdown_path_internal_test.go:116: "
-            "LX-74d B1 path replay: 10 endpoints across 2 usable sides, zero mismatches\n"
-            "--- PASS: TestLX74dPathWitnessDevelopmentReplay (0.01s)\nPASS\n")
+    T = "TestLX74dPathWitnessDevelopmentReplay"
+    OFFERED = "    delta_markdown_path_internal_test.go:119: LX-74d B1 path replay offered: {} endpoints on {} sides\n"
+    GOOD = (f"=== RUN   {T}\n" + OFFERED.format(8, 2) +
+            "    delta_markdown_path_internal_test.go:123: LX-74d B1 path replay: 8 endpoints across 2 usable sides, "
+            f"zero mismatches\n--- PASS: {T} (0.17s)\nPASS\n")
+    MISMATCH = (f"=== RUN   {T}\n" + OFFERED.format(8, 2) +
+                "    delta_markdown_path_internal_test.go:121: LX-74d B1 path replay: 1 mismatches across 8 endpoints "
+                f"and 2 usable sides\n--- FAIL: {T} (0.17s)\nFAIL\n")
+    UNUSABLE = (f"=== RUN   {T}\n" + OFFERED.format(6, 2) +
+                "    delta_markdown_path_internal_test.go:121: LX-74d B1 path replay: 1 mismatches across 4 endpoints "
+                f"and 1 usable sides\n--- FAIL: {T} (0.16s)\nFAIL\n")
+    SKIP = (f"=== RUN   {T}\n    delta_markdown_path_internal_test.go:48: set LX74D_PATH_WITNESS_INPUT for the "
+            f"frozen native development replay\n--- SKIP: {T} (0.00s)\nPASS\n")
 
-    def test_reading(self):
-        self.assertEqual(H.read_b1(self.PASS, 2, 10)["verdict"], "HELD")
-        self.assertEqual(H.read_b1(self.PASS, 2, 11)["verdict"], "STOP")
-        skip = ("=== RUN   TestLX74dPathWitnessDevelopmentReplay\n    delta_markdown_path_internal_test.go:48: set "
-                "LX74D_PATH_WITNESS_INPUT for the frozen native development replay\n"
-                "--- SKIP: TestLX74dPathWitnessDevelopmentReplay (0.00s)\nPASS\n")
-        self.assertEqual(H.read_b1(skip, 2, 10)["verdict"], "STOP")
-        self.assertEqual(H.read_b1("PASS\nok\n", 2, 10)["verdict"], "STOP")
-        fail = ("    delta_markdown_path_internal_test.go:114: LX-74d B1 path replay: 3 mismatches across 10 endpoints "
-                "and 2 usable sides\n--- FAIL: TestLX74dPathWitnessDevelopmentReplay (0.01s)\nFAIL\n")
-        self.assertEqual(H.read_b1(fail, 2, 10)["verdict"], "FAIL")
+    def test_full_coverage_pass_holds(self):
+        self.assertEqual(H.read_b1(self.GOOD, 2, 8)["verdict"], "HELD")
+
+    def test_1_named_failure_with_short_coverage_is_a_stop(self):
+        self.assertEqual(H.read_b1(self.MISMATCH, 2, 9)["verdict"], "STOP")
+        self.assertEqual(H.read_b1(self.MISMATCH, 3, 8)["verdict"], "STOP")
+
+    def test_2_named_pass_with_short_coverage_is_a_stop(self):
+        self.assertEqual(H.read_b1(self.GOOD, 2, 9)["verdict"], "STOP")
+        self.assertEqual(H.read_b1(self.GOOD, 3, 8)["verdict"], "STOP")
+
+    def test_3_skip_is_a_stop(self):
+        self.assertEqual(H.read_b1(self.SKIP, 2, 8)["verdict"], "STOP")
+
+    def test_4_damaged_or_missing_count_line_is_a_stop(self):
+        offered = self.OFFERED.format(8, 2)
+        for log in (self.GOOD.replace(offered, ""),                                         # offered line missing
+                    self.GOOD.replace(offered, offered.replace(" on 2 sides", " on 2")),   # offered line damaged
+                    self.GOOD.replace("zero mismatches", "zero"),                          # outcome line damaged
+                    self.MISMATCH.replace("1 mismatches across 8 endpoints and 2 usable sides\n", ""),   # outcome missing
+                    "PASS\nok\n"):
+            self.assertEqual(H.read_b1(log, 2, 8)["verdict"], "STOP", log)
+
+    def test_5_real_mismatch_with_full_coverage_fails(self):
+        self.assertEqual(H.read_b1(self.MISMATCH, 2, 8)["verdict"], "FAIL")
+
+    def test_6_unusable_side_keeps_offered_counts_and_fails(self):
+        out = H.read_b1(self.UNUSABLE, 2, 6)
+        self.assertEqual((out["verdict"], out["offered_sides"], out["offered_endpoints"]), ("FAIL", 2, 6))
+        self.assertEqual((out["admitted_sides"], out["admitted_endpoints"]), (1, 4))
+
+    def test_a_b1_stop_hides_no_other_failure(self):
+        out = H.final_verdict({"failed_bars": ["B2"], "verdict": "FAIL"}, {"verdict": "STOP"})
+        self.assertEqual((out["verdict"], out["failed_bars"], out["instrument_stops"]), ("FAIL", ["B2"], ["B1"]))
+        out = H.final_verdict({"failed_bars": [], "verdict": "HELD"}, {"verdict": "STOP"})
+        self.assertEqual(out["verdict"], "STOP")
+        out = H.final_verdict({"failed_bars": [], "verdict": "STOP"}, {"verdict": "FAIL"})
+        self.assertEqual((out["verdict"], out["failed_bars"]), ("FAIL", ["B1"]))
+        self.assertTrue(out["subject_spent"])
+
+
+class Informational(unittest.TestCase):
+    """F210-R3 a and c without Node: a missing field is refused, and the measures move no decision."""
+
+    def rows(self, **change):
+        info = dict.fromkeys(H.INFO_FIELDS, 1)
+        info.update(change)
+        return [{"subject": "s", "labels": ["clean-pair", "changed:body"], "n1_usable": 40, "n1_all": 40, "info": dict(info)}
+                for _ in range(30)]
+
+    def test_missing_field_is_refused(self):
+        rows = self.rows()
+        del rows[3]["info"]["b7_answered"]
+        with self.assertRaises(H.Refused):
+            H.informational(rows, ["s"])
+
+    def test_measures_move_no_floor_and_no_verdict(self):
+        H.load()
+        a, b = self.rows(), self.rows(b7_answered=0, b7_endpoints=10 ** 6, n3_depth=999, unusable_side_members=10 ** 5)
+        self.assertNotEqual(H.informational(a, ["s"]), H.informational(b, ["s"]))
+        self.assertEqual(H.first_check(a, ["s"]), H.first_check(b, ["s"]))
+        self.assertEqual(H.second_check(a, [], False), H.second_check(b, [], False))
+        short_a, short_b = a[:29], b[:29]
+        self.assertEqual(H.first_check(short_a, ["s"])["holds"], H.first_check(short_b, ["s"])["holds"])
+        self.assertFalse(H.first_check(short_b, ["s"])["holds"])
+        for product in ("HELD", "FAIL"):
+            e = {"failed_bars": [] if product == "HELD" else ["B2"], "verdict": product}
+            self.assertEqual(H.final_verdict(dict(e, informational=H.informational(a, ["s"])), {"verdict": "HELD"}),
+                             H.final_verdict(dict(e, informational=H.informational(b, ["s"])), {"verdict": "HELD"}))
 
 
 @unittest.skipUnless(NODE and ORACLE and DEV, "set LX74D_NODE, LX74D_ORACLE and LX74D_DEV_SELECTION")
@@ -527,6 +625,16 @@ class Development(unittest.TestCase):
             self.assertEqual((row["revisions"], row["i_clean_pair_revisions"], row["j_natural_statements"],
                               tuple(row["j_by_label"][k] for k in H.J_LABELS), row["n1_usable"],
                               row["k_usable_endpoints_capped"]), (revs, i, j, parts, usable, capped), name)
+
+    def test_informational_development_figures(self):
+        info = H.informational(self.sites, list(self.SUBJECTS))["pooled"]
+        # Stated in the count record: N3 408 = 401 + 2 + 5 (lines 76-80), 1,449 path-tier rows (line 81),
+        # 40 repeat endpoints on setext sides (lines 61-62), B7 as N6 76,352 of 80,378 (lines 72-73, 108).
+        self.assertEqual((info["n3_one_ancestor"], info["n3_depth"], info["n3_multiple_or_none"]), (401, 2, 5))
+        self.assertEqual((info["path_entries"], info["n1_excluded"]), (1449, 40))
+        self.assertEqual((info["b7_answered"], info["b7_endpoints"]), (76352, 80378))
+        # No figure stated in the record; these are the unchanged counter's FIX 1 aggregate values.
+        self.assertEqual((info["n3_changed_carried_body"], info["unusable_side_members"]), (0, 4423))
 
     def test_e_mutations_fail_it(self):
         # Floor k without the cap of 200 a revision reads 25,813, not 8,271.

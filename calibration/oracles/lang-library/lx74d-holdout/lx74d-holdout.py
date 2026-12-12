@@ -207,10 +207,46 @@ def read_history(selection, node):
                     pool_docs.append((subject["name"], site["path"], site["after"], raw[1], sides[1]))  # EV:732
                 sites.append({"subject": subject["name"], "commit": site["commit"], "path": site["path"],
                               "before": site["before"], "after": site["after"], "labels": sorted(found),
-                              "n1_all": grade["n1_all"], "n1_usable": grade["n1_usable"], "_grade": grade})
+                              "n1_all": grade["n1_all"], "n1_usable": grade["n1_usable"], "info": site_info(grade),
+                              "_grade": grade})
         finally:                                                                     # EV:733
             blobs.close()                                                            # EV:734
     return sites, pool_docs
+
+
+# F210-R3: the informational measures of T106-R4 and T106-R8, from the unchanged
+# counter (COUNT:152-243), carried through the plan, the evidence and the verdict.
+# No floor reads them.
+INFO_FIELDS = ("n3_one_ancestor", "n3_depth", "n3_multiple_or_none", "n3_changed_carried_body", "path_entries",
+               "n1_excluded", "unusable_side_members", "b7_answered", "b7_endpoints")
+
+
+def site_info(grade):
+    """One natural revision's informational counts, read off COUNT.grade_revision."""
+    n3 = grade["n3a"]
+    return {"n3_one_ancestor": n3.get("one-ancestor", 0), "n3_depth": n3.get("depth", 0),   # N3 split, COUNT:171-176
+            "n3_multiple_or_none": n3.get("multiple-or-none", 0),
+            "n3_changed_carried_body": grade["n3b"],                                       # N3, COUNT:178-181
+            "path_entries": grade["path_entries"],                                         # N3 denominator, COUNT:166
+            "n1_excluded": grade["n1_excluded"],                                           # repeat endpoints on unusable sides, COUNT:163
+            "unusable_side_members": grade["path"].get("unusable-side-members:endpoints", 0),   # COUNT:115-116
+            "b7_answered": grade["path_answered"],                                         # B7 numerator (N6), COUNT:220-223
+            "b7_endpoints": sum(v for k, v in grade["base"].items() if k.endswith(":endpoints"))}   # B7 denominator: native section endpoints
+
+
+def informational(sites, subjects):
+    """Pooled and per-subject sums. A row that lacks a field is refused."""
+    def total(rows):
+        out = dict.fromkeys(INFO_FIELDS, 0)
+        for row in rows:
+            info = row.get("info")
+            if not isinstance(info, dict) or any(not isinstance(info.get(k), int) for k in INFO_FIELDS):
+                raise Refused("a natural revision lacks an informational field")
+            for k in INFO_FIELDS:
+                out[k] += info[k]
+        return out
+    return {"pooled": total(sites), "subjects": {name: total([s for s in sites if s["subject"] == name]) for name in subjects},
+            "floor": "none"}
 
 
 def public_site(site):
@@ -342,6 +378,7 @@ def native_stage(a, manifest_sha):
         subjects = [s["name"] for s in selection["selection"]]
         first = first_check(sites, subjects)
         first["selection_sha256"] = selection_digest(selection)
+        info = informational(sites, subjects)
         unique_docs = pool_order(pool_docs)
         nat = natural_counts(sites)
         if a.reproduce:
@@ -349,11 +386,12 @@ def native_stage(a, manifest_sha):
             text = "".join(seed_line(c) for c in cases) + userinfo_line(a.seed, unique_docs)
             write_new(a.out / "seeds.jsonl", text)
             write_new(a.out / "reproduce.json", dump({"mode": "reproduce", "seed": a.seed, "first_check": first,
+                                                      "informational": info,
                                                       "natural": dict(sorted(nat.items())), "seeding": seeding,
                                                       "seeds_sha256": sha256(text.encode())}))
             print(json.dumps({"mode": "reproduce", "seeds_sha256": sha256(text.encode())}, sort_keys=True))
             return 0
-        write_new(a.out / "first-check.json", dump(first))
+        write_new(a.out / "first-check.json", dump(dict(first, informational=info)))
         if not first["holds"]:
             print(json.dumps({"first_check": first["held"], "result": "inconclusive"}, sort_keys=True))
             return 3
@@ -370,7 +408,7 @@ def native_stage(a, manifest_sha):
     plan = {"mode": "holdout", "seed": a.seed, "manifest_sha256": manifest_sha,
             "selection_sha256": first["selection_sha256"],
             "subjects": [{"name": s["name"], "root": s["root"], "pin": s["pin"]} for s in selection["selection"]],
-            "first_check": first, "natural": natural, "seeded": seeded, "seeding": seeding,
+            "first_check": first, "informational": info, "natural": natural, "seeded": seeded, "seeding": seeding,
             "second_check": second, "ready": first["holds"] and second["holds"]}
     text = dump(plan)
     digest = sha256(text.encode())
@@ -411,6 +449,8 @@ def confirm_checks(plan):
     are recomputed from its rows here. A separate receipt authorizes nothing."""
     natural, seeded = plan["natural"], plan["seeded"]
     names = [s["name"] for s in plan["subjects"]]
+    if "informational" not in plan or informational(natural, names) != plan["informational"]:
+        raise Refused("the plan's informational measures are missing or do not sum from its rows")
     first = first_check(natural, names)
     sealed = plan["first_check"]
     if first["pooled"] != sealed["pooled"] or first["held"] != sealed["held"] or not sealed["holds"] or not first["holds"]:
@@ -640,6 +680,7 @@ def product_stage(a, manifest_sha):
     else:
         verdict = "HELD"          # B1 follows in the b1 stage
     evidence = {"plan_sha256": a.plan_sha256, "manifest_sha256": manifest_sha, "binary_receipt_sha256": receipt_sha,
+                "informational": plan["informational"],
                 "binaries": {role: receipt[role] for role in ("candidate", "baseline")},
                 "summary": dict(sorted(run.summary.items())), "ledger": ledger,
                 "b8": {"requests": len(run.requests), "byte_differences": b8_diff}, "b6": b6,
@@ -656,55 +697,87 @@ def product_stage(a, manifest_sha):
 
 # --- the b1 stage -----------------------------------------------------------------
 
-B1_PASS = re.compile(r"LX-74d B1 path replay: (\d+) endpoints across (\d+) usable sides, zero mismatches")
-B1_FAIL = re.compile(r"LX-74d B1 path replay: (\d+) mismatches across (\d+) endpoints and (\d+) usable sides")
+B1_OFFERED = re.compile(r"LX-74d B1 path replay offered: (\d+) endpoints on (\d+) sides\n")
+B1_PASS = re.compile(r"LX-74d B1 path replay: (\d+) endpoints across (\d+) usable sides, zero mismatches\n")
+B1_FAIL = re.compile(r"LX-74d B1 path replay: (\d+) mismatches across (\d+) endpoints and (\d+) usable sides\n")
 
 
 def read_b1(log, sides, endpoints):
-    """F207-R3 d: a skip, a missing count line, or counts that differ from the
-    evidence is an instrument stop. A failed replay is a FAIL of B1."""
+    """F207-R3 d and F210-R2 b to d. The offered counts are checked first, on
+    both outcomes, against the sides and endpoints the evidence recorded: a
+    difference, a skip, or a missing or damaged count line is an instrument
+    stop. Offered and admitted are different fields: an unusable side stays
+    offered and is a mismatch. With coverage established, any mismatch FAILs B1."""
     if f"--- SKIP: {B1_TEST}" in log:
         return {"verdict": "STOP", "why": "the B1 test skipped"}
-    failed = B1_FAIL.search(log)
-    if f"--- FAIL: {B1_TEST}" in log and failed:
-        return {"verdict": "FAIL", "mismatches": int(failed[1]), "endpoints": int(failed[2]), "sides": int(failed[3])}
-    passed = B1_PASS.search(log)
-    if f"--- PASS: {B1_TEST}" not in log or not passed:
-        return {"verdict": "STOP", "why": "no B1 count line"}
-    got = {"endpoints": int(passed[1]), "sides": int(passed[2])}
-    if got != {"endpoints": endpoints, "sides": sides}:
-        return dict(got, verdict="STOP", why="B1 counts differ from the evidence",
-                    expected={"endpoints": endpoints, "sides": sides})
-    return dict(got, verdict="HELD")
+    offered = B1_OFFERED.findall(log)
+    if len(offered) != 1:
+        return {"verdict": "STOP", "why": "no single offered count line"}
+    got = {"offered_endpoints": int(offered[0][0]), "offered_sides": int(offered[0][1])}
+    if got != {"offered_endpoints": endpoints, "offered_sides": sides}:
+        return dict(got, verdict="STOP", why="offered counts differ from the evidence",
+                    expected={"offered_endpoints": endpoints, "offered_sides": sides})
+    passed, failed = B1_PASS.findall(log), B1_FAIL.findall(log)
+    named_pass, named_fail = f"--- PASS: {B1_TEST}" in log, f"--- FAIL: {B1_TEST}" in log
+    if named_fail and not named_pass and len(failed) == 1 and not passed and int(failed[0][0]) > 0:
+        return dict(got, verdict="FAIL", mismatches=int(failed[0][0]), admitted_endpoints=int(failed[0][1]),
+                    admitted_sides=int(failed[0][2]))
+    if named_pass and not named_fail and len(passed) == 1 and not failed:
+        admitted = {"admitted_endpoints": int(passed[0][0]), "admitted_sides": int(passed[0][1])}
+        if (admitted["admitted_endpoints"], admitted["admitted_sides"]) != (endpoints, sides):
+            return dict(got, **admitted, verdict="STOP", why="a named pass admitted less than it was offered")
+        return dict(got, **admitted, verdict="HELD", mismatches=0)
+    return dict(got, verdict="STOP", why="no single outcome count line")
+
+
+def offered_witness(path):
+    """The sides and expected endpoints the B1 input offers, counted before the replay call."""
+    sides = endpoints = 0
+    with open(path, "rb") as f:
+        for line in f:
+            sides += 1
+            endpoints += len(json.loads(line)["expected"])
+    return sides, endpoints
+
+
+def final_verdict(evidence, b1):
+    """F210-R2 e: a B1 stop hides nothing. A FAIL of B2, B3, B6 or B8 stands beside it.
+    No informational measure is read here (F210-R3 c)."""
+    failed = list(evidence["failed_bars"]) + (["B1"] if b1["verdict"] == "FAIL" else [])
+    stops = (["witness-drift-after-open"] if evidence["verdict"] == "STOP" else []) + \
+            (["B1"] if b1["verdict"] == "STOP" else [])
+    verdict = "FAIL" if failed else "STOP" if stops else "PASS"
+    return {"verdict": verdict, "failed_bars": failed, "instrument_stops": stops, "subject_spent": True}
 
 
 def b1_stage(a, manifest_sha):
     evidence = json.loads((a.out / "evidence.json").read_bytes())
+    if not isinstance(evidence.get("informational"), dict) or \
+            any(k not in evidence["informational"].get("pooled", {}) for k in INFO_FIELDS):
+        raise Refused("the evidence lacks an informational field")
     head = subprocess.check_output(["git", "-C", str(a.checkout), "rev-parse", "HEAD"]).decode().strip()
     if head != evidence["binaries"]["candidate"]["source_commit"]:
         raise Refused("the checkout is not the candidate's source commit")
     s = evidence["summary"]
     sides = s.get("history:B1-sides", 0) + s.get("seed:B1-sides", 0)
     endpoints = s.get("history:B1-endpoints", 0) + s.get("seed:B1-endpoints", 0)
-    env = dict(os.environ, LX74D_PATH_WITNESS_INPUT=str((a.out / "b1-witness.jsonl").resolve()))
-    done = subprocess.run([str(a.go), "test", "-count=1", "-v", "-run", f"^{B1_TEST}$", "./pkg/lang/view"],
-                          cwd=a.checkout, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    log = done.stdout.decode(errors="replace")
-    write_new(a.out / "b1-test.log", log)
-    b1 = read_b1(log, sides, endpoints)
-    product = evidence["verdict"]
-    if product == "FAIL" or b1["verdict"] == "FAIL":
-        verdict = "FAIL"
-    elif product == "STOP" or b1["verdict"] == "STOP":
-        verdict = "STOP"
+    witness = (a.out / "b1-witness.jsonl").resolve()
+    # F210-R2 a: what the replay is offered, recorded before the replay call.
+    if offered_witness(witness) != (sides, endpoints):
+        b1 = {"verdict": "STOP", "why": "the B1 input does not hold what the evidence recorded"}
     else:
-        verdict = "PASS"
-    result = {"plan_sha256": evidence["plan_sha256"], "manifest_sha256": manifest_sha, "checkout_head": head,
-              "b1": b1, "product": product, "failed_bars": evidence["failed_bars"] + (["B1"] if b1["verdict"] == "FAIL" else []),
-              "verdict": verdict}
+        env = dict(os.environ, LX74D_PATH_WITNESS_INPUT=str(witness))
+        done = subprocess.run([str(a.go), "test", "-count=1", "-v", "-run", f"^{B1_TEST}$", "./pkg/lang/view"],
+                              cwd=a.checkout, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        log = done.stdout.decode(errors="replace")
+        write_new(a.out / "b1-test.log", log)
+        b1 = read_b1(log, sides, endpoints)
+    result = dict(final_verdict(evidence, b1), plan_sha256=evidence["plan_sha256"], manifest_sha256=manifest_sha,
+                  checkout_head=head, offered={"sides": sides, "endpoints": endpoints}, b1=b1,
+                  product=evidence["verdict"], informational=evidence["informational"])
     write_new(a.out / "verdict.json", json.dumps(result, sort_keys=True, indent=2) + "\n")
-    print(json.dumps(result, sort_keys=True))
-    return {"PASS": 0, "FAIL": 1, "STOP": 4}[verdict]
+    print(json.dumps({k: result[k] for k in ("verdict", "failed_bars", "instrument_stops", "b1")}, sort_keys=True))
+    return {"PASS": 0, "FAIL": 1, "STOP": 4}[result["verdict"]]
 
 
 # --- command line -----------------------------------------------------------------
