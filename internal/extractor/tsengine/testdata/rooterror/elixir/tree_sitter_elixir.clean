@@ -1,5 +1,4 @@
-
-defmodule Calls do
+ defmodule Calls do
   alias Calls.Util
 
   def run(conn, items) do

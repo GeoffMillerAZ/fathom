@@ -1,5 +1,4 @@
-
-# Procedure definitions and the shapes of their headers.
+ # Procedure definitions and the shapes of their headers.
 
 proc greet {name} {
     puts "hello, $name"

@@ -43,8 +43,10 @@ import (
 // point's parser gives, and holds the floors: every entry point reaches
 // 20, at least 50 reach 200, and the eleven named entry points reach 200.
 // It reads no root error flag. It also holds each fixture to the note's
-// shape: the clean fixture at least 300 bytes, beginning with a newline, with
-// no error, and the error fixture with at least one. The draws are slow
+// shape as ruling F185 reads it: the clean fixture at least 300 bytes and
+// five lines, with no error, and the error fixture with at least one. Its
+// leading bytes are held by TestRootErrorLayout in tsengine, which reads the
+// root padding they give. The draws are slow
 // under -race, so the test runs only with FATHOM_LX3C_B2A set (to a file
 // that receives the per-entry-point summary, or to 1).
 func TestLX3cB2aDraws(t *testing.T) {
@@ -75,8 +77,8 @@ func TestLX3cB2aDraws(t *testing.T) {
 					t.Parallel()
 					clean := lx3cFixture(t, row.Blob, entry, "clean")
 					broken := lx3cFixture(t, row.Blob, entry, "error")
-					if len(clean) < 300 || clean[0] != '\n' {
-						t.Fatalf("clean fixture: %d bytes, first byte %q; want at least 300 and a newline", len(clean), clean[:min(1, len(clean))])
+					if lines := len(bytes.Split(bytes.TrimSuffix(clean, []byte("\n")), []byte("\n"))); len(clean) < 300 || lines < 5 {
+						t.Fatalf("clean fixture: %d bytes and %d lines, want at least 300 and 5", len(clean), lines)
 					}
 					p, err := tsengine.NewParser(context.Background(), row.Blob, entry)
 					if err != nil {

@@ -1,5 +1,0 @@
-
-package demo
-import a.b import c.d
-
-fun main() {}
