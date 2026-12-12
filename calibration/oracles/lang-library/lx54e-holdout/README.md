@@ -59,12 +59,7 @@ copy and comparison label. Preserve the private directory and manifest.
 B2 expands spaces after native commas outside templates and invokes
 Prettier with the TypeScript parser and original filename. It grades
 each region independently, including every changed stream pair. B3, B5
-and B6 use the development seeds and mutation rules. The native sampler
-first reserves 30 distinct bodyless declarations where viable and
-then fills each shape and mode allotment. It redistributes shortages
-from the same population until it fills the pooled allotment or
-exhausts eligible edits. Preflight reports the reserved subgroup,
-unfilled allotments and redistributed counts separately.
+and B6 use the development seeds, mutation rules and per-shape targets.
 B3 also freezes every paired enclosing declaration and sibling for a
 nested edit, and a fixed class-owner context control. Supplemental pairs
 affect the grade and stay outside the seeded sample floors. B5 and B6
@@ -76,11 +71,6 @@ Each span fixes the native written name, its exact public spelling
 including the method's written owner, and allowed symbol kinds. The
 bare-CR, U+2028 and U+2029 controls and selected files are checked for
 withheld nodes and values in both transports, including partial results.
-
-For variable statements, the native plan offers declarations directly
-under the program, and declarations directly in a namespace module block
-only when the statement itself has an `export` modifier. Unexported
-namespace variables are outside this instrument's eligible population.
 
 ## One independent reader campaign
 
@@ -100,29 +90,51 @@ A stopped campaign leaves an operational receipt and remains consumed.
 B8 compares both public transports inside the one frozen campaign.
 
 The aggregate result lives in `campaign-result.json`. Exit zero means
-the receipt was written. Each bar and shape reports its actual grade
-and floor. The pooled minima are 300 equal changed-span pairs per
-applicable B2 region, 300 B3 pairs, 200 B5 pairs, 300 B6 pairs, and 300
-B8 nodes. Each applicable shape and the bodyless subgroup have a
-30-record floor. Below a floor reads inconclusive. Missing, extra or
-incorrect evidence is reported separately from an undersized pool.
-The native-refused, grammar-accepted file and published value counts
-remain separate. Share the aggregate receipts only. The private case
-sources, manifests and findings stay with the operator. Held outcomes
-do not initiate reader changes.
+the receipt was written. Each bar reports a verdict for each of the
+eight shapes. An issue fails its one shape; an issue without one exact
+shape fails all eight. A pooled shortfall, a preflight cap, the resource
+refusal guard, or fewer than 30 graded declarations for a shape makes it
+inconclusive. Function and method also need 30 bodyless declarations.
+The pooled minima remain 300 equal changed-span pairs per applicable B2
+region, 300 B3 pairs, 200 B5 pairs, 300 B6 pairs, and 300 B8 nodes.
+The campaign writes the H-D4 cell verdict. The LX-53c side entry is
+withheld under T101: `preflight.json`, `campaign-result.json` and
+`regrade-result.json` carry `{"state":"withheld","reason":"T101"}`, with
+no LX-53c figure and no LX-53c verdict. The dry stage still freezes the
+native ambient variable sites in the sealed plan, so the B8 frozen
+population binding is unchanged. The side entry never changes the LX-54e
+verdict.
 
-### Skip accounting and private B8 cases
+Whole-file withholds and the two refusal classes are reported separately.
+Grammar refusal is the pinned probe's verdict. A resource refusal is
+accepted only for the exact 64 MiB grammar-module memory-limit reason on
+both transports, and the pooled share may not exceed 1% of selected files.
+Other incomplete outcomes, skips and deadline outcomes are issues.
 
-The native dry stage applies the selected dialects' binary, oversize
-and generated/minified header rules without invoking the product.
-It counts original skips by reason and excludes them from every
-offered bar. Format and mutation variants are screened separately.
-Predicted skips become frozen B8 probes with no offered declarations.
-The campaign checks their outcomes in both transports and grades
-unexpected product skips even when a file offers zero declarations.
+The native dry stage applies each selected dialect's binary, oversize and
+generated/minified header rules without invoking the product. It counts
+original skips by reason and excludes them from every offered bar. Format
+and mutation variants are screened separately. Predicted skips become
+frozen B8 probes with no offered declarations. The campaign checks their
+outcomes in both transports and grades unexpected product skips even when
+a file offers zero declarations.
 
-The aggregate result carries issue counts. A B8 incomplete outcome
-also gets a private record with the sealed filename, bar, expected
-status and bounded transport outcomes. Raw reader errors and source
-bytes stay out of this record. Use `t56-controls.cjs` to exercise the
-threshold and attribution controls on authored cases.
+The campaign also writes in-process and worker extract rows as mode-0600
+JSONL files in the operator's private directory. They are custody inputs
+for H-D4 identity regrades and are never included in a public bundle. To
+regrade a spent cohort at a later approved pin, use `regrade` with the
+prior private directory and the exact repaired shape list. The command
+checks the old input digests, replays both transports, verifies the
+whole-output identity exception, and reports carried PASS shapes only
+when the earlier and current regrades both PASS.
+
+The private case sources, manifests, output rows and issue findings stay
+with the operator. Held outcomes do not initiate reader changes. H-D9
+states LX-53c as withheld until its own instrument exists; LX-53b is
+excluded while unbuilt.
+
+The aggregate result carries issue counts. A B8 incomplete outcome also
+gets a private record with the sealed filename, bar, expected status and
+bounded transport outcomes. Raw reader errors and source bytes stay out
+of this record. `t56-controls.cjs` exercises threshold and attribution
+controls on authored cases.

@@ -14,7 +14,7 @@ function record(entry, sf, file) {
   const [line, col] = pos(entry.start), [endLine, endCol] = pos(entry.end);
   const span = { start_byte: Buffer.byteLength(sf.text.slice(0, entry.start)),
     end_byte: Buffer.byteLength(sf.text.slice(0, entry.end)), line, col, end_line: endLine, end_col: endCol };
-  return { file, span, shape: entry.shape, bodyless: entry.bodyless,
+  return { file, span, shape: entry.shape, bodyless: entry.bodyless, native:native.streams(entry,sf),
     name: entry.name,
     wireName: entry.shape === 'method' ? entry.node.parent.name.getText(sf) + '.' + entry.name : entry.name,
     kinds: native.kindSets[entry.shape] };

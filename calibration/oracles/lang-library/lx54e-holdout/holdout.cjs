@@ -4,11 +4,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const fatalUTF8 = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 const { readManifest, selection, blob, sha } = require('./selection.cjs');
 const pins = require('./runtime.json');
 const { predictedSkip } = require('./skip.cjs');
 const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
-const { minima, shapes } = require('./protocol.cjs');
+const { minima, shapes, lx53cWithheld } = require('./protocol.cjs');
 
 function runtime(dir) {
   const listing = fs.readFileSync(path.join(dir, 'files.sha256'));
@@ -52,22 +53,49 @@ function instrumentDigest() {
   return sha(Buffer.concat(instrumentFiles.map(file => fs.readFileSync(path.join(__dirname, file)))));
 }
 
-function nativeStats(batch) {
-  const empty = { pairs: 0, bodyless: 0, byShape: {}, equalChanged: {}, changed: {}, supplemental: {} };
-  for (const p of batch) {
-    if (p.role) {
-      empty.supplemental[p.role] = (empty.supplemental[p.role] || 0) + 1;
-      continue;
-    }
+function nativeStats(batch,sourceDir) {
+  const empty={pairs:0,bodyless:0,byShape:{},qualifiedByShape:{},bodylessByShape:{},offeredByShape:{},equalChanged:{},changed:{},supplemental:{}};
+  const offered=new Set();
+  for(const p of batch) {
+    if(p.role) { empty.supplemental[p.role]=(empty.supplemental[p.role]||0)+1; continue; }
     empty.pairs++;
-    if (p.a.bodyless && p.b.bodyless) empty.bodyless++;
-    empty.byShape[p.a.shape] = (empty.byShape[p.a.shape] || 0) + 1;
-    for (const [key,v] of Object.entries(p.expect)) {
-      if (v === 'equal' && p.changedSpan) empty.equalChanged[key] = (empty.equalChanged[key] || 0) + 1;
-      if (v === 'different') empty.changed[key] = (empty.changed[key] || 0) + 1;
+    empty.byShape[p.a.shape]=(empty.byShape[p.a.shape]||0)+1;
+    const withinCap=[p.a,p.b].every(side=>fs.statSync(path.join(sourceDir,side.file)).size<500000);
+    if(withinCap)empty.qualifiedByShape[p.a.shape]=(empty.qualifiedByShape[p.a.shape]||0)+1;
+    if(withinCap&&p.a.bodyless&&p.b.bodyless) {
+      empty.bodyless++;
+      empty.bodylessByShape[p.a.shape]=(empty.bodylessByShape[p.a.shape]||0)+1;
+    }
+    for(const side of [p.a,p.b]) {
+      const filename=path.join(sourceDir,side.file);
+      if(fs.statSync(filename).size>=500000) continue;
+      const key=[side.shape,side.file,side.span.start_byte,side.span.end_byte].join('\0');
+      if(!offered.has(key)) { offered.add(key); empty.offeredByShape[side.shape]=(empty.offeredByShape[side.shape]||0)+1; }
+    }
+    for(const [key,v] of Object.entries(p.expect)) {
+      if(v==='equal'&&p.changedSpan) empty.equalChanged[key]=(empty.equalChanged[key]||0)+1;
+      if(v==='different') empty.changed[key]=(empty.changed[key]||0)+1;
     }
   }
   return empty;
+}
+
+function cappedShapes(nativeBars,subjects) {
+  const caps=Object.fromEntries(['b2','b3','b5','b6','b8'].map(bar=>[bar,[]]));
+  for(const shape of shapes) {
+    if((nativeBars.b2.offeredByShape[shape]||0)<61) caps.b2.push(shape);
+    if((nativeBars.b8.offeredByShape[shape]||0)<61) caps.b8.push(shape);
+    for(const bar of ['b3','b5','b6']) {
+      const eligible=subjects.reduce((n,s)=>n+(s.counts.capEligibleByShape?.[shape]||0),0);
+      if(eligible<60||(nativeBars[bar].qualifiedByShape[shape]||0)<30)caps[bar].push(shape);
+    }
+  }
+  for(const shape of ['function','method']) {
+    if((nativeBars.b2.bodylessByShape[shape]||0)<61)caps.b2.push(shape);
+    if((nativeBars.b8.bodylessByShape[shape]||0)<61)caps.b8.push(shape);
+    for(const bar of ['b3','b5','b6'])if((nativeBars[bar].bodylessByShape[shape]||0)<30)caps[bar].push(shape);
+  }
+  return Object.fromEntries(Object.entries(caps).map(([bar,names])=>[bar,[...new Set(names)].sort()]));
 }
 
 async function freeze(args, environment) {
@@ -78,15 +106,16 @@ async function freeze(args, environment) {
   fs.mkdirSync(args.private, {mode:0o700});
   const directory = path.join(args.private,'source');
   fs.mkdirSync(directory,{mode:0o700});
-  const base = [], inputDigests = {}, accepted = [], subjects = [];
-  const variantSkips = new Map();
+  const base = [], inputDigests = {}, nativeFacts = {}, accepted = [], subjects = [], variantSkips = new Map();
   function save(filename, bytes) {
     writeNew(path.join(directory, filename), bytes);
     inputDigests[filename] = sha(bytes);
+    const parsed=native.parse(filename,bytes);
+    nativeFacts[filename]=parsed.sf ? native.list(parsed.sf).filter(entry=>!entry.reason).map(entry=>record(entry,parsed.sf,filename)) : [];
   }
   for (const [index, pin] of manifest.subjects.entries()) {
     const { files, digest: pathDigest } = selection(pin);
-    const counts = { slot:index+1, files:files.length, refusals:{}, eligible:0, eligibleByShape:{}, bodyless:0,
+    const counts = { slot:index+1, commit:pin.commit, pathDigest, files:files.length, refusals:{}, eligible:0, eligibleByShape:{}, capEligibleByShape:{}, bodyless:0,
       splitKeywordPairs:0, nativeRefusedGrammarAccepted:0 };
     const rawRows = [];
     for (const [i,item] of files.entries()) {
@@ -97,27 +126,49 @@ async function freeze(args, environment) {
       const filename = 'source-' + index + '-' + i + '.' + item.ext;
       const bytes = blob(pin.root,item.blob);
       save(filename,bytes);
-      const skip = predictedSkip(bytes);
-      if (skip) {
-        bump(counts.refusals,'skip:' + skip);
+      const skip=predictedSkip(bytes);
+      if(skip) {
+        bump(counts.refusals,'skip:'+skip);
         base.push({filename,skip,shape:[]});
         continue;
       }
-      rawRows.push({ item, filename, parsed:native.parse(item.logical,bytes) });
+      rawRows.push({ item, filename, parsed:native.parse(item.logical,bytes), bytes });
     }
     const grammar = scanGrammar(directory,rawRows.map(row => row.filename),args.runtime);
     for (let i=0;i<rawRows.length;i++) {
-      const { item, filename, parsed } = rawRows[i];
+      const { item, filename, parsed, bytes } = rawRows[i];
       const cst = grammar[i];
       counts.splitKeywordPairs += cst.splits.length;
-      if (!parsed.sf || cst.refusal) {
+      const sf=parsed.sf || (parsed.reason==='file-line-separator' ? native.ts.createSourceFile(item.logical,fatalUTF8.decode(bytes),native.ts.ScriptTarget.Latest,true) : null);
+      const entries=sf ? native.list(sf,cst.splits) : [];
+      // Native ambient sites stay frozen in the sealed plan: B8's frozen population binds plan.base.
+      // The LX-53c side reading over them is withheld (T101).
+      const directProgramVariable=e=>e.shape==='variable' && native.ts.isIdentifier(e.node.name) && e.statement?.parent===sf;
+      const lx53c=sf ? entries.filter(e=>directProgramVariable(e)&&native.isAmbient(e.node,sf)).map(e=>{
+        const flags=e.statement.declarationList.flags;
+        const keyword=flags&native.ts.NodeFlags.Const?'const':flags&native.ts.NodeFlags.Let?'let':'var';
+        return {...record(e,sf,filename),keyword};
+      }) : [];
+      const lx53cUniverse=sf ? entries.filter(directProgramVariable).map(e=>record(e,sf,filename)) : [];
+      if (parsed.reason === 'file-line-separator') {
+        const reason = parsed.reason;
+        bump(counts.refusals,reason);
+        base.push({ filename, shape:[], reason, grammatical:!cst.refusal, separators:parsed.separators || [],lx53c,lx53cUniverse });
+        continue;
+      }
+      if (cst.refusal && parsed.sf) {
+        const eligible=entries.filter(n=>!n.reason);
+        bump(counts.refusals,'grammar-refusal');
+        base.push({filename,shape:eligible.map(n=>record(n,parsed.sf,filename)),reason:'grammar-refusal',grammatical:false,lx53c,lx53cUniverse});
+        continue;
+      }
+      if (!parsed.sf) {
         const reason = parsed.reason || 'grammar-error';
         bump(counts.refusals,reason);
         if (reason === 'native-parse-refusal' && !cst.refusal) counts.nativeRefusedGrammarAccepted++;
-        base.push({ filename, shape:[], reason, grammatical:!cst.refusal, separators:parsed.separators || [] });
+        base.push({ filename, shape:[], reason, grammatical:!cst.refusal, separators:parsed.separators || [],lx53c,lx53cUniverse });
         continue;
       }
-      const entries = native.list(parsed.sf,cst.splits);
       const eligible = entries.filter(e => !e.reason);
       for (const n of entries) {
         if (n.reason) bump(counts.refusals,'declaration:' + n.reason);
@@ -125,9 +176,10 @@ async function freeze(args, environment) {
       for (const n of eligible) {
         counts.eligible++;
         bump(counts.eligibleByShape,n.shape);
+        if(bytes.length<500000)bump(counts.capEligibleByShape,n.shape);
         if (n.bodyless) counts.bodyless++;
       }
-      base.push({ filename, shape:eligible.map(n => record(n,parsed.sf,filename)) });
+      base.push({ filename, shape:eligible.map(n => record(n,parsed.sf,filename)),lx53c,lx53cUniverse });
       accepted.push({ file:item.logical, subject:String(index).padStart(4,'0'), ext:item.ext, sf:parsed.sf, eligible });
     }
     subjects.push({ pathDigest, counts });
@@ -137,12 +189,11 @@ async function freeze(args, environment) {
   const generated = {};
   let next = 0;
   function skippedVariant(bar,ext,text,skip) {
-    const bytes = Buffer.from(text);
-    const key = ext + ':' + sha(bytes);
-    const counts = variantSkips.get(key)?.counts || {};
+    const bytes=Buffer.from(text), key=ext+':'+sha(bytes);
+    const counts=variantSkips.get(key)?.counts||{};
     bump(counts,bar);
-    if (variantSkips.has(key)) return;
-    const filename = 'variant-' + next++ + '.' + ext;
+    if(variantSkips.has(key)) return;
+    const filename='variant-'+next+++'.'+ext;
     save(filename,bytes);
     variantSkips.set(key,{skip,counts});
     base.push({filename,skip,shape:[],control:true});
@@ -151,10 +202,8 @@ async function freeze(args, environment) {
     const remap = new Map();
     for (const [file,text] of files) {
       const name = 'variant-' + next++ + '.' + ext;
-      const bytes = Buffer.from(text);
-      if (predictedSkip(bytes)) throw Error('skipped file was offered to a bar');
       remap.set(file,name);
-      save(name,bytes);
+      save(name,Buffer.from(text));
     }
     for (const input of pairs) {
       input.a.file = remap.get(input.a.file);
@@ -190,25 +239,36 @@ async function freeze(args, environment) {
   }
   const owner = ownerControl();
   supply('b3','ts',owner.files,owner.pairs);
-  const total = { pairs: base.reduce((n,f)=>n+f.shape.length,0), byShape: {}, bodyless:0 };
-  for (const f of base) for (const e of f.shape) {
+  const total = {pairs:base.reduce((n,f)=>n+f.shape.length,0),byShape:{},offeredByShape:{},bodyless:0,bodylessByShape:{}};
+  const wholeFileWithholds={};
+  for(const f of base)for(const e of f.shape){
     bump(total.byShape,e.shape);
-    if (e.bodyless) total.bodyless++;
+    if(e.bodyless)total.bodyless++;
+    if(f.reason||f.skip||f.control)continue;
+    if(fs.statSync(path.join(directory,f.filename)).size>=500000)continue;
+    bump(total.offeredByShape,e.shape);
+    if(e.bodyless)bump(total.bodylessByShape,e.shape);
   }
-  const skippedVariants = {};
-  for (const {skip,counts} of variantSkips.values()) {
-    const stat = skippedVariants[skip] ||= {files:0,attempts:{}};
+  const skippedVariants={};
+  for(const {skip,counts} of variantSkips.values()) {
+    const stat=skippedVariants[skip] ||= {files:0,attempts:{}};
     stat.files++;
-    for (const [bar,n] of Object.entries(counts)) bump(stat.attempts,bar,n);
+    for(const [bar,n] of Object.entries(counts)) bump(stat.attempts,bar,n);
   }
-  const nativeBars = Object.fromEntries(Object.entries(bars).map(([name,pairs])=>[name,nativeStats(pairs)]));
+  for(const f of base) {
+    if(f.reason && !f.control) bump(wholeFileWithholds,f.reason);
+    if(f.skip && !f.control) bump(wholeFileWithholds,'skip:'+f.skip);
+  }
+  const nativeBars = Object.fromEntries(Object.entries(bars).map(([name,pairs])=>[name,nativeStats(pairs,directory)]));
   nativeBars.b8 = total;
+  const caps=cappedShapes(nativeBars,subjects);
   const seal = { version:1, manifest:manifest.sha256, runtime:digest, instrument:instrumentDigest(),
-    subjects:subjects.map(s=>s.pathDigest), inputDigests, bars, base };
+    subjects:subjects.map(s=>s.pathDigest), inputDigests, nativeFacts, bars, base, cappedShapes:caps };
   const bytes = Buffer.from(JSON.stringify(seal) + '\n');
   const receipt = { version:1, manifest:manifest.sha256, plan:sha(bytes), runtime:digest,
-    instrument:seal.instrument, node:pins.node, subjects:subjects.map(s=>s.counts),
-    minima, shapes, seeds:{b3:5403,b5:5405,b6:5406}, nativeBars, generated, skippedVariants };
+    instrument:seal.instrument, node:pins.node, subjects:subjects.map(s=>s.counts), wholeFileWithholds,
+    lx53c:lx53cWithheld(),
+    minima, shapes, seeds:{b3:5403,b5:5405,b6:5406}, nativeBars, generated, skippedVariants, cappedShapes:caps };
   writeNew(path.join(args.private,'private-plan.json'),bytes);
   writeNew(path.join(args.private,'preflight.json'),JSON.stringify(receipt,null,2)+'\n');
 }
@@ -216,16 +276,23 @@ async function freeze(args, environment) {
 function options(argv) {
   const mode = argv.shift();
   const fields = new Set(mode === 'dry' ? ['manifest','runtime','private'] :
-    mode === 'run' ? ['manifest','runtime','private','reader','commit','seal'] : []);
+    mode === 'run' ? ['manifest','runtime','private','reader','commit','seal'] :
+    mode === 'regrade' ? ['runtime','private','prior','reader','commit','repair-shapes'] : []);
   const args = {};
+  const optional=new Set(mode==='run'?['carry']:[]);
   while (argv.length) {
     const key = argv.shift();
     const value = argv.shift();
-    if (!key.startsWith('--') || !fields.delete(key.slice(2)) || !value) throw Error('invalid or repeated argument');
-    args[key.slice(2)] = ['--commit','--seal'].includes(key) ? value : path.resolve(value);
+    if (!key.startsWith('--') || !value) throw Error('invalid or repeated argument');
+    const name=key.slice(2);
+    if(fields.has(name)) fields.delete(name);
+    else if(optional.has(name)) optional.delete(name);
+    else throw Error('invalid or repeated argument');
+    args[name] = ['commit','seal','repair-shapes'].includes(name) ? value : path.resolve(value);
   }
-  if (fields.size || !['dry','run'].includes(mode)) throw Error('use dry or run with the documented arguments');
+  if (fields.size || !['dry','run','regrade'].includes(mode)) throw Error('use dry, run or regrade with the documented arguments');
   args.runtime = fs.realpathSync(args.runtime);
+  if(mode==='regrade') args.repairShapes=args['repair-shapes'].split(',');
   return { mode, args };
 }
 
@@ -233,6 +300,8 @@ async function main() {
   const { mode,args } = options(process.argv.slice(2));
   const environment = runtime(args.runtime);
   if (mode === 'dry') await freeze(args,environment);
-  else require('./grade.cjs').run(args,environment.digest,instrumentDigest());
+  else if(mode==='run') require('./grade.cjs').run(args,environment.digest,instrumentDigest());
+  else require('./grade.cjs').runRegrade(args,environment.digest,instrumentDigest());
 }
-main().catch(e => { console.error('TypeScript holdout: ' + e.message); process.exitCode = 1; });
+if(require.main===module) main().catch(e => { console.error('TypeScript holdout: ' + e.message); process.exitCode = 1; });
+module.exports={nativeStats,cappedShapes};

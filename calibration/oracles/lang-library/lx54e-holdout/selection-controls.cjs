@@ -1,0 +1,33 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const {readManifest,selection,sha}=require('./selection.cjs');
+const scratch=process.argv[2];
+if(!scratch) throw Error('provide a workspace scratch directory');
+const root=fs.mkdtempSync(path.join(scratch,'lx54e-selection-'));
+const git=(...args)=>execFileSync('git',['-C',root,...args],{stdio:['ignore','pipe','pipe']});
+fs.writeFileSync(path.join(root,'a.ts'),'export const a = 1;\n');
+fs.writeFileSync(path.join(root,'b.ts'),'export const b = 2;\n');
+fs.writeFileSync(path.join(root,'c.tsx'),'export const C = 3;\n');
+git('init','-q');
+git('add','.');
+git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','selection fixture');
+const commit=git('rev-parse','HEAD').toString().trim();
+const paths=['b.ts'];
+const digest=require('node:crypto').createHash('sha256').update('b.ts\0').digest('hex');
+const manifest=path.join(root,'manifest.json');
+function write(subject){fs.writeFileSync(manifest,JSON.stringify({subjects:[subject]}));}
+write({root,commit,paths,pathSHA256:digest});
+const selected=selection(readManifest(manifest).subjects[0]);
+assert.equal(selected.files.length,1);
+assert.equal(selected.files[0].logical,'b.ts');
+assert.equal(selected.digest,digest);
+write({root,commit,paths:['missing.ts']});
+assert.throws(()=>selection(readManifest(manifest).subjects[0]),/not present/);
+write({root,commit,paths:['b.ts','a.ts']});
+assert.throws(()=>selection(readManifest(manifest).subjects[0]),/byte-sorted/);
+assert.equal(sha(Buffer.from('x')),'2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881');
+console.log('Exact selection allowlist, tracked path digest, missing path and canonical ordering controls passed.');

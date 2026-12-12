@@ -32,7 +32,7 @@ function parse(file, raw) {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const separators = fileSeparators.filter(([,pattern]) => pattern.test(text)).map(([kind]) => kind);
   if (sf.parseDiagnostics.length) return { reason: 'native-parse-refusal', diagnostics: sf.parseDiagnostics.map(d => d.code), separators };
-  if (separators.length) return { reason: 'file-line-separator', separators };
+  if (separators.length) return { reason: 'file-line-separator', separators, sf };
   return { sf };
 }
 
@@ -228,4 +228,4 @@ function groups(entries) {
   }
   return out;
 }
-module.exports = { ts, kindSets, parse, list, tokens, streams, same, groups, visible };
+module.exports = { ts, kindSets, parse, list, tokens, streams, same, groups, visible, isAmbient };
