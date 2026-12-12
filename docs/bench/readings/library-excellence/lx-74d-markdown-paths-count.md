@@ -122,90 +122,180 @@ the 105 name-tier silences, N5 hazards (all 0), N6 no-entry files (0), N7
 K8 container 114 and setext 14 before, container 114 and setext 8 after, no
 new cause.
 
-## Build bars on development inputs (FIX 1)
+## Build bars on development inputs (FIX 2)
 
 The product at FIX 1 against the native witness, over the 2,439 pool
-revisions and 309 seeded cases. `lx74d-evidence.py` runs the candidate and
-main builds of `_adapter/delta.go`. Each returns the delta document as the
-exact bytes `json.Marshal` emits, plus each entry's bytes. The native document
-is `lx74d_predict.py`. The aggregate (`evidence.json`) has SHA-256
-`bbb72b128d82faa1a8197de4dc7e1621e97402e59bf936774043dc3e50e3cae9`, and the
-seed file `8a174b27b39eea7b6b2e3f2d923b14b7a2bab9e18e6a9eae38c9c0f9cbafedbe`
-(seed 7474). Mismatch receipts are plain JSON. There were none. Instrument
-SHA-256 as committed: `lx74d-evidence.py`
-`37b2d3ed683a0af695f0d781e10bfd43ec081d7290c2fa172262690b1e30fd98`,
+revisions, 309 seeded cases and 87 authored cases. `lx74d-evidence.py` runs
+the candidate and main builds of `_adapter/delta.go`. Each returns the delta
+document as the exact bytes `json.Marshal` emits, each entry's bytes, and the
+two door results the view was given, marshalled before the view runs. The native document is
+`lx74d_predict.py`. The aggregate (`evidence.json`) has SHA-256
+`243bd6d91783bcd1c704d62734371272e9571ec058f177298723618cf8c50817`, the seed
+file `8a174b27b39eea7b6b2e3f2d923b14b7a2bab9e18e6a9eae38c9c0f9cbafedbe`
+(seed 7474, unchanged from FIX 1) and the authored-input file
+`c8a7074dc9b56cdf9fb49ccecf914ff294c4f6f08869b71fb82546cf4755c870`. Two
+runs wrote all three files byte for byte. Mismatch receipts are plain JSON.
+There were none. Instrument SHA-256 as committed: `lx74d-evidence.py`
+`4724ce7bbbbd83515b07f18ddacd01a40058a53a83a6199a3c7b23f35e78b7b2`,
 `lx74d_predict.py`
-`70a82c1993ab255a030d61f2b2bd3618ea155780bf8a3b0c49a53d421a959b40`,
+`4d622809f4a51d220b6c68aa908f94737a6b3e17a57c126429e78d2454aa3b8a`,
 `_adapter/delta.go`
-`b2c080c56a1513db2ce0a67c580bc8154d61f19441861d0fa10d4ced7b48817b`,
+`b888f256b917d54df488ef3ccc7400944809f8d5b0b26d51aed362e248125586`,
 `lx74d-b4-parity.py`
-`23a276611d1a85c9fa29d1f1441094476f5f3d4cc11d7202f37479ffe648618a`. The
-candidate adapter was built from FIX 1 commit
-`ed7c4fff4b1ac85ee47099c08cadf046b4d3b1ec` (tree
-`e76ec09532221122661106f6d5cb0779d9002c67`, the same tree as the
-re-authored `7f081aa30e54d11638ef041808d955523895b38d`). Its binary is
-`34eda0dab1c6c6412afe27c3471e4ae2cd6dea2aa55c0bfa3c6817ce099fc0ee`. The main
-adapter was built from `26521f2cda23fc5a679f84b5d7c2329438829c47`, binary
-`659199e5a9fa368fdb9a74b2934a6fedcb5ee5ed1dde3e4103fa0ec45f835ec8`. The LX-74c
-census aggregate is
-`66715d776b965f9a279a4baab9d036fb78976194a97e46b0e9706a3f3b50959f`.
-The figures above came from a run made before a dead no-op loop was
-deleted from the residual reconciliation. Rerun as committed, the script
-writes the same `evidence.json` and seed file byte for byte.
+`23a276611d1a85c9fa29d1f1441094476f5f3d4cc11d7202f37479ffe648618a`.
 
-- B1: the witness input holds every endpoint on a usable, path-usable side,
-  with public names: 75,955 pool endpoints on 4,510 sides, including all
-  25,813 usable path-tier endpoints (the N1 floor), and 80,464 seeded.
+Build binding. The candidate adapter was built from the product source of
+`4aaf03ce7e48f40eb6751e5294a1f6e3aa84f701` (tree
+`6a41f28fbc867db27b451955c5098352b9dff5d2`), binary
+`4d72c9b6415d1465dfa0f94ac3ca26cfa8c782a51dc29055a9fea2889a66d561`. The main
+adapter was built from `26521f2cda23fc5a679f84b5d7c2329438829c47`, binary
+`d400abacc991eb15c4541974dfa283ac9f2cea6889d778b30bbd17713808ad42`. The FIX 1
+record wrongly said the FIX 1 build commit
+`ed7c4fff4b1ac85ee47099c08cadf046b4d3b1ec` had the same tree as the
+delivered fix commit. It does not: `ed7c4fff4` has tree
+`e76ec09532221122661106f6d5cb0779d9002c67` (also the tree of the re-authored
+`7f081aa30e54d11638ef041808d955523895b38d`), and the delivered
+`66946c8c80008007068492cec307cc451506cc0d` has tree
+`69d051e398e75af34bed84d6c311da7942abdcb0`. The two differ only in
+`test_lx74d_b8_reconciliation.py` and the change note. `pkg/`, `cmd/`,
+`internal/`, `go.mod` and `go.sum` are identical across `ed7c4fff4`,
+`66946c8c8` and `4aaf03ce7`, and neither of the first two holds the adapter,
+which was copied in from the working tree for each build. The LX-74c census
+aggregate is
+`66715d776b965f9a279a4baab9d036fb78976194a97e46b0e9706a3f3b50959f`.
+
+- B1: the witness input holds every endpoint on a usable, path-usable side
+  of door output, with public names: 75,955 pool endpoints on 4,510 sides,
+  including all 25,813 usable path-tier endpoints (the N1 floor), and 80,464
+  seeded. The file is byte-identical to the FIX 1 input (SHA-256
+  `cc63b324c9bbe8873027fa86cff077b43b23771b59ff41da7e415a9f37a905d4`).
   `TestLX74dPathWitnessDevelopmentReplay` read it with zero mismatches over
   156,419 endpoints on 5,103 sides.
-- B2: every product entry, in emitted order, with its full identity and a
-  projection of each before and after record to eight fields (`name`,
-  `package`, `kind`, `signature`, `line`, `end_line`, and the node's
-  `start_byte` and `end_byte`), and every residual, equals the native
-  document. No bar grades the other record fields: `key`, `canonical`,
-  `tier`, `body_fingerprint`, `signature_fingerprint`,
-  `fingerprint_withheld`, the node's line and column fields, and the rest
-  of the symbol record. B3 compares them by bytes only for entries without
-  `heading_path` and for documents with no path-tier group. Pool: 6,876 of 6,876
-  entries, 1,396 of them path-tier. Seeds: 718 of 718. Zero missing, extra,
-  different or reordered. The 9 generated-skip revisions are handled as on
-  main (P6) and graded against main's bytes.
+- B2: every product entry, in emitted order, with its full identity, and
+  every residual, equals the native document. The native side attests eight
+  fields of each record (`name`, `package`, `kind`, `signature`, `line`,
+  `end_line`, and the node's `start_byte` and `end_byte`). Each emitted
+  before and after record is also bound to the occurrence the door returned
+  at the same node span: it must equal that symbol field for field (`key`,
+  `canonical`, `tier`, both fingerprints, `fingerprint_withheld`, every node
+  field and the rest). Its fingerprints must agree with what the native side
+  attests: a signature digest, a body digest exactly when the written body is
+  not blank, and in a changed pair, a different signature digest exactly at a
+  level change and a different body digest exactly at a body change. The
+  results are captured before the view runs, so a view that wrote into an
+  input symbol would emit a record the door never returned. The control op
+  `view-writes` does exactly that, and B2 rejects it: the control test fails
+  under an adapter that captures the results after the view and passes
+  under the committed one. Pool:
+  6,876 of 6,876 entries (1,396 path-tier) and 11,258 bound records. Seeds:
+  718 of 718 entries and 908 records. Authored: 14 of 14 entries and 14
+  records. Zero missing, extra, different or reordered. The 9
+  generated-skip revisions are handled as on main (P6) and graded against
+  main's bytes.
 - B3: 2,352 pool documents with no path-tier group are byte-identical to
   main's. In the 87 with one, every entry without `heading_path` is
   byte-identical to main's, and the residual counts reconcile with the
-  witness reason by reason. The 284 seeded path-tier documents and 25
-  seeded whole documents agree too.
-- Ledger: each N2 outcome and each fixture shape reaches 30 graded cases.
-  Seeded edits top up a short label, and clean pairs are not seeded.
-  Natural plus seeded: changed level 0+60, body 32+1, both 0+30; added
-  42+62; removed 7+81; path `unknown-occurrence` 13+65; ancestor
-  `unknown-identity` 0+62; section `unknown-identity` 0+41; unusable-side
-  members 5+25. Clean pairs read 85 natural plus 252 from documents seeded
-  for other labels, 337 graded (S01 85+262). The clean-pair floor is met
-  naturally (85 of 30), and no seed targets clean pairs. For the shapes, the least-supplied
-  ones read: S04 retitled ancestor with a name-tier sibling 2+37, S05/S06
-  re-levelled ancestor 0+30 each, S10 two ancestors of one name 0+30, S11
-  userinfo ancestor 0+32, S16 unusable side 5+25. The no-repeat control
-  has 2,338 natural cases. Five labels cannot occur in door output: an
-  ancestor that is not exact, a path-tier member that is not exact
-  (`no-fingerprint`), and a heading dropped by the caller (tiling
+  witness reason by reason, `no-fingerprint` included. The document fields
+  `path` and `partial` equal main's. The 284 seeded and
+  87 authored path-tier documents and the 25 seeded whole documents agree too.
+- Ledger: each N2 outcome and each fixture shape reaches 30 graded cases
+  (table below). Natural cases come from pool history. Seeded edits of pool
+  documents top up a short label, and clean pairs are not seeded. Authored
+  inputs are a third top-up class beside the seeded edits (next item). A
+  graded case counts toward every label it reads, so authored cases also add
+  to labels that natural or seeded cases already cover, such as clean pairs
+  and ancestor `unknown-identity`. Natural and seeded counts are unchanged
+  from FIX 1.
+- Authored: five labels cannot occur in door output: S12, S13, S14,
+  `no-fingerprint` and tiling `unknown-identity`. They come from three
+  conditions: a non-exact ancestor (S12), a non-exact path member (S13 and
+  `no-fingerprint`) and a heading dropped by the caller (S14 and tiling
   `unknown-identity`). A usable side has every section exact, and the door
-  drops no heading. The Go fixtures in `delta_markdown_path_test.go` carry
-  those five.
+  drops no heading. They are graded
+  through the view with authored inputs. Each input is a pool document and
+  a copy. The adapter applies the authored edit to the door's result before
+  the view reads it: it clears one section's signature fingerprint, or drops
+  one section after the first. `lx74d_predict.apply_edits` gives the native
+  side the same edit. The coverage is narrow:
+  - 87 cases from three constructions: 30 for S12 (non-exact ancestor), 27
+    for S13 (non-exact path member) and 30 for S14 (dropped heading).
+    `no-fingerprint` is counted off the S13 and S12 cases, and tiling
+    `unknown-identity` off the S14 cases. Three S12 cases also read S13.
+  - Every edit is on side 0.
+  - All 30 drop cases have identical before and after bytes.
+  - None of the 14 authored entries is path-tier, so the authored cases
+    grade residuals, not path-tier entries.
+  - "Not exact" is reached only by an empty signature fingerprint, never by
+    a withheld fingerprint, a missing body hash or a stray body hash.
+
+| Label | Natural | Seeded | Authored | Graded |
+| --- | ---: | ---: | ---: | ---: |
+| `S01-repeat-two-parents` | 85 | 262 | 53 | 400 |
+| `S02-repeat-one-parent` | 13 | 65 | 6 | 84 |
+| `S03-level-skip` | 35 | 174 | 31 | 240 |
+| `S04-ancestor-retitled-name-tier-sibling` | 2 | 37 | 0 | 39 |
+| `S05-ancestor-relevelled-equal-text` | 0 | 30 | 0 | 30 |
+| `S06-ancestor-relevelled-closing-hashes` | 0 | 30 | 0 | 30 |
+| `S07-subtree-moved` | 5 | 49 | 0 | 54 |
+| `S08-unique-before-repeated-after` | 11 | 49 | 4 | 64 |
+| `S09-top-level-beside-nested` | 8 | 45 | 11 | 64 |
+| `S10-two-ancestors-one-name` | 0 | 30 | 0 | 30 |
+| `S11-ancestor-userinfo-altered` | 0 | 32 | 0 | 32 |
+| `S12-ancestor-not-exact` | 0 | 0 | 31 | 31 |
+| `S13-path-member-not-exact` | 0 | 0 | 30 | 30 |
+| `S14-heading-dropped-by-caller` | 0 | 0 | 30 | 30 |
+| `S15-added-name-under-other-path` | 41 | 62 | 0 | 103 |
+| `S16-unusable-side` | 5 | 25 | 0 | 30 |
+| `S17-no-repeat-control` | 2,338 | 0 | 0 | 2,338 |
+| `added` | 42 | 62 | 0 | 104 |
+| `changed:body` | 32 | 1 | 0 | 33 |
+| `changed:both` | 0 | 30 | 0 | 30 |
+| `changed:level` | 0 | 60 | 0 | 60 |
+| `clean-pair` | 85 | 252 | 53 | 390 |
+| `no-fingerprint` | 0 | 0 | 30 | 30 |
+| `removed` | 7 | 81 | 0 | 88 |
+| `unknown-identity-ancestor` | 0 | 62 | 31 | 93 |
+| `unknown-identity-section` | 0 | 41 | 0 | 41 |
+| `unknown-identity-tiling` | 0 | 0 | 30 | 30 |
+| `unknown-occurrence` | 13 | 65 | 6 | 84 |
+| `unusable-side-members` | 5 | 25 | 0 | 30 |
+
 - B4: `lx74d-b4-parity.py` replays the LX-5a Go history (1,027 revisions)
   and the LX-54d Python development history (1,436 revisions) through
   both adapters, with zero byte differences.
 - B5: all ten corrupted witnesses are rejected. Nine are applied to 30
   graded cases each. The userinfo-only element corruption is applied to the
-  one seeded case with a URL ancestor.
+  one seeded case with a URL ancestor. The record mutant, a path-tier
+  entry's before-body fingerprint changed to another valid digest, is
+  applied to 30 graded cases. B2 rejects all 30. The FIX 1 eight-field
+  comparison accepted all 30. The document-field mutant (`path` set to
+  `other.md` and `partial` to true in a path-tier document) is applied to 30
+  path-tier cases. B3 rejects all 30. B2 alone accepts it.
 - B6: the LX-74c census reruns with no new cause (above).
-- B8: a second candidate run over all 2,748 requests is byte-identical.
+- B8: a second candidate run over all 2,835 requests is byte-identical.
 
 ## Holdout
 
 The T67-R3 holdout is sealed and was not opened. No count above depends on
-holdout data. The note fixes the holdout floors at the count ruling from
-N2. T85 states none, so they remain for the architect.
+holdout data. The holdout floors, admission, seeding and checks are fixed
+by architect ruling T106.
+
+Development figures T106-R10 asks for, development only. They come from a
+native-only pass (`lx74d-native.cjs` and `lx74d_predict.py`, no product
+build) over the same 2,439 pool revisions, with the ledger's labels. The
+pooled totals equal the ledger and N1 above.
+
+| Subject | Revisions | Natural clean-pair cases | R4 j cases (`added` + `removed` + `changed` body + path `unknown-occurrence`) | Usable repeat endpoints | Same, capped at 200 a revision |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| book | 746 | 0 | 0 (0 + 0 + 0 + 0) | 0 | 0 |
+| community | 357 | 13 | 3 (0 + 1 + 2 + 0) | 97 | 97 |
+| docusaurus | 380 | 38 | 43 (34 + 4 + 5 + 0) | 24,500 | 6,958 |
+| kit | 490 | 28 | 43 (7 + 2 + 21 + 13) | 1,190 | 1,190 |
+| reference | 466 | 6 | 5 (1 + 0 + 4 + 0) | 26 | 26 |
+| Pooled | 2,439 | 85 | 94 (42 + 7 + 32 + 13) | 25,813 | 8,271 |
+
+The cap binds in 32 docusaurus revisions and nowhere else. One fifth of the
+capped supply is 1,654, so the R4 k floor is the lesser value, 1,000.
 
 ## Status
 
