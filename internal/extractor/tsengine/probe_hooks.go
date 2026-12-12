@@ -16,6 +16,7 @@ var (
 	queryRunHook atomic.Pointer[func(src string) error]
 	queryRunDone atomic.Pointer[func(src string, err error)]
 	discardedUse atomic.Pointer[func(call string)]
+	rootFlagHook atomic.Pointer[func(flagged bool, err error) bool]
 	discarded    sync.Map // *Parser -> struct{}: parsers whose lease was discarded
 )
 
@@ -50,6 +51,24 @@ func SetDiscardedUse(f func(call string)) (restore func()) {
 		return swapHook(&discardedUse, nil)
 	}
 	return swapHook(&discardedUse, &f)
+}
+
+// SetRootErrorFlagHook installs f, called with every RootErrorFlag result
+// (LX-3c N3c-D2.3). f returns the flag the caller sees: it may force a clear
+// flag to read set, and a set flag stays set whatever f returns. Nil removes
+// the hook.
+func SetRootErrorFlagHook(f func(flagged bool, err error) bool) (restore func()) {
+	if f == nil {
+		return swapHook(&rootFlagHook, nil)
+	}
+	return swapHook(&rootFlagHook, &f)
+}
+
+func probeRootErrorFlag(flagged bool, err error) bool {
+	if f := rootFlagHook.Load(); f != nil {
+		return (*f)(flagged, err) || flagged
+	}
+	return flagged
 }
 
 func probeQueryRun(q *Query) error {

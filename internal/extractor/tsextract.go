@@ -966,6 +966,15 @@ type tsErrorRun struct {
 
 func (r *tsErrorRun) run() (SyntaxReport, error) {
 	if !r.done {
+		// LX-3c: a root whose error cost is zero holds no ERROR and no MISSING
+		// node, so the error query would match nothing: the report is clean and
+		// the query does not run. A set flag, or a flag read that fails, runs
+		// the query as before, and its outcome decides. A failed flag read is
+		// not a fault.
+		if flagged, err := r.tree.RootErrorFlag(); !flagged && err == nil {
+			r.report, r.err, r.done = cleanSyntax(), nil, true
+			return r.report, r.err
+		}
 		r.report, r.err = tsSyntax(r.p, r.tree, r.src)
 		r.done = true
 	}

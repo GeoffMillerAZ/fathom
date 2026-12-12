@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
@@ -41,6 +42,9 @@ func TestReaderSyntaxQueryFailureIsIncomplete(t *testing.T) {
 				return nil
 			})
 			defer restore()
+			// LX-3c: the root error flag is forced set, so a clean file reaches
+			// the failing query as on the base.
+			defer tsengine.SetRootErrorFlagHook(func(bool, error) bool { return true })()
 			got, err := r.Extract(context.Background(), File{Path: path, Src: []byte(src)})
 			if err != nil {
 				t.Fatal(err)
@@ -61,10 +65,31 @@ func TestReaderSyntaxQueryFailureIsIncomplete(t *testing.T) {
 			}
 		})
 	}
+	// LX-3c: with no hook, a clean file with the failure installed never
+	// reaches the query, and reads complete and clean.
+	t.Run("clean-flag-skips-the-failing-query", func(t *testing.T) {
+		src := []byte("/** Doc. */\nexport function f(a: number): number { return a + 1 }\n")
+		clean, err := r.Extract(context.Background(), File{Path: "doc.ts", Src: src})
+		if err != nil || clean.Incomplete {
+			t.Fatalf("read: %v %+v", err, clean.Notes)
+		}
+		restore := tsengine.SetQueryRunHook(func(q string) error {
+			if q == lx53bErrorQuery {
+				return errors.New("injected error-query fault")
+			}
+			return nil
+		})
+		defer restore()
+		got, err := r.Extract(context.Background(), File{Path: "doc.ts", Src: src})
+		if err != nil || got.Incomplete || got.SyntaxErrorCount != 0 || len(got.Symbols) != len(clean.Symbols) {
+			t.Fatalf("err %v, incomplete %v %+v, syntax %d, symbols %d of %d", err, got.Incomplete, got.Notes, got.SyntaxErrorCount, len(got.Symbols), len(clean.Symbols))
+		}
+	})
 }
 
-// N-B1a through the reader: one run of the error query for every TypeScript,
-// TSX and JavaScript file.
+// N-B1a through the reader, as LX-3c gives it: no run of the error query on a
+// clean TypeScript, TSX or JavaScript file (its root error flag is clear), one
+// on a broken one, never two.
 func TestReaderRunsErrorQueryOnce(t *testing.T) {
 	r, err := New()
 	if err != nil {
@@ -75,9 +100,15 @@ func TestReaderRunsErrorQueryOnce(t *testing.T) {
 		"clean.ts": "export function f(a: number): number { return a + 1 }\n",
 		"bad.ts":   "export const broken: = ;\n",
 		"v.tsx":    "export const V = () => <div>{1}</div>;\n",
+		"bad.tsx":  "export const A = () => <div>{</div>;\n",
 		"clean.js": "function f(a) { return a + 1 }\n",
 		"m.mjs":    "export function m() {}\n",
+		"bad.js":   "const x = ;\n",
 	} {
+		want := 0
+		if strings.HasPrefix(path, "bad.") {
+			want = 1
+		}
 		var runs int
 		restore := tsengine.SetQueryRunHook(func(q string) error {
 			if q == lx53bErrorQuery {
@@ -87,8 +118,8 @@ func TestReaderRunsErrorQueryOnce(t *testing.T) {
 		})
 		_, err := r.Extract(context.Background(), File{Path: path, Src: []byte(src)})
 		restore()
-		if err != nil || runs != 1 {
-			t.Errorf("%s: %d runs of the error query (%v), want 1", path, runs, err)
+		if err != nil || runs != want {
+			t.Errorf("%s: %d runs of the error query (%v), want %d", path, runs, err, want)
 		}
 	}
 }

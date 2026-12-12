@@ -1,8 +1,6 @@
 package tsengine
 
-// LX-3c N3c-D4, the layout control, as ruling F185 reads it. This file holds
-// the part of TestRootErrorLayout that reads the root's layout and the error
-// query, and no root error flag.
+// LX-3c N3c-D4, the layout control of RootErrorFlag, as ruling F185 reads it.
 
 import (
 	"bytes"
@@ -168,18 +166,24 @@ func rootPaddingProblem(entry string, padding uint32, list map[string]bool) stri
 	return ""
 }
 
-// TestRootErrorLayout binds the private layout the root error flag reads to
-// the runtime of every blob (N3c-D4 as ruling F185 reads it). For every lock
-// row and every entry point, from committed fixtures: the clean fixture is at
-// least 300 bytes and five lines, its root padding is above zero (exactly zero
-// on the list of F185-R3), and on the clean and the error fixture the
-// structural canaries and the row canary hold; the error query matches
-// nothing on the clean fixture and something on the error fixture. A missing
-// fixture fails. The hidden-MISSING fixture's error query matches nothing.
+// TestRootErrorLayout binds the private layout RootErrorFlag reads to the
+// runtime of every blob (N3c-D4 as ruling F185 reads it). (a) The lock's core
+// is the one the offsets were read from. (b, c) For every lock row and every
+// entry point, from committed fixtures: the clean fixture is at least 300
+// bytes and five lines, its root padding is above zero (exactly zero on the
+// list of F185-R3), and on the clean and the error fixture the structural
+// canaries and the row canary hold; the clean fixture reads flag clear and no
+// error-query match, the error fixture flag set and a match. A missing fixture
+// fails. (d) The hidden-MISSING fixture reads flag set with no match. (e) A
+// closed parser reads flagged with an error.
 func TestRootErrorLayout(t *testing.T) {
 	lock, err := LoadGrammarLock()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if lock.Core.Tag != rootErrorCoreTag || lock.Core.Commit != rootErrorCoreCommit {
+		t.Fatalf("the lock's core is %s %s, RootErrorFlag's offsets were read from %s %s: re-derive them from lib/src/subtree.h before re-pinning",
+			lock.Core.Tag, lock.Core.Commit, rootErrorCoreTag, rootErrorCoreCommit)
 	}
 	ctx := context.Background()
 	for _, row := range lock.Grammars {
@@ -209,19 +213,25 @@ func TestRootErrorLayout(t *testing.T) {
 						t.Fatal(err)
 					}
 					l := readRootLayout(t, p, tree)
+					flagged, ferr := tree.RootErrorFlag()
 					ms, err := q.Run(tree)
 					tree.Close()
 					if err != nil {
 						t.Fatal(err)
 					}
+					if ferr != nil {
+						t.Fatalf("%s fixture: RootErrorFlag: %v", c.kind, ferr)
+					}
 					checkRootLayout(t, c.kind, l)
-					t.Logf("%s: padding %d (row %d), size %d (row %d), end %d (row %d), error matches %d",
-						c.kind, l.padBytes, l.padRow, l.sizeBytes, l.sizeRow, l.end, l.endRow, len(ms))
+					t.Logf("%s: padding %d (row %d), size %d (row %d), end %d (row %d), flag %v, error matches %d",
+						c.kind, l.padBytes, l.padRow, l.sizeBytes, l.sizeRow, l.end, l.endRow, flagged, len(ms))
 					switch {
-					case c.kind == "clean" && len(ms) != 0:
-						t.Errorf("clean fixture: the error query matches %d", len(ms))
-					case c.kind == "error" && len(ms) == 0:
-						t.Error("error fixture: the error query matches nothing")
+					case !flagged && len(ms) != 0:
+						t.Errorf("%s fixture: flag clear while the error query matches %d", c.kind, len(ms))
+					case c.kind == "clean" && (flagged || len(ms) != 0):
+						t.Errorf("clean fixture: flag %v and %d error matches, want clear and 0", flagged, len(ms))
+					case c.kind == "error" && (!flagged || len(ms) == 0):
+						t.Errorf("error fixture: flag %v and %d error matches, want set and above 0", flagged, len(ms))
 					}
 					if c.kind == "clean" {
 						if problem := rootPaddingProblem(entry, l.padBytes, rootPaddingZero); problem != "" {
@@ -251,12 +261,30 @@ func TestRootErrorLayout(t *testing.T) {
 		}
 		defer tree.Close()
 		checkRootLayout(t, kind, readRootLayout(t, p, tree))
+		flagged, ferr := tree.RootErrorFlag()
 		ms, err := q.Run(tree)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(ms) != 0 {
-			t.Errorf("hidden-missing fixture: the error query matches %d, want 0", len(ms))
+		t.Logf("hidden-missing: flag %v (err %v), error matches %d", flagged, ferr, len(ms))
+		if ferr != nil || !flagged || len(ms) != 0 {
+			t.Errorf("hidden-missing fixture: flag %v (err %v) and %d error matches, want set, no error and 0", flagged, ferr, len(ms))
+		}
+	})
+	t.Run("closed-parser", func(t *testing.T) {
+		p, err := NewParser(ctx, "python", "tree_sitter_python")
+		if err != nil {
+			t.Fatal(err)
+		}
+		tree, err := p.Parse([]byte("x = 1\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Close()
+		flagged, ferr := tree.RootErrorFlag()
+		tree.Close()
+		if !flagged || ferr == nil {
+			t.Errorf("closed parser: flag %v, err %v, want flagged with an error", flagged, ferr)
 		}
 	})
 }

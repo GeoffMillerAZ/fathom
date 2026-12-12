@@ -53,13 +53,33 @@ func countDiscardedUse(t *testing.T) *atomic.Int64 {
 	return &n
 }
 
+// forceRootFlag makes every RootErrorFlag read set while it is installed
+// (LX-3c N3c-D2.3), so a clean file runs the error query as on the base.
+func forceRootFlag(t *testing.T) {
+	t.Helper()
+	t.Cleanup(tsengine.SetRootErrorFlagHook(func(bool, error) bool { return true }))
+}
+
 // oneErrorRun is the N-B1a bar for one whole-file read of TypeScript, TSX or
-// JavaScript.
+// JavaScript whose root error flag is set.
 func oneErrorRun(runs int64) error {
 	if runs != 1 {
 		return fmt.Errorf("%d runs of the error query, want 1", runs)
 	}
 	return nil
+}
+
+// errorRuns is N-B1a in the form LX-3c gives it: zero runs of the error query
+// on a file whose root error flag is clear, exactly one on a file whose flag
+// is set, never two.
+func errorRuns(runs int64, flagged bool) error {
+	if !flagged {
+		if runs != 0 {
+			return fmt.Errorf("%d runs of the error query on a clear flag, want 0", runs)
+		}
+		return nil
+	}
+	return oneErrorRun(runs)
 }
 
 // faultGraded is the N-D2b bar for a read whose error query failed.
@@ -83,6 +103,18 @@ func lx53bExtractor(t *testing.T, dialect string) *TSExtractor {
 	return e
 }
 
+// lx53bBroken are the files of lx53bFiles with a syntax error, one or more per
+// dialect (TypeScript, TSX, JavaScript): their root error flag is set.
+var lx53bBroken = map[string]bool{"bad.ts": true, "bad.tsx": true, "bad.js": true}
+
+// lx3cHiddenMissing is a file whose tree holds a hidden MISSING terminal, so
+// its root error flag is set and the error query matches nothing (N3c-D2.4),
+// from a dialect with no pre-parse step. It is the text of
+// pkg/lang/deps/testdata/needs/fixture/lib/e/e.go read as Kotlin, one of the
+// inputs the LX-3c sizing probe listed outside C#.
+var lx3cHiddenMissing = struct{ dialect, path, src string }{"kotlin", "e.kt",
+	"// Package e is reached by a linkname line.\npackage e\n\n// E is the linkname target.\nfunc E() int { return 3 }\n"}
+
 var lx53bFiles = []struct{ dialect, path, src string }{
 	{"typescript", "clean.ts", "/** Doc. */\nexport function f(a: number): number { return a + 1 }\nexport class C { m() { return 1 } }\n"},
 	{"typescript", "bad.ts", "export const broken: = ;\nexport function g() {}\n"},
@@ -100,9 +132,11 @@ var lx53bFiles = []struct{ dialect, path, src string }{
 	{"javascript", "view.jsx", "export const V = () => <div>{1}</div>;\n"},
 }
 
-// N-D2a, N-B1a: a whole-file read of TypeScript, TSX or JavaScript runs the
-// error query once, whether the door is asked for fingerprints, the syntax
-// report or both.
+// N-D2a, N-B1a as LX-3c gives it: a whole-file read of TypeScript, TSX or
+// JavaScript runs the error query never on a clean file (its root error flag
+// is clear) and once on a broken one, whether the door is asked for
+// fingerprints, the syntax report or both. A hidden MISSING terminal sets the
+// flag with nothing for the query to match: the query runs once.
 func TestDoorRunsErrorQueryOnce(t *testing.T) {
 	for _, want := range []DoorWant{lx53bFull, {Fingerprints: true}, {Syntax: true}} {
 		for _, f := range lx53bFiles {
@@ -114,15 +148,30 @@ func TestDoorRunsErrorQueryOnce(t *testing.T) {
 				}
 				// Asked for fingerprints alone, a file the fingerprint guard does not
 				// reach (E5) runs no error query, as on the baseline.
-				if want == (DoorWant{Fingerprints: true}) && runs.Load() <= 1 {
+				if want == (DoorWant{Fingerprints: true}) && runs.Load() == 0 {
 					return
 				}
-				if err := oneErrorRun(runs.Load()); err != nil {
+				if err := errorRuns(runs.Load(), lx53bBroken[f.path]); err != nil {
 					t.Fatal(err)
 				}
 			})
 		}
 	}
+	t.Run("hidden-missing", func(t *testing.T) {
+		f := lx3cHiddenMissing
+		e := lx53bExtractor(t, f.dialect)
+		runs := countErrorRuns(t)
+		_, out, why, err := e.ExtractDoor("svc", f.path, []byte(f.src), lx53bFull)
+		if err != nil || why != "" {
+			t.Fatalf("read: %q %v", why, err)
+		}
+		if out.Syntax.Count != 0 {
+			t.Fatalf("the error query matched %d, the case is a hidden MISSING with no match", out.Syntax.Count)
+		}
+		if err := errorRuns(runs.Load(), true); err != nil {
+			t.Fatal(err)
+		}
+	})
 }
 
 // N-B6 control: a .ts read with a second run of the error query, made straight
@@ -174,6 +223,7 @@ func TestDoorSyntaxQueryFailureIsIncomplete(t *testing.T) {
 				t.Fatalf("read: %q %v", why, err)
 			}
 			failErrorQuery(t)
+			forceRootFlag(t)
 			used := countDiscardedUse(t)
 			faults := e.EngineFaults()
 			nodes, out, why, err := e.ExtractDoor("svc", f.path, []byte(f.src), lx53bFull)
@@ -208,24 +258,72 @@ func TestDoorSyntaxQueryFailureIsIncomplete(t *testing.T) {
 			}
 		})
 	}
+	// LX-3c: with no hook, a clean file never reaches the failing query. It
+	// reads complete and clean, and no fault is noted.
+	t.Run("clean-flag-skips-the-failing-query", func(t *testing.T) {
+		f := lx53bFiles[0]
+		e := lx53bExtractor(t, f.dialect)
+		clean, _, _, err := e.ExtractDoor("svc", f.path, []byte(f.src), lx53bFull)
+		if err != nil {
+			t.Fatal(err)
+		}
+		failErrorQuery(t)
+		nodes, out, why, err := e.ExtractDoor("svc", f.path, []byte(f.src), lx53bFull)
+		if err != nil || why != "" || e.EngineFaults() != 0 {
+			t.Fatalf("why %q, err %v, faults %d", why, err, e.EngineFaults())
+		}
+		if !sameSymbols(nodes, clean) || out.Syntax.Count != 0 || out.Syntax.Positions == nil || len(out.Syntax.Positions) != 0 {
+			t.Fatalf("symbols %v, syntax %+v, want the clean read and a clean report", nodes, out.Syntax)
+		}
+	})
 }
 
 // N-D2a: a door asked for fingerprints and not for the syntax report notes
 // the fault of a failed run and has no fingerprints; the read is not made
 // incomplete, since no syntax report was asked for.
 func TestDoorFingerprintsOnlyFailedRun(t *testing.T) {
-	e := lx53bExtractor(t, "typescript")
-	failErrorQuery(t)
-	used := countDiscardedUse(t)
-	_, out, why, err := e.ExtractDoor("svc", "clean.ts", []byte(lx53bFiles[0].src), DoorWant{Fingerprints: true})
-	if err != nil || why != "" || used.Load() != 0 || e.EngineFaults() != 1 {
-		t.Fatalf("why %q, err %v, discarded use %d, faults %d", why, err, used.Load(), e.EngineFaults())
-	}
-	for i, fp := range out.Fingerprints {
-		if fp != (NodeFingerprint{Withheld: WithheldNoExactNode}) {
-			t.Fatalf("symbol %d has a fingerprint after a failed error query: %+v", i, fp)
+	src := []byte(lx53bFiles[0].src)
+	t.Run("flag-forced", func(t *testing.T) {
+		e := lx53bExtractor(t, "typescript")
+		failErrorQuery(t)
+		forceRootFlag(t)
+		used := countDiscardedUse(t)
+		_, out, why, err := e.ExtractDoor("svc", "clean.ts", src, DoorWant{Fingerprints: true})
+		if err != nil || why != "" || used.Load() != 0 || e.EngineFaults() != 1 {
+			t.Fatalf("why %q, err %v, discarded use %d, faults %d", why, err, used.Load(), e.EngineFaults())
 		}
-	}
+		for i, fp := range out.Fingerprints {
+			if fp != (NodeFingerprint{Withheld: WithheldNoExactNode}) {
+				t.Fatalf("symbol %d has a fingerprint after a failed error query: %+v", i, fp)
+			}
+		}
+	})
+	// LX-3c: with no hook, the clean file never reaches the failing query: no
+	// fault, and its fingerprints are those of a read with no failure installed.
+	t.Run("clean-flag-skips-the-failing-query", func(t *testing.T) {
+		e := lx53bExtractor(t, "typescript")
+		_, want, _, err := e.ExtractDoor("svc", "clean.ts", src, DoorWant{Fingerprints: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		failErrorQuery(t)
+		_, out, why, err := e.ExtractDoor("svc", "clean.ts", src, DoorWant{Fingerprints: true})
+		if err != nil || why != "" || e.EngineFaults() != 0 {
+			t.Fatalf("why %q, err %v, faults %d", why, err, e.EngineFaults())
+		}
+		// Node points at the read's own node snapshot; every other field is
+		// the fingerprint.
+		noNode := func(fps []NodeFingerprint) []NodeFingerprint {
+			fps = slices.Clone(fps)
+			for i := range fps {
+				fps[i].Node = nil
+			}
+			return fps
+		}
+		if len(want.Fingerprints) == 0 || !slices.Equal(noNode(out.Fingerprints), noNode(want.Fingerprints)) {
+			t.Fatalf("fingerprints %+v, want %+v", out.Fingerprints, want.Fingerprints)
+		}
+	})
 }
 
 // N-B6 controls: the fault bar fails a read whose error query failed and that

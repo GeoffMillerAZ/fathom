@@ -285,6 +285,23 @@ The v0.26-vs-v0.25 core delta remains the suspected variable for WHY the
 error-tree scan explodes at all (unconfirmed upstream); the bounds above are
 version-independent by design.
 
+## The private layout the reader reads (LX-3c)
+
+`Tree.RootErrorFlag` (`rooterror.go`) reads two private fields of the core
+from guest memory, with no guest call: `TSTree.root`, which must be the first
+field of `TSTree`, and in the root's `SubtreeHeapData` the 32-bit
+`error_cost` at offset 32 (with the `is_missing` bit of the byte at offset 45
+as a belt). The reader skips the syntax-error query when that cost is zero.
+`TestRootErrorLayout` binds them: it fails when the lock's `core` is not the
+tag and commit the offsets were read from (v0.26.11, 64402de2), and on a clean
+and an error fixture of every entry point of every lock row
+(`testdata/rooterror/`) it checks the root's structural canaries, a row canary
+and that the flag agrees with the error query. A core re-pin must re-derive
+the offsets from `lib/src/tree.h` and `lib/src/subtree.h`, update the four
+constants together, and pass that test on every blob; a re-pin that moves an
+offset is a trigger of LX-3d. The test binds the blobs the lock describes;
+no blob is checked against the core pin otherwise.
+
 ## Path not taken: Emscripten/web-tree-sitter-shaped `.wasm`
 
 The grammar repos' own GitHub Releases also publish a `tree-sitter-<lang>.wasm`

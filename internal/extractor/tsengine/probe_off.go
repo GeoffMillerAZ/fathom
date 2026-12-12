@@ -8,3 +8,5 @@ func probeQueryRun(*Query) error    { return nil }
 func probeQueryDone(*Query, *error) {}
 func probeDiscard(*Parser)          {}
 func probeCall(*Parser, string)     {}
+
+func probeRootErrorFlag(flagged bool, _ error) bool { return flagged }
