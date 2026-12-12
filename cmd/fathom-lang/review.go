@@ -271,11 +271,21 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 		in.Moved = append(in.Moved, view.ReviewMoveFile{From: m.From, To: m.To,
 			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
 	}
-	reviewSecondReadings(&in, oldSide, newSide)
 	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
 	in.DepsErr.New = readReviewDeps(ctx, depsReader, newRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
+	// E3's second readings are optional work: they run after every incumbent
+	// read, so a deadline they reach stops E3 alone (N43e-D6) and is reported
+	// as that side's E3 failure.
+	if reviewBeforeSecond != nil {
+		reviewBeforeSecond()
+	}
+	reviewSecondReadings(&in, oldSide, newSide)
 	return view.Review(in), nil
 }
+
+// reviewBeforeSecond is a test seam that runs before E3's second readings.
+// It is nil in the command.
+var reviewBeforeSecond func()
 
 // reviewSecondReadings runs the check verb's second reading for each side of
 // a file the first readings would list in E3, and only for those (N43e-D6).

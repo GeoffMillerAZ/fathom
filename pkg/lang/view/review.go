@@ -2,6 +2,8 @@ package view
 
 import (
 	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
 	"maps"
 	"slices"
 
@@ -50,6 +52,10 @@ const (
 const (
 	ReviewSecondReadingFailed    = "second-reading-failed"
 	ReviewSecondReadingAbandoned = "second-reading-abandoned"
+	// ReviewSourceNotDelta names a side whose read bytes are not the bytes
+	// the tree delta hashed for it: the file changed between the two reads.
+	// E3 withholds the side.
+	ReviewSourceNotDelta = "source-not-delta"
 )
 
 // The cases of an E3 entry.
@@ -228,8 +234,10 @@ type ReviewSyntaxEntry struct {
 // side counts no error and the new side counts one or more; or when it is
 // added in E1, its new side is decided and counts one or more, and the old
 // tree, read whole, holds no file with its bytes. A moved, removed or skipped
-// file is never listed. The caller runs it on the first readings to learn
-// which sides need the second one, and Review runs it on the final reads.
+// file is never listed. A side counts only when the bytes its check read
+// hash to the delta's identity for that side, so a verdict is never stated
+// under another snapshot's hash. The caller runs it on the first readings to
+// learn which sides need the second one, and Review runs it on the final reads.
 func ReviewSyntax(in ReviewInput) []ReviewSyntaxEntry {
 	files := map[string]ReviewFile{}
 	for _, f := range in.Files {
@@ -241,17 +249,34 @@ func ReviewSyntax(in ReviewInput) []ReviewSyntaxEntry {
 		switch {
 		case e.Status == DeltaChanged && e.Old.Kind == "file" && e.New.Kind == "file" &&
 			reviewDecided(f.Old) && reviewDecided(f.New) && f.Old.Check.Dialect == f.New.Check.Dialect &&
-			f.Old.Check.Count == 0 && f.New.Check.Count > 0:
+			f.Old.Check.Count == 0 && f.New.Check.Count > 0 && reviewBound(f.Old, e.Old) && reviewBound(f.New, e.New):
 			out = append(out, ReviewSyntaxEntry{Path: e.Path, Dialect: f.New.Check.Dialect,
 				Case: ReviewSyntaxChanged, SyntaxErrorCount: f.New.Check.Count})
 		case e.Status == DeltaAdded && e.New.Kind == "file" && reviewDecided(f.New) && f.New.Check.Count > 0 &&
-			in.Delta.oldContent != nil && !in.Delta.oldHidden && !in.Delta.oldContent[e.New.SHA256]:
+			in.Delta.oldContent != nil && !in.Delta.oldHidden && !in.Delta.oldContent[e.New.SHA256] &&
+			reviewBound(f.New, e.New):
 			out = append(out, ReviewSyntaxEntry{Path: e.Path, Dialect: f.New.Check.Dialect,
 				Case: ReviewSyntaxAdded, SyntaxErrorCount: f.New.Check.Count})
 		}
 	}
 	slices.SortFunc(out, func(a, b ReviewSyntaxEntry) int { return cmp.Compare(a.Path, b.Path) })
 	return out
+}
+
+// reviewBound reports whether the bytes a side's check read are the bytes the
+// tree delta hashed for that side.
+func reviewBound(read *ReviewRead, id *FileIdentity) bool {
+	if read == nil || read.Source == nil || id == nil {
+		return false
+	}
+	sum := sha256.Sum256(read.Source)
+	return hex.EncodeToString(sum[:]) == id.SHA256
+}
+
+// reviewUnbound reports whether E3 withholds a side it could otherwise decide
+// because its read bytes are not the delta's, so the header can say so.
+func reviewUnbound(read *ReviewRead, id *FileIdentity) bool {
+	return reviewDecided(read) && read.Source != nil && !reviewBound(read, id)
 }
 
 // ReviewSectionUnknown is a path E7 or E8 did not compare, the side that was
@@ -501,6 +526,17 @@ func Review(in ReviewInput) ReviewDoc {
 				doc.Header.Failures = append(doc.Header.Failures,
 					ReviewFailure{Source: ReviewSourceSyntax, Side: s.side, Path: f.Path, Reason: s.read.CheckFailure})
 			}
+		}
+	}
+	for _, e := range d.Entries {
+		f := files[e.Path]
+		if e.Old != nil && reviewUnbound(f.Old, e.Old) {
+			doc.Header.Failures = append(doc.Header.Failures,
+				ReviewFailure{Source: ReviewSourceSyntax, Side: "old", Path: e.Path, Reason: ReviewSourceNotDelta})
+		}
+		if e.New != nil && reviewUnbound(f.New, e.New) {
+			doc.Header.Failures = append(doc.Header.Failures,
+				ReviewFailure{Source: ReviewSourceSyntax, Side: "new", Path: e.Path, Reason: ReviewSourceNotDelta})
 		}
 	}
 	doc.Syntax = ReviewSyntax(in)

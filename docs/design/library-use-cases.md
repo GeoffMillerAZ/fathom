@@ -250,7 +250,10 @@ reading failed or was abandoned is undecided, whatever its count, and the header
 A file is listed when it is changed, both sides are decided and read the same dialect, the old side counts no
 error and the new side counts one or more; or when it is added, its new side is decided and counts one or more,
 and the old tree, read whole, holds no file with its bytes. A moved, removed or skipped file is never listed.
-The second reading runs only for a side of a file the first readings would list.
+A side counts only when the bytes its check read hash to the tree delta's identity for that side; a side read
+as other bytes (the file changed between the two reads) is withheld and the header names it with source `syntax`
+and reason `source-not-delta`. The second reading runs only for a side of a file the first readings would list,
+after every other read of the review, so a deadline it reaches stops E3 alone.
 
 The property `new_syntax_error` reads `yes` when E3 lists a file and `unknown` otherwise, never `no`. A `yes`
 states, for each listed file, that its new side has a syntax error by the dialect's native tool at the pin and in

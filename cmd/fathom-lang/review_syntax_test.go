@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"os"
+	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -247,6 +252,102 @@ func TestReviewAloneKeepsTheVerdict(t *testing.T) {
 		a, b := observeSyntax(alone, checks[alone.Dialect]), observeSyntax(res, checks[res.Dialect])
 		if a.Checked != b.Checked || a.CheckState != b.CheckState || a.Incomplete != b.Incomplete || a.SyntaxErrorCount != b.SyntaxErrorCount {
 			t.Errorf("%s: observation %+v after the round trip, %+v read", path, a, b)
+		}
+	}
+}
+
+// expiringContext is a context whose deadline passes when expire is called:
+// the review's parent deadline reached at a chosen point of the run.
+type expiringContext struct {
+	context.Context
+	once sync.Once
+	done chan struct{}
+}
+
+func newExpiringContext() *expiringContext {
+	return &expiringContext{Context: context.Background(), done: make(chan struct{})}
+}
+
+func (c *expiringContext) expire()               { c.once.Do(func() { close(c.done) }) }
+func (c *expiringContext) Done() <-chan struct{} { return c.done }
+func (c *expiringContext) Err() error {
+	select {
+	case <-c.done:
+		return context.DeadlineExceeded
+	default:
+		return nil
+	}
+}
+
+// reviewWithoutE3 is a review document with E3's own parts removed: the
+// section, its property, its header failures and the limits they name.
+func reviewWithoutE3(doc view.ReviewDoc) view.ReviewDoc {
+	doc.Syntax = nil
+	doc.Properties.NewSyntaxError = ""
+	doc.Header.Failures = slices.DeleteFunc(slices.Clone(doc.Header.Failures), func(f view.ReviewFailure) bool {
+		return f.Source == view.ReviewSourceSyntax
+	})
+	doc.Header.LimitsHit = nil
+	return doc
+}
+
+// TestReviewSyntaxDeadlineStopsE3Alone (r1 F2, N43e-D6): the review's deadline
+// reached when E3's optional second readings start stops E3 alone. Every
+// incumbent read, the dependency reads included, has run by then, so the
+// other sections equal those of a run with time to spare, and E3 reports its
+// stop as a header failure with source syntax.
+func TestReviewSyntaxDeadlineStopsE3Alone(t *testing.T) {
+	base := t.TempDir()
+	oldDir, newDir := filepath.Join(base, "old"), filepath.Join(base, "new")
+	for _, d := range []string{oldDir, newDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeReviewTree(t, oldDir, map[string]string{"a.go": "package a\n\nimport \"fmt\"\n\nvar _ = fmt.Sprint\n", "b.js": syntaxJSClean})
+	writeReviewTree(t, newDir, map[string]string{"a.go": "package a\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\nvar _ = fmt.Sprint\nvar _ = strings.ToUpper\n",
+		"b.js": syntaxJSDirty})
+	spare, err := review(context.Background(), oldDir, newDir, "old", "new", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []view.ReviewSyntaxEntry{{Path: "b.js", Dialect: "javascript", Case: view.ReviewSyntaxChanged, SyntaxErrorCount: 1}}; !slices.Equal(spare.Syntax, want) {
+		t.Fatalf("with time to spare: E3 %+v, want %+v", spare.Syntax, want)
+	}
+	ctx := newExpiringContext()
+	reviewBeforeSecond = ctx.expire
+	defer func() { reviewBeforeSecond = nil }()
+	late, err := review(ctx, oldDir, newDir, "old", "new", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := view.ReviewFailure{Source: view.ReviewSourceSyntax, Side: "old", Path: "b.js", Reason: "time-limit"}
+	if len(late.Syntax) != 0 || late.Properties.NewSyntaxError != view.ReviewUnknown || !slices.Contains(late.Header.Failures, want) {
+		t.Fatalf("deadline at E3: syntax %+v new_syntax_error %q failures %+v, want none, unknown and %+v",
+			late.Syntax, late.Properties.NewSyntaxError, late.Header.Failures, want)
+	}
+	for _, f := range late.Header.Failures {
+		if f.Source != view.ReviewSourceSyntax {
+			t.Errorf("deadline at E3 failed an incumbent read: %+v", f)
+		}
+	}
+	if a, b := reviewWithoutE3(late), reviewWithoutE3(spare); !reflect.DeepEqual(a, b) {
+		t.Errorf("deadline at E3 changed another section:\n%+v\nwant\n%+v", a, b)
+	}
+}
+
+// TestReviewSyntaxReadsAreBound (r1 F1): on a stable tree every side the
+// review reads for E3 is the bytes the delta hashed, so binding withholds
+// nothing and no header failure says source-not-delta.
+func TestReviewSyntaxReadsAreBound(t *testing.T) {
+	rep, _, _ := runReview(t, map[string]string{"a.js": syntaxJSClean, "a.go": syntaxGoClean},
+		map[string]string{"a.js": syntaxJSDirty, "a.go": syntaxGoDirty, "b.js": syntaxJSDirty2})
+	if len(rep.Syntax) != 3 {
+		t.Errorf("E3 %+v, want a.go, a.js and b.js", rep.Syntax)
+	}
+	for _, f := range rep.Header.Failures {
+		if f.Reason == view.ReviewSourceNotDelta {
+			t.Errorf("a stable tree withheld a side: %+v", f)
 		}
 	}
 }

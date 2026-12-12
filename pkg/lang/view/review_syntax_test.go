@@ -1,6 +1,9 @@
 package view
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -19,19 +22,45 @@ func syntaxRead(dialect, state string, count int) *ReviewRead {
 		Check: &ReviewCheck{Dialect: dialect, CheckState: state, Checked: state != "ceiling" && state != "unobserved", Count: count}}
 }
 
+// syntaxHash is the delta's identity of some bytes.
+func syntaxHash(src []byte) string {
+	sum := sha256.Sum256(src)
+	return hex.EncodeToString(sum[:])
+}
+
+// syntaxWith is a copy of a read whose check read the given bytes.
+func syntaxWith(read *ReviewRead, src string) *ReviewRead {
+	c := *read
+	c.Source = []byte(src)
+	return &c
+}
+
+// syntaxChanged is a changed file whose reads are of the bytes the delta
+// hashed for each side.
 func syntaxChanged(path string, oldRead, newRead *ReviewRead) ReviewInput {
+	oldRead, newRead = syntaxWith(oldRead, "old"), syntaxWith(newRead, "new")
 	return ReviewInput{
 		Delta: DeltaResult{Complete: true, Entries: []DeltaEntry{{Path: path, Status: DeltaChanged,
-			Old: &FileIdentity{Kind: "file", SHA256: "o"}, New: &FileIdentity{Kind: "file", SHA256: "n"}}},
-			oldContent: map[string]bool{"o": true}},
+			Old: &FileIdentity{Kind: "file", SHA256: syntaxHash(oldRead.Source)}, New: &FileIdentity{Kind: "file", SHA256: syntaxHash(newRead.Source)}}},
+			oldContent: map[string]bool{syntaxHash(oldRead.Source): true}},
 		Files: []ReviewFile{{Path: path, Old: oldRead, New: newRead}},
 	}
 }
 
-func syntaxAdded(path, sha string, oldContent map[string]bool, hidden bool, newRead *ReviewRead) ReviewInput {
+// syntaxAdded is an added file whose read is of the bytes named content, and
+// an old tree holding the bytes oldContent names.
+func syntaxAdded(path, content string, oldContent map[string]bool, hidden bool, newRead *ReviewRead) ReviewInput {
+	var held map[string]bool
+	if oldContent != nil {
+		held = map[string]bool{}
+		for c := range oldContent {
+			held[syntaxHash([]byte(c))] = true
+		}
+	}
+	newRead = syntaxWith(newRead, content)
 	return ReviewInput{
 		Delta: DeltaResult{Complete: true, Entries: []DeltaEntry{{Path: path, Status: DeltaAdded,
-			New: &FileIdentity{Kind: "file", SHA256: sha}}}, oldContent: oldContent, oldHidden: hidden},
+			New: &FileIdentity{Kind: "file", SHA256: syntaxHash(newRead.Source)}}}, oldContent: held, oldHidden: hidden},
 		Files: []ReviewFile{{Path: path, New: newRead}},
 	}
 }
@@ -122,11 +151,12 @@ func TestReviewSyntaxCases(t *testing.T) {
 func TestReviewSyntaxSortedAndFailures(t *testing.T) {
 	failed := syntaxRead("javascript", "proven", 1)
 	failed.CheckFailure = ReviewSecondReadingFailed
+	x := syntaxHash([]byte("x"))
 	in := ReviewInput{
 		Delta: DeltaResult{Complete: true, oldContent: map[string]bool{}, Entries: []DeltaEntry{
-			{Path: "Z.js", Status: DeltaAdded, New: &FileIdentity{Kind: "file", SHA256: "1"}},
-			{Path: "a.js", Status: DeltaAdded, New: &FileIdentity{Kind: "file", SHA256: "2"}},
-			{Path: "b.js", Status: DeltaAdded, New: &FileIdentity{Kind: "file", SHA256: "3"}},
+			{Path: "Z.js", Status: DeltaAdded, New: &FileIdentity{Kind: "file", SHA256: x}},
+			{Path: "a.js", Status: DeltaAdded, New: &FileIdentity{Kind: "file", SHA256: x}},
+			{Path: "b.js", Status: DeltaAdded, New: &FileIdentity{Kind: "file", SHA256: x}},
 		}},
 		Files: []ReviewFile{{Path: "a.js", New: syntaxRead("javascript", "proven", 1)}, {Path: "Z.js", New: syntaxRead("javascript", "proven", 2)},
 			{Path: "b.js", New: failed}},
@@ -144,5 +174,88 @@ func TestReviewSyntaxSortedAndFailures(t *testing.T) {
 	}
 	if empty := Review(ReviewInput{}); empty.Syntax == nil || len(empty.Syntax) != 0 || empty.Properties.NewSyntaxError != ReviewUnknown {
 		t.Fatalf("an empty review: syntax %#v new_syntax_error %q, want [] and unknown", empty.Syntax, empty.Properties.NewSyntaxError)
+	}
+}
+
+// TestReviewSyntaxBindsToDelta (r1 F1): a side counts only when the bytes its
+// check read hash to the delta's identity for that side. An added path the
+// delta hashed clean and new, read afterwards as the bytes of a broken file the
+// old tree holds, would be listed under the stale hash; E3 withholds it,
+// reports why in the header, and every other section reads as it would with no
+// E3 observation at all.
+func TestReviewSyntaxBindsToDelta(t *testing.T) {
+	clean, broken := []byte("const a = 1;\n"), []byte("const a = (1;\n")
+	dirty := func() *ReviewRead {
+		r := syntaxRead("javascript", "proven", 1)
+		r.Source = broken
+		return r
+	}
+	cleanRead := func() *ReviewRead {
+		r := syntaxRead("javascript", "proven", 0)
+		r.Source = clean
+		return r
+	}
+	stale := func(read *ReviewRead) ReviewInput {
+		return ReviewInput{
+			Delta: DeltaResult{Complete: true, Entries: []DeltaEntry{{Path: "b.js", Status: DeltaAdded,
+				New: &FileIdentity{Kind: "file", SHA256: syntaxHash(clean)}}}, oldContent: map[string]bool{syntaxHash(broken): true}},
+			Files: []ReviewFile{{Path: "b.js", New: read}},
+		}
+	}
+	staleOld := ReviewInput{
+		Delta: DeltaResult{Complete: true, Entries: []DeltaEntry{{Path: "a.js", Status: DeltaChanged,
+			Old: &FileIdentity{Kind: "file", SHA256: syntaxHash([]byte("var o = 0;\n"))}, New: &FileIdentity{Kind: "file", SHA256: syntaxHash(broken)}}},
+			oldContent: map[string]bool{}},
+		Files: []ReviewFile{{Path: "a.js", Old: cleanRead(), New: dirty()}},
+	}
+	staleNew := ReviewInput{
+		Delta: DeltaResult{Complete: true, Entries: []DeltaEntry{{Path: "a.js", Status: DeltaChanged,
+			Old: &FileIdentity{Kind: "file", SHA256: syntaxHash(clean)}, New: &FileIdentity{Kind: "file", SHA256: syntaxHash([]byte("const a = 2;\n"))}}},
+			oldContent: map[string]bool{}},
+		Files: []ReviewFile{{Path: "a.js", Old: cleanRead(), New: dirty()}},
+	}
+	for _, c := range []struct {
+		name string
+		in   ReviewInput
+		want ReviewFailure
+	}{
+		{"a stale added snapshot", stale(dirty()), ReviewFailure{Source: ReviewSourceSyntax, Side: "new", Path: "b.js", Reason: ReviewSourceNotDelta}},
+		{"a stale old side of a changed file", staleOld, ReviewFailure{Source: ReviewSourceSyntax, Side: "old", Path: "a.js", Reason: ReviewSourceNotDelta}},
+		{"a stale new side of a changed file", staleNew, ReviewFailure{Source: ReviewSourceSyntax, Side: "new", Path: "a.js", Reason: ReviewSourceNotDelta}},
+	} {
+		if got := ReviewSyntax(c.in); len(got) != 0 {
+			t.Errorf("%s: E3 %+v, want the side withheld", c.name, got)
+		}
+		doc := Review(c.in)
+		if len(doc.Syntax) != 0 || doc.Properties.NewSyntaxError != ReviewUnknown || !slices.Contains(doc.Header.Failures, c.want) {
+			t.Errorf("%s: syntax %+v new_syntax_error %q failures %+v, want none, unknown and %+v", c.name,
+				doc.Syntax, doc.Properties.NewSyntaxError, doc.Header.Failures, c.want)
+		}
+		// The incumbent sections are those of the same input with no E3 observation.
+		bare := c.in
+		bare.Files = nil
+		for _, f := range c.in.Files {
+			g := f
+			for _, side := range []**ReviewRead{&g.Old, &g.New} {
+				if *side != nil {
+					r := **side
+					r.Check = nil
+					*side = &r
+				}
+			}
+			bare.Files = append(bare.Files, g)
+		}
+		want := Review(bare)
+		doc.Header.Failures = slices.DeleteFunc(doc.Header.Failures, func(f ReviewFailure) bool { return f.Source == ReviewSourceSyntax })
+		if !reflect.DeepEqual(doc, want) {
+			t.Errorf("%s: the withheld E3 side changed another section:\n%+v\nwant\n%+v", c.name, doc, want)
+		}
+	}
+	// The same added snapshot read as the bytes the delta hashed is decided.
+	bound := stale(dirty())
+	bound.Delta.Entries[0].New.SHA256 = syntaxHash(broken)
+	bound.Delta.oldContent = map[string]bool{}
+	if got := ReviewSyntax(bound); len(got) != 1 {
+		t.Errorf("a bound added side: E3 %+v, want it listed", got)
 	}
 }

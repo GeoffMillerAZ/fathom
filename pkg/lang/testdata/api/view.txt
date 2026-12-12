@@ -52,6 +52,10 @@ const (
 const (
 	ReviewSecondReadingFailed    = "second-reading-failed"
 	ReviewSecondReadingAbandoned = "second-reading-abandoned"
+	// ReviewSourceNotDelta names a side whose read bytes are not the bytes
+	// the tree delta hashed for it: the file changed between the two reads.
+	// E3 withholds the side.
+	ReviewSourceNotDelta = "source-not-delta"
 )
     Reasons an E3 failure carries.
 
@@ -868,7 +872,9 @@ func ReviewSyntax(in ReviewInput) []ReviewSyntaxEntry
     the old side counts no error and the new side counts one or more; or when it
     is added in E1, its new side is decided and counts one or more, and the old
     tree, read whole, holds no file with its bytes. A moved, removed or skipped
-    file is never listed. The caller runs it on the first readings to learn
+    file is never listed. A side counts only when the bytes its check read hash
+    to the delta's identity for that side, so a verdict is never stated under
+    another snapshot's hash. The caller runs it on the first readings to learn
     which sides need the second one, and Review runs it on the final reads.
 
 type ReviewTree struct {
