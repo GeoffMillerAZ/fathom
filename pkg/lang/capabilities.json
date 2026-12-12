@@ -5073,6 +5073,12 @@
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+        "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+        "cap": "unmeasured"
       }
     ],
     "github-actions": [
@@ -5199,6 +5205,12 @@
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "The T21 precheck matched every identifier range in 542 of 1,508 JavaScript files. The native range bar remains open.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+        "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
         "cap": "unmeasured"
       }
     ],
@@ -5370,6 +5382,12 @@
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "The T21 precheck matched every identifier range in 1,075 of 1,314 Python files. The native range bar remains open.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+        "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+        "cap": "unmeasured"
       }
     ],
     "ruby": [
@@ -5403,6 +5421,12 @@
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+        "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
         "cap": "unmeasured"
       }
     ],
@@ -5504,6 +5528,12 @@
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "The T21 precheck matched every identifier range in 828 of 1,224 TypeScript files. The native range bar remains open.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+        "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
         "cap": "unmeasured"
       }
     ]

@@ -569,6 +569,11 @@
   },
   {
     "dialect": "dockerfile",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "dockerfile",
     "view": "occurrences",
     "row": "LX-55"
   },
@@ -601,6 +606,11 @@
     "dialect": "javascript",
     "view": "review",
     "row": "LX-43"
+  },
+  {
+    "dialect": "javascript",
+    "view": "needs",
+    "row": "LX-67f"
   },
   {
     "dialect": "javascript",
@@ -674,6 +684,11 @@
   },
   {
     "dialect": "python",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "python",
     "view": "occurrences",
     "row": "LX-55"
   },
@@ -681,6 +696,11 @@
     "dialect": "ruby",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "rust",
+    "view": "needs",
+    "row": "LX-67f"
   },
   {
     "dialect": "rust",
@@ -721,6 +741,11 @@
     "dialect": "typescript",
     "view": "review",
     "row": "LX-43"
+  },
+  {
+    "dialect": "typescript",
+    "view": "needs",
+    "row": "LX-67f"
   },
   {
     "dialect": "typescript",

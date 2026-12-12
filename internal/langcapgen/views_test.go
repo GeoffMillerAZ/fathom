@@ -633,6 +633,49 @@ func TestViewPythonGraphDebtPinned(t *testing.T) {
 	}
 }
 
+// TestViewNeedsNonGoCappedOnLX67f is F219's registry control: the needs verb
+// reads Go imports only, so on the real registry no other dialect reads needs
+// as proven or partial, and every dialect whose needs view is capped at
+// unmeasured owes a view debt on LX-67f.
+func TestViewNeedsNonGoCappedOnLX67f(t *testing.T) {
+	read := realRead(t, nil, nil)
+	matrix, err := decodeFile[table](read, matrixPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := decodeFile[[]debtFileEntry](read, debtPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	needs, ok := matrix.viewByName("needs")
+	if !ok {
+		t.Fatal("no needs view in the registry")
+	}
+	capped := 0
+	for _, dialect := range slices.Sorted(maps.Keys(matrix.Dialects)) {
+		if dialect == "go" {
+			continue
+		}
+		switch state := matrix.FinalViewState(dialect, "needs"); state {
+		case "proven", "partial":
+			t.Errorf("%s/needs reads %s, but the needs verb reads Go imports only", dialect, state)
+		case "unmeasured":
+			if matrix.derivedViewState(dialect, needs) == "unmeasured" {
+				continue // uncapped: no cap to owe a debt
+			}
+			capped++
+			if !slices.ContainsFunc(rows, func(r debtFileEntry) bool {
+				return r.Dialect == dialect && r.View == "needs" && r.Row == "LX-67f"
+			}) {
+				t.Errorf("%s/needs is capped at unmeasured with no view debt on LX-67f", dialect)
+			}
+		}
+	}
+	if capped == 0 {
+		t.Fatal("no capped needs cell found: the control saw nothing")
+	}
+}
+
 // TestViewShippedPartialNeedsEvidence is FIX 2's K71 partial case on the real
 // registry: Python reads read proven and deps partial, so shipping closure
 // derives partial; without a Python citation parity refuses it, and the cited

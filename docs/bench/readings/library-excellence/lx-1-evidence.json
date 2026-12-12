@@ -2784,6 +2784,41 @@
       "reason": "LX-67 grades the Go need set against go list, go mod vendor and a scratch build on four development subjects; a holdout is owed. The cell follows the Go deps fact."
     },
     {
+      "view": "needs",
+      "dialect": "dockerfile",
+      "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+      "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "needs",
+      "dialect": "javascript",
+      "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+      "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "needs",
+      "dialect": "python",
+      "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+      "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "needs",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+      "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "needs",
+      "dialect": "typescript",
+      "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
+      "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+      "cap": "unmeasured"
+    },
+    {
       "view": "review",
       "dialect": "docker-compose",
       "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
