@@ -1,4 +1,6 @@
-# LX-40d tree completeness reading: tree-complete share Python 148 of 1,314 (11.3%), TypeScript 34 of 1,224 (2.8%), JavaScript 130 of 1,508 (8.6%), Go 0 of 1,391 (0%), default kinds and import+embed alike
+# LX-40d reread: Python MISS and Go default closures empty
+
+The reread in section 8 uses the admitted Go reader. Python retains its script-context MISS. TypeScript is unproven on the nonempty minimum and JavaScript meets it. The original reading follows.
 
 Bar (F33-R2, F28-R4): every tree-complete closure equals the pinned native tree-file closure, per language, with no residue. TypeScript PASS (34 of 34 equal). JavaScript PASS (130 of 130). Python MISS: 126 of 148 graded closures are equal and 22 are unequal (all fastapi), every one by library-only items only (28 items, native-only 0). All 28 are an ancestor package initializer of the seed that the library reaches only through LX-56's implied arcs, on a seed the native instrument runs with no package context, so its native closure is empty (class `init-no-native-package`, section 2). With LX-56 on the base, the 1,070 native-only items of the earlier reading are gone: neither flag now omits a native item. Go unproven: the population is empty (every Go file carries its own `unmeasured-reader` under the no-trust setup, as in LX-40). The table was not tuned to hide the Python result.
 
@@ -100,3 +102,59 @@ Every Go invocation ran through the lane lock, one at a time, with `-p 2` and wi
 | manifest (equals the LAND-92 copy) | `561c677fa19d8a1b2326d29f6b2ca7287bdc6dc50d3e9f9a094e5206b722c67d` |
 
 `compare/` files, first 16 hex. Default kinds: fastapi `e155c1bbc077dd20`, flask `abf358cdde65742a`, attrs `65fe36969c788155`, fp-ts `c40503224344e8d4`, rxjs `8c76781f655385fd`, react-bootstrap `cf44178f1d01c9bb`, headlessui `41a51546e44af593`, eslint `e5240c46b37786d5`, openlayers `4271b3c2bbe8d7e7`, webpack `deac278e494baf0d`, cobra `d7914882db5d72b5`, cli `202f3f7a783c21f1`, prometheus `b32a083c94aaaaab`. Import+embed: fastapi `0347490def3a4df6`, flask `54ff473955a33b01`, attrs `55f2168b038ff3aa`, fp-ts `4472d60186298858`, rxjs `8cc89e16faa9b6b2`, react-bootstrap `13f818dbe9523790`, headlessui `0b19c47b3de0bf38`, eslint `df6da1f65ee066c2`, openlayers `671943c592ec01a7`, webpack `9ba21a421f217a9b`, cobra `b09d1504c4dfbbe0`, cli `8cbfa4c7030a84a6`, prometheus `ca0d4a651c3027e8`. webpack import only: before `eac768dca7191995`, after `ec30beab4b8928b4`. On base `acbf05cc8` the Python digests were, default: fastapi `3891c57f2691c9ff`, flask `9c3468186a493271`, attrs `b0c05a7d0f190f07`; import+embed: fastapi `d916066edf48cafb`, flask `5fa4d0a7e6fb8185`, attrs `a5709fb14dc45d64`, and the grader output `ae35daef75268fc50ab6447d26064e3f79aa0ec04e4f12e5c0869f5d55023b72`.
+
+## 8. Reread with the admitted Go reader
+
+**Python MISS; Go unproven on this harness.** The default Go population contains 98 equal empty closures and no nonempty closures. A reached Go package directory stops the harness at `directory-dependency`. The TypeScript reread is unproven under the new minimum of 30; JavaScript passes.
+
+Measured on `26521f2cda23fc5a679f84b5d7c2329438829c47`, tree `a08597c9c5d8456c7915f248e1c9a4862d5c120b` using the LX-40 reread inputs. The original ten non-Go truth hashes match. F191 accepted the rebuilt Go truth at 1,340 truth-bearing files, 51 gaps and 29,418 items. Raw and normalized truth digests matched the G3 receipts again before this grader ran. The default-kinds comparison is the G3 output. The import+embed comparison is a separate harness run on the same inputs. The unchanged grader `lx40d_tree.py` (`2041cc282d97d168e8408d551a9be6b1ba0f164b435877bc5746cfd5208aa01b`) found zero consistency failures.
+
+| Population | Language | Tree-complete | Graded | Equal | Unequal | Nonempty | Verdict |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| default | Python | 148 | 148 | 126 | 22 | 91 | MISS |
+| default | TypeScript | 34 | 34 | 34 | 0 | 12 | Unproven |
+| default | JavaScript | 130 | 130 | 130 | 0 | 46 | PASS |
+| default | Go | 98 | 98 | 98 | 0 | 0 | Unproven |
+| importembed | Python | 148 | 148 | 126 | 22 | 91 | MISS |
+| importembed | TypeScript | 34 | 34 | 34 | 0 | 12 | Unproven |
+| importembed | JavaScript | 130 | 130 | 130 | 0 | 46 | PASS |
+| importembed | Go | 320 | 309 | 138 | 171 | 172 | Harness graph, not graded |
+
+The ten non-Go compares match the archived section 7 hashes on each population. Python retains 126 equal and 22 unequal of 148 on both populations. All 28 differing items are library-only ancestor initializers under `init-no-native-package`; there are no native-only items. This is the pinned script-context result from F75-R3. TypeScript retains 34 exact closures, of which 22 are empty on both sides. The 12 nonempty closures miss the new minimum. JavaScript retains 130 exact closures, with 46 nonempty and 84 empty.
+
+Go previously had zero tree-complete closures in section 2 because the reader was unmeasured. The admitted reader and the internal-test and target-stop changes detailed in LX-40 section 15 produce 98 default-kinds leaves. Twelve of them are among the F191 added truth rows. None of the 98 has a library or native item. The default scope follows import, embed and build-input and this harness never expands package directories. The import+embed Go numbers are the harness graph only. LX-40b and LX-73f measure the product expansion; whether their evidence discharges Go for this row is reserved to the architect.
+
+### Default Go stoppers
+
+Count each code once per selected closure. A directory alone stops 881 of 1,391 closures, 588 in CLI and 293 in Prometheus.
+
+| Stop code | CLI | Cobra | Prometheus | Pooled |
+| --- | ---: | ---: | ---: | ---: |
+| `directory-dependency` | 680 | 0 | 492 | 1,172 |
+| `unsupported-construct` | 98 | 26 | 209 | 333 |
+| `external-unpinned` | 0 | 35 | 154 | 189 |
+| `unresolved-alias` | 29 | 11 | 61 | 101 |
+| `unmeasured-reader` | 22 | 0 | 0 | 22 |
+| `unbounded-glob` | 0 | 0 | 4 | 4 |
+
+### Reproduction and digests
+
+Use the G3 default work directory. For the other population, copy its manifest and run `FATHOM_LX40_NATIVE=WORK FATHOM_LX40_DEPS_KINDS=embed,import go test -p 2 -count=1 -timeout 50m ./cmd/fathom-lang -run '^TestClosureNativeAgreement$'` with no trust flag. Grade with `python3.13 -I -B -S calibration/oracles/lx-closure/lx40d_tree.py default=DEFAULT importembed=WORK`. Use the LX-40 reread population counter for nonempty and empty-equal counts.
+
+Both-population grader SHA-256 `46c5c2b94fab300699e421166cef3497bbe2bbcc91580aed847c4d3846242f1f`. Harness SHA-256 `32e270c919af7c4a7e81e0868a3bbeaf43c8336a2d9bfaaabb83ba84fc9a5e84`.
+
+| Subject | Current default compare SHA-256 prefix | Current import+embed compare SHA-256 prefix |
+| --- | --- | --- |
+| fastapi | `e155c1bbc077dd20` | `0347490def3a4df6` |
+| flask | `abf358cdde65742a` | `54ff473955a33b01` |
+| attrs | `65fe36969c788155` | `55f2168b038ff3aa` |
+| fp-ts | `c40503224344e8d4` | `4472d60186298858` |
+| rxjs | `8c76781f655385fd` | `8cc89e16faa9b6b2` |
+| react-bootstrap | `cf44178f1d01c9bb` | `13f818dbe9523790` |
+| headlessui | `41a51546e44af593` | `0b19c47b3de0bf38` |
+| eslint | `e5240c46b37786d5` | `df6da1f65ee066c2` |
+| openlayers | `4271b3c2bbe8d7e7` | `671943c592ec01a7` |
+| webpack | `deac278e494baf0d` | `9ba21a421f217a9b` |
+| cobra | `ffafd21a889f3a3c` | `9a4ad26e74f3b04b` |
+| cli | `2b17e6b95ce34053` | `7d5d106450f47b44` |
+| prometheus | `3c517b2d09115088` | `8fb53191854b832a` |
