@@ -480,17 +480,17 @@
   {
     "dialect": "python",
     "view": "closure",
-    "row": "LX-40"
+    "row": "LX-40d"
   },
   {
     "dialect": "python",
     "view": "cycles",
-    "row": "LX-40"
+    "row": "LX-40d"
   },
   {
     "dialect": "python",
     "view": "paths",
-    "row": "LX-40"
+    "row": "LX-40d"
   },
   {
     "dialect": "terraform",

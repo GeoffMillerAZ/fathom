@@ -5125,13 +5125,13 @@
       {
         "view": "cycles",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
-        "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
+        "reason": "The LX-40 reread on the admitted Go reader found zero M3 misses and 1,005 shared-item files on the forward direct-import and embed check, which supplies no cycles or paths grade.",
         "cap": "unmeasured"
       },
       {
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
-        "reason": "F107 grades the Go dependency facts. The preregistered LX-40 graph reading needs a rerun with the admitted reader.",
+        "reason": "The LX-40 reread on the admitted Go reader found zero M3 misses and 1,005 shared-item files on the forward direct-import and embed check, which supplies no cycles or paths grade.",
         "cap": "unmeasured"
       },
       {
@@ -5344,19 +5344,19 @@
       {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
-        "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
+        "reason": "The LX-40 reread measured the Python dependency arcs with the LX-56 initializer arcs: M3 had no misses and M4 had zero unclassified items across 110 closures. LX-40d found 22 tree-complete closures that differ from the pinned native truth (F75-R3). Capped partial until the LX-40d Python reading with package-context truth is read.",
         "cap": "partial"
       },
       {
         "view": "cycles",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
-        "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
+        "reason": "The LX-40 reread measured the Python dependency arcs with the LX-56 initializer arcs: M3 had no misses and M4 had zero unclassified items across 110 closures. LX-40d found 22 tree-complete closures that differ from the pinned native truth (F75-R3). Capped partial until the LX-40d Python reading with package-context truth is read.",
         "cap": "partial"
       },
       {
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
-        "reason": "The LX-40 reading measured the Python dependency arcs: four of 116 closure-complete files read complete while the closure omitted what parent package initializers import (verdict MISS, LX-56 debt). The view is graded on dependency arcs only. Capped partial, so it cannot read proven before the F27-R1 reread closes the LX-56 debt.",
+        "reason": "The LX-40 reread measured the Python dependency arcs with the LX-56 initializer arcs: M3 had no misses and M4 had zero unclassified items across 110 closures. LX-40d found 22 tree-complete closures that differ from the pinned native truth (F75-R3). Capped partial until the LX-40d Python reading with package-context truth is read.",
         "cap": "partial"
       },
       {

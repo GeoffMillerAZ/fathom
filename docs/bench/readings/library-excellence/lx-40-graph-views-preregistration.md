@@ -104,3 +104,31 @@ Added on architect ruling F33-R3 and F33-R7 item 1. Nothing above, including Add
 - D3 The preregistered verdict population is every deps kind. It is reproduced with `FATHOM_LX40_DEPS_KINDS=build-input,config-ref,embed,exec,import,include`. The verdict (MISS) is computed on that population and does not move.
 - D4 The default-kinds population (`import`, `embed`, `build-input`) is reported beside it as a supplementary reading with no bar: closure-complete share, M3 and M4, and M7 (the share of native closure items the library reports, and the share of library items that are native, pooled and median per language, over closures with native truth). M7 is raw first. Adjusted values (residue classes counted as agreement) are post-hoc and shown only for Python RC5 and JavaScript RC4. Go adjusted is never shown.
 - D5 One new file, `calibration/oracles/lx-closure/lx40_m7.py`, computes M7. It imports `lx40_classify.py` unchanged.
+
+## Addendum E (2026-12-12): reread on the admitted reader
+
+Fixed before the library measurements under RS-3 and F191. The preregistered populations, measures, residue classes and Addenda A to D stand. Every earlier result stays reported.
+
+- E1 Tree and instrument. The reread is pinned to public main `26521f2cda23fc5a679f84b5d7c2329438829c47`. The harness SHA-256 now begins `32e270c919af7c4a`. Commit `7ec2b1137` added `tree_complete` and stopper `class` to the harness used in sections 12.6, 13 and 14 (`2fee144637c1092ba76ef2a46390dc446d3dbadfb391d9da3012905d10f435f1`). The classifier reads neither field. The recorded classifier (`3976c13133ae43f8`), native script (`4eee4fba88774a47`), TypeScript helper (`45516a01a72195f9`) and M7 script (`69fd2b61049f039c`) are unchanged.
+- E2 Admission. Use the preregistered reader settings and no trust flag. Go can read complete on this tree through admission.
+- E3 Minimum M3. A language needs at least 30 files with `file_complete`, `has_truth` and `lib_items - len(lib_only) > 0`. Only shared items count. The counting file `lx40_reread_population.py` has SHA-256 `d91908489cfd344fdbd7700b79ff9b4bac00c7553d2f6a179b572714af095984`. It reports the Go minimum both on the full truth and without the same 13 truth files identified below.
+- E4 If every-kind M4 is vacuous, bar 3 needs M3 at the stated minimum plus at least 30 default-kinds closure-complete files with native truth and a nonempty library or native side, with zero unclassified M4 items. Go instead uses M3 alone. On this harness an in-module directory ends the closure with `directory-dependency`, so Go M3 measures direct in-module imports and embeds. Forward Go graphs expanded by package membership are measured in LX-40b and LX-73f over import and optional embed. This Go result does not grade reverse closure, cycles or paths.
+- E5 The verdict population explicitly names all six kinds (`build-input,config-ref,embed,exec,import,include`). The default-kinds population runs beside it. It carries only the supplemental bar in E4.
+- E6 Go truth under F191. The rebuilt totals are 1,340 files with truth, 51 gaps and 29,418 native items. The archived totals were 1,327, 64 and 29,415. Both rebuilds have twelve listings at exit 0 with zero error rows. The normalized digests repeated.
+
+| Go subject | Normalized SHA-256 |
+| --- | --- |
+| cli | `b80404a09ae5e1c63fbd0af6f864885f648197b6f958c29fe13f42ea43199cf1` |
+| cobra | `9af9597cd7ab3d618e2ad79fdc41084bde6cd3437d20c27e58756740f47e48cc` |
+| prometheus | `caa4f03c31be15501b9f63570d80bc8beb662726bd2b1659844f4abb9530c264` |
+
+| Subject | Tracked module file | Selected | With truth | Build-excluded | Unlisted | Native items | Requires |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| cli | `go.mod` | 737 | 728 | 8 | 1 | 18,202 | 157 |
+| cobra | `go.mod` | 36 | 35 | 1 | 0 | 11 | 4 |
+| prometheus | `documentation/examples/remote_storage/go.mod` | 11 | 11 | 0 | 0 | 3 | 108 |
+| prometheus | `go.mod` | 604 | 564 | 40 | 0 | 11,202 | 236 |
+| prometheus | `internal/tools/go.mod` | 1 | 0 | 0 | 1 | 0 | 102 |
+| prometheus | `web/ui/mantine-ui/src/promql/tools/go.mod` | 2 | 2 | 0 | 0 | 0 | 17 |
+
+The qualifying whole-module sets are the remote-storage example and PromQL tools modules, and that same pair plus `internal/tools/go.mod`. The latter adds one file already unlisted. Both sets identify the same 13 files with truth and three items. F191-R5b requires the LAND-92 baseline outside these modules to reproduce 9,688 shared items over 29,415 native items and 1,327 closures before the reread.

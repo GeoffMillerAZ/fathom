@@ -1,4 +1,6 @@
-# LX-40 graph views reading: MISS on four Python files (attrs `src/attr/_config.py`; fastapi `fastapi/dependencies/__init__.py`, `fastapi/openapi/__init__.py`, `fastapi/openapi/constants.py`)
+# LX-40 graph views reread: MISS with TypeScript unproven
+
+The reread under F191 is in section 15. TypeScript has 12 nonempty default-kinds closure-complete files against a minimum of 30. The original reading missed on four Python files.
 
 Verdict: MISS, reported as a miss (LX-D8). Python bar 3 fails because the library closure of a file omits what its parent package initializers import, yet reads complete. Recommended reader row: the Python deps reader emits edges from a module to each ancestor package `__init__.py` present in the tree. Go bar 3 is unproven (empty population under the no-trust setup). The numbers below are those of the exact graph as measured before the final composition (see Measurement trees): a dependency edge that resolves to a directory ends at the directory node and is not expanded (Addendum C, section 11). Python, TypeScript and JavaScript are unchanged by that scope change, byte for byte.
 
@@ -792,3 +794,79 @@ LX-62 changes only how a Python stop is named. 60 Python closures are now stoppe
 | M7 output over `land92-default`, `land92-everykind`, `exact/m5` with `--all` (equals section 13.4) | `098cc4c54a1a1e8b` |
 | `compare/` every kind: fp-ts, rxjs, react-bootstrap, headlessui, eslint, openlayers, webpack (equal to section 13.4) | `2fa94a954b788ab1`, `870edb5543b300d7`, `ab8b46b494a4cc7b`, `bf182c11f4a4dac9`, `e2ed7f4420c4adf8`, `f4b6c19fb057c25e`, `2e58f25d648b2664` |
 | `compare/` every kind: fastapi, flask, attrs, cobra, cli, prometheus | `2862322625dcf9ec`, `d0da5fc137488d88`, `6ddefee28e958a8b`, `c3d2bc34aaf887ad`, `57d7e66494282985`, `1de6a55df256714b` |
+
+## 15. Reread with LX-56 and the admitted Go reader
+
+**Reread verdict: MISS.** TypeScript is unproven under the new minimum. Only 12 of its 34 default-kinds closure-complete files have a nonempty library or native closure, below 30. Go, Python and JavaScript meet their bar 3 conditions. Sections 1 to 14 retain the original MISS on four Python files.
+
+### 15.1 Identity and reproduction
+
+Measured on public commit `26521f2cda23fc5a679f84b5d7c2329438829c47`, tree `a08597c9c5d8456c7915f248e1c9a4862d5c120b`. [Addendum E](lx-40-graph-views-preregistration.md#addendum-e-2026-12-12-reread-on-the-admitted-reader) was fixed before any library run and has SHA-256 `3850c2a2f1c2a16e66c131a0cdfbf3412cded13418a13a45f296614abdf9902d` as an appendage. Thirteen checked-out pins and all selected files match the registered populations. All ten non-Go truth hashes match section 9. The rebuilt manifest SHA-256 is `377dfe4288aa92d78e049e64283beffb1b58140b23caceee88bbec91a4c008f8`.
+
+The original Go truth files were unavailable. Two rebuilds using the pinned Go 1.27.4 and existing module cache, with no downloads, each had twelve listings exit 0 with zero error rows. The normalized digests match each other and are recorded in Addendum E. The archived Go totals were 1,327 with truth, 64 gaps and 29,415 native items. The rebuilt totals are 1,340 with truth, 51 gaps and 29,418 native items. The remote-storage example and PromQL tools module sets contain the same 13 additional truth-bearing files and three items whether or not the set includes `internal/tools/go.mod`, whose sole selected file was already unlisted. Sections 4 and 10 to 14 used 1,327 Go files with truth. The Go gaps described in section 4 are `native-build-excluded` and `native-unlisted`. The 164 in section 7 counts occurrences of `"Error":` in one `go list` stdout stream.
+
+The historical LAND-92 source was recovered at `7e5aed7bdd699b269e41997b762f2f406e22c85a`, tree `6c3c35a84e5e27589898ecf15049753513884676`. Its original compare files were unavailable. The reproduced LAND-92 harness at `2fee144637c1092ba76ef2a46390dc446d3dbadfb391d9da3012905d10f435f1` reached 9,688 shared items of 29,415 over 1,327 closures outside the F191 modules on each population, as required by F191-R5b. Twelve every-kind compare hashes match section 14.4. Prometheus changed from archived prefix `1de6a55df256714b` to the rebuilt value in the digest table below. The additional truth rows are known in the rebuild. With only the historical digest, individual archived rows and their causes cannot be recovered. The comparisons below use the recovered LAND-92 tree on exactly the rebuilt truth. The original LX-40d work directories were unavailable.
+
+Run section 8 on both trees with the same rebuilt manifest and truth. Use `FATHOM_LX40_NATIVE=WORK go test -p 2 -count=1 -timeout 50m ./cmd/fathom-lang -run '^TestClosureNativeAgreement$'` once per tree with `FATHOM_LX40_DEPS_KINDS=build-input,config-ref,embed,exec,import,include`, and once per tree with that variable unset. No trust flag. Run the unchanged classifier in main, supplementary and sensitivity modes and the unchanged M7 grader on both populations. `python3.13 -I -B -S calibration/oracles/lx-closure/lx40_reread_population.py WORK` counts the minimums. The optional `--f191-census` compares the minimums without the 13 Go truth-bearing files. The exact counter digest is in Addendum E.
+
+The preregistered controls passed. All 10,000 naive reference graphs matched at both `GOMAXPROCS=1` and `4`. The input-order, unknown-stop, and deterministic byte-output graph checks passed at both settings. The CLI golden and unknown-stop checks and its `GOMAXPROCS` byte comparison passed.
+
+### 15.2 Grades alongside the LAND-92 baseline
+
+| Language | Selected | Read complete | Closure-complete every kind | Closure-complete default | M3 shared every kind | Default closure-complete nonempty | Bar 3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Go | 1,391 | 0 → 1,104 | 0 → 0 | 0 → 98 | 1,005 | 0 | PASS on M3 |
+| Python | 1,314 | 223 → 223 | 116 → 110 | 116 → 110 | 177 | 80 | PASS |
+| TypeScript | 1,224 | 250 → 250 | 0 → 0 | 34 → 34 | 228 | 12 | Unproven |
+| JavaScript | 1,508 | 445 → 445 | 0 → 0 | 130 → 130 | 361 | 46 | PASS |
+
+Python residue, identically on both populations: M3 has 45 RC5 and 44 RC7 items. M4 has 20 RC5 items in 14 residue-only files. The other 96 M4 closures are exact. Neither M3 nor M4 has an unclassified item. The six files no longer closure-complete are attrs `src/attr/_config.py`, FastAPI `fastapi/dependencies/__init__.py`, `fastapi/openapi/__init__.py` and `fastapi/openapi/constants.py`, and Flask `tests/test_apps/blueprintapp/apps/__init__.py` and `tests/test_apps/cliapp/inner1/inner2/__init__.py`. The LX-56 implied initializer arcs reach previously omitted initializers and their stoppers. Python M7 moves from 42,008 to 43,826 shared of 43,826 native items, with library items from 42,031 to 44,008. The same dependency arcs are graded here. Python's separate LX-40d tree-completeness debt keeps the three graph cells partial.
+
+Go has 1,104 M3 files and no M3 misses on either population. Every kind has 2,208 RC1 config-ref items. M3's 1,005 shared-item files are the same with the F191 set removed. All 98 default-kinds closure-complete rows are empty against empty, and 12 are among the new truth rows. Go M3 measures direct in-module imports and embeds. Directory targets carry `directory-dependency`. Forward closure through files of the target package is measured over import and optional embed by [LX-40b](lx-40b-go-package-closures.md) and [LX-73f](lx-73f-configured-go-closure.md). The reread supplies no grade for Go reverse closure, cycles or paths. M7 moves from 9,688 to 10,129 shared of 29,418 on either population (pooled recall .3293 to .3443, median .4000 to .4211). Outside the F191 modules the same 441 shared items are gained over 29,415 native items. Default pooled precision stays 1.0, and every-kind pooled precision rises from .7833 to .7908.
+
+Both TypeScript and JavaScript have zero M3 misses, vacuous every-kind M4, and zero unclassified default M4 items. Default M4 is exact on all 34 TypeScript and 130 JavaScript closures. Only JavaScript reaches the 30-nonempty minimum with 46. The M7 figures are unchanged against the reproduced historical baseline for both languages.
+
+### 15.3 Changes against the reproduced LAND-92 files
+
+Comparison omits the new `tree_complete` and stopper `class` fields. All counts describe selected compare rows. Changed rows by language are Python 564 on either population, Go 1,391 on either, TypeScript 1,224 every kind and zero default, JavaScript 1,508 every kind and 592 default. The per-file comparison records the changed fields and both values.
+
+- Python, LX-56 (`8a8b770ff`). The implied initializer edges account for the new closure nodes, imported files and reachable stoppers. Flask has three reorderings of the existing own-code sequence as the initializer pass checks the package root. These reorderings preserve the code multiset.
+- TypeScript and JavaScript, LX-58 (`731230893`). All changed stopper entries are JSON targets. Valid JSON loses the old unsupported-construct and retains the incomplete-scope stop where an uncovered kind is followed. Invalid JSON reports `parse-error`. The every-kind changes are on eslint, openlayers, webpack and the four TypeScript subjects. The default change is the 28 webpack JSON targets reached by build input in 592 closures. Read completeness and projected closure items are unchanged.
+- Go, F107 (`0bac74190`). Admission changes `measured` on all 1,391 reads and removes their 1,391 own `unmeasured-reader` codes. The corresponding propagated stops change along the paths that reach those reads.
+- Go, GOD-2b (`3b9a5809a`). Checked archive binding removes 2,564 written `external-unpinned` sites with config-file and lockfile authority. Archive targets stay outside the tree-item projection.
+- Go, GOD-3b (`5d935ef60`). Internal-test package classification and companion handling remove 2,354 test-context stops. The config-ref items keep their file identities, and their incoming arcs now name the additional reached siblings. Every shared-item gain belongs to a test seed: 114 items across 70 CLI seeds and 327 across 110 Prometheus seeds. The new directory stops also occur on test seeds, which now reach those in-tree package directories.
+- Go, LX-73a (`e862d50ff`) enabled by F107. The 3,096 line-free stops that name constrained Go files in other directories disappear at written imports whose directory edge was already proven. Package selection and those directory edges are retained. The file and closure flags follow the resulting reader and walk stops.
+
+The Go certification commits `7f7624834` and `d9cd9a273` certify import and embed. The graph consults them via `81108a2e2`. Both measured populations follow build-input too, so neither suppresses Go stops under that certificate. This harness requests neither the package-member expansion of `f1785f9e5` nor the named build of `49889353c`. The standard package census `74dedaada` applies to needs while retaining the existing portable edge inventory. Workspace binding `359643115` has no input here because none of the three pinned subjects has a tracked `go.work`.
+
+### 15.4 Digests
+
+| Subject | Rebuilt LAND-92 every kind | Current every kind | Current default |
+| --- | --- | --- | --- |
+| attrs | `6ddefee28e958a8b` | `19aa55e33731d59d` | `65fe36969c788155` |
+| cli | `57d7e66494282985` | `d0e2f1fdc4d54dc1` | `2b17e6b95ce34053` |
+| cobra | `c3d2bc34aaf887ad` | `4607dce9914dd1bf` | `ffafd21a889f3a3c` |
+| eslint | `e2ed7f4420c4adf8` | `e0e7fa0fc32ee4bb` | `e5240c46b37786d5` |
+| fastapi | `2862322625dcf9ec` | `2650e5cda6f656da` | `e155c1bbc077dd20` |
+| flask | `d0da5fc137488d88` | `6d8bf5c058d4bd40` | `abf358cdde65742a` |
+| fp-ts | `2fa94a954b788ab1` | `253153c73025d8d5` | `c40503224344e8d4` |
+| headlessui | `bf182c11f4a4dac9` | `d3755deff7032cc1` | `41a51546e44af593` |
+| openlayers | `f4b6c19fb057c25e` | `cf829693cad0e8cf` | `4271b3c2bbe8d7e7` |
+| prometheus | `9ccbd42b5fc95a69` | `a9cac9f09fdf754f` | `3c517b2d09115088` |
+| react-bootstrap | `ab8b46b494a4cc7b` | `4da9a1b61a6abdb9` | `cf44178f1d01c9bb` |
+| rxjs | `870edb5543b300d7` | `4ec1d899037527bf` | `8c76781f655385fd` |
+| webpack | `2e58f25d648b2664` | `b0ad7c2f30332f1d` | `deac278e494baf0d` |
+
+The three Go normalized truth digests remain those of Addendum E. The raw Go truth SHA-256 values before the current-tree runs were:
+
+- cli `3a9bbae23065da84ef933ea105ca0d80e9940d15b6fd85f4f326c9aff4edd004`
+- cobra `55a7550a4f5500276ec52328db2bfe7b60ab6933e8f599452448c9fc95c8dc45`
+- prometheus `5e833300d1c47909f19bd722da532cc5b826a0c44eb5eea2915a4eba11794395`
+
+| Result | Every kind SHA-256 | Default SHA-256 |
+| --- | --- | --- |
+| results-main.json | `9a8a3e593cde6a68a227dcab4c31e6410fcac0904ba61341747854a6b22bbd6b` | `bf57c1a65f1ec923bab29c3265fb1369a177a9b5290c1879764c12fabb0ce3f1` |
+| minimums.json | `e0d2d74579a9ae01b8fc7a98a69bc22c3d61583c5b0c6857f1c7d14fe2c82cfa` | `279e55e8e6f26a994db9f843b0263da339802dc45cbce67473591a65142efb29` |
+| results-supp.json | `ee2f9c1b9c96285727c8dd7cd9d96421ef70a688024aa7145583239d26c38666` | `51297e21d551c3045881abf3acf6f54e2b5684bb3ac4db30aceceaff033154b8` |
+
+Raw M7 outputs on the two available populations have SHA-256 `2f72403656ef00ea656bde0349a873bb2bb8dca3c55469d7d188b192f07756c2` for the recovered baseline and `0d8fce2729d3890ff9ad528282e0c49cc01ca055a69f7ab6e4652f3e879347de` for this reread. The older M7 digest covers the archived import+embed run as well.

@@ -571,8 +571,8 @@ func isPythonGraphDebt(row debtFileEntry) bool {
 	return row.Dialect == "python" && slices.Contains([]string{"closure", "cycles", "paths"}, row.View)
 }
 
-// pythonGraphDebt pins the Python view debt after the F27 reader proof. LX-40
-// owns the native reread of Python closure, cycles and paths.
+// pythonGraphDebt pins the Python view debt after the LX-40 reread. LX-40d
+// owns the remaining Python closure, cycles and paths measurement.
 func pythonGraphDebt(rows []debtFileEntry) error {
 	got := map[string]string{}
 	for _, row := range rows {
@@ -583,7 +583,7 @@ func pythonGraphDebt(rows []debtFileEntry) error {
 			got[row.View] = row.Row
 		}
 	}
-	want := map[string]string{"closure": "LX-40", "cycles": "LX-40", "paths": "LX-40"}
+	want := map[string]string{"closure": "LX-40d", "cycles": "LX-40d", "paths": "LX-40d"}
 	if !maps.Equal(got, want) {
 		return fmt.Errorf("python graph view debt = %v, want %v", got, want)
 	}
@@ -591,7 +591,7 @@ func pythonGraphDebt(rows []debtFileEntry) error {
 }
 
 // TestViewPythonGraphDebtPinned is FIX 2's registry control: the real registry
-// holds exactly Python's three graph debts owned by LX-40, and removing any one
+// holds exactly Python's three graph debts owned by LX-40d, and removing any one
 // or substituting another open row for its owner is caught, although parity
 // alone accepts the substitution.
 func TestViewPythonGraphDebtPinned(t *testing.T) {
@@ -606,7 +606,7 @@ func TestViewPythonGraphDebtPinned(t *testing.T) {
 	if _, err := checkParity(read); err != nil {
 		t.Fatalf("real registry parity: %v", err)
 	}
-	others := []string{"LX-40c", "LX-40d"}
+	others := []string{"LX-40c", "LX-40"}
 	checked := 0
 	for i, row := range rows {
 		if !isPythonGraphDebt(row) {
