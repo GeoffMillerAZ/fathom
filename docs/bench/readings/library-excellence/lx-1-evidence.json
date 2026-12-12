@@ -2428,9 +2428,9 @@
     },
     {
       "view": "needs",
-      "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",
+      "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading (LX-67f).",
       "cap": "unmeasured",
-      "row": "LX-69"
+      "row": "LX-67f"
     },
     {
       "view": "review",

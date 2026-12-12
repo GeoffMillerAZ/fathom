@@ -5525,9 +5525,9 @@
       "row": "LX-54"
     },
     "needs": {
-      "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading; references that are not Go imports await LX-69.",
+      "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading (LX-67f).",
       "cap": "unmeasured",
-      "row": "LX-69"
+      "row": "LX-67f"
     },
     "occurrences": {
       "reason": "LX-55a supplies Go lexical occurrences. This dialect awaits a native T21 identifier range reading.",

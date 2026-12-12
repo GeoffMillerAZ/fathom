@@ -86,9 +86,9 @@ No symlink is followed. Nothing outside the root is read. Reads are bounded and 
 
 - R1 Same-module providers only. A provider reached through `vendor/` or a workspace is a stopper today. LX-67b and GOD-5 lift those.
 - R2 The union reading keeps more than any one build needs. That is the definition, and B2 lists the difference.
-- R3 A consumer that reads provider files at run time by path is not a Go import. LX-69 covers written paths, and nothing covers a path built at run time.
+- R3 A consumer that reads provider files at run time by path is not a Go import. LX-69a covers paths written from the root. LX-69 closes at a ceiling with paths built at run time declared and not proven (ADR-120 addendum 2026-12-12).
 - R4 The observer is a second reader of the same parse. It shares the reader's parsing and resolution code and copies none.
-- R5 A command the consumer runs out of the provider (source (b) of the closure script) is reached by a script or a task file, not by an import. That is LX-69.
+- R5 A command the consumer runs out of the provider (source (b) of the closure script) is reached by a script or a task file, not by an import. That slice of LX-69 is unbuilt at its ceiling: no declared file depends on it.
 
 ## Decisions, ruled
 

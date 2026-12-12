@@ -7773,7 +7773,8 @@ check says only that they exist. Nothing is committed beside the keep list, and 
 it does not see: a file removed from a directory that still exists (the view's unit is the directory as found;
 `kit-closure.sh --check` catches it here, since the tree lacks a manifest file); what a declared file needs (it is
 not read); anything `complete` does not cover (a module outside the tree importing back, a `go.work` above the
-root); and a reference that is not a Go import, declared and not proven until LX-69. Reading:
+root); and a reference that is not a Go import, declared and not proven (LX-69 closes at a ceiling with those
+slices unbuilt, addendum 2026-12-12). Reading:
 `docs/bench/readings/library-excellence/lx-68-needs-check.md`. Decision models: none applies; every answer is a set
 comparison over files the view read.
 
@@ -7788,7 +7789,8 @@ changelog or a string counts; a file that lists the mirror's files (the keep lis
 prove every file it lists, which is why the caller excludes it; with a root below the repository root a
 repository-root spelling can name a file of another tree; and a name that names nothing is counted
 (`written_missing`), never a verdict. Relative spellings, globs, directories, CUE and stylesheet imports and test
-reads stay declared (LX-69b to LX-69e). Reading: `docs/bench/readings/library-excellence/lx-69a-written-paths.md`.
+reads stay declared: LX-69 closes at a ceiling with them unbuilt (addendum 2026-12-12), and the plan's LX-69e is the
+F108 narrowing of conformance retention, not a reader of test reads. Reading: `docs/bench/readings/library-excellence/lx-69a-written-paths.md`.
 Decision models: none applies; an occurrence is a byte comparison.
 
 **Amendment 2026-12-06 (F108 and F108a, LX-69e).** For the consumer's conformance
@@ -7814,3 +7816,20 @@ excluding files that name the ignore tag. For an exact set an omitted name means
 embedding, re-export, reflection and string uses are outside the reading.
 A removal decision requires separate evidence. Decision models: none
 applies; the report compares source names and records refusals.
+
+**Addendum 2026-12-12 (LX-69, F179, F192, F214): references that are not Go imports close at a ceiling.** The unit
+is the files of the 28 declared files (app-kit 7, agentic-kit 21) that an unbuilt slice would prove. No slice proves
+10: relative spellings 1, test reads 6, following from a declared file 1, CUE imports 0, a command run from a script
+or task file 0, patterns 1, directories 0. Directories cover 16 files as direct members and all 28 nested, with the
+two provider roots, and prove none: under N5 a directory name is an edge whose target cannot be decided. Patterns
+cover all 28 and 21 through a positive pattern. Under the literal reading 16 are provable, all through the guard
+scope that names everything under the agentic-kit mirror. A pattern whose match set under its own reader is
+everything under one directory is a directory name: in `internal/filter`, the reader of guard scopes, `D/**` and the
+bare anchored `D` match the same files when D holds none of `*`, `?` and `[`. That rule was applied after the count,
+and the reading prints both numbers. For patterns the reopen trigger fires when patterns that are not directory
+names under that rule together prove 10 or more of the declared files; a check repeats the reading's method, and no
+tool computes it. LX-69 also reopens when a kit is added, when the declared count rises above the pin of LX-69g
+(`declared_count` in `scripts/kit-needs-check_test.sh`, 7 and 21, which fails the gate when a pin grows a directory
+the builder keeps whole), or when the "Revisit when" above fires. The population is the two mirrors in this tree. No
+reader is built. Reading: `docs/bench/readings/library-excellence/lx-69-non-go-references.md`. Decision models: none
+applies; the ceiling is a count over files the view read.
