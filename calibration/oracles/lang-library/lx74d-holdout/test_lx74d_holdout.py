@@ -515,6 +515,80 @@ class B1(unittest.TestCase):
         self.assertTrue(out["subject_spent"])
 
 
+class WitnessInput(unittest.TestCase):
+    """F211-R3: a B1 input that is missing, unreadable or damaged, run through the exact
+    entry function (`main`, the b1 stage) with the plan gate (`verify_manifest`) and the
+    product read (evidence.json written here) stubbed. The final receipt is written, marks
+    the subject spent, carries the B1 stop and keeps any other bar's FAIL."""
+
+    GOOD = (b'{"expected": [{"line": 1, "name": "A", "path": ["A"]}, {"line": 2, "name": "R", "path": ["A", "R"]},'
+            b' {"line": 4, "name": "B", "path": ["B"]}, {"line": 5, "name": "R", "path": ["B", "R"]}],'
+            b' "file": "d.md", "source": "IyBBCiMjIFIKeAojIEIKIyMgUgp5Cg=="}\n')
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.checkout = self.tmp / "checkout"
+        self.checkout.mkdir()
+        git(self.checkout, "init", "-q", "-b", "main")
+        git(self.checkout, "commit", "-q", "--allow-empty", "-m", "made-up")
+        self.head = git(self.checkout, "rev-parse", "HEAD").decode().strip()
+        self.marker = self.tmp / "go-called"
+        self.go = self.tmp / "go"
+        self.go.write_text(f"#!/bin/sh\ntouch '{self.marker}'\nexit 1\n")
+        self.go.chmod(0o755)
+        self.out = self.tmp / "out"
+        self.out.mkdir()
+        gate = H.verify_manifest
+        H.verify_manifest = lambda **kw: "0" * 64
+        self.addCleanup(setattr, H, "verify_manifest", gate)
+
+    def run_b1(self, failed, witness):
+        evidence = {"plan_sha256": "1" * 64, "binaries": {"candidate": {"source_commit": self.head}},
+                    "informational": {"pooled": dict.fromkeys(H.INFO_FIELDS, 0)},
+                    "summary": {"history:B1-sides": 2, "history:B1-endpoints": 8},
+                    "failed_bars": failed, "verdict": "FAIL" if failed else "HELD"}
+        (self.out / "evidence.json").write_text(json.dumps(evidence))
+        path = self.out / "b1-witness.jsonl"
+        if witness == "truncated":
+            path.write_bytes(self.GOOD + self.GOOD[:57])
+        elif witness == "unreadable":
+            path.write_bytes(self.GOOD * 2)
+            path.chmod(0)
+            self.addCleanup(path.chmod, 0o600)
+        code = H.main(["b1", str(self.out), "--go", str(self.go), "--checkout", str(self.checkout)])
+        receipt = self.out / "verdict.json"
+        self.assertTrue(receipt.exists(), f"no final receipt (exit {code})")
+        return code, json.loads(receipt.read_bytes())
+
+    def check(self, witness, failed):
+        code, r = self.run_b1(failed, witness)
+        self.assertFalse(self.marker.exists(), "the replay ran on an input it could not count")
+        self.assertEqual((r["b1"]["verdict"], r["instrument_stops"], r["subject_spent"]), ("STOP", ["B1"], True))
+        if failed:
+            self.assertEqual((code, r["verdict"], r["failed_bars"]), (1, "FAIL", ["B2"]))
+        else:
+            self.assertEqual((code, r["verdict"], r["failed_bars"]), (4, "STOP", []))
+
+    def test_truncated_witness_with_b2_fail(self):
+        self.check("truncated", ["B2"])
+
+    def test_missing_witness_with_b2_fail(self):
+        self.check("missing", ["B2"])
+
+    def test_unreadable_witness_with_b2_fail(self):
+        self.check("unreadable", ["B2"])
+
+    def test_truncated_witness_with_no_failed_bar(self):
+        self.check("truncated", [])
+
+    def test_missing_witness_with_no_failed_bar(self):
+        self.check("missing", [])
+
+    def test_unreadable_witness_with_no_failed_bar(self):
+        self.check("unreadable", [])
+
+
 class Informational(unittest.TestCase):
     """F210-R3 a and c without Node: a missing field is refused, and the measures move no decision."""
 

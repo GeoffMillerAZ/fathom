@@ -731,12 +731,20 @@ def read_b1(log, sides, endpoints):
 
 
 def offered_witness(path):
-    """The sides and expected endpoints the B1 input offers, counted before the replay call."""
+    """The sides and expected endpoints the B1 input offers, counted before the replay call.
+    F211-R2: an input that is missing, unreadable or damaged offers nothing countable and
+    returns None, read by the caller on the same path as a count that differs."""
     sides = endpoints = 0
-    with open(path, "rb") as f:
-        for line in f:
-            sides += 1
-            endpoints += len(json.loads(line)["expected"])
+    try:
+        with open(path, "rb") as f:
+            for line in f:
+                expected = json.loads(line)["expected"]
+                if not isinstance(expected, list):
+                    return None
+                sides += 1
+                endpoints += len(expected)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
     return sides, endpoints
 
 
@@ -762,9 +770,16 @@ def b1_stage(a, manifest_sha):
     sides = s.get("history:B1-sides", 0) + s.get("seed:B1-sides", 0)
     endpoints = s.get("history:B1-endpoints", 0) + s.get("seed:B1-endpoints", 0)
     witness = (a.out / "b1-witness.jsonl").resolve()
-    # F210-R2 a: what the replay is offered, recorded before the replay call.
-    if offered_witness(witness) != (sides, endpoints):
-        b1 = {"verdict": "STOP", "why": "the B1 input does not hold what the evidence recorded"}
+    # F210-R2 a: what the replay is offered, recorded before the replay call. This runs
+    # after the product stage opened and closed the adapters (evidence.json exists only
+    # then), so a stop here is the second branch of F207-R2 c: the subject is spent and
+    # every other bar keeps its result (F211-R2).
+    offered = offered_witness(witness)
+    if offered is None:
+        b1 = {"verdict": "STOP", "why": "the B1 input is missing, unreadable or damaged"}
+    elif offered != (sides, endpoints):
+        b1 = {"verdict": "STOP", "why": "the B1 input does not hold what the evidence recorded",
+              "offered_sides": offered[0], "offered_endpoints": offered[1]}
     else:
         env = dict(os.environ, LX74D_PATH_WITNESS_INPUT=str(witness))
         done = subprocess.run([str(a.go), "test", "-count=1", "-v", "-run", f"^{B1_TEST}$", "./pkg/lang/view"],
