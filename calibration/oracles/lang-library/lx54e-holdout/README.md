@@ -150,3 +150,11 @@ synthetic subject with a controlled reader that exits 2 at its first B8
 call. The campaign stop and the regrade stop each carry the withheld LX-53c
 entry at `.bars.b8.lx53c` and no B8 figure, and the campaign stop keeps the
 earlier bars as graded.
+`write-controls.cjs <runtime> <scratch> [instrument-dir]` checks the dry
+stage's counted writes (F194). Under a 1,024-byte file size limit
+(`ulimit -f 1`), the plan writer and the pair spool write taken from
+`holdout.cjs` must end with an error: no digest, no receipt. With
+`flip-preload.cjs` loaded through `--require`, one byte of the closed plan
+is flipped before the read-back, and the dry stage must stop with no
+receipt and no spool removed. Given an earlier instrument dir, it fails
+where that instrument's writers return normally on a short write.

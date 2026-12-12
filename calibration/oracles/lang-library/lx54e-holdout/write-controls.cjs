@@ -1,0 +1,139 @@
+'use strict';
+
+// F194-R4 a, b and e: the dry stage's counted writes complete or stop, and the plan digest is read back.
+// Usage: write-controls.cjs <runtime> <scratch-dir> [instrument-dir]
+// The instrument dir defaults to this one. Given the instrument of an earlier commit, the control shows
+// whether that instrument has the defect: it fails there if the writers return normally on a short write.
+//
+// The short-write case is a lane reconstruction of the foreman's limited-write.cjs (ESCALATE-148), which the
+// lane did not have: the exact writer source of holdout.cjs, a regular file, and an operating-system file size
+// limit of 1,024 bytes (RLIMIT_FSIZE through bash `ulimit -f 1`). Node ignores SIGXFSZ, so a write that crosses
+// the limit returns a short count and the next write fails with EFBIG; the child checks that before it starts.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const cp = require('node:child_process');
+const { createHash } = require('node:crypto');
+const sha = b => createHash('sha256').update(b).digest('hex');
+const LIMIT = 1024;
+
+function writers(instrument) {
+  const src = fs.readFileSync(path.join(instrument, 'holdout.cjs'), 'utf8');
+  const fn = name => {
+    const at = src.indexOf('\nfunction ' + name + '(');
+    if (at < 0) return '';
+    const end = src.indexOf('\n}\n', at);
+    assert.ok(end > at, 'unterminated ' + name);
+    return src.slice(at, end + 3);
+  };
+  const plan = fn('writePlan');
+  assert.ok(plan, 'holdout.cjs has no writePlan');
+  const spool = /^\s*(.*spool\[bar\]\.fd.*;)\s*$/m.exec(src);
+  assert.ok(spool, 'holdout.cjs has no pair spool write');
+  return new Function('fs', 'createHash', fn('writeAll') + fn('readBack') + plan +
+    '\nreturn { writePlan, spoolWrite: (spool, bar, input) => { ' + spool[1] + ' } };')(fs, createHash);
+}
+
+if (process.argv[2] === '--child') {
+  const [, , , instrument, dir, which] = process.argv;
+  const out = obj => process.stdout.write(JSON.stringify(obj) + '\n');
+  // The limit must be 1,024 bytes and a crossing write must return short, not kill the process.
+  const probe = fs.openSync(path.join(dir, 'probe-' + which), 'wx');
+  const n = fs.writeSync(probe, Buffer.alloc(2 * LIMIT));
+  fs.closeSync(probe);
+  if (n !== LIMIT) { out({ setup: 'limit is not ' + LIMIT + ' bytes: wrote ' + n }); process.exit(3); }
+  const { writePlan, spoolWrite } = writers(instrument);
+  const file = path.join(dir, which === 'plan' ? 'private-plan.json' : '.pairs-b2');
+  try {
+    if (which === 'plan') {
+      // Writes of 28, 10 and 1,515 bytes: only the last crosses the limit, as in ESCALATE-148.
+      const head = '{"version":1';
+      const tail = ',"base":"' + 'a'.repeat(1502) + '"';
+      const facts = { forEach() {}, get() { throw Error('no facts'); } };
+      const plan = writePlan(file, head, facts, [], tail);
+      // The caller's next step writes the receipt with the digest it was given.
+      fs.writeFileSync(path.join(dir, 'preflight.json'), JSON.stringify({ plan }) + '\n', { flag: 'wx' });
+      const bytes = fs.readFileSync(file);
+      out({ returned: true, digest: plan, fileSha256: sha(bytes), fileSize: bytes.length, given: 28 + 10 + 1515 });
+    } else {
+      const fd = fs.openSync(file, 'wx+', 0o600);
+      const input = { a: { file: 'x' }, b: { file: 'y' }, pad: 'a'.repeat(1500) };
+      spoolWrite({ b2: { fd } }, 'b2', input);
+      fs.closeSync(fd);
+      out({ returned: true, fileSize: fs.statSync(file).size, given: Buffer.byteLength(JSON.stringify(input) + '\n') });
+    }
+  } catch (error) {
+    out({ returned: false, error: String(error.message) });
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+const [runtime, scratch, instrumentArg] = process.argv.slice(2);
+if (!runtime || !scratch) throw Error('usage: write-controls.cjs <runtime> <scratch-dir> [instrument-dir]');
+const instrument = path.resolve(instrumentArg || __dirname);
+const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-write-'));
+process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
+const failures = [];
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failures.push(what); };
+
+// a and b: the short-write control on the plan writer and on the pair spool write.
+for (const which of ['plan', 'spool']) {
+  const dir = path.join(root, which);
+  fs.mkdirSync(dir);
+  const child = cp.spawnSync('bash', ['-c', 'ulimit -f 1 && exec "$0" "$@"', process.execPath, __filename, '--child', instrument, dir, which],
+    { encoding: 'utf8' });
+  const lines = child.stdout.trim().split('\n').filter(Boolean);
+  const report = lines.length ? JSON.parse(lines.at(-1)) : {};
+  assert.ok(!report.setup, report.setup || 'setup');
+  assert.equal(child.signal, null, which + ': the child was killed by ' + child.signal);
+  console.log(which + ': exit ' + child.status + ' ' + JSON.stringify(report));
+  check(child.status !== 0 && report.returned === false, which + ': a short write ends with an error and a non-zero exit');
+  if (which === 'plan') {
+    check(!('digest' in report), 'plan: no digest is returned');
+    check(!fs.existsSync(path.join(dir, 'preflight.json')), 'plan: no receipt is written');
+    if (report.returned) check(report.digest === report.fileSha256, 'plan: the returned digest is the file\'s (' + report.fileSize + ' of ' + report.given + ' bytes)');
+  } else if (report.returned) {
+    check(report.fileSize === report.given, 'spool: the file holds every byte it was given (' + report.fileSize + ' of ' + report.given + ')');
+  }
+}
+
+// e: the read-back control. One byte of private-plan.json is flipped after the writer closes it.
+const subject = path.join(root, 'subject');
+fs.mkdirSync(subject);
+fs.writeFileSync(path.join(subject, 'widgets.ts'), `export class Widget {
+  size = 1;
+  grow(n: number): number { return this.size + n; }
+}
+export enum Color { Red, Green }
+export function plain(a: number, b: number): number { return a + b; }
+export const arrow = (x: number): number => x * 2;
+export interface Shape { area(): number }
+export type Id = string | number;
+export let answer = 42;
+`);
+const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+git('init', '-q');
+git('add', '.');
+git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'test fixture');
+const manifest = path.join(root, 'manifest.json');
+fs.writeFileSync(manifest, JSON.stringify({ subjects: [{ root: subject, commit: git('rev-parse', 'HEAD').toString().trim() }] }));
+const dry = (name, pre) => {
+  const dir = path.join(root, name);
+  const result = cp.spawnSync(path.join(runtime, 'node.sh'), [...pre, path.join(instrument, 'holdout.cjs'), 'dry',
+    '--manifest', manifest, '--runtime', runtime, '--private', dir], { encoding: 'utf8' });
+  return { dir, result };
+};
+const clean = dry('clean', []);
+assert.equal(clean.result.status, 0, clean.result.stderr);
+const cleanReceipt = JSON.parse(fs.readFileSync(path.join(clean.dir, 'preflight.json')));
+check(cleanReceipt.plan === sha(fs.readFileSync(path.join(clean.dir, 'private-plan.json'))), 'e: unflipped, the receipt carries the plan file\'s digest');
+const flipped = dry('flipped', ['--require', path.join(__dirname, 'flip-preload.cjs')]);
+console.log('e: exit ' + flipped.result.status + ' ' + JSON.stringify(flipped.result.stderr.trim().split('\n')));
+check(/flip-preload: flipped byte/.test(flipped.result.stderr), 'e: the preload flipped one byte after the writer closed the plan');
+check(flipped.result.status !== 0 && /plan read-back differs from the bytes written/.test(flipped.result.stderr), 'e: the stage stops with the read-back error');
+check(!fs.existsSync(path.join(flipped.dir, 'preflight.json')), 'e: no receipt is written');
+check(fs.readdirSync(flipped.dir).filter(f => f.startsWith('.pairs-')).length === 4, 'e: no spool is removed');
+
+if (failures.length) { console.log(failures.length + ' write control(s) failed'); process.exitCode = 1; }
+else console.log('Counted writes complete or stop, and the plan digest is read back from the file.');

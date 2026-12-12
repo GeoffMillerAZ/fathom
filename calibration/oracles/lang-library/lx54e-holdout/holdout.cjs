@@ -64,10 +64,40 @@ function pairSummary(p) {
   return {...(p.role?{role:p.role}:{}),a:side(p.a),b:side(p.b),expect:p.expect,changedSpan:p.changedSpan};
 }
 
+// Every byte or a stop (F194-R2 a): fs.writeSync may write fewer bytes than it was given, for example on a
+// full disk or under a file size limit. A call that writes nothing or throws stops the stage with an error.
+function writeAll(fd, bytes) {
+  for(let at=0;at<bytes.length;) {
+    const n=fs.writeSync(fd,bytes,at,bytes.length-at);
+    if(!(n>0)) throw Error('short write: '+at+' of '+bytes.length+' bytes written');
+    at+=n;
+  }
+  return bytes.length;
+}
+
+// The plan is read back from the closed file (F194-R2 b, c): every expected byte, an early end stops the stage,
+// and a byte past the expected size stops it too.
+function readBack(filename, expected) {
+  const fd=fs.openSync(filename,'r');
+  const hash=createHash('sha256'), chunk=Buffer.alloc(8*1024*1024);
+  let at=0;
+  try {
+    while(at<expected) {
+      const n=fs.readSync(fd,chunk,0,Math.min(chunk.length,expected-at),at);
+      if(n<=0) throw Error('plan read-back ended early: '+at+' of '+expected+' bytes');
+      hash.update(chunk.subarray(0,n));
+      at+=n;
+    }
+    if(fs.readSync(fd,chunk,0,1,at)!==0) throw Error('plan read-back found bytes past '+expected);
+  } finally { fs.closeSync(fd); }
+  return { sha256:hash.digest('hex'), size:at };
+}
+
 function writePlan(filename, head, facts, spools, tail) {
   const fd=fs.openSync(filename,'wx',0o600);
   const hash=createHash('sha256');
-  const put=chunk=>{ const bytes=typeof chunk==='string'?Buffer.from(chunk):chunk; hash.update(bytes); fs.writeSync(fd,bytes); };
+  let written=0;
+  const put=chunk=>{ const bytes=typeof chunk==='string'?Buffer.from(chunk):chunk; hash.update(bytes); written+=writeAll(fd,bytes); };
   try {
     put(head+',"nativeFacts":{');
     facts.forEach((name,i)=>{
@@ -90,7 +120,9 @@ function writePlan(filename, head, facts, spools, tail) {
     });
     put('}'+tail+'}\n');
   } finally { fs.closeSync(fd); }
-  return hash.digest('hex');
+  const counted=hash.digest('hex'), back=readBack(filename,written);
+  if(back.size!==written || back.sha256!==counted) throw Error('plan read-back differs from the bytes written');
+  return back.sha256;
 }
 
 function instrumentDigest() {
@@ -256,7 +288,7 @@ async function freeze(args, environment) {
       input.a.file = remap.get(input.a.file);
       input.b.file = remap.get(input.b.file);
       if (!input.a.file || !input.b.file) throw Error('case references an unfrozen input');
-      fs.writeSync(spool[bar].fd, JSON.stringify(input) + '\n');
+      writeAll(spool[bar].fd, Buffer.from(JSON.stringify(input) + '\n'));
       bars[bar].push(pairSummary(input));
     }
   }
