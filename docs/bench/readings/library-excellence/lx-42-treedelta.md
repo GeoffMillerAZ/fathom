@@ -1,4 +1,4 @@
-LX-42 treedelta file level: B1, B2, B5 and B6 PASS; B3 and B4 not measured (supply under minimum); the row stays open.
+LX-42 treedelta file level. F206 primary B1–B5 PASS on 712 pairs. B4 is unmeasured without the five registered coverage repositories (17 of 20 groups). B6 fixtures passed. LX-42 stays open.
 
 Count line, as committed before the build: LX-42 treedelta count: C1 80.25 percent decided, over the 20 percent floor (T18-R6); the file-level bundle is built.
 
@@ -40,7 +40,10 @@ groups 0, invalid names 0, oversize files 0. These shapes are proven by fixtures
 
 ## Bars
 
-Read by the opt-in harness `TestLX42TreeDeltaOracle` (`cmd/fathom-lang/treedelta_oracle_test.go`) over
+B3 and B4 reflect the [F206 product reading](#f206-product-reading). Other figures in this table
+come from the original 1,080-pair reading.
+
+The original pool was read by the opt-in harness `TestLX42TreeDeltaOracle` (`cmd/fathom-lang/treedelta_oracle_test.go`) over
 every pair of the manifest, against git 2.43.0, with `FATHOM_LX42_REPOS` naming full-history bare clones
 outside the repository. Each pair is materialized from `git ls-tree` and `git cat-file --batch` with an
 Lstat assert per entry, then read in process with the `fathom-lang` default budgets. The harness ran on
@@ -51,8 +54,8 @@ than an oversize file, and the read pairs hold none.
 |---|---|---|---|
 | B1 agreement with oracle A, both directions | 200 pairs, 2,000 paths | 960 read pairs, 6,903 paths: 6,903 matched, 0 residual, 0 disagreements, 0 claims without an oracle row | PASS |
 | B2 path coverage against `git ls-tree -r` with `--list-unchanged` | 200 pairs | 1,920 roots, 2,215,277 paths: 0 unexplained, 0 listed twice, 0 listed but absent | PASS |
-| B3 moves against oracle B exact renames | 50 renames | supply 1; our moves 1, of which 1 is an oracle B rename (precision 1 of 1, recall 1 of 1) | not measured |
-| B4 identical groups with k or m above 1 | 20 groups | 0 | not measured |
+| B3 moves against oracle B exact renames | 50 renames | F206 capped renames 224 primary and 178 without the five, zero disagreements | PASS in both pools |
+| B4 identical groups with k or m above 1 | 20 groups | F206 capped groups 22 primary and 17 without the five, zero disagreements | PASS primary, not measured without the five |
 | B5 determinism: one worker in manifest order against four workers in seeded shuffled order, fresh materialization | all pairs | 1,080 pairs, 0 output digest mismatches | PASS |
 | B6 fixtures | each | all pass (list below) | PASS |
 | B7 pin weakening | later bundles | not in this lane; UNMET for constraint, which has no exact class (`pkg/lang/view/inventory.go`, LX-NOTE-43 R8) | UNMET |
@@ -71,13 +74,13 @@ path with one side oversize, nested repository, root file budget refusal, symlin
 and export-ignore attributes with bytes unchanged. The 1 by 2, 2 by 1, 2 by 2 and holder group shapes and
 a rename beside a nested repository are in `pkg/lang/view/treedelta_test.go`.
 
-No holdout was run; one is owed. B3 and B4 stay open until a pair pool with at least 50 exact renames and
-20 identical groups is registered before grading.
+The original pool measured neither B3 nor B4. Its one graded rename matched in both directions,
+and it supplied zero graded groups. That reading included no holdout.
 
 ## Addendum. F202 Git supply and the F205 comparison pool
 
-The Git count and the pool fix supply for the later B3 and B4 reading. The file-level verdict at the
-start of this document remains in force. The archived delivery hashes below identify the count
+The Git count and the pool fixed supply before F206 graded B3 and B4.
+The archived delivery hashes below identify the count
 as run. The [retained count instruments](../../../../calibration/oracles/git-diff/f205/README.md)
 make the optional local Git object store configurable.
 
@@ -200,7 +203,7 @@ Three recoveries preceded the complete pass. The pin ref was moved outside `refs
 
 ### F205 capped pool
 
-**Capped B3 supply is 224 against 50. Capped B4 supply is 22 against 20.** Without the five registered coverage repositories, the counts are 178 and 17. On that alternative B4 would remain unmeasured for want of supply. These are Git-only supply figures before product refusals. The existing LX-42 verdict remains in force.
+**Capped B3 supply is 224 against 50. Capped B4 supply is 22 against 20.** Without the five registered coverage repositories, the counts are 178 and 17. On that alternative B4 would remain unmeasured for want of supply. These are Git-only supply figures before product refusals.
 
 ### Pair file
 
@@ -237,3 +240,60 @@ Line references are on public `2cc52e076`. The foreman's review records two cons
 | --- | --- |
 | `pool.py` | `8afd68942cbf95b3e0a9f683a814e79070b502b9cc4fa82da2d12613f33ffab2` |
 | `capped.json` | `32a04a10ae2f7d04e1b314195692586a876f40e84ef82035d5acd234a8ed3419` |
+
+## F206 product reading
+
+The foreman independently recounted both ledgers on 2026-12-12 and accepted the primary B1–B5
+results. The registered primary pool has 712 pairs across 25 repositories. Removing Django,
+Express, Axios, Nest and Zod gives the 587-pair sensitivity across 21 repositories. Under F206-R5f
+that sensitivity supplies the reading if the owner excludes those five under F197-R8.
+
+| Bar | Floor | Primary | Without the five |
+| --- | --- | --- | --- |
+| B1, both directions | 200 pairs, 2,000 paths | PASS, 18,002 native paths, 17,991 matched, 11 accounted residuals | PASS, 14,574 native paths, 14,565 matched, 9 accounted residuals |
+| B2, tree path coverage | 200 pairs | PASS, 1,621,444 paths | PASS, 1,450,877 paths |
+| B3, exact renames | 50 capped renames | PASS, 224 | PASS, 178 |
+| B4, exact identical-content groups | 20 capped groups | PASS, 22 | Not measured, 17 |
+| B5, fresh shuffled second read | All pairs | PASS, 712 pairs | PASS, 587 pairs |
+
+Both pools have zero disagreements, refusals, clear pairs with hidden moves, product claims
+without an oracle-A row, B2 extra, unexplained or duplicate paths, output byte differences,
+and time-budget differences. All 28 flagged pairs in the primary pool and all 23 in the
+sensitivity were checked for prohibited moves. The same two oversize native identities received
+no credit in either pool. B3 caps are 5 per pair and 12 per repository. B4 caps are 2 per pair and
+5 per repository. The first pass supplies B1–B4. B5 compares each first output to a fresh read in
+a fixed shuffled order. LX-42 stays open for the later layers.
+
+### Run and controls
+
+The pair registry landed first at `699162e7f397e06a5e1b5d9f8d360c909c3ab568`. The foreman accepted
+exact clean harness `5f112af7bc01c7a6fecff4e3fd46b11935db588b` and its race-tested controls before
+accepting the preregistration. Eight stub outputs each failed on their named check while B1 and
+B2 passed. These controls cover a move in a control pair, a move in a flagged pair, a move in a
+refused flagged pair, a group member reported as a move, a missing group member, an extra group
+member, an omitted rename and a repeated record. The 1-to-2, 2-to-1, 2-to-2 and unchanged-holder
+group shapes each passed. See `TestLX42F206Oracle` and `treedelta_f206_controls_test.go` in
+`cmd/fathom-lang`, and the [run instructions](../../../../calibration/oracles/git-diff/f206/README.md).
+
+Git was `2.54.0 (Apple Git-157)`. The sole corpus invocation used `GOMAXPROCS=4` and
+`go test -p 2 -race -count=1 -timeout 60m ./cmd/fathom-lang -run '^TestLX42F206Oracle$' -v`
+under the lane lock, with one pair's roots held at a time. The hydration and disk receipts
+reached foreman intake before the call. The in-lock launch check found 124,280,033,280 bytes free
+on the filesystem shared by the Git object stores and temporary roots, with 105,491,648,512 bytes
+projected free after the largest pair. The foreman posted the independent preflight check during
+the active invocation. The call ran 11:28:30Z to 11:57:49Z, exited 0 and recorded 712 pairs in each
+pass. The race test took 1,754.22 seconds. Raw receipts remain in lane custody.
+
+| Bound input or receipt | SHA-256 |
+| --- | --- |
+| `f205-pairs.tsv` | `28658a854cb7deffe53d477442749bebe6590ee7dd2120232cd0c659ea3999da` |
+| Preregistration | `b766243c3c73a2ef61ae717304b81ff15597e6c22fdad2130748dd98a03f9525` |
+| Disk preflight | `0db29885b7a1ca17d9d32f5a2f759bf955b7b1d93d34f58c18eb002144710bad` |
+| Hydration log | `24a896084990b70456a2ecbf4012689668a2670b45da173cb2742bc49a364a90` |
+| Product start | `9c4760a0e8e1a6cc701e3c73fe9b7febff9009fa81841ef54dd775e0671c8ebb` |
+| Product exit | `f8d011c1d69efbbdb36fad1f288bc2491224649d3c430cfb1fdde71a97b2dea2` |
+| Product log | `9eebf9adcebf8b0584328f5982b46aad3548e0787ba6e7d4c16906193d8ab8cb` |
+| Start ledger | `dc9411c8b899fb00e38dd6a287156bb0d92a0cb3c30fcb6883d6f3805f61da51` |
+| First ledger | `76377e9dfe6e415727df65f1843c0ad62ee0136e21c3862c569dca32f135c4ea` |
+| Shuffled ledger | `faa3bd6c253677030a39d9314e7e8307ba4fa762ba8a7dcc1228cd968f096dfa` |
+| Run summary | `a1416a6cbe75c8a4a452dad81f9349c0791eac3e8d0fbc3f78400a11970ed9d3` |
