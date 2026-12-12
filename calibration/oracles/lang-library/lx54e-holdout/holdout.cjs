@@ -9,7 +9,8 @@ const { createHash } = require('node:crypto');
 const { readManifest, selection, blob, sha } = require('./selection.cjs');
 const pins = require('./runtime.json');
 const { predictedSkip } = require('./skip.cjs');
-const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
+const { writeFrame } = require('./plan-reader.cjs');
+const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs', 'plan-reader.cjs'];
 const { minima, shapes, lx53cWithheld } = require('./protocol.cjs');
 
 function runtime(dir) {
@@ -53,7 +54,8 @@ function writeNew(filename, data) {
 // The plan's token-stream records are not held in the heap until the seal (T97-R3 measurement: the
 // per-file native inventories and the pair records grew with every saved file). Native inventories are
 // recomputed one file at a time from the saved bytes while the plan is written, and pair records are
-// spooled to the private directory as they are supplied. The plan bytes equal JSON.stringify(seal)+LF.
+// spooled to the private directory as they are supplied. The plan bytes equal JSON.stringify(seal)+LF, written
+// one element at a time in the frame of plan-reader.cjs, so no section is held as one string (F208, F209).
 function nativeFacts(native, record, filename, bytes) {
   const parsed=native.parse(filename,bytes);
   return parsed.sf ? native.list(parsed.sf).filter(entry=>!entry.reason).map(entry=>record(entry,parsed.sf,filename)) : [];
@@ -93,32 +95,26 @@ function readBack(filename, expected) {
   return { sha256:hash.digest('hex'), size:at };
 }
 
-function writePlan(filename, head, facts, spools, tail) {
+// One bar's pair records, copied from its spool: the lines joined by commas, without the last line feed.
+function copySpool(spool, put) {
+  const size=fs.fstatSync(spool.fd).size, chunk=Buffer.alloc(8*1024*1024);
+  for(let at=0;at<size;) {
+    const n=fs.readSync(spool.fd,chunk,0,Math.min(chunk.length,size-at),at);
+    if(n<=0) throw Error('pair spool read failed');
+    at+=n;
+    const part=Buffer.from(chunk.subarray(0,at===size?n-1:n));
+    for(let j=part.indexOf(10);j>=0;j=part.indexOf(10,j+1)) part[j]=44;
+    put(part);
+  }
+}
+
+function writePlan(filename, sections) {
   const fd=fs.openSync(filename,'wx',0o600);
   const hash=createHash('sha256');
   let written=0;
   const put=chunk=>{ const bytes=typeof chunk==='string'?Buffer.from(chunk):chunk; hash.update(bytes); written+=writeAll(fd,bytes); };
   try {
-    put(head+',"nativeFacts":{');
-    facts.forEach((name,i)=>{
-      if(i) put(',');
-      put(JSON.stringify(name)+':'+JSON.stringify(facts.get(name)));
-    });
-    put('},"bars":{');
-    spools.forEach(([bar,spool],i)=>{
-      put((i?',':'')+JSON.stringify(bar)+':[');
-      const size=fs.fstatSync(spool.fd).size, chunk=Buffer.alloc(8*1024*1024);
-      for(let at=0;at<size;) {
-        const n=fs.readSync(spool.fd,chunk,0,Math.min(chunk.length,size-at),at);
-        if(n<=0) throw Error('pair spool read failed');
-        at+=n;
-        const part=Buffer.from(chunk.subarray(0,at===size?n-1:n));
-        for(let j=part.indexOf(10);j>=0;j=part.indexOf(10,j+1)) part[j]=44;
-        put(part);
-      }
-      put(']');
-    });
-    put('}'+tail+'}\n');
+    writeFrame(put, sections);
   } finally { fs.closeSync(fd); }
   const counted=hash.digest('hex'), back=readBack(filename,written);
   if(back.size!==written || back.sha256!==counted) throw Error('plan read-back differs from the bytes written');
@@ -343,17 +339,19 @@ async function freeze(args, environment) {
   nativeBars.b8 = total;
   const caps=cappedShapes(nativeBars,subjects);
   const instrument = instrumentDigest();
-  // Seal key order: version, manifest, runtime, instrument, subjects, inputDigests, nativeFacts, bars, base, cappedShapes.
-  const head = JSON.stringify({ version:1, manifest:manifest.sha256, runtime:digest, instrument,
-    subjects:subjects.map(s=>s.pathDigest), inputDigests }).slice(0,-1);
-  const tail = ',"base":' + JSON.stringify(base) + ',"cappedShapes":' + JSON.stringify(caps);
-  const facts = { forEach(visit) { Object.keys(inputDigests).forEach(visit); },
-    get(name) {
-      const bytes = fs.readFileSync(path.join(directory, name));
-      if (sha(bytes) !== inputDigests[name]) throw Error('frozen input changed before the seal');
-      return nativeFacts(native, record, name, bytes);
-    } };
-  const plan = writePlan(path.join(args.private,'private-plan.json'), head, facts, spools, tail);
+  // Seal key order (plan-reader.cjs FRAME): version, manifest, runtime, instrument, subjects, inputDigests, nativeFacts,
+  // bars, base, cappedShapes. Each file's native facts are recomputed from its saved bytes as they are written.
+  const facts = name => {
+    const bytes = fs.readFileSync(path.join(directory, name));
+    if (sha(bytes) !== inputDigests[name]) throw Error('frozen input changed before the seal');
+    return nativeFacts(native, record, name, bytes);
+  };
+  const plan = writePlan(path.join(args.private,'private-plan.json'), {
+    version:1, manifest:manifest.sha256, runtime:digest, instrument, subjects:subjects.map(s=>s.pathDigest),
+    inputDigests:Object.entries(inputDigests),
+    nativeFacts:{ *[Symbol.iterator]() { for (const name of Object.keys(inputDigests)) yield [name, facts(name)]; } },
+    bars:Object.fromEntries(spools.map(([bar,spool])=>[bar, put=>copySpool(spool,put)])),
+    base, cappedShapes:caps });
   for (const [,s] of spools) { fs.closeSync(s.fd); fs.unlinkSync(s.filename); }
   const receipt = { version:1, manifest:manifest.sha256, plan, runtime:digest,
     instrument, node:pins.node, subjects:subjects.map(s=>s.counts), wholeFileWithholds,

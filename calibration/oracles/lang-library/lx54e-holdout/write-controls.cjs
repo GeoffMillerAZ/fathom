@@ -9,6 +9,8 @@
 // lane did not have: the exact writer source of holdout.cjs, a regular file, and an operating-system file size
 // limit of 1,024 bytes (RLIMIT_FSIZE through bash `ulimit -f 1`). Node ignores SIGXFSZ, so a write that crosses
 // the limit returns a short count and the next write fails with EFBIG; the child checks that before it starts.
+// From F209 the writer writes the frame of plan-reader.cjs one element at a time (copySpool copies a bar); an
+// instrument with plan-reader.cjs is called with the sections form, an earlier one with its head and tail.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,8 +32,10 @@ function writers(instrument) {
   assert.ok(plan, 'holdout.cjs has no writePlan');
   const spool = /^\s*(.*spool\[bar\]\.fd.*;)\s*$/m.exec(src);
   assert.ok(spool, 'holdout.cjs has no pair spool write');
-  return new Function('fs', 'createHash', fn('writeAll') + fn('readBack') + plan +
-    '\nreturn { writePlan, spoolWrite: (spool, bar, input) => { ' + spool[1] + ' } };')(fs, createHash);
+  const framed = src.includes("require('./plan-reader.cjs')");
+  const writeFrame = framed ? require(path.join(instrument, 'plan-reader.cjs')).writeFrame : undefined;
+  return { framed, ...new Function('fs', 'createHash', 'writeFrame', fn('writeAll') + fn('readBack') + fn('copySpool') + plan +
+    '\nreturn { writePlan, spoolWrite: (spool, bar, input) => { ' + spool[1] + ' } };')(fs, createHash, writeFrame) };
 }
 
 if (process.argv[2] === '--child') {
@@ -42,19 +46,31 @@ if (process.argv[2] === '--child') {
   const n = fs.writeSync(probe, Buffer.alloc(2 * LIMIT));
   fs.closeSync(probe);
   if (n !== LIMIT) { out({ setup: 'limit is not ' + LIMIT + ' bytes: wrote ' + n }); process.exit(3); }
-  const { writePlan, spoolWrite } = writers(instrument);
+  const { writePlan, spoolWrite, framed } = writers(instrument);
   const file = path.join(dir, which === 'plan' ? 'private-plan.json' : '.pairs-b2');
   try {
     if (which === 'plan') {
-      // Writes of 28, 10 and 1,515 bytes: only the last crosses the limit, as in ESCALATE-148.
-      const head = '{"version":1';
-      const tail = ',"base":"' + 'a'.repeat(1502) + '"';
-      const facts = { forEach() {}, get() { throw Error('no facts'); } };
-      const plan = writePlan(file, head, facts, [], tail);
+      let plan, given;
+      if (framed) {
+        // Elements of a few bytes, then one base element of 1,504 bytes that crosses the limit.
+        const { writeFrame } = require(path.join(instrument, 'plan-reader.cjs'));
+        const sections = { version: 1, manifest: 'm', runtime: 'r', instrument: 'i', subjects: [], inputDigests: [], nativeFacts: [],
+          bars: { b2: [], b3: [], b5: [], b6: [] }, base: ['a'.repeat(1502)], cappedShapes: { b2: [], b3: [], b5: [], b6: [], b8: [] } };
+        given = 0;
+        writeFrame(chunk => { given += Buffer.byteLength(chunk); }, sections);
+        plan = writePlan(file, sections);
+      } else {
+        // Writes of 28, 10 and 1,515 bytes: only the last crosses the limit, as in ESCALATE-148.
+        const head = '{"version":1';
+        const tail = ',"base":"' + 'a'.repeat(1502) + '"';
+        const facts = { forEach() {}, get() { throw Error('no facts'); } };
+        plan = writePlan(file, head, facts, [], tail);
+        given = 28 + 10 + 1515;
+      }
       // The caller's next step writes the receipt with the digest it was given.
       fs.writeFileSync(path.join(dir, 'preflight.json'), JSON.stringify({ plan }) + '\n', { flag: 'wx' });
       const bytes = fs.readFileSync(file);
-      out({ returned: true, digest: plan, fileSha256: sha(bytes), fileSize: bytes.length, given: 28 + 10 + 1515 });
+      out({ returned: true, digest: plan, fileSha256: sha(bytes), fileSize: bytes.length, given });
     } else {
       const fd = fs.openSync(file, 'wx+', 0o600);
       const input = { a: { file: 'x' }, b: { file: 'y' }, pad: 'a'.repeat(1500) };
@@ -88,7 +104,7 @@ for (const which of ['plan', 'spool']) {
   assert.ok(!report.setup, report.setup || 'setup');
   assert.equal(child.signal, null, which + ': the child was killed by ' + child.signal);
   console.log(which + ': exit ' + child.status + ' ' + JSON.stringify(report));
-  check(child.status !== 0 && report.returned === false, which + ': a short write ends with an error and a non-zero exit');
+  check(child.status !== 0 && report.returned === false && /EFBIG|short write/.test(report.error), which + ': a short write ends with the write error and a non-zero exit');
   if (which === 'plan') {
     check(!('digest' in report), 'plan: no digest is returned');
     check(!fs.existsSync(path.join(dir, 'preflight.json')), 'plan: no receipt is written');

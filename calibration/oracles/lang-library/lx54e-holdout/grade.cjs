@@ -7,6 +7,7 @@ const { isDeepStrictEqual: equal } = require('node:util');
 const { sha } = require('./selection.cjs');
 const { fields, bump } = require('./pairs.cjs');
 const { minima, shapes, verdict, cellVerdict, lx53cWithheld } = require('./protocol.cjs');
+const { GRAIN, readPlan, PlanView, Section, FactsIndex, PlanChanged, readJsonLinesOnce, hashFile, Spool } = require('./plan-reader.cjs');
 
 const safeFile = /^(?:source-\d+-\d+|variant-\d+)\.(?:ts|mts|cts)$/;
 const fingerprint = /^v1:sha256:[0-9a-f]{64}$/;
@@ -102,6 +103,25 @@ function canonical(value) {
   if(value&&typeof value==='object') return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
   return value;
 }
+function projectRow(row,files,repaired) {
+  const expected=files.get(row.path);
+  if(!expected) throw Error('identity output contains an unfrozen path');
+  const copy=structuredClone(row);
+  const candidates=expected.shape||[];
+  if(copy.result?.symbols) {
+    copy.result.symbols=copy.result.symbols.map(symbol=>{
+      const node=symbol.node||symbol.span;
+      const matches=candidates.filter(item=>item.wireName===symbol.name&&item.kinds.includes(symbol.kind)&&
+        node&&item.span?.start_byte===node.start_byte&&item.span?.end_byte===node.end_byte);
+      const shapesFound=[...new Set(matches.map(item=>item.shape))];
+      if(matches.length===1&&shapesFound.length===1&&repaired.has(shapesFound[0])) {
+        for(const key of ['node','body_fingerprint','signature_fingerprint','context']) delete symbol[key];
+      }
+      return symbol;
+    }).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  }
+  return copy;
+}
 function identityProjection(output,base,repairedShapes) {
   const repaired=new Set(repairedShapes);
   const files=new Map(base.map(item=>[item.filename,item]));
@@ -109,27 +129,69 @@ function identityProjection(output,base,repairedShapes) {
   if(paths.length!==files.size||new Set(paths).size!==files.size||paths.some(path=>!files.has(path))) {
     throw Error('identity output does not contain each frozen path exactly once');
   }
-  const rows=(output.files||[]).map(row=>{
-    const expected=files.get(row.path);
-    if(!expected) throw Error('identity output contains an unfrozen path');
-    const copy=structuredClone(row);
-    const candidates=expected.shape||[];
-    if(copy.result?.symbols) {
-      copy.result.symbols=copy.result.symbols.map(symbol=>{
-        const node=symbol.node||symbol.span;
-        const matches=candidates.filter(item=>item.wireName===symbol.name&&item.kinds.includes(symbol.kind)&&
-          node&&item.span?.start_byte===node.start_byte&&item.span?.end_byte===node.end_byte);
-        const shapesFound=[...new Set(matches.map(item=>item.shape))];
-        if(matches.length===1&&shapesFound.length===1&&repaired.has(shapesFound[0])) {
-          for(const key of ['node','body_fingerprint','signature_fingerprint','context']) delete symbol[key];
-        }
-        return symbol;
-      }).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
-    }
-    return copy;
-  }).sort((a,b)=>a.path.localeCompare(b.path));
+  const rows=(output.files||[]).map(row=>projectRow(row,files,repaired)).sort((a,b)=>a.path.localeCompare(b.path));
   if(rows.length!==(output.files||[]).length||rows.length!==base.length) throw Error('identity output omitted an input');
   return JSON.stringify(canonical({schema_version:output.schema_version,files:rows}));
+}
+// identityProjection one row at a time, for a capture read once or rows captured as they are graded. The
+// projection string is {"files":[row,...],"schema_version":1} with rows sorted by path, so two projections
+// are equal exactly when their sorted row digests are equal. Each fault is held and raised by result() in
+// identityProjection's order: the repaired set, a row without a readable path, the path set, the first row
+// that does not project, the sort, then an omitted input.
+function identityProjector(base,repairedShapes) {
+  let repaired=null, setupError=null;
+  try { repaired=new Set(repairedShapes); } catch(error) { setupError=error; }
+  const {files,count:baseLength}=base;
+  return () => {
+    let pathError=null, rowError=null, rows=0, duplicate=false, unknown=false;
+    const seen=new Set(), entries=[];
+    return {
+      add(row) {
+        if(pathError) return;
+        let path;
+        try { path=row.path; } catch(error) { pathError=error; return; }
+        rows++;
+        if(seen.has(path)) duplicate=true; else seen.add(path);
+        if(!files.has(path)) unknown=true;
+        if(setupError||rowError||duplicate||unknown) return;
+        try {
+          const copy=projectRow(row,files,repaired);
+          entries.push({path:copy.path,digest:sha(Buffer.from(JSON.stringify(canonical(copy))))});
+        } catch(error) { rowError=error; }
+      },
+      result() {
+        if(setupError) throw setupError;
+        if(pathError) throw pathError;
+        if(rows!==files.size||duplicate||unknown) throw Error('identity output does not contain each frozen path exactly once');
+        if(rowError) throw rowError;
+        entries.sort((a,b)=>a.path.localeCompare(b.path));
+        if(rows!==baseLength) throw Error('identity output omitted an input');
+        return entries.map(entry=>entry.digest);
+      },
+    };
+  };
+}
+const sameRows=(a,b)=>a.length===b.length&&a.every((digest,i)=>digest===b[i]);
+// identityProven over four projectors, in its order: In before and after, then the worker pair only when In is equal.
+function identityProvenFrom(beforeIn,beforeWorker,afterIn,afterWorker) {
+  return sameRows(beforeIn.result(),afterIn.result())&&sameRows(beforeWorker.result(),afterWorker.result());
+}
+// A capture file read once, at its first use: the read hashes it, parses it and builds its projection. A
+// parse error is held and thrown by rows(), where today's readJsonLines throws it.
+function captureOnce(file,projector) {
+  let read=null;
+  const load=()=>{
+    if(!read) {
+      const projection=projector();
+      const result=readJsonLinesOnce(file,row=>projection.add(row));
+      read={...result,projection};
+    }
+    return read;
+  };
+  return {
+    get sha256() { return load().sha256; },
+    rows() { const r=load(); if(r.error) throw r.error; return r.projection; },
+  };
 }
 function identityProven(beforeIn,beforeWorker,afterIn,afterWorker,base,repairedShapes) {
   return identityProjection(beforeIn,base,repairedShapes)===identityProjection(afterIn,base,repairedShapes)&&
@@ -173,7 +235,8 @@ function finalize(stat,bar,receipt) {
 }
 
 function gradePairs(pairs,bar,args,root,receipt,privateLog) {
-  const paths=[...new Set(pairs.flatMap(p=>[p.a.file,p.b.file]))];
+  // A plan section gives pass A's path order, so the product is called before the bar is read again (F209-R2 c).
+  const paths=pairs instanceof Section ? pairs.paths : [...new Set(pairs.flatMap(p=>[p.a.file,p.b.file]))];
   const products=new Map(), skipIssues={};
   for(let i=0;i<paths.length;i+=32) {
     const batch=paths.slice(i,i+32);
@@ -184,13 +247,14 @@ function gradePairs(pairs,bar,args,root,receipt,privateLog) {
       if(skip) { bump(skipIssues,skip); privateLog.push({bar,file,error:skip,expected:'read',observed:{inProcess:readerState(a),worker:readerState(b)}}); }
       const transportMismatch=!equal(a,b);
       const resource=!transportMismatch&&isResourceRefusal(a)&&isResourceRefusal(b)&&refusalReason(a)===refusalReason(b);
-      products.set(file,{inProcess:{error:ar.error,spans:group(ar.symbols),skip,resource},
-        worker:{error:br.error,spans:group(br.symbols),skip,resource},transportMismatch,resource});
+      // comparePairs reads one.inProcess and never one.worker, so the worker's spans are not kept.
+      products.set(file,{inProcess:{error:ar.error,spans:group(ar.symbols),skip,resource},transportMismatch,resource});
     }
   }
   return comparePairs(pairs,products,bar,receipt,privateLog,skipIssues,args.nativeFacts);
 }
 
+const factsOf=(nativeFacts,file)=>nativeFacts instanceof FactsIndex ? nativeFacts.lookup(file) : nativeFacts[file];
 function comparePairs(pairs,products,bar,receipt,privateLog = [],skipIssues={},nativeFacts={}) {
   const stat={files:new Set(products.keys()).size,offered:0,graded:0,bodyless:0,shapes:{},equalChanged:{},different:{},issues:{},supplemental:{},
     resourceFiles:{},resourcePresenceByShape:{},shapeStats:shapeStats()};
@@ -207,8 +271,8 @@ function comparePairs(pairs,products,bar,receipt,privateLog = [],skipIssues={},n
     const left=one.inProcess||one,right=two.inProcess||two;
     if(left.skip||right.skip) continue;
     if(left.resource||right.resource) {
-      checkResourcePresence(nativeFacts[p.a.file]||[p.a],left,stat,privateLog,bar,p.a.file);
-      checkResourcePresence(nativeFacts[p.b.file]||[p.b],right,stat,privateLog,bar,p.b.file);
+      checkResourcePresence(factsOf(nativeFacts,p.a.file)||[p.a],left,stat,privateLog,bar,p.a.file);
+      checkResourcePresence(factsOf(nativeFacts,p.b.file)||[p.b],right,stat,privateLog,bar,p.b.file);
       privateLog.push({bar,error:'resource-refusal-excluded',pair:p});
       continue;
     }
@@ -438,13 +502,21 @@ function gradeNode(expectation,row,worker,stat,privateLog) {
   }
 }
 
+function* batchesOf(items,size) {
+  if(items instanceof Section) yield* items.batches(size);
+  else for(let i=0;i<items.length;i+=size) yield items.slice(i,i+size);
+}
 function gradeNodes(base,args,root,receipt,privateLog,capture) {
-  const stat={files:base.filter(f=>!f.control).length,offered:0,graded:0,bodyless:0,shapes:{},issues:{},shapeStats:shapeStats(),
+  // base is read as a stream, in today's order: the non-control count, the denominators, then the batches.
+  let files=0;
+  for(const f of base) if(!f.control) files++;
+  const stat={files,offered:0,graded:0,bodyless:0,shapes:{},issues:{},shapeStats:shapeStats(),
     separatorFiles:{},separatorControls:{},resourceFiles:{},resourceNativeByShape:{},resourcePresenceByShape:{},grammarRefusalPresence:{},
     refusalDenominators:{},lx53c:lx53cWithheld(),
     withheldFiles:{},wholeFileControls:{},unlistedWholeFileWithholds:{},grammarRefusalFiles:{},
     nativeRefusedGrammarAccepted:{files:0,records:0,withNode:0,withBody:0,withSignature:0,withContext:0}};
-  for(const item of base.filter(f=>!f.control)) {
+  for(const item of base) {
+    if(item.control) continue;
     const subject=/^source-(\d+)-/.exec(item.filename)?.[1]||'unknown';
     const denom=stat.refusalDenominators[subject] ||= {files:0,nativeEligibleByShape:{},grammarFiles:0,grammarEligibleByShape:{},resourceFiles:0,resourceNativeByShape:{}};
     denom.files++;
@@ -454,14 +526,13 @@ function gradeNodes(base,args,root,receipt,privateLog,capture) {
       for(const expected of item.shape||[]) bump(denom.grammarEligibleByShape,expected.shape);
     }
   }
-  for(let i=0;i<base.length;i+=24) {
-    const batch=base.slice(i,i+24);
+  for(const batch of batchesOf(base,GRAIN)) {
     const names=batch.map(f=>f.filename);
     const first=emit(args.reader,root,names,true);
     const second=emit(args.reader,root,names,false);
     for(const expectation of batch) {
       const inProcess=first.get(expectation.filename),worker=second.get(expectation.filename);
-      if(capture&&!expectation.control) capture(inProcess,worker);
+      if(capture&&!expectation.control) capture(inProcess,worker,expectation);
       gradeNode(expectation,inProcess,worker,stat,privateLog);
     }
   }
@@ -477,8 +548,12 @@ function campaignShapeStates(bars) {
 }
 function applyCampaignResourceGuard(bars,plan) {
   const coverage=bars.b8;
-  const selected=new Set((plan?.base||[]).filter(item=>!item.control).map(item=>item.filename));
-  for(const pairs of Object.values(plan?.bars||{})) for(const pair of pairs) { selected.add(pair.a.file); selected.add(pair.b.file); }
+  let selected;
+  if(plan instanceof PlanView) selected=plan.selected;
+  else {
+    selected=new Set((plan?.base||[]).filter(item=>!item.control).map(item=>item.filename));
+    for(const pairs of Object.values(plan?.bars||{})) for(const pair of pairs) { selected.add(pair.a.file); selected.add(pair.b.file); }
+  }
   const refusedFiles=new Set(Object.keys(coverage?.resourceFiles||{}));
   for(const bar of Object.values(bars)) for(const file of Object.keys(bar.resourceFiles||{})) refusedFiles.add(file);
   const refused=plan?[...refusedFiles].filter(file=>selected.has(file)).length:refusedFiles.size;
@@ -495,34 +570,64 @@ function applyCampaignResourceGuard(bars,plan) {
   }
   return {files,refused,share,tripped};
 }
-function operationalShapeVerdict(privateLog) {
-  const failing=new Set();
-  let unscoped=false;
-  for(const item of privateLog) {
-    if(!item.error || item.error==='resource-refusal-excluded') continue;
-    const found=[];
-    if(item.pair) found.push(item.pair.a?.shape,item.pair.b?.shape);
-    if(item.expected?.shape) found.push(item.expected.shape);
-    if(item.extra?.kind) {
-      const owners=shapes.filter(name=>require('./native.cjs').kindSets[name].includes(item.extra.kind));
-      if(owners.length===1) found.push(owners[0]); else unscoped=true;
-    }
-    const unique=[...new Set(found.filter(Boolean))];
-    if(unique.length===1) failing.add(unique[0]);
-    else unscoped=true;
+function observeShapeVerdict(state,item) {
+  if(!item.error || item.error==='resource-refusal-excluded') return;
+  const found=[];
+  if(item.pair) found.push(item.pair.a?.shape,item.pair.b?.shape);
+  if(item.expected?.shape) found.push(item.expected.shape);
+  if(item.extra?.kind) {
+    const owners=shapes.filter(name=>require('./native.cjs').kindSets[name].includes(item.extra.kind));
+    if(owners.length===1) found.push(owners[0]); else state.unscoped=true;
   }
-  if(unscoped) for(const name of shapes) failing.add(name);
+  const unique=[...new Set(found.filter(Boolean))];
+  if(unique.length===1) state.failing.add(unique[0]);
+  else state.unscoped=true;
+}
+function operationalShapeVerdict(privateLog) {
+  let state={failing:new Set(),unscoped:false};
+  if(privateLog instanceof FindingsSpool) state=privateLog.verdict;
+  else for(const item of privateLog) observeShapeVerdict(state,item);
+  const failing=new Set(state.failing);
+  if(state.unscoped) for(const name of shapes) failing.add(name);
   return Object.fromEntries(shapes.map(name=>[name,failing.has(name)?'FAIL':'INCONCLUSIVE']));
 }
-function readJsonLines(file) {
-  return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>JSON.parse(line));
+// The run's private findings, appended as they are found (F209-R6 b). private-findings.json gets the bytes
+// of JSON.stringify(privateLog,null,2)+'\n': an element at depth 1 is its own two-space text with every line
+// after the first indented two more spaces, since a JSON string never holds a raw line feed. The verdict of
+// an operational stop is kept as entries arrive.
+class FindingsSpool {
+  constructor(dir) {
+    this.spool=new Spool(path.join(dir,'.findings'));
+    this.count=0;
+    this.verdict={failing:new Set(),unscoped:false};
+  }
+  push(entry) {
+    const text=JSON.stringify(entry,null,2);
+    this.spool.append((this.count?',\n':'[\n')+'  '+(text===undefined?'null':text.replace(/\n/g,'\n  ')));
+    this.count++;
+    observeShapeVerdict(this.verdict,entry);
+  }
+  publish(file) {
+    if(!this.count) { this.spool.discard(); fs.writeFileSync(file,'[]\n',{mode:0o600,flag:'wx'}); return; }
+    this.spool.append('\n]\n');
+    this.spool.publish(file);
+  }
+  discard() { this.spool.discard(); }
 }
-function writeCapture(dir,name,rows) {
-  const file=path.join(dir,name);
-  fs.writeFileSync(file,rows.map(row=>JSON.stringify(row)).join('\n')+'\n',{flag:'wx',mode:0o600});
-  return file;
+const discardingLog={push() {}};
+// The regrade's capture of one transport: rows appended to a mode 0600 spool as they are graded and
+// projected for the identity check, published under the capture name, hashed as written.
+function captureSpool(file,projector) {
+  const spool=new Spool(file), projection=projector();
+  let rows=0;
+  return {
+    add(row) { spool.append(JSON.stringify(row)+'\n'); rows++; projection.add(row); },
+    publish(final) { if(!rows) spool.append('\n'); spool.publish(final); return spool.sha256; },
+    discard() { spool.discard(); },
+    projection,
+  };
 }
-function shaFile(file) { return sha(fs.readFileSync(file)); }
+const shaFile=hashFile;
 function proofPins(subjects) {
   if(!Array.isArray(subjects)||subjects.some(s=>!s.commit||!s.pathDigest)) throw Error('carry proof lacks exact subject pins');
   return subjects.map(s=>({slot:s.slot,commit:s.commit,pathDigest:s.pathDigest,files:s.files}));
@@ -543,8 +648,11 @@ function campaignResultMatchesReceipt(result,receipt,plan) {
 }
 
 const campaignBars=['b2','b3','b5','b6','b8'];
+// A plan section carries the digest pass A took over '['+JSON.stringify(e1)+','+...+']', which is
+// JSON.stringify(rows) of the parsed section.
+const frozenOf=rows=>rows instanceof Section ? {...rows.frozen} : {items:rows.length,sha256:sha(Buffer.from(JSON.stringify(rows)))};
 function bindFrozenPopulation(stat,rows) {
-  stat.frozenPopulation={items:rows.length,sha256:sha(Buffer.from(JSON.stringify(rows)))};
+  stat.frozenPopulation=frozenOf(rows);
   return stat;
 }
 function barsMatchFrozenPopulation(bars,plan) {
@@ -552,8 +660,8 @@ function barsMatchFrozenPopulation(bars,plan) {
   for(const name of campaignBars) {
     const rows=name==='b8'?plan.base:plan.bars?.[name];
     const bar=bars[name];
-    if(!Array.isArray(rows)||!bar?.perShape||!equal(Object.keys(bar.perShape).sort(),[...shapes].sort())||
-        !equal(bar.frozenPopulation,{items:rows.length,sha256:sha(Buffer.from(JSON.stringify(rows)))})) return false;
+    if(!(Array.isArray(rows)||rows instanceof Section)||!bar?.perShape||!equal(Object.keys(bar.perShape).sort(),[...shapes].sort())||
+        !equal(bar.frozenPopulation,frozenOf(rows))) return false;
     if(shapes.some(shape=>!['PASS','FAIL','INCONCLUSIVE'].includes(bar.perShape[shape]?.state))) return false;
   }
   return true;
@@ -565,50 +673,56 @@ function verifyCarryProof(filename,reader,instrument) {
   const prior=proof.prior.directory;
   const priorReceiptBytes=fs.readFileSync(path.join(prior,'preflight.json'));
   const priorReceipt=JSON.parse(priorReceiptBytes);
-  const priorPlanBytes=fs.readFileSync(path.join(prior,'private-plan.json'));
-  const priorPlan=JSON.parse(priorPlanBytes);
-  const priorResultBytes=fs.readFileSync(path.join(prior,'campaign-result.json'));
-  const priorResult=JSON.parse(priorResultBytes);
-  const priorIn=path.join(prior,'campaign-output-inprocess.jsonl'),priorWorker=path.join(prior,'campaign-output-worker.jsonl');
-  const afterIn=path.join(regradeDir,'campaign-output-inprocess.jsonl'),afterWorker=path.join(regradeDir,'campaign-output-worker.jsonl');
-  const regradeResultBytes=fs.readFileSync(path.join(regradeDir,'regrade-result.json'));
-  const regradeResult=JSON.parse(regradeResultBytes);
-  const pins=proofPins(priorReceipt.subjects);
-  if(priorReceipt.plan!==sha(priorPlanBytes)||priorPlan.version!==1||priorPlan.manifest!==priorReceipt.manifest||priorPlan.instrument!==priorReceipt.instrument||
-    proof.prior.plan!==priorReceipt.plan||proof.prior.manifest!==priorReceipt.manifest||
-    proof.prior.instrument!==priorReceipt.instrument||!equal(proof.prior.pins,pins)||
-    proof.prior.reader?.commit!==priorResult.reader?.commit||proof.prior.reader?.sha256!==priorResult.reader?.sha256||
-    proof.prior.result!==sha(priorResultBytes)||proof.prior.inProcess!==shaFile(priorIn)||proof.prior.worker!==shaFile(priorWorker)||
-    proof.prior.planBytes!==sha(priorPlanBytes)||proof.prior.receipt!==sha(priorReceiptBytes)||
-    proof.regrade.plan!==priorReceipt.plan||proof.regrade.instrument!==instrument||proof.regrade.reader?.commit!==reader.commit||
-    proof.regrade.reader?.sha256!==reader.sha256||proof.regrade.result!==sha(regradeResultBytes)||
-    proof.regrade.inProcess!==shaFile(afterIn)||proof.regrade.worker!==shaFile(afterWorker)||
-    !campaignResultMatchesReceipt(priorResult,priorReceipt,priorPlan)||
-    regradeResult.state!=='complete'||regradeResult.preflight!==priorReceipt.plan||regradeResult.instrument!==instrument||
-    regradeResult.reader?.commit!==reader.commit||regradeResult.reader?.sha256!==reader.sha256||
-    !barsMatchFrozenPopulation(regradeResult.bars,priorPlan)||
-    !equal(regradeResult.shapeStates,campaignShapeStates(regradeResult.bars))||
-    !equal(proof.regrade.pins,pins)||!equal(proof.regrade.shapeStates,regradeResult.shapeStates)) {
-    throw Error('identity carry proof bindings do not match captures, verdict, plan, instrument, pins or reader');
-  }
-  const base=priorPlan.base.filter(item=>!item.control);
-  const identity=identityProven(
-    {schema_version:1,files:readJsonLines(priorIn)},
-    {schema_version:1,files:readJsonLines(priorWorker)},
-    {schema_version:1,files:readJsonLines(afterIn)},
-    {schema_version:1,files:readJsonLines(afterWorker)},base,proof.repairedShapes);
-  const carried=Object.fromEntries(shapes.map(shape=>[shape,identity&&priorResult.shapeStates?.[shape]==='PASS'&&regradeResult.shapeStates[shape]==='PASS']));
-  if(!identity||proof.identityProven!==identity||!equal(proof.carried,carried)) throw Error('identity carry proof does not recompute');
-  return carried;
+  const priorPlan=readPlan(path.join(prior,'private-plan.json'),{stage:'carry',baseLabel:'prior base'});
+  try {
+    const priorResultBytes=fs.readFileSync(path.join(prior,'campaign-result.json'));
+    const priorResult=JSON.parse(priorResultBytes);
+    // Each capture is read once, at its first use: that read hashes it, parses it and projects it (F209-R2 d).
+    const projector=identityProjector(priorPlan.nonControlIndex(),proof.repairedShapes);
+    const priorIn=captureOnce(path.join(prior,'campaign-output-inprocess.jsonl'),projector),priorWorker=captureOnce(path.join(prior,'campaign-output-worker.jsonl'),projector);
+    const afterIn=captureOnce(path.join(regradeDir,'campaign-output-inprocess.jsonl'),projector),afterWorker=captureOnce(path.join(regradeDir,'campaign-output-worker.jsonl'),projector);
+    const regradeResultBytes=fs.readFileSync(path.join(regradeDir,'regrade-result.json'));
+    const regradeResult=JSON.parse(regradeResultBytes);
+    const pins=proofPins(priorReceipt.subjects);
+    if(priorReceipt.plan!==priorPlan.sha256||priorPlan.version!==1||priorPlan.manifest!==priorReceipt.manifest||priorPlan.instrument!==priorReceipt.instrument||
+      proof.prior.plan!==priorReceipt.plan||proof.prior.manifest!==priorReceipt.manifest||
+      proof.prior.instrument!==priorReceipt.instrument||!equal(proof.prior.pins,pins)||
+      proof.prior.reader?.commit!==priorResult.reader?.commit||proof.prior.reader?.sha256!==priorResult.reader?.sha256||
+      proof.prior.result!==sha(priorResultBytes)||proof.prior.inProcess!==priorIn.sha256||proof.prior.worker!==priorWorker.sha256||
+      proof.prior.planBytes!==priorPlan.sha256||proof.prior.receipt!==sha(priorReceiptBytes)||
+      proof.regrade.plan!==priorReceipt.plan||proof.regrade.instrument!==instrument||proof.regrade.reader?.commit!==reader.commit||
+      proof.regrade.reader?.sha256!==reader.sha256||proof.regrade.result!==sha(regradeResultBytes)||
+      proof.regrade.inProcess!==afterIn.sha256||proof.regrade.worker!==afterWorker.sha256||
+      !campaignResultMatchesReceipt(priorResult,priorReceipt,priorPlan)||
+      regradeResult.state!=='complete'||regradeResult.preflight!==priorReceipt.plan||regradeResult.instrument!==instrument||
+      regradeResult.reader?.commit!==reader.commit||regradeResult.reader?.sha256!==reader.sha256||
+      !barsMatchFrozenPopulation(regradeResult.bars,priorPlan)||
+      !equal(regradeResult.shapeStates,campaignShapeStates(regradeResult.bars))||
+      !equal(proof.regrade.pins,pins)||!equal(proof.regrade.shapeStates,regradeResult.shapeStates)) {
+      throw Error('identity carry proof bindings do not match captures, verdict, plan, instrument, pins or reader');
+    }
+    priorPlan.nonControlBase();
+    const identity=identityProvenFrom(priorIn.rows(),priorWorker.rows(),afterIn.rows(),afterWorker.rows());
+    const carried=Object.fromEntries(shapes.map(shape=>[shape,identity&&priorResult.shapeStates?.[shape]==='PASS'&&regradeResult.shapeStates[shape]==='PASS']));
+    if(!identity||proof.identityProven!==identity||!equal(proof.carried,carried)) throw Error('identity carry proof does not recompute');
+    return carried;
+  } finally { priorPlan.close(); }
 }
 
 function runRegrade(args,runtimeDigest,instrument) {
   fs.mkdirSync(args.private,{mode:0o700});
   const prior=args.prior;
   const receipt=load(path.join(prior,'preflight.json'));
-  const planBytes=fs.readFileSync(path.join(prior,'private-plan.json'));
-  const plan=JSON.parse(planBytes);
-  if(receipt.plan!==sha(planBytes)||plan.version!==1||receipt.runtime===undefined||!Array.isArray(receipt.subjects)||receipt.subjects.some(s=>!s.commit||!s.pathDigest)||
+  const plan=readPlan(path.join(prior,'private-plan.json'),{stage:'regrade'});
+  const spools=[];
+  try { regradeCohort(args,instrument,prior,receipt,plan,spools); }
+  finally {
+    for(const spool of spools) spool.discard();
+    plan.close();
+  }
+}
+function regradeCohort(args,instrument,prior,receipt,plan,spools) {
+  if(receipt.plan!==plan.sha256||plan.version!==1||receipt.runtime===undefined||!Array.isArray(receipt.subjects)||receipt.subjects.some(s=>!s.commit||!s.pathDigest)||
     !Array.isArray(args.repairShapes)||!args.repairShapes.length||args.repairShapes.some(s=>!shapes.includes(s))) {
     throw Error('spent cohort regrade receipt mismatch');
   }
@@ -618,11 +732,18 @@ function runRegrade(args,runtimeDigest,instrument) {
   }
   const previous=load(path.join(prior,'campaign-result.json'));
   if(!campaignResultMatchesReceipt(previous,receipt,plan)) throw Error('prior campaign result does not recompute from its bound bars and preflight');
-  const reader=readerIdentity(args),privateLog=[],bars={};
-  const beforeIn={schema_version:1,files:readJsonLines(path.join(prior,'campaign-output-inprocess.jsonl'))};
-  const beforeWorker={schema_version:1,files:readJsonLines(path.join(prior,'campaign-output-worker.jsonl'))};
-  const currentIn=[],currentWorker=[];
-  const capture=(a,b)=>{currentIn.push(a);currentWorker.push(b);};
+  const reader=readerIdentity(args),privateLog=discardingLog,bars={};
+  const projector=identityProjector(plan.nonControlIndex(),args.repairShapes);
+  const priorInFile=path.join(prior,'campaign-output-inprocess.jsonl'),priorWorkerFile=path.join(prior,'campaign-output-worker.jsonl');
+  // The prior captures are read once, here, before the product: hashed, parsed and projected (F209-R2 d).
+  const priorIn=captureOnce(priorInFile,projector),priorWorker=captureOnce(priorWorkerFile,projector);
+  const beforeIn=priorIn.rows();
+  const beforeWorker=priorWorker.rows();
+  const currentIn=captureSpool(path.join(args.private,'.capture-inprocess'),projector);
+  spools.push(currentIn);
+  const currentWorker=captureSpool(path.join(args.private,'.capture-worker'),projector);
+  spools.push(currentWorker);
+  const capture=(a,b)=>{currentIn.add(a);currentWorker.add(b);};
   try {
     args.nativeFacts=plan.nativeFacts;
     for(const key of ['b2','b3','b5','b6']) bars[key]=bindFrozenPopulation(
@@ -630,34 +751,35 @@ function runRegrade(args,runtimeDigest,instrument) {
     bars.b8=bindFrozenPopulation(gradeNodes(plan.base,args,source,receipt,privateLog,capture),plan.base);
   } catch(error) {
     put(path.join(args.private,'regrade-result.json'),{state:'operational-stop',reader,preflight:receipt.plan,bars:{b8:{lx53c:lx53cWithheld()}}});
-    throw Error('spent cohort regrade stopped operationally');
+    throw Error('spent cohort regrade stopped operationally'+(error instanceof PlanChanged ? ': '+error.message : ''));
   }
-  const afterIn={schema_version:1,files:currentIn},afterWorker={schema_version:1,files:currentWorker};
   const resourceGuard=applyCampaignResourceGuard(bars,plan);
   const shapeStates=campaignShapeStates(bars);
-  const identityBase=plan.base.filter(item=>!item.control);
-  const identity=identityProven(beforeIn,beforeWorker,afterIn,afterWorker,identityBase,args.repairShapes);
+  plan.nonControlBase();
+  const identity=identityProvenFrom(beforeIn,beforeWorker,currentIn.projection,currentWorker.projection);
   const carried=Object.fromEntries(shapes.map(shape=>[shape,identity&&previous.shapeStates?.[shape]==='PASS'&&shapeStates[shape]==='PASS']));
-  writeCapture(args.private,'campaign-output-inprocess.jsonl',currentIn);
-  writeCapture(args.private,'campaign-output-worker.jsonl',currentWorker);
+  const currentInSha=currentIn.publish(path.join(args.private,'campaign-output-inprocess.jsonl'));
+  const currentWorkerSha=currentWorker.publish(path.join(args.private,'campaign-output-worker.jsonl'));
   put(path.join(args.private,'regrade-result.json'),{state:'complete',reader,preflight:receipt.plan,instrument,bars,shapeStates,resourceGuard});
   const priorPins=proofPins(receipt.subjects);
   const priorResultFile=path.join(prior,'campaign-result.json');
-  const priorInFile=path.join(prior,'campaign-output-inprocess.jsonl'),priorWorkerFile=path.join(prior,'campaign-output-worker.jsonl');
   put(path.join(args.private,'identity-check.json'),{version:1,identityProven:identity,repairedShapes:args.repairShapes,carried,shapeStates,
     prior:{directory:prior,plan:receipt.plan,manifest:receipt.manifest,instrument:receipt.instrument,pins:priorPins,
-      reader:previous.reader,result:shaFile(priorResultFile),inProcess:shaFile(priorInFile),worker:shaFile(priorWorkerFile),
-      planBytes:sha(planBytes),receipt:shaFile(path.join(prior,'preflight.json'))},
+      reader:previous.reader,result:shaFile(priorResultFile),inProcess:priorIn.sha256,worker:priorWorker.sha256,
+      planBytes:plan.sha256,receipt:shaFile(path.join(prior,'preflight.json'))},
     regrade:{plan:receipt.plan,instrument,pins:priorPins,reader,result:shaFile(path.join(args.private,'regrade-result.json')),
-      inProcess:shaFile(path.join(args.private,'campaign-output-inprocess.jsonl')),worker:shaFile(path.join(args.private,'campaign-output-worker.jsonl')),shapeStates}});
+      inProcess:currentInSha,worker:currentWorkerSha,shapeStates}});
 }
 
 function run(args,runtimeDigest,instrument) {
   const source=path.join(args.private,'source');
   const receipt=load(path.join(args.private,'preflight.json'));
-  const planBytes=fs.readFileSync(path.join(args.private,'private-plan.json'));
-  const plan=JSON.parse(planBytes);
-  if(receipt.version!==1 || plan.version!==1 || receipt.plan!==sha(planBytes) || args.seal!==receipt.plan ||
+  const plan=readPlan(path.join(args.private,'private-plan.json'),{stage:'run'});
+  try { runCampaign(args,runtimeDigest,instrument,source,receipt,plan); }
+  finally { plan.close(); }
+}
+function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
+  if(receipt.version!==1 || plan.version!==1 || receipt.plan!==plan.sha256 || args.seal!==receipt.plan ||
     !equal(receipt.minima,minima) || !equal(receipt.shapes,shapes) || !equal(plan.cappedShapes,receipt.cappedShapes) ||
     plan.manifest!==sha(fs.readFileSync(args.manifest)) || plan.manifest!==receipt.manifest ||
     plan.runtime!==runtimeDigest || receipt.runtime!==runtimeDigest ||
@@ -665,10 +787,9 @@ function run(args,runtimeDigest,instrument) {
   for(const [file,digest] of Object.entries(plan.inputDigests)) {
     if(!safeFile.test(file) || sha(fs.readFileSync(path.join(source,file)))!==digest) throw Error('frozen case bytes differ');
   }
-  for(const batch of Object.values(plan.bars)) for(const p of batch) for(const side of [p.a,p.b]) {
-    if(!(side.file in plan.inputDigests)) throw Error('comparison references an unfrozen file');
-  }
-  for(const b of plan.base) if(!(b.filename in plan.inputDigests)) throw Error('coverage references an unfrozen file');
+  // Pass A checked every pair of every bar, then every base item, against the frozen files. Its first failure
+  // is thrown here, where today's loops throw it.
+  if(plan.deferred) throw plan.deferred;
   const reader=readerIdentity(args);
   let carryStates={},carryVerified=false;
   if(args.carry) {
@@ -686,13 +807,14 @@ function run(args,runtimeDigest,instrument) {
     fs.appendFileSync(workerReceipt,JSON.stringify(b)+'\n');
   };
   const bars={};
-  const privateLog=[];
+  const privateLog=new FindingsSpool(args.private);
   try {
     args.nativeFacts=plan.nativeFacts;
     for(const key of ['b2','b3','b5','b6']) bars[key]=bindFrozenPopulation(
       gradePairs(plan.bars[key],key,args,source,receipt,privateLog),plan.bars[key]);
     bars.b8=bindFrozenPopulation(gradeNodes(plan.base,args,source,receipt,privateLog,capture),plan.base);
   } catch (error) {
+    privateLog.discard();
     const shapeStates=operationalShapeVerdict(privateLog);
     const state=Object.values(shapeStates).includes('FAIL')?'FAIL':'INCONCLUSIVE';
     // T101-R2: a stop keeps the withheld LX-53c entry. B8 is graded last, so a stop holds no B8 figure.
@@ -700,9 +822,9 @@ function run(args,runtimeDigest,instrument) {
       bars:{...bars,b8:{lx53c:lx53cWithheld()}},
       wholeFileWithholds:{native:receipt.wholeFileWithholds||{},product:bars.b8?.withheldFiles||{},unlisted:bars.b8?.unlistedWholeFileWithholds||{}}});
     fs.writeFileSync(path.join(args.private,'private-error.log'),String(error.stack),{flag:'wx',mode:0o600});
-    throw Error('the sole reader campaign stopped; see its private error log');
+    throw Error('the sole reader campaign stopped'+(error instanceof PlanChanged ? ' ('+error.message+')' : '')+'; see its private error log');
   }
-  put(path.join(args.private,'private-findings.json'),privateLog);
+  privateLog.publish(path.join(args.private,'private-findings.json'));
   const resourceGuard=applyCampaignResourceGuard(bars,plan);
   const shapeStates=campaignShapeStates(bars);
   const guardedCell=cellVerdict(shapeStates,carryStates,carryVerified,resourceGuard.tripped);
@@ -712,4 +834,4 @@ function run(args,runtimeDigest,instrument) {
     cell:guardedCell,shapeStates,carried:carryStates,identityCarryVerified:carryVerified,reader,instrument,preflight:receipt.plan,bars,resourceGuard,
     wholeFileWithholds:{native:receipt.wholeFileWithholds||{},product:bars.b8.withheldFiles,unlisted:bars.b8.unlistedWholeFileWithholds}});
 }
-module.exports={run,runRegrade,comparePairs,fact,gradeNode,gradeNodes,isResourceRefusal,identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};
+module.exports={run,runRegrade,comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,isResourceRefusal,identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};

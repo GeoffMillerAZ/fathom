@@ -158,3 +158,25 @@ stage's counted writes (F194). Under a 1,024-byte file size limit
 is flipped before the read-back, and the dry stage must stop with no
 receipt and no spool removed. Given an earlier instrument dir, it fails
 where that instrument's writers return normally on a short write.
+
+## The plan's frame and reader
+
+`plan-reader.cjs` holds the one frame definition the dry stage writes and every
+stage reads: the top-level keys, the bar keys and the `cappedShapes` keys in the
+writer's order, no white space, no escaped key and one final line feed. A plan
+that differs at that level, repeats a key in `inputDigests`, `nativeFacts` or
+`cappedShapes`, or whose `nativeFacts` keys are not the `inputDigests` keys in
+order, is refused before campaign-started. Nothing deeper is checked. The first
+pass hashes the plan, checks the frame and parses each element once; later reads
+of bars, base and native facts check the raw SHA-256 of each range before any
+value is used, and stop with the stage and section named when a range changed.
+Captures are read once. Findings and captures go to private spools (mode 0600).
+No string holds a whole section, so the plan's size meets no string limit.
+`reader-controls.cjs <runtime> <scratch> <earlier-instrument-dir> [c1]` checks
+parse parity at several read sizes, frame strictness against the earlier
+grader, writer bytes, and the stop on a changed range or capture, each with a
+leg that must fail. `parity-controls.cjs <runtime> <scratch>
+<earlier-instrument-dir> <reader>` compares every output of a synthetic
+campaign, regrade and carry with the earlier instrument's, byte for byte, and
+the refused-partner case of span grading. `change-preload.cjs` is the control
+that changes a file after its first complete read.

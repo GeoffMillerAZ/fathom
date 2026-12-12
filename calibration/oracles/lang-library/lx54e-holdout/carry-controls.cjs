@@ -11,10 +11,12 @@ const prior=path.join(root,'prior'),regrade=path.join(root,'regrade');fs.mkdirSy
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const write=(p,v)=>fs.writeFileSync(p,v,{mode:0o600});
 const allPass=Object.fromEntries(shapes.map(s=>[s,'PASS']));
-const plan={version:1,manifest:'manifest-digest',instrument:'old-instrument',base:[{filename:'source-0-0.ts',shape:[]}],
+// The prior plan is in the sealed frame (plan-reader.cjs FRAME), which the reader requires.
+const plan={version:1,manifest:'manifest-digest',runtime:'runtime-digest',instrument:'old-instrument',subjects:[],inputDigests:{},nativeFacts:{},
   bars:Object.fromEntries(['b2','b3','b5','b6'].map(key=>[key,[{fixture:key,
-    a:{file:'source-0-0.ts'},b:{file:'source-0-0.ts'}}]])),inputDigests:{}};
-const planBytes=Buffer.from(JSON.stringify(plan));write(path.join(prior,'private-plan.json'),planBytes);
+    a:{file:'source-0-0.ts'},b:{file:'source-0-0.ts'}}]])),base:[{filename:'source-0-0.ts',shape:[]}],
+  cappedShapes:Object.fromEntries(['b2','b3','b5','b6','b8'].map(key=>[key,[]]))};
+const planBytes=Buffer.from(JSON.stringify(plan)+'\n');write(path.join(prior,'private-plan.json'),planBytes);
 const pins=[{slot:1,commit:'a'.repeat(40),pathDigest:'b'.repeat(64),files:1}];
 const priorReader={commit:'c'.repeat(40),sha256:'d'.repeat(64)};
 const reader={commit:'e'.repeat(40),sha256:'f'.repeat(64)};
