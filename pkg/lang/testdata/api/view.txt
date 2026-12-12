@@ -141,9 +141,10 @@ type DeltaDoc struct {
 
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
     Delta compares exact Go, Python and Markdown fingerprints supplied by the
-    door. Go occurrence positions come from source bytes. Python and Markdown
-    compare unique identities. Markdown attests empty bodies and written heading
-    text from source bytes. Module or document coverage appears as a residual.
+    door. Go occurrence positions come from source bytes. Python compares unique
+    identities. Markdown compares unique names as before and repeated names
+    by source-attested heading paths when section spans tile the document.
+    Module or document coverage appears as a residual.
 
 type DeltaDocEntry struct {
 	Kind     string        `json:"kind"`
@@ -184,14 +185,16 @@ type DeltaGroup struct {
     Its paths stay listed as added and removed.
 
 type DeltaIdentity struct {
-	Dialect    string `json:"dialect"`
-	Kind       string `json:"kind"`
-	Name       string `json:"name"`
-	Owner      string `json:"owner"`
-	Occurrence int    `json:"occurrence"`
+	Dialect     string      `json:"dialect"`
+	Kind        string      `json:"kind"`
+	Name        string      `json:"name"`
+	Owner       string      `json:"owner"`
+	Occurrence  int         `json:"occurrence"`
+	HeadingPath HeadingPath `json:"heading_path,omitempty"`
 }
     DeltaIdentity identifies an occurrence by dialect, kind, written name,
-    known owner and one-based exact-node order among identical identities.
+    known owner and one-based exact-node order among identical identities. A
+    repeated Markdown name may also carry its ancestor-to-section heading path.
 
 type DeltaMove struct {
 	From     string       `json:"from"`
@@ -291,6 +294,14 @@ type HeaderRow struct {
 	SchemaVersion int
 }
     HeaderRow is the first row of an export.
+
+type HeadingPath string
+    HeadingPath is a comparable, injective encoding of a Markdown heading path.
+    Its JSON form is an array of the reported heading names.
+
+func (p HeadingPath) MarshalJSON() ([]byte, error)
+
+func (p *HeadingPath) UnmarshalJSON(data []byte) error
 
 type Index struct {
 	// Has unexported fields.

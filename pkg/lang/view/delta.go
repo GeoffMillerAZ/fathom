@@ -2,6 +2,8 @@ package view
 
 import (
 	"cmp"
+	"encoding/binary"
+	"encoding/json"
 	pathpkg "path"
 	"regexp"
 	"slices"
@@ -25,13 +27,73 @@ type DeltaDoc struct {
 }
 
 // DeltaIdentity identifies an occurrence by dialect, kind, written name,
-// known owner and one-based exact-node order among identical identities.
+// known owner and one-based exact-node order among identical identities. A
+// repeated Markdown name may also carry its ancestor-to-section heading path.
 type DeltaIdentity struct {
-	Dialect    string `json:"dialect"`
-	Kind       string `json:"kind"`
-	Name       string `json:"name"`
-	Owner      string `json:"owner"`
-	Occurrence int    `json:"occurrence"`
+	Dialect     string      `json:"dialect"`
+	Kind        string      `json:"kind"`
+	Name        string      `json:"name"`
+	Owner       string      `json:"owner"`
+	Occurrence  int         `json:"occurrence"`
+	HeadingPath HeadingPath `json:"heading_path,omitempty"`
+}
+
+// HeadingPath is a comparable, injective encoding of a Markdown heading path.
+// Its JSON form is an array of the reported heading names.
+type HeadingPath string
+
+func newHeadingPath(parts []string) HeadingPath {
+	var out []byte
+	for _, part := range parts {
+		out = binary.AppendUvarint(out, uint64(len(part)))
+		out = append(out, part...)
+	}
+	return HeadingPath(out)
+}
+
+func (p HeadingPath) parts() []string {
+	data := []byte(p)
+	var parts []string
+	for len(data) != 0 {
+		n, size := binary.Uvarint(data)
+		if size <= 0 || n > uint64(len(data)-size) {
+			return nil
+		}
+		data = data[size:]
+		parts = append(parts, string(data[:n]))
+		data = data[n:]
+	}
+	return parts
+}
+
+func (p HeadingPath) MarshalJSON() ([]byte, error) { return json.Marshal(p.parts()) }
+
+func (p *HeadingPath) UnmarshalJSON(data []byte) error {
+	var parts []string
+	if err := json.Unmarshal(data, &parts); err != nil {
+		return err
+	}
+	*p = newHeadingPath(parts)
+	return nil
+}
+
+func compareHeadingPath(a, b HeadingPath) int {
+	if a == "" {
+		if b == "" {
+			return 0
+		}
+		return -1
+	}
+	if b == "" {
+		return 1
+	}
+	x, y := a.parts(), b.parts()
+	for i := 0; i < min(len(x), len(y)); i++ {
+		if c := cmp.Compare(x[i], y[i]); c != 0 {
+			return c
+		}
+	}
+	return cmp.Compare(len(x), len(y))
 }
 
 // DeltaDocEntry records one added, removed or changed occurrence.
@@ -57,6 +119,16 @@ type deltaObservation struct {
 	span           deltaSpan
 	exact          bool
 	reason         string
+	headingPath    []string
+	pathKey        HeadingPath
+	ancestors      []deltaMarkdownAncestor
+}
+
+type deltaMarkdownAncestor struct {
+	name, signature, signatureFingerprint string
+	writtenHeading                        []byte
+	level                                 int
+	exact                                 bool
 }
 
 type deltaName struct{ owner, name string }
@@ -72,9 +144,10 @@ type deltaCounts struct{ before, after int }
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
 // Delta compares exact Go, Python and Markdown fingerprints supplied by the
-// door. Go occurrence positions come from source bytes. Python and Markdown
-// compare unique identities. Markdown attests empty bodies and written heading
-// text from source bytes. Module or document coverage appears as a residual.
+// door. Go occurrence positions come from source bytes. Python compares unique
+// identities. Markdown compares unique names as before and repeated names by
+// source-attested heading paths when section spans tile the document. Module or
+// document coverage appears as a residual.
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc {
 	var src Sources
 	if len(sources) != 0 {
@@ -119,7 +192,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	slices.SortFunc(doc.Entries, func(a, b DeltaDocEntry) int {
 		x, y := a.Identity, b.Identity
 		return cmp.Or(cmp.Compare(x.Dialect, y.Dialect), cmp.Compare(x.Kind, y.Kind), cmp.Compare(x.Name, y.Name),
-			cmp.Compare(x.Owner, y.Owner), cmp.Compare(x.Occurrence, y.Occurrence))
+			cmp.Compare(x.Owner, y.Owner), cmp.Compare(x.Occurrence, y.Occurrence), compareHeadingPath(x.HeadingPath, y.HeadingPath))
 	})
 	slices.SortFunc(doc.Residuals, func(a, b DeltaDocResidual) int {
 		return cmp.Or(cmp.Compare(a.Record, b.Record), cmp.Compare(a.Reason, b.Reason))

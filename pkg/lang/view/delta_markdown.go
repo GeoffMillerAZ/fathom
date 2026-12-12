@@ -34,7 +34,7 @@ func (doc *DeltaDoc) compareMarkdown(before, after lang.Result, src Sources) {
 		doc.residual("symbol", "unknown-identity", len(before.Symbols), len(after.Symbols))
 		return
 	}
-	doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
+	doc.compareMarkdownPaths(before, after, src)
 }
 
 func deltaMarkdownSideUsable(result lang.Result, src []byte) bool {
