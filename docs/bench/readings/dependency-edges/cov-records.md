@@ -25,6 +25,21 @@ doubling bar is unmeasured. The landed levers retain their development
 and closed R5 evidence, and the dialect admission labels stay as recorded.
 [COV-M1](cov-m1.md) · [COV-M2](cov-m2.md) · [COV-M3](cov-m3.md)
 
+### Holdout custody stop
+
+One product-only default arm ran on the registered Django coverage holdout
+during LX-40d confirmation setup and exited 0. The holdout registration
+barred the subject from confirmation. The arm's output stays sealed and
+unread in custody. Native truth and grading did not run, and the subject
+contributes no confirmation evidence.
+
+The coverage program's disposition remains an open owner decision. All five
+entries in the coverage holdout registration also occur in the development
+corpus at the same commits. This matches the registered hashes to the
+development pins in the git-diff pairs ledger. The LX-49 reading publishes
+per-subject rows for Django, Nest and Zod. The matching pin records establish
+the overlap. The coverage holdout's final reading remains unverified.
+
 ## Native truth availability
 
 The replacement stopped when a native truth process exited during sealed
