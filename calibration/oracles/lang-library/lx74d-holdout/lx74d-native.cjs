@@ -55,7 +55,9 @@ function nativeSide(request) {
     return row;
   });
   const skip = predictedSkip(raw);
-  const tiled=sections.length>0 && sections[0].spanStart===0 && sections.every((s,i)=>{
+  // P1: a preamble or front matter may precede the first heading; from it on the
+  // spans must tile to the end of the source.
+  const tiled=sections.length>0 && sections.every((s,i)=>{
     if (i+1<sections.length) return raw[s.spanEnd]===10 && sections[i+1].spanStart===s.spanEnd+1;
     return s.spanEnd===raw.length || (s.spanEnd+1===raw.length && raw[s.spanEnd]===10);
   });

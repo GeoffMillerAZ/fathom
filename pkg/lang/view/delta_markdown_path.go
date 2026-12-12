@@ -3,7 +3,6 @@ package view
 import (
 	"bytes"
 	"cmp"
-	"regexp"
 	"slices"
 	"strconv"
 
@@ -20,10 +19,6 @@ type deltaMarkdownLocation struct {
 	base  deltaMarkdownBase
 	index int
 }
-
-var markdownUserinfo = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/\\?#\s@]+@`)
-
-func markdownPathName(name string) string { return markdownUserinfo.ReplaceAllString(name, "$1") }
 
 func markdownLevel(signature string) int {
 	if len(signature) != 2 || signature[0] != 'h' || signature[1] < '1' || signature[1] > '6' {
@@ -102,9 +97,6 @@ func prepareMarkdownSide(result lang.Result, src []byte) deltaMarkdownSide {
 			tiled = false
 			continue
 		}
-		if pos == 0 && start != 0 {
-			tiled = false
-		}
 		if pos+1 < len(indices) {
 			next := result.Symbols[indices[pos+1]].Node
 			if next == nil || end >= len(src) || src[end] != '\n' || next.StartByte != end+1 {
@@ -127,17 +119,11 @@ func prepareMarkdownSide(result lang.Result, src []byte) deltaMarkdownSide {
 			ancestors[i] = ancestor
 		}
 		path = append(path, symbol.Name)
-		obs := deltaReadMarkdownOccurrence(symbol, src)
-		obs.headingPath, obs.pathKey, obs.ancestors = path, newHeadingPath(func() []string {
-			keys := make([]string, len(path))
-			for i, part := range path {
-				keys[i] = markdownPathName(part)
-			}
-			return keys
-		}()), ancestors
+		// The path key is the reported names exactly (D4, P5): the reader already
+		// withheld credentials and kept the ssh `git` account and digest images.
 		if location, ok := locations[deltaSpan{start, end}]; ok {
 			rows := side.groups[location.base]
-			rows[location.index].headingPath, rows[location.index].pathKey, rows[location.index].ancestors = obs.headingPath, obs.pathKey, obs.ancestors
+			rows[location.index].headingPath, rows[location.index].pathKey, rows[location.index].ancestors = path, newHeadingPath(path), ancestors
 			rows[location.index].writtenHeading = markdownWrittenHeading(symbol, src)
 			side.groups[location.base] = rows
 		}
@@ -217,11 +203,7 @@ func (d *DeltaDoc) compareMarkdownPaths(before, after lang.Result, src Sources) 
 		for path := range pathKeys {
 			x, y := oldPaths[path], newPaths[path]
 			id := DeltaIdentity{Dialect: base.dialect, Kind: base.kind, Name: base.name, Owner: base.owner, Occurrence: 1}
-			if len(x) > 0 {
-				id.HeadingPath = newHeadingPath(x[0].headingPath)
-			} else if len(y) > 0 {
-				id.HeadingPath = newHeadingPath(y[0].headingPath)
-			}
+			id.HeadingPath = path
 			if len(x) > 1 || len(y) > 1 {
 				add("unknown-occurrence", len(x), len(y))
 				continue

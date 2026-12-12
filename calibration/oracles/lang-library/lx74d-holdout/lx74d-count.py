@@ -45,6 +45,10 @@ def m8(a,b):
     if a["level"]==b["level"]: return a["name"]==b["name"]
     return written_heading(a)==written_heading(b)
 def pathkey(row): return tuple(scrubbed(x) for x in row["outline"])
+# D4: the product reports the reader's names, credentials withheld and the ssh
+# `git` account and digest images kept; the witness states the same names.
+def public_name(row): return scrubbed(row["name"])
+def public_path(row): return list(pathkey(row))
 def groups(rows,key):
     out=collections.defaultdict(list)
     for row in rows: out[key(row)].append(row)

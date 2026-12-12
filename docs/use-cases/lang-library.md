@@ -329,7 +329,10 @@ the comparison. The `partial` bit reports input health.
 For Markdown, both file paths and any stdin logical path must end in
 exactly `.md` to use a shared logical owner. Unique names keep flat heading
 identity. Repeated names use ancestor paths only when section spans tile the
-source; otherwise their path-tier members read `unknown-identity`. A level
+source from the first heading on (a preamble or front matter may precede it);
+otherwise their path-tier members read `unknown-identity`. A path holds the
+reported names exactly, so the ssh `git` account and a digest image stay apart
+from the same text without them. A level
 change requires matching written heading text, and every ancestor must pass the
 same identity check. Each document carries a `<document>` residual for text
 outside its sections. A populated side needs at least one exact section, and

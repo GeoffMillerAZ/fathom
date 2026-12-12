@@ -146,8 +146,11 @@ var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 // Delta compares exact Go, Python and Markdown fingerprints supplied by the
 // door. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
-// source-attested heading paths when section spans tile the document. Module or
-// document coverage appears as a residual.
+// source-attested heading paths when section spans tile the document from the
+// first heading on, so text before it may be a preamble or front matter. The
+// path tier assumes each result is the door's whole output for its file: a
+// caller that drops the first heading leaves a preamble tiling cannot tell
+// apart. Module or document coverage appears as a residual.
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc {
 	var src Sources
 	if len(sources) != 0 {
