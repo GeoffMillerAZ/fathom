@@ -158,3 +158,10 @@ Both-population grader SHA-256 `46c5c2b94fab300699e421166cef3497bbe2bbcc91580aed
 | cobra | `ffafd21a889f3a3c` | `9a4ad26e74f3b04b` |
 | cli | `2b17e6b95ce34053` | `7d5d106450f47b44` |
 | prometheus | `3c517b2d09115088` | `8fb53191854b832a` |
+
+## Subsequent Python package-context reading
+
+F201 records the [package-context reading](lx-40d-python-package-context.md)
+as unproven. Both development populations matched 148 of 148 rows. The
+confirmation registry supplied one eligible subject against two required.
+The script-context MISS above stays the record of that witness.
