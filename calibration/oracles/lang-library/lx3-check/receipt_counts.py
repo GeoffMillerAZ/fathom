@@ -33,8 +33,8 @@ def published_digest(reading, label):
 
 BEGIN_MARKER = "<!-- lx3-syntax-table:begin -->"
 END_MARKER = "<!-- lx3-syntax-table:end -->"
-table_header = "| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |"
-table_rule = "|---|---:|---:|---:|---:|---|"
+table_header = "| Dialect | Accepted originals | False alarms | Accepted mutants with an error | Raw detected / rejected mutants | Uncovered | State |"
+table_rule = "|---|---:|---:|---:|---:|---:|---|"
 population_format = ("Replay population: {} cases, {} applicable, {} with no edit site, "
                      "{} accepted originals, {} rejected originals, {} rejected mutants.")
 
@@ -45,7 +45,7 @@ def check_state(stats):
     if stats["false_alarms"] > stats["accepted"] // 100:
         return "ceiling"
     if (stats["accepted"] >= 200 and stats["rejected"] >= 500
-            and stats["false_alarms"] == 0 and stats["uncovered"] == 0
+            and stats["false_alarms"] == 0 and stats["accepted_mutant_errors"] == 0 and stats["uncovered"] == 0
             and 10 * stats["reported"] >= 9 * stats["rejected"]):
         return "proven"
     return "partial"
@@ -56,7 +56,7 @@ def tallies_from_compact(receipt):
     tallies = {}
     for dialect, batches in json.loads(receipt)["dialects"].items():
         row = dict(cases=0, inapplicable=0, accepted=0, false_alarms=0, rejected_originals=0,
-                   rejected=0, reported=0, uncovered=0)
+                   accepted_mutant_errors=0, rejected=0, reported=0, uncovered=0)
         for batch in batches:
             if not batch or len(batch) % 3:
                 raise ValueError("invalid syntax receipt batch")
@@ -73,6 +73,8 @@ def tallies_from_compact(receipt):
                     row["false_alarms"] += raw == "d"
                 elif kind == "o" and native == "r":
                     row["rejected_originals"] += 1
+                elif kind == "m" and native == "a" and raw == "d":
+                    row["accepted_mutant_errors"] += 1
                 elif kind == "m" and native == "r":
                     row["rejected"] += 1
                     row["reported"] += raw == "d"
@@ -95,7 +97,8 @@ def render_table(tallies):
     for dialect in sorted(tallies):
         row = tallies[dialect]
         lines.append(f"| {dialect} | {row['accepted']} | {row['false_alarms']} | "
-                     f"{row['reported']} / {row['rejected']} | {row['uncovered']} | {check_state(row)} |")
+                     f"{row['accepted_mutant_errors']} | {row['reported']} / {row['rejected']} | "
+                     f"{row['uncovered']} | {check_state(row)} |")
     return "\n".join(lines) + "\n"
 
 

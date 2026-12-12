@@ -195,7 +195,7 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 	}{
 		{"go", "check", "proven", "", 1630, 1630},
 		{"javascript", "check", "proven", "", 1362, 1370},
-		{"python", "check", "proven", "", 1499, 1518},
+		{"python", "check", "partial", "", 1499, 1518},
 		{"java", "check", "partial", "", 1313, 1354},
 		{"dockerfile", "check", "ceiling", "", 0, 0},
 		{"typescript", "check", "ceiling", "", 0, 0},

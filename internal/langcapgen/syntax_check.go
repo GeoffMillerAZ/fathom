@@ -15,8 +15,8 @@ import (
 const (
 	syntaxTableBegin  = "<!-- lx3-syntax-table:begin -->\n"
 	syntaxTableEnd    = "<!-- lx3-syntax-table:end -->"
-	syntaxTableHeader = "| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |"
-	syntaxTableRule   = "|---|---:|---:|---:|---:|---|"
+	syntaxTableHeader = "| Dialect | Accepted originals | False alarms | Accepted mutants with an error | Raw detected / rejected mutants | Uncovered | State |"
+	syntaxTableRule   = "|---|---:|---:|---:|---:|---:|---|"
 )
 
 type syntaxGradeReceipt struct {
@@ -27,7 +27,8 @@ type syntaxGradeReceipt struct {
 
 type syntaxCounts struct {
 	cases, inapplicable, accepted, rejectedOriginals int
-	falseAlarms, rejected, reported, uncovered       int
+	falseAlarms, acceptedMutantErrors                int
+	rejected, reported, uncovered                    int
 }
 
 func (n syntaxCounts) state() string {
@@ -36,12 +37,18 @@ func (n syntaxCounts) state() string {
 		return "unmeasured"
 	case n.falseAlarms > n.accepted/100:
 		return "ceiling"
-	case n.accepted >= 200 && n.rejected >= 500 && n.falseAlarms == 0 && n.uncovered == 0 &&
-		n.reported >= n.rejected-n.rejected/10:
+	case n.acceptedMutantErrors == 0 && n.meetsProvenCoverage():
 		return "proven"
 	default:
 		return "partial"
 	}
+}
+
+// meetsProvenCoverage isolates the population, coverage and original-alarm
+// conditions so the reason can name an accepted mutant that blocks proven.
+func (n syntaxCounts) meetsProvenCoverage() bool {
+	return n.accepted >= 200 && n.rejected >= 500 && n.falseAlarms == 0 && n.uncovered == 0 &&
+		n.reported >= n.rejected-n.rejected/10
 }
 
 // Each applicable case records original or mutant, native acceptance,
@@ -74,6 +81,8 @@ func countSyntaxCases(batches []string) (syntaxCounts, error) {
 				}
 			case kind == 'o' && native == 'r':
 				counts.rejectedOriginals++
+			case kind == 'm' && native == 'a' && raw == 'd':
+				counts.acceptedMutantErrors++
 			case kind == 'm' && native == 'r':
 				counts.rejected++
 				if raw == 'd' {
@@ -151,8 +160,8 @@ func renderSyntaxTable(counts map[string]syntaxCounts) string {
 		cases, cases-noSite, noSite, accepted, rejectedOriginals, rejected, syntaxTableHeader, syntaxTableRule)
 	for _, dialect := range dialects {
 		n := counts[dialect]
-		fmt.Fprintf(&b, "| %s | %d | %d | %d / %d | %d | %s |\n",
-			dialect, n.accepted, n.falseAlarms, n.reported, n.rejected, n.uncovered, n.state())
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d / %d | %d | %s |\n",
+			dialect, n.accepted, n.falseAlarms, n.acceptedMutantErrors, n.reported, n.rejected, n.uncovered, n.state())
 	}
 	return b.String()
 }
@@ -219,6 +228,9 @@ func resolveSyntaxCheck(reading, receipt []byte, dialects []string, reason strin
 	reason += fmt.Sprintf(" Native-accepted originals: %d, false alarms: %d. Uncovered cases: %d.", n.accepted, n.falseAlarms, n.uncovered)
 	if state == "ceiling" {
 		return nil, state, "grammar-false-alarms: " + reason, nil
+	}
+	if n.acceptedMutantErrors > 0 && n.meetsProvenCoverage() {
+		reason += fmt.Sprintf(" Accepted mutants with an error: %d.", n.acceptedMutantErrors)
 	}
 	if n.accepted < 200 || n.rejected < 500 {
 		reason += " Native sample below minimum (200 native-accepted originals and 500 native-rejected mutants)."

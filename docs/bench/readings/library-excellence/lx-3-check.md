@@ -63,25 +63,25 @@ Measured here: 257 accepted originals, 7 false alarms, 1,408 raw detected of 1,4
 <!-- lx3-syntax-table:begin -->
 Replay population: 24839 cases, 24333 applicable, 506 with no edit site, 2804 accepted originals, 7 rejected originals, 14187 rejected mutants.
 
-| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |
-|---|---:|---:|---:|---:|---|
-| c | 0 | 0 | 0 / 0 | 25 | unmeasured |
-| cloudformation | 256 | 0 | 847 / 912 | 121 | partial |
-| cpp | 0 | 0 | 0 / 0 | 25 | unmeasured |
-| csharp | 256 | 0 | 1334 / 1478 | 33 | partial |
-| docker-compose | 121 | 0 | 409 / 647 | 6 | partial |
-| dockerfile | 43 | 42 | 22 / 24 | 0 | ceiling |
-| github-actions | 188 | 0 | 487 / 978 | 144 | partial |
-| go | 257 | 0 | 1630 / 1630 | 0 | proven |
-| helm | 178 | 0 | 500 / 757 | 27 | partial |
-| java | 257 | 2 | 1313 / 1354 | 18 | partial |
-| javascript | 256 | 0 | 1362 / 1370 | 0 | proven |
-| kubernetes | 254 | 0 | 775 / 951 | 142 | partial |
-| kustomize | 59 | 0 | 158 / 164 | 0 | partial |
-| python | 257 | 0 | 1499 / 1518 | 0 | proven |
-| rust | 0 | 0 | 0 / 0 | 25 | unmeasured |
-| terraform | 165 | 0 | 984 / 984 | 0 | partial |
-| typescript | 257 | 7 | 1408 / 1420 | 1 | ceiling |
+| Dialect | Accepted originals | False alarms | Accepted mutants with an error | Raw detected / rejected mutants | Uncovered | State |
+|---|---:|---:|---:|---:|---:|---|
+| c | 0 | 0 | 0 | 0 / 0 | 25 | unmeasured |
+| cloudformation | 256 | 0 | 0 | 847 / 912 | 121 | partial |
+| cpp | 0 | 0 | 0 | 0 / 0 | 25 | unmeasured |
+| csharp | 256 | 0 | 76 | 1334 / 1478 | 33 | partial |
+| docker-compose | 121 | 0 | 0 | 409 / 647 | 6 | partial |
+| dockerfile | 43 | 42 | 304 | 22 / 24 | 0 | ceiling |
+| github-actions | 188 | 0 | 0 | 487 / 978 | 144 | partial |
+| go | 257 | 0 | 0 | 1630 / 1630 | 0 | proven |
+| helm | 178 | 0 | 0 | 500 / 757 | 27 | partial |
+| java | 257 | 2 | 4 | 1313 / 1354 | 18 | partial |
+| javascript | 256 | 0 | 0 | 1362 / 1370 | 0 | proven |
+| kubernetes | 254 | 0 | 0 | 775 / 951 | 142 | partial |
+| kustomize | 59 | 0 | 0 | 158 / 164 | 0 | partial |
+| python | 257 | 0 | 23 | 1499 / 1518 | 0 | partial |
+| rust | 0 | 0 | 0 | 0 / 0 | 25 | unmeasured |
+| terraform | 165 | 0 | 0 | 984 / 984 | 0 | partial |
+| typescript | 257 | 7 | 17 | 1408 / 1420 | 1 | ceiling |
 <!-- lx3-syntax-table:end -->
 
 Native parsers (the pinned versions of the earlier receipt. Every one ran here except the BuildKit adapter, whose Dockerfile grades are copied):
@@ -152,3 +152,7 @@ The dispatched verifier places each input alone in its directory and compares th
 For Python, `check` reports a syntax error, and `-strict` exits 1, on an annotation that compares a subscripted name, such as `x: List[str] == []`, which CPython 3.13 accepts. T16 counts false alarms on accepted originals only. The LX-43e count found 23 among 424 accepted mutants.
 
 The 23 are duplicate-operator mutants of the fastapi pin (`x: T = v` read as `x: T == v`). JavaScript reads 0 of 686 on the same count. The cells above are unchanged: Python stays `proven` under T16 as written. Whether accepted mutants join the false-alarm bar is the deferred row LX-3t.
+
+## 2026-12-12 F226 disposition
+
+The run record and F213 finding describe the bars and strict exit at the time of those readings. The table now applies F226 to the same committed grades and adds accepted mutants with an error. Withholding above one percent still uses accepted originals. `Proven` also requires zero accepted-mutant errors after any architect-approved committed exclusions. Go and JavaScript remain proven. Python is partial with 23 accepted-mutant errors and 1,499 of 1,518 native-rejected mutants detected. Python findings are advisory and do not fail `check -strict`. [LX-3t reading](lx-3t-accepted-mutants.md)

@@ -104,18 +104,44 @@ func TestSyntaxCheckReading(t *testing.T) {
 	}
 }
 
+func TestSyntaxCheckAcceptedMutants(t *testing.T) {
+	for _, tc := range []struct {
+		name, mutant, want string
+		originals          int
+	}{
+		{"one accepted mutant with an error", "mad", "partial", 200},
+		{"accepted mutant without an error", "mac", "proven", 200},
+		{"below original minimum", "mac", "partial", 199},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			grades := strings.Repeat("oac", tc.originals) + strings.Repeat("mrd", 500) + tc.mutant
+			reading, receipt := syntaxFixture(t, map[string][]string{"go": {grades}})
+			coverage, got, reason, err := resolveSyntaxCheck(reading, receipt, []string{"go"}, "Native parser.")
+			if err != nil || got != tc.want {
+				t.Fatalf("state = %q, err = %v, want %q", got, err, tc.want)
+			}
+			if coverage == nil || coverage.Numerator != 500 || coverage.Denominator != 500 {
+				t.Fatalf("rejected-mutant detection changed: %+v", coverage)
+			}
+			if tc.mutant == "mad" && !strings.Contains(reason, "Accepted mutants with an error: 1.") {
+				t.Fatalf("missing accepted-mutant reason: %s", reason)
+			}
+		})
+	}
+}
+
 func TestRenderSyntaxTable(t *testing.T) {
 	// The Python verifier test test_the_rendered_text_is_pinned_and_shared_with_the_generator pins the same literal.
 	got := renderSyntaxTable(map[string]syntaxCounts{
-		"go": {cases: 4, inapplicable: 1, accepted: 1, rejectedOriginals: 1, rejected: 1, reported: 1},
+		"go": {cases: 5, inapplicable: 1, accepted: 1, rejectedOriginals: 1, acceptedMutantErrors: 1, rejected: 1, reported: 1},
 		"c":  {cases: 1, uncovered: 1},
 	})
-	want := "Replay population: 5 cases, 4 applicable, 1 with no edit site, 1 accepted originals, " +
+	want := "Replay population: 6 cases, 5 applicable, 1 with no edit site, 1 accepted originals, " +
 		"1 rejected originals, 1 rejected mutants.\n\n" +
-		"| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |\n" +
-		"|---|---:|---:|---:|---:|---|\n" +
-		"| c | 0 | 0 | 0 / 0 | 1 | unmeasured |\n" +
-		"| go | 1 | 0 | 1 / 1 | 0 | partial |\n"
+		"| Dialect | Accepted originals | False alarms | Accepted mutants with an error | Raw detected / rejected mutants | Uncovered | State |\n" +
+		"|---|---:|---:|---:|---:|---:|---|\n" +
+		"| c | 0 | 0 | 0 | 0 / 0 | 1 | unmeasured |\n" +
+		"| go | 1 | 0 | 1 | 1 / 1 | 0 | partial |\n"
 	if got != want {
 		t.Fatalf("rendered table:\n%s\nwant:\n%s", got, want)
 	}
@@ -125,16 +151,16 @@ func TestRenderSyntaxTable(t *testing.T) {
 // whole table from the receipts and compares it byte for byte with the text
 // between the two marker lines.
 func TestSyntaxCheckRefusesPublishedCountTampering(t *testing.T) {
-	reading, receipt := syntaxFixture(t, map[string][]string{"go": {"oacmrdorc---"}, "c": {"ouu"}})
+	reading, receipt := syntaxFixture(t, map[string][]string{"go": {"oacmadmrdorc---"}, "c": {"ouu"}})
 	c, _, _, err := resolveSyntaxCheck(reading, receipt, []string{"go"}, "Native parser.")
 	if err != nil || c.Numerator != 1 || c.Denominator != 1 {
 		t.Fatalf("intact receipt did not yield coverage: %+v, %v", c, err)
 	}
-	row := "| go | 1 | 0 | 1 / 1 | 0 | partial |"
+	row := "| go | 1 | 0 | 1 | 1 / 1 | 0 | partial |"
 	text := string(reading)
 	for label, corrupt := range map[string]string{
 		"changed digit":                         strings.Replace(text, "1 / 1", "0 / 1", 1),
-		"changed digit in the population":       strings.Replace(text, "4 applicable", "5 applicable", 1),
+		"changed digit in the population":       strings.Replace(text, "5 applicable", "6 applicable", 1),
 		"removed row":                           strings.Replace(text, row+"\n", "", 1),
 		"appended row, no leading pipe, inside": strings.Replace(text, syntaxTableEnd, row[1:]+"\n"+syntaxTableEnd, 1),
 		"appended row, no leading pipe, past":   strings.Replace(text, syntaxTableEnd+"\n", syntaxTableEnd+"\n"+row[1:]+"\n", 1),

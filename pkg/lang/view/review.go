@@ -65,9 +65,8 @@ const (
 )
 
 // reviewSyntaxAdmitted is the fixed list of dialects E3 decides (LX-43e): Go
-// and JavaScript. Python's check reads proven but counts an error on text
-// CPython accepts (F213-R3), so it is not admitted. A dialect enters by a
-// ruling with its own reading, never by itself, and a test pins this list.
+// and JavaScript. Python's check reads partial under F226. A dialect enters
+// by a ruling with its own reading, and a test pins this list.
 var reviewSyntaxAdmitted = []string{"go", "javascript"}
 
 // ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.

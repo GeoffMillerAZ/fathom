@@ -294,8 +294,8 @@
         "python"
       ],
       "name": "check",
-      "state": "proven",
-      "reason": "CPython 3.13 ast.parse graded the enrolled syntax checks.",
+      "state": "partial",
+      "reason": "CPython 3.13 ast.parse graded the enrolled syntax checks. F226 counts errors on accepted mutants that compare inside a written annotation.",
       "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
       "reading": "syntax_check",
       "evidence": [

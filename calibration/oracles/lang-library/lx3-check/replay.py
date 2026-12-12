@@ -391,7 +391,7 @@ def tally(cases, dialects):
     for dialect in dialects:
         group = [case for case in cases if case["dialect"] == dialect]
         accepted = false_alarms = rejected = reported = uncovered = 0
-        rejected_originals = unavailable = 0
+        accepted_mutant_errors = rejected_originals = unavailable = 0
         for case in group:
             if "unavailable" in case:
                 unavailable += 1
@@ -408,10 +408,13 @@ def tally(cases, dialects):
                     false_alarms += detected
                 if graded is False:
                     rejected_originals += 1
+            elif graded is True:
+                accepted_mutant_errors += detected
             elif graded is False:
                 rejected += 1
                 reported += detected
         yield dialect, dict(cases=len(group), accepted=accepted, false_alarms=false_alarms,
+                            accepted_mutant_errors=accepted_mutant_errors,
                             rejected=rejected, reported=reported, uncovered=uncovered,
                             rejected_originals=rejected_originals, inapplicable=unavailable)
 

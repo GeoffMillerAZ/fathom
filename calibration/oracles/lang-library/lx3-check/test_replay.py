@@ -307,10 +307,10 @@ class PublishedCounts(unittest.TestCase):
     text between two marker lines."""
 
     tallies = {
-        "go": dict(cases=4, inapplicable=1, accepted=1, rejected_originals=1,
-                   false_alarms=0, rejected=1, reported=1, uncovered=0),
+        "go": dict(cases=5, inapplicable=1, accepted=1, rejected_originals=1,
+                   false_alarms=0, accepted_mutant_errors=1, rejected=1, reported=1, uncovered=0),
         "c": dict(cases=1, inapplicable=0, accepted=0, rejected_originals=0,
-                  false_alarms=0, rejected=0, reported=0, uncovered=1),
+                  false_alarms=0, accepted_mutant_errors=0, rejected=0, reported=0, uncovered=1),
     }
 
     def reading(self):
@@ -323,30 +323,47 @@ class PublishedCounts(unittest.TestCase):
         from receipt_counts import verify_reading_counts
 
         reading = self.reading()
-        self.assertIn("| c | 0 | 0 | 0 / 0 | 1 | unmeasured |", reading)
-        self.assertIn("| go | 1 | 0 | 1 / 1 | 0 | partial |", reading)
+        self.assertIn("| c | 0 | 0 | 0 | 0 / 0 | 1 | unmeasured |", reading)
+        self.assertIn("| go | 1 | 0 | 1 | 1 / 1 | 0 | partial |", reading)
         verify_reading_counts(reading, self.tallies)
+
+    def test_accepted_mutants_affect_proven_only(self):
+        import json
+
+        from receipt_counts import check_state, tallies_from_compact
+
+        for originals, mutant, state in (
+            (200, "mad", "partial"),
+            (200, "mac", "proven"),
+            (199, "mac", "partial"),
+        ):
+            with self.subTest(originals=originals, mutant=mutant):
+                compact = json.dumps({"dialects": {"go": ["oac" * originals + "mrd" * 500 + mutant]}})
+                tally = tallies_from_compact(compact)["go"]
+                self.assertEqual(check_state(tally), state)
+                self.assertEqual(tally["accepted_mutant_errors"], int(mutant == "mad"))
+                self.assertEqual((tally["accepted"], tally["reported"], tally["rejected"]), (originals, 500, 500))
 
     def test_the_rendered_text_is_pinned_and_shared_with_the_generator(self):
         from receipt_counts import render_table
 
         # internal/langcapgen's TestRenderSyntaxTable pins the same literal.
         self.assertEqual(render_table(self.tallies), (
-            "Replay population: 5 cases, 4 applicable, 1 with no edit site, 1 accepted originals, "
+            "Replay population: 6 cases, 5 applicable, 1 with no edit site, 1 accepted originals, "
             "1 rejected originals, 1 rejected mutants.\n\n"
-            "| Dialect | Accepted originals | False alarms | Raw detected / rejected mutants | Uncovered | State |\n"
-            "|---|---:|---:|---:|---:|---|\n"
-            "| c | 0 | 0 | 0 / 0 | 1 | unmeasured |\n"
-            "| go | 1 | 0 | 1 / 1 | 0 | partial |\n"))
+            "| Dialect | Accepted originals | False alarms | Accepted mutants with an error | Raw detected / rejected mutants | Uncovered | State |\n"
+            "|---|---:|---:|---:|---:|---:|---|\n"
+            "| c | 0 | 0 | 0 | 0 / 0 | 1 | unmeasured |\n"
+            "| go | 1 | 0 | 1 | 1 / 1 | 0 | partial |\n"))
 
     def test_controls_each_fail(self):
         from receipt_counts import END_MARKER, verify_reading_counts
 
         reading = self.reading()
-        row = "| go | 1 | 0 | 1 / 1 | 0 | partial |"
+        row = "| go | 1 | 0 | 1 | 1 / 1 | 0 | partial |"
         controls = {
             "changed digit": reading.replace("1 / 1", "0 / 1", 1),
-            "changed digit in the population": reading.replace("4 applicable", "5 applicable", 1),
+            "changed digit in the population": reading.replace("5 applicable", "6 applicable", 1),
             "removed row": reading.replace(row + "\n", "", 1),
             "appended row without a leading pipe, inside the block": reading.replace(
                 END_MARKER, row[1:] + "\n" + END_MARKER, 1),
@@ -382,15 +399,19 @@ class PublishedCounts(unittest.TestCase):
 
     def test_compact_receipt_is_the_projection_of_the_full_receipt(self):
         from hashlib import sha256
-        from receipt_counts import compact_receipt, verify_compact_receipt
+        from receipt_counts import compact_receipt, tallies_from_compact, verify_compact_receipt
+        from replay import tally
 
         digest = "a" * 64
         cases = {"go": [
             {"mutation": "original", "door": {"dialect": "go", "native": True, "observed": True, "count": 0}},
             {"mutation": "insert-stray", "door": {"dialect": "go", "native": False, "observed": True, "count": 1}},
+            {"mutation": "duplicate-operator", "door": {"dialect": "go", "native": True, "observed": True, "count": 1}},
             {"mutation": "truncate-token", "unavailable": "no site for this mutation"},
         ]}
         receipt = compact_receipt(cases, digest)
+        self.assertEqual(dict(tally([dict(case, dialect="go") for case in cases["go"]], cases)),
+                         tallies_from_compact(receipt))
 
         def reading(content):
             return f"Count receipt SHA-256 `{sha256(content).hexdigest()}`"
@@ -413,7 +434,7 @@ class ExactReadingBytes(unittest.TestCase):
 
         tallies = PublishedCounts.tallies
         table = render_table(tallies).rstrip("\n")
-        row = "| go | 1 | 0 | 1 / 1 | 0 | partial |"
+        row = "| go | 1 | 0 | 1 | 1 / 1 | 0 | partial |"
         text = "\n".join(["Prose.", BEGIN_MARKER, table, END_MARKER, "After.", ""])
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / "reading.md"

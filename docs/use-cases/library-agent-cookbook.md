@@ -697,7 +697,7 @@ fathom-lang check -strict pkg/a.go
 
 In this tree `pkg/a.go` reads `checked: true` and `clean: true` in the `go` dialect. A file that is withheld, skipped or unread reads `checked: false` and is never clean. A finding in a dialect that is not proven carries `advisory: true` and does not fail the run. The output validates against `fathom-lang schema check`.
 
-For Python, `check` reports a syntax error, and `-strict` exits 1, on an annotation that compares a subscripted name, such as `x: List[str] == []`, which CPython 3.13 accepts. T16 counts false alarms on accepted originals only. The LX-43e count found 23 among 424 accepted mutants.
+Python has `check_state: "partial"` under F226. `check` reports an advisory syntax finding on an annotation such as `x: List[str] == []`, which CPython 3.13 accepts. The count found 23 findings among 424 accepted Python mutants. Python findings, including genuine syntax errors, leave the `-strict` exit status unchanged.
 
 ## Maintained
 

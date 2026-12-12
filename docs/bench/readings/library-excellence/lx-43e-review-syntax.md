@@ -143,3 +143,7 @@ For Python, `check` reports a syntax error, and `-strict` exits 1, on an annotat
 name, such as `x: List[str] == []`, which CPython 3.13 accepts. T16 counts false alarms on accepted originals only.
 The LX-43e count found 23 among 424 accepted mutants. Python's `check` cell stays `proven` under T16 as written.
 Whether accepted mutants join that bar is the deferred row LX-3t.
+
+## 2026-12-12 F226 disposition
+
+The earlier strict-exit finding records the F213 behavior. F226 makes Python `check` partial. Python findings are advisory and do not fail `check -strict`. The admitted E3 dialects remain Go and JavaScript. [LX-3t reading](lx-3t-accepted-mutants.md)
