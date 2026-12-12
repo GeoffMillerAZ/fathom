@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const fatalUTF8 = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+const { createHash } = require('node:crypto');
 const { readManifest, selection, blob, sha } = require('./selection.cjs');
 const pins = require('./runtime.json');
 const { predictedSkip } = require('./skip.cjs');
@@ -47,6 +48,49 @@ function scanGrammar(dir, files, rt) {
 
 function writeNew(filename, data) {
   fs.writeFileSync(filename, data, {mode:0o600, flag:'wx'});
+}
+
+// The plan's token-stream records are not held in the heap until the seal (T97-R3 measurement: the
+// per-file native inventories and the pair records grew with every saved file). Native inventories are
+// recomputed one file at a time from the saved bytes while the plan is written, and pair records are
+// spooled to the private directory as they are supplied. The plan bytes equal JSON.stringify(seal)+LF.
+function nativeFacts(native, record, filename, bytes) {
+  const parsed=native.parse(filename,bytes);
+  return parsed.sf ? native.list(parsed.sf).filter(entry=>!entry.reason).map(entry=>record(entry,parsed.sf,filename)) : [];
+}
+
+function pairSummary(p) {
+  const side=s=>({file:s.file,shape:s.shape,bodyless:s.bodyless,span:{start_byte:s.span.start_byte,end_byte:s.span.end_byte}});
+  return {...(p.role?{role:p.role}:{}),a:side(p.a),b:side(p.b),expect:p.expect,changedSpan:p.changedSpan};
+}
+
+function writePlan(filename, head, facts, spools, tail) {
+  const fd=fs.openSync(filename,'wx',0o600);
+  const hash=createHash('sha256');
+  const put=chunk=>{ const bytes=typeof chunk==='string'?Buffer.from(chunk):chunk; hash.update(bytes); fs.writeSync(fd,bytes); };
+  try {
+    put(head+',"nativeFacts":{');
+    facts.forEach((name,i)=>{
+      if(i) put(',');
+      put(JSON.stringify(name)+':'+JSON.stringify(facts.get(name)));
+    });
+    put('},"bars":{');
+    spools.forEach(([bar,spool],i)=>{
+      put((i?',':'')+JSON.stringify(bar)+':[');
+      const size=fs.fstatSync(spool.fd).size, chunk=Buffer.alloc(8*1024*1024);
+      for(let at=0;at<size;) {
+        const n=fs.readSync(spool.fd,chunk,0,Math.min(chunk.length,size-at),at);
+        if(n<=0) throw Error('pair spool read failed');
+        at+=n;
+        const part=Buffer.from(chunk.subarray(0,at===size?n-1:n));
+        for(let j=part.indexOf(10);j>=0;j=part.indexOf(10,j+1)) part[j]=44;
+        put(part);
+      }
+      put(']');
+    });
+    put('}'+tail+'}\n');
+  } finally { fs.closeSync(fd); }
+  return hash.digest('hex');
 }
 
 function instrumentDigest() {
@@ -106,12 +150,10 @@ async function freeze(args, environment) {
   fs.mkdirSync(args.private, {mode:0o700});
   const directory = path.join(args.private,'source');
   fs.mkdirSync(directory,{mode:0o700});
-  const base = [], inputDigests = {}, nativeFacts = {}, accepted = [], subjects = [], variantSkips = new Map();
+  const base = [], inputDigests = {}, accepted = [], subjects = [], variantSkips = new Map();
   function save(filename, bytes) {
     writeNew(path.join(directory, filename), bytes);
     inputDigests[filename] = sha(bytes);
-    const parsed=native.parse(filename,bytes);
-    nativeFacts[filename]=parsed.sf ? native.list(parsed.sf).filter(entry=>!entry.reason).map(entry=>record(entry,parsed.sf,filename)) : [];
   }
   for (const [index, pin] of manifest.subjects.entries()) {
     const { files, digest: pathDigest } = selection(pin);
@@ -186,6 +228,11 @@ async function freeze(args, environment) {
   }
 
   const bars = { b2: [], b3: [], b5: [], b6: [] };
+  const spools = Object.keys(bars).map(bar => {
+    const filename = path.join(args.private, '.pairs-' + bar);
+    return [bar, { filename, fd: fs.openSync(filename, 'wx+', 0o600) }];
+  });
+  const spool = Object.fromEntries(spools);
   const generated = {};
   let next = 0;
   function skippedVariant(bar,ext,text,skip) {
@@ -209,7 +256,8 @@ async function freeze(args, environment) {
       input.a.file = remap.get(input.a.file);
       input.b.file = remap.get(input.b.file);
       if (!input.a.file || !input.b.file) throw Error('case references an unfrozen input');
-      bars[bar].push(input);
+      fs.writeSync(spool[bar].fd, JSON.stringify(input) + '\n');
+      bars[bar].push(pairSummary(input));
     }
   }
   const refusalControls = [];
@@ -262,14 +310,23 @@ async function freeze(args, environment) {
   const nativeBars = Object.fromEntries(Object.entries(bars).map(([name,pairs])=>[name,nativeStats(pairs,directory)]));
   nativeBars.b8 = total;
   const caps=cappedShapes(nativeBars,subjects);
-  const seal = { version:1, manifest:manifest.sha256, runtime:digest, instrument:instrumentDigest(),
-    subjects:subjects.map(s=>s.pathDigest), inputDigests, nativeFacts, bars, base, cappedShapes:caps };
-  const bytes = Buffer.from(JSON.stringify(seal) + '\n');
-  const receipt = { version:1, manifest:manifest.sha256, plan:sha(bytes), runtime:digest,
-    instrument:seal.instrument, node:pins.node, subjects:subjects.map(s=>s.counts), wholeFileWithholds,
+  const instrument = instrumentDigest();
+  // Seal key order: version, manifest, runtime, instrument, subjects, inputDigests, nativeFacts, bars, base, cappedShapes.
+  const head = JSON.stringify({ version:1, manifest:manifest.sha256, runtime:digest, instrument,
+    subjects:subjects.map(s=>s.pathDigest), inputDigests }).slice(0,-1);
+  const tail = ',"base":' + JSON.stringify(base) + ',"cappedShapes":' + JSON.stringify(caps);
+  const facts = { forEach(visit) { Object.keys(inputDigests).forEach(visit); },
+    get(name) {
+      const bytes = fs.readFileSync(path.join(directory, name));
+      if (sha(bytes) !== inputDigests[name]) throw Error('frozen input changed before the seal');
+      return nativeFacts(native, record, name, bytes);
+    } };
+  const plan = writePlan(path.join(args.private,'private-plan.json'), head, facts, spools, tail);
+  for (const [,s] of spools) { fs.closeSync(s.fd); fs.unlinkSync(s.filename); }
+  const receipt = { version:1, manifest:manifest.sha256, plan, runtime:digest,
+    instrument, node:pins.node, subjects:subjects.map(s=>s.counts), wholeFileWithholds,
     lx53c:lx53cWithheld(),
     minima, shapes, seeds:{b3:5403,b5:5405,b6:5406}, nativeBars, generated, skippedVariants, cappedShapes:caps };
-  writeNew(path.join(args.private,'private-plan.json'),bytes);
   writeNew(path.join(args.private,'preflight.json'),JSON.stringify(receipt,null,2)+'\n');
 }
 
