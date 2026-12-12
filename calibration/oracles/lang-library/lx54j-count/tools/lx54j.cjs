@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const native = require('./native.cjs');
+const { expansionSites, expandSites } = require('./expansion.cjs');
 const prettier = require(path.join(process.env.FATHOM_LX54E_RUNTIME, 'tools/prettier'));
 const ts = native.ts;
 const K = ts.SyntaxKind;
@@ -19,7 +20,7 @@ const terminatedKinds = new Set(['VariableStatement', 'ExpressionStatement', 'Re
   'TypeAliasDeclaration', 'PropertyDeclaration'].map(n => K[n]));
 function ntokens(node, sf, out = []) {
   if (ts.isJsxText(node)) {
-    const start = node.pos;
+    const start = node.getFullStart();
     if (node.end > start) out.push({ kind: 'jsx-text', text: sf.text.slice(start, node.end), start, end: node.end, node });
     return out;
   }
@@ -30,7 +31,19 @@ function ntokens(node, sf, out = []) {
     out.push({ kind: 'template', text: sf.text.slice(start, node.end), start, end: node.end, node });
     return out;
   }
-  const children = node.getChildren(sf);
+  if (ts.isJsxOpeningFragment(node) || ts.isJsxClosingFragment(node)) {
+    const from = node.getStart(sf), end = node.end;
+    if (ts.isJsxOpeningFragment(node)) {
+      out.push({ kind: K.LessThanToken, text: '<', start: from, end: from + 1, node });
+    } else {
+      out.push({ kind: K.LessThanSlashToken, text: '</', start: from, end: from + 2, node });
+    }
+    out.push({ kind: K.GreaterThanToken, text: '>', start: end - 1, end, node });
+    return out;
+  }
+  const children = [];
+  if (ts.isJsxElement(node) || ts.isJsxFragment(node)) ts.forEachChild(node, child => { children.push(child); });
+  else children.push(...node.getChildren(sf));
   if (ts.isToken(node) || children.length === 0) {
     out.push({ kind: node.kind, text: sf.text.slice(start, node.end), start, end: node.end, node });
     return out;
@@ -156,11 +169,7 @@ async function file(rel, raw, population, opts) {
   if (!items.length) return { rows };
   const unknownAll = cause => { for (const { entry } of items) emit(entry, { verdict: 'unknown', cause }); return { rows }; };
   const authored = native.tokens(sf, sf);
-  const offs = authored.filter(t => t.kind === K.CommaToken).map(t => t.end);
-  let expanded = '', cursor = 0;
-  if (process.env.LX54J_INPUT === 'original') expanded = sf.text; // prereg: Prettier on original bytes
-  else { for (const i of offs) { expanded += sf.text.slice(cursor, i) + '   '; cursor = i; }
-  expanded += sf.text.slice(cursor); }
+  const expanded = process.env.LX54J_INPUT === 'original' ? sf.text : expandSites(sf.text, expansionSites(sf));
   const left = native.parse(rel, expanded);
   if (!left.sf) return unknownAll('expansion:' + left.reason);
   if (!native.same(authored.map(native.visible), native.tokens(left.sf, left.sf).map(native.visible))) return unknownAll('expansion-file-token-drift');
@@ -201,7 +210,8 @@ function blob(raw) { return createHash('sha1').update('blob ' + raw.length + '\0
 const JSXK = new Set([K.JsxElement, K.JsxSelfClosingElement, K.JsxFragment, K.JsxText, K.JsxExpression, K.JsxOpeningElement]);
 const hasJsx = sf => { let f = false; (function w(n) { if (f) return; if (JSXK.has(n.kind)) { f = true; return; } ts.forEachChild(n, w); })(sf); return f; };
 
-module.exports = { file, classify, region, runs, bodyTokens, ntokens, blob, hasJsx, native, prettier, ts };
+module.exports = { file, classify, region, runs, bodyTokens, ntokens, blob, hasJsx, native, prettier, ts,
+  expansionSites, expandSites };
 
 // CLI: node lx54j.cjs <mode> <manifest.json> <subjectRoot> <out.jsonl>
 // manifest: [{path, blob?}] ; mode: verdict | classify

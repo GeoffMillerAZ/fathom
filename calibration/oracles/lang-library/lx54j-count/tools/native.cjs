@@ -87,7 +87,7 @@ function parse(file, raw) {
 
 function tokens(node, sf, protectTemplates = true, markers = true, out = []) {
   if (ts.isJsxText(node)) {
-    const start = node.pos;
+    const start = node.getFullStart();
     if (node.end>start) out.push({kind:'jsx-text',text:sf.text.slice(start,node.end),start,end:node.end});
     return out;
   }
@@ -98,7 +98,19 @@ function tokens(node, sf, protectTemplates = true, markers = true, out = []) {
     out.push({ kind: 'template', text: sf.text.slice(start, node.end), start, end: node.end });
     return out;
   }
-  const children = node.getChildren(sf);
+  if (ts.isJsxOpeningFragment(node) || ts.isJsxClosingFragment(node)) {
+    const from = node.getStart(sf), end = node.end;
+    if (ts.isJsxOpeningFragment(node)) {
+      out.push({ kind: ts.SyntaxKind.LessThanToken, text: '<', start: from, end: from + 1 });
+    } else {
+      out.push({ kind: ts.SyntaxKind.LessThanSlashToken, text: '</', start: from, end: from + 2 });
+    }
+    out.push({ kind: ts.SyntaxKind.GreaterThanToken, text: '>', start: end - 1, end });
+    return out;
+  }
+  const children = [];
+  if (ts.isJsxElement(node) || ts.isJsxFragment(node)) ts.forEachChild(node, child => { children.push(child); });
+  else children.push(...node.getChildren(sf));
   if (ts.isToken(node) || children.length === 0) {
     out.push({ kind: node.kind, text: sf.text.slice(start, node.end), start, end: node.end });
     return out;

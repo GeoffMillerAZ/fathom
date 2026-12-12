@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const toolPath = path.resolve(process.env.LX54J_TOOL || path.join(__dirname, 'lx54j.cjs'));
-const { file, classify, ntokens, bodyTokens, native, ts, prettier } = require(toolPath);
+const { file, classify, ntokens, bodyTokens, native, ts, prettier, expansionSites, expandSites } = require(toolPath);
 const sha = p => createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 console.log(`tool ${toolPath} sha256 ${sha(toolPath)}`);
 console.log(`native ${sha(path.join(path.dirname(toolPath), 'native.cjs'))} typescript ${ts.version} prettier ${prettier.version}`);
@@ -27,7 +27,8 @@ const cases = [
   ['insert-comma.tsx', 'export function A() {\n  return f(\n    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,\n    bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n  );\n}\n', 'non-jsx'],
   ['text.js', 'export const A = <div>a     b</div>;\n', 'jsx-text'],
   ['struct.jsx', "export const A = <div className='x'>a</div>;\n", 'jsx-structure'],
-  ['unchanged.tsx', 'export const A = <div>a</div>;\n', 'equal-unchanged-span'],
+  // R4 expands every JSX tag boundary, so even this otherwise formatted body has an equal stream and changed span.
+  ['unchanged.tsx', 'export const A = <div>a</div>;\n', 'equal-changed-span'],
   ['refused.tsx', 'export const A = <div>;\nexport const B = 1;\n', 'unknown'],
   // J2: original-bytes mode (Table A). The formatted source is unchanged under original input,
   // and span-changed under comma expansion, so the mode is proven to be in effect.
@@ -47,6 +48,54 @@ const cases = [
     check(name + (mode ? ` [${mode}]` : ''), want, got, `${row?.perRun ? ' runs=' + row.perRun.join(',') : ''}${row?.cause ? ' cause=' + row.cause : ''}`);
   }
   delete process.env.LX54J_INPUT;
+
+  // T105-R6: authored JSX text includes its full byte gap, including whitespace-only nodes.
+  const jsxTexts = (src, tokenize) => {
+    const sf = native.parse('control.tsx', Buffer.from(src)).sf;
+    if (!sf) throw new Error('JSX text fixture failed to parse');
+    return tokenize(sf, sf).filter(token => token.kind === 'jsx-text').map(token => token.text);
+  };
+  const textCases = [
+    ['mixed JSX text keeps leading and trailing whitespace', 'const X = () => <div> \tleft  <b /> right \n</div>;', [' \tleft  ', ' right \n']],
+    ['whitespace-only JSX text between siblings is retained', 'const X = () => <><A/>   <B/></>;', ['   ']],
+    ['sole whitespace-only JSX child is retained', 'const X = () => <div>   </div>;', ['   ']],
+    ['adjacent JSX tags with an empty gap have no text atom', 'const X = () => <><A/><B/></>;', []],
+  ];
+  for (const [name, source, want] of textCases) {
+    check(`R6 native.tokens: ${name}`, JSON.stringify(want), JSON.stringify(jsxTexts(source, native.tokens)));
+    check(`R6 stream: ${name}`, JSON.stringify(want), JSON.stringify(jsxTexts(source, ntokens)));
+  }
+  const commaText = 'const X = () => <div> left,right </div>;';
+  const commaSF = native.parse('control.tsx', Buffer.from(commaText)).sf;
+  const commaAt = commaText.indexOf(',');
+  check('R6 expansion guard does not treat JSX-text comma as syntax', 'false', String(
+    native.tokens(commaSF, commaSF).some(token => token.kind === ts.SyntaxKind.CommaToken && token.start === commaAt)));
+
+  // T105-R4: every JSX expansion site is exercised alone and preserves token and formatter bytes.
+  const expansionSource = 'const View = () => (<>\n  <section id="x" title="y" {...props}>\n    {value}\n    <span />\n  </section>\n</>);\n';
+  const expansionFile = 'control.tsx';
+  const expansionFixture = await prettier.format(expansionSource, { parser: 'typescript', filepath: expansionFile });
+  const expansionSF = native.parse(expansionFile, Buffer.from(expansionFixture)).sf;
+  const jsxSites = expansionSites(expansionSF).filter(site => site.kind.startsWith('jsx-'));
+  check('R4 JSX expansion fixture exposes nine sites', '9', String(jsxSites.length));
+  for (let i = 0; i < jsxSites.length; i++) {
+    const expanded = expandSites(expansionFixture, [jsxSites[i]]);
+    const expandedSF = native.parse(expansionFile, Buffer.from(expanded)).sf;
+    const before = native.tokens(expansionSF, expansionSF).map(native.visible);
+    const after = expandedSF && native.tokens(expandedSF, expandedSF).map(native.visible);
+    check(`R4 site ${i + 1} (${jsxSites[i].kind}) preserves visible tokens`, JSON.stringify(before), JSON.stringify(after));
+    check(`R4 site ${i + 1} (${jsxSites[i].kind}) preserves Prettier bytes`, expansionFixture,
+      await prettier.format(expanded, { parser: 'typescript', filepath: expansionFile }));
+  }
+  const templateSource = 'const X = () => <div>{`a,b ${f(x,y)}`}</div>;';
+  const templateSF = native.parse('control.tsx', Buffer.from(templateSource)).sf;
+  const templateTokens = native.tokens(templateSF, templateSF).filter(token => token.kind === 'template');
+  const templateSites = expansionSites(templateSF).filter(site => templateTokens.some(token =>
+    site.offset > token.start && site.offset <= token.end));
+  check('R4 template-literal positions are never expanded', '[]', JSON.stringify(templateSites));
+  const emptyExpressionSF = native.parse('control.tsx', Buffer.from('const X = () => <div>{}</div>;')).sf;
+  check('R4 empty JSX expression has no expansion site', 'false', String(expansionSites(emptyExpressionSF)
+    .some(site => site.kind === 'jsx-expression')));
 
   // J1/m2: a change in only the `...` of a JSX expression container is jsx-structure (delimiters are
   // structure; the reading taken in the count). Prettier 3.6.2 makes no brace- or spread-only change on
@@ -70,12 +119,10 @@ const cases = [
   const t = ntokens(sf, sf);
   check('identical-streams-no-run', 'unmapped', classify(t, sf, t, sf).cls, ' (no-changed-run)');
 
-  // J4 KNOWN LIMIT (inherited from archive native.cjs): a whitespace-only JsxText that is the single child
-  // of an element yields no text atom, against T50-R11's byte-gap rule. 0 occurrences in the 1,691 files.
-  // This asserts the current behavior so that any change to it is visible.
+  // T105-R6 supersedes the former J4 known limit: all text atoms use the complete authored byte gap.
   const atoms = src => { const s = native.parse('p.tsx', src).sf; return ntokens(s, s).filter(x => x.kind === 'jsx-text').length; };
-  check('known-limit: <div> </div> whitespace-only single child atoms', '0', String(atoms('export const A = <div> </div>;\n')));
-  check('known-limit: <div>\\n</div> whitespace-only single child atoms', '0', String(atoms('export const A = <div>\n</div>;\n')));
+  check('R6 <div> </div> whitespace-only single child atom', '1', String(atoms('export const A = <div> </div>;\n')));
+  check('R6 <div>\\n</div> whitespace-only single child atom', '1', String(atoms('export const A = <div>\n</div>;\n')));
   check('contrast: <div> <b/> </div> whitespace siblings atoms', '2', String(atoms('export const A = <div> <b/> </div>;\n')));
 
   console.log(fail ? `CONTROLS FAILED ${fail} of ${n}` : `CONTROLS PASSED ${n} of ${n}`);
