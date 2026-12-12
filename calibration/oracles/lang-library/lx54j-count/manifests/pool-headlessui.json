@@ -1,0 +1,298 @@
+[
+ {
+  "path": "packages/@headlessui-react/src/components/button/button.test.tsx",
+  "blob": "c421fb14dd2108e2f1f52cb162a4be54633c1286"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/button/button.tsx",
+  "blob": "b33022c66751ce7845d3faa41e318d0b84733258"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/checkbox/checkbox.test.tsx",
+  "blob": "4aff6769e4c90cb6bee803e03888b94b2fe72e06"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/checkbox/checkbox.tsx",
+  "blob": "64f43f951683c0f9b6b41a024dc5a0c6c87a3ab2"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/close-button/close-button.tsx",
+  "blob": "e873284e54ad7c6ec13a839657ed400d004291aa"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/combobox/combobox-machine-glue.tsx",
+  "blob": "153bfa258ebce86713db69bc9544b267766e0278"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/combobox/combobox.test.tsx",
+  "blob": "4d6b38be6d66698809047b8486d3836f6db063b8"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/combobox/combobox.tsx",
+  "blob": "eb8b52fb1435152909df62331f2a316018ca0c70"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/data-interactive/data-interactive.test.tsx",
+  "blob": "2d87ab26e2725ae692c6f58b872a99fa956e3b90"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/data-interactive/data-interactive.tsx",
+  "blob": "28d899e7652dc63bb7760dabae4d28390ca8a57b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/description/description.test.tsx",
+  "blob": "d4e521d039fbf9cb6c0cb3a528a5ab4aed5d5b74"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/description/description.tsx",
+  "blob": "1a25639a848a961a316fc9e26b38dd500b53f972"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/dialog/dialog.test.tsx",
+  "blob": "87369082d6336c0a08d09a2927397c9561be7d31"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/dialog/dialog.tsx",
+  "blob": "c011f30c1863a87745072b84a687e94b4e3429bb"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/disclosure/disclosure.test.tsx",
+  "blob": "04e3d8b8112db44507d0a8bf38d5464a0e81cf07"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/disclosure/disclosure.tsx",
+  "blob": "68322a6d153c0f7eda88f9678a2131d436e47bbe"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/field/field.test.tsx",
+  "blob": "cd7bf632a4df3fe851461eaf3e278dab7b0e43f8"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/field/field.tsx",
+  "blob": "ad91f2e99ad9be67c559287637dfa89661569253"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/fieldset/fieldset.test.tsx",
+  "blob": "7fbd5715cb513ca5fbbd94b07f9fd8b71d26dc7b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/fieldset/fieldset.tsx",
+  "blob": "a02e672df6ed194fea61e6efa5b68f22eb1812c9"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/focus-trap/focus-trap.test.tsx",
+  "blob": "b898e9efe79687bad1d2bb316c4024ee56925468"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/focus-trap/focus-trap.tsx",
+  "blob": "ab51c1ea0f2f1b6b04799f6b6196ca417809f1ed"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/input/input.test.tsx",
+  "blob": "2c46e1889a49e6a5deda75eeb6f59c411978033d"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/input/input.tsx",
+  "blob": "9114b9763553e100289ba087d19b421c36517280"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/label/label.test.tsx",
+  "blob": "8f6718c31bc4789bf1ab27101e7748a6b95b74e9"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/label/label.tsx",
+  "blob": "f13a6a7a73137d9f8aeeffbbd927ee342db9f40b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/legend/legend.tsx",
+  "blob": "603f49c12623161b4a38a326fa40e595ceedbde9"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/listbox/listbox-machine-glue.tsx",
+  "blob": "1f8d1da83f78ffe0da28c0c74754473db3f6baf6"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/listbox/listbox.test.tsx",
+  "blob": "15b2d757505fd03801dd608ac420f5c7e2200241"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/listbox/listbox.tsx",
+  "blob": "d3af92f23d5dd535ae700b19e586e37a63183c43"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/menu/menu-machine-glue.tsx",
+  "blob": "d9c711f0b683f26ce80743a2f347a03073db971f"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/menu/menu.test.tsx",
+  "blob": "14a2d3109ac5880c8a60650bb82fb34cb83f7f02"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/menu/menu.tsx",
+  "blob": "6356320728bfc36b8d6d5e9e260d0e8d483f1311"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/popover/popover-machine-glue.tsx",
+  "blob": "95f61454000d08a1414fa1217c441bf9371c4d1f"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/popover/popover.test.tsx",
+  "blob": "038d67aec284aae7432136f887fc2c4262206470"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/popover/popover.tsx",
+  "blob": "c1194e5bf2216f7228ea6ba92a0b373c38ef211f"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/portal/portal.tsx",
+  "blob": "4bf04b0b85d97ade4644d8a86caa25f98d661a92"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/radio-group/radio-group.test.tsx",
+  "blob": "03b045dd9facdd44f0ded871b836ad287c1b4d5a"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/radio-group/radio-group.tsx",
+  "blob": "f1de37f06bdd2abed0e30a9e2f59db3590073dec"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/select/select.test.tsx",
+  "blob": "2358c5253568526c2e65039df6dfee40bc99bab1"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/select/select.tsx",
+  "blob": "089531346eafa98d3de74f07dbcb5a1f057f737b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/switch/switch.test.tsx",
+  "blob": "e57b236463f870f06881e3efca716a1ca4a0f2c7"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/switch/switch.tsx",
+  "blob": "6072194fef990a52e606a568bd3f6365390eee23"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/tabs/tabs.ssr.test.tsx",
+  "blob": "49303b5dc721762a22e450e0e6baa752a88ba7e3"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/tabs/tabs.test.tsx",
+  "blob": "37256391067b65c7f30572743d10a792ec3dc351"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/tabs/tabs.tsx",
+  "blob": "10b2b296e0f402248a58ad89b32b715fda6d0f7b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/textarea/textarea.test.tsx",
+  "blob": "a7e929abc4e870ca05c2285b744fada1c2651d27"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/textarea/textarea.tsx",
+  "blob": "8f4cf97c8a752409c3b569502c5416d2384b2e4d"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/tooltip/tooltip.tsx",
+  "blob": "1ec7ef93c595594f3db48f72abff549e8d0925aa"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/transition/transition.ssr.test.tsx",
+  "blob": "7f5a99611d6ec5542cef0122d27f9463a46b41cc"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/transition/transition.test.tsx",
+  "blob": "137373393ed669ee91e175796d3c21b27e0817a7"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/transition/transition.tsx",
+  "blob": "f018f39722ed475de25ef44cac44c5ec0583c194"
+ },
+ {
+  "path": "packages/@headlessui-react/src/components/transitions/transition.tsx",
+  "blob": "d332d1ce4c1cee8dca2386cea3c630a4285a482b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/hooks/use-active-press.tsx",
+  "blob": "ba5437e2105a3cd1f2ba4313296b5e5ac91b1116"
+ },
+ {
+  "path": "packages/@headlessui-react/src/hooks/use-handle-toggle.tsx",
+  "blob": "574895faa766589048a42ab274d24280cd1880f1"
+ },
+ {
+  "path": "packages/@headlessui-react/src/hooks/use-inert-others.test.tsx",
+  "blob": "2f396a2e160a3ab539fff352ffffc729952a9211"
+ },
+ {
+  "path": "packages/@headlessui-react/src/hooks/use-inert-others.tsx",
+  "blob": "21e8d6a6da11ed5bdf15d37df8b23f9ad72cc812"
+ },
+ {
+  "path": "packages/@headlessui-react/src/hooks/use-root-containers.tsx",
+  "blob": "40c475810b1086f78177bf305176db8a3378f6c9"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/close-provider.tsx",
+  "blob": "309a2bd831222747f162a58ef9785f7e9e4ea849"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/disabled.tsx",
+  "blob": "dc00d370efacb174b10bbd2f95bd05f803d016b4"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/floating.tsx",
+  "blob": "66f22f33a48a0d4e098de307fb244a9ff057d475"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/focus-sentinel.tsx",
+  "blob": "8ff51ad8512a8ba95fdc59bde5e188b9a2c79f98"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/form-fields.tsx",
+  "blob": "d0d960c088a802883a6fd857806b5d9d510ca2cf"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/frozen.tsx",
+  "blob": "5ab73174a3ad96a0d3c5306485eba872391ab69a"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/hidden.tsx",
+  "blob": "fe2eb03f48251fa556bae8c2c420ae59f4a42a2b"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/id.tsx",
+  "blob": "47ea05c8b1c1685bdc86ad754e8a7f6973ce6d7d"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/open-closed.tsx",
+  "blob": "2cb0f29f9bc8bdd42506f28dd7453e6d0c8793b9"
+ },
+ {
+  "path": "packages/@headlessui-react/src/internal/portal-force-root.tsx",
+  "blob": "81d97b76073cd8859995ae79936be9b8163d0d41"
+ },
+ {
+  "path": "packages/@headlessui-react/src/react-glue.tsx",
+  "blob": "ccd08f8b701b884de94859e579ef35c2bbd201eb"
+ },
+ {
+  "path": "packages/@headlessui-react/src/test-utils/interactions.test.tsx",
+  "blob": "4cab849f9cb51ae14013660dbff7a0475c3e00ee"
+ },
+ {
+  "path": "packages/@headlessui-react/src/test-utils/scenarios.tsx",
+  "blob": "b3f3081cbbddc0e8d0376e0fada13816620f8d48"
+ },
+ {
+  "path": "packages/@headlessui-react/src/test-utils/ssr.tsx",
+  "blob": "c9c22ce3001039dd511d73cb7c53c6752ba1bf6a"
+ },
+ {
+  "path": "packages/@headlessui-react/src/utils/render.test.tsx",
+  "blob": "b6fc15268174bc397a093fbe3a015342ed444f07"
+ },
+ {
+  "path": "packages/@headlessui-react/src/utils/stable-collection.tsx",
+  "blob": "e2b7c103971c84e5ab8d31a6e7ca930f8c02bad8"
+ }
+]
