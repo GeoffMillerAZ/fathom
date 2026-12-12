@@ -159,6 +159,39 @@ Both-population grader SHA-256 `46c5c2b94fab300699e421166cef3497bbe2bbcc91580aed
 | cli | `2b17e6b95ce34053` | `7d5d106450f47b44` |
 | prometheus | `3c517b2d09115088` | `8fb53191854b832a` |
 
+## F218 disposition of the forward reread
+
+JavaScript meets the forward default-kinds line. All 130 tree-complete
+closures with truth were equal. The G4 comparison files give this split:
+
+| Subject | Nonempty | Empty | Total |
+| --- | ---: | ---: | ---: |
+| eslint | 13 | 33 | 46 |
+| openlayers | 33 | 51 | 84 |
+| webpack | 0 | 0 | 0 |
+| Pooled | 46 | 84 | 130 |
+
+The RS-4b minimum of 30 was fixed with the pooled 46 already known. The
+per-subject counts use the comparison files bound by the default digests in
+section 8, counting tree-complete rows with truth and a nonempty item set
+on either side.
+
+Go meets forward import and optional embed for unconditional in-module
+package seeds, with test files excluded, in the ten configurations of
+[LX-40b](lx-40b-go-package-closures.md). File seeds follow by composition
+and were not graded alone. The first holdout was inconclusive at 18 of
+20 seeds with no mismatch. The separately ordered second cohort passed
+with 28 seeds against a minimum of 20 and no mismatch. On the default
+population Go stays unproven because all 98 tree-complete closures were
+empty. LX-73f grades an opt-in query and does not discharge this default
+line. Test seeds and arcs out of embed targets remain open. LX-40g owns
+the other default kinds, LX-40f conditional directories and LX-40e reverse.
+
+TypeScript remains unproven at 12 nonempty of 34 equal forward closures.
+Python remains unproven under package-context truth at 148 of 148 equal
+development rows with a short confirmation cohort. Its earlier
+script-context MISS remains 126 of 148 equal. LX-40d stays open.
+
 ## Subsequent Python package-context reading
 
 F201 records the [package-context reading](lx-40d-python-package-context.md)
