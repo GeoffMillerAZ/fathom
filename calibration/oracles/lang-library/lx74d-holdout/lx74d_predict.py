@@ -6,6 +6,7 @@ withheld, the ssh `git` account and digest images kept (`scrubbed`).
 """
 import collections
 import importlib.util
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -13,6 +14,7 @@ _SPEC = importlib.util.spec_from_file_location("lx74d_count", HERE / "lx74d-coun
 COUNT = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(COUNT)
 scrubbed, m8, public_name, public_path = COUNT.scrubbed, COUNT.m8, COUNT.public_name, COUNT.public_path
+DIGEST = re.compile(r"^v1:sha256:[a-f0-9]{64}$")
 
 
 def record(row, owner):
@@ -51,7 +53,39 @@ def entry_order(entry):
 def ancestors_pair(z, w):
     if len(z["ancestors"]) != len(w["ancestors"]):
         return False
-    return all(m8(a, b) for a, b in zip(z["ancestors"], w["ancestors"]))
+    return all(not a.get("inexact") and not b.get("inexact") and m8(a, b) for a, b in zip(z["ancestors"], w["ancestors"]))
+
+
+def apply_edits(sides, edits):
+    """The native sides as a caller's authored results present them.
+
+    An edit (side, start byte, op) names one section: "inexact" withholds its
+    exactness, so it and every path through it read as not exact; "drop"
+    removes it, so its side no longer tiles (P1)."""
+    if not edits:
+        return sides
+    sides = [dict(side, sections=[dict(r) for r in side["sections"]]) for side in sides]
+    for index, start, op in edits:
+        side = sides[index]
+        rows = [r for r in side["sections"] if r["spanStart"] == start]
+        if len(rows) != 1:
+            raise ValueError(f"no section starts at byte {start} on side {index}")
+        if op == "inexact":
+            rows[0]["inexact"] = True
+        elif op == "drop":
+            side["sections"].remove(rows[0])
+            side["tiled"] = side["pathUsable"] = False
+        else:
+            raise ValueError(f"unknown authored op {op!r}")
+    for side in sides:
+        stack = []
+        for row in side["sections"]:
+            while stack and stack[-1]["level"] >= row["level"]:
+                stack.pop()
+            if len(stack) == len(row["ancestors"]):
+                row["ancestors"] = [dict(a, inexact=bool(s.get("inexact"))) for a, s in zip(row["ancestors"], stack)]
+            stack.append(row)
+    return sides
 
 
 def predict(path, sides):
@@ -113,6 +147,10 @@ def predict(path, sides):
 
 def emit(doc, counts, identity, a, b, owner, tier):
     """Compare one occurrence pair under M5 and M8; return the outcome label."""
+    if (a and a.get("inexact")) or (b and b.get("inexact")):
+        counts["no-fingerprint", 0] += bool(a)
+        counts["no-fingerprint", 1] += bool(b)
+        return "no-fingerprint"
     if a and b:
         if not m8(a, b):
             counts["unknown-identity", 0] += 1
@@ -135,3 +173,65 @@ def emit(doc, counts, identity, a, b, owner, tier):
 def tier_names(sides):
     old, new = (COUNT.groups(side["sections"], public_name) for side in sides)
     return sorted(n for n in old.keys() | new.keys() if len(old.get(n, [])) >= 2 or len(new.get(n, [])) >= 2)
+
+
+def grade_document(want, actual, results, sides):
+    """B2 for one document: the issues found, empty when it agrees.
+
+    want is the native document, actual the emitted one, results the two door
+    results the view compared, sides the native sides."""
+    issues = []
+    got_entries = [project(e) for e in actual.get("entries") or []]
+    got_residuals = [r for r in actual.get("residuals") or [] if r["record"] in ("<document>", "symbol")]
+    if got_entries != want["entries"]:
+        issues.append("ordered entries or records differ")
+    if got_residuals != want["residuals"]:
+        issues.append("residuals differ")
+    # The native parser cannot attest fingerprints or the other record fields.
+    # Each emitted record must be, field for field, the symbol the door
+    # returned for the same occurrence (the native node span), and its
+    # fingerprints must agree with what the native side attests: a body hash
+    # exactly when the written body is not blank, and, in a changed pair, a
+    # differing signature hash exactly at a level change and a differing body
+    # hash exactly at a body change.
+    door = [{}, {}]
+    for i, result in enumerate(results):
+        for symbol in (result or {}).get("symbols") or []:
+            node = symbol.get("node") or {}
+            key = (node.get("start_byte"), node.get("end_byte"))
+            door[i][key] = None if key in door[i] else symbol
+    rows = [{(r["spanStart"], r["spanEnd"]): r for r in side["sections"]} for side in sides]
+    for entry in actual.get("entries") or []:
+        records = {}
+        for i, field in enumerate(("before", "after")):
+            record = entry.get(field)
+            if not record:
+                continue
+            node = record.get("node") or {}
+            key = (node.get("start_byte"), node.get("end_byte"))
+            symbol, row = door[i].get(key), rows[i].get(key)
+            if symbol is None or record != symbol:
+                issues.append(f"{field} record is not the door's occurrence")
+            if row is None:
+                issues.append(f"{field} record has no native occurrence")
+                continue
+            if not DIGEST.fullmatch(record.get("signature_fingerprint") or ""):
+                issues.append(f"{field} signature fingerprint is not a digest")
+            body = record.get("body_fingerprint") or ""
+            if bool(row["body"]) != bool(DIGEST.fullmatch(body)) or (body and not DIGEST.fullmatch(body)):
+                issues.append(f"{field} body fingerprint disagrees with the written body")
+            records[field] = (record, row)
+        if entry["kind"] == "changed" and len(records) == 2:
+            (a, x), (b, y) = records["before"], records["after"]
+            if (a.get("signature_fingerprint") != b.get("signature_fingerprint")) != (x["level"] != y["level"]):
+                issues.append("signature fingerprints disagree with the level change")
+            if ((a.get("body_fingerprint") or "") != (b.get("body_fingerprint") or "")) != (x["body"] != y["body"]):
+                issues.append("body fingerprints disagree with the body change")
+    return issues
+
+
+def header_issues(actual, base):
+    """B3 in a path-tier document: every document field other than the entries
+    and residuals (path, partial) equals main's."""
+    rest = lambda doc: {k: v for k, v in doc.items() if k not in ("entries", "residuals")}
+    return [] if rest(actual) == rest(base) else ["document fields differ from main"]

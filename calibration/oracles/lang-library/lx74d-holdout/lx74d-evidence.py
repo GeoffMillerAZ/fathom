@@ -1,15 +1,21 @@
 """LX-74d build evidence over the frozen development pool (bars B1, B2, B3, B5, B8).
 
-B2 compares every product entry, in emitted order, with full identity and both
-records, and every residual, with the native document of lx74d_predict. B3
-compares emitted bytes with main's adapter. The ledger counts graded cases per
-N2 outcome and per fixture shape and tops each short one up to 30 with seeded
-edits of pool documents (clean pairs are not seeded). B5 grades ten corrupted
-witnesses. B8 replays every request a second time and compares bytes. B1
-writes the witness input for TestLX74dPathWitnessDevelopmentReplay.
+B2 compares every product entry, in emitted order, with full identity, and
+every residual, with the native document of lx74d_predict. Each emitted before
+and after record must be, field for field, the symbol the door returned for
+the same occurrence, with fingerprints that agree with what the native side
+attests (lx74d_predict.grade_document). B3 compares emitted bytes with main's
+adapter, and in a path-tier document the document fields (path, partial) with
+main's. The ledger counts graded cases per N2 outcome and per fixture shape
+and tops each short one up to 30 with seeded edits of pool documents (clean
+pairs are not seeded). Shapes the door cannot construct are graded through the
+view with authored inputs, counted apart from natural and seeded cases. B5
+grades ten corrupted witnesses, a record mutant and a document-field mutant.
+B8 replays every request a second time and compares bytes. B1 writes the
+witness input for TestLX74dPathWitnessDevelopmentReplay.
 
-The aggregate holds counts only. Mismatch receipts, the B1 input and the seeds
-carry source text and stay in the private output directory.
+The aggregate holds counts only. Mismatch receipts, the B1 input, the seeds and
+the authored inputs carry source text and stay in the private output directory.
 """
 import argparse
 import base64
@@ -37,10 +43,13 @@ SHAPES = ("S01-repeat-two-parents", "S02-repeat-one-parent", "S03-level-skip",
           "S12-ancestor-not-exact", "S13-path-member-not-exact", "S14-heading-dropped-by-caller",
           "S15-added-name-under-other-path", "S16-unusable-side", "S17-no-repeat-control")
 # Not reachable through the door: a usable side has every section exact, and
-# the door never drops a heading. The Go fixtures carry these (P6, P1).
-FIXTURE_ONLY = {"no-fingerprint", "unknown-identity-tiling", "S12-ancestor-not-exact",
-                "S13-path-member-not-exact", "S14-heading-dropped-by-caller"}
-NOT_SEEDED = {"clean-pair"} | FIXTURE_ONLY
+# the door never drops a heading. These are graded through the view with
+# authored inputs (the door's results with one section's exactness withheld or
+# one section dropped, as a caller could pass them), counted apart (P6, P1).
+AUTHORED = {"no-fingerprint", "unknown-identity-tiling", "S12-ancestor-not-exact",
+            "S13-path-member-not-exact", "S14-heading-dropped-by-caller"}
+NOT_SEEDED = {"clean-pair"} | AUTHORED
+OTHER_DIGEST = "v1:sha256:" + "ab" * 32
 CORRUPTIONS = ("ancestor-swapped", "depth-off-by-one", "path-on-unique-name", "missing-path-on-repeated-name",
                "pair-through-failed-ancestor", "entry-inside-repeated-path", "removed-path-exists-other-side",
                "kind-changed-on-markdown", "element-differs-only-in-userinfo", "entries-swapped")
@@ -51,10 +60,12 @@ class Adapter:
         self.p = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.n = 0
 
-    def ask(self, path, raw):
+    def ask(self, path, raw, author=(), results=False):
         self.n += 1
         req = {"id": self.n, "path": path, "paths": [path, path],
                "source": [base64.b64encode(x).decode() for x in raw]}
+        if author:
+            req["author"] = [{"side": side, "start_byte": start, "op": op} for side, start, op in author]
         self.p.stdin.write(json.dumps(req, separators=(",", ":")).encode() + b"\n")
         self.p.stdin.flush()
         line = self.p.stdout.readline()
@@ -64,7 +75,10 @@ class Adapter:
         if out["id"] != self.n:
             raise RuntimeError("adapter answered out of order")
         document = base64.b64decode(out["document"])
-        return document, [base64.b64decode(e) for e in out["entries"] or []]
+        entries = [base64.b64decode(e) for e in out["entries"] or []]
+        if results:
+            return document, entries, [json.loads(base64.b64decode(x)) for x in out["results"]]
+        return document, entries
 
     def close(self):
         self.p.stdin.close()
@@ -94,6 +108,8 @@ def labels(sides, predicted):
     tier = P.tier_names(sides)
     for label, _, _ in outcomes:
         found.add(label)
+    if "no-fingerprint" in found:
+        found.add("S13-path-member-not-exact")
     usable = all(s["usable"] for s in sides if s["present"])
     if not tier:
         found.add("S17-no-repeat-control")
@@ -130,6 +146,8 @@ def labels(sides, predicted):
             found.add("S10-two-ancestors-one-name")
     pairs = pair_rows(sides, tier)
     for z, w in pairs:
+        if "unknown-identity-ancestor" in found and any(a.get("inexact") for a in z["ancestors"] + w["ancestors"]):
+            found.add("S12-ancestor-not-exact")
         for a, b in zip(z["ancestors"], w["ancestors"]):
             if a["level"] != b["level"]:
                 found.add("S05-ancestor-relevelled-equal-text" if COUNT.m8(a, b) else "S06-ancestor-relevelled-closing-hashes")
@@ -194,12 +212,12 @@ class Run:
             a.close()
         self.node.close()
 
-    def case(self, cls, ident, path, raw):
-        sides = [COUNT.snapshot(self.node, path, x) for x in raw]
+    def case(self, cls, ident, path, raw, author=()):
+        sides = P.apply_edits([COUNT.snapshot(self.node, path, x) for x in raw], author)
         predicted = P.predict(path, sides)
-        doc_bytes, entry_bytes = self.cand.ask(path, raw)
-        base_bytes, base_entries = self.base.ask(path, raw)
-        self.requests.append((path, raw))
+        doc_bytes, entry_bytes, results = self.cand.ask(path, raw, author, results=True)
+        base_bytes, base_entries = self.base.ask(path, raw, author)
+        self.requests.append((path, raw, tuple(author)))
         self.digests.append(hashlib.sha256(doc_bytes).hexdigest())
         actual = json.loads(doc_bytes)
         base = json.loads(base_bytes)
@@ -213,19 +231,16 @@ class Run:
                 self.fail(cls, "B2", "skipped side differs from main", ident, path)
         else:
             want = predicted[0]
-            got = {"entries": [P.project(e) for e in actual["entries"] or []],
-                   "residuals": [r for r in actual["residuals"] or [] if r["record"] in ("<document>", "symbol")]}
             self.summary[cls + ":expected-entries"] += len(want["entries"])
-            self.summary[cls + ":actual-entries"] += len(got["entries"])
+            self.summary[cls + ":actual-entries"] += len(actual["entries"] or [])
             self.summary[cls + ":path-entries"] += sum("heading_path" in e["identity"] for e in want["entries"])
-            if got["entries"] != want["entries"]:
+            self.summary[cls + ":bound-records"] += sum(bool(e.get(k)) for e in actual["entries"] or [] for k in ("before", "after"))
+            issues = P.grade_document(want, actual, results, sides)
+            if issues:
                 ok = False
-                self.fail(cls, "B2-entries", "ordered entries or records differ", ident, path,
-                          expected=want["entries"], actual=got["entries"])
-            if got["residuals"] != want["residuals"]:
-                ok = False
-                self.fail(cls, "B2-residuals", "residuals differ", ident, path,
-                          expected=want["residuals"], actual=got["residuals"])
+                self.fail(cls, "B2", "; ".join(sorted(set(issues))), ident, path, expected=want,
+                          actual={"entries": [P.project(e) for e in actual["entries"] or []],
+                                  "residuals": actual["residuals"]})
             if any(r["reason"] == "kind-changed" for r in actual["residuals"] or []):
                 ok = False
                 self.fail(cls, "B2-kind-changed", "Markdown emitted kind-changed", ident, path)
@@ -238,6 +253,11 @@ class Run:
                 self.fail(cls, "B3-document", "no path-tier group yet bytes differ from main", ident, path)
         else:
             self.summary[cls + ":B3-path-tier-documents"] += 1
+            if P.header_issues(actual, base):
+                ok = False
+                self.fail(cls, "B3-document-fields", "path or partial differs from main", ident, path,
+                          expected={k: base.get(k) for k in ("path", "partial")},
+                          actual={k: actual.get(k) for k in ("path", "partial")})
             flat = [b for b, e in zip(entry_bytes, actual["entries"]) if "heading_path" not in e["identity"]]
             if flat != base_entries:
                 ok = False
@@ -248,14 +268,17 @@ class Run:
                 self.fail(cls, "B3-residuals", "residual counts do not reconcile with the native witness", ident, path,
                           expected=dict(flat_residual_keys(base)), actual=dict(flat_residual_keys(actual)))
         found = labels(sides, predicted)
+        if any(op == "drop" for _, _, op in author) and "unknown-identity-tiling" in found:
+            found.add("S14-heading-dropped-by-caller")
         for label in found:
             self.ledger[label][cls + (":graded" if ok else ":disagreed")] += 1
         if ok:
             self.summary[cls + ":agreed"] += 1
-            self.graded.append({"class": cls, "path": path, "raw": raw, "predicted": predicted,
-                                "actual": actual, "labels": sorted(found)})
-        # B1: every endpoint on a usable, path-usable side, public names.
-        for x, side in zip(raw, sides):
+            self.graded.append({"class": cls, "path": path, "predicted": predicted, "actual": actual,
+                                "results": results, "sides": sides, "base": base, "tier": tier,
+                                "labels": sorted(found)})
+        # B1: every endpoint on a usable, path-usable side of door output, public names.
+        for x, side in zip(raw, sides if not author else ()):
             if side["present"] and side["pathUsable"] and side["sections"]:
                 expected = [{"name": P.public_name(s), "line": s["start"], "path": P.public_path(s)}
                             for s in side["sections"]]
@@ -277,8 +300,9 @@ class Run:
         want["symbol:unknown-occurrence"][1] -= sum(len(new.get(n, [])) for n in tier)
         assigned = collections.Counter()
         for label, name, path in predicted[1]:
-            if label in ("unknown-occurrence", "unknown-identity-ancestor", "unknown-identity-section", "unknown-identity-tiling"):
-                reason = "unknown-occurrence" if label == "unknown-occurrence" else "unknown-identity"
+            if label in ("unknown-occurrence", "unknown-identity-ancestor", "unknown-identity-section",
+                         "unknown-identity-tiling", "no-fingerprint"):
+                reason = label if label in ("unknown-occurrence", "no-fingerprint") else "unknown-identity"
                 if path is None:
                     x, y = len(old.get(name, [])), len(new.get(name, []))
                 else:
@@ -625,10 +649,60 @@ def corrupt(kind, case, rng):
     raise ValueError(kind)
 
 
-def grade_against(doc, actual):
+def grade_against(doc, case):
+    return not P.grade_document(doc, case["actual"], case["results"], case["sides"])
+
+
+def projection_only(doc, actual):
+    """The FIX 1 comparator, kept to show what the record mutant passed."""
     got = {"entries": [P.project(e) for e in actual["entries"] or []],
            "residuals": [r for r in actual["residuals"] or [] if r["record"] in ("<document>", "symbol")]}
     return got["entries"] == doc["entries"] and got["residuals"] == doc["residuals"]
+
+
+def record_mutant(case):
+    """A path-tier entry's before-body fingerprint changed to another valid hash."""
+    actual = copy.deepcopy(case["actual"])
+    for entry in actual["entries"] or []:
+        record = entry.get("before")
+        if "heading_path" in entry["identity"] and record and record.get("body_fingerprint") != OTHER_DIGEST:
+            record["body_fingerprint"] = OTHER_DIGEST
+            return actual
+    return None
+
+
+# Authored inputs: (before, after, edits) where an edit is (side, start byte, op).
+def a_member_inexact(rng, raw, side):
+    rows = repeated_members(side)
+    if not rows:
+        return None
+    r = rng.choice(rows)
+    L = lines_of(raw)
+    L.insert(r["start"], b"Seeded body edit." + eol(L, r))
+    return raw, b"".join(L), [(0, r["spanStart"], "inexact")]
+
+
+def a_ancestor_inexact(rng, raw, side):
+    rows = with_ancestor(side)
+    if not rows:
+        return None
+    r = rng.choice(rows)
+    a = ancestor_row(side, r)
+    L = lines_of(raw)
+    L.insert(r["start"], b"Seeded body edit." + eol(L, r))
+    return raw, b"".join(L), [(0, a["spanStart"], "inexact")]
+
+
+def a_drop(rng, raw, side):
+    if len(side["sections"]) < 2 or not repeated_members(side):
+        return None
+    d = rng.choice(side["sections"][1:])
+    return raw, raw, [(0, d["spanStart"], "drop")]
+
+
+AUTHORS = {"no-fingerprint": a_member_inexact, "S13-path-member-not-exact": a_member_inexact,
+           "S12-ancestor-not-exact": a_ancestor_inexact, "unknown-identity-tiling": a_drop,
+           "S14-heading-dropped-by-caller": a_drop}
 
 
 def main():
@@ -695,6 +769,32 @@ def main():
                                         "source": [base64.b64encode(x).decode() for x in pair]}, separators=(",", ":")) + "\n")
                 break
         seeds.close()
+        # Authored inputs for the shapes the door cannot construct, counted apart.
+        authored = (a.out / "authored.jsonl").open("x")
+        for label in sorted(AUTHORED):
+            rng = random.Random(f"{a.seed}:authored:{label}")
+            order = list(unique_docs)
+            rng.shuffle(order)
+            probe_label = "unknown-identity-tiling" if label == "S14-heading-dropped-by-caller" else label
+            tries = 0
+            while run.ledger[label]["authored:graded"] < FLOOR and tries < 40 * FLOOR:
+                subject, path, oid, raw, side = order[tries % len(order)]
+                tries += 1
+                made = AUTHORS[label](rng, raw, side)
+                if made is None:
+                    continue
+                before, after, edits = made
+                pair = [before, after]
+                probe = P.apply_edits([COUNT.snapshot(run.node, path, x) for x in pair], edits)
+                if probe_label not in labels(probe, P.predict(path, probe)):
+                    continue
+                ident = {"subject": subject, "authored_for": label, "base_blob": oid, "try": tries}
+                run.case("authored", ident, path, pair, author=edits)
+                authored.write(json.dumps({"identity": ident, "path": path, "edits": edits,
+                                           "sha256": [hashlib.sha256(x).hexdigest() for x in pair],
+                                           "source": [base64.b64encode(x).decode() for x in pair]},
+                                          separators=(",", ":")) + "\n")
+        authored.close()
         run.b1.close()
         # B5: each corruption applied to up to 30 graded cases must be rejected.
         b5 = {}
@@ -709,25 +809,47 @@ def main():
                 if doc is None:
                     continue
                 applied += 1
-                rejected += not grade_against(doc, c["actual"])
+                rejected += not grade_against(doc, c)
             b5[kind] = {"applied": applied, "rejected": rejected}
+        # The record mutant: B2 must reject it; the FIX 1 projection accepted it.
+        mutant = {"applied": 0, "rejected": 0, "projection_accepted": 0}
+        for c in cases:
+            if mutant["applied"] >= FLOOR:
+                break
+            m = record_mutant(c)
+            if m is None:
+                continue
+            mutant["applied"] += 1
+            mutant["rejected"] += bool(P.grade_document(c["predicted"][0], m, c["results"], c["sides"]))
+            mutant["projection_accepted"] += projection_only(c["predicted"][0], m)
+        # The header mutant: a path-tier document's path and partial changed; B3 must reject it.
+        header = {"applied": 0, "rejected": 0}
+        for c in cases:
+            if header["applied"] >= FLOOR:
+                break
+            if not c["tier"]:
+                continue
+            m = dict(c["actual"], path="other.md", partial=True)
+            header["applied"] += 1
+            header["rejected"] += bool(P.header_issues(m, c["base"]))
         # B8: a second candidate run over every request, byte for byte.
         again = Adapter(a.candidate)
-        b8_diff = sum(hashlib.sha256(again.ask(path, raw)[0]).hexdigest() != d
-                      for (path, raw), d in zip(run.requests, run.digests))
+        b8_diff = sum(hashlib.sha256(again.ask(path, raw, author)[0]).hexdigest() != d
+                      for (path, raw, author), d in zip(run.requests, run.digests))
         again.close()
     finally:
         run.close()
     ledger = {}
     for label in OUTCOMES + SHAPES:
         row = run.ledger[label]
-        graded = row["history:graded"] + row["seed:graded"]
+        graded = row["history:graded"] + row["seed:graded"] + row["authored:graded"]
         ledger[label] = {"natural": row["history:graded"], "seeded": row["seed:graded"],
-                         "disagreed": row["history:disagreed"] + row["seed:disagreed"], "graded": graded,
-                         "floor_met": graded >= FLOOR, "fixture_only": label in FIXTURE_ONLY,
+                         "authored": row["authored:graded"],
+                         "disagreed": row["history:disagreed"] + row["seed:disagreed"] + row["authored:disagreed"],
+                         "graded": graded, "floor_met": graded >= FLOOR, "authored_only": label in AUTHORED,
                          "seeded_allowed": label not in NOT_SEEDED}
     out = {"seed": a.seed, "floor": FLOOR, "summary": dict(sorted(run.summary.items())), "ledger": ledger,
-           "b5": b5, "b8": {"requests": len(run.requests), "byte_differences": b8_diff},
+           "b5": b5, "record_mutant": mutant, "header_mutant": header, "b8": {"requests": len(run.requests), "byte_differences": b8_diff},
            "receipts": len(run.receipts)}
     with (a.out / "receipts.jsonl").open("x") as f:
         for r in run.receipts:
@@ -736,7 +858,9 @@ def main():
         json.dump(out, f, sort_keys=True, indent=2)
         f.write("\n")
     print(json.dumps({"summary": out["summary"], "b8": out["b8"], "receipts": out["receipts"]}, sort_keys=True))
-    bad = run.receipts or b8_diff or any(v["rejected"] != v["applied"] or not v["applied"] for v in b5.values())
+    bad = (run.receipts or b8_diff or any(v["rejected"] != v["applied"] or not v["applied"] for v in b5.values())
+           or not mutant["applied"] or mutant["rejected"] != mutant["applied"]
+           or not header["applied"] or header["rejected"] != header["applied"])
     raise SystemExit(1 if bad else 0)
 
 
