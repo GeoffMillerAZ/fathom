@@ -1,6 +1,6 @@
 # LX-40d reread: Python MISS and Go default closures empty
 
-The reread in section 8 uses the admitted Go reader. Python retains its script-context MISS. TypeScript is unproven on the nonempty minimum and JavaScript meets it. The original reading follows.
+All 98 complete Go default closures were empty on both sides. Go met bar 3 on direct arcs only (M3). The reread in section 8 uses the admitted Go reader. Python retains its script-context MISS. TypeScript remains unproven for want of supply. JavaScript meets the nonempty minimum. The original reading follows.
 
 Bar (F33-R2, F28-R4): every tree-complete closure equals the pinned native tree-file closure, per language, with no residue. TypeScript PASS (34 of 34 equal). JavaScript PASS (130 of 130). Python MISS: 126 of 148 graded closures are equal and 22 are unequal (all fastapi), every one by library-only items only (28 items, native-only 0). All 28 are an ancestor package initializer of the seed that the library reaches only through LX-56's implied arcs, on a seed the native instrument runs with no package context, so its native closure is empty (class `init-no-native-package`, section 2). With LX-56 on the base, the 1,070 native-only items of the earlier reading are gone: neither flag now omits a native item. Go unproven: the population is empty (every Go file carries its own `unmeasured-reader` under the no-trust setup, as in LX-40). The table was not tuned to hide the Python result.
 
@@ -165,3 +165,32 @@ F201 records the [package-context reading](lx-40d-python-package-context.md)
 as unproven. Both development populations matched 148 of 148 rows. The
 confirmation registry supplied one eligible subject against two required.
 The script-context MISS above stays the record of that witness.
+
+## Subsequent TypeScript supply check
+
+**TypeScript remains unproven for want of supply.** All 98 complete Go default closures were empty on both sides. Go met bar 3 on direct arcs only (M3).
+
+The default-kinds fp-ts rehearsal matched the archived `closure_complete`,
+`tree_complete` and `lib_items` fields on all 204 selected rows. It used the
+same product commit as section 8 and a stub that supplies the selected paths
+with empty native files and gaps. The archive SHA-256 is
+`c40503224344e8d4f63ebe50ddd0ad16bfc8b736339a5cb5c2670d52bbf4465c`.
+The equality receipt SHA-256 is
+`a9c55ca7fdfc9b7aff56953ec80f977e9bac8edc6031af0d043693f95eda323d`.
+
+One TypeORM count used the same stub method and the default kinds without
+trust. The selected 516 regular TypeScript files come from `src/`. Three
+previous TypeScript subjects also included test prefixes. The configured
+tag object `6c880a342d52ee1bcbebf07e80f2a8920d5cf3e1` peels to
+`4c91616c3139bddccd95ee61494ab417a3fabe32`. The stub SHA-256 is
+`6ab94586898096bc23fcf57bb85ba18a5bf3a21961640a3721ef487e4f03f22e`.
+
+Both U1 (closure-complete rows with library items) and U2 (tree-complete rows
+with library items) were zero. Twelve archived nonempty matches plus zero
+possible additional matches fall short of 30. TypeORM did not enter the
+native grading population.
+
+The counter SHA-256 was fixed before both runs at
+`93d97d3543119830d848ddd6ef1ccc3c942a02b111007eb3c5642db69d55936b`.
+The TypeORM aggregate SHA-256 is
+`1740d9e702a53ab6f60f36aa6818c2d33b43958508fc16a9d4962973cbd16dfa`.
