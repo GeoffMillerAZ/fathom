@@ -241,9 +241,13 @@ using the fingerprints.
 The LX-49 dependency producer slice is `fathom-lang deps -tree`, with a companion that binds the
 tree transport and its inventory/skip set (T112-R1). `fathom-lang facts` is the existing overlap,
 but it is not reused: it reads through the supervised language route, omits files without a
-dialect, has no trust option, emits a different document, and has no companion. Dependency rows
-move to version 2 under T110-R6 and T112-R6; the nested `deps` document stays unchanged. The
-producer is a deterministic transform with no decision port, so no decision model applies.
+dialect, has no trust option, emits a different document, and has no companion. A cancellation
+after inventory emits a root skip alongside prior skips; the default 30-second deadline is
+host-dependent. The companion reader table is limited to the built-in dependency readers under
+`-tree`'s trust option. Adding packs, resolvers or declared edges needs a new ruling (T113-R3).
+Dependency rows move to version 2 under T110-R6 and T112-R6; the nested `deps` document stays
+unchanged. The producer is a deterministic transform with no decision port, so no decision model
+applies.
 
 ## 6. Register (rated, not selected)
 

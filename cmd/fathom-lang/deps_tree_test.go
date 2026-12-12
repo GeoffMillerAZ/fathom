@@ -139,7 +139,7 @@ func TestDepsTreeExportsEveryLimitSkip(t *testing.T) {
 		{"file", linkLimits{entries: 100, files: 1, bytes: 1 << 20, fileBytes: 1 << 20}, false, "file-limit"},
 		{"byte", linkLimits{entries: 100, files: 10, bytes: 1, fileBytes: 1 << 20}, false, "byte-limit"},
 		{"inventory", linkLimits{entries: 1, files: 10, bytes: 1 << 20, fileBytes: 1 << 20}, false, "inventory-limit"},
-		{"deadline", linkLimits{entries: 100, files: 10, bytes: 1 << 20, fileBytes: 1 << 20}, true, "canceled"},
+		{"canceled", linkLimits{entries: 100, files: 10, bytes: 1 << 20, fileBytes: 1 << 20}, true, "canceled"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -204,6 +204,48 @@ func TestDepsTreeCanceledAfterInventoryKeepsRootSkipBesideVCSkip(t *testing.T) {
 	}
 	if !slices.Contains(companion.Skipped, linkSkip{Path: ".git", Reason: "vcs-metadata", Subtree: true}) {
 		t.Errorf("canceled inventory lost its existing VCS skip: %+v", companion.Skipped)
+	}
+}
+
+type deadlineErrorContext struct {
+	context.Context
+	done chan struct{}
+	err  error
+}
+
+func (c *deadlineErrorContext) Done() <-chan struct{} { return c.done }
+func (c *deadlineErrorContext) Err() error            { return c.err }
+
+func (c *deadlineErrorContext) expire() {
+	c.err = context.DeadlineExceeded
+	close(c.done)
+}
+
+func TestDepsTreeDeadlineAfterInventoryKeepsRootTimeLimitBesideVCSkip(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &deadlineErrorContext{Context: t.Context(), done: make(chan struct{})}
+	tree, err := readGraphTreeFromViewAfterInventory(ctx, repo, repo.FS(), graphKinds{Deps: true},
+		linkLimits{entries: 100, files: 10, bytes: 1 << 20, fileBytes: 1 << 20}, 0, reader, ctx.expire, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(tree.Skipped, linkSkip{Path: ".", Reason: "time-limit", Subtree: true}) {
+		t.Errorf("deadline inventory has no root time-limit skip: %+v", tree.Skipped)
+	}
+	if !slices.Contains(tree.Skipped, linkSkip{Path: ".git", Reason: "vcs-metadata", Subtree: true}) {
+		t.Errorf("deadline inventory lost its existing VCS skip: %+v", tree.Skipped)
 	}
 }
 
