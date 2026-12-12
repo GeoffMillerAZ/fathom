@@ -68,6 +68,36 @@ The eight rejected JavaScript mutants E3 leaves unlisted read clean on both side
 two at another: token truncation, delimiter deletion and one operator duplication). They are misses of the check
 itself, the detection LX-3 measures, and not differences: B2 compares E3 with the check.
 
+## Round 2 (r1 FIX)
+
+The foreman's review of `7fcae655e` found two defects, fixed on top of it without rewriting the reviewed
+commits.
+
+- F1, binding. E3 decided an added side by the delta's new hash while its verdict came from the bytes of a
+  second file read. A side now counts only when the bytes its check read hash to the delta's identity for that
+  side, for an added file and for both sides of a changed file, before the first verdict
+  (`reviewBound` in `pkg/lang/view/review.go`). A side read as other bytes is withheld and reported in the
+  header with source `syntax` and reason `source-not-delta`. `TestReviewSyntaxBindsToDelta` holds a stale
+  added snapshot and a stale side of each kind of a changed file, and checks that every other section equals
+  that of the same input with no E3 observation. `TestReviewSyntaxReadsAreBound` checks that a stable tree
+  withholds nothing.
+- F2, budget. The second readings ran before the dependency reads, under the same deadline, so a slow second
+  reading could cost dependency rows (N43e-D6). They now run after every incumbent read
+  (`cmd/fathom-lang/review.go`). `TestReviewSyntaxDeadlineStopsE3Alone` reaches the deadline as the second
+  readings start: the dependency reads finish, every non-syntax section equals that of a run with time to
+  spare, and E3 reports `time-limit` for the side in the header.
+
+Each new control fails when its fix is reverted (logs with `-r2` names).
+
+How the B2 evidence above applies. B1 is not counted again. B2 ran on materialized trees that nothing wrote to
+during a review, so on every pair the bytes each side's check read are the bytes the delta hashed. Binding
+withholds no side there, and it changes nothing else. The order of the second readings changes no observation
+when the deadline is not reached, and no pair of the run hit a time limit (61 hit an oversize limit only). The
+predicates the comparer applies (N43e-D4 as amended and N43e-D5) are unchanged, so the run's zero differences,
+minimum and B3 shares stand for the corrected product without a rerun. The two new paths, a stale side and a
+deadline at the second reading, cannot arise on a stable materialized tree, and they are covered by the
+controls above, not by B2.
+
 ## Fixtures (N43e-B4)
 
 Each fixture runs through the public command (`runReview`, the real supervised child). The fixtures that need an
