@@ -1,0 +1,5 @@
+
+FROM alpine:3.19 AS base
+RUN ["unterminated
+ENV =
+COPY --from=base
