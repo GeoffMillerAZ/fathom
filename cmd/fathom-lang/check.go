@@ -122,14 +122,7 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 		if err != nil {
 			return nil, nil, err
 		}
-		checks := make(map[string]lang.FactCapability)
-		for _, dialect := range r.CapabilityMatrix().Dialects {
-			for _, fact := range dialect.Capabilities {
-				if fact.Name == "check" {
-					checks[dialect.ID] = fact
-				}
-			}
-		}
+		checks := checkCapabilities(r)
 		read := func(ctx context.Context, path string) (entry[*checkChildResult], error) {
 			f, src, err := readOneSource(ctx, r, root, header.Siblings, path)
 			row := entry[*checkChildResult]{Path: f.Path, Error: f.Error}
@@ -137,21 +130,11 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 				observation := observeSyntax(*f.Result, checks[f.Result.Dialect])
 				recycle := abandoned(f)
 				if err == nil && !recycle {
-					tree, operational, terr := treeDependent(ctx, r, root, path, src, *f.Result)
+					var terr error
+					observation, recycle, terr = checkSecondReading(ctx, r, root, path, src, *f.Result, observation)
 					if terr != nil {
 						return row, terr
 					}
-					switch {
-					case tree:
-						observation = unobservedTree(*f.Result)
-					case operational:
-						// The second reading did not finish. That says nothing about the tree:
-						// the file keeps its first observation, read as incomplete.
-						observation = undecidedTree(observation)
-					}
-					// A second reading that was abandoned leaves a parser running in the child,
-					// whichever way the file reads.
-					recycle = operational
 				}
 				row.Result = &checkChildResult{Observation: observation, Abandoned: recycle}
 			}
@@ -159,6 +142,45 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 		}
 		return read, func() { r.Close() }, nil
 	})
+}
+
+// checkCapabilities maps each dialect to its check capability in the reader's
+// matrix. The check verb and the review's syntax section read the same map.
+func checkCapabilities(r *lang.Reader) map[string]lang.FactCapability {
+	checks := make(map[string]lang.FactCapability)
+	for _, dialect := range r.CapabilityMatrix().Dialects {
+		for _, fact := range dialect.Capabilities {
+			if fact.Name == "check" {
+				checks[dialect.ID] = fact
+			}
+		}
+	}
+	return checks
+}
+
+// checkSecondReading is the check verb's tree-context step for a file whose
+// first reading was not abandoned: it reads the file again with the markers
+// its path can hold and returns the observation the verb reports and whether
+// the child must be recycled. The review's syntax section calls it for the
+// sides of a file it would list, so E3 has no second implementation of the
+// verdict (N43e-D3).
+func checkSecondReading(ctx context.Context, r *lang.Reader, root, path string, src []byte, alone lang.Result,
+	observation checkObservation) (checkObservation, bool, error) {
+	tree, operational, err := treeDependent(ctx, r, root, path, src, alone)
+	if err != nil {
+		return observation, false, err
+	}
+	switch {
+	case tree:
+		observation = unobservedTree(alone)
+	case operational:
+		// The second reading did not finish. That says nothing about the tree:
+		// the file keeps its first observation, read as incomplete.
+		observation = undecidedTree(observation)
+	}
+	// A second reading that was abandoned leaves a parser running in the child,
+	// whichever way the file reads.
+	return observation, operational, nil
 }
 
 func (o checkObservation) strictFinding() bool {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -76,10 +77,22 @@ func injectFault(path string) {
 // injectSecondRead makes only the tree-context reading of a file named fault-second*.go pass its deadline, the
 // way the reader reports one: a skipped, incomplete result with the deadline note and no error. The first
 // reading of the file, which has no siblings, is the reader's own.
+//
+// The review's syntax section (LX-43e) reads three more faults from a side's bytes, so one side of a pair can carry
+// one: a line holding fault-incomplete makes the second reading pass its deadline, fault-tree makes it read the file
+// as the tree decides (another verdict), and fault-reread-error makes it fail with an error.
 func injectSecondRead(ctx context.Context, r *lang.Reader, f lang.File) (lang.Result, error) {
-	if strings.HasPrefix(filepath.Base(f.Path), "fault-second") {
+	if strings.HasPrefix(filepath.Base(f.Path), "fault-second") || bytes.Contains(f.Src, []byte("fault-incomplete")) {
 		return lang.Result{Dialect: "go", Skipped: lang.SkipDeadline, Incomplete: true,
 			Notes: []string{"read-deadline: the read passed its deadline and was abandoned, so none of its facts are returned"}}, nil
+	}
+	switch {
+	case bytes.Contains(f.Src, []byte("fault-tree")):
+		got, err := r.Extract(ctx, f)
+		got.Skipped, got.SyntaxErrors, got.SyntaxErrorCount = lang.SkipUnclassified, nil, 0
+		return got, err
+	case bytes.Contains(f.Src, []byte("fault-reread-error")):
+		return lang.Result{}, errors.New("injected second reading failure")
 	}
 	return r.Extract(ctx, f)
 }

@@ -223,6 +223,10 @@ func gradeReviewPair(ctx context.Context, t *testing.T, repos string, p deltaPai
 			g.FileClasses[class]++
 		}
 	}
+	// N43e-D8: new_syntax_error reads yes exactly when E3 lists a file, otherwise unknown, never no.
+	if want := map[bool]string{true: view.ReviewYes, false: view.ReviewUnknown}[len(doc.Syntax) != 0]; doc.Properties.NewSyntaxError != want {
+		t.Errorf("%s %s: new_syntax_error %q with %d syntax entries, want %s", p.repo, p.child, doc.Properties.NewSyntaxError, len(doc.Syntax), want)
+	}
 	props := map[string]string{
 		"symbol_set": doc.Properties.SymbolSet, "signature_text": doc.Properties.SignatureText,
 		"dependency_edges": doc.Properties.DependencyEdges, "new_syntax_error": doc.Properties.NewSyntaxError,

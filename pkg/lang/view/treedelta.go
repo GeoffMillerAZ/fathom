@@ -112,6 +112,14 @@ type DeltaResult struct {
 	Moves     []DeltaMove     `json:"moves"`
 	Groups    []DeltaGroup    `json:"groups"`
 	Residuals []DeltaResidual `json:"residuals"`
+
+	// oldContent holds the SHA-256 of every identity the old root decided,
+	// and oldHidden says the old root left an entry unread that could hold
+	// one (the rule a move applies, on the old root alone). The review's
+	// syntax section reads them: an added file whose bytes the old tree may
+	// hold is not a new error.
+	oldContent map[string]bool
+	oldHidden  bool
 }
 
 // DeltaOptions bounds a delta. Tree bounds each root as ReadTree does, its
@@ -371,6 +379,17 @@ func compareDelta(out *DeltaResult, oldSide, newSide deltaSide, listUnchanged bo
 		names = append(names, name)
 	}
 	slices.Sort(names)
+
+	out.oldContent = make(map[string]bool, len(oldSide.ids))
+	for _, id := range oldSide.ids {
+		out.oldContent[id.SHA256] = true
+	}
+	for _, k := range oldSide.skipped {
+		out.oldHidden = out.oldHidden || k.Path != ".git"
+	}
+	for _, r := range oldSide.residuals {
+		out.oldHidden = out.oldHidden || r.Reason != ResidualOversize
+	}
 
 	removed := map[FileIdentity][]string{}
 	added := map[FileIdentity][]string{}

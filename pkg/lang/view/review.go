@@ -41,7 +41,31 @@ const ReviewCanceled = "canceled"
 const (
 	ReviewSourceDeps      = "deps"
 	ReviewSourceResources = "resources"
+	// ReviewSourceSyntax is the E3 source: the check verb's second reading of
+	// a side, which failed or was abandoned.
+	ReviewSourceSyntax = "syntax"
 )
+
+// Reasons an E3 failure carries.
+const (
+	ReviewSecondReadingFailed    = "second-reading-failed"
+	ReviewSecondReadingAbandoned = "second-reading-abandoned"
+)
+
+// The cases of an E3 entry.
+const (
+	ReviewSyntaxChanged = "changed"
+	ReviewSyntaxAdded   = "added"
+)
+
+// reviewSyntaxAdmitted is the fixed list of dialects E3 decides (LX-43e): Go
+// and JavaScript. Python's check reads proven but counts an error on text
+// CPython accepts (F213-R3), so it is not admitted. A dialect enters by a
+// ruling with its own reading, never by itself, and a test pins this list.
+var reviewSyntaxAdmitted = []string{"go", "javascript"}
+
+// ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.
+func ReviewSyntaxAdmitted() []string { return slices.Clone(reviewSyntaxAdmitted) }
 
 // reviewLimits are the skip reasons that name a bound: a file, byte, memory
 // or time limit of the read, never a property of the file.
@@ -109,6 +133,41 @@ type ReviewRead struct {
 	Deps      *ReviewDeps
 	Resources *ReviewResources
 	Class     *ReviewFileClass
+	// Check is the check verb's observation of the side, made by the verb's
+	// own code from the reading above and, for a side of a file E3 would
+	// list, its second reading. Nil when the bytes were not read.
+	// CheckFailure names a second reading that failed or was abandoned.
+	Check        *ReviewCheck
+	CheckFailure string
+}
+
+// ReviewCheck is the part of the check verb's observation E3 reads: the
+// dialect, the check state, whether the check ran, whether the reading was
+// incomplete and the syntax error count.
+type ReviewCheck struct {
+	Dialect    string
+	CheckState string
+	Checked    bool
+	Incomplete bool
+	Count      int
+}
+
+// reviewDecided is N43e-D4: a side is decided when its dialect is admitted
+// and its observation reads proven, checked and complete. Unobserved,
+// ceiling, partial and unmeasured states are undecided. For Go (F213-R5) a
+// side that counts an error is decided though the reader marks it incomplete:
+// a Go count comes only from the Go parser's own error list on the same
+// bytes. A side whose second reading failed or was abandoned is undecided,
+// whatever its count (N43e-D6).
+func reviewDecided(read *ReviewRead) bool {
+	if read == nil || read.Err != "" || read.CheckFailure != "" || read.Check == nil {
+		return false
+	}
+	c := read.Check
+	if !slices.Contains(reviewSyntaxAdmitted, c.Dialect) || c.CheckState != "proven" || !c.Checked {
+		return false
+	}
+	return !c.Incomplete || (c.Dialect == "go" && c.Count > 0)
 }
 
 // ReviewFile is a path the tree delta reports as added, removed or changed,
@@ -150,7 +209,49 @@ type ReviewDoc struct {
 	InputsUnknown    []ReviewSectionUnknown `json:"inputs_unknown"`
 	Resources        []ReviewResRow         `json:"resources"`
 	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
+	Syntax           []ReviewSyntaxEntry    `json:"syntax"`
 	Properties       ReviewProperties       `json:"properties"`
+}
+
+// ReviewSyntaxEntry is E3, one file whose new side has a syntax error the old
+// side did not: changed with a clean old side, or added with bytes the old
+// tree does not hold. It carries the new side's error count and no position.
+type ReviewSyntaxEntry struct {
+	Path             string `json:"path"`
+	Dialect          string `json:"dialect"`
+	Case             string `json:"case"`
+	SyntaxErrorCount int    `json:"syntax_error_count"`
+}
+
+// ReviewSyntax is E3 over the reads given (N43e-D5). A file is listed when it
+// is changed in E1, both sides are decided, read the same dialect, the old
+// side counts no error and the new side counts one or more; or when it is
+// added in E1, its new side is decided and counts one or more, and the old
+// tree, read whole, holds no file with its bytes. A moved, removed or skipped
+// file is never listed. The caller runs it on the first readings to learn
+// which sides need the second one, and Review runs it on the final reads.
+func ReviewSyntax(in ReviewInput) []ReviewSyntaxEntry {
+	files := map[string]ReviewFile{}
+	for _, f := range in.Files {
+		files[f.Path] = f
+	}
+	out := []ReviewSyntaxEntry{}
+	for _, e := range in.Delta.Entries {
+		f := files[e.Path]
+		switch {
+		case e.Status == DeltaChanged && e.Old.Kind == "file" && e.New.Kind == "file" &&
+			reviewDecided(f.Old) && reviewDecided(f.New) && f.Old.Check.Dialect == f.New.Check.Dialect &&
+			f.Old.Check.Count == 0 && f.New.Check.Count > 0:
+			out = append(out, ReviewSyntaxEntry{Path: e.Path, Dialect: f.New.Check.Dialect,
+				Case: ReviewSyntaxChanged, SyntaxErrorCount: f.New.Check.Count})
+		case e.Status == DeltaAdded && e.New.Kind == "file" && reviewDecided(f.New) && f.New.Check.Count > 0 &&
+			in.Delta.oldContent != nil && !in.Delta.oldHidden && !in.Delta.oldContent[e.New.SHA256]:
+			out = append(out, ReviewSyntaxEntry{Path: e.Path, Dialect: f.New.Check.Dialect,
+				Case: ReviewSyntaxAdded, SyntaxErrorCount: f.New.Check.Count})
+		}
+	}
+	slices.SortFunc(out, func(a, b ReviewSyntaxEntry) int { return cmp.Compare(a.Path, b.Path) })
+	return out
 }
 
 // ReviewSectionUnknown is a path E7 or E8 did not compare, the side that was
@@ -392,7 +493,17 @@ func Review(in ReviewInput) ReviewDoc {
 	files := map[string]ReviewFile{}
 	for _, f := range in.Files {
 		files[f.Path] = f
+		for _, s := range []struct {
+			side string
+			read *ReviewRead
+		}{{"old", f.Old}, {"new", f.New}} {
+			if s.read != nil && s.read.CheckFailure != "" {
+				doc.Header.Failures = append(doc.Header.Failures,
+					ReviewFailure{Source: ReviewSourceSyntax, Side: s.side, Path: f.Path, Reason: s.read.CheckFailure})
+			}
+		}
 	}
+	doc.Syntax = ReviewSyntax(in)
 	st := reviewState{doc: &doc, residual: map[string][2]int{}, covered: true, inputsKnown: true}
 	edgesDiffer := false
 	for _, e := range d.Entries {
@@ -511,6 +622,11 @@ func Review(in ReviewInput) ReviewDoc {
 	case d.Complete && len(d.Entries) == 0 && len(d.Moves) == 0 && len(d.Groups) == 0:
 		// Identical trees: every edge is equal by construction.
 		p.DependencyEdges = ReviewYes
+	}
+	// N43e-D8: yes when E3 lists a file, otherwise unknown, never no. The
+	// check can miss an error the old side already had.
+	if len(doc.Syntax) != 0 {
+		p.NewSyntaxError = ReviewYes
 	}
 	switch {
 	case st.inputsChanged:

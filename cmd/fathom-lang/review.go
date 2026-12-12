@@ -82,6 +82,39 @@ type reviewChildResult struct {
 	Result    lang.Result           `json:"result"`
 	Resources *view.ReviewResources `json:"resources,omitempty"`
 	Killed    string                `json:"killed,omitempty"`
+	// Check is the check verb's observation of the file, made here by the
+	// verb's code: from the reading above, or after the second reading for a
+	// second-reading request. SyntaxRead says the reading ran a syntax check
+	// (a non-nil SyntaxErrors), which Result's JSON drops for an empty list.
+	Check      *checkObservation `json:"check,omitempty"`
+	SyntaxRead bool              `json:"syntax_read,omitempty"`
+	// SecondFailed and SecondAbandoned answer a second-reading request that
+	// failed, or whose reading the child abandoned (it is recycled).
+	SecondFailed    bool `json:"second_failed,omitempty"`
+	SecondAbandoned bool `json:"second_abandoned,omitempty"`
+}
+
+// reviewRequest is one file sent to the child. Alone is set for a second
+// reading (E3): the first reading's fields the check verb's verdict reads,
+// with SyntaxRead from its reply, so the child does not read the file alone
+// again.
+type reviewRequest struct {
+	Path       string
+	Src        []byte
+	Alone      *lang.Result `json:",omitempty"`
+	SyntaxRead bool         `json:",omitempty"`
+}
+
+// reviewAlone is the part of a first reading the check verb's observation and
+// second reading read, as the child receives it back: an empty syntax error
+// list the JSON dropped is restored when the reading ran a syntax check.
+func reviewAlone(r lang.Result, syntaxRead bool) lang.Result {
+	alone := lang.Result{Dialect: r.Dialect, Skipped: r.Skipped, Incomplete: r.Incomplete, Notes: r.Notes,
+		SyntaxErrors: r.SyntaxErrors, SyntaxErrorCount: r.SyntaxErrorCount}
+	if syntaxRead && alone.SyntaxErrors == nil {
+		alone.SyntaxErrors = []lang.SyntaxError{}
+	}
+	return alone
 }
 
 func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.Writer) error {
@@ -90,11 +123,15 @@ func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.W
 		if err != nil {
 			return nil, nil, err
 		}
+		checks := checkCapabilities(reader)
 		read := func(ctx context.Context, request string) (entry[*reviewChildResult], error) {
-			var src linkSource
+			var src reviewRequest
 			if err := json.Unmarshal([]byte(request), &src); err != nil || !fs.ValidPath(src.Path) ||
 				len(src.Src) > lang.DefaultMaxFileBytes {
 				return entry[*reviewChildResult]{}, errors.New("invalid supervised review input")
+			}
+			if src.Alone != nil {
+				return reviewSecondReading(ctx, reader, checks, src), nil
 			}
 			if beforeRead != nil {
 				beforeRead(src.Path)
@@ -103,7 +140,8 @@ func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.W
 			if err != nil {
 				return entry[*reviewChildResult]{}, err
 			}
-			out := &reviewChildResult{Result: result}
+			observation := observeSyntax(result, checks[result.Dialect])
+			out := &reviewChildResult{Result: result, Check: &observation, SyntaxRead: result.SyntaxErrors != nil}
 			if result.Skipped == "" {
 				out.Resources = reviewResourceRead(ctx, src.Path, src.Src)
 			}
@@ -111,6 +149,20 @@ func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.W
 		}
 		return read, func() { reader.Close() }, nil
 	})
+}
+
+// reviewSecondReading is the check verb's second reading of one side, in the
+// child, from the first reading the parent sends back (N43e-D3, D6). A reading
+// that fails is reported as failed; the child carries on.
+func reviewSecondReading(ctx context.Context, reader *lang.Reader, checks map[string]lang.FactCapability,
+	src reviewRequest) entry[*reviewChildResult] {
+	alone := reviewAlone(*src.Alone, src.SyntaxRead)
+	observation, recycle, err := checkSecondReading(ctx, reader, "", src.Path, src.Src, alone,
+		observeSyntax(alone, checks[alone.Dialect]))
+	if err != nil {
+		return entry[*reviewChildResult]{Path: src.Path, Result: &reviewChildResult{SecondFailed: true}}
+	}
+	return entry[*reviewChildResult]{Path: src.Path, Result: &reviewChildResult{Check: &observation, SecondAbandoned: recycle}}
 }
 
 // reviewResourceRead maps the static resource read of one file: nil when no
@@ -188,7 +240,7 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 				return entry[*reviewChildResult]{Path: path, Result: &reviewChildResult{Killed: reviewKilledReason(why)}}
 			},
 			abandoned: func(e entry[*reviewChildResult]) bool {
-				return e.Result != nil && abandoned(fileResult{Result: &e.Result.Result})
+				return e.Result != nil && (abandoned(fileResult{Result: &e.Result.Result}) || e.Result.SecondAbandoned)
 			},
 		},
 	}
@@ -219,9 +271,59 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 		in.Moved = append(in.Moved, view.ReviewMoveFile{From: m.From, To: m.To,
 			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
 	}
+	reviewSecondReadings(&in, oldSide, newSide)
 	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
 	in.DepsErr.New = readReviewDeps(ctx, depsReader, newRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
 	return view.Review(in), nil
+}
+
+// reviewSecondReadings runs the check verb's second reading for each side of
+// a file the first readings would list in E3, and only for those (N43e-D6).
+func reviewSecondReadings(in *view.ReviewInput, oldSide, newSide *reviewTree) {
+	files := map[string]view.ReviewFile{}
+	for _, f := range in.Files {
+		files[f.Path] = f
+	}
+	for _, e := range view.ReviewSyntax(*in) {
+		f := files[e.Path]
+		if e.Case == view.ReviewSyntaxChanged {
+			oldSide.second(e.Path, f.Old)
+		}
+		newSide.second(e.Path, f.New)
+	}
+}
+
+// second replaces a side's check observation with the one its second reading
+// gives, or records why that reading did not finish.
+func (t *reviewTree) second(name string, read *view.ReviewRead) {
+	alone := reviewAlone(read.Result, false)
+	request, err := json.Marshal(reviewRequest{Path: name, Src: read.Source, Alone: &alone, SyntaxRead: t.syntaxRead[name]})
+	if err != nil {
+		read.CheckFailure = view.ReviewSecondReadingFailed
+		return
+	}
+	got, err := t.sup.readInput(t.ctx, string(request), name)
+	switch {
+	case err != nil && t.ctx.Err() != nil:
+		read.CheckFailure = treeContextReason(t.ctx)
+	case err != nil || got.Error != "" || got.Result == nil || got.Result.SecondFailed:
+		read.CheckFailure = view.ReviewSecondReadingFailed
+	case got.Result.Killed == lang.SkipDeadline || got.Result.SecondAbandoned:
+		read.CheckFailure = view.ReviewSecondReadingAbandoned
+	case got.Result.Killed != "" || got.Result.Check == nil:
+		read.CheckFailure = view.ReviewSecondReadingFailed
+	default:
+		read.Check = reviewCheck(got.Result.Check)
+	}
+}
+
+// reviewCheck is the part of a check observation E3 reads.
+func reviewCheck(o *checkObservation) *view.ReviewCheck {
+	if o == nil {
+		return nil
+	}
+	return &view.ReviewCheck{Dialect: o.Dialect, CheckState: o.CheckState, Checked: o.Checked,
+		Incomplete: o.Incomplete, Count: o.SyntaxErrorCount}
 }
 
 // reviewTree reads the paths of one root through the shared supervised
@@ -238,13 +340,16 @@ type reviewTree struct {
 	classer  *repofacts.FileClasser
 	classes  map[string]*view.ReviewFileClass
 	reviewed map[string]*view.ReviewRead
+	// syntaxRead records, per path, that the child's reading ran a syntax
+	// check, for the second reading (see reviewChildResult).
+	syntaxRead map[string]bool
 }
 
 func newReviewTree(ctx context.Context, root *os.Root, delta view.DeltaRoot, sup *supervisor[*reviewChildResult]) *reviewTree {
 	limits := defaultTreeLimits()
 	t := &reviewTree{ctx: ctx, root: root, sup: sup, limits: limits,
 		budget:  linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes},
-		classes: map[string]*view.ReviewFileClass{}, reviewed: map[string]*view.ReviewRead{}}
+		classes: map[string]*view.ReviewFileClass{}, reviewed: map[string]*view.ReviewRead{}, syntaxRead: map[string]bool{}}
 	t.paths = append(t.paths, delta.Unchanged...)
 	for _, s := range append(append([]view.TreeSkip{}, delta.Skipped...), delta.Residuals...) {
 		switch {
@@ -331,7 +436,7 @@ func (t *reviewTree) readFile(name, kind string) *view.ReviewRead {
 	case err != nil:
 		return &view.ReviewRead{Err: view.ReviewUnreadable}
 	}
-	request, err := json.Marshal(linkSource{Path: name, Src: src})
+	request, err := json.Marshal(reviewRequest{Path: name, Src: src})
 	if err != nil {
 		return &view.ReviewRead{Err: view.ReviewUnreadable}
 	}
@@ -344,7 +449,8 @@ func (t *reviewTree) readFile(name, kind string) *view.ReviewRead {
 	case got.Result.Killed != "":
 		return &view.ReviewRead{Err: got.Result.Killed}
 	}
-	read := &view.ReviewRead{Result: got.Result.Result}
+	read := &view.ReviewRead{Result: got.Result.Result, Check: reviewCheck(got.Result.Check)}
+	t.syntaxRead[name] = got.Result.SyntaxRead
 	if read.Result.Skipped == "" {
 		read.Source = src
 		read.Resources = got.Result.Resources

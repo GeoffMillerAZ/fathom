@@ -110,7 +110,8 @@ func TestReviewGoSymbolsAndProperties(t *testing.T) {
 	if _, ok := kinds["Keep"]; ok {
 		t.Errorf("an equal-token symbol must carry no entry: %v", kinds)
 	}
-	if rep.Properties.SymbolSet != "no" || rep.Properties.SignatureText != "no" || rep.Properties.NewSyntaxError != "unknown" {
+	// N43e-D8: no file has a new syntax error, so new_syntax_error reads unknown, never no.
+	if rep.Properties.SymbolSet != "no" || rep.Properties.SignatureText != "no" || rep.Properties.NewSyntaxError != "unknown" || len(rep.Syntax) != 0 {
 		t.Errorf("properties %+v", rep.Properties)
 	}
 }

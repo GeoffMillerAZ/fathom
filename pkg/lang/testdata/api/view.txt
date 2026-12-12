@@ -43,8 +43,23 @@ const (
 const (
 	ReviewSourceDeps      = "deps"
 	ReviewSourceResources = "resources"
+	// ReviewSourceSyntax is the E3 source: the check verb's second reading of
+	// a side, which failed or was abandoned.
+	ReviewSourceSyntax = "syntax"
 )
     Sources a header failure names.
+
+const (
+	ReviewSecondReadingFailed    = "second-reading-failed"
+	ReviewSecondReadingAbandoned = "second-reading-abandoned"
+)
+    Reasons an E3 failure carries.
+
+const (
+	ReviewSyntaxChanged = "changed"
+	ReviewSyntaxAdded   = "added"
+)
+    The cases of an E3 entry.
 
 const (
 	DeltaAdded   = "added"
@@ -88,6 +103,9 @@ FUNCTIONS
 
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
+
+func ReviewSyntaxAdmitted() []string
+    ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.
 
 func ReviewWeakened(kind InputKind, before, after string) string
     ReviewWeakened compares two pin classes of one input family: yes when the
@@ -234,6 +252,8 @@ type DeltaResult struct {
 	Moves     []DeltaMove     `json:"moves"`
 	Groups    []DeltaGroup    `json:"groups"`
 	Residuals []DeltaResidual `json:"residuals"`
+
+	// Has unexported fields.
 }
     DeltaResult is a file-level tree delta, every list in path order. Complete
     is true only when neither root was refused and no path was skipped or left
@@ -580,6 +600,17 @@ type ReviewChanged struct {
     ReviewChanged is E2, one added, removed or changed path. A side the tree
     lacks is absent.
 
+type ReviewCheck struct {
+	Dialect    string
+	CheckState string
+	Checked    bool
+	Incomplete bool
+	Count      int
+}
+    ReviewCheck is the part of the check verb's observation E3 reads:
+    the dialect, the check state, whether the check ran, whether the reading was
+    incomplete and the syntax error count.
+
 type ReviewClassMatch struct {
 	Rule  string `json:"rule"`
 	Class string `json:"class"`
@@ -604,6 +635,7 @@ type ReviewDoc struct {
 	InputsUnknown    []ReviewSectionUnknown `json:"inputs_unknown"`
 	Resources        []ReviewResRow         `json:"resources"`
 	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
+	Syntax           []ReviewSyntaxEntry    `json:"syntax"`
 	Properties       ReviewProperties       `json:"properties"`
 }
     ReviewDoc is the review of a change, schema version 1. Each section is the
@@ -724,6 +756,12 @@ type ReviewRead struct {
 	Deps      *ReviewDeps
 	Resources *ReviewResources
 	Class     *ReviewFileClass
+	// Check is the check verb's observation of the side, made by the verb's
+	// own code from the reading above and, for a side of a file E3 would
+	// list, its second reading. Nil when the bytes were not read.
+	// CheckFailure names a second reading that failed or was abandoned.
+	Check        *ReviewCheck
+	CheckFailure string
 }
     ReviewRead is the evidence read for one side of a changed path. Source is
     nil when the bytes were not read, and Err names why the door did not read
@@ -813,6 +851,25 @@ type ReviewSymbols struct {
     ReviewSymbols is E4. Entries are Delta's: added, removed and changed by
     exact token and authored context fingerprints. Equal fingerprints carry no
     entry.
+
+type ReviewSyntaxEntry struct {
+	Path             string `json:"path"`
+	Dialect          string `json:"dialect"`
+	Case             string `json:"case"`
+	SyntaxErrorCount int    `json:"syntax_error_count"`
+}
+    ReviewSyntaxEntry is E3, one file whose new side has a syntax error the old
+    side did not: changed with a clean old side, or added with bytes the old
+    tree does not hold. It carries the new side's error count and no position.
+
+func ReviewSyntax(in ReviewInput) []ReviewSyntaxEntry
+    ReviewSyntax is E3 over the reads given (N43e-D5). A file is listed when
+    it is changed in E1, both sides are decided, read the same dialect,
+    the old side counts no error and the new side counts one or more; or when it
+    is added in E1, its new side is decided and counts one or more, and the old
+    tree, read whole, holds no file with its bytes. A moved, removed or skipped
+    file is never listed. The caller runs it on the first readings to learn
+    which sides need the second one, and Review runs it on the final reads.
 
 type ReviewTree struct {
 	Label string `json:"label"`

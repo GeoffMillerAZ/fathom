@@ -14,9 +14,10 @@
     "inputs_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
     "resources": { "type": "array", "items": { "$ref": "#/$defs/Resource" } },
     "resources_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
+    "syntax": { "type": "array", "items": { "$ref": "#/$defs/SyntaxEntry" } },
     "properties": { "$ref": "#/$defs/Properties" }
   },
-  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "properties"],
+  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties"],
   "additionalProperties": false,
   "$defs": {
     "Verdict": { "enum": ["yes", "no", "unknown"] },
@@ -38,9 +39,9 @@
     },
     "Failure": {
       "type": "object",
-      "description": "A source read that failed: a side's dependency batch (no path) or one path's resource read. Each section that leans on it reads unknown.",
+      "description": "A source read that failed: a side's dependency batch (no path), one path's resource read, or the check verb's second reading of one side of a file E3 would list (syntax). Each section that leans on it reads unknown, and a file with a failed syntax reading is not listed.",
       "properties": {
-        "source": { "enum": ["deps", "resources"] },
+        "source": { "enum": ["deps", "resources", "syntax"] },
         "side": { "enum": ["old", "new"] },
         "path": { "type": "string", "minLength": 1 },
         "reason": { "type": "string", "minLength": 1 }
@@ -253,6 +254,18 @@
         }
       },
       "required": ["path", "tool", "mode", "type", "name", "provider", "occurrence", "status", "attrs"],
+      "additionalProperties": false
+    },
+    "SyntaxEntry": {
+      "type": "object",
+      "description": "E3 (LX-43e), sorted by path bytes: a Go or JavaScript file whose new side has a syntax error by the check verb and whose old side did not. changed: both sides decided by the check, same dialect, the old side counts no error. added: the old tree, read whole, holds no file with its bytes. syntax_error_count is the new side's count. No position is carried.",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "dialect": { "enum": ["go", "javascript"] },
+        "case": { "enum": ["changed", "added"] },
+        "syntax_error_count": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["path", "dialect", "case", "syntax_error_count"],
       "additionalProperties": false
     },
     "Properties": {

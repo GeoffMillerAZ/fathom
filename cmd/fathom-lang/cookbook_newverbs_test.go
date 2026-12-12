@@ -825,8 +825,8 @@ func reviewSymbolKey(path, kind, name string) string { return path + " " + kind 
 // not use the verb: file added, removed and changed by byte and mode comparison of the two trees, the per-side
 // dialect from the file extension, Go symbol changes by go/parser token streams (with their lines), and the
 // non-Go changed files as unknown. The properties section is not graded here: B7 was not reached, so the test
-// only requires that a "yes" is never false (symbol_set yes would be false here) and that new_syntax_error stays
-// unknown. A tree compared with itself must report nothing, so the oracle is not vacuous.
+// only requires that a "yes" is never false (symbol_set yes would be false here) and that new_syntax_error follows
+// its syntax section (N43e-D8). A tree compared with itself must report nothing, so the oracle is not vacuous.
 func checkCookbookReview(t *testing.T, root, out string) {
 	t.Helper()
 	old, cur := reviewOracleTrees(t, root)
@@ -912,6 +912,7 @@ func checkCookbookReview(t *testing.T, root, out string) {
 		InputsUnknown    []json.RawMessage `json:"inputs_unknown"`
 		Resources        []json.RawMessage `json:"resources"`
 		ResourcesUnknown []json.RawMessage `json:"resources_unknown"`
+		Syntax           []json.RawMessage `json:"syntax"`
 		Properties       map[string]string `json:"properties"`
 	}
 	cookbookDecode(t, "review", out, &d)
@@ -1073,8 +1074,13 @@ func checkCookbookReview(t *testing.T, root, out string) {
 	if d.Properties["dependency_edges"] == "yes" {
 		t.Errorf("dependency_edges reads yes on a non-empty change: the contract never says yes there")
 	}
-	if d.Properties["new_syntax_error"] != "unknown" {
-		t.Errorf("new_syntax_error = %q, want unknown until the syntax section exists", d.Properties["new_syntax_error"])
+	// N43e-D8: yes exactly when the syntax section lists a file, otherwise unknown, never no.
+	wantSyntax := "unknown"
+	if len(d.Syntax) != 0 {
+		wantSyntax = "yes"
+	}
+	if d.Properties["new_syntax_error"] != wantSyntax {
+		t.Errorf("new_syntax_error = %q with %d syntax entries, want %s", d.Properties["new_syntax_error"], len(d.Syntax), wantSyntax)
 	}
 
 	// Control: a tree compared with itself reports no change, so the oracle's lists are not vacuous.
