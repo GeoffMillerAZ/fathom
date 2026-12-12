@@ -142,6 +142,12 @@ func lsTree(t *testing.T, repo, sha string) []treeRow {
 func materialize(t *testing.T, repo, sha, root string) []treeRow {
 	t.Helper()
 	rows := lsTree(t, repo, sha)
+	materializeDeltaRows(t, repo, root, rows)
+	return rows
+}
+
+func materializeDeltaRows(t *testing.T, repo, root string, rows []treeRow) {
+	t.Helper()
 	var want bytes.Buffer
 	for _, r := range rows {
 		if r.kind == "blob" {
@@ -195,7 +201,6 @@ func materialize(t *testing.T, repo, sha, root string) []treeRow {
 			t.Fatalf("%s: %s materialized as %v (%v)", r.path, r.mode, info.Mode(), err)
 		}
 	}
-	return rows
 }
 
 type diffRow struct{ status, oldMode, newMode, from, to string }
@@ -282,6 +287,58 @@ func gradeDeltaPair(t *testing.T, repos string, p deltaPair, workers int, grade 
 		}
 	}
 
+	gradeDeltaPaths(oldRows, newRows, rowsA, result, grade, example)
+
+	// B3 and B4 supply, read as oracle B pairs them.
+	unchangedIDs := map[string]bool{}
+	byPath := map[string]string{}
+	for _, r := range oldRows {
+		byPath[r.path] = r.mode + r.object
+	}
+	for _, r := range newRows {
+		if byPath[r.path] == r.mode+r.object {
+			unchangedIDs[r.mode+r.object] = true
+		}
+	}
+	oldID := map[string]string{}
+	for _, r := range oldRows {
+		oldID[r.path] = r.mode + r.object
+	}
+	ours := map[[2]string]bool{}
+	for _, m := range result.Moves {
+		ours[[2]string{m.From, m.To}] = true
+	}
+	grade.B3Ours += len(result.Moves)
+	renames := map[[2]string]bool{}
+	for _, r := range gitDiff(t, repo, p, "-M100%") {
+		if strings.HasPrefix(r.status, "R") {
+			renames[[2]string{deltaName(r.from), deltaName(r.to)}] = true
+		}
+		if !strings.HasPrefix(r.status, "R") || r.oldMode != r.newMode || unchangedIDs[oldID[r.from]] {
+			continue
+		}
+		grade.B3Supply++
+		if ours[[2]string{deltaName(r.from), deltaName(r.to)}] {
+			grade.B3Hits++
+		}
+	}
+	for move := range ours {
+		if renames[move] {
+			grade.B3OursInOracle++
+		} else {
+			example("B3 move %q -> %q is not an oracle B rename", move[0], move[1])
+		}
+	}
+	for _, g := range result.Groups {
+		if len(g.Removed) > 1 || len(g.Added) > 1 {
+			grade.B4Groups++
+		}
+	}
+	return digest
+}
+
+// gradeDeltaPaths is the shared B1/B2 comparison for the historical and F206 readings.
+func gradeDeltaPaths(oldRows, newRows []treeRow, rowsA []diffRow, result view.DeltaResult, grade *deltaGrade, example func(string, ...any)) {
 	// B1, both directions: every oracle row is matched or explained, and
 	// every decided claim is an oracle row.
 	class := map[string]string{}
@@ -354,53 +411,6 @@ func gradeDeltaPair(t *testing.T, repos string, p deltaPair, workers int, grade 
 			}
 		}
 	}
-
-	// B3 and B4 supply, read as oracle B pairs them.
-	unchangedIDs := map[string]bool{}
-	byPath := map[string]string{}
-	for _, r := range oldRows {
-		byPath[r.path] = r.mode + r.object
-	}
-	for _, r := range newRows {
-		if byPath[r.path] == r.mode+r.object {
-			unchangedIDs[r.mode+r.object] = true
-		}
-	}
-	oldID := map[string]string{}
-	for _, r := range oldRows {
-		oldID[r.path] = r.mode + r.object
-	}
-	ours := map[[2]string]bool{}
-	for _, m := range result.Moves {
-		ours[[2]string{m.From, m.To}] = true
-	}
-	grade.B3Ours += len(result.Moves)
-	renames := map[[2]string]bool{}
-	for _, r := range gitDiff(t, repo, p, "-M100%") {
-		if strings.HasPrefix(r.status, "R") {
-			renames[[2]string{deltaName(r.from), deltaName(r.to)}] = true
-		}
-		if !strings.HasPrefix(r.status, "R") || r.oldMode != r.newMode || unchangedIDs[oldID[r.from]] {
-			continue
-		}
-		grade.B3Supply++
-		if ours[[2]string{deltaName(r.from), deltaName(r.to)}] {
-			grade.B3Hits++
-		}
-	}
-	for move := range ours {
-		if renames[move] {
-			grade.B3OursInOracle++
-		} else {
-			example("B3 move %q -> %q is not an oracle B rename", move[0], move[1])
-		}
-	}
-	for _, g := range result.Groups {
-		if len(g.Removed) > 1 || len(g.Added) > 1 {
-			grade.B4Groups++
-		}
-	}
-	return digest
 }
 
 // sideListed is every path the delta lists for one root.
