@@ -100,7 +100,10 @@ region, 300 B3 pairs, 200 B5 pairs, 300 B6 pairs, and 300 B8 nodes.
 The campaign writes the H-D4 cell verdict. The LX-53c side entry is
 withheld under T101: `preflight.json`, `campaign-result.json` and
 `regrade-result.json` carry `{"state":"withheld","reason":"T101"}`, with
-no LX-53c figure and no LX-53c verdict. The dry stage still freezes the
+no LX-53c figure and no LX-53c verdict. An operational stop keeps it: the
+stop result's `.bars.b8` holds only that entry, since B8 is graded last.
+A campaign stop keeps the earlier bars as graded; a regrade stop writes no
+other bar. The dry stage still freezes the
 native ambient variable sites in the sealed plan, so the B8 frozen
 population binding is unchanged. The side entry never changes the LX-54e
 verdict.
@@ -142,3 +145,8 @@ controls on authored cases.
 fixture files and reads its output through the instrument's own native helpers
 and B8 grading path, with exact offered and graded counts, no issue, and the
 LX-53c side withheld. It fails when the reader is missing or not executable.
+`stop-controls.cjs <runtime> <scratch>` runs dry, run and regrade on a
+synthetic subject with a controlled reader that exits 2 at its first B8
+call. The campaign stop and the regrade stop each carry the withheld LX-53c
+entry at `.bars.b8.lx53c` and no B8 figure, and the campaign stop keeps the
+earlier bars as graded.

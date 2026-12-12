@@ -629,7 +629,7 @@ function runRegrade(args,runtimeDigest,instrument) {
       gradePairs(plan.bars[key],key,args,source,receipt,privateLog),plan.bars[key]);
     bars.b8=bindFrozenPopulation(gradeNodes(plan.base,args,source,receipt,privateLog,capture),plan.base);
   } catch(error) {
-    put(path.join(args.private,'regrade-result.json'),{state:'operational-stop',reader,preflight:receipt.plan});
+    put(path.join(args.private,'regrade-result.json'),{state:'operational-stop',reader,preflight:receipt.plan,bars:{b8:{lx53c:lx53cWithheld()}}});
     throw Error('spent cohort regrade stopped operationally');
   }
   const afterIn={schema_version:1,files:currentIn},afterWorker={schema_version:1,files:currentWorker};
@@ -695,7 +695,9 @@ function run(args,runtimeDigest,instrument) {
   } catch (error) {
     const shapeStates=operationalShapeVerdict(privateLog);
     const state=Object.values(shapeStates).includes('FAIL')?'FAIL':'INCONCLUSIVE';
-    put(path.join(args.private,'campaign-result.json'),{state:'operational-stop',lx54eVerdict:state,shapeStates,reader,instrument,preflight:receipt.plan,bars,
+    // T101-R2: a stop keeps the withheld LX-53c entry. B8 is graded last, so a stop holds no B8 figure.
+    put(path.join(args.private,'campaign-result.json'),{state:'operational-stop',lx54eVerdict:state,shapeStates,reader,instrument,preflight:receipt.plan,
+      bars:{...bars,b8:{lx53c:lx53cWithheld()}},
       wholeFileWithholds:{native:receipt.wholeFileWithholds||{},product:bars.b8?.withheldFiles||{},unlisted:bars.b8?.unlistedWholeFileWithholds||{}}});
     fs.writeFileSync(path.join(args.private,'private-error.log'),String(error.stack),{flag:'wx',mode:0o600});
     throw Error('the sole reader campaign stopped; see its private error log');
