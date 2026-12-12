@@ -138,3 +138,7 @@ gets a private record with the sealed filename, bar, expected status and
 bounded transport outcomes. Raw reader errors and source bytes stay out
 of this record. `t56-controls.cjs` exercises threshold and attribution
 controls on authored cases.
+`real-reader-controls.cjs <reader> <scratch>` runs the real product reader on
+fixture files and reads its output through the instrument's own native helpers
+and B8 grading path, with exact offered and graded counts, no issue, and the
+LX-53c side withheld. It fails when the reader is missing or not executable.
