@@ -38,3 +38,16 @@ module is proven before the first file arm. The standing A7 floors are
 under the registered supply rule, and the public product revision is bound
 at naming. The [development reading](lx-73c-go-directive-completeness.md)
 is separate from this native preparation record.
+
+## Public rehearsal receipt stop
+
+The F198-R5a receipt-shape check stopped public preparation before
+rehearsal. The public development archives hold per-owner wildcard
+closure receipts. The retained historical shape requires an independently
+generated C3 seed inventory and C6 finite-operand closure receipts. The
+matched public pins supply no authenticated F153-run receipts in that shape.
+The rehearsal did not run. No new sealed input was accessed or graded.
+
+F199 charged zero rounds for this stop. Its public preparation stopped
+on the historical launch and evidence bindings. The [A7 closure
+record](lx-73c-a7-holdout.md) carries F200's final disposition.
