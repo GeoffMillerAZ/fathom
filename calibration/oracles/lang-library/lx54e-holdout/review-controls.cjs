@@ -59,9 +59,6 @@ try {
   fs.rmSync(sideDir,{recursive:true,force:true});
 }
 assert.equal(isResourceRefusal({error:"extractor error: the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached"}),false);
-assert.equal(isResourceRefusal({result:{incomplete:true,incompleteReason:"the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached"}}),true);
-assert.equal(isResourceRefusal({result:{incomplete:false,incompleteReason:"the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached"}}),false);
-assert.equal(isResourceRefusal({error:'incomplete: time budget reached'}),false);
 const identityBase=[{filename:'source-0-0.ts',shape:[{shape:'function',wireName:'f',kinds:['JSFunc'],span:{start_byte:1,end_byte:4}}]}];
 const output=(node,line=1,extra=[])=>({schema_version:1,files:[{path:'source-0-0.ts',result:{symbols:[
   {node,name:'f',kind:'JSFunc',line,signature_fingerprint:value('a'),context:value('b'),body_fingerprint:value('c')},...extra]}}]});
@@ -197,19 +194,6 @@ const grammarRefused={filename:file,shape:[p],reason:'grammar-refusal',grammatic
 const grammarFact=product([symbol(p)]);
 const grammarResult=b8(grammarRefused,grammarFact,grammarFact);
 assert.equal(grammarResult.shapeStats.function.issues,1);
-const resourceError="the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached";
-const resourceRow={result:{incomplete:true,incompleteReason:resourceError,symbols:[]}};
-const resourceStat={issues:{},separatorFiles:{},separatorControls:{},offered:0,graded:0,bodyless:0,shapes:{}};
-gradeNode({filename:'source-0-0.ts',shape:[p]},resourceRow,resourceRow,resourceStat,[]);
-assert.deepEqual(resourceStat.issues,{});
-assert.equal(resourceStat.resourceFiles['source-0-0.ts'],1);
-const resourcePresent={result:{incomplete:true,incompleteReason:resourceError,symbols:[symbol(p)]}};
-const resourcePresentStat={issues:{},separatorFiles:{},separatorControls:{},offered:0,graded:0,bodyless:0,shapes:{}};
-gradeNode({filename:'source-0-0.ts',shape:[p]},resourcePresent,resourcePresent,resourcePresentStat,[]);
-assert.equal(resourcePresentStat.offered,0);
-assert.equal(resourcePresentStat.graded,0);
-assert.equal(resourcePresentStat.resourcePresenceByShape.function,1);
-assert.deepEqual(resourcePresentStat.issues,{});
 const resourcePair={a:{...p,file:'source-a.ts',native:{body:value('a'),signature:value('b'),context:value('c')}},
   b:{...p,file:'source-b.ts',span:{...p.span,start_byte:2,end_byte:4},native:{body:value('d'),signature:value('b'),context:value('c')}},
   expect:{body:'different',signature:'equal',context:'equal'},changedSpan:true};

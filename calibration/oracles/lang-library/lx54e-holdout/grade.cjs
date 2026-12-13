@@ -55,10 +55,10 @@ function readerIdentity(args) {
   return {commit:args.commit, sha256:sha(bytes)};
 }
 
-function emit(bin,root,files,inProcess) {
+function emit(bin,root,files,inProcess,extra=[]) {
   const env = {...process.env};
   for (const name of Object.keys(env)) if (name.startsWith('DYLD_')) delete env[name];
-  const argv = ['extract', ...(inProcess ? ['-in-process'] : []), '-root',root,...files];
+  const argv = ['extract', ...(inProcess ? ['-in-process'] : []), ...extra, '-root',root,...files];
   const result = spawnSync(bin,argv,{maxBuffer:96*1024*1024,env});
   if (result.error || ![0,1].includes(result.status)) throw Error('product reader did not complete the batch');
   // Extract can return exit 1 with a complete envelope containing per-file errors.
@@ -198,9 +198,10 @@ function identityProven(beforeIn,beforeWorker,afterIn,afterWorker,base,repairedS
     identityProjection(beforeWorker,base,repairedShapes)===identityProjection(afterWorker,base,repairedShapes);
 }
 const resourceReason = "the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached";
-const refusalReason = row => String(row.result?.incompleteReason || row.result?.reason || row.error || '');
-const isResourceRefusal = row => row.result?.incomplete === true &&
-  (row.result?.incompleteReason === resourceReason || row.result?.reason === resourceReason);
+const resourceNote = 'extractor error: ' + resourceReason;
+const refusalReason = row => row.result?.incomplete === true && Array.isArray(row.result.notes) ?
+  row.result.notes.find(note=>note===resourceNote) || '' : '';
+const isResourceRefusal = row => refusalReason(row) === resourceNote;
 const allowedWithheld = new Set(['native-parse-refusal','invalid-utf8','file-line-separator','generated','binary','oversize']);
 
 function shapeStats() {
@@ -834,4 +835,4 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
     cell:guardedCell,shapeStates,carried:carryStates,identityCarryVerified:carryVerified,reader,instrument,preflight:receipt.plan,bars,resourceGuard,
     wholeFileWithholds:{native:receipt.wholeFileWithholds||{},product:bars.b8.withheldFiles,unlisted:bars.b8.unlistedWholeFileWithholds}});
 }
-module.exports={run,runRegrade,comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,isResourceRefusal,identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};
+module.exports={run,runRegrade,comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,emit,isResourceRefusal,refusalReason,identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};
