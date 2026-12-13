@@ -8,7 +8,8 @@ Order (T148-R4, and the foreman's runner review of 14:38:40Z):
 3. The preflight, with no adapter open: every revision of the selection through the oracles and the amended
    predictor. It writes the member receipt, count.json, the T148 reproduction (15,732 answers, the two per-file
    figures, the core floor of 493) and the every-member candidate parity (the predictor's class equals the oracle's
-   stratum on every member, and no candidate is answered), with a digest of each revision's inputs. Any drift stops
+   stratum on every member, and no candidate is answered), with a digest of each revision's inputs (sources,
+   oracle answer and both native sides with their skip). Any drift stops
    here (exit 3), before either adapter is started.
 4. Only then are both adapters started. Every revision is read again and must match its preflight input digest, in
    order, or the run stops (exit 4).
@@ -291,10 +292,11 @@ def mutations(cases):
     return out
 
 
-def input_digest(name, site, raws, res):
-    """One revision's inputs as the preflight read them: subject, site, both sources and the oracle's answer."""
+def input_digest(name, site, raws, res, nat):
+    """One revision's inputs as the preflight read them: subject, site, both sources, the oracle's answer and both
+    native sides, their skip included, since the predictor's side states read it."""
     blob = json.dumps({"subject": name, "path": site["path"], "before": site["before"], "after": site["after"],
-                       "raw": [hashlib.sha256(r).hexdigest() for r in raws], "oracle": res},
+                       "raw": [hashlib.sha256(r).hexdigest() for r in raws], "oracle": res, "native": nat},
                       sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(blob).hexdigest()
 
@@ -340,7 +342,7 @@ def main():
     try:
         with gzip.GzipFile(a.out / "members.jsonl.gz", "xb", mtime=0) as f:
             for k, (name, site, raws, res, nat) in enumerate(C.revisions(selection, ora_p, nat_p), 1):
-                bound.append(input_digest(name, site, raws, res))
+                bound.append(input_digest(name, site, raws, res, nat))
                 row = C.receipt_row(PR, k, name, site, raws, copy.deepcopy(res), nat, excluded_ids)
                 f.write((json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode())
     finally:
@@ -374,7 +376,7 @@ def main():
     try:
         for name, site, raws, res, nat in C.revisions(selection, ora_p, nat_p):
             k += 1
-            if k > len(bound) or input_digest(name, site, raws, res) != bound[k - 1]:
+            if k > len(bound) or input_digest(name, site, raws, res, nat) != bound[k - 1]:
                 (a.out / "stop.json").write_text(json.dumps({"k": k, "stop": "inputs differ from the preflight"}) + "\n")
                 print(json.dumps({"stop": "inputs differ from the preflight", "k": k}), flush=True)
                 return 4

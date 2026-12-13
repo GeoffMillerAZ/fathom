@@ -87,5 +87,18 @@ try:
 finally:
     shutil.rmtree(tmp)
 
+# The input binding covers the native sides: a skip change alone changes the digest (runner r2 review, 14:43:19Z).
+import importlib.util
+spec = importlib.util.spec_from_file_location("lx74f_evidence", HERE / "lx74f-evidence.py")
+E = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(E)
+site = {"path": "CHANGELOG.md", "before": "a" * 40, "after": "b" * 40}
+nat = [{"skip": None, "sections": []}, {"skip": None, "sections": []}]
+skipped = [{"skip": None, "sections": []}, {"skip": "generated", "sections": []}]
+same = E.input_digest("T1", site, [b"x", b"y"], {"sides": []}, nat)
+check("a native skip change alone changes the input digest",
+      same != E.input_digest("T1", site, [b"x", b"y"], {"sides": []}, skipped)
+      and same == E.input_digest("T1", site, [b"x", b"y"], {"sides": []}, [dict(n) for n in nat]))
+
 print("ALL PASSED" if not FAILS else f"{len(FAILS)} FAILED")
 sys.exit(1 if FAILS else 0)
