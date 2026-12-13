@@ -15,6 +15,18 @@ const { readPlan, writeFrame } = require('./plan-reader.cjs');
 const here = __dirname;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lx54e-t152-'));
 const fresh = name => { const dir = path.join(root, name); fs.mkdirSync(dir); return dir; };
+function isolatedGradeMutant(name, replacements) {
+  const dir = fresh(name);
+  fs.cpSync(here, dir, { recursive: true });
+  const file = path.join(dir, 'grade.cjs');
+  let text = fs.readFileSync(file, 'utf8');
+  for (const [before, after] of replacements) {
+    assert.equal(text.split(before).length, 2, `${name}: mutation anchor occurs once`);
+    text = text.replace(before, after);
+  }
+  fs.writeFileSync(file, text);
+  return require(file);
+}
 const baseRows = [
   { filename: 'source-0-0.ts', shape: [{ span: { start_byte: 1, end_byte: 3 }, shape: 'function', name: 'f', wireName: 'f' }] },
   { filename: 'source-1-0.ts', shape: [] },
@@ -30,7 +42,8 @@ function runFixture(name, options = {}) {
   const { missingBase = false, skipPairRow = false, skipBaseRow = false, existingSidecar = false,
     invalidBase, badInstrument = false, badReader = false, olderInstrument = false, twoBases = false, twoPairs = false,
     conflictingBases = false, ownerPair = false, lastBarPair = false, distinctTransport = false, duplicateInProcess = false,
-    forceFirstBase = false, declarations = false,
+    forceFirstBase = false, declarations = false, extraCaptureKey = false,
+    mutateOwnerDigest = false, omitOwnerControl = false, baseAsPathDigest = false,
     reverseBaseRows = false } = options;
   const dir = fresh(name), privateDir = path.join(dir, 'private'), source = path.join(dir, 'source'), bin = path.join(dir, 'bin');
   fs.mkdirSync(privateDir); fs.mkdirSync(source); fs.mkdirSync(bin);
@@ -53,7 +66,7 @@ function runFixture(name, options = {}) {
   const manifestDigest = digest(fs.readFileSync(manifest));
   const commit = 'a'.repeat(40), argsCommit = badReader ? 'c'.repeat(40) : commit;
   const reader = path.join(bin, 'reader'), go = path.join(bin, 'go');
-  fs.writeFileSync(reader, `#!/usr/bin/env node\nconst fs=require('node:fs');const a=process.argv.slice(2);const i=a.indexOf('-root');const files=a.slice(i+2);const transport=a.includes('-in-process')?'in-process':'worker';if(process.env.T152_CALLS)fs.appendFileSync(process.env.T152_CALLS,'call\\n');const rows=files.map(path=>({path,...(process.env.T152_DISTINCT==='1'?{transport}:{}),result:{dialect:'typescript',symbols:[]}}));if(process.env.T152_EMITS)fs.appendFileSync(process.env.T152_EMITS,JSON.stringify({transport,rows})+'\\n');process.stdout.write(JSON.stringify({schema_version:1,files:rows})+'\\n');\n`, { mode: 0o755 });
+  fs.writeFileSync(reader, `#!/usr/bin/env node\nconst fs=require('node:fs');const a=process.argv.slice(2);const i=a.indexOf('-root');const files=a.slice(i+2);const transport=a.includes('-in-process')?'in-process':'worker';if(process.env.T152_CALLS)fs.appendFileSync(process.env.T152_CALLS,'call\\n');const rows=files.map(path=>({path,...(process.env.T152_DISTINCT==='1'?{transport}:{}),...(process.env.T152_EXTRA_CAPTURE_KEY==='1'?{mutantKey:'unexpected'}:{}),result:{dialect:'typescript',symbols:[]}}));if(process.env.T152_EMITS)fs.appendFileSync(process.env.T152_EMITS,JSON.stringify({transport,rows})+'\\n');process.stdout.write(JSON.stringify({schema_version:1,files:rows})+'\\n');\n`, { mode: 0o755 });
   fs.writeFileSync(go, `#!/bin/sh\n[ -n "$T152_GO_CALLS" ] && printf 'call\\n' >> "$T152_GO_CALLS"\nprintf '\\tbuild\\tvcs.revision=${commit}\\n\\tbuild\\tvcs.modified=false\\n'\n`, { mode: 0o755 });
   const expected = { file: 'variant-0.ts', span: { start_byte: 1, end_byte: 4, line: 1, col: 1, end_line: 1, end_col: 4 },
     shape: 'function', bodyless: false, wireName: 'f', kinds: ['JSFunc'] };
@@ -98,10 +111,11 @@ function runFixture(name, options = {}) {
   process.env.T152_GO_CALLS = goCalls;
   process.env.T152_EMITS = emits;
   if (distinctTransport) process.env.T152_DISTINCT = '1';
+  if (extraCaptureKey) process.env.T152_EXTRA_CAPTURE_KEY = '1';
   const run = () => require('./grade.cjs').runCampaign(args, 'runtime-digest', badInstrument ? 'wrong-instrument' : 'instrument-digest', source, receipt, plan);
   let error = null;
   try {
-    if (duplicateInProcess || forceFirstBase) {
+    if (duplicateInProcess || forceFirstBase || mutateOwnerDigest || omitOwnerControl || baseAsPathDigest) {
       const original = CampaignEvidence.prototype.pair;
       CampaignEvidence.prototype.pair = function (row) {
         const changed = { ...row };
@@ -110,6 +124,9 @@ function runFixture(name, options = {}) {
           changed.base = 'source-0-0.ts';
           changed.baseDigest = inputDigests[changed.base];
         }
+        if (mutateOwnerDigest && changed.base === null) changed.baseDigest = 'f'.repeat(64);
+        if (omitOwnerControl && changed.base === null) delete changed.control;
+        if (baseAsPathDigest && changed.base !== null) changed.pathDigest = changed.baseDigest;
         return original.call(this, changed);
       };
       try { run(); } catch (caught) { error = caught; } finally { CampaignEvidence.prototype.pair = original; }
@@ -142,12 +159,13 @@ function runFixture(name, options = {}) {
     delete process.env.T152_GO_CALLS;
     delete process.env.T152_EMITS;
     delete process.env.T152_DISTINCT;
+    delete process.env.T152_EXTRA_CAPTURE_KEY;
     plan.close();
   }
-  if (!error && (missingBase || invalidBase || conflictingBases || badInstrument || olderInstrument || existingSidecar || skipPairRow || skipBaseRow || reverseBaseRows || forceFirstBase)) {
+  if (!error && (missingBase || invalidBase || conflictingBases || badInstrument || olderInstrument || existingSidecar || skipPairRow || skipBaseRow || reverseBaseRows || forceFirstBase || mutateOwnerDigest || baseAsPathDigest)) {
     throw Error('fixture expected a campaign stop');
   }
-  if (error && !(missingBase || invalidBase || conflictingBases || badInstrument || badReader || olderInstrument || existingSidecar || skipPairRow || skipBaseRow || reverseBaseRows || forceFirstBase)) throw error;
+  if (error && !(missingBase || invalidBase || conflictingBases || badInstrument || badReader || olderInstrument || existingSidecar || skipPairRow || skipBaseRow || reverseBaseRows || forceFirstBase || mutateOwnerDigest || baseAsPathDigest)) throw error;
   return { dir, privateDir, calls, goCalls, emits, files, inputDigests, base, bars, error, lastB6Path };
 }
 
@@ -325,12 +343,22 @@ check('C8', () => {
   for (const invalid of [{ reason: 'missing-grammatical' }, { skip: '' }, { skip: 'generated', reason: 'mixed' },
     { grammatical: false }, { grammatical: true }, { grammatical: 'true', reason: 'bad-bit' },
     { grammatical: false, reason: '' }]) assert.throws(() => probeBase(invalid), /base probe/);
+  const mutant = isolatedGradeMutant('c8-absent-grammatical-mutant', [
+    ["if (!hasReason) return { state: 'accepted', withheld: null };", "if (!hasReason) return { state: 'not-run', withheld: 'missing-grammatical' };"]
+  ]);
+  assert.throws(() => assert.deepEqual(mutant.probeBase({}), { state: 'accepted', withheld: null }), assert.AssertionError,
+    'the C8 assertion rejects absent grammatical reclassified as not-run');
 });
 // C9: Syntax count presence is distinct from a present zero.
 check('C9', () => {
   assert.deepEqual(syntaxCount({}), { present: false, value: null });
   assert.deepEqual(syntaxCount({ syntax_error_count: 3 }), { present: true, value: 3 });
   assert.notDeepEqual(syntaxCount({}), syntaxCount({ syntax_error_count: 0 }));
+  const mutant = isolatedGradeMutant('c9-absent-syntax-mutant', [
+    ["return { present, value: present ? result.syntax_error_count : null };", "return { present: true, value: present ? result.syntax_error_count : 0 };"]
+  ]);
+  assert.throws(() => assert.deepEqual(mutant.syntaxCount({}), { present: false, value: null }), assert.AssertionError,
+    'the C9 assertion rejects absent syntax count changed to present zero');
 });
 // C10: Capture rows remain exactly the raw main rows; no evidence fields enter them.
 check('C10', () => {
@@ -345,6 +373,11 @@ check('C10', () => {
   const raw = JSON.stringify({ path: 'source-0-0.ts', result: { dialect: 'typescript', symbols: [] } }) + '\n';
   assert.equal(fs.readFileSync(path.join(result.privateDir, 'campaign-output-inprocess.jsonl'), 'utf8'), raw);
   assert.equal(fs.readFileSync(path.join(result.privateDir, 'campaign-output-worker.jsonl'), 'utf8'), raw);
+  const mutated = runFixture('c10-added-capture-key', { extraCaptureKey: true });
+  for (const transport of ['inprocess', 'worker']) {
+    assert.throws(() => assert.equal(fs.readFileSync(path.join(mutated.privateDir, `campaign-output-${transport}.jsonl`), 'utf8'), raw),
+      assert.AssertionError, `exact capture comparison rejects added key in ${transport} row`);
+  }
   const evidenceFile = path.join(result.privateDir, 'campaign-evidence.jsonl');
   const rows = fs.readFileSync(evidenceFile, 'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(rows.filter(item => item.kind === 'pair').length, 2);
@@ -382,11 +415,23 @@ check('C12', () => {
 });
 // C13: The run's owner-control pair evidence carries null base digest and the control label.
 check('C13', () => {
+  const checkOwner = row => {
+    assert.equal(row.baseDigest, null, 'owner-context base digest is null');
+    assert.equal(row.control, 'owner-context', 'owner-context control label is present');
+  };
   const result = runFixture('c13', { ownerPair: true });
   const row = fs.readFileSync(path.join(result.privateDir, 'campaign-evidence.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
     .find(item => item.kind === 'pair' && item.bar === 'b3');
-  assert.equal(row.baseDigest, null);
-  assert.equal(row.control, 'owner-context');
+  checkOwner(row);
+  const wrongDigest = runFixture('c13-wrong-null-digest', { ownerPair: true, mutateOwnerDigest: true });
+  assert.match(fs.readFileSync(path.join(wrongDigest.privateDir, 'private-error.log'), 'utf8'), /pair evidence base digest differs from the plan/);
+  const wrongDigestRow = fs.readFileSync(path.join(wrongDigest.privateDir, 'campaign-evidence.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+    .find(item => item.kind === 'pair' && item.bar === 'b3');
+  assert.throws(() => checkOwner(wrongDigestRow), assert.AssertionError, 'owner assertion rejects a non-null digest');
+  const missingControl = runFixture('c13-missing-control', { ownerPair: true, omitOwnerControl: true });
+  const missingControlRow = fs.readFileSync(path.join(missingControl.privateDir, 'campaign-evidence.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+    .find(item => item.kind === 'pair' && item.bar === 'b3');
+  assert.throws(() => checkOwner(missingControlRow), assert.AssertionError, 'owner assertion rejects an omitted label');
 });
 // C14: Per-path origins preserve two distinct accepted base files.
 check('C14', () => {
@@ -440,6 +485,12 @@ check('C16', () => {
   const rejected = new CampaignEvidence(fresh('c16-dropped-declaration'));
   assert.throws(() => rejected.base(dropped, result.base[0].shape), /declarations differ from the sealed shape/);
   rejected.close();
+  assert.notEqual(result.inputDigests['variant-0.ts'], result.inputDigests['source-0-0.ts']);
+  const digestSlot = runFixture('c16-base-digest-in-path-slot', { twoBases: true, twoPairs: true, declarations: true, baseAsPathDigest: true });
+  assert.match(fs.readFileSync(path.join(digestSlot.privateDir, 'private-error.log'), 'utf8'), /pair evidence path digest differs from the plan/);
+  const badPair = fs.readFileSync(path.join(digestSlot.privateDir, 'campaign-evidence.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+    .find(row => row.kind === 'pair');
+  assert.notEqual(badPair.pathDigest, digestSlot.inputDigests[badPair.path]);
 });
 // C17: Two pairs sharing a generated path cannot name different bases.
 check('C17', () => {
