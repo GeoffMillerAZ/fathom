@@ -1,4 +1,4 @@
-LX-74d count: N2 answers 25,763 of 25,813 usable repeat endpoints (99.81%) after FIX 1; the T85 GO stands. Plan row LX-74d stays unchecked.
+LX-74d count: N2 answers 25,763 of 25,813 usable repeat endpoints (99.81%) after FIX 1; the T85 GO stands. The T139 holdout reads inconclusive and final at its first native check (T140). Plan row LX-74d stays unchecked.
 
 # LX-74d Markdown heading paths: the native count and its corrections
 
@@ -276,9 +276,10 @@ aggregate is
 
 ## Holdout
 
-The T67-R3 holdout is sealed and was not opened. No count above depends on
-holdout data. The holdout floors, admission, seeding and checks are fixed
-by architect ruling T106.
+No count above depends on holdout data. The holdout floors, admission,
+seeding and checks are fixed by architect ruling T106. The T67-R3 holdout
+was fetched under T139 and stopped at its first native check. Its reading
+is the next section.
 
 Development figures T106-R10 asks for, development only. They come from a
 native-only pass (`lx74d-native.cjs` and `lx74d_predict.py`, no product
@@ -310,7 +311,124 @@ refuses a mismatch before its first check and prints that digest first. The
 operator compares it with this line. Its controls ran on development data and
 made-up repositories only.
 
+## Holdout reading, 2026-12-13: inconclusive and final (T139, T140)
+
+The sealed run of T139 stopped at the first native check, on admission. Under
+T63-R3, T106-R5 and T106-R6 b it reads inconclusive. It is not a pass and not a
+fail. No product value was read, so it says nothing about the product. The
+reading is final for this holdout (T140-R4). The rules fixed before the run
+give no repeat for a stop at the first check, because F221-R7's one repeat
+follows a change to a seeding generator, and seeding comes after this check.
+
+The subjects at their registered pins, released by the foreman under T140-R5
+after the F204-R7 search at `26521f2cd` and `3073bfaf9` found no registration for
+another row (zero Git hits; 14 record hits, each the LX-74d enrollment, its
+critiques or its own plan):
+
+| Freeze name | Subject | Pin | Revisions | Repeat endpoints | On usable sides | On unusable sides |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| S1 | rubocop/rubocop | `23584ab19744a1327e4890a8013fae7e37cd5ff2` | 8 | 3,224 | 3,224 | 0 |
+| S2 | getsentry/sentry-python | `72b6be09e891178ac438ed59dd74f01ff165ebe6` | 206 | 34,658 | 20,030 | 14,628 (42.21%) |
+| S3 | apollographql/apollo-server | `75bd58a5f64f36ffe4c89184b8fc2d840ee45c88` | 185 | 7,802 | 6,557 | 1,245 (15.96%) |
+| Pooled | | | 399 | 45,684 | 29,811 | 15,873 (34.75%) |
+
+S2 alone holds 92.2% of the endpoints on unusable sides. The figures are the
+first-check receipt's, by subject.
+
+| Step | Time (UTC) | Result |
+| --- | --- | --- |
+| Fetch of the three registered subjects | 08:19:31 | 399 revisions frozen |
+| First native check, admission | 08:24:47, exit 3 | 29,811 of 45,684 repeat endpoints on usable sides, 65.25%, against the floor of 70% |
+| First native check, clean pairs | same | 268 against 30, held |
+| First native check, natural statements | same | 249 against 30, held: 159 `added`, 80 with a changed body, 10 `removed` |
+| First native check, capped endpoints | same | 19,079 against 1,000, held |
+
+No seeding, second check, plan, adapter build, product run or B1 was reached.
+The foreman verified both receipt digests: the first-check receipt
+`93a83760229290e40881cb42891dfd62702dff1e715eb5f67bbe3f09f063f599` and the
+aggregate `57b7ecd22f7f6cb5aa2bffe83781ada97b009326db86861ef3645098055d6661`.
+The fetch receipt is
+`3d871632be1a25be41dcad440a89d4295a0dc0d48492c8620b8c7ec0b9530da8`, and the
+freeze list `3b3f9122973bbd601428ab9f07169ed71759a7e23626cf4a69cf6e70d02a3c24`.
+The entry point printed the manifest digest
+`52074f3c3131b80891289e25174bb0c2e9adc0a062c179d505d2f697adf2fc81` first,
+equal to the one in the section above, and exited 3.
+
+Receipts in `lx-74d-holdout-t139/`, byte copies of the released files, with
+`SHA256SUMS`: `first-check.json`, `native.exit` and `native.stdout`. The native
+stage wrote nothing to standard error. The freeze list is not copied: it holds
+the operator's checkout roots. The release manifest is SHA-256
+`6d56fa7b3fbd655ff06185b182296378507e88821e6bbe5bf9f5529180596c9f`.
+
+What the stop shows about the instrument and the pool (T140-R3):
+
+| | Repeat endpoints | On unusable sides | Share | Repeat endpoints per revision |
+| --- | ---: | ---: | ---: | ---: |
+| The three holdout subjects (399 revisions) | 45,684 | 15,873 | 34.75% | about 114 |
+| The development pool (2,439 revisions) | 25,853 | 40 | 0.155% | about 11 |
+
+The development pool did not represent the holdout. Its cause is studied in the
+open under T140-R7, and no change to the instrument, the product or a generator
+is made before the architect rules on that study.
+
+A stated limit of the product (T141-R3). Files that hold a heading inside a
+list item or a block quote are withheld whole, and the delta leaves a revision
+unanswered when either side holds one. On the three spent subjects the oracle,
+which applies the same rule, counted 15,873 of 45,684 repeat endpoints in 31 of
+399 revisions on such revisions. On the earlier development pool that rule
+removed none. The rule is the product's own since LX-74a (M7 and A4): the reader
+withholds the file at `internal/extractor/mdextract.go:144-148`, and the delta
+sends both sides to residual at `pkg/lang/view/delta_markdown.go:28-31` and
+`43-44`, on main at `104e29a90`. The product was not run on these files. The
+LX-74f step note reads it on all 399 revisions (T141-R4 b). The matrix cell for
+Markdown `delta` has no line of stated limits, only its reason, so it takes
+nothing from this paragraph.
+
+Custody at the fetch, in the foreman's words (`READING-T139-CUSTODY-AT-FETCH`,
+audit SHA-256 `7e626a0c8f8e676d1551d5b4894961e74434c69b65c158953680429e9af8d252`):
+
+> First sealed fetch started at 08:19:31.492978Z and three exact clean
+> registrations were fetched. The incremental R4b audit finished at 08:15:06Z
+> and the operator was cleared then. Actual fetch began about 4 minutes 25
+> seconds later. I recounted accessible records through the actual fetch
+> cutoff. The intervening interval adds no matching input or exposure. Treat
+> the clearance-to-fetch delay as a procedural limit when reading the run
+> record.
+
+| Lane | Transcript files | Records through cutoff | Matching records before candidate landing | Matching records after landing through fetch | Matching tool inputs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cap | 367 | 133,777 | 9 | 0 | 0 |
+| god | 7 | 110,272 | 0 | 0 | 0 |
+
+> The issued note was in both lanes' context before the baseline, candidate
+> and instrument froze. No matching input was classified as network, local or
+> unknown. The T137-R5 scope limits carry over. Histories, caches and index on
+> the integration host are shared. One unreadable directory under the
+> integration work roots remains unisolated after the allowed attempt. Git
+> discovery pruned package cache trees and the configured caches were checked
+> separately by name. Tools-a's daemon was unreachable and its accessible
+> offline service list was empty. Backend-only sessions, memory, browser data
+> and copies outside readable host transcripts were outside the scan.
+
+A name read is not a breach (T138-R2). The nine matching records in lane cap
+come from before candidate `c735bccaf` landed. The architect's approvals log
+holds no read approval for lane cap from the fetch to T140
+(`LX-T138-CAP-APPROVALS`, SHA-256
+`e55d46ef8ab41f7f2dcb1776868e34f4c6e7847d21637146af0a71877e6b00b4`). The foreman
+compared it with the protected paths of T138-R5 b: zero approvals, so zero
+intersect a protected path (T138-R5 d).
+
+The three subjects are spent for this row (T140-R5, under T106-R6 d). The
+foreman's F204-R7 search cleared all three, and its T140-R5 handoff released
+their checkouts, the freeze list and the native receipts to lane cap at
+08:46:08Z. They are now in the row's development pool. The live capability
+cell for Markdown `delta` cites the LX-74c holdout and claims nothing from this
+one. A new holdout is owed for the row (T140-R8). It is registered by a later
+ruling, after any instrument change lands and the development reading is taken
+again on every development subject, these three included.
+
 ## Status
 
-The count is a record. Plan row LX-74d stays unchecked until its holdout
-and gate.
+The count is a record. The T139 holdout reads inconclusive and final. Plan
+row LX-74d stays unchecked until a new holdout, registered under T140-R8,
+and its gate.

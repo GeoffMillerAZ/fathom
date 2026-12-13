@@ -1,0 +1,123 @@
+{
+ "floors": {
+  "admission": "70%",
+  "i": 30,
+  "j": 30,
+  "k": 1000
+ },
+ "held": {
+  "admission": false,
+  "i": true,
+  "j": true,
+  "k": true
+ },
+ "holds": false,
+ "informational": {
+  "floor": "none",
+  "pooled": {
+   "b7_answered": 71219,
+   "b7_endpoints": 102419,
+   "n1_excluded": 15873,
+   "n3_changed_carried_body": 0,
+   "n3_depth": 0,
+   "n3_multiple_or_none": 0,
+   "n3_one_ancestor": 6,
+   "path_entries": 16282,
+   "unusable_side_members": 30469
+  },
+  "subjects": {
+   "S1": {
+    "b7_answered": 4810,
+    "b7_endpoints": 4810,
+    "n1_excluded": 0,
+    "n3_changed_carried_body": 0,
+    "n3_depth": 0,
+    "n3_multiple_or_none": 0,
+    "n3_one_ancestor": 4,
+    "path_entries": 12,
+    "unusable_side_members": 0
+   },
+   "S2": {
+    "b7_answered": 51066,
+    "b7_endpoints": 79732,
+    "n1_excluded": 14628,
+    "n3_changed_carried_body": 0,
+    "n3_depth": 0,
+    "n3_multiple_or_none": 0,
+    "n3_one_ancestor": 0,
+    "path_entries": 14892,
+    "unusable_side_members": 28046
+   },
+   "S3": {
+    "b7_answered": 15343,
+    "b7_endpoints": 17877,
+    "n1_excluded": 1245,
+    "n3_changed_carried_body": 0,
+    "n3_depth": 0,
+    "n3_multiple_or_none": 0,
+    "n3_one_ancestor": 2,
+    "path_entries": 1378,
+    "unusable_side_members": 2423
+   }
+  }
+ },
+ "pooled": {
+  "i_clean_pair_revisions": 268,
+  "j_by_label": {
+   "added": 159,
+   "changed:body": 80,
+   "removed": 10,
+   "unknown-occurrence": 0
+  },
+  "j_natural_statements": 249,
+  "k_usable_endpoints_capped": 19079,
+  "n1_all": 45684,
+  "n1_usable": 29811,
+  "revisions": 399
+ },
+ "selection_sha256": "62d61ba44d8a0b220cb3241a926c0d59e43cfdce41bbb86153d5d10b38b538aa",
+ "subjects": {
+  "S1": {
+   "i_clean_pair_revisions": 4,
+   "j_by_label": {
+    "added": 4,
+    "changed:body": 0,
+    "removed": 2,
+    "unknown-occurrence": 0
+   },
+   "j_natural_statements": 6,
+   "k_usable_endpoints_capped": 800,
+   "n1_all": 3224,
+   "n1_usable": 3224,
+   "revisions": 8
+  },
+  "S2": {
+   "i_clean_pair_revisions": 140,
+   "j_by_label": {
+    "added": 46,
+    "changed:body": 76,
+    "removed": 1,
+    "unknown-occurrence": 0
+   },
+   "j_natural_statements": 123,
+   "k_usable_endpoints_capped": 11722,
+   "n1_all": 34658,
+   "n1_usable": 20030,
+   "revisions": 206
+  },
+  "S3": {
+   "i_clean_pair_revisions": 124,
+   "j_by_label": {
+    "added": 109,
+    "changed:body": 4,
+    "removed": 7,
+    "unknown-occurrence": 0
+   },
+   "j_natural_statements": 120,
+   "k_usable_endpoints_capped": 6557,
+   "n1_all": 7802,
+   "n1_usable": 6557,
+   "revisions": 185
+  }
+ }
+}
