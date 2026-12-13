@@ -52,10 +52,14 @@ I_FLOOR = J_FLOOR = 30
 SUPPLY_K = 334       # a: usable repeat endpoints, one file revision counting for at most K_CAP
 SUPPLY_I = 10        # b: natural file revisions with a path-tier clean pair
 SUPPLY_J = 10        # c: natural statements, counted as floor j counts them
-# B6 native baseline: the classes the LX-74c census counted in K8 on development,
-# count record lines 121-123 ("K8 container 114 and setext 14 before, container
-# 114 and setext 8 after, no new cause"). A class outside this list fails B6.
-B6_NATIVE_CAUSES = ("container", "setext")
+# B6 native baseline (T154-R3): the classes counted on a development or spent subject,
+# each with the product shown to withhold the file whole. The LX-74c census counted
+# in K8 on development, count record lines 121-123 ("K8 container 114 and setext 14
+# before, container 114 and setext 8 after, no new cause"). The T140-R7 census of the
+# three spent subjects counted container 29 and 31 and
+# setext-after-unrecognized-front-matter 3 and 3, before and after. A class outside
+# this list fails B6, with the class named.
+B6_NATIVE_CAUSES = ("container", "setext", "setext-after-unrecognized-front-matter")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 VIEW_FINGERPRINT = re.compile(r"^v1:sha256:[a-f0-9]{64}$")   # pkg/lang/view/delta.go:144
@@ -580,18 +584,27 @@ def native_census(plan, out, node_path, oracle):
     subprocess.run([sys.executable, str(census), str(node_path), str(oracle), str(out / "census-selection.json"),
                     str(out / "census-native.json")], stdout=subprocess.DEVNULL)
     try:
-        pooled = json.loads((out / "census-native.json").read_bytes())["pooled"]
-    except (OSError, ValueError, KeyError):
+        census = json.loads((out / "census-native.json").read_bytes())
+        pooled, per_subject = census["pooled"], census["per_subject"]
+    except (OSError, ValueError, KeyError, TypeError):
         raise InstrumentStop("the native census wrote no readable output")
-    return census_verdict(pooled)
+    return census_verdict(pooled, per_subject)
 
 
-def census_verdict(pooled):
-    k8 = {key: n for key, n in pooled.items() if key.startswith("K8:") and n}
+def k8_counts(stats):
+    """The native sides by K8 class and side, as counts."""
+    return dict(sorted((key, n) for key, n in stats.items() if key.startswith("K8:") and n))
+
+
+def census_verdict(pooled, per_subject=None):
+    """T154-R5 d: the evidence holds the K8 counts for each subject and pooled; the printed line
+    reads the pooled counts alone."""
+    k8 = k8_counts(pooled)
     classes = sorted({key.split(":", 2)[2] for key in k8})
     outside = [c for c in classes if c not in B6_NATIVE_CAUSES]
-    return {"k8": dict(sorted(k8.items())), "classes": classes, "allowed": list(B6_NATIVE_CAUSES),
-            "outside": outside, "verdict": "fail" if outside else "held"}
+    return {"k8": k8, "k8_by_subject": {name: k8_counts(stats) for name, stats in sorted((per_subject or {}).items())},
+            "classes": classes, "allowed": list(B6_NATIVE_CAUSES), "outside": outside,
+            "verdict": "fail" if outside else "held"}
 
 
 def view_occurrence_exact(symbol, src):
@@ -741,7 +754,8 @@ def product_stage(a, manifest_sha):
             f.write(json.dumps(r, sort_keys=True) + "\n")
     write_new(a.out / "evidence.json", json.dumps(evidence, sort_keys=True, indent=2) + "\n")
     print(json.dumps({"verdict": verdict, "failed_bars": failed, "receipts": len(run.receipts),
-                      "b8": evidence["b8"], "b6": b6["verdict"], "witness_drift_after_open": drift}, sort_keys=True))
+                      "b8": evidence["b8"], "b6": b6["verdict"], "b6_native_k8_pooled": b6_native["k8"],
+                      "witness_drift_after_open": drift}, sort_keys=True))
     return {"FAIL": 1, "STOP": 4, "HELD": 0}[verdict]
 
 

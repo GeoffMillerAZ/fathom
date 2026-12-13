@@ -535,6 +535,122 @@ class Census(unittest.TestCase):
     def test_native_baseline_allowlist(self):
         self.assertEqual(H.census_verdict({"K8:before:container": 114, "K8:after:setext": 8})["verdict"], "held")
         self.assertEqual(H.census_verdict({"K8:before:container": 1, "K8:after:extension": 1})["outside"], ["extension"])
+        # T154-R3: the spent subjects' class is held; a class outside the set still fails, named.
+        held = H.census_verdict({"K8:before:setext-after-unrecognized-front-matter": 3,
+                                 "K8:after:setext-after-unrecognized-front-matter": 3})
+        self.assertEqual((held["verdict"], held["outside"]), ("held", []))
+        failed = H.census_verdict({"K8:before:setext-after-unrecognized-front-matter": 3, "K8:after:bom": 1})
+        self.assertEqual((failed["verdict"], failed["outside"]), ("fail", ["bom"]))
+
+    def test_native_counts_by_subject_and_pooled(self):
+        """T154-R5 d: the evidence holds the K8 counts for each subject and pooled, zero counts and other
+        keys dropped; the printed line reads `k8`, the pooled counts alone."""
+        per_subject = {"two": {"K8:before:container": 2, "K1:revisions": 9},
+                       "one": {"K8:after:setext": 1, "K8:after:container": 0}}
+        pooled = {"K8:before:container": 2, "K8:after:setext": 1, "K1:revisions": 9}
+        verdict = H.census_verdict(pooled, per_subject)
+        self.assertEqual(verdict["k8"], {"K8:after:setext": 1, "K8:before:container": 2})
+        self.assertEqual(verdict["k8_by_subject"], {"one": {"K8:after:setext": 1}, "two": {"K8:before:container": 2}})
+        self.assertEqual(list(verdict["k8_by_subject"]), ["one", "two"])
+        self.assertEqual(H.census_verdict(pooled)["k8_by_subject"], {})
+
+
+# T154-R5 b: a made-up pair of files that open with a block of quoted keys, the changeset form.
+QUOTED_KEY_PAIR = (b"---\n'@made-up/core': patch\n---\n\nFix the made-up parser.\n",
+                   b"---\n'@made-up/core': minor\n'@made-up/cli': minor\n---\n\nFix the made-up parser and say why.\n")
+QUOTED_KEY_CLASS = "setext-after-unrecognized-front-matter"
+MAIN_INSTRUMENT = "c154e0d31680a651539924f1c3196f8b8a8261b7"      # T149-R5 as landed (LAND-221)
+MAIN_INSTRUMENT_PATH = "calibration/oracles/lang-library/lx74d-holdout/lx74d-holdout.py"
+MAIN_INSTRUMENT_SHA256 = "71d3b52501e03c4682d03a48355e074172de2ada0a6b09f716720e94cccff3b1"   # its manifest line
+
+
+@unittest.skipUnless(NODE and ORACLE and ADAPTER and BASELINE, "set LX74D_NODE, LX74D_ORACLE, LX74D_ADAPTER and LX74D_BASELINE")
+class QuotedKeyControl(unittest.TestCase):
+    """T154-R5 b, run with the T150 candidate (LX74D_ADAPTER) and baseline (LX74D_BASELINE) in a granted slot.
+
+    The census reader of B6 writes the class on both sides and the native half of B6 holds; on the allowed
+    set of main it fails. The predicted document grades the candidate's with no issue, the candidate's
+    holds no entry and only the withheld-whole residual, and its bytes equal the baseline's. The same
+    grading of a document that holds an entry records a B2 failure: that half proves the grader."""
+
+    PATH = ".changeset/made-up-quoted-keys.md"
+
+    @classmethod
+    def setUpClass(cls):
+        H.load()
+        cls.tmp = Path(tempfile.mkdtemp())
+        root = cls.tmp / "repo"
+        root.mkdir()
+        git(root, "init", "-q", "-b", "main")
+        oids = [subprocess.run(["git", "-C", str(root), "hash-object", "-w", "--stdin"], input=raw,
+                               capture_output=True, check=True).stdout.decode().strip() for raw in QUOTED_KEY_PAIR]
+        selection = cls.tmp / "selection.json"
+        selection.write_text(json.dumps({"selection": [{"name": "made-up", "root": str(root), "files": [
+            {"path": cls.PATH, "before": oids[0], "after": oids[1]}]}]}))
+        out = cls.tmp / "census-native.json"
+        subprocess.run([sys.executable, str(HERE.parent / "lx74c-holdout" / "census.py"), NODE, ORACLE,
+                        str(selection), str(out)], stdout=subprocess.DEVNULL, check=True)
+        cls.census = json.loads(out.read_bytes())
+        node = H.COUNT.Stream([NODE, str(HERE / "lx74d-native.cjs"), ORACLE])
+        try:
+            cls.sides = H.P.apply_edits([H.COUNT.snapshot(node, cls.PATH, x) for x in QUOTED_KEY_PAIR], ())
+        finally:
+            node.close()
+        candidate, baseline = H.EV.Adapter(ADAPTER), H.EV.Adapter(BASELINE)
+        try:
+            cls.doc_bytes, _, cls.results = candidate.ask(cls.PATH, list(QUOTED_KEY_PAIR), results=True)
+            cls.base_bytes, _ = baseline.ask(cls.PATH, list(QUOTED_KEY_PAIR))
+        finally:
+            candidate.close()
+            baseline.close()
+        cls.actual = json.loads(cls.doc_bytes)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def test_census_writes_the_class_on_both_sides_and_b6_native_holds(self):
+        both = {f"K8:{side}:{QUOTED_KEY_CLASS}": 1 for side in ("before", "after")}
+        verdict = H.census_verdict(self.census["pooled"], self.census["per_subject"])
+        self.assertEqual(verdict["k8"], both)
+        self.assertEqual(verdict["k8_by_subject"], {"made-up": both})
+        self.assertEqual((verdict["verdict"], verdict["outside"]), ("held", []))
+
+    def test_b6_native_fails_on_the_instrument_of_main(self):
+        """T154-R5 b: the clean public instrument before this change (c154e0d3), its own census_verdict,
+        on the same census counts. No product is read."""
+        source = subprocess.run(["git", "-C", str(HERE), "show", f"{MAIN_INSTRUMENT}:{MAIN_INSTRUMENT_PATH}"],
+                                capture_output=True, check=True).stdout
+        self.assertEqual(hashlib.sha256(source).hexdigest(), MAIN_INSTRUMENT_SHA256)
+        path = self.tmp / "lx74d-holdout-main.py"
+        path.write_bytes(source)
+        spec = importlib.util.spec_from_file_location("lx74d_holdout_main", path)
+        main = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(main)
+        self.assertEqual(main.B6_NATIVE_CAUSES, ("container", "setext"))
+        verdict = main.census_verdict(self.census["pooled"])
+        self.assertEqual((verdict["verdict"], verdict["outside"]), ("fail", [QUOTED_KEY_CLASS]))
+
+    def test_the_predictor_reads_the_same_class(self):
+        self.assertEqual([s["withholds"] for s in self.sides], [[QUOTED_KEY_CLASS], [QUOTED_KEY_CLASS]])
+        self.assertFalse(any(s["usable"] for s in self.sides))
+
+    def test_the_candidate_withholds_whole_and_grades_clean(self):
+        want = H.P.predict(self.PATH, self.sides)[0]
+        self.assertEqual(H.P.grade_document(want, self.actual, self.results, self.sides), [])
+        self.assertFalse(self.actual.get("entries"))
+        self.assertTrue(H.withheld_whole(self.actual, self.results))
+        self.assertEqual([r for r in self.actual["residuals"] if r["record"] == "symbol"],
+                         [{"record": "symbol", "reason": "no-fingerprint", "before": 1, "after": 1}])
+        self.assertEqual(self.doc_bytes, self.base_bytes, "the candidate's bytes equal the baseline's")
+
+    def test_a_document_with_an_entry_fails_b2(self):
+        want = H.P.predict(self.PATH, self.sides)[0]
+        symbol = self.results[1]["symbols"][0]
+        entry = {"kind": "added", "identity": {"dialect": "markdown", "kind": "DocChunk", "name": symbol["name"],
+                                               "owner": "made-up-quoted-keys", "occurrence": 1}, "after": symbol}
+        issues = H.P.grade_document(want, dict(self.actual, entries=[entry]), self.results, self.sides)
+        self.assertIn("ordered entries or records differ", issues)
 
 
 class EmptyPool(unittest.TestCase):
