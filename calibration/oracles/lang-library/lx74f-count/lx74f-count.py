@@ -38,7 +38,8 @@ REPRODUCE_SUBJECTS = ("S1", "S2", "S3")
 FLOOR_MEMBERS, FLOOR_FILES, FLOOR_PER_FILE = 30, 2, 5
 SHARED = ("name", "level", "start", "end", "spanStart", "spanEnd", "body", "rawBody", "heading")
 # One member of the receipt, in this order.
-MEMBER = ("side", "index", "start", "name", "cause", "stratum", "outcome", "rule", "repeat", "floor", "name_disjunct")
+MEMBER = ("side", "index", "start", "name", "cause", "stratum", "outcome", "rule", "repeat", "floor", "name_disjunct",
+          "class")
 
 
 def load(path, name):
@@ -180,7 +181,7 @@ def receipt_row(P, k, name, site, raws, res, nat, excluded_ids):
     skips = [x["skip"] for x in nat]
     agree = [agreement(sides[i], nat[i]) for i in (0, 1)]
     rep, n1, usable = n1_of(sides, skips)
-    states, members = P.predict(sides, raws, skips)
+    states, members, classes = P.predict(sides, raws, skips)
     containers_any = any(x["container"] for sd in sides for x in sd["sections"])
     lx74d = None
     if not containers_any and all(x["usable"] for x in nat):
@@ -203,7 +204,8 @@ def receipt_row(P, k, name, site, raws, res, nat, excluded_ids):
             disjunct = COUNT.scrubbed(x["name"]) in cnames[i]
             if first[i] is not None and x["start"] > first[i] and outcome in P.ANSWERED:
                 floor = ["\x1f".join(x["_path"]), hashlib.sha256("\n".join(x["body"]).encode()).hexdigest()]
-        rows.append([i, j, x["start"], x["name"], cause, stratum, outcome, rule, int(x["name"] in rep), floor, disjunct])
+        rows.append([i, j, x["start"], x["name"], cause, stratum, outcome, rule, int(x["name"] in rep), floor, disjunct,
+                     classes.get((i, j))])
     rid = (name, site["path"], site["before"], site["after"])
     return {"k": k, "subject": name, "path": site["path"], "before": site["before"], "after": site["after"],
             "states": states, "n1": n1, "usable": usable, "excluded": rid in excluded_ids,
@@ -264,6 +266,14 @@ def aggregate(rows, answered):
                     bump(ex, scope, m["outcome"]); bump(ex, scope, "endpoints"); bump(ex, scope, "answered", by=int(ok))
             if m["name_disjunct"]:
                 disjunct[st] += 1
+            # T148-R4: the predictor's class equals the oracle's stratum on every member, and no candidate is answered.
+            if m["cause"] is None:
+                checks["classified-members"] += 1
+                if m["class"] != st:
+                    checks["class-differing-members"] += 1
+                    disagreements.append({"k": r["k"], "side": m["side"], "start": m["start"], "class": m["class"], "stratum": st})
+                if st == "candidate" and ok:
+                    checks["candidate-answered-members"] += 1
             if m["floor"] is not None:
                 floors[st][(name, r["path"])].add((name, r["path"], m["floor"][0], m["floor"][1]))
         if r["excluded"]:
@@ -366,7 +376,8 @@ def main():
     print(json.dumps({"revisions": k, "checks": summary["checks"], "line": {"pooled": line["pooled"], "met": line["met"]},
                       "floors": {x: v["members"] for x, v in summary["floors"].items()}}, sort_keys=True), flush=True)
     c = summary["checks"]
-    return 4 if c.get("oracle-disagreement-sides") or c.get("lx74d-differing-revisions") else 0
+    failed = ("oracle-disagreement-sides", "lx74d-differing-revisions", "class-differing-members", "candidate-answered-members")
+    return 4 if any(c.get(k) for k in failed) else 0
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ def run(before, after, path="CHANGELOG.md"):
     raws = [before.encode(), after.encode()]
     res = oracle(path, *raws)
     nat = [native(path, r) for r in raws]
-    states, members = P.predict(res["sides"], raws, [n["skip"] for n in nat])
+    states, members, _ = P.predict(res["sides"], raws, [n["skip"] for n in nat])
     by = collections.defaultdict(list)
     for i, j, outcome, rule in members:
         by[(i, res["sides"][i]["sections"][j]["name"])].append(outcome)
@@ -148,6 +148,25 @@ with tempfile.TemporaryDirectory() as tmp:
                        capture_output=True, text=True)
     check("replay: count.json recomputes from the receipt alone", r.returncode == 0 and '"replay_equal": true' in r.stdout,
           r.stdout + r.stderr[-300:])
+
+# T148: controls 17 and 18, a candidate in the name tier, then a candidate against its core counterpart.
+c17 = "## A\n\n- item\n  # Big\n\n### Later\n\ntext\n"
+states, members, by, res, _ = run(c17, c17)
+classes = P.classify(res["sides"])
+check("control 17: Later is a candidate on both sides, as the oracle says",
+      [classes[(i, j)] for i in (0, 1) for j, s in enumerate(res["sides"][i]["sections"]) if s["name"] == "Later"] == ["candidate"] * 2
+      and res["strata"] == {"0:6": "candidate", "1:6": "candidate"}, str(classes))
+check("control 17: the candidate reads unknown-identity, not equal", by[(0, "Later")] == ["unknown-identity"] and by[(1, "Later")] == ["unknown-identity"], str(dict(by)))
+states, members, by, res, _ = run(c17, "## A\n\n- item\n\n### Later\n\ntext changed\n")
+check("control 18: candidate before, core after, both unknown-identity and nothing answered",
+      by[(0, "Later")] == ["unknown-identity"] and by[(1, "Later")] == ["unknown-identity"]
+      and not any(o in P.ANSWERED for _, _, o, _ in members), str(dict(by)))
+check("control 18: A, withheld on one side, keeps no-fingerprint under rule 2", by[(0, "A")] == ["no-fingerprint"] and by[(1, "A")] == ["no-fingerprint"])
+# Phase one: a document heading whose name a container heading on the other side holds is a candidate, consumed by rule 1.
+states, members, by, res, _ = run("# T\n\n## Y\n\ny\n", "# T\n\n## N\n\n- i\n  ## Y\n")
+check("phase one: Y on the side with no container heading is a candidate, as the oracle says, and reads no-fingerprint",
+      P.classify(res["sides"])[(0, 1)] == "candidate" and res["strata"].get("0:3") == "candidate" and by[(0, "Y")] == ["no-fingerprint"],
+      str(P.classify(res["sides"])) + str(res["strata"]))
 
 print("ALL PASSED" if not FAILS else f"{len(FAILS)} FAILED")
 sys.exit(1 if FAILS else 0)

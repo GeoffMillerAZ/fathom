@@ -7,6 +7,12 @@ match (`../lx74d-holdout/lx74d-count.py`), read only.
 
 Each present section is one member and one endpoint (the LX-74c B8 unit): an answered pair counts two endpoints and an
 added or removed section one. Every member is counted exactly once, on its own side, under the first rule that takes it.
+
+T148 narrows the answer to the exact core. `classify` gives every admitted member of every revision its class, core or
+candidate, in two phases (T148-R4 correction, line 1): by name, a container heading of the same name on either side;
+then by path, the heading path and ancestors built with and without container headings. The class decides no outcome.
+In each tier the candidate rule follows that tier's withheld check: a unit with a candidate member reads
+unknown-identity, each member once on its own side.
 """
 import collections
 import importlib.util
@@ -107,10 +113,40 @@ def compare(z, w, pair_label):
     return "changed:both" if level and body else ("changed:level" if level else "changed:body")
 
 
-def predict(sides, raws, skips):
-    """Return one outcome per member: a list of (side, index, outcome, rule), in side and document order."""
-    states = [status(s, r, k) for s, r, k in zip(sides, raws, skips)]
+def classify(sides):
+    """Every admitted member's class, {(side, index): "core" | "candidate"}, whatever the side states."""
+    names = {s["name"] for side in sides for s in side["sections"] if s["container"]}
     out = {}
+    for i, side in enumerate(sides):
+        doc, every = [], []
+        for j, s in enumerate(side["sections"]):
+            while every and every[-1][1] >= s["level"]:
+                every.pop()
+            if s["container"]:
+                every.append((s["name"], s["level"]))
+                continue
+            while doc and doc[-1][1] >= s["level"]:
+                doc.pop()
+            if s["cause"] is None:
+                out[(i, j)] = "candidate" if s["name"] in names or doc != every else "core"
+            doc.append((s["name"], s["level"]))
+            every.append((s["name"], s["level"]))
+    return out
+
+
+def predict(sides, raws, skips, emitted=None):
+    """Return one outcome per member: a list of (side, index, outcome, rule), in side and document order.
+
+    When `emitted` is a list, each entry the predicted document makes is appended to it as
+    (kind, name key, heading path or None, before index or None, after index or None)."""
+    states = [status(s, r, k) for s, r, k in zip(sides, raws, skips)]
+    classes = classify(sides)
+    candidate = lambda members: any(classes.get((i, j)) == "candidate" for i, j, _ in members)
+    out = {}
+
+    def emit(kind, name, path, before, after):
+        if emitted is not None:
+            emitted.append((kind, name, path, before, after))
 
     def put(i, j, outcome, rule):
         if (i, j) in out:
@@ -150,14 +186,21 @@ def predict(sides, raws, skips):
                 if withheld:
                     for i, j, _ in members:
                         put(i, j, "no-fingerprint", "rule2")
+                elif candidate(members):
+                    for i, j, _ in members:
+                        put(i, j, "unknown-identity", "candidate")
                 elif not xs:
                     put(1, ys[0][0], "added", "name-tier")
+                    emit("added", name, None, None, ys[0][0])
                 elif not ys:
                     put(0, xs[0][0], "removed", "name-tier")
+                    emit("removed", name, None, xs[0][0], None)
                 else:
                     outcome = compare(xs[0][1], ys[0][1], "name")
                     put(0, xs[0][0], outcome, "name-tier")
                     put(1, ys[0][0], outcome, "name-tier")
+                    if outcome == "changed":
+                        emit("changed", name, None, xs[0][0], ys[0][0])
                 continue
             if not path_ok:
                 # Rule 3: a side that fails tiling.
@@ -173,22 +216,29 @@ def predict(sides, raws, skips):
                 if any(s["cause"] is not None for _, _, s in here):
                     for i, j, _ in here:
                         put(i, j, "no-fingerprint", "rule4")
+                elif candidate(here):
+                    for i, j, _ in here:
+                        put(i, j, "unknown-identity", "candidate")
                 elif len(x) > 1 or len(y) > 1:
                     for i, j, _ in here:
                         put(i, j, "unknown-occurrence", "rule5")
                 elif not x:
                     put(1, y[0][0], "added", "rule5")
+                    emit("added", name, p, None, y[0][0])
                 elif not y:
                     put(0, x[0][0], "removed", "rule5")
+                    emit("removed", name, p, x[0][0], None)
                 else:
                     z, w = x[0][1], y[0][1]
                     outcome = "unknown-identity-ancestor" if ancestors_fail(z, w) else compare(z, w, "path")
                     put(0, x[0][0], outcome, "rule5")
                     put(1, y[0][0], outcome, "rule5")
+                    if outcome.startswith("changed"):
+                        emit("changed", name, p, x[0][0], y[0][0])
     rows = []
     for i in present:
         for j, _ in enumerate(sides[i]["sections"]):
             if (i, j) not in out:
                 raise ValueError("a member left uncounted")
             rows.append((i, j) + out[(i, j)])
-    return states, rows
+    return states, rows, classes
