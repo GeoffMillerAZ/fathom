@@ -37,8 +37,10 @@ The generated-grammar test includes one CPython-graded source per code
 point for U+212A and U+017F.
 
 Python's published check state is partial under the LX-3v hold.
-The Python level and span citations still use the stock level reading
-at `f2b852ab`, with stock raw SHA-256
+The [LX-3y level reading](../../../../../../docs/bench/readings/lang/python.json)
+uses the patched grammar under F245. The read and span capability
+citations use the [dated stock reading](../../../../../../docs/bench/readings/lang/baseline/python-2026-10-10-stock.json)
+at `f2b852ab`, measured with raw SHA-256
 `ef1216ec19691690d3d237759d5ab8c3521e362423eef44f5e5234f7cb507ffc`.
 
 ## Upstream source comparison

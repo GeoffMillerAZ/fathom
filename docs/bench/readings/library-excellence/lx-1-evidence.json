@@ -893,7 +893,7 @@
       "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
       "evidence": [
         {
-          "path": "docs/bench/readings/lang/python.json"
+          "path": "docs/bench/readings/lang/baseline/python-2026-10-10-stock.json"
         }
       ],
       "reading": "range_agreement"
@@ -2019,7 +2019,7 @@
       "scope": "The level reading and the default-reader fixture, with no claim of complete extraction.",
       "evidence": [
         {
-          "path": "docs/bench/readings/lang/python.json"
+          "path": "docs/bench/readings/lang/baseline/python-2026-10-10-stock.json"
         },
         {
           "path": "pkg/lang/dialects_test.go",
