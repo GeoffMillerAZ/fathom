@@ -107,8 +107,7 @@ for (const row of envelope.files || []) {
   if (h === 1) symbols.push(structuredClone(first));
   else if (h === 2) {
     row.result.incomplete = true;
-    if (process.env.T152_RESOURCE_FORMAT === 'legacy') row.result.incompleteReason = reason;
-    else row.result.notes = ['extractor error: ' + reason];
+    row.result.notes = ['extractor error: ' + reason];
   }
   else if (h === 3) symbols.push({ ...structuredClone(first), name: 'zz', node: { ...first.node, start_byte: first.node.start_byte + 1, end_byte: first.node.end_byte + 1 } });
   else if (h === 4) first.body_fingerprint = 'v1:sha256:' + '0'.repeat(64);
@@ -132,7 +131,7 @@ fs.writeFileSync(path.join(bin, 'go'), `#!/bin/sh\nprintf '\\tbuild\\tvcs.revisi
 
 function holdout(inst, mode, args) {
   const r = cp.spawnSync(node, [path.join(inst, 'holdout.cjs'), mode, '--runtime', runtime, ...args],
-    { encoding: 'utf8', env: { ...process.env, T152_RESOURCE_FORMAT: inst === earlier ? 'legacy' : 'current', PATH: bin + path.delimiter + process.env.PATH } });
+    { encoding: 'utf8', env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
   return r;
 }
 function sequence(label, inst) {
@@ -163,6 +162,33 @@ function sequence(label, inst) {
     carried: json(path.join(d2, 'campaign-result.json')),
     carryEvidence: ['campaign-evidence.jsonl','campaign-evidence.sha256'].some(name => fs.existsSync(path.join(d2, name))) };
 }
+function candidateRegradeCarry(label, inst, prior) {
+  const dir = path.join(root, label), r1 = path.join(dir, 'r1'), d2 = path.join(dir, 'd2');
+  fs.mkdirSync(dir);
+  fs.cpSync(prior.d1, path.join(dir, 'd1'), { recursive: true });
+  const runStep = (name, result) => {
+    assert.equal(result.status, 0, label + ' ' + name + ' exit ' + result.status + ': ' + result.stderr);
+    return result;
+  };
+  runStep('regrade', holdout(inst, 'regrade', ['--private', r1, '--prior', prior.d1, '--reader', reader, '--commit', commit, '--repair-shapes', 'function']));
+  runStep('dry2', holdout(inst, 'dry', ['--manifest', manifest, '--private', d2]));
+  const seal = json(path.join(d2, 'preflight.json')).plan;
+  runStep('carry', holdout(inst, 'run', ['--manifest', manifest, '--private', d2, '--reader', reader, '--commit', commit,
+    '--seal', seal, '--carry', path.join(r1, 'identity-check.json')]));
+  const d1Receipt = json(path.join(prior.d1, 'preflight.json'));
+  const d1Result = fs.readFileSync(path.join(prior.d1, 'campaign-result.json'));
+  const r1Result = fs.readFileSync(path.join(r1, 'regrade-result.json'));
+  const d2Receipt = fs.readFileSync(path.join(d2, 'preflight.json'));
+  const d2Result = fs.readFileSync(path.join(d2, 'campaign-result.json'));
+  const masks = [
+    [d1Receipt.instrument, '<INSTRUMENT>'], [json(path.join(d2, 'preflight.json')).instrument, '<INSTRUMENT>'],
+    [d1Receipt.plan, '<PLAN>'], [seal, '<PLAN>'],
+    [sha(fs.readFileSync(path.join(prior.d1, 'preflight.json'))), '<D1-RECEIPT>'], [sha(d1Result), '<D1-RESULT>'],
+    [sha(r1Result), '<R1-RESULT>'], [sha(d2Receipt), '<D2-RECEIPT>'], [sha(d2Result), '<D2-RESULT>'],
+    [prior.d1, '<D1>'], [r1, '<R1>'], [d2, '<D2>'],
+  ];
+  return { label, dir, d1: path.join(dir, 'd1'), r1, d2, masks };
+}
 function walk(dir, rel = '') {
   const out = [];
   for (const name of fs.readdirSync(path.join(dir, rel)).sort()) {
@@ -176,76 +202,130 @@ function masked(run, file) {
   for (const [value, mark] of run.masks) text = text.split(value).join(mark);
   return text;
 }
-function compare(a, b, sink) {
+function scanJSON(text) {
+  let at = 0;
+  const whitespace = () => { while (/[\t\n\r ]/.test(text[at] || '')) at++; };
+  const string = () => {
+    const start = at++;
+    let escaped = false;
+    while (at < text.length) {
+      const c = text[at++];
+      if (escaped) escaped = false;
+      else if (c === '\\') escaped = true;
+      else if (c === '"') return { type: 'string', start, end: at, value: JSON.parse(text.slice(start, at)) };
+    }
+    throw Error('unterminated JSON string');
+  };
+  const value = () => {
+    whitespace();
+    if (text[at] === '"') return string();
+    if (text[at] === '{') {
+      const node = { type: 'object', start: at++, members: [] };
+      whitespace();
+      while (text[at] !== '}') {
+        whitespace();
+        const key = string(); whitespace();
+        if (text[at++] !== ':') throw Error('invalid JSON object');
+        const child = value();
+        node.members.push({ key: key.value, keyStart: key.start, value: child });
+        whitespace();
+        if (text[at] === ',') { at++; whitespace(); continue; }
+        if (text[at] !== '}') throw Error('invalid JSON object separator');
+      }
+      node.end = ++at;
+      return node;
+    }
+    if (text[at] === '[') {
+      const node = { type: 'array', start: at++, items: [] };
+      whitespace();
+      while (text[at] !== ']') {
+        node.items.push(value()); whitespace();
+        if (text[at] === ',') { at++; whitespace(); continue; }
+        if (text[at] !== ']') throw Error('invalid JSON array separator');
+      }
+      node.end = ++at;
+      return node;
+    }
+    const start = at;
+    while (at < text.length && !/[\s,}\]]/.test(text[at])) at++;
+    if (at === start) throw Error('invalid JSON value');
+    const raw = text.slice(start, at);
+    return { type: 'primitive', start, end: at, value: JSON.parse(raw) };
+  };
+  const root = value(); whitespace();
+  if (at !== text.length) throw Error('trailing JSON bytes');
+  return root;
+}
+function childOf(node, key) { return node?.type === 'object' ? node.members.find(member => member.key === key)?.value : undefined; }
+function parityEdits(text, file) {
+  const root = scanJSON(text), edits = [];
+  const walk = node => {
+    if (node?.type === 'object') {
+      const keys = new Set(node.members.map(member => member.key));
+      if (keys.has('a') && keys.has('b') && keys.has('base')) {
+        const index = node.members.findIndex(member => member.key === 'base');
+        const before = node.members[index - 1];
+        const after = node.members[index + 1];
+        if (before) edits.push([before.value.end, node.members[index].value.end, '']);
+        else if (after) edits.push([node.members[index].keyStart, after.keyStart, '']);
+        else edits.push([node.members[index].keyStart, node.members[index].value.end, '']);
+      }
+      for (const member of node.members) walk(member.value);
+    } else if (node?.type === 'array') for (const item of node.items) walk(item);
+  };
+  walk(root);
+  if (file.endsWith('/campaign-result.json') || file.endsWith('/regrade-result.json')) {
+    for (const bar of ['b2', 'b3', 'b5', 'b6']) {
+      const digest = childOf(childOf(childOf(childOf(root, 'bars'), bar), 'frozenPopulation'), 'sha256');
+      if (digest?.type === 'string' && /^[a-f0-9]{64}$/.test(digest.value)) {
+        edits.push([digest.start + 1, digest.end - 1, '<FROZEN-' + bar + '>']);
+      }
+    }
+  }
+  return edits;
+}
+function normalize(text, file) {
+  if (!/\.(?:json|jsonl)$/.test(file) || file.endsWith('.jsonl')) return text;
+  let edits;
+  try { edits = parityEdits(text, file); } catch { return text; }
+  for (const [start, end, value] of edits.sort((a, b) => b[0] - a[0])) text = text.slice(0, start) + value + text.slice(end);
+  return text;
+}
+function compare(a, b, sink, { allowedNew = ['d1/campaign-evidence.jsonl','d1/campaign-evidence.sha256'], allowedChanged = [
+  'd1/campaign-result.json','d1/private-findings.json','d1/private-plan.json',
+  'd2/campaign-result.json','d2/private-findings.json','d2/private-plan.json','r1/regrade-result.json',
+] } = {}) {
   const fa = walk(a.dir), fb = walk(b.dir);
   const left = new Set(fa), right = new Set(fb);
   const onlyA = fa.filter(file => !right.has(file)), onlyB = fb.filter(file => !left.has(file));
-  const allowedNew = ['d1/campaign-evidence.jsonl','d1/campaign-evidence.sha256'];
   sink(onlyA.length === 0 && JSON.stringify(onlyB) === JSON.stringify(allowedNew), a.label + ' and ' + b.label + ': only the run evidence and its digest are added' +
     (onlyA.length || onlyB.length ? ' (earlier-only: ' + onlyA.join(', ') + '; repair-only: ' + onlyB.join(', ') + ')' : ''));
-  const normalize = (text, file) => {
-    if (file.endsWith('/private-findings.json')) return text.replace(/,\n([ \t]*)"base": (?:null|"[^"\\]*")/g, '');
-    if (!/\.(json|jsonl)$/.test(file)) return text;
-    let value;
-    try { value = JSON.parse(text); } catch { return text; }
-    const visit = node => {
-      if (Array.isArray(node)) return node.map(visit);
-      if (!node || typeof node !== 'object') return node;
-      const result = {};
-      for (const [key, child] of Object.entries(node)) {
-        if (key === 'base' && Object.hasOwn(node, 'a') && Object.hasOwn(node, 'b')) continue;
-        if (key === 'frozenPopulation' && child && typeof child === 'object' && Object.hasOwn(child, 'sha256')) {
-          result[key] = { ...visit(child), sha256: '<FROZEN-POPULATION>' };
-        } else result[key] = visit(child);
-      }
-      return result;
-    };
-    return JSON.stringify(visit(value));
-  };
   const common = fa.filter(f => right.has(f));
   const rawDiffer = common.filter(f => masked(a, f) !== masked(b, f));
   console.log('  output-delta inventory ' + a.label + ' -> ' + b.label + ': ' +
     (onlyB.length ? onlyB.map(f => f + ' [run-only evidence]').join('; ') : 'no added files') +
     (rawDiffer.length ? '; ' + rawDiffer.map(f => f + ' [base key, frozen-population or bound identity digest]').join('; ') : '; no changed common files'));
-  const allowedChanged = ['d1/campaign-result.json','d1/private-findings.json','d1/private-plan.json',
-    'd2/campaign-result.json','d2/private-findings.json','d2/private-plan.json','r1/regrade-result.json'];
   sink(JSON.stringify(rawDiffer) === JSON.stringify(allowedChanged), a.label + ' and ' + b.label + ': actual changed files match the T152 delta inventory');
   const differ = common.filter(f => normalize(masked(a, f), f) !== normalize(masked(b, f), f));
   sink(differ.length === 0, a.label + ' and ' + b.label + ': every file byte-equal after the placeholders' + (differ.length ? ' (differ: ' + differ.join(', ') + ')' : ''));
   if (differ.length) {
-    const mismatchPaths = (x, y, prefix = '$', out = []) => {
-      if (out.length >= 12 || Object.is(x, y)) return out;
-      if (Array.isArray(x) && Array.isArray(y)) {
-        if (x.length !== y.length) out.push(prefix + '.length');
-        for (let i = 0; i < Math.min(x.length, y.length) && out.length < 12; i++) mismatchPaths(x[i], y[i], prefix + '[' + i + ']', out);
-      } else if (x && y && typeof x === 'object' && typeof y === 'object') {
-        const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
-        for (const key of keys) {
-          if (!(key in x) || !(key in y)) out.push(prefix + '.' + key);
-          else mismatchPaths(x[key], y[key], prefix + '.' + key, out);
-          if (out.length >= 12) break;
-        }
-      } else out.push(prefix);
-      return out;
-    };
-    const file = differ[0], x = JSON.parse(masked(a, file)), y = JSON.parse(masked(b, file));
-    const strip = value => {
-      if (Array.isArray(value)) return value.map(strip);
-      if (!value || typeof value !== 'object') return value;
-      const result = {};
-      for (const [key, child] of Object.entries(value)) {
-        if (key === 'base' && Object.hasOwn(value, 'a') && Object.hasOwn(value, 'b')) continue;
-        if (key === 'frozenPopulation' && child && typeof child === 'object' && Object.hasOwn(child, 'sha256')) result[key] = { ...strip(child), sha256: '<FROZEN-POPULATION>' };
-        else result[key] = strip(child);
-      }
-      return result;
-    };
-    console.log('  normalized field differences in ' + file + ': ' + mismatchPaths(strip(x), strip(y)).join(', '));
+    const file = differ[0], x = normalize(masked(a, file), file), y = normalize(masked(b, file), file);
+    let at = 0; while (at < x.length && at < y.length && x[at] === y[at]) at++;
+    console.log('  byte difference in ' + file + ' at ' + at + ': ' + JSON.stringify(x.slice(Math.max(0, at - 50), at + 80)) + ' vs ' + JSON.stringify(y.slice(Math.max(0, at - 50), at + 80)));
   }
   return differ;
 }
 
 console.log('== a2: graded results on plans each commit seals itself');
+{
+  const left = JSON.stringify({ bars: { b2: { frozenPopulation: { sha256: 'a'.repeat(64) } }, b8: { frozenPopulation: { sha256: 'c'.repeat(64) } } } }, null, 2);
+  const b2 = left.replace('a'.repeat(64), 'b'.repeat(64));
+  const b8 = left.replace('c'.repeat(64), 'd'.repeat(64));
+  check(normalize(left, 'd1/campaign-result.json') === normalize(b2, 'd1/campaign-result.json'),
+    'R5 substitution masks only a named pair-bar frozen-population digest');
+  check(normalize(left, 'd1/campaign-result.json') !== normalize(b8, 'd1/campaign-result.json'),
+    'R5 byte comparator leaves the B8 frozen-population digest visible');
+}
 const before = sequence('earlier', earlier), after = sequence('repair', here);
 console.log('  steps ' + before.steps.join(' ') + ' | ' + after.steps.join(' '));
 const errors = {};
@@ -263,8 +343,65 @@ for (const f of differ.slice(0, 3)) {
   let i = 0; while (i < x.length && x[i] === y[i]) i++;
   console.log('  first difference in ' + f + ' at ' + i + ': ' + JSON.stringify(x.slice(Math.max(0, i - 80), i + 80)) + ' vs ' + JSON.stringify(y.slice(Math.max(0, i - 80), i + 80)));
 }
+console.log('== C11: main plan/run regraded and carried by the candidate');
+const candidateCarry = candidateRegradeCarry('candidate-from-main-plan', here, before);
+const crossChecks = [];
+const crossDiffer = compare(before, candidateCarry, (ok, what) => crossChecks.push([ok, what]), {
+  allowedNew: [],
+  allowedChanged: ['d2/campaign-result.json','d2/private-findings.json','d2/private-plan.json'],
+});
+check(crossChecks.every(([ok]) => ok), 'C11 main-plan regrade/carry outputs match after the exact placeholders' +
+  (crossChecks.filter(([ok]) => !ok).map(([,what]) => ' (' + what + ')').join('')));
+check(candidateCarry.carryEvidence === undefined &&
+  !fs.existsSync(path.join(candidateCarry.r1, 'campaign-evidence.jsonl')) &&
+  !fs.existsSync(path.join(candidateCarry.r1, 'campaign-evidence.sha256')) &&
+  !fs.existsSync(path.join(candidateCarry.d2, 'campaign-evidence.jsonl')) &&
+  !fs.existsSync(path.join(candidateCarry.d2, 'campaign-evidence.sha256')),
+  'C11 candidate regrade and carry write neither evidence file');
+const mutantRegradeInstrument = path.join(root, 'mutant-regrade-writes-evidence');
+fs.cpSync(here, mutantRegradeInstrument, { recursive: true });
+const mutantGradeFile = path.join(mutantRegradeInstrument, 'grade.cjs');
+const mutantGradeText = fs.readFileSync(mutantGradeFile, 'utf8');
+const regradeStart = `function runRegrade(args,runtimeDigest,instrument) {\n  fs.mkdirSync(args.private,{mode:0o700});`;
+assert.equal(mutantGradeText.split(regradeStart).length, 2);
+fs.writeFileSync(mutantGradeFile, mutantGradeText.replace(regradeStart,
+  regradeStart + `\n  fs.writeFileSync(path.join(args.private,'campaign-evidence.jsonl'),'mutant evidence\\n',{flag:'wx',mode:0o600});\n  fs.writeFileSync(path.join(args.private,'campaign-evidence.sha256'),'mutant digest\\n',{flag:'wx',mode:0o600});`));
+const mutantRegradeRoot = path.join(root, 'mutant-regrade-output'), mutantR1 = path.join(mutantRegradeRoot, 'r1');
+fs.mkdirSync(mutantRegradeRoot);
+fs.cpSync(before.d1, path.join(mutantRegradeRoot, 'd1'), { recursive: true });
+fs.cpSync(candidateCarry.d2, path.join(mutantRegradeRoot, 'd2'), { recursive: true });
+const mutantRegradeResult = holdout(mutantRegradeInstrument, 'regrade', ['--private', mutantR1, '--prior', before.d1,
+  '--reader', reader, '--commit', commit, '--repair-shapes', 'function']);
+assert.equal(mutantRegradeResult.status, 0, mutantRegradeResult.stderr);
+assert.equal(fs.existsSync(path.join(mutantR1, 'campaign-evidence.jsonl')), true);
+assert.equal(fs.existsSync(path.join(mutantR1, 'campaign-evidence.sha256')), true);
+const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs', 'plan-reader.cjs'];
+const mutantInstrumentDigest = sha(Buffer.concat(instrumentFiles.map(file => fs.readFileSync(path.join(mutantRegradeInstrument, file)))));
+const mutantMasks = candidateCarry.masks.filter(([value]) => value !== candidateCarry.r1);
+mutantMasks.push([mutantInstrumentDigest, '<INSTRUMENT>'], [mutantR1, '<R1>']);
+const mutantRegradeRun = { ...candidateCarry, label: 'mutant-regrade-write', dir: mutantRegradeRoot,
+  d1: path.join(mutantRegradeRoot, 'd1'), r1: mutantR1, d2: path.join(mutantRegradeRoot, 'd2'), masks: mutantMasks };
+const regradeWriteChecks = [];
+compare(before, mutantRegradeRun, (ok, what) => regradeWriteChecks.push([ok, what]), {
+  allowedNew: [], allowedChanged: ['d2/campaign-result.json','d2/private-findings.json','d2/private-plan.json'],
+});
+check(regradeWriteChecks.some(([ok, what]) => !ok && what.includes('only the run evidence and its digest are added') &&
+  what.includes('r1/campaign-evidence.jsonl') && what.includes('r1/campaign-evidence.sha256')),
+  'C11 rejects the named regrade-writes-evidence mutant');
 const oneHit = mutant('one-hit', here, [['grade.cjs', '    entries.push(s);\n', '    if(!entries.length) entries.push(s);\n']]);
 const indent = mutant('indent', here, [['grade.cjs', "text.replace(/\\n/g,'\\n  ')", "text.replace(/\\n/g,'\\n   ')"]]);
+const b8OutputDir = path.join(root, 'mutant-b8-output');
+fs.cpSync(after.dir, b8OutputDir, { recursive: true });
+const b8ResultFile = path.join(b8OutputDir, 'd1', 'campaign-result.json');
+const b8ResultText = fs.readFileSync(b8ResultFile, 'utf8');
+const b8Digest = after.result.bars.b8.frozenPopulation.sha256;
+assert.equal(b8ResultText.split(b8Digest).length, 2, 'B8 population digest has one serialized site');
+fs.writeFileSync(b8ResultFile, b8ResultText.replace(b8Digest, '0'.repeat(64)));
+const b8Run = { ...after, label: 'b8-only', dir: b8OutputDir };
+const b8Comparisons = [];
+compare(before, b8Run, (ok, what) => b8Comparisons.push([ok, what]));
+check(b8Comparisons.some(([ok, what]) => !ok && what.includes('every file byte-equal') && what.includes('d1/campaign-result.json')),
+  'a B8-only frozen-population digest mutation fails byte parity');
 for (const [name, dir] of [['one hit per span', oneHit], ['the findings indent', indent]]) {
   const run = sequence('mutant-' + path.basename(dir), dir);
   const lines = [];
@@ -294,7 +431,7 @@ console.log('== R6 a: span trimming struck; the refused-partner case');
   outputs[R.file] = { path: R.file, result: { dialect: 'typescript', incomplete: true, incompleteReason: resourceReason, symbols: [symbol(R)] } };
   for (const f of fillers) outputs[f.file] = { path: f.file, result: { dialect: 'typescript', symbols: [symbol(f)] } };
   const caseReaders = {};
-  for (const [label, refusalFields] of [['earlier', { incompleteReason: resourceReason }], ['repair', { notes: ['extractor error: ' + resourceReason] }]]) {
+  for (const [label, refusalFields] of [['earlier', { notes: ['extractor error: ' + resourceReason] }], ['repair', { notes: ['extractor error: ' + resourceReason] }]]) {
     const rows = structuredClone(outputs);
     rows[R.file].result = { dialect: 'typescript', incomplete: true, ...refusalFields, symbols: [symbol(R)] };
     const outFile = path.join(caseDir, 'outputs-' + label + '.json');

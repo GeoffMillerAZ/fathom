@@ -46,16 +46,6 @@ function skipIssue(expected,...rows) {
 const load = file => JSON.parse(fs.readFileSync(file));
 const put = (file,data) => fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n',{mode:0o600,flag:'wx'});
 
-function validateDryPairBase(pair, baseRows) {
-  if (!pair || typeof pair !== 'object' || !Object.hasOwn(pair, 'base')) throw Error('generated pair has no base key');
-  const owner = pair.role === 'owner-context';
-  if (owner !== (pair.base === null)) throw Error('generated pair base must be null exactly for owner-context');
-  if (pair.base === null) return null;
-  if (typeof pair.base !== 'string' || !baseRows.some(row => row && row.filename === pair.base && !row.control &&
-      !Object.hasOwn(row, 'skip') && !Object.hasOwn(row, 'reason'))) throw Error('generated pair base is not an eligible frozen base row');
-  return pair.base;
-}
-
 function validatePairBases(plan) {
   for (const row of plan.pairBaseRecords || []) {
     if (!row.hasBase) throw Error('comparison pair is missing its base key');
@@ -93,9 +83,9 @@ class CampaignEvidence {
     this.file = path.join(dir, 'campaign-evidence.jsonl');
     this.fd = fs.openSync(this.file, 'wx', 0o600);
     this.hash = createHash('sha256');
-    this.pairRows = [];
     this.pairKeys = new Set();
-    this.baseRows = [];
+    this.pairIdentities = new Map();
+    this.baseIdentities = [];
     this.basePaths = new Set();
     this.closed = false;
   }
@@ -108,33 +98,38 @@ class CampaignEvidence {
   pair(row) {
     const key = row.bar + '\0' + row.path;
     if (this.pairKeys.has(key)) throw Error('duplicate pair evidence: ' + row.bar + '/' + row.path);
-    this.pairKeys.add(key);
-    this.pairRows.push(row);
     this.append({ kind: 'pair', ...row });
+    this.pairKeys.add(key);
+    this.pairIdentities.set(key, { pathDigest: row.pathDigest, base: row.base, baseDigest: row.baseDigest });
   }
-  base(row) {
+  base(row, expectedShape = []) {
     if (this.basePaths.has(row.path)) throw Error('duplicate base evidence: ' + row.path);
-    this.basePaths.add(row.path);
-    this.baseRows.push(row);
+    const declarations = (expectedShape || []).map(item => ({ span: item.span, shape: item.shape, name: item.name, wireName: item.wireName }));
+    if (!equal(row.declarations, declarations)) throw Error('base evidence declarations differ from the sealed shape');
     this.append({ kind: 'base', ...row });
+    this.basePaths.add(row.path);
+    this.baseIdentities.push({ path: row.path, digest: row.digest });
   }
   assertComplete(plan) {
     const expectedPairs = new Set();
     for (const bar of ['b2', 'b3', 'b5', 'b6']) {
       for (const file of plan.bars[bar].pathOrder || []) expectedPairs.add(bar + '\0' + file);
     }
-    if (this.pairKeys.size !== expectedPairs.size || [...expectedPairs].some(key => !this.pairKeys.has(key))) {
+    if (this.pairKeys.size !== expectedPairs.size || this.pairIdentities.size !== expectedPairs.size ||
+        [...expectedPairs].some(key => !this.pairKeys.has(key))) {
       throw Error('campaign pair evidence does not cover every bar/path exactly once');
     }
     const expectedBase = plan.baseEvidenceFiles || [];
-    if (this.baseRows.length !== expectedBase.length) throw Error('campaign base evidence row count differs from the plan');
+    if (this.baseIdentities.length !== expectedBase.length) throw Error('campaign base evidence row count differs from the plan');
     for (let i = 0; i < expectedBase.length; i++) {
-      const file = expectedBase[i], row = this.baseRows[i];
+      const file = expectedBase[i], row = this.baseIdentities[i];
       if (row.path !== file || row.digest !== plan.inputDigests[file]) throw Error('campaign base evidence path or digest differs from the plan');
     }
-    for (const row of this.pairRows) {
-      if (row.pathDigest !== plan.inputDigests[row.path]) throw Error('campaign pair evidence path digest differs from the plan');
-      const refs = plan.pairBasesByPath.get(row.path) || [];
+    for (const key of expectedPairs) {
+      const file = key.slice(key.indexOf('\0') + 1), row = this.pairIdentities.get(key);
+      if (!row) throw Error('campaign pair evidence identity is missing');
+      if (row.pathDigest !== plan.inputDigests[file]) throw Error('campaign pair evidence path digest differs from the plan');
+      const refs = plan.pairBasesByPath.get(file) || [];
       if (!refs.length || row.base !== refs[0]) throw Error('campaign pair evidence base differs from the plan');
       const baseDigest = row.base === null ? null : plan.inputDigests[row.base];
       if (row.baseDigest !== baseDigest) throw Error('campaign pair evidence base digest differs from the plan');
@@ -158,9 +153,13 @@ function probeBase(row) {
   const hasReason = Object.hasOwn(row, 'reason');
   const hasGrammar = Object.hasOwn(row, 'grammatical');
   if (hasGrammar && typeof row.grammatical !== 'boolean') throw Error('invalid base probe form');
-  if (hasSkip) return { state: 'not-run', withheld: row.skip };
+  if (hasSkip) {
+    if (typeof row.skip !== 'string' || !row.skip || hasGrammar || hasReason) throw Error('invalid base probe form');
+    return { state: 'not-run', withheld: row.skip };
+  }
+  if (hasGrammar && (!hasReason || typeof row.reason !== 'string' || !row.reason)) throw Error('invalid base probe form');
   if (row.grammatical === false) return { state: 'refused', withheld: row.reason };
-  if (row.grammatical === true) return { state: 'accepted', withheld: hasReason ? row.reason : null };
+  if (row.grammatical === true) return { state: 'accepted', withheld: row.reason };
   if (!hasReason) return { state: 'accepted', withheld: null };
   throw Error('invalid base probe form');
 }
@@ -962,7 +961,7 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
       gradePairs(plan.bars[key],key,args,source,receipt,privateLog,evidence,plan),plan.bars[key]);
     bars.b8=bindFrozenPopulation(gradeNodes(plan.base,args,source,receipt,privateLog,(a,b,row)=>{
       capture(a,b);
-      if(evidence && !row.control) evidence.base(baseEvidence(row.filename,plan.inputDigests[row.filename],row,a,b));
+      if(evidence && !row.control) evidence.base(baseEvidence(row.filename,plan.inputDigests[row.filename],row,a,b), row.shape);
     }),plan.base);
     if(evidence) {
       evidence.assertComplete(plan);
@@ -991,7 +990,7 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
     wholeFileWithholds:{native:receipt.wholeFileWithholds||{},product:bars.b8.withheldFiles,unlisted:bars.b8.unlistedWholeFileWithholds}});
   if(evidence) writeEvidenceDigests(args.private,evidenceDigest);
 }
-module.exports={run,runRegrade,runCampaign,validateRunSeal,validatePairBases,validateDryPairBase,CampaignEvidence,assertEvidenceTargetsAbsent,probeBase,syntaxCount,baseEvidence,writeEvidenceDigests,
+module.exports={run,runRegrade,runCampaign,validateRunSeal,validatePairBases,CampaignEvidence,assertEvidenceTargetsAbsent,probeBase,syntaxCount,baseEvidence,writeEvidenceDigests,
   comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,emit,isResourceRefusal,refusalReason,
   identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,
   checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};

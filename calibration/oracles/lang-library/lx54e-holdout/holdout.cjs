@@ -180,6 +180,27 @@ function validateDryPairBase(pair, baseRows) {
   return pair.base;
 }
 
+// The dry stage calls this exact writer for each supplied pool. Validation precedes
+// both the plan spool write and the bar summary update.
+function writeGeneratedPairs({ bar, ext, files, pairs, baseRows, start, save, writePair, recordPair }) {
+  const remap = new Map();
+  let next = start;
+  for (const [file, text] of files) {
+    const name = 'variant-' + next++ + '.' + ext;
+    remap.set(file, name);
+    save(name, Buffer.from(text));
+  }
+  for (const input of pairs) {
+    validateDryPairBase(input, baseRows);
+    input.a.file = remap.get(input.a.file);
+    input.b.file = remap.get(input.b.file);
+    if (!input.a.file || !input.b.file) throw Error('case references an unfrozen input');
+    writePair(bar, input);
+    recordPair(bar, input);
+  }
+  return next;
+}
+
 async function freeze(args, environment) {
   const { native, digest } = environment;
   const { record, formatPool, bump } = require('./pairs.cjs');
@@ -284,20 +305,9 @@ async function freeze(args, environment) {
     base.push({filename,skip,shape:[],control:true});
   }
   function supply(bar, ext, files, pairs) {
-    const remap = new Map();
-    for (const [file,text] of files) {
-      const name = 'variant-' + next++ + '.' + ext;
-      remap.set(file,name);
-      save(name,Buffer.from(text));
-    }
-    for (const input of pairs) {
-      validateDryPairBase(input, base);
-      input.a.file = remap.get(input.a.file);
-      input.b.file = remap.get(input.b.file);
-      if (!input.a.file || !input.b.file) throw Error('case references an unfrozen input');
-      writeAll(spool[bar].fd, Buffer.from(JSON.stringify(input) + '\n'));
-      bars[bar].push(pairSummary(input));
-    }
+    next = writeGeneratedPairs({ bar, ext, files, pairs, baseRows: base, start: next, save,
+      writePair: (name, input) => writeAll(spool[name].fd, Buffer.from(JSON.stringify(input) + '\n')),
+      recordPair: (name, input) => bars[name].push(pairSummary(input)) });
   }
   const refusalControls = [];
   const controlText = separator => `/* before${separator}after */ export function refusalProbe() { return 1; }\n`;
@@ -402,4 +412,4 @@ async function main() {
   else require('./grade.cjs').runRegrade(args,environment.digest,instrumentDigest());
 }
 if(require.main===module) main().catch(e => { console.error('TypeScript holdout: ' + e.message); process.exitCode = 1; });
-module.exports={nativeStats,cappedShapes,validateDryPairBase};
+module.exports={nativeStats,cappedShapes,validateDryPairBase,writeGeneratedPairs};
