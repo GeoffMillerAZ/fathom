@@ -1,0 +1,58 @@
+{
+ "duplicates": 1816,
+ "error_trees": 7536,
+ "flag_clear_count_positive": 0,
+ "flag_clear_count_positive_first": null,
+ "flag_read": true,
+ "flag_set_count_zero": 20,
+ "lines": 33338,
+ "not_tags": 10702,
+ "per_entry_point": {
+  "tree_sitter_c": {
+   "trees": 25,
+   "error_trees": 20
+  },
+  "tree_sitter_c_sharp": {
+   "trees": 2265,
+   "error_trees": 1409,
+   "flag_set_count_zero": 20
+  },
+  "tree_sitter_cpp": {
+   "trees": 25,
+   "error_trees": 16
+  },
+  "tree_sitter_dockerfile": {
+   "trees": 385,
+   "error_trees": 368
+  },
+  "tree_sitter_helm": {
+   "trees": 1371,
+   "error_trees": 14
+  },
+  "tree_sitter_java": {
+   "trees": 2267,
+   "error_trees": 1313
+  },
+  "tree_sitter_javascript": {
+   "trees": 4082,
+   "error_trees": 1362
+  },
+  "tree_sitter_python": {
+   "trees": 2120,
+   "error_trees": 1479
+  },
+  "tree_sitter_rust": {
+   "trees": 25,
+   "error_trees": 17
+  },
+  "tree_sitter_tsx": {
+   "trees": 873,
+   "error_trees": 43
+  },
+  "tree_sitter_typescript": {
+   "trees": 7382,
+   "error_trees": 1495
+  }
+ },
+ "trees": 20820
+}

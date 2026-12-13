@@ -1,0 +1,17 @@
+{
+ "reads": {
+  "pools": 9382,
+  "lx3": 24333
+ },
+ "raw_reads": {
+  "pools": 9381,
+  "lx3": 13255
+ },
+ "differences": {},
+ "first": {
+  "public": [],
+  "raw": [],
+  "incomplete": []
+ },
+ "base_side_failed_or_fault": []
+}

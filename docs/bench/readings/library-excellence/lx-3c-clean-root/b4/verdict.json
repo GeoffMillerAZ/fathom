@@ -1,0 +1,1883 @@
+{
+ "a": {
+  "highest": {
+   "governing": 0.979306772266286,
+   "order": "A",
+   "pool": "LX-54j/headlessui"
+  },
+  "line": 1.1,
+  "met": true,
+  "pools_over": []
+ },
+ "b": {
+  "line": 0.99,
+  "met": true,
+  "orders_over": [],
+  "per_order": {
+   "A": {
+    "base_cpu_ms": 66416.739,
+    "built_cpu_ms": 62130.301,
+    "ratio": 0.9354614805764553
+   },
+   "B": {
+    "base_cpu_ms": 66838.409,
+    "built_cpu_ms": 62065.708,
+    "ratio": 0.9285934379437428
+   },
+   "C": {
+    "base_cpu_ms": 66705.429,
+    "built_cpu_ms": 62030.608,
+    "ratio": 0.9299184328759807
+   }
+  }
+ },
+ "b4_met": true,
+ "base": "26521f2cda23fc5a679f84b5d7c2329438829c47",
+ "built": "cd1e61c6affbe1926d543c19783f38ae4a2c417c",
+ "c": {
+  "against": "c17fbd141db74b8119ac4afebf76c22ddfc93622",
+  "highest": {
+   "governing": 1.0938240524183438,
+   "pool": "LX-54j/headlessui"
+  },
+  "line": null,
+  "pools_over_1_10": []
+ },
+ "c17": "c17fbd141db74b8119ac4afebf76c22ddfc93622",
+ "orders_sha256": "fa136da64148540ea5b26b40b861b8bbe8a0e0f6f1aecfdb0cdccf25e6a25656",
+ "quiet": {
+  "after": "after 2026-12-13T03:17:13Z loadavg { 4.37 3.81 3.55 }\nafter top 123.9 /System/Library/PrivateFrameworks/MediaAnalysis.framework/Versions/A/mediaanalysisd\nafter top  35.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores\nafter top   3.7 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/155.0.8059.80/Helpers/Codex (Service).app/Contents/MacOS/Codex (Service)\nafter top   3.3 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/155.0.8059.80/Helpers/Codex (Renderer).app/Contents/MacOS/Codex (Renderer)\nafter top   2.3 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/155.0.8059.85/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)\n",
+  "before": "before 2026-12-13T03:06:16Z loadavg { 3.13 3.34 3.27 }\nbefore top 125.2 /System/Library/PrivateFrameworks/MediaAnalysis.framework/Versions/A/mediaanalysisd\nbefore top   8.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores\nbefore top   6.2 claude\nbefore top   4.8 ~/.local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex\nbefore top   3.6 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/155.0.8059.80/Helpers/Codex (Renderer).app/Contents/MacOS/Codex (Renderer)\n"
+ },
+ "ratios_vs_base": {
+  "base": "26521f2cda23fc5a679f84b5d7c2329438829c47",
+  "head": "cd1e61c6affbe1926d543c19783f38ae4a2c417c",
+  "line": 1.1,
+  "orders": [
+   "A",
+   "B",
+   "C"
+  ],
+  "pools": [
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 4171.079,
+      "head": 3917.791
+     },
+     "B": {
+      "base": 4209.022,
+      "head": 3911.847
+     },
+     "C": {
+      "base": 4202.827,
+      "head": 3930.395
+     }
+    },
+    "duplicate": null,
+    "files": 1578,
+    "governing": 0.9392751851499336,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/date-fns",
+    "ratios": {
+     "A": 0.9392751851499336,
+     "B": 0.929395712353131,
+     "C": 0.9351788688899162
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3401.834,
+      "head": 3262.776
+     },
+     "B": {
+      "base": 3418.725,
+      "head": 3253.46
+     },
+     "C": {
+      "base": 3414.916,
+      "head": 3258.896
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/gcanti/fp-ts",
+     "spread": {
+      "A": {
+       "base": 0.9823500449760393,
+       "head": 1.003383692527123
+      },
+      "B": {
+       "base": 0.9654227177522451,
+       "head": 0.9957430580996515
+      },
+      "C": {
+       "base": 0.9990278620073084,
+       "head": 1.00519826541474
+      }
+     }
+    },
+    "files": 204,
+    "governing": 0.9591226379652857,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/fp-ts",
+    "ratios": {
+     "A": 0.9591226379652857,
+     "B": 0.9516588786755297,
+     "C": 0.9543121997729959
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 356.926,
+      "head": 340.648
+     },
+     "B": {
+      "base": 358.782,
+      "head": 332.772
+     },
+     "C": {
+      "base": 355.763,
+      "head": 329.486
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/tailwindlabs/headlessui",
+     "spread": {
+      "A": {
+       "base": 1.0072184847390284,
+       "head": 1.0269854716804794
+      },
+      "B": {
+       "base": 1.0025624187892082,
+       "head": 0.9856231451369266
+      },
+      "C": {
+       "base": 1.0061398447928687,
+       "head": 0.9863698550169292
+      }
+     }
+    },
+    "files": 85,
+    "governing": 0.954393907980926,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/headlessui",
+    "ratios": {
+     "A": 0.954393907980926,
+     "B": 0.9275047243172735,
+     "C": 0.9261390307592414
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 2991.259,
+      "head": 2822.749
+     },
+     "B": {
+      "base": 3014.266,
+      "head": 2842.135
+     },
+     "C": {
+      "base": 3039.812,
+      "head": 2830.575
+     }
+    },
+    "duplicate": null,
+    "files": 435,
+    "governing": 0.9436658610972838,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/kysely",
+    "ratios": {
+     "A": 0.9436658610972838,
+     "B": 0.9428945554241066,
+     "C": 0.9311677827444592
+    },
+    "skip": {
+     "path": "site/src/components/snippets.generated.ts",
+     "reason": "generated",
+     "sha256": "6d0ad16a0b63fa6dad2d24055e886cead1567c3117e23b139bc21035ce05f63d"
+    }
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 18413.849,
+      "head": 17148.482
+     },
+     "B": {
+      "base": 18473.093,
+      "head": 17189.209
+     },
+     "C": {
+      "base": 18400.122,
+      "head": 17162.897
+     }
+    },
+    "duplicate": null,
+    "files": 2136,
+    "governing": 0.9327599567002871,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-54/T66/mikro-orm",
+    "ratios": {
+     "A": 0.9312817760154327,
+     "B": 0.9304997814930072,
+     "C": 0.9327599567002871
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 29.905,
+      "head": 28.878
+     },
+     "B": {
+      "base": 29.94,
+      "head": 28.455
+     },
+     "C": {
+      "base": 31.064,
+      "head": 29.135
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/react-bootstrap/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 0.9584935897435898,
+       "head": 0.9929512086098408
+      },
+      "B": {
+       "base": 0.9970694018915679,
+       "head": 1.02095367945176
+      },
+      "C": {
+       "base": 0.9507253473709983,
+       "head": 0.9398083932776362
+      }
+     }
+    },
+    "files": 17,
+    "governing": 0.9656579167363317,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/react-bootstrap",
+    "ratios": {
+     "A": 0.9656579167363317,
+     "B": 0.9504008016032064,
+     "C": 0.9379023950553695
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 4222.379,
+      "head": 3957.051
+     },
+     "B": {
+      "base": 4259.535,
+      "head": 3968.705
+     },
+     "C": {
+      "base": 4248.115,
+      "head": 3964.202
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/ReactiveX/rxjs",
+     "spread": {
+      "A": {
+       "base": 0.9813714213198795,
+       "head": 0.9995440602032506
+      },
+      "B": {
+       "base": 1.0005303859720662,
+       "head": 1.003659875379119
+      },
+      "C": {
+       "base": 1.0000183614219933,
+       "head": 0.9996401579673742
+      }
+     }
+    },
+    "files": 585,
+    "governing": 0.9371614911877877,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/rxjs",
+    "ratios": {
+     "A": 0.9371614911877877,
+     "B": 0.9317225941329277,
+     "C": 0.9331672989078685
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 2459.395,
+      "head": 2320.357
+     },
+     "B": {
+      "base": 2483.179,
+      "head": 2322.865
+     },
+     "C": {
+      "base": 2484.817,
+      "head": 2322.333
+     }
+    },
+    "duplicate": null,
+    "files": 194,
+    "governing": 0.9434665842615765,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54/T66/vscode-ls",
+    "ratios": {
+     "A": 0.9434665842615765,
+     "B": 0.9354400145941956,
+     "C": 0.9346092690125671
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 2330.003,
+      "head": 2196.746
+     },
+     "B": {
+      "base": 2355.168,
+      "head": 2199.953
+     },
+     "C": {
+      "base": 2349.457,
+      "head": 2189.313
+     }
+    },
+    "duplicate": null,
+    "files": 389,
+    "governing": 0.9428082281439123,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54f/eslint",
+    "ratios": {
+     "A": 0.9428082281439123,
+     "B": 0.9340959965488661,
+     "C": 0.9318378672178295
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 363.877,
+      "head": 345.232
+     },
+     "B": {
+      "base": 358.433,
+      "head": 332.139
+     },
+     "C": {
+      "base": 358.843,
+      "head": 332.831
+     }
+    },
+    "duplicate": null,
+    "files": 82,
+    "governing": 0.9487601579654663,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54f/koa",
+    "ratios": {
+     "A": 0.9487601579654663,
+     "B": 0.9266417991646975,
+     "C": 0.9275114743773739
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 1792.179,
+      "head": 1737.096
+     },
+     "B": {
+      "base": 1822.584,
+      "head": 1697.469
+     },
+     "C": {
+      "base": 1881.058,
+      "head": 1701.171
+     }
+    },
+    "duplicate": null,
+    "files": 461,
+    "governing": 0.9692647888408468,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54f/mocha",
+    "ratios": {
+     "A": 0.9692647888408468,
+     "B": 0.9313529582175636,
+     "C": 0.9043692432662895
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3164.18,
+      "head": 2953.211
+     },
+     "B": {
+      "base": 3165.712,
+      "head": 2955.259
+     },
+     "C": {
+      "base": 3175.512,
+      "head": 2950.881
+     }
+    },
+    "duplicate": null,
+    "files": 373,
+    "governing": 0.9335211162607338,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54f/openlayers",
+    "ratios": {
+     "A": 0.9333258537757018,
+     "B": 0.9335211162607338,
+     "C": 0.9292614860217817
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 9124.618,
+      "head": 8579.538
+     },
+     "B": {
+      "base": 9181.553,
+      "head": 8588.44
+     },
+     "C": {
+      "base": 9173.436,
+      "head": 8599.272
+     }
+    },
+    "duplicate": null,
+    "files": 746,
+    "governing": 0.9402627046962404,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54f/webpack",
+    "ratios": {
+     "A": 0.9402627046962404,
+     "B": 0.9354016689769149,
+     "C": 0.9374101481713069
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 1495.272,
+      "head": 1331.15
+     },
+     "B": {
+      "base": 1521.206,
+      "head": 1332.723
+     },
+     "C": {
+      "base": 1528.737,
+      "head": 1334.689
+     }
+    },
+    "duplicate": null,
+    "files": 257,
+    "governing": 0.8902393678207042,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/excalidraw",
+    "ratios": {
+     "A": 0.8902393678207042,
+     "B": 0.8760963340928185,
+     "C": 0.8730664594367769
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 1001.687,
+      "head": 901.895
+     },
+     "B": {
+      "base": 1026.0,
+      "head": 885.925
+     },
+     "C": {
+      "base": 1030.254,
+      "head": 891.976
+     }
+    },
+    "duplicate": null,
+    "files": 168,
+    "governing": 0.9003760655773709,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/grommet",
+    "ratios": {
+     "A": 0.9003760655773709,
+     "B": 0.8634746588693957,
+     "C": 0.8657826128313989
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 868.69,
+      "head": 850.714
+     },
+     "B": {
+      "base": 881.201,
+      "head": 784.012
+     },
+     "C": {
+      "base": 884.676,
+      "head": 781.819
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6-TSX/tailwindlabs/headlessui",
+     "spread": {
+      "A": {
+       "base": 0.9821765744741954,
+       "head": 1.0893224594952091
+      },
+      "B": {
+       "base": 0.9883721712757748,
+       "head": 0.9888491309233868
+      },
+      "C": {
+       "base": 0.99882693642989,
+       "head": 0.999037788216292
+      }
+     }
+    },
+    "files": 115,
+    "governing": 0.979306772266286,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/headlessui",
+    "ratios": {
+     "A": 0.979306772266286,
+     "B": 0.8897084774075381,
+     "C": 0.8837348362564373
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 467.15,
+      "head": 436.398
+     },
+     "B": {
+      "base": 476.117,
+      "head": 420.285
+     },
+     "C": {
+      "base": 480.226,
+      "head": 423.835
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6-TSX/react-bootstrap/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 0.9787817137637054,
+       "head": 1.03914429741951
+      },
+      "B": {
+       "base": 0.9961127674041529,
+       "head": 0.9965925420063454
+      },
+      "C": {
+       "base": 1.0030285561515198,
+       "head": 1.0062081572574901
+      }
+     }
+    },
+    "files": 216,
+    "governing": 0.9341710371401049,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/react-bootstrap",
+    "ratios": {
+     "A": 0.9341710371401049,
+     "B": 0.8827347059651304,
+     "C": 0.8825740380570815
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 249.674,
+      "head": 227.264
+     },
+     "B": {
+      "base": 248.011,
+      "head": 218.381
+     },
+     "C": {
+      "base": 248.761,
+      "head": 220.398
+     }
+    },
+    "duplicate": null,
+    "files": 117,
+    "governing": 0.9102429568156877,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/redash",
+    "ratios": {
+     "A": 0.9102429568156877,
+     "B": 0.8805294926434715,
+     "C": 0.8859829314080583
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 477.277,
+      "head": 419.959
+     },
+     "B": {
+      "base": 477.975,
+      "head": 421.722
+     },
+     "C": {
+      "base": 478.776,
+      "head": 421.22
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54j/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 1.0216782618002782,
+       "head": 0.9623302581588367
+      },
+      "B": {
+       "base": 1.0039024021406504,
+       "head": 1.003419108462115
+      },
+      "C": {
+       "base": 0.9969805883063391,
+       "head": 0.9938301461653709
+      }
+     }
+    },
+    "files": 216,
+    "governing": 0.882309744233485,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-6-TSX/react-bootstrap/react-bootstrap",
+    "ratios": {
+     "A": 0.8799062179824295,
+     "B": 0.882309744233485,
+     "C": 0.8797851187194011
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 884.454,
+      "head": 780.957
+     },
+     "B": {
+      "base": 891.568,
+      "head": 792.853
+     },
+     "C": {
+      "base": 885.715,
+      "head": 782.572
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54j/headlessui",
+     "spread": {
+      "A": {
+       "base": 1.0181468648194407,
+       "head": 0.9180018196479663
+      },
+      "B": {
+       "base": 1.0117646257777737,
+       "head": 1.0112766131130646
+      },
+      "C": {
+       "base": 1.0011744412643724,
+       "head": 1.000963138526948
+      }
+     }
+    },
+    "files": 115,
+    "governing": 0.8892793370780467,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-6-TSX/tailwindlabs/headlessui",
+    "ratios": {
+     "A": 0.8829820431588302,
+     "B": 0.8892793370780467,
+     "C": 0.883548319719097
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 4302.529,
+      "head": 3958.856
+     },
+     "B": {
+      "base": 4257.277,
+      "head": 3954.233
+     },
+     "C": {
+      "base": 4248.037,
+      "head": 3965.629
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/rxjs",
+     "spread": {
+      "A": {
+       "base": 1.0189821898981593,
+       "head": 1.000456147772672
+      },
+      "B": {
+       "base": 0.9994698951880898,
+       "head": 0.996353470464547
+      },
+      "C": {
+       "base": 0.9999816389151424,
+       "head": 1.0003599715655256
+      }
+     }
+    },
+    "files": 586,
+    "governing": 0.9335203530477724,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-6/ReactiveX/rxjs",
+    "ratios": {
+     "A": 0.9201230253183651,
+     "B": 0.9288174107533994,
+     "C": 0.9335203530477724
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3462.955,
+      "head": 3251.773
+     },
+     "B": {
+      "base": 3541.169,
+      "head": 3267.369
+     },
+     "C": {
+      "base": 3418.239,
+      "head": 3242.043
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/fp-ts",
+     "spread": {
+      "A": {
+       "base": 1.017967073055299,
+       "head": 0.9966277182374763
+      },
+      "B": {
+       "base": 1.0358156915224244,
+       "head": 1.0042751409268902
+      },
+      "C": {
+       "base": 1.0009730839645836,
+       "head": 0.9948286168076551
+      }
+     }
+    },
+    "files": 204,
+    "governing": 0.9484541601684376,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-6/gcanti/fp-ts",
+    "ratios": {
+     "A": 0.9390168223381476,
+     "B": 0.9226809000078787,
+     "C": 0.9484541601684376
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 31.2,
+      "head": 29.083
+     },
+     "B": {
+      "base": 30.028,
+      "head": 27.871
+     },
+     "C": {
+      "base": 32.674,
+      "head": 31.001
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 1.0433037953519477,
+       "head": 1.0070988295588337
+      },
+      "B": {
+       "base": 1.002939211756847,
+       "head": 0.9794763661922333
+      },
+      "C": {
+       "base": 1.0518284831315994,
+       "head": 1.064046679251759
+      }
+     }
+    },
+    "files": 17,
+    "governing": 0.9487972087898635,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-6/react-bootstrap/react-bootstrap",
+    "ratios": {
+     "A": 0.9321474358974359,
+     "B": 0.9281670440921806,
+     "C": 0.9487972087898635
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 354.368,
+      "head": 331.697
+     },
+     "B": {
+      "base": 357.865,
+      "head": 337.626
+     },
+     "C": {
+      "base": 353.592,
+      "head": 334.039
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/headlessui",
+     "spread": {
+      "A": {
+       "base": 0.9928332483483971,
+       "head": 0.9737236091214392
+      },
+      "B": {
+       "base": 0.9974441304190288,
+       "head": 1.0145865637733944
+      },
+      "C": {
+       "base": 0.9938976228556652,
+       "head": 1.0138184930467455
+      }
+     }
+    },
+    "files": 86,
+    "governing": 0.9447018032082174,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-6/tailwindlabs/headlessui",
+    "ratios": {
+     "A": 0.9360241331045692,
+     "B": 0.9434451538988166,
+     "C": 0.9447018032082174
+    },
+    "skip": null
+   }
+  ],
+  "trigger": false
+ },
+ "ratios_vs_c17": {
+  "base": "c17fbd141db74b8119ac4afebf76c22ddfc93622",
+  "head": "cd1e61c6affbe1926d543c19783f38ae4a2c417c",
+  "line": 1.1,
+  "orders": [
+   "A",
+   "B",
+   "C"
+  ],
+  "pools": [
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 4198.031,
+      "head": 3917.791
+     },
+     "B": {
+      "base": 4179.646,
+      "head": 3911.847
+     },
+     "C": {
+      "base": 4190.625,
+      "head": 3930.395
+     }
+    },
+    "duplicate": null,
+    "files": 1578,
+    "governing": 0.9379018642803878,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-54/T66/date-fns",
+    "ratios": {
+     "A": 0.9332448950472257,
+     "B": 0.9359278273805963,
+     "C": 0.9379018642803878
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3415.498,
+      "head": 3262.776
+     },
+     "B": {
+      "base": 3394.459,
+      "head": 3253.46
+     },
+     "C": {
+      "base": 3393.101,
+      "head": 3258.896
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/gcanti/fp-ts",
+     "spread": {
+      "A": {
+       "base": 1.0044956020389317,
+       "head": 1.003383692527123
+      },
+      "B": {
+       "base": 0.9962243097515822,
+       "head": 0.9957430580996515
+      },
+      "C": {
+       "base": 1.0000686734644555,
+       "head": 1.00519826541474
+      }
+     }
+    },
+    "files": 204,
+    "governing": 0.9604476848758702,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-54/T66/fp-ts",
+    "ratios": {
+     "A": 0.9552855835371592,
+     "B": 0.958462011177628,
+     "C": 0.9604476848758702
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 365.753,
+      "head": 340.648
+     },
+     "B": {
+      "base": 355.617,
+      "head": 332.772
+     },
+     "C": {
+      "base": 349.78,
+      "head": 329.486
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/tailwindlabs/headlessui",
+     "spread": {
+      "A": {
+       "base": 1.0323082307384013,
+       "head": 1.0269854716804794
+      },
+      "B": {
+       "base": 1.0023366066496049,
+       "head": 0.9856231451369266
+      },
+      "C": {
+       "base": 0.9916703995826694,
+       "head": 0.9863698550169292
+      }
+     }
+    },
+    "files": 85,
+    "governing": 0.9419806735662416,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-54/T66/headlessui",
+    "ratios": {
+     "A": 0.9313607817297466,
+     "B": 0.9357595390546571,
+     "C": 0.9419806735662416
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3003.713,
+      "head": 2822.749
+     },
+     "B": {
+      "base": 2999.534,
+      "head": 2842.135
+     },
+     "C": {
+      "base": 3008.756,
+      "head": 2830.575
+     }
+    },
+    "duplicate": null,
+    "files": 435,
+    "governing": 0.9475255156300946,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54/T66/kysely",
+    "ratios": {
+     "A": 0.9397532320830918,
+     "B": 0.9475255156300946,
+     "C": 0.9407791791690652
+    },
+    "skip": {
+     "path": "site/src/components/snippets.generated.ts",
+     "reason": "generated",
+     "sha256": "6d0ad16a0b63fa6dad2d24055e886cead1567c3117e23b139bc21035ce05f63d"
+    }
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 18377.046,
+      "head": 17148.482
+     },
+     "B": {
+      "base": 18353.339,
+      "head": 17189.209
+     },
+     "C": {
+      "base": 18338.276,
+      "head": 17162.897
+     }
+    },
+    "duplicate": null,
+    "files": 2136,
+    "governing": 0.9365712146438313,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54/T66/mikro-orm",
+    "ratios": {
+     "A": 0.9331468180468178,
+     "B": 0.9365712146438313,
+     "C": 0.9359056980056358
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 31.483,
+      "head": 28.878
+     },
+     "B": {
+      "base": 30.113,
+      "head": 28.455
+     },
+     "C": {
+      "base": 31.038,
+      "head": 29.135
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/react-bootstrap/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 1.0122825632616315,
+       "head": 0.9929512086098408
+      },
+      "B": {
+       "base": 1.0074943959316136,
+       "head": 1.02095367945176
+      },
+      "C": {
+       "base": 0.9424303151758061,
+       "head": 0.9398083932776362
+      }
+     }
+    },
+    "files": 17,
+    "governing": 0.9449407232756617,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54/T66/react-bootstrap",
+    "ratios": {
+     "A": 0.9172569323126767,
+     "B": 0.9449407232756617,
+     "C": 0.9386880597976673
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 4242.712,
+      "head": 3957.051
+     },
+     "B": {
+      "base": 4233.269,
+      "head": 3968.705
+     },
+     "C": {
+      "base": 4247.867,
+      "head": 3964.202
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6/ReactiveX/rxjs",
+     "spread": {
+      "A": {
+       "base": 1.0040419989246578,
+       "head": 0.9995440602032506
+      },
+      "B": {
+       "base": 0.9952841622569815,
+       "head": 1.003659875379119
+      },
+      "C": {
+       "base": 1.002491202557471,
+       "head": 0.9996401579673742
+      }
+     }
+    },
+    "files": 585,
+    "governing": 0.937503617180954,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54/T66/rxjs",
+    "ratios": {
+     "A": 0.9326701883135127,
+     "B": 0.937503617180954,
+     "C": 0.9332217793071205
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 2493.361,
+      "head": 2320.357
+     },
+     "B": {
+      "base": 2463.928,
+      "head": 2322.865
+     },
+     "C": {
+      "base": 2473.331,
+      "head": 2322.333
+     }
+    },
+    "duplicate": null,
+    "files": 194,
+    "governing": 0.9427487329175204,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54/T66/vscode-ls",
+    "ratios": {
+     "A": 0.9306141389072822,
+     "B": 0.9427487329175204,
+     "C": 0.9389495380925561
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 2354.835,
+      "head": 2196.746
+     },
+     "B": {
+      "base": 2344.093,
+      "head": 2199.953
+     },
+     "C": {
+      "base": 2355.496,
+      "head": 2189.313
+     }
+    },
+    "duplicate": null,
+    "files": 389,
+    "governing": 0.9385092656306725,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54f/eslint",
+    "ratios": {
+     "A": 0.9328662093097818,
+     "B": 0.9385092656306725,
+     "C": 0.9294488294609713
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 385.995,
+      "head": 345.232
+     },
+     "B": {
+      "base": 357.805,
+      "head": 332.139
+     },
+     "C": {
+      "base": 359.408,
+      "head": 332.831
+     }
+    },
+    "duplicate": null,
+    "files": 82,
+    "governing": 0.9282681907743044,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54f/koa",
+    "ratios": {
+     "A": 0.8943950051166466,
+     "B": 0.9282681907743044,
+     "C": 0.9260533989226728
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 1814.891,
+      "head": 1737.096
+     },
+     "B": {
+      "base": 1806.031,
+      "head": 1697.469
+     },
+     "C": {
+      "base": 1822.813,
+      "head": 1701.171
+     }
+    },
+    "duplicate": null,
+    "files": 461,
+    "governing": 0.9571351667951409,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54f/mocha",
+    "ratios": {
+     "A": 0.9571351667951409,
+     "B": 0.9398891824115976,
+     "C": 0.9332668792684713
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3168.529,
+      "head": 2953.211
+     },
+     "B": {
+      "base": 3153.916,
+      "head": 2955.259
+     },
+     "C": {
+      "base": 3177.953,
+      "head": 2950.881
+     }
+    },
+    "duplicate": null,
+    "files": 373,
+    "governing": 0.9370125900626396,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54f/openlayers",
+    "ratios": {
+     "A": 0.9320448069119771,
+     "B": 0.9370125900626396,
+     "C": 0.9285477160927176
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 9140.289,
+      "head": 8579.538
+     },
+     "B": {
+      "base": 9166.702,
+      "head": 8588.44
+     },
+     "C": {
+      "base": 9233.223,
+      "head": 8599.272
+     }
+    },
+    "duplicate": null,
+    "files": 746,
+    "governing": 0.9386506269112498,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54f/webpack",
+    "ratios": {
+     "A": 0.9386506269112498,
+     "B": 0.936917115883117,
+     "C": 0.9313402264842948
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 1344.704,
+      "head": 1331.15
+     },
+     "B": {
+      "base": 1315.775,
+      "head": 1332.723
+     },
+     "C": {
+      "base": 1319.969,
+      "head": 1334.689
+     }
+    },
+    "duplicate": null,
+    "files": 257,
+    "governing": 1.0128806216868385,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-54j/excalidraw",
+    "ratios": {
+     "A": 0.9899204583313502,
+     "B": 1.0128806216868385,
+     "C": 1.0111517770493095
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 888.374,
+      "head": 901.895
+     },
+     "B": {
+      "base": 874.95,
+      "head": 885.925
+     },
+     "C": {
+      "base": 876.891,
+      "head": 891.976
+     }
+    },
+    "duplicate": null,
+    "files": 168,
+    "governing": 1.0172028222435856,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-54j/grommet",
+    "ratios": {
+     "A": 1.0152199411509117,
+     "B": 1.0125435739185096,
+     "C": 1.0172028222435856
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 777.743,
+      "head": 850.714
+     },
+     "B": {
+      "base": 767.565,
+      "head": 784.012
+     },
+     "C": {
+      "base": 765.871,
+      "head": 781.819
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6-TSX/tailwindlabs/headlessui",
+     "spread": {
+      "A": {
+       "base": 1.0186268616056402,
+       "head": 1.0893224594952091
+      },
+      "B": {
+       "base": 0.99963404120097,
+       "head": 0.9888491309233868
+      },
+      "C": {
+       "base": 1.0030187305354088,
+       "head": 0.999037788216292
+      }
+     }
+    },
+    "files": 115,
+    "governing": 1.0938240524183438,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/headlessui",
+    "ratios": {
+     "A": 1.0938240524183438,
+     "B": 1.0214275012539655,
+     "C": 1.0208233501464345
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 418.404,
+      "head": 436.398
+     },
+     "B": {
+      "base": 415.657,
+      "head": 420.285
+     },
+     "C": {
+      "base": 418.207,
+      "head": 423.835
+     }
+    },
+    "duplicate": {
+     "partner": "LX-6-TSX/react-bootstrap/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 1.0096962735227542,
+       "head": 1.03914429741951
+      },
+      "B": {
+       "base": 1.005145951069937,
+       "head": 0.9965925420063454
+      },
+      "C": {
+       "base": 1.006546534548614,
+       "head": 1.0062081572574901
+      }
+     }
+    },
+    "files": 216,
+    "governing": 1.0430062810106977,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/react-bootstrap",
+    "ratios": {
+     "A": 1.0430062810106977,
+     "B": 1.011134180345814,
+     "C": 1.0134574504970026
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 218.888,
+      "head": 227.264
+     },
+     "B": {
+      "base": 216.335,
+      "head": 218.381
+     },
+     "C": {
+      "base": 215.848,
+      "head": 220.398
+     }
+    },
+    "duplicate": null,
+    "files": 117,
+    "governing": 1.0382661452432294,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-54j/redash",
+    "ratios": {
+     "A": 1.0382661452432294,
+     "B": 1.0094575542561306,
+     "C": 1.0210796486416367
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 414.386,
+      "head": 419.959
+     },
+     "B": {
+      "base": 413.529,
+      "head": 421.722
+     },
+     "C": {
+      "base": 415.487,
+      "head": 421.22
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54j/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 0.9903968413303889,
+       "head": 0.9623302581588367
+      },
+      "B": {
+       "base": 0.9948803941711556,
+       "head": 1.003419108462115
+      },
+      "C": {
+       "base": 0.9934960438251871,
+       "head": 0.9938301461653709
+      }
+     }
+    },
+    "files": 216,
+    "governing": 1.0198123952612754,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-6-TSX/react-bootstrap/react-bootstrap",
+    "ratios": {
+     "A": 1.013448813425164,
+     "B": 1.0198123952612754,
+     "C": 1.0137982656497075
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 763.521,
+      "head": 780.957
+     },
+     "B": {
+      "base": 767.846,
+      "head": 792.853
+     },
+     "C": {
+      "base": 763.566,
+      "head": 782.572
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54j/headlessui",
+     "spread": {
+      "A": {
+       "base": 0.981713753772133,
+       "head": 0.9180018196479663
+      },
+      "B": {
+       "base": 1.000366092773902,
+       "head": 1.0112766131130646
+      },
+      "C": {
+       "base": 0.99699035477254,
+       "head": 1.000963138526948
+      }
+     }
+    },
+    "files": 115,
+    "governing": 1.0325677284247101,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-6-TSX/tailwindlabs/headlessui",
+    "ratios": {
+     "A": 1.0228363070563875,
+     "B": 1.0325677284247101,
+     "C": 1.024891103061163
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 4225.632,
+      "head": 3958.856
+     },
+     "B": {
+      "base": 4253.327,
+      "head": 3954.233
+     },
+     "C": {
+      "base": 4237.311,
+      "head": 3965.629
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/rxjs",
+     "spread": {
+      "A": {
+       "base": 0.9959742730593073,
+       "head": 1.000456147772672
+      },
+      "B": {
+       "base": 1.0047381822416672,
+       "head": 0.996353470464547
+      },
+      "C": {
+       "base": 0.9975149881105034,
+       "head": 1.0003599715655256
+      }
+     }
+    },
+    "files": 586,
+    "governing": 0.9368671952503199,
+    "governing_order": "A",
+    "over_line": false,
+    "pool": "LX-6/ReactiveX/rxjs",
+    "ratios": {
+     "A": 0.9368671952503199,
+     "B": 0.9296799893354073,
+     "C": 0.9358833939732061
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 3400.212,
+      "head": 3251.773
+     },
+     "B": {
+      "base": 3407.324,
+      "head": 3267.369
+     },
+     "C": {
+      "base": 3392.868,
+      "head": 3242.043
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/fp-ts",
+     "spread": {
+      "A": {
+       "base": 0.9955245179473096,
+       "head": 0.9966277182374763
+      },
+      "B": {
+       "base": 1.0037900001148932,
+       "head": 1.0042751409268902
+      },
+      "C": {
+       "base": 0.9999313312512654,
+       "head": 0.9948286168076551
+      }
+     }
+    },
+    "files": 204,
+    "governing": 0.9589252445614213,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-6/gcanti/fp-ts",
+    "ratios": {
+     "A": 0.9563441926562226,
+     "B": 0.9589252445614213,
+     "C": 0.955546458040808
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 31.101,
+      "head": 29.083
+     },
+     "B": {
+      "base": 29.889,
+      "head": 27.871
+     },
+     "C": {
+      "base": 32.934,
+      "head": 31.001
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/react-bootstrap",
+     "spread": {
+      "A": {
+       "base": 0.9878664676174443,
+       "head": 1.0070988295588337
+      },
+      "B": {
+       "base": 0.9925613522398964,
+       "head": 0.9794763661922333
+      },
+      "C": {
+       "base": 1.0610864102068431,
+       "head": 1.064046679251759
+      }
+     }
+    },
+    "files": 17,
+    "governing": 0.9413068561365154,
+    "governing_order": "C",
+    "over_line": false,
+    "pool": "LX-6/react-bootstrap/react-bootstrap",
+    "ratios": {
+     "A": 0.9351146265393395,
+     "B": 0.9324835223660879,
+     "C": 0.9413068561365154
+    },
+    "skip": null
+   },
+   {
+    "cpu_ms": {
+     "A": {
+      "base": 354.306,
+      "head": 331.697
+     },
+     "B": {
+      "base": 354.788,
+      "head": 337.626
+     },
+     "C": {
+      "base": 352.718,
+      "head": 334.039
+     }
+    },
+    "duplicate": {
+     "partner": "LX-54/T66/headlessui",
+     "spread": {
+      "A": {
+       "base": 0.9687029224640673,
+       "head": 0.9737236091214392
+      },
+      "B": {
+       "base": 0.9976688403535264,
+       "head": 1.0145865637733944
+      },
+      "C": {
+       "base": 1.0083995654411344,
+       "head": 1.0138184930467455
+      }
+     }
+    },
+    "files": 86,
+    "governing": 0.9516274507593266,
+    "governing_order": "B",
+    "over_line": false,
+    "pool": "LX-6/tailwindlabs/headlessui",
+    "ratios": {
+     "A": 0.9361879279492867,
+     "B": 0.9516274507593266,
+     "C": 0.9470426799879791
+    },
+    "skip": null
+   }
+  ],
+  "trigger": false
+ },
+ "runs": {
+  "1-base-A.json": {
+   "binary_sha256": "204f7db0395adeae48b6ece8fbfe1c287c0762a2247f4463f607c268e2c8affb",
+   "finished_at": "2026-12-13T03:08:30.396344Z",
+   "order": "A",
+   "started_at": "2026-12-13T03:07:23.477392Z",
+   "tree": "26521f2cda23fc5a679f84b5d7c2329438829c47"
+  },
+  "2-c17-A.json": {
+   "binary_sha256": "3eeea315a506146ceee553f16248380a327eac0bdede533a1cb3f25c04b63979",
+   "finished_at": "2026-12-13T03:09:36.957104Z",
+   "order": "A",
+   "started_at": "2026-12-13T03:08:30.598455Z",
+   "tree": "c17fbd141db74b8119ac4afebf76c22ddfc93622"
+  },
+  "3-built-A.json": {
+   "binary_sha256": "d00e411b59c88ec7078a672e18da30df46f4acebd5bb826d5026b1318555a591",
+   "finished_at": "2026-12-13T03:10:39.818849Z",
+   "order": "A",
+   "started_at": "2026-12-13T03:09:37.156690Z",
+   "tree": "cd1e61c6affbe1926d543c19783f38ae4a2c417c"
+  },
+  "4-base-B.json": {
+   "binary_sha256": "204f7db0395adeae48b6ece8fbfe1c287c0762a2247f4463f607c268e2c8affb",
+   "finished_at": "2026-12-13T03:11:47.324126Z",
+   "order": "B",
+   "started_at": "2026-12-13T03:10:40.016661Z",
+   "tree": "26521f2cda23fc5a679f84b5d7c2329438829c47"
+  },
+  "5-c17-B.json": {
+   "binary_sha256": "3eeea315a506146ceee553f16248380a327eac0bdede533a1cb3f25c04b63979",
+   "finished_at": "2026-12-13T03:12:53.665858Z",
+   "order": "B",
+   "started_at": "2026-12-13T03:11:47.524345Z",
+   "tree": "c17fbd141db74b8119ac4afebf76c22ddfc93622"
+  },
+  "6-built-B.json": {
+   "binary_sha256": "d00e411b59c88ec7078a672e18da30df46f4acebd5bb826d5026b1318555a591",
+   "finished_at": "2026-12-13T03:13:56.434311Z",
+   "order": "B",
+   "started_at": "2026-12-13T03:12:53.864838Z",
+   "tree": "cd1e61c6affbe1926d543c19783f38ae4a2c417c"
+  },
+  "7-built-C.json": {
+   "binary_sha256": "d00e411b59c88ec7078a672e18da30df46f4acebd5bb826d5026b1318555a591",
+   "finished_at": "2026-12-13T03:14:59.187282Z",
+   "order": "C",
+   "started_at": "2026-12-13T03:13:56.638961Z",
+   "tree": "cd1e61c6affbe1926d543c19783f38ae4a2c417c"
+  },
+  "8-base-C.json": {
+   "binary_sha256": "204f7db0395adeae48b6ece8fbfe1c287c0762a2247f4463f607c268e2c8affb",
+   "finished_at": "2026-12-13T03:16:06.620550Z",
+   "order": "C",
+   "started_at": "2026-12-13T03:14:59.384767Z",
+   "tree": "26521f2cda23fc5a679f84b5d7c2329438829c47"
+  },
+  "9-c17-C.json": {
+   "binary_sha256": "3eeea315a506146ceee553f16248380a327eac0bdede533a1cb3f25c04b63979",
+   "finished_at": "2026-12-13T03:17:13.097686Z",
+   "order": "C",
+   "started_at": "2026-12-13T03:16:06.819690Z",
+   "tree": "c17fbd141db74b8119ac4afebf76c22ddfc93622"
+  }
+ },
+ "stamps": {
+  "end": "2026-12-13T03:17:13Z",
+  "start": "2026-12-13T03:07:23Z"
+ }
+}
