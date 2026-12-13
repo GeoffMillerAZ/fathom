@@ -1,10 +1,12 @@
 """Fixtures for the LX-74f predictor, through the independent oracle. Run: python3 test_lx74f_count.py NODE RUNTIME."""
 import base64
 import collections
+import gzip
 import importlib.util
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -12,7 +14,7 @@ NODE, RUNTIME = sys.argv[1], sys.argv[2]
 _SPEC = importlib.util.spec_from_file_location("lx74f_count", HERE / "lx74f-count.py")
 C = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(C)
-P = C.P
+P = C.load(HERE / "lx74f_predict.py", "lx74f_predict")
 FAILS = []
 
 
@@ -93,6 +95,59 @@ check("block quote: rejected, every member no-fingerprint",
 # A side with container headings and no exact section is rejected.
 states, _, _, _, _ = run("- a\n  ## In\n", "- a\n  ## In\n")
 check("no exact section: rejected", states == ["rejected", "rejected"], str(states))
+
+
+# The reproduction boundary (foreman FIX 13:00:02Z): the oracles' reproduction stands whatever the predictor does.
+def git(repo, *args, data=None):
+    return subprocess.run(["git", "-C", repo, *args], input=data, capture_output=True, check=True).stdout.decode().strip()
+
+
+def driver(sel, out, *extra):
+    return subprocess.run([sys.executable, "-E", "-s", str(HERE / "lx74f-count.py"), str(sel), NODE, RUNTIME, str(out),
+                           *extra], capture_output=True, text=True)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp); repo = tmp / "repo"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    blob = lambda text: git(str(repo), "hash-object", "-w", "--stdin", data=text.encode())
+    cb = "# T\n\n## A\n\nx\n\n## A\n\ny\n\n## N\n\n- i\n  ## In\n"
+    sel = tmp / "selection.json"
+    sel.write_text(json.dumps({"selection": [
+        {"name": "book", "root": str(repo), "files": [{"path": "a.md", "before": blob("# A\n\nx\n"), "after": blob("# A\n\ny\n")}]},
+        {"name": "S2", "root": str(repo), "files": [{"path": "CHANGELOG.md", "before": blob(cb), "after": blob(cb + "\nmore\n")}]}]}))
+    fail = tmp / "fail_predict.py"
+    fail.write_text("ANSWERED = frozenset()\n\ndef predict(*args):\n    raise RuntimeError('intentional')\n")
+    right = json.dumps({"excluded_n1": 4, "excluded_revisions": 1, "container_headings": 2})
+    wrong = json.dumps({"excluded_n1": 5, "excluded_revisions": 1, "container_headings": 2})
+
+    r = driver(sel, tmp / "o1", "--predictor", str(fail), "--expect", wrong)
+    rep = json.loads((tmp / "o1" / "reproduce.json").read_text())
+    check("drift: exit 3 before the predictor, the difference written",
+          r.returncode == 3 and rep["differences"] == {"excluded_n1": [5, 4]} and not (tmp / "o1" / "members.jsonl.gz").exists()
+          and not (tmp / "o1" / "stop.json").exists(), r.stderr[-300:])
+
+    r = driver(sel, tmp / "o2", "--predictor", str(fail), "--expect", right)
+    rep = json.loads((tmp / "o2" / "reproduce.json").read_text())
+    stop = json.loads((tmp / "o2" / "stop.json").read_text()) if (tmp / "o2" / "stop.json").exists() else {}
+    check("failing predictor: the reproduction stands and a reasoned STOP names the revision",
+          r.returncode == 5 and rep["differences"] == {} and rep["got"]["container_headings"] == 2
+          and "intentional" in stop.get("error", "") and stop.get("k") == 1, r.stderr[-300:])
+
+    r = driver(sel, tmp / "o3", "--expect", right)
+    check("real predictor: exit 0", r.returncode == 0, r.stderr[-300:])
+    rows = [json.loads(x) for x in gzip.open(tmp / "o3" / "members.jsonl.gz", "rt")]
+    count = json.loads((tmp / "o3" / "count.json").read_text())
+    ex = [m for row in rows if row["excluded"] for m in row["members"] if m[8]]
+    check("receipt: one line per revision, every member with side, section, stratum, outcome and rule",
+          len(rows) == 2 and all(len(m) == len(C.MEMBER) for row in rows for m in row["members"]))
+    check("receipt: the excluded endpoints rejoin to their class",
+          len(ex) == 4 and count["excluded_endpoints"]["pooled"]["endpoints"] == 4
+          and count["reproduce_from_receipt"] == {"excluded_revisions": 1, "excluded_n1": 4, "container_headings": 2})
+    r = subprocess.run([sys.executable, "-E", "-s", str(HERE / "lx74f-count.py"), "replay", str(tmp / "o3")],
+                       capture_output=True, text=True)
+    check("replay: count.json recomputes from the receipt alone", r.returncode == 0 and '"replay_equal": true' in r.stdout,
+          r.stdout + r.stderr[-300:])
 
 print("ALL PASSED" if not FAILS else f"{len(FAILS)} FAILED")
 sys.exit(1 if FAILS else 0)

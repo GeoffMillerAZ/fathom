@@ -4,11 +4,15 @@ No product run. Two modules: the independent oracle `lx74f-oracle.cjs` and the p
 unchanged LX-74d native oracle (`../lx74d-holdout/lx74d-native.cjs`) runs beside them, read only, for the reader's
 skip rule and as a check on the extents both oracles compute.
 
-Order:
-1. Record every source digest, before any revision is read.
-2. Reproduce T143-R1 on the three later subjects: 15,873 excluded repeat endpoints, 31 revisions, 190 container
-   headings. Any difference stops the count (exit 3) and is written by cause.
-3. Count every revision of the selection.
+Order, each step complete before the next starts:
+1. Record every source digest, before any revision is read (`digests.json`).
+2. Reproduce T143-R1 from the two oracles alone, with no predictor loaded or called: 15,873 excluded repeat
+   endpoints, 31 revisions and 190 container headings on the three later subjects (`reproduce.json`, with every
+   excluded revision). Any difference stops here (exit 3).
+3. Load the predictor and count every revision of the selection. Every member's disposition goes to the receipt
+   `members.jsonl.gz`, one line per revision. If the predictor raises, `stop.json` names the revision and the error
+   (exit 5), and the reproduction stands.
+4. Compute `count.json` from the receipt alone. `replay OUT` recomputes it from the receipt and compares.
 
 Exit 4 if a check of step 3 fails, after every output is written: the two oracles disagree on a shared field, or the
 predictor differs from the LX-74d counter on a revision with no container heading.
@@ -16,22 +20,32 @@ predictor differs from the LX-74d counter on a revision with no container headin
 import argparse
 import base64
 import collections
+import gzip
 import hashlib
 import importlib.util
 import json
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-_SPEC = importlib.util.spec_from_file_location("lx74f_predict", HERE / "lx74f_predict.py")
-P = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(P)
-COUNT = P.COUNT
+_SPEC = importlib.util.spec_from_file_location("lx74d_count", HERE.parent / "lx74d-holdout" / "lx74d-count.py")
+COUNT = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(COUNT)
 REPRODUCE = {"excluded_n1": 15873, "excluded_revisions": 31, "container_headings": 190}
 REPRODUCE_SUBJECTS = ("S1", "S2", "S3")
 FLOOR_MEMBERS, FLOOR_FILES, FLOOR_PER_FILE = 30, 2, 5
 SHARED = ("name", "level", "start", "end", "spanStart", "spanEnd", "body", "rawBody", "heading")
+# One member of the receipt, in this order.
+MEMBER = ("side", "index", "start", "name", "cause", "stratum", "outcome", "rule", "repeat", "floor", "name_disjunct")
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class Lines:
@@ -77,18 +91,6 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def tree():
-    return collections.defaultdict(tree)
-
-
-def plain(d):
-    if isinstance(d, collections.Counter):
-        return dict(sorted(d.items()))
-    if isinstance(d, dict):
-        return {str(k): plain(v) for k, v in sorted(d.items(), key=lambda kv: str(kv[0]))}
-    return d
-
-
 def native_usable(side, skip):
     """LX-74d's whole-file usability, from the new oracle (a container heading withholds the file)."""
     if not side["present"]:
@@ -123,191 +125,248 @@ def lx74d_answered(nat):
     return path_answer + sum(v for n, v in basebyname.items() if COUNT.scrubbed(n) not in tier_names)
 
 
+def revisions(subjects, ora_p, nat_p):
+    """Read every revision through both oracles; yields (subject, site, raws, oracle result, native sides)."""
+    for subject in subjects:
+        blobs = Blobs(subject["root"])
+        try:
+            for site in subject["files"]:
+                raws = [blobs.blob(site[k]) for k in ("before", "after")]
+                b64 = [base64.b64encode(r).decode() for r in raws]
+                res = ora_p.ask({"path": site["path"], "before": b64[0], "after": b64[1]})
+                nat = [nat_p.ask({"path": site["path"], "source": x}) for x in b64]
+                yield subject["name"], site, raws, res, nat
+        finally:
+            blobs.close()
+
+
+def n1_of(sides, skips):
+    """N1 as LX-74d counts it: raw names over every section, containers included; and LX-74d's usability."""
+    names = [collections.Counter(x["name"] for x in sd["sections"]) for sd in sides]
+    rep = {n for g in names for n, k in g.items() if k >= 2}
+    n1 = sum(g.get(n, 0) for g in names for n in rep)
+    return rep, n1, all(native_usable(sides[i], skips[i]) for i in (0, 1))
+
+
+def reproduce(selection, ora_p, nat_p, out, expect):
+    """Step 2: the two oracles alone. No predictor is loaded or called here."""
+    got = collections.Counter(); rows = []; agree = collections.Counter()
+    subjects = [x for x in selection if x["name"] in REPRODUCE_SUBJECTS]
+    for name, site, _, res, nat in revisions(subjects, ora_p, nat_p):
+        sides = res["sides"]
+        for i in (0, 1):
+            agree["sides"] += 1
+            agree["disagreeing-sides"] += bool(agreement(sides[i], nat[i]))
+        _, n1, usable = n1_of(sides, [x["skip"] for x in nat])
+        got["revisions"] += 1
+        if not usable and n1 > 0:
+            containers = sum(x["container"] for sd in sides for x in sd["sections"])
+            got["excluded_revisions"] += 1; got["excluded_n1"] += n1; got["container_headings"] += containers
+            rows.append({"subject": name, "path": site["path"], "before": site["before"], "after": site["after"],
+                         "n1": n1, "container_headings": containers,
+                         "file_causes": [sd["file_causes"] for sd in sides]})
+    numbers = {k: got[k] for k in expect}
+    diff = {k: [expect[k], numbers[k]] for k in expect if expect[k] != numbers[k]}
+    doc = {"expected": expect, "got": numbers, "differences": diff, "revisions_read": got["revisions"],
+           "oracle_agreement": dict(agree), "excluded": rows}
+    (out / "reproduce.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    print(json.dumps({"reproduce": numbers, "differences": diff}, sort_keys=True), flush=True)
+    return not diff, {(r["subject"], r["path"], r["before"], r["after"]) for r in rows}
+
+
+def receipt_row(P, k, name, site, raws, res, nat, excluded_ids):
+    """Step 3 for one revision: every member's predicted disposition."""
+    sides, strata = res["sides"], res["strata"]
+    skips = [x["skip"] for x in nat]
+    agree = [agreement(sides[i], nat[i]) for i in (0, 1)]
+    rep, n1, usable = n1_of(sides, skips)
+    states, members = P.predict(sides, raws, skips)
+    containers_any = any(x["container"] for sd in sides for x in sd["sections"])
+    lx74d = None
+    if not containers_any and all(x["usable"] for x in nat):
+        lx74d = [sum(o in P.ANSWERED for _, _, o, _ in members), lx74d_answered(nat)]
+    first = [min((x["start"] for x in sd["sections"] if x["container"]), default=None) for sd in sides]
+    cnames = [{COUNT.scrubbed(x["name"]) for x in sd["sections"] if x["container"]} for sd in sides]
+    rows = []
+    for i, j, outcome, rule in members:
+        x = sides[i]["sections"][j]
+        cause = x["cause"]
+        if cause is None:
+            stratum = strata.get(f"{i}:{x['start']}")
+            if stratum is None:
+                raise ValueError("an admitted section with no stratum")
+        else:
+            stratum = cause if cause in ("container-heading", "meets-heading-list") else "file-withheld"
+        floor, disjunct = None, False
+        # Floors of item e as T146-R6 words them: document order alone.
+        if cause is None and states[i] == "partial" and x["body"]:
+            disjunct = COUNT.scrubbed(x["name"]) in cnames[i]
+            if first[i] is not None and x["start"] > first[i] and outcome in P.ANSWERED:
+                floor = ["\x1f".join(x["_path"]), hashlib.sha256("\n".join(x["body"]).encode()).hexdigest()]
+        rows.append([i, j, x["start"], x["name"], cause, stratum, outcome, rule, int(x["name"] in rep), floor, disjunct])
+    rid = (name, site["path"], site["before"], site["after"])
+    return {"k": k, "subject": name, "path": site["path"], "before": site["before"], "after": site["after"],
+            "states": states, "n1": n1, "usable": usable, "excluded": rid in excluded_ids,
+            "agreement": agree, "lx74d": lx74d, "members": rows}
+
+
+def bump(d, *keys, by=1):
+    for k in keys[:-1]:
+        d = d.setdefault(k, {})
+    d[keys[-1]] = d.get(keys[-1], 0) + by
+
+
+def aggregate(rows, answered):
+    """Step 4: count.json from the receipt alone."""
+    census, admission, outcomes, suppressed, statuses, ex, checks = {}, {}, {}, {}, {}, {}, collections.Counter()
+    floors = {"core": collections.defaultdict(set), "candidate": collections.defaultdict(set)}
+    disjunct = collections.Counter(); ex_revisions = []; disagreements = []; reproduced = collections.Counter()
+    for r in rows:
+        name = r["subject"]
+        bump(census, name, "revisions"); bump(census, name, "n1_all", by=r["n1"])
+        bump(census, name, "n1_usable", by=r["n1"] if r["usable"] else 0)
+        for st in r["states"]:
+            bump(statuses, name, st)
+        for i, causes in enumerate(r["agreement"]):
+            checks["sides"] += 1
+            if causes:
+                checks["oracle-disagreement-sides"] += 1
+                disagreements.append({"k": r["k"], "side": i, "causes": causes})
+        if r["lx74d"] is not None:
+            checks["lx74d-compared-revisions"] += 1
+            if r["lx74d"][0] != r["lx74d"][1]:
+                checks["lx74d-differing-revisions"] += 1
+                disagreements.append({"k": r["k"], "predictor": r["lx74d"][0], "lx74d": r["lx74d"][1]})
+        partial = "partial" in r["states"]
+        got_answer = got_answer_ex = 0
+        if r["excluded"]:
+            reproduced["excluded_revisions"] += 1; reproduced["excluded_n1"] += r["n1"]
+        for m in (dict(zip(MEMBER, row)) for row in r["members"]):
+            ok = m["outcome"] in answered
+            got_answer += ok
+            st = m["stratum"]
+            if r["excluded"] and m["cause"] == "container-heading":
+                reproduced["container_headings"] += 1
+            for scope in (name, "pooled"):
+                bump(outcomes, scope, st, m["outcome"])
+                if m["repeat"]:
+                    bump(outcomes, scope + ":repeat", st, m["outcome"])
+                    bump(admission, scope, "repeat_endpoints")
+                    if m["cause"] is None and r["states"][m["side"]] in ("whole", "partial"):
+                        bump(admission, scope, "admitted"); bump(admission, scope, "admitted:" + st)
+                if partial:
+                    bump(suppressed, scope, st, "members_in_partial_revisions")
+                    if m["rule"] == "rule1-suppressed":
+                        bump(suppressed, scope, st, "suppressed")
+            if r["excluded"] and m["repeat"]:
+                got_answer_ex += ok
+                for scope in ("pooled", f"{name}:{r['path']}"):
+                    bump(ex, scope, m["outcome"]); bump(ex, scope, "endpoints"); bump(ex, scope, "answered", by=int(ok))
+            if m["name_disjunct"]:
+                disjunct[st] += 1
+            if m["floor"] is not None:
+                floors[st][(name, r["path"])].add((name, r["path"], m["floor"][0], m["floor"][1]))
+        if r["excluded"]:
+            ex_revisions.append({"k": r["k"], "subject": name, "path": r["path"], "states": r["states"],
+                                 "answered_members": got_answer, "answered_excluded": got_answer_ex})
+
+    def floor_doc(by_file):
+        per = {f"{x}:{f}": len(t) for (x, f), t in sorted(by_file.items())}
+        n = sum(per.values()); files5 = sum(1 for v in per.values() if v >= FLOOR_PER_FILE)
+        return {"members": n, "files": per, "files_with_5": files5, "met": n >= FLOOR_MEMBERS and files5 >= FLOOR_FILES}
+
+    pooled = ex.get("pooled", {})
+    line = {"pooled": {"endpoints": pooled.get("endpoints", 0), "answered": pooled.get("answered", 0)},
+            "files": {k: {"endpoints": v["endpoints"], "answered": v["answered"]} for k, v in sorted(ex.items()) if k != "pooled"}}
+    halves = [line["pooled"]] + list(line["files"].values())
+    line["half_met"] = all(2 * h["answered"] >= h["endpoints"] for h in halves)
+    floor_docs = {k: floor_doc(v) for k, v in floors.items()}
+    line["floors_met"] = all(d["met"] for d in floor_docs.values())
+    line["met"] = line["half_met"] and line["floors_met"]
+    return {"reproduce_from_receipt": dict(reproduced), "census": census, "statuses": statuses, "admission": admission,
+            "outcomes": outcomes, "suppressed": suppressed, "excluded_endpoints": ex,
+            "excluded_revisions": {"count": len(ex_revisions),
+                                   "no_answered_member": sum(x["answered_members"] == 0 for x in ex_revisions),
+                                   "no_answered_excluded_endpoint": sum(x["answered_excluded"] == 0 for x in ex_revisions),
+                                   "rows": ex_revisions},
+            "floors": floor_docs, "r6_name_disjunct_admitted_members": dict(sorted(disjunct.items())),
+            "line_T146_R4": line, "checks": dict(sorted(checks.items())), "disagreements": disagreements}
+
+
+def read_receipt(out):
+    with gzip.open(out / "members.jsonl.gz", "rt") as f:
+        for line in f:
+            yield json.loads(line)
+
+
+def replay(out, predictor):
+    P = load(predictor, "lx74f_predict")
+    again = aggregate(read_receipt(out), P.ANSWERED)
+    stored = json.loads((out / "count.json").read_text())
+    same = json.loads(json.dumps(again, sort_keys=True)) == stored
+    print(json.dumps({"replay_equal": same}), flush=True)
+    return 0 if same else 6
+
+
 def main():
+    if sys.argv[1:2] == ["replay"]:
+        return replay(Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "lx74f_predict.py")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for a in ("selection", "node", "runtime", "out"):
         p.add_argument(a, type=Path)
+    # Test hooks only; the sealed run passes neither.
+    p.add_argument("--predictor", type=Path, default=HERE / "lx74f_predict.py")
+    p.add_argument("--expect", type=json.loads, default=REPRODUCE)
     a = p.parse_args()
     a.out.mkdir()
     oracle, native = HERE / "lx74f-oracle.cjs", HERE.parent / "lx74d-holdout" / "lx74d-native.cjs"
-    sources = {"lx74f-oracle.cjs": oracle, "lx74f_predict.py": HERE / "lx74f_predict.py", "lx74f-count.py": Path(__file__),
+    sources = {"lx74f-oracle.cjs": oracle, "predictor": a.predictor, "lx74f-count.py": Path(__file__),
                "lx74d-native.cjs": native, "lx74d-count.py": HERE.parent / "lx74d-holdout" / "lx74d-count.py",
                "t53-native.cjs": a.runtime / "t53-native.cjs", "skip.cjs": a.runtime / "skip.cjs",
                "node": a.node, "selection": a.selection}
     digests = {k: sha(v) for k, v in sorted(sources.items())}
     (a.out / "digests.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"digests": digests}, sort_keys=True), flush=True)
+    selection = json.loads(a.selection.read_bytes())["selection"]
 
-    plan = json.loads(a.selection.read_bytes())
-    subjects = sorted(plan["selection"], key=lambda s: (s["name"] not in REPRODUCE_SUBJECTS, plan["selection"].index(s)))
-    ora_p = Lines([str(a.node), str(oracle), str(a.runtime), str(HERE.parent / "lx74d-holdout")])
-    nat_p = Lines([str(a.node), str(native), str(a.runtime)])
+    def procs():
+        return (Lines([str(a.node), str(oracle), str(a.runtime), str(HERE.parent / "lx74d-holdout")]),
+                Lines([str(a.node), str(native), str(a.runtime)]))
 
-    repro = collections.Counter(); repro_files = collections.Counter(); excluded_ids = set()
-    census = tree(); admission = tree(); outcomes = tree(); suppressed = tree(); statuses = tree()
-    checks = collections.Counter(); disagreements = []
-    ex = tree(); ex_revisions = []
-    floors = {"core": collections.defaultdict(set), "candidate": collections.defaultdict(set)}
-    r6_disjunct = collections.Counter()
-    rows_f = (a.out / "rows.jsonl").open("x")
-    reproduced = False
-
-    def reproduce():
-        got = {k: repro[k] for k in REPRODUCE}
-        diff = {k: [REPRODUCE[k], got[k]] for k in REPRODUCE if REPRODUCE[k] != got[k]}
-        doc = {"expected": REPRODUCE, "got": got, "differences": diff,
-               "files": [[s, f, n] for (s, f), n in sorted(repro_files.items())]}
-        (a.out / "reproduce.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
-        print(json.dumps({"reproduce": got, "differences": diff}, sort_keys=True), flush=True)
-        return not diff
-
+    ora_p, nat_p = procs()
     try:
-        for subject in subjects:
-            if subject["name"] not in REPRODUCE_SUBJECTS and not reproduced:
-                if not reproduce():
-                    return 3
-                reproduced = True
-            name = subject["name"]
-            blobs = Blobs(subject["root"])
-            try:
-                for site in subject["files"]:
-                    path = site["path"]
-                    raws = [blobs.blob(site[k]) for k in ("before", "after")]
-                    b64 = [base64.b64encode(r).decode() for r in raws]
-                    res = ora_p.ask({"path": path, "before": b64[0], "after": b64[1]})
-                    sides, strata = res["sides"], res["strata"]
-                    nat = [nat_p.ask({"path": path, "source": s}) for s in b64]
-                    skips = [n["skip"] for n in nat]
-                    for i in (0, 1):
-                        causes = agreement(sides[i], nat[i])
-                        checks["sides"] += 1
-                        if causes:
-                            checks["oracle-disagreement-sides"] += 1
-                            disagreements.append({"subject": name, "path": path, "side": i, "causes": causes,
-                                                  "blob": site[("before", "after")[i]]})
-                    # N1 as LX-74d counts it: raw names over every section, containers included.
-                    names = [collections.Counter(s["name"] for s in sd["sections"]) for sd in sides]
-                    rep = {n for g in names for n, k in g.items() if k >= 2}
-                    n1 = sum(g.get(n, 0) for g in names for n in rep)
-                    usable = all(native_usable(sides[i], skips[i]) for i in (0, 1))
-                    census[name]["n1_all"] = census[name].get("n1_all", 0) + n1
-                    census[name]["n1_usable"] = census[name].get("n1_usable", 0) + (n1 if usable else 0)
-                    census[name]["revisions"] = census[name].get("revisions", 0) + 1
-                    rid = (name, path, site["before"], site["after"])
-                    excluded = (not usable) and n1 > 0 and name in REPRODUCE_SUBJECTS
-                    if excluded:
-                        repro["excluded_revisions"] += 1
-                        repro["excluded_n1"] += n1
-                        repro["container_headings"] += sum(s["container"] for sd in sides for s in sd["sections"])
-                        repro_files[(name, path)] += n1
-                        excluded_ids.add(rid)
-                    states, members = P.predict(sides, raws, skips)
-                    containers_any = any(s["container"] for sd in sides for s in sd["sections"])
-                    for st in states:
-                        statuses[name][st] = statuses[name].get(st, 0) + 1
-                    if not containers_any and all(n["usable"] for n in nat):
-                        mine = sum(o in P.ANSWERED for _, _, o, _ in members)
-                        theirs = lx74d_answered(nat)
-                        checks["lx74d-compared-revisions"] += 1
-                        if mine != theirs:
-                            checks["lx74d-differing-revisions"] += 1
-                            disagreements.append({"subject": name, "path": path, "predictor": mine, "lx74d": theirs,
-                                                  "before": site["before"], "after": site["after"]})
-                    partial_rev = "partial" in states
-                    answered_rev = answered_ex = 0
-                    first_container = [min((s["start"] for s in sd["sections"] if s["container"]), default=None) for sd in sides]
-                    container_names = [{P.key(s) for s in sd["sections"] if s["container"]} for sd in sides]
-                    for i, j, outcome, rule in members:
-                        s = sides[i]["sections"][j]
-                        cause = s["cause"]
-                        stratum = strata.get(f"{i}:{s['start']}") if cause is None else (
-                            "container-heading" if cause == "container-heading" else
-                            "meets-heading-list" if cause == "meets-heading-list" else "file-withheld")
-                        if cause is None and stratum is None:
-                            raise ValueError("an admitted section with no stratum")
-                        is_rep = s["name"] in rep
-                        answered = outcome in P.ANSWERED
-                        answered_rev += answered
-                        for scope in (name, "pooled"):
-                            o = outcomes[scope][stratum]
-                            o[outcome] = o.get(outcome, 0) + 1
-                            if is_rep:
-                                r = outcomes[scope + ":repeat"][stratum]
-                                r[outcome] = r.get(outcome, 0) + 1
-                                ad = admission[scope]
-                                ad["repeat_endpoints"] = ad.get("repeat_endpoints", 0) + 1
-                                if cause is None and states[i] in ("whole", "partial"):
-                                    ad["admitted"] = ad.get("admitted", 0) + 1
-                                    ad["admitted:" + stratum] = ad.get("admitted:" + stratum, 0) + 1
-                            if partial_rev:
-                                su = suppressed[scope][stratum]
-                                su["members_in_partial_revisions"] = su.get("members_in_partial_revisions", 0) + 1
-                                if rule == "rule1-suppressed":
-                                    su["suppressed"] = su.get("suppressed", 0) + 1
-                        if rid in excluded_ids and is_rep:
-                            answered_ex += answered
-                            for scope in ("pooled", f"{name}:{path}"):
-                                e = ex[scope]
-                                e[outcome] = e.get(outcome, 0) + 1
-                                e["endpoints"] = e.get("endpoints", 0) + 1
-                                e["answered"] = e.get("answered", 0) + answered
-                        # Floors of item e as T146-R6 words them: document order alone.
-                        if cause is None and states[i] == "partial" and s["body"]:
-                            if P.key(s) in container_names[i]:
-                                r6_disjunct[stratum] += 1
-                            if first_container[i] is not None and s["start"] > first_container[i] and answered:
-                                body = hashlib.sha256("\n".join(s["body"]).encode()).hexdigest()
-                                triple = (name, path, s["_path"], body)
-                                floors[stratum][(name, path)].add(triple)
-                    if rid in excluded_ids:
-                        ex_revisions.append({"subject": name, "path": path, "answered_members": answered_rev,
-                                             "answered_excluded": answered_ex, "states": states})
-                    rows_f.write(json.dumps({"subject": name, "path": path, "before": site["before"],
-                                             "after": site["after"], "states": states, "n1": n1, "usable": usable,
-                                             "excluded": rid in excluded_ids,
-                                             "outcomes": plain(collections.Counter(o for _, _, o, _ in members))},
-                                            sort_keys=True) + "\n")
-            finally:
-                blobs.close()
+        ok, excluded_ids = reproduce(selection, ora_p, nat_p, a.out, a.expect)
     finally:
-        rows_f.close()
-        for s in (ora_p, nat_p):
-            s.close()
-    if not reproduced and not reproduce():
+        ora_p.close(); nat_p.close()
+    if not ok:
         return 3
 
-    def floor_doc(by_file):
-        per = {f"{s}:{f}": len(t) for (s, f), t in sorted(by_file.items())}
-        members = sum(per.values())
-        files5 = sum(1 for n in per.values() if n >= FLOOR_PER_FILE)
-        return {"members": members, "files": per, "files_with_5": files5,
-                "met": members >= FLOOR_MEMBERS and files5 >= FLOOR_FILES}
+    P = load(a.predictor, "lx74f_predict")
+    ora_p, nat_p = procs()
+    k = 0
+    try:
+        with gzip.GzipFile(a.out / "members.jsonl.gz", "xb", mtime=0) as f:
+            for name, site, raws, res, nat in revisions(selection, ora_p, nat_p):
+                k += 1
+                try:
+                    row = receipt_row(P, k, name, site, raws, res, nat, excluded_ids)
+                except Exception as e:
+                    stop = {"k": k, "subject": name, "path": site["path"], "before": site["before"],
+                            "after": site["after"], "error": repr(e), "trace": traceback.format_exc().splitlines()[-6:]}
+                    (a.out / "stop.json").write_text(json.dumps(stop, indent=1, sort_keys=True) + "\n")
+                    print(json.dumps({"stop": stop["error"], "k": k}), flush=True)
+                    return 5
+                f.write((json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode())
+    finally:
+        ora_p.close(); nat_p.close()
 
-    line = {}
-    pooled = ex["pooled"]
-    line["pooled"] = {"endpoints": pooled.get("endpoints", 0), "answered": pooled.get("answered", 0)}
-    line["files"] = {k: {"endpoints": v["endpoints"], "answered": v["answered"]} for k, v in sorted(ex.items()) if k != "pooled"}
-    halves = [line["pooled"]] + list(line["files"].values())
-    line["met"] = all(2 * h["answered"] >= h["endpoints"] for h in halves) and all(floor_doc(floors[k])["met"] for k in floors)
-    summary = {
-        "reproduce": {k: repro[k] for k in REPRODUCE},
-        "census": plain(census), "statuses": plain(statuses), "admission": plain(admission),
-        "outcomes": plain(outcomes), "suppressed": plain(suppressed),
-        "excluded_endpoints": plain(ex),
-        "excluded_revisions": {"count": len(ex_revisions),
-                               "no_answered_member": sum(r["answered_members"] == 0 for r in ex_revisions),
-                               "no_answered_excluded_endpoint": sum(r["answered_excluded"] == 0 for r in ex_revisions),
-                               "rows": ex_revisions},
-        "floors": {k: floor_doc(v) for k, v in floors.items()},
-        "r6_name_disjunct_admitted_members": plain(r6_disjunct),
-        "line_T146_R4": line,
-        "checks": plain(checks), "disagreements": disagreements[:200],
-    }
+    summary = aggregate(read_receipt(a.out), P.ANSWERED)
     (a.out / "count.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
-    print(json.dumps({"checks": plain(checks), "line": {"pooled": line["pooled"], "met": line["met"]},
-                      "floors": {k: v["members"] for k, v in summary["floors"].items()}}, sort_keys=True), flush=True)
-    failed = checks["oracle-disagreement-sides"] or checks["lx74d-differing-revisions"]
-    return 4 if failed else 0
+    line = summary["line_T146_R4"]
+    print(json.dumps({"revisions": k, "checks": summary["checks"], "line": {"pooled": line["pooled"], "met": line["met"]},
+                      "floors": {x: v["members"] for x, v in summary["floors"].items()}}, sort_keys=True), flush=True)
+    c = summary["checks"]
+    return 4 if c.get("oracle-disagreement-sides") or c.get("lx74d-differing-revisions") else 0
 
 
 if __name__ == "__main__":
