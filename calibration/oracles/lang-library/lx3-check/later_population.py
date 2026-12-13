@@ -3,6 +3,7 @@
 
 import argparse
 import base64
+import codecs
 import gzip
 from contextlib import contextmanager
 import fcntl
@@ -13,6 +14,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tempfile
+import tokenize
 from urllib.parse import urlsplit
 
 from receipt_counts import check_state, compact_receipt
@@ -109,10 +111,94 @@ def loss_classes(controls):
     by_error = {}
     for ident in CONTROL_IDS:
         key = diagnostic_key(controls[ident])
-        if key[1] == "invalid syntax" or any(seen[1] == key[1] for seen in by_error):
+        if ((key[1] == "invalid syntax" and ident != "R-a-star")
+                or any(seen[1] == key[1] for seen in by_error)):
             raise ValueError("ambiguous control diagnostic requires an architect ruling")
         by_error[key] = ident
     return by_error
+
+
+def byte_span(raw, encoding, start, end):
+    """Map code-point boundaries without re-encoding untouched bytes."""
+    decoder = codecs.getincrementaldecoder(encoding)()
+    offsets = {0: len(codecs.BOM_UTF8) if raw.startswith(codecs.BOM_UTF8) else 0}
+    count = 0
+    for i in range(len(raw)):
+        count += len(decoder.decode(raw[i:i + 1]))
+        if count in (start, end):
+            offsets.setdefault(count, i + 1)
+        if count >= end:
+            break
+    if start in offsets and end in offsets:
+        return offsets[start], offsets[end]
+    return None
+
+
+def repair_at_span(raw, error, control):
+    line, column, end_line, end_column = (error[key] for key in ("lineno", "offset", "end_lineno", "end_offset"))
+    if (any(type(position) is not int or position < 1 for position in (line, column, end_line, end_column))
+            or line != end_line or column > end_column):
+        return None
+    physical = (match[0] for match in re.finditer(rb"[^\r\n]*(?:\r\n?|\n|$)", raw))
+    try:
+        encoding, _ = tokenize.detect_encoding(lambda: next(physical, b""))
+        source = raw.decode(encoding)
+        parts = re.split(r"(\r\n?|\n)", source)
+        line_index = 2 * (line - 1)
+        if line_index >= len(parts) or end_column > len(parts[line_index]) + 1:
+            return None
+        line_text = parts[line_index]
+        line_start = sum(map(len, parts[:line_index]))
+        start, end = line_start + column - 1, line_start + end_column - 1
+        if control == "R-a-star":
+            if (end - start != 1 or source[start:end] != "*"
+                    or not line_text[:column - 1].rstrip(" \t").endswith("==")):
+                return None
+            inserted, inserted_bytes = "", b""
+        elif control == "X-default-order":
+            start = end
+            inserted, inserted_bytes = "=0", b"=0"
+        else:
+            return None
+        span = byte_span(raw, encoding, start, end)
+        if span is None:
+            return None
+        first, last = span
+        repaired = raw[:first] + inserted_bytes + raw[last:]
+        if repaired.decode(encoding) == source[:start] + inserted + source[end:]:
+            return repaired
+    except (LookupError, SyntaxError, UnicodeError):
+        return None
+    return None
+
+
+def encoded_source(raw):
+    return {"sha256": digest(raw), "source": base64.b64encode(raw).decode()}
+
+
+def mark_loss_repairs(exe, cases, grades, classes):
+    candidates = []
+    for index, (case, row) in enumerate(zip(cases, grades, strict=True)):
+        if case.get("mutation") == "original" or row["accepted"] is not False:
+            continue
+        error = row["error"]
+        control = classes.get((error["class"], error["message"]))
+        if control is None:
+            continue
+        repaired = repair_at_span(data_bytes(case), error, control)
+        if repaired is not None:
+            candidates.append((index, control, encoded_source(repaired)))
+
+    marks = {}
+    for group in chunks(candidates):
+        try:
+            repaired_grades = native_grades(exe, [source for _, _, source in group])
+        except ValueError:
+            continue
+        for (index, control, source), row in zip(group, repaired_grades, strict=True):
+            if row == {"accepted": True}:
+                marks[index] = {"control": control, "repaired_source_base64": source["source"]}
+    return marks
 
 
 def assert_patch_unspent(run):
@@ -416,23 +502,30 @@ def run_control_diagnostics(prereg, controls_path, native):
     controls = read_sealed_json(controls_path, prereg["controls_sha256"])
     if controls != parsed(CONTROLS.read_bytes()):
         raise ValueError("native control source drift")
-    if not isinstance(controls, dict) or set(controls) != set(CONTROL_IDS):
-        raise ValueError("expected the two ruled diagnostic control sources")
+    if not isinstance(controls, dict) or set(controls) != {*CONTROL_IDS, "repair_controls"}:
+        raise ValueError("expected diagnostic and repair control sources")
     data = []
     for ident in CONTROL_IDS:
         source = controls[ident]
         if not isinstance(source, str):
             raise ValueError("invalid native control source")
-        raw = source.encode()
-        data.append({"sha256": digest(raw), "source": base64.b64encode(raw).decode()})
+        data.append(encoded_source(source.encode()))
     actual = native_grades(native, data)
     if any(r["accepted"] is not False for r in actual):
         raise ValueError("native control diagnostic drift")
     diagnostic = dict(zip(CONTROL_IDS, [row["error"] for row in actual], strict=True))
-    if prereg["mode"] == "later":
-        loss_classes(diagnostic)
-        if digest(json_bytes(diagnostic)) != prereg["diagnostics_sha256"]:
-            raise ValueError("native control diagnostic drift")
+    classes = loss_classes(diagnostic)
+    if prereg["mode"] == "later" and digest(json_bytes(diagnostic)) != prereg["diagnostics_sha256"]:
+        raise ValueError("native control diagnostic drift")
+    repair_controls = controls["repair_controls"]
+    data = [encoded_source(row["source"].encode(row.get("encoding", "utf-8"))) for row in repair_controls]
+    grades = native_grades(native, data)
+    marks = mark_loss_repairs(native, data, grades, classes)
+    for i, (row, grade) in enumerate(zip(repair_controls, grades, strict=True)):
+        actual = marks.get(i, {}).get("control")
+        if grade["accepted"] is not False or actual != row["mark"]:
+            raise ValueError(f"repair control {row['id']}: expected rejected with mark {row['mark']!r}, "
+                             f"got {grade!r} and mark {actual!r}")
     return diagnostic
 
 
@@ -460,9 +553,18 @@ def stock_read(args, prereg, pre_sha, projects, artifacts):
     native = native_grades(artifacts["native"], applicable)
     reply = invoke([artifacts["stock_exe"]], batch_request(applicable), timeout=2400)
     raw = observations(reply, applicable)
-    observed = iter(zip(raw, native, strict=True))
-    rows = [attach_grade(case, None, None) if "unavailable" in case else attach_grade(case, *next(observed))
-            for case in cases]
+    marks = mark_loss_repairs(artifacts["native"], applicable, native, loss_classes(control))
+    observed = iter(enumerate(zip(raw, native, strict=True)))
+    rows = []
+    for case in cases:
+        if "unavailable" in case:
+            rows.append(attach_grade(case, None, None))
+            continue
+        index, (product, grade) = next(observed)
+        row = attach_grade(case, product, grade)
+        if index in marks:
+            row["loss_repair"] = marks[index]
+        rows.append(row)
     scope_trees = trees(artifacts["node"], artifacts["stock_blob"], prereg["stock"]["raw_sha256"], paths)
     source_sha = emit(directory / "sources.json", {"cases": cases, "scope": paths})
     record = dict(preregistration_sha256=pre_sha, projects=projects, sources_sha256=source_sha,
@@ -480,7 +582,8 @@ def read_stock(run, active, pre_sha, expected_stock):
         raise ValueError("stock reading diagnostic controls differ")
     sources = read_sealed_json(directory / "sources.json", stock["sources_sha256"])
     cases, scope = sources["cases"], sources["scope"]
-    case_keys = lambda case: {k: v for k, v in case.items() if k not in ("source", "door", "native_error", "native_problem")}
+    case_keys = lambda case: {k: v for k, v in case.items()
+                              if k not in ("source", "door", "native_error", "native_problem", "loss_repair")}
     if (len(cases) != len(stock["rows"]) or
             any(case_keys(a) != case_keys(b) for a, b in zip(cases, stock["rows"], strict=True))):
         raise ValueError("stock reading population differs")
@@ -579,11 +682,11 @@ def verify_filed_ledger(run, filed, pre_sha):
 def grade_later(stock, ledger, sources, rehearsal=False):
     problem = None
     try:
-        lookup = loss_classes(stock["native_controls"])
+        loss_classes(stock["native_controls"])
     except ValueError as error:
         if not rehearsal:
             raise
-        lookup, problem = {}, str(error)
+        problem = str(error)
     lost, accepted_exercise_misses, tree_misses = [], [], []
     rows = ledger["rows"]
     def identity(case):
@@ -603,9 +706,12 @@ def grade_later(stock, ledger, sources, rehearsal=False):
         if a["native"] is True and (b["observed"] is not True or diagnosed(new)):
             accepted_exercise_misses.append(identity(old))
         if a["native"] is False and not diagnosed(new):
-            key = diagnostic_key(old["native_error"])
-            lost.append(dict(case=identity(old), sha256=old["sha256"], diagnostic=old["native_error"],
-                             exception=lookup.get(key)))
+            mark = old.get("loss_repair")
+            item = dict(case=identity(old), sha256=old["sha256"], diagnostic=old["native_error"],
+                        exception=mark["control"] if mark is not None else None)
+            if mark is not None:
+                item["repaired_source_base64"] = mark["repaired_source_base64"]
+            lost.append(item)
     clean = [(case, old) for case, old in zip(sources["scope"], stock["scope_trees"], strict=True) if old["clean"]]
     for (case, old), new in zip(clean, ledger["scope_trees"], strict=True):
         if old["sha256"] != new["sha256"] or old["sha256"] != case["sha256"]:

@@ -1,4 +1,77 @@
 {
   "R-a-star": "x: List[int] == *a\n",
-  "X-default-order": "def f(a=1, b: List[int] == 5):\n    pass\n"
+  "X-default-order": "def f(a=1, b: List[int] == 5):\n    pass\n",
+  "repair_controls": [
+    {
+      "id": "C1",
+      "source": "x: List[int] == *a\n",
+      "mark": "R-a-star"
+    },
+    {
+      "id": "C2",
+      "source": "def f(a=1, b: List[int] == 5):\n    pass\n",
+      "mark": "X-default-order"
+    },
+    {
+      "id": "C3",
+      "source": "x: List[int] == *a b\n",
+      "mark": null
+    },
+    {
+      "id": "C4",
+      "source": "def f(a=1, b: List[int] == 5) x:\n    pass\n",
+      "mark": null
+    },
+    {
+      "id": "C5-other-comparison",
+      "source": "x: List[int] < *a\n",
+      "mark": null
+    },
+    {
+      "id": "C5-double-star",
+      "source": "x: List[int] == **a\n",
+      "mark": null
+    },
+    {
+      "id": "C6",
+      "source": "x: List[int] == *a, b\n",
+      "mark": null
+    },
+    {
+      "id": "C7",
+      "source": "x: List['\u00e9'] == *a\n",
+      "mark": "R-a-star"
+    },
+    {
+      "id": "C8",
+      "source": "def f(a=1, b: List[int] == 5, c):\n    pass\n",
+      "mark": null
+    },
+    {
+      "id": "C11-bom",
+      "source": "\ufeffx: List[int] == *a\n",
+      "mark": "R-a-star"
+    },
+    {
+      "id": "C11-latin-1",
+      "source": "# coding: latin-1\nx: List['\u00e9'] == *a\n",
+      "mark": "R-a-star",
+      "encoding": "latin-1"
+    },
+    {
+      "id": "C11-line-separator",
+      "source": "x = '\u2028'\nx: List[int] == *a\n",
+      "mark": "R-a-star"
+    },
+    {
+      "id": "C12",
+      "source": "def f(a='\u00e9\u00e9', b: List[int] == 5):\n    pass\n",
+      "mark": "X-default-order"
+    },
+    {
+      "id": "C13",
+      "source": "def f(a=1, b: List[\n    int\n] == 5):\n    pass\n",
+      "mark": null
+    }
+  ]
 }

@@ -88,6 +88,118 @@ class InstrumentBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "control diagnostic"):
             loss_classes({"R-a-star": controls["R-a-star"]})
 
+    def test_c10_generic_diagnostic_is_admitted_for_star_only(self):
+        from later_population import loss_classes
+
+        error = {"class": "SyntaxError", "message": "invalid syntax", "lineno": 1,
+                 "offset": 10, "end_lineno": 1, "end_offset": 11}
+        default = {**error, "message": "parameter without a default follows parameter with a default"}
+        controls = {"R-a-star": error, "X-default-order": default}
+        self.assertEqual(loss_classes(controls)[("SyntaxError", "invalid syntax")], "R-a-star")
+        for star in (error, {**error, "message": "a starred operand is invalid here"}):
+            with self.subTest(star=star["message"]), self.assertRaisesRegex(ValueError, "control diagnostic"):
+                loss_classes({"R-a-star": star, "X-default-order": error})
+        with self.assertRaisesRegex(ValueError, "control diagnostic"):
+            loss_classes({"R-a-star": default, "X-default-order": default})
+
+    def test_c9_lost_detection_uses_only_the_sealed_mark(self):
+        from base64 import b64encode
+        from unittest.mock import patch
+        from later_population import grade_later
+
+        def row(index, mutation, accepted, count):
+            return dict(project="authored", origin="test", source_path="example.py",
+                        path=f"{index}.py", dialect="python", mutation=mutation,
+                        sha256="a" * 64, door=dict(dialect="python", observed=True,
+                                                 native=accepted, count=count))
+
+        rows = [row(i, "original", True, 0) for i in range(200)]
+        rows.extend(row(i, "replace", False, 1) for i in range(200, 700))
+        error = {"class": "SyntaxError", "message": "a starred operand is invalid here",
+                 "lineno": 1, "offset": 17, "end_lineno": 1, "end_offset": 18}
+        for old in rows[-2:]:
+            old["native_error"] = error
+        repair = b64encode(b"x: List[int] == a\n").decode()
+        patched = rows[:-2] + [{**old, "door": {**old["door"], "count": 0}} for old in rows[-2:]]
+        rows[-2]["loss_repair"] = {"control": "R-a-star", "repaired_source_base64": repair}
+        controls = {"R-a-star": error, "X-default-order": {**error, "message": "different"}}
+        stock = {"rows": rows, "scope_trees": [], "native_controls": controls}
+        ledger = {"rows": patched, "scope_trees": []}
+        with patch("later_population.native_grades", side_effect=AssertionError("graded after stock")):
+            report = grade_later(stock, ledger, {"scope": []})
+            self.assertEqual([case["exception"] for case in report["lost"]], ["R-a-star", None])
+            self.assertEqual(report["lost"][0]["repaired_source_base64"], repair)
+            self.assertFalse(report["passed"])
+            patched[-1]["door"]["count"] = 1
+            self.assertTrue(grade_later(stock, ledger, {"scope": []})["passed"])
+
+    def test_repair_preserves_physical_endings_and_refuses_invalid_positions(self):
+        from later_population import repair_at_span
+
+        line = "x: List['é'] == *a"
+        column = line.index("*") + 1
+        error = dict(lineno=2, offset=column, end_lineno=2, end_offset=column + 1)
+        for ending in ("\r", "\n", "\r\n"):
+            raw = f"# first line{ending}{line}{ending}".encode()
+            with self.subTest(ending=ending):
+                self.assertEqual(repair_at_span(raw, error, "R-a-star"), raw.replace(b"*", b"", 1))
+                for offset in (None, True, 0, -1, column + 100):
+                    self.assertIsNone(repair_at_span(raw, {**error, "offset": offset}, "R-a-star"))
+
+    def test_repair_grade_problem_never_marks(self):
+        from unittest.mock import patch
+        from later_population import encoded_source, mark_loss_repairs
+
+        raw = b"x: List[int] == *a\n"
+        column = raw.index(b"*") + 1
+        error = {"class": "SyntaxError", "message": "invalid syntax", "lineno": 1,
+                 "offset": column, "end_lineno": 1, "end_offset": column + 1}
+        grades = [{"accepted": False, "error": error}]
+        classes = {("SyntaxError", "invalid syntax"): "R-a-star"}
+        with patch("later_population.native_grades", return_value=[{"accepted": None, "problem": "TimeoutExpired"}]):
+            self.assertEqual(mark_loss_repairs(sys.executable, [encoded_source(raw)], grades, classes), {})
+
+    def test_stock_marks_round_trip_and_grade(self):
+        from base64 import b64decode, b64encode
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import later_population as instrument
+
+        sources = ["x: List['é'] == *a\n".encode(), b"x: List[int] == *a b\n"]
+        cases = [dict(project="authored", origin="test", source_path="example.py", path=f"{i}.py",
+                      dialect="python", mutation="replace", sha256=instrument.digest(raw),
+                      source=b64encode(raw).decode()) for i, raw in enumerate(sources)]
+        native_invoke = instrument.invoke
+
+        def invoke(args, *rest, **kwargs):
+            if args == ["authored-stock"]:
+                rows = [dict(dialect="python", observed=True, count=1) for _ in cases]
+                return instrument.json_bytes(rows)
+            return native_invoke(args, *rest, **kwargs)
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(instrument, "population", return_value=([], cases)),
+            patch.object(instrument, "invoke", side_effect=invoke),
+            patch.object(instrument, "observations", side_effect=lambda reply, _: json.loads(reply)),
+            patch.object(instrument, "trees", return_value=[]),
+        ):
+            args = SimpleNamespace(run=Path(folder), projects=1, controls=instrument.CONTROLS, repos=None)
+            prereg = dict(mode="rehearsal", seed=1, stock={"raw_sha256": "a" * 64},
+                          controls_sha256=instrument.digest(instrument.CONTROLS.read_bytes()))
+            artifacts = dict(native=sys.executable, stock_exe="authored-stock", node=None, stock_blob=None)
+            seal = instrument.stock_read(args, prereg, "test-prereg", [], artifacts)
+            stock, sources_read = instrument.read_stock(args.run, 1, "test-prereg", seal)
+            first, second = stock["rows"]
+            self.assertEqual(first["loss_repair"]["control"], "R-a-star")
+            self.assertEqual(b64decode(first["loss_repair"]["repaired_source_base64"]),
+                             sources[0].replace(b"*", b"", 1))
+            self.assertNotIn("loss_repair", second)
+            ledger = {"rows": [{**row, "door": {**row["door"], "count": 0}} for row in (first, second)],
+                      "scope_trees": []}
+            self.assertEqual([row["exception"] for row in instrument.grade_later(stock, ledger, sources_read)["lost"]],
+                             ["R-a-star", None])
+
     def test_patched_letters_spend_run_even_after_partial_write(self):
         from later_population import assert_patch_unspent
 
