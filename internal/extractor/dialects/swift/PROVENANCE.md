@@ -11,11 +11,12 @@
   on wasm32 (zig warns `shift-count-overflow`); the commit after 0.7.3 that fixes it (`6ab8d1d`) is in this pin. The commits between the tag
   and the pin also fix `if let x = try await f() { ... }`, `#error` and other compilation directives, bitwise continuations,
   `where` on switch-case patterns and attributes with an empty argument list.
-- Parse coverage (every `.swift` file of both subjects, 642): 36 have an ERROR or MISSING node (5.6%: swift-nio 35 of 550, Alamofire 1 of 92),
-  over design section 14.2's 5% line, which the coordinator should weigh. Every one is Swift 5.10-6.x syntax the grammar lacks:
+- Parse coverage under raw blob `4e464eadd1f93f6a619ea2d5e1c26573a777cc7a37e7aa146495a82d3c3b04b4` (all 642 files):
+  36 have an ERROR node, 87 have MISSING nodes only, and 123 have either.
+  The ERROR-node cases include Swift 5.10-6.x syntax the grammar lacks:
   `sending` parameters and results, `isolated (any Actor)?` and `#isolation`, generic value parameters (`<let count: Int>`), a `where` clause
-  on a generic `typealias`, `#elseif (compiler(<6.1) && ...)` and `#error(...)`, `case .min..<0:`. The dialect is not refused: a file with an error
-  still yields what parses (21,939 of 21,997 definitions found, sym_recall .9974), and the 58 misses are whole types or extensions the recovery
+  on a generic `typealias`, `#elseif (compiler(<6.1) && ...)` and `#error(...)`, `case .min..<0:`. The dialect is refused by default.
+  The earlier symbol reading found 21,939 of 21,997 definitions (sym_recall .9974). The 58 misses are whole types or extensions the recovery
   swallowed (`FileSystem`, `FileSystemProtocol`, `CircularBuffer`).
 - `tags.scm`: written in this repository against the grammar's own tree; the grammar's `queries/tags.scm` (MIT) tags a class, a protocol, a
   method, a property and a function and nothing else, with no end line, no `@body`, no callee names and no call patterns, so only its
