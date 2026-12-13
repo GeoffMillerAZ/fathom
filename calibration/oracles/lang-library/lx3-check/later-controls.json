@@ -1,0 +1,4 @@
+{
+  "R-a-star": "x: List[int] == *a\n",
+  "X-default-order": "def f(a=1, b: List[int] == 5):\n    pass\n"
+}

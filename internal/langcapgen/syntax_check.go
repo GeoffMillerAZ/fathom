@@ -23,6 +23,7 @@ type syntaxGradeReceipt struct {
 	SchemaVersion   int                 `json:"schema_version"`
 	AggregateSHA256 string              `json:"aggregate_sha256"`
 	Dialects        map[string][]string `json:"dialects"`
+	Population      map[string]string   `json:"population,omitempty"`
 }
 
 type syntaxCounts struct {
@@ -119,6 +120,45 @@ func syntaxReadingDigest(reading []byte, label string) (string, error) {
 	return string(matches[0][1]), nil
 }
 
+// validateSyntaxPopulation keeps the historical receipts readable and
+// requires a published ledger seal for the later Python-only population.
+func validateSyntaxPopulation(grades syntaxGradeReceipt, reading []byte) error {
+	switch grades.SchemaVersion {
+	case 1:
+		if grades.Population != nil {
+			return fmt.Errorf("v1 syntax receipt has a population binding")
+		}
+		return nil
+	case 2:
+		if _, ok := grades.Dialects["python"]; !ok || len(grades.Dialects) != 1 {
+			return fmt.Errorf("later syntax population must be Python alone")
+		}
+	default:
+		return fmt.Errorf("unknown syntax receipt version %d", grades.SchemaVersion)
+	}
+	names := [...]string{"preregistration_sha256", "stock_sha256", "sources_sha256", "exercise_sha256", "patched_ledger_sha256"}
+	if len(grades.Population) != len(names)+1 {
+		return fmt.Errorf("incomplete later syntax population binding")
+	}
+	if grades.Population["mode"] != "later" {
+		return fmt.Errorf("only the later population may be published")
+	}
+	hex := regexp.MustCompile("^[0-9a-f]{64}$")
+	for _, name := range names {
+		if !hex.MatchString(grades.Population[name]) {
+			return fmt.Errorf("invalid later syntax population field %s", name)
+		}
+	}
+	seal, err := syntaxReadingDigest(reading, "Patched ledger")
+	if err != nil {
+		return err
+	}
+	if seal != grades.Population["patched_ledger_sha256"] {
+		return fmt.Errorf("published patched ledger differs from the later syntax population")
+	}
+	return nil
+}
+
 func syntaxGradeCounts(receipt, reading []byte) (map[string]syntaxCounts, error) {
 	digest, err := syntaxReadingDigest(reading, "Count receipt")
 	if err != nil {
@@ -135,8 +175,11 @@ func syntaxGradeCounts(receipt, reading []byte) (map[string]syntaxCounts, error)
 	if err := json.Unmarshal(receipt, &grades); err != nil {
 		return nil, err
 	}
-	if grades.SchemaVersion != 1 || grades.AggregateSHA256 != aggregate || len(grades.Dialects) == 0 {
+	if grades.AggregateSHA256 != aggregate || len(grades.Dialects) == 0 {
 		return nil, fmt.Errorf("invalid syntax grade receipt or full-receipt digest")
+	}
+	if err := validateSyntaxPopulation(grades, reading); err != nil {
+		return nil, err
 	}
 	counts := make(map[string]syntaxCounts, len(grades.Dialects))
 	for dialect, batches := range grades.Dialects {

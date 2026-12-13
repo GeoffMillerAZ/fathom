@@ -5,7 +5,11 @@ import json
 import re
 
 
-def compact_receipt(cases, aggregate_sha256):
+POPULATION_FIELDS = ("preregistration_sha256", "stock_sha256", "sources_sha256",
+                     "exercise_sha256", "patched_ledger_sha256")
+
+
+def compact_receipt(cases, aggregate_sha256, population=None):
     dialects = {}
     for dialect, group in cases.items():
         codes = []
@@ -21,6 +25,15 @@ def compact_receipt(cases, aggregate_sha256):
             codes.append(kind + native + result)
         dialects[dialect] = ["".join(batch) for batch in itertools.batched(codes, 96)]
     data = {"schema_version": 1, "aggregate_sha256": aggregate_sha256, "dialects": dialects}
+    if population is not None:
+        if set(cases) != {"python"}:
+            raise ValueError("a later population must contain Python alone")
+        if (not isinstance(population, dict) or set(population) != {"mode", *POPULATION_FIELDS}
+                or population["mode"] not in ("later", "rehearsal")
+                or any(not isinstance(population[key], str) or not re.fullmatch("[0-9a-f]{64}", population[key])
+                       for key in POPULATION_FIELDS)):
+            raise ValueError("invalid later population digests")
+        data.update(schema_version=2, population=population)
     return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
 
 
@@ -131,11 +144,16 @@ def verify_reading_counts(reading, tallies):
         raise ValueError("published syntax table differs from the table the receipts produce")
 
 
-def verify_compact_receipt(reading, receipt, cases, aggregate_sha256):
+def verify_compact_receipt(reading, receipt, cases, aggregate_sha256, population=None):
     if hashlib.sha256(receipt).hexdigest() != published_digest(reading, "Count receipt"):
         raise ValueError("compact count receipt does not match its published digest")
-    if receipt != compact_receipt(cases, aggregate_sha256):
-        raise ValueError("compact count receipt differs from the full receipt")
+    if population is not None:
+        if population.get("mode") != "later":
+            raise ValueError("a rehearsal population cannot be published")
+        if published_digest(reading, "Patched ledger") != population["patched_ledger_sha256"]:
+            raise ValueError("published patched ledger differs from the later population")
+    if receipt != compact_receipt(cases, aggregate_sha256, population):
+        raise ValueError("compact count receipt differs from the full receipt or population")
 
 
 def native_provenance(cases):

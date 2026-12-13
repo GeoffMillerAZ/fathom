@@ -58,8 +58,12 @@ OPERATIONS = (
 )
 
 
-def order(value):
-    return hashlib.sha256(SEED + b"\0" + value.encode()).digest()
+def order(value, seed=SEED):
+    return hashlib.sha256(seed + b"\0" + value.encode()).digest()
+
+
+def ranked_sources(dialect, rows, identity, seed=SEED):
+    return sorted(rows, key=lambda row: order("/".join((dialect, *identity(row))), seed))
 
 
 def git(directory, *args):
@@ -118,7 +122,7 @@ def entries(repo, clones, dialect, max_pinned, scratch):
     original_paths = [p for p in first_paths if re.search(pattern, p)]
     controls = [(first["directory"], first["sha"], p)
                 for p in sorted(original_paths, key=lambda p: order(dialect + "/" + p))[:4]]
-    pool = [p for p in sorted(nominated, key=lambda p: order("/".join((dialect, *p)))) if p not in controls]
+    pool = [p for p in ranked_sources(dialect, nominated, lambda p: p) if p not in controls]
     count = 4 if dialect in WITHOUT_NATIVE else max_pinned
     selected = (controls + pool)[:count]
     for pin in pins:
@@ -157,15 +161,15 @@ def pinned_file(clone, pin, path):
         return None
     return git(clone, "show", f"{pin}:{path}")
 
-def variants(source, identity, trials):
+def variants(source, identity, trials, seed=SEED):
     yield "original", source, True
     for name, pattern, replacement in OPERATIONS:
         matches = list(re.finditer(pattern, source))
         if not matches:
             yield name, None, False
             continue
-        choice = int.from_bytes(order(identity + "/" + name), "big") % len(matches)
-        spread = 1 + int.from_bytes(order(identity + "/" + name + "/second"), "big") % max(1, len(matches) - 1)
+        choice = int.from_bytes(order(identity + "/" + name, seed), "big") % len(matches)
+        spread = 1 + int.from_bytes(order(identity + "/" + name + "/second", seed), "big") % max(1, len(matches) - 1)
         for i in range(min(trials, len(matches))):
             match = matches[(choice + i * spread) % len(matches)]
             after = source[match.end():] if name != "truncate-token" else b""

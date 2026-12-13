@@ -218,3 +218,52 @@ func TestSyntaxCheckWaitsForLaterPopulation(t *testing.T) {
 		})
 	}
 }
+
+func TestSyntaxLaterPopulationReceipt(t *testing.T) {
+	for _, test := range []struct {
+		name, dialect, override, mode string
+		wantError                     bool
+	}{
+		{name: "bound Python", dialect: "python"},
+		{name: "wrong dialect", dialect: "go", wantError: true},
+		{name: "rehearsal", dialect: "python", mode: "rehearsal", wantError: true},
+		{name: "wrong ledger", dialect: "python", override: strings.Repeat("9", 64), wantError: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			grades := map[string][]string{test.dialect: {"oacmrd"}}
+			reading, old := syntaxFixture(t, grades)
+			var compact map[string]any
+			if err := json.Unmarshal(old, &compact); err != nil {
+				t.Fatal(err)
+			}
+			compact["schema_version"] = 2
+			seal := strings.Repeat("5", 64)
+			mode := test.mode
+			if mode == "" {
+				mode = "later"
+			}
+			compact["population"] = map[string]string{
+				"mode":                   mode,
+				"preregistration_sha256": strings.Repeat("1", 64),
+				"stock_sha256":           strings.Repeat("2", 64),
+				"sources_sha256":         strings.Repeat("3", 64),
+				"exercise_sha256":        strings.Repeat("4", 64),
+				"patched_ledger_sha256":  seal,
+			}
+			next, err := json.Marshal(compact)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reading = []byte(strings.ReplaceAll(string(reading), fmt.Sprintf("%x", sha256.Sum256(old)),
+				fmt.Sprintf("%x", sha256.Sum256(next))))
+			if test.override != "" {
+				seal = test.override
+			}
+			reading = fmt.Appendf(reading, "Patched ledger SHA-256 `%s`\n", seal)
+			_, err = syntaxGradeCounts(next, reading)
+			if (err != nil) != test.wantError {
+				t.Fatalf("syntaxGradeCounts error = %v, want error %t", err, test.wantError)
+			}
+		})
+	}
+}

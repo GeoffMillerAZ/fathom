@@ -1,0 +1,723 @@
+#!/usr/bin/env python3
+"""Run the independently operated Python later-population instrument."""
+
+import argparse
+import base64
+import gzip
+from contextlib import contextmanager
+import fcntl
+from hashlib import sha256
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import tempfile
+from urllib.parse import urlsplit
+
+from receipt_counts import check_state, compact_receipt
+from replay import invoke, prefetch, ranked_sources, tally, variants
+from verify_projection import validate_positions
+
+HERE = Path(__file__).resolve().parent
+LATER_SEED = 14013687105548239571
+REHEARSAL_SEED = 2815093755226662103
+EXERCISE_FLOORS = (10, 100)
+ORIGINALS = 256
+NATIVE_VERSION = "3.13.17"
+CONTROL_IDS = ("R-a-star", "X-default-order")
+CONTROLS = HERE / "later-controls.json"
+SCRIPTS = ("later_population.py", "prepare.py", "replay.py", "receipt_counts.py", "verify_projection.py")
+DOOR_PATHS = {
+    "internal/extractor/dialects/python/testdata/python-grammar-syntax-controls.json",
+    "internal/extractor/tsengine/grammars/PROVENANCE.md",
+    "internal/extractor/tsengine/grammars/grammars.lock.json",
+    "internal/extractor/tsengine/grammars/patches/python/0001-annotated-generic-comparison.patch",
+    "internal/extractor/tsengine/grammars/patches/python/README.md",
+    "internal/extractor/tsengine/grammars/python.wasm.gz",
+    "internal/extractor/tsengine/python_grammar_test.go",
+}
+DOORS = ("stock", "patched")
+SCOPE = "tracked-python-outside-vendor-and-node_modules"
+LOCK_PATH = "internal/extractor/tsengine/grammars/grammars.lock.json"
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def hex_id(value, width=64):
+    return isinstance(value, str) and re.fullmatch(rf"[0-9a-f]{{{width}}}", value) is not None
+
+
+def json_bytes(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+
+
+def unique_object(fields):
+    result = {}
+    for key, value in fields:
+        if key in result:
+            raise ValueError(f"duplicate receipt field: {key}")
+        result[key] = value
+    return result
+
+
+def parsed(data):
+    return json.loads(data, object_pairs_hook=unique_object)
+
+
+def read_sealed_json(path, expected):
+    data = path.read_bytes()
+    if not hex_id(expected) or digest(data) != expected:
+        raise ValueError(f"{path.name} digest differs")
+    return parsed(data)
+
+
+def emit(path, value):
+    data = json_bytes(value)
+    with path.open("xb") as f:
+        f.write(data)
+    return digest(data)
+
+
+def exercise_decision(counts, floors, active, remaining):
+    if all(actual >= minimum for actual, minimum in zip(counts, floors, strict=True)):
+        return "pass"
+    return "extend" if active < 5 and remaining > 0 else "stop"
+
+
+def diagnostic_key(error):
+    if (not isinstance(error, dict) or set(error) !=
+            {"class", "message", "lineno", "offset", "end_lineno", "end_offset"}):
+        raise ValueError("invalid native diagnostic fields")
+    name, message = error["class"], error["message"]
+    if not isinstance(name, str) or not name or not isinstance(message, str) or not message:
+        raise ValueError("invalid native diagnostic identity")
+    if any(error[k] is not None and type(error[k]) is not int
+           for k in ("lineno", "offset", "end_lineno", "end_offset")):
+        raise ValueError("invalid native diagnostic positions")
+    return name, message
+
+
+def loss_classes(controls):
+    if not isinstance(controls, dict) or set(controls) != set(CONTROL_IDS):
+        raise ValueError("the two control diagnostics are required")
+    by_error = {}
+    for ident in CONTROL_IDS:
+        key = diagnostic_key(controls[ident])
+        if key[1] == "invalid syntax" or any(seen[1] == key[1] for seen in by_error):
+            raise ValueError("ambiguous control diagnostic requires an architect ruling")
+        by_error[key] = ident
+    return by_error
+
+
+def assert_patch_unspent(run):
+    if (run / "patched-ledger.json").exists() or any(
+            f.stat().st_size for f in (run / "patched-batches").glob("*.json")):
+        raise ValueError("a patched output has already been written")
+
+
+def load_prereg(path, expected, diagnostics=None):
+    prereg = read_sealed_json(path, expected)
+    keys = {"schema_version", "mode", "scope", "seed", "originals", "exercise",
+            "pins_sha256", "reserve_sha256", "controls_sha256", "diagnostics_sha256",
+            "native", "node", "tree_host_sha256", "stock", "patched", "door_diff_sha256",
+            "scripts", "selection", "planned_counts", "run_directory"}
+    if (not isinstance(prereg, dict) or set(prereg) != keys
+            or type(prereg["schema_version"]) is not int or prereg["schema_version"] != 1):
+        raise ValueError("invalid preregistration fields")
+    mode = prereg["mode"]
+    if mode not in ("later", "rehearsal", "extension-rehearsal"):
+        raise ValueError("unknown population mode")
+    run = prereg["run_directory"]
+    if not isinstance(run, str) or not Path(run).is_absolute() or str(Path(run).resolve()) != run:
+        raise ValueError("preregistration must bind a canonical absolute run directory")
+    seed = LATER_SEED if mode == "later" else REHEARSAL_SEED
+    if (prereg["scope"] != SCOPE or prereg["seed"] != seed or type(prereg["seed"]) is not int
+            or prereg["originals"] != ORIGINALS):
+        raise ValueError("wrong population scope, seed or draw size")
+    floors = prereg["exercise"]
+    if (not isinstance(floors, list) or len(floors) != 2 or
+            any(type(n) is not int or n < 1 for n in floors)):
+        raise ValueError("invalid stock exercise minimums")
+    if mode != "extension-rehearsal" and tuple(floors) != EXERCISE_FLOORS:
+        raise ValueError("wrong stock exercise minimums")
+    for key in ("pins_sha256", "reserve_sha256", "controls_sha256", "tree_host_sha256", "door_diff_sha256"):
+        if not hex_id(prereg[key]):
+            raise ValueError(f"invalid preregistered {key}")
+    if prereg["diagnostics_sha256"] is None:
+        if mode == "later":
+            raise ValueError("later population requires filed control diagnostics")
+    elif not hex_id(prereg["diagnostics_sha256"]):
+        raise ValueError("invalid control diagnostic digest")
+    if mode == "later":
+        if diagnostics is None:
+            raise ValueError("filed rehearsal diagnostics are required before preparation or draw")
+        loss_classes(read_sealed_json(diagnostics, prereg["diagnostics_sha256"]))
+    scripts = prereg["scripts"]
+    if not isinstance(scripts, dict) or set(scripts) != set(SCRIPTS):
+        raise ValueError("incomplete instrument script seal")
+    for name, seal in scripts.items():
+        ensure_digest(HERE / name, seal, name)
+    selection = prereg["selection"]
+    if mode == "later":
+        if (not isinstance(selection, dict) or set(selection) != {"commitment_sha256", "architect_value"}
+                or any(not hex_id(value) for value in selection.values())):
+            raise ValueError("incomplete selection seals")
+    elif selection is not None:
+        raise ValueError("rehearsal must use spent pins")
+    planned = prereg["planned_counts"]
+    if (not isinstance(planned, dict) or set(planned) != {"accepted_originals", "rejected_mutants"}
+            or any(type(n) is not int or n < 0 for n in planned.values())):
+        raise ValueError("file the planned counts against the grade minimums")
+    for role in DOORS:
+        item = prereg[role]
+        if (not isinstance(item, dict) or set(item) != {"commit", "exe_sha256", "raw_sha256"}
+                or not hex_id(item["commit"], 40) or not hex_id(item["exe_sha256"])
+                or not hex_id(item["raw_sha256"])):
+            raise ValueError(f"invalid {role} door identity")
+    if prereg["stock"]["raw_sha256"] == prereg["patched"]["raw_sha256"]:
+        raise ValueError("stock and patched raw digests must differ")
+    native = prereg["native"]
+    if (not isinstance(native, dict) or set(native) != {"version", "exe_sha256", "grader_sha256"}
+            or native["version"] != NATIVE_VERSION or not hex_id(native["exe_sha256"])
+            or not hex_id(native["grader_sha256"])):
+        raise ValueError("invalid native oracle identity")
+    node = prereg["node"]
+    if (not isinstance(node, dict) or set(node) != {"version", "exe_sha256"}
+            or node["version"] != "v26.12.0" or not hex_id(node["exe_sha256"])):
+        raise ValueError("invalid tree host identity")
+    return prereg
+
+
+def load_project_list(path, expected):
+    rows = read_sealed_json(path, expected)
+    if not isinstance(rows, list):
+        raise ValueError("pin manifest must be an ordered list")
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"directory", "sha", "url"}:
+            raise ValueError("invalid project pin fields")
+        name, url = row["directory"], row["url"]
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name):
+            raise ValueError("invalid project directory")
+        if not isinstance(url, str) or any(c.isspace() for c in url):
+            raise ValueError("invalid project URL")
+        origin = urlsplit(url)
+        if (origin.scheme != "https" or not origin.hostname or origin.username or origin.password
+                or origin.query or origin.fragment or not origin.path.strip("/")):
+            raise ValueError("invalid project URL")
+        if not hex_id(row["sha"], 40):
+            raise ValueError("invalid project pin")
+    return rows
+
+
+def admitted_projects(prereg, pins, reserve):
+    initial = load_project_list(pins, prereg["pins_sha256"])
+    tail = load_project_list(reserve, prereg["reserve_sha256"])
+    need = 1 if prereg["mode"] == "extension-rehearsal" else 3
+    rows = initial + tail
+    if len(initial) != need:
+        raise ValueError("wrong number of initial project pins")
+    for key in ("directory", "url"):
+        if len({row[key] for row in rows}) != len(rows):
+            raise ValueError(f"repeated project {key}")
+    return initial, tail
+
+
+def tracked_python(clone, pin):
+    if git(clone, "rev-parse", "refs/heads/corpus").decode().strip() != pin["sha"]:
+        raise ValueError(f"{pin['directory']}: wrong checkout pin")
+    origin = git(clone, "remote", "get-url", "origin").decode().strip()
+    if origin != pin["url"]:
+        raise ValueError(f"{pin['directory']}: wrong checkout origin")
+    result = []
+    for item in git(clone, "ls-tree", "-r", "-z", pin["sha"]).split(b"\0"):
+        if not item:
+            continue
+        meta, raw = item.split(b"\t", 1)
+        mode, kind, blob = meta.decode("ascii").split()
+        path = PurePosixPath(raw.decode("utf-8"))
+        if path.suffix != ".py" or {"vendor", "node_modules"}.intersection(path.parts):
+            continue
+        if kind != "blob" or mode not in ("100644", "100755"):
+            raise ValueError(f"{pin['directory']}: nonregular path in Python scope: {path}")
+        if path.is_absolute() or ".." in path.parts or not hex_id(blob, 40):
+            raise ValueError("invalid tracked Python path or blob")
+        result.append((path.as_posix(), blob))
+    return result
+
+
+def git(root, *args):
+    return invoke(["git", "-C", root, *args], timeout=900)
+
+
+def population(repos, projects, seed, minimum_files):
+    sources = []
+    rank = seed.to_bytes(8, "big")
+    for pin in projects:
+        directory, commit = pin["directory"], pin["sha"]
+        clone = repos / directory
+        if clone.is_symlink() or not (clone / ".git").is_dir():
+            raise ValueError("every project requires its own isolated clone")
+        paths = tracked_python(clone, pin)
+        if len(paths) < minimum_files:
+            raise ValueError("admitted project falls below the tracked Python supply floor")
+        prefetch(clone, commit, [path for path, _ in paths])
+        for path, blob in paths:
+            content = git(clone, "cat-file", "blob", blob)
+            sources.append(dict(project=directory, origin=commit, path=path, sha256=digest(content),
+                                source=base64.b64encode(content).decode()))
+    nom = ranked_sources("python", sources, lambda r: (r["project"], r["origin"], r["path"]), rank)
+    if len(nom) < ORIGINALS:
+        raise ValueError("too few scoped files for the preregistered draw")
+    cases = []
+    for entry in nom[:ORIGINALS]:
+        path, commit = entry["path"], entry["origin"]
+        identity = f"python/{commit}/{path}"
+        for mutation, raw, applies in variants(base64.b64decode(entry["source"]), identity, 2, rank):
+            case = dict(dialect="python", project=entry["project"], origin=commit, source_path=path,
+                        path=path, mutation=mutation)
+            if applies:
+                case.update(sha256=digest(raw), source=base64.b64encode(raw).decode())
+            else:
+                case["unavailable"] = "no site for this mutation"
+            cases.append(case)
+    return sources, cases
+
+
+def data_bytes(row):
+    raw = base64.b64decode(row["source"], validate=True)
+    if digest(raw) != row["sha256"]:
+        raise ValueError("source digest differs")
+    return raw
+
+
+def chunks(rows, width=96):
+    for start in range(0, len(rows), width):
+        yield rows[start:start + width]
+
+
+def batch_request(rows):
+    for case in rows:
+        data_bytes(case)
+    return json_bytes([{"Path": case["path"], "Source": case["source"], "Oracle": ""} for case in rows])
+
+
+def observations(data, cases):
+    rows = parsed(data)
+    if not isinstance(rows, list) or len(rows) != len(cases):
+        raise ValueError("product reply differs from the population")
+    result = []
+    for row in rows:
+        if not isinstance(row, dict) or row.get("native") is not None:
+            raise ValueError("invalid product observation")
+        if type(row.get("count")) is not int or row["count"] < 0:
+            raise ValueError("invalid product diagnostic count")
+        validate_positions(row.get("positions"), row["count"])
+        observed = (row.get("dialect") == "python" and row.get("observed") is True
+                    and row.get("incomplete") is False and row.get("skipped") == "")
+        result.append({**row, "observed": observed})
+    return result
+
+
+def native_grades(exe, sources):
+    native = HERE / "native-python.py"
+    results = []
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        for group in chunks(sources):
+            paths = []
+            for i, source in enumerate(group):
+                path = root / f"{i}.py"
+                path.write_bytes(data_bytes(source))
+                paths.append(path)
+            try:
+                reply = invoke([exe, "-B", "-I", native, "python-diagnostics", *paths], timeout=60)
+                replies = parsed(reply)
+            except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+                results.extend({"accepted": None, "problem": type(error).__name__} for _ in group)
+                continue
+            if not isinstance(replies, list) or len(replies) != len(paths):
+                raise ValueError("native oracle gave an incomplete reply")
+            for row in replies:
+                if row == {"accepted": True}:
+                    continue
+                if not isinstance(row, dict) or row.get("accepted") is not False or set(row) != {"accepted", "error"}:
+                    raise ValueError("invalid native diagnostic reply")
+                diagnostic_key(row["error"])
+            results.extend(replies)
+    return results
+
+
+def trees(node, blob, raw_sha, sources):
+    rows = [{"sha256": r["sha256"], "source": r["source"]} for r in sources]
+    response = parsed(invoke([node, "--disable-warning=ExperimentalWarning", HERE / "population_trees.cjs",
+                              blob, raw_sha], json_bytes(rows), timeout=2400))
+    if not isinstance(response, list) or len(response) != len(rows):
+        raise ValueError("tree reply differs from the tracked source scope")
+    for expected, observed in zip(rows, response, strict=True):
+        if (not isinstance(observed, dict) or observed.get("sha256") != expected["sha256"]
+                or type(observed.get("clean")) is not bool or type(observed.get("subscripted_type")) is not bool
+                or not hex_id(observed.get("tree_sha256"))):
+            raise ValueError("invalid tree observation")
+    return response
+
+
+def ensure_digest(path, expected, label):
+    if not hex_id(expected) or digest(path.resolve().read_bytes()) != expected:
+        raise ValueError(f"{label} digest differs")
+
+
+def verify_doors(prereg, repository, artifacts):
+    stock, patch = (prereg[which]["commit"] for which in DOORS)
+    if git(repository, "rev-parse", f"{patch}^").decode().strip() != stock:
+        raise ValueError("stock is not the patched door's first parent")
+    changed = git(repository, "diff", "--name-only", "-z", stock, patch).decode().split("\0")
+    if set(filter(None, changed)) != DOOR_PATHS:
+        raise ValueError("door diff contains files outside the cleared embedding commit")
+    diff = git(repository, "diff", "--no-ext-diff", "--no-renames", "--full-index", "--binary", stock, patch, "--",
+               "pkg/lang", "internal/extractor", "calibration/oracles/lang-library/lx3-check")
+    if digest(diff) != prereg["door_diff_sha256"]:
+        raise ValueError("door source diff differs")
+    for role in DOORS:
+        identity = prereg[role]
+        exe, blob = artifacts[role + "_exe"], artifacts[role + "_blob"]
+        ensure_digest(exe, identity["exe_sha256"], role + " product executable")
+        info = invoke(["go", "version", "-m", exe]).decode().splitlines()
+        if (not any(line.strip() == f"build\tvcs.revision={identity['commit']}" for line in info)
+                or not any(line.strip() == "build\tvcs.modified=false" for line in info)
+                or not any(line.strip().endswith("/calibration/oracles/lang-library/lx3-check")
+                           and line.strip().startswith("path\t") for line in info)):
+            raise ValueError("product executable source identity differs")
+        lock = parsed(git(repository, "show", f"{identity['commit']}:{LOCK_PATH}"))
+        rows = [row for row in lock["grammars"] if row["blob"] == "python"]
+        if (len(rows) != 1 or rows[0]["blob_sha256"] != identity["raw_sha256"]
+                or digest(gzip.decompress(blob.read_bytes())) != identity["raw_sha256"]):
+            raise ValueError(f"{role} grammar blob differs")
+
+
+def verify_oracles(prereg, artifacts):
+    native, node = artifacts["native"], artifacts["node"]
+    for exe, role in [(native, "native"), (node, "node")]:
+        ensure_digest(exe, prereg[role]["exe_sha256"], role + " executable")
+    if invoke([native, "--version"]).decode().strip() != f"Python {NATIVE_VERSION}":
+        raise ValueError("wrong native oracle version")
+    if invoke([node, "--version"]).decode().strip() != prereg["node"]["version"]:
+        raise ValueError("wrong Node host version")
+    ensure_digest(HERE / "native-python.py", prereg["native"]["grader_sha256"], "native grader")
+    ensure_digest(HERE / "population_trees.cjs", prereg["tree_host_sha256"], "tree host")
+
+
+def run_control_diagnostics(prereg, controls_path, native):
+    controls = read_sealed_json(controls_path, prereg["controls_sha256"])
+    if controls != parsed(CONTROLS.read_bytes()):
+        raise ValueError("native control source drift")
+    if not isinstance(controls, dict) or set(controls) != set(CONTROL_IDS):
+        raise ValueError("expected the two ruled diagnostic control sources")
+    data = []
+    for ident in CONTROL_IDS:
+        source = controls[ident]
+        if not isinstance(source, str):
+            raise ValueError("invalid native control source")
+        raw = source.encode()
+        data.append({"sha256": digest(raw), "source": base64.b64encode(raw).decode()})
+    actual = native_grades(native, data)
+    if any(r["accepted"] is not False for r in actual):
+        raise ValueError("native control diagnostic drift")
+    diagnostic = dict(zip(CONTROL_IDS, [row["error"] for row in actual], strict=True))
+    if prereg["mode"] == "later":
+        loss_classes(diagnostic)
+        if digest(json_bytes(diagnostic)) != prereg["diagnostics_sha256"]:
+            raise ValueError("native control diagnostic drift")
+    return diagnostic
+
+
+def attach_grade(case, observed, native):
+    row = {key: value for key, value in case.items() if key != "source"}
+    if "unavailable" not in row:
+        row["door"] = {**observed, "native": native["accepted"]}
+        if "error" in native:
+            row["native_error"] = native["error"]
+        if "problem" in native:
+            row["native_problem"] = native["problem"]
+    return row
+
+
+def stock_read(args, prereg, pre_sha, projects, artifacts):
+    directory = args.run / f"stock-{args.projects}"
+    directory.mkdir(parents=True, exist_ok=True)
+    if (directory / "reading.json").exists() or (directory / "sources.json").exists():
+        raise ValueError("the stock reading for this prefix already exists")
+    control = run_control_diagnostics(prereg, args.controls, artifacts["native"])
+    minimum = 150 if prereg["mode"] == "later" else 1
+    paths, cases = population(args.repos, projects, prereg["seed"], minimum)
+    applicable = [c for c in cases if "unavailable" not in c]
+    control_sha = emit(directory / "diagnostics.json", control)
+    native = native_grades(artifacts["native"], applicable)
+    reply = invoke([artifacts["stock_exe"]], batch_request(applicable), timeout=2400)
+    raw = observations(reply, applicable)
+    observed = iter(zip(raw, native, strict=True))
+    rows = [attach_grade(case, None, None) if "unavailable" in case else attach_grade(case, *next(observed))
+            for case in cases]
+    scope_trees = trees(artifacts["node"], artifacts["stock_blob"], prereg["stock"]["raw_sha256"], paths)
+    source_sha = emit(directory / "sources.json", {"cases": cases, "scope": paths})
+    record = dict(preregistration_sha256=pre_sha, projects=projects, sources_sha256=source_sha,
+                  native_controls=control, diagnostics_sha256=control_sha, rows=rows, scope_trees=scope_trees)
+    return emit(directory / "reading.json", record)
+
+
+def read_stock(run, active, pre_sha, expected_stock):
+    directory = run / f"stock-{active}"
+    stock = read_sealed_json(directory / "reading.json", expected_stock)
+    if stock["preregistration_sha256"] != pre_sha:
+        raise ValueError("stock reading belongs to another preregistration")
+    control = read_sealed_json(directory / "diagnostics.json", stock["diagnostics_sha256"])
+    if control != stock["native_controls"]:
+        raise ValueError("stock reading diagnostic controls differ")
+    sources = read_sealed_json(directory / "sources.json", stock["sources_sha256"])
+    cases, scope = sources["cases"], sources["scope"]
+    case_keys = lambda case: {k: v for k, v in case.items() if k not in ("source", "door", "native_error", "native_problem")}
+    if (len(cases) != len(stock["rows"]) or
+            any(case_keys(a) != case_keys(b) for a, b in zip(cases, stock["rows"], strict=True))):
+        raise ValueError("stock reading population differs")
+    if len(scope) != len(stock["scope_trees"]):
+        raise ValueError("stock tree scope differs")
+    for case in cases:
+        if "unavailable" not in case:
+            data_bytes(case)
+    for case, tree in zip(scope, stock["scope_trees"], strict=True):
+        data_bytes(case)
+        if case["sha256"] != tree["sha256"]:
+            raise ValueError("stock tree source differs")
+    return stock, sources
+
+
+def exercise_counts(stock):
+    accepted = sum(case.get("mutation") != "original" and case.get("door", {}).get("native") is True
+                   and diagnosed(case) for case in stock["rows"])
+    types = sum(row["clean"] and row["subscripted_type"] for row in stock["scope_trees"])
+    return accepted, types
+
+
+def diagnosed(case):
+    door = case.get("door", {})
+    return door.get("observed") is True and door["count"] > 0
+
+
+def exercise(stock, floors, active, remaining, pre_sha, stock_sha):
+    counts = exercise_counts(stock)
+    decision = exercise_decision(counts, floors, active, remaining)
+    return dict(preregistration_sha256=pre_sha, stock_sha256=stock_sha, counts=list(counts),
+                floors=list(floors), decision=decision, next_project_count=active + 1 if decision == "extend" else None)
+
+
+@contextmanager
+def patch_lock(run):
+    with (run / "patched.lock").open("a+b") as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ValueError("a patched reading is already running") from exc
+        assert_patch_unspent(run)
+        yield
+
+
+def patched_read(args, prereg, pre_sha, stock, source, artifacts):
+    with patch_lock(args.run):
+        bodies = args.run / "patched-batches"
+        if bodies.exists() and not args.previous_fault:
+            raise ValueError("name the fault from the no-letter attempt before retry")
+        bodies.mkdir(exist_ok=True)
+        applicable = [c for c in source["cases"] if "unavailable" not in c]
+        patched = []
+        for i, case_batch in enumerate(chunks(applicable)):
+            # Persist stdout before interpreting it. A truncated nonempty
+            # reply may contain a patched letter and spends this attempt.
+            path = bodies / f"{i:04d}.json"
+            request = batch_request(case_batch)
+            with path.open("wb") as out:
+                subprocess.run([artifacts["patched_exe"]], input=request, stdout=out,
+                               stderr=subprocess.PIPE, check=True, timeout=2400)
+                out.flush()
+                os.fsync(out.fileno())
+            patched.extend(observations(path.read_bytes(), case_batch))
+        raw = iter(patched)
+        rows = []
+        for case, old in zip(source["cases"], stock["rows"], strict=True):
+            if "unavailable" in old:
+                rows.append(old)
+                continue
+            native = {"accepted": old["door"]["native"]}
+            if "native_error" in old:
+                native["error"] = old["native_error"]
+            if "native_problem" in old:
+                native["problem"] = old["native_problem"]
+            rows.append(attach_grade(case, next(raw), native))
+        scoped = [case for case, row in zip(source["scope"], stock["scope_trees"], strict=True) if row["clean"]]
+        patched_trees = trees(artifacts["node"], artifacts["patched_blob"], prereg["patched"]["raw_sha256"], scoped)
+        record = dict(schema_version=1, mode=prereg["mode"], preregistration_sha256=pre_sha, stock_sha256=args.stock_sha,
+                      sources_sha256=stock["sources_sha256"], exercise_sha256=args.exercise_sha,
+                      previous_fault=args.previous_fault, rows=rows, scope_trees=patched_trees)
+        return emit(args.run / "patched-ledger.json", record)
+
+
+def verify_filed_ledger(run, filed, pre_sha):
+    if filed is None or not filed.is_file():
+        raise ValueError("the patched ledger digest has not been filed")
+    approval = parsed(filed.read_bytes())
+    if (not isinstance(approval, dict) or set(approval) != {"preregistration_sha256", "patched_ledger_sha256"}
+            or approval["preregistration_sha256"] != pre_sha):
+        raise ValueError("filed patched digest has the wrong population")
+    seal = approval["patched_ledger_sha256"]
+    return read_sealed_json(run / "patched-ledger.json", seal), seal
+
+
+def grade_later(stock, ledger, sources, rehearsal=False):
+    problem = None
+    try:
+        lookup = loss_classes(stock["native_controls"])
+    except ValueError as error:
+        if not rehearsal:
+            raise
+        lookup, problem = {}, str(error)
+    lost, accepted_exercise_misses, tree_misses = [], [], []
+    rows = ledger["rows"]
+    def identity(case):
+        return [case[key] for key in ("project", "origin", "source_path", "path", "mutation")]
+    for old, new in zip(stock["rows"], rows, strict=True):
+        if (identity(old) != identity(new) or old.get("sha256") != new.get("sha256")
+                or old.get("unavailable") != new.get("unavailable")):
+            raise ValueError("patched case population or source differs")
+        if "unavailable" in old:
+            continue
+        a, b = old["door"], new["door"]
+        if (a["native"] != b["native"] or old.get("native_error") != new.get("native_error")
+                or old.get("native_problem") != new.get("native_problem")):
+            raise ValueError("patched ledger changed native truth")
+        if old["mutation"] == "original" or not diagnosed(old):
+            continue
+        if a["native"] is True and (b["observed"] is not True or diagnosed(new)):
+            accepted_exercise_misses.append(identity(old))
+        if a["native"] is False and not diagnosed(new):
+            key = diagnostic_key(old["native_error"])
+            lost.append(dict(case=identity(old), sha256=old["sha256"], diagnostic=old["native_error"],
+                             exception=lookup.get(key)))
+    clean = [(case, old) for case, old in zip(sources["scope"], stock["scope_trees"], strict=True) if old["clean"]]
+    for (case, old), new in zip(clean, ledger["scope_trees"], strict=True):
+        if old["sha256"] != new["sha256"] or old["sha256"] != case["sha256"]:
+            raise ValueError("patched tree source differs")
+        if not new["clean"] or old["tree_sha256"] != new["tree_sha256"]:
+            tree_misses.append({k: case[k] for k in ("project", "path", "sha256")})
+    stats = dict(tally(rows, ["python"]))["python"]
+    passed = (problem is None and check_state(stats) == "proven" and not accepted_exercise_misses and not tree_misses
+              and all(item["exception"] for item in lost))
+    return dict(passed=passed, counts=stats, lost=lost, accepted_exercise_misses=accepted_exercise_misses,
+                tree_misses=tree_misses, diagnostic_match_problem=problem)
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("phase", choices=("stock", "exercise", "patched", "count"))
+    for key in ("run", "prereg", "pins", "reserve"):
+        p.add_argument("--" + key, required=True, type=Path)
+    p.add_argument("--prereg-sha", required=True)
+    p.add_argument("--projects", required=True, type=int, choices=range(1, 6))
+    for key in ("repo", "repos", "controls", "artifacts", "filed", "diagnostics"):
+        p.add_argument("--" + key, type=Path)
+    p.add_argument("--stock-sha")
+    p.add_argument("--exercise-sha")
+    p.add_argument("--previous-fault")
+    p.add_argument("--previous-stock-sha")
+    p.add_argument("--previous-exercise-sha")
+    args = p.parse_args()
+    required = {
+        "stock": ("repo", "repos", "artifacts"),
+        "exercise": ("stock_sha",),
+        "patched": ("repo", "artifacts", "stock_sha", "exercise_sha"),
+        "count": ("stock_sha", "exercise_sha", "filed"),
+    }
+    for name in required[args.phase]:
+        if getattr(args, name) is None:
+            p.error(f"{args.phase} requires --{name.replace('_', '-')}")
+    if args.controls is None:
+        args.controls = CONTROLS
+    return args
+
+
+def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha, prior_exercise_sha):
+    if str(run.resolve()) != prereg["run_directory"]:
+        raise ValueError("the run directory differs from the preregistration")
+    projects = (initial + tail)[:active]
+    if not len(initial) <= active == len(projects) <= 5:
+        raise ValueError("wrong project count for the admitted reserve")
+    if active > len(initial):
+        previous = active - 1
+        stock, _ = read_stock(run, previous, pre_sha, prior_stock_sha)
+        path = run / f"stock-{previous}" / "exercise.json"
+        prior = read_sealed_json(path, prior_exercise_sha)
+        expected = exercise(stock, prereg["exercise"], previous, len(initial) + len(tail) - previous,
+                            pre_sha, prior_stock_sha)
+        if (stock["projects"] != projects[:-1] or prior != expected
+                or expected["next_project_count"] != active):
+            raise ValueError("reserve may add only the next project after a short exercise")
+    return projects
+
+
+def main():
+    args = parse_args()
+    pre_sha = args.prereg_sha
+    prereg = load_prereg(args.prereg, pre_sha, args.diagnostics)
+    initial, tail = admitted_projects(prereg, args.pins, args.reserve)
+    projects = project_prefix(args.run, prereg, pre_sha, initial, tail, args.projects,
+                              args.previous_stock_sha, args.previous_exercise_sha)
+    if args.phase in ("patched", "count") and prereg["mode"] == "extension-rehearsal":
+        raise ValueError("extension rehearsal has no patched phase")
+    if args.phase == "stock":
+        artifacts = {k: Path(v) for k, v in parsed(args.artifacts.read_bytes()).items()}
+        verify_oracles(prereg, artifacts)
+        verify_doors(prereg, args.repo, artifacts)
+        print(stock_read(args, prereg, pre_sha, projects, artifacts))
+        return
+    stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha)
+    if stock["projects"] != projects:
+        raise ValueError("wrong stock project population")
+    floors = prereg["exercise"]
+    decision = exercise(stock, floors, args.projects, len(initial) + len(tail) - args.projects, pre_sha, args.stock_sha)
+    exercise_path = args.run / f"stock-{args.projects}" / "exercise.json"
+    if args.phase == "exercise":
+        print(json.dumps({**decision, "exercise_sha256": emit(exercise_path, decision)}))
+        return
+    if decision["decision"] != "pass":
+        raise ValueError("short stock exercise refuses a patched reading")
+    attested = read_sealed_json(exercise_path, args.exercise_sha)
+    if attested != decision:
+        raise ValueError("filed stock exercise differs")
+    if args.phase == "patched":
+        assert_patch_unspent(args.run)
+        artifacts = {k: Path(v) for k, v in parsed(args.artifacts.read_bytes()).items()}
+        verify_oracles(prereg, artifacts)
+        verify_doors(prereg, args.repo, artifacts)
+        print(patched_read(args, prereg, pre_sha, stock, source, artifacts))
+        return
+    ledger, ledger_sha = verify_filed_ledger(args.run, args.filed, pre_sha)
+    if (ledger["mode"] != prereg["mode"] or ledger["preregistration_sha256"] != pre_sha
+            or ledger["stock_sha256"] != args.stock_sha
+            or ledger["sources_sha256"] != stock["sources_sha256"] or ledger["exercise_sha256"] != args.exercise_sha):
+        raise ValueError("filed patched ledger does not bind the admitted exercise")
+    report = grade_later(stock, ledger, source, rehearsal=prereg["mode"] != "later")
+    emit(args.run / "grade.json", report)
+    full = json_bytes(ledger["rows"])
+    with (args.run / "cases.json").open("xb") as file:
+        file.write(full)
+    binding = {key: ledger[key] for key in ("mode", "preregistration_sha256", "stock_sha256",
+                                           "sources_sha256", "exercise_sha256")}
+    binding["patched_ledger_sha256"] = ledger_sha
+    emit(args.run / "population.json", binding)
+    with (args.run / "count-receipt.json").open("xb") as file:
+        file.write(compact_receipt({"python": ledger["rows"]}, digest(full), binding))
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

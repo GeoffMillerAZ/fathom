@@ -7,8 +7,6 @@ import json
 from pathlib import Path
 import subprocess
 
-import yaml
-
 from replay import DIALECTS
 
 # The three dialects lacking pinned syntax diagnostics retain their small
@@ -39,9 +37,12 @@ def subject(root, item):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--repo", type=Path, required=True)
+    p.add_argument("--repo", type=Path)
     p.add_argument("--pins", type=Path, required=True)
     args = p.parse_args()
+    if args.repo is None:
+        p.error("--repo is required for the original replay")
+    import yaml
     args.pins.mkdir(parents=True, exist_ok=True)
     items = []
     for dialect in DIALECTS:
@@ -54,5 +55,36 @@ def main():
     (args.pins / "subjects.json").write_text(json.dumps(fetched, indent=2) + "\n")
 
 
+def later(argv):
+    from later_population import admitted_projects, load_prereg, project_prefix
+
+    parser = argparse.ArgumentParser(description="Prepare only the authorized Python project prefix")
+    for name in ("prereg", "pins", "reserve", "repos", "run"):
+        parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument("--prereg-sha", required=True)
+    parser.add_argument("--diagnostics", type=Path)
+    parser.add_argument("--projects", type=int, choices=range(1, 6), required=True)
+    parser.add_argument("--previous-stock-sha")
+    parser.add_argument("--previous-exercise-sha")
+    args = parser.parse_args(argv)
+    prereg = load_prereg(args.prereg, args.prereg_sha, args.diagnostics)
+    initial, tail = admitted_projects(prereg, args.pins, args.reserve)
+    projects = project_prefix(args.run, prereg, args.prereg_sha, initial, tail, args.projects,
+                              args.previous_stock_sha, args.previous_exercise_sha)
+    args.repos.mkdir(parents=True, exist_ok=True)
+    for project in projects:
+        directory = args.repos / project["directory"]
+        if directory.is_symlink():
+            raise ValueError("project pin directory is a symlink")
+        if directory.exists() and git(directory, "remote", "get-url", "origin").decode().strip() != project["url"]:
+            raise ValueError("wrong origin for " + directory.name)
+        subject(args.repos, project)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:2] == ["later"]:
+        later(sys.argv[2:])
+    else:
+        main()

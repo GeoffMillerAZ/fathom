@@ -291,6 +291,25 @@ def verify_candidate(cli, tree, inputs, states, observations):
     return {"dispatched_check_cases": total, "tree_context_unobserved": unobserved}
 
 
+def verify_later_reading(reading, compact, ledger, full, population):
+    ledger_bytes = ledger.read_bytes()
+    case_bytes = full.read_bytes()
+    document = json.loads(ledger_bytes)
+    binding = {key: document[key] for key in
+               ("mode", "preregistration_sha256", "stock_sha256", "sources_sha256", "exercise_sha256")}
+    binding["patched_ledger_sha256"] = hashlib.sha256(ledger_bytes).hexdigest()
+    if binding != population:
+        raise ValueError("later population seal differs")
+    aggregate = hashlib.sha256(case_bytes).hexdigest()
+    rows = json.loads(case_bytes)
+    if (aggregate != receipt_digest(reading, "Per-case receipt")
+            or rows != document["rows"]
+            or any(row["dialect"] != "python" for row in rows)):
+        raise ValueError("later cases differ from the published ledger")
+    verify_compact_receipt(reading, compact, {"python": rows}, aggregate, binding)
+    verify_reading_counts(reading, dict(tally(rows, ["python"])))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--replay", type=Path, required=True)
@@ -338,5 +357,19 @@ def main():
     print(json.dumps(output, sort_keys=True))
 
 
+def later(argv):
+    parser = argparse.ArgumentParser(description="Verify a published later receipt without running either door")
+    for name in ("reading", "compact", "ledger", "cases", "binding"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args(argv)
+    verify_later_reading(load_reading(args.reading), args.compact.read_bytes(),
+                         args.ledger, args.cases, json.loads(args.binding.read_bytes()))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:2] == ["later"]:
+        later(sys.argv[2:])
+    else:
+        main()

@@ -149,3 +149,79 @@ reading publishes. A different file stops the replay. `--frozen-dialect` without
 `--frozen-dockerfile`, and a tool flag for a dialect it names, are errors. Each copied case
 carries `native_source:"frozen"` in the full receipt, and the verifier requires the reading to name
 the measured and copied dialects exactly as those marks do.
+
+## Python later population (LX-3x)
+
+The independent operator runs this instrument after the embedding and
+instrument reviews. It draws 256 tracked regular Python files outside
+`vendor` and `node_modules`. It has no golden or fixed controls in that
+draw. The four legacy controls stay in the historical replay. The later
+instrument records its own native grades under CPython 3.13.17.
+
+The reviewed preregistration contains a machine record with the following
+keys. All SHA-256 values are lowercase hexadecimal. Use absolute scratch
+paths for the run and its artifacts.
+
+| Field | Value |
+| --- | --- |
+| `schema_version`, `mode` | 1 and `later`, `rehearsal` or `extension-rehearsal` |
+| `scope`, `seed`, `originals` | `tracked-python-outside-vendor-and-node_modules`, 14013687105548239571 for later or 2815093755226662103 for either rehearsal, 256 |
+| `exercise` | [10, 100]. For the extension rehearsal the reviewed minimums exercise an actual shortfall. |
+| `run_directory` | Canonical absolute scratch directory, common to preparation and every phase. |
+| `planned_counts` | Counts expected for `accepted_originals` and `rejected_mutants`. The fixed bars are 200 and 500 respectively. |
+| `pins_sha256`, `reserve_sha256` | Seals of two ordered JSON arrays of objects with `directory`, `url` and `sha`. The active prefix starts at three, or one for the extension rehearsal. |
+| `selection` | The later draw's public `commitment_sha256` and 32-byte `architect_value`, encoded as hex. Null for either rehearsal. |
+| `scripts` | Digests keyed by `later_population.py`, `prepare.py`, `replay.py`, `receipt_counts.py` and `verify_projection.py`. |
+| `controls_sha256`, `diagnostics_sha256` | Committed `later-controls.json` and the canonical `native_controls` object the rehearsal files. The second field may be null in rehearsal. |
+| `native`, `node`, `tree_host_sha256` | Native `version`, `exe_sha256` and `grader_sha256`; Node `version` (v26.12.0), `exe_sha256`; tree host script seal. |
+| `stock`, `patched` | Each holds `commit`, `exe_sha256` and `raw_sha256`. Stock is the embedding commit's first parent. Build the ordinary `main.go` product door in each clean checkout. |
+| `door_diff_sha256` | Exact `git diff --no-ext-diff --no-renames --full-index --binary STOCK PATCHED -- pkg/lang internal/extractor calibration/oracles/lang-library/lx3-check` bytes. |
+
+Use an artifacts JSON object naming six files, `native`, `node`,
+`stock_exe`, `stock_blob`, `patched_exe` and `patched_blob`. Build each product executable from its clean source
+checkout with `go build -trimpath -buildvcs=true -o "$ARTIFACT" ./calibration/oracles/lang-library/lx3-check`.
+The two blob files are gzip WASMs. The instrument checks the raw digest against both
+the preregistration and the door commit's lock.
+
+1. Run `prepare.py later` with `--prereg`, `--prereg-sha`, `--pins`,
+   `--reserve`, `--repos`, `--run` and `--projects`. It fetches only the
+   admitted project prefix. In later mode, pass the filed rehearsal
+   `--diagnostics` to this and each of the following phases.
+2. Run `later_population.py stock` with the same common inputs, plus
+   `--repo` and `--artifacts`. The controls default to `later-controls.json`. It writes sources, stock readings
+   and native truth under `stock-N` and prints the reading's digest. Its
+   `diagnostics.json` holds both exact control errors and is sealed in the stock reading.
+3. Run `exercise` with the common inputs and `--stock-sha`. File its digest
+   and both counts. On `extend`, add the next project and repeat 1–3 with
+   `--previous-stock-sha` and `--previous-exercise-sha` on each phase.
+   Stop on `stop`. The extension rehearsal ends here.
+4. After the foreman files the passing exercise, run `patched` with the
+   stock options and `--stock-sha` and `--exercise-sha`. Keep the first
+   nonempty response even when the run fails. Only an empty attempt may
+   retry with a named `--previous-fault`. File the completed patched ledger
+   SHA-256 before opening counts.
+5. Run `count` with the common inputs, `--stock-sha`, `--exercise-sha` and
+   `--filed` naming the external JSON record with
+   `preregistration_sha256` and `patched_ledger_sha256`. It reads the filed
+   ledger and writes the full cases, compact v2 receipt, population binding and grade with
+   case-level losses. There is no second parser read for this step.
+
+The rehearsal records both exact diagnostic messages and their coordinates.
+If either message is generic or both messages match, bring the two filed
+diagnostics to the architect before a later draw. The control exception
+only excuses the stock-versus-patch loss comparison. Every case remains
+in the raw grade.
+
+Inspect the v2 publication offline with `verify_projection.py later` and
+`--reading`, `--compact`, `--ledger`, `--cases` and `--binding`. The binding
+is the compact receipt's `population` object adjudicated in the reading.
+The published receipt parser refuses rehearsal mode. The Python table stays
+under the publication hold until the later reading
+is accepted. The legacy receipt schema and verifier invocation are unchanged.
+
+Verify the legacy draw with
+`python3.13 -m unittest discover -s calibration/oracles/lang-library/lx3-check -p test_later_population.py`.
+Set `LX3_FROZEN_RECEIPT`, `LX3_FROZEN_CLONES` and `LX3_FROZEN_INPUTS` to the
+spent receipt, its local clone directory and archived source scratch.
+The test uses Git objects already present and the original seed. It compares
+ordered draw identities and the exact applicable bytes against the archive.
