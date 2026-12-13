@@ -3680,8 +3680,8 @@
       {
         "name": "check",
         "state": "partial",
-        "reason": "CPython 3.13 ast.parse graded the enrolled syntax checks. F226 counts errors on accepted mutants that compare inside a written annotation. Waiting for a later population. Native-accepted originals: 257, false alarms: 0. Uncovered cases: 0. Accepted mutants with an error: 23.",
-        "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
+        "reason": "The patched embedded grammar was replayed on the frozen Python development cohort against its CPython 3.13.17 grades. Waiting for a later population. Native-accepted originals: 257, false alarms: 0. Uncovered cases: 0.",
+        "scope": "F236 and F244 Python-only development replay of the frozen F165 cases with their original CPython grades.",
         "coverage": {
           "measure": "syntax_check",
           "numerator": 1499,
@@ -3694,7 +3694,7 @@
             "test": "TestCheckDiagnosticsAndStrictExit"
           },
           {
-            "path": "docs/bench/readings/library-excellence/lx-3-check.md"
+            "path": "docs/bench/readings/library-excellence/lx-3w-python-check.md"
           }
         ]
       },

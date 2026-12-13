@@ -4,6 +4,8 @@ F226 makes an accepted-mutant error a bar to `proven`. Python's `check` reads `p
 
 ## Frozen reading
 
+Python figures in this reading were measured on the stock embedded blob with raw SHA-256 `ef1216ec19691690d3d237759d5ab8c3521e362423eef44f5e5234f7cb507ffc`.
+
 F217 replayed 6,860 cases in Python, C# and Java on public `c735bccaf`. Every case identity, input digest and reader grade matched the measured F165 receipt and the committed compact grades. Grade `mad` identifies a mutant that the native tool accepted and where the raw reader reported an error. The native grades were frozen. The count used public pins and the product's embedded grammars.
 
 | Dialect | Accepted originals with an error | Accepted mutants with an error | Mutants with a clean or unobserved original | Disposition |
