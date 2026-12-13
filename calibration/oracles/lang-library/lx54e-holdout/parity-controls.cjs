@@ -105,7 +105,11 @@ for (const row of envelope.files || []) {
   if (at < 0) continue;
   const first = symbols[at];
   if (h === 1) symbols.push(structuredClone(first));
-  else if (h === 2) { row.result.incomplete = true; row.result.incompleteReason = reason; }
+  else if (h === 2) {
+    row.result.incomplete = true;
+    if (process.env.T152_RESOURCE_FORMAT === 'legacy') row.result.incompleteReason = reason;
+    else row.result.notes = ['extractor error: ' + reason];
+  }
   else if (h === 3) symbols.push({ ...structuredClone(first), name: 'zz', node: { ...first.node, start_byte: first.node.start_byte + 1, end_byte: first.node.end_byte + 1 } });
   else if (h === 4) first.body_fingerprint = 'v1:sha256:' + '0'.repeat(64);
   else if (h === 5) symbols.splice(at, 1);
@@ -128,7 +132,7 @@ fs.writeFileSync(path.join(bin, 'go'), `#!/bin/sh\nprintf '\\tbuild\\tvcs.revisi
 
 function holdout(inst, mode, args) {
   const r = cp.spawnSync(node, [path.join(inst, 'holdout.cjs'), mode, '--runtime', runtime, ...args],
-    { encoding: 'utf8', env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+    { encoding: 'utf8', env: { ...process.env, T152_RESOURCE_FORMAT: inst === earlier ? 'legacy' : 'current', PATH: bin + path.delimiter + process.env.PATH } });
   return r;
 }
 function sequence(label, inst) {
@@ -155,8 +159,9 @@ function sequence(label, inst) {
     [sha(fs.readFileSync(path.join(d1, 'preflight.json'))), '<D1-RECEIPT>'], [sha(fs.readFileSync(path.join(d1, 'campaign-result.json'))), '<D1-RESULT>'],
     [sha(fs.readFileSync(path.join(r1, 'regrade-result.json'))), '<R1-RESULT>'], [sha(fs.readFileSync(path.join(d2, 'preflight.json'))), '<D2-RECEIPT>'],
     [d1, '<D1>'], [r1, '<R1>'], [d2, '<D2>']];
-  return { label, dir, masks, steps, seal, findings: json(path.join(d1, 'private-findings.json')), result: json(path.join(d1, 'campaign-result.json')),
-    carried: json(path.join(d2, 'campaign-result.json')) };
+  return { label, dir, d1, d2, r1, masks, steps, seal, findings: json(path.join(d1, 'private-findings.json')), result: json(path.join(d1, 'campaign-result.json')),
+    carried: json(path.join(d2, 'campaign-result.json')),
+    carryEvidence: ['campaign-evidence.jsonl','campaign-evidence.sha256'].some(name => fs.existsSync(path.join(d2, name))) };
 }
 function walk(dir, rel = '') {
   const out = [];
@@ -173,9 +178,70 @@ function masked(run, file) {
 }
 function compare(a, b, sink) {
   const fa = walk(a.dir), fb = walk(b.dir);
-  sink(JSON.stringify(fa) === JSON.stringify(fb), a.label + ' and ' + b.label + ': the same ' + fa.length + ' files, spools included');
-  const differ = fa.filter(f => fb.includes(f) && masked(a, f) !== masked(b, f));
+  const left = new Set(fa), right = new Set(fb);
+  const onlyA = fa.filter(file => !right.has(file)), onlyB = fb.filter(file => !left.has(file));
+  const allowedNew = ['d1/campaign-evidence.jsonl','d1/campaign-evidence.sha256'];
+  sink(onlyA.length === 0 && JSON.stringify(onlyB) === JSON.stringify(allowedNew), a.label + ' and ' + b.label + ': only the run evidence and its digest are added' +
+    (onlyA.length || onlyB.length ? ' (earlier-only: ' + onlyA.join(', ') + '; repair-only: ' + onlyB.join(', ') + ')' : ''));
+  const normalize = (text, file) => {
+    if (file.endsWith('/private-findings.json')) return text.replace(/,\n([ \t]*)"base": (?:null|"[^"\\]*")/g, '');
+    if (!/\.(json|jsonl)$/.test(file)) return text;
+    let value;
+    try { value = JSON.parse(text); } catch { return text; }
+    const visit = node => {
+      if (Array.isArray(node)) return node.map(visit);
+      if (!node || typeof node !== 'object') return node;
+      const result = {};
+      for (const [key, child] of Object.entries(node)) {
+        if (key === 'base' && Object.hasOwn(node, 'a') && Object.hasOwn(node, 'b')) continue;
+        if (key === 'frozenPopulation' && child && typeof child === 'object' && Object.hasOwn(child, 'sha256')) {
+          result[key] = { ...visit(child), sha256: '<FROZEN-POPULATION>' };
+        } else result[key] = visit(child);
+      }
+      return result;
+    };
+    return JSON.stringify(visit(value));
+  };
+  const common = fa.filter(f => right.has(f));
+  const rawDiffer = common.filter(f => masked(a, f) !== masked(b, f));
+  console.log('  output-delta inventory ' + a.label + ' -> ' + b.label + ': ' +
+    (onlyB.length ? onlyB.map(f => f + ' [run-only evidence]').join('; ') : 'no added files') +
+    (rawDiffer.length ? '; ' + rawDiffer.map(f => f + ' [base key, frozen-population or bound identity digest]').join('; ') : '; no changed common files'));
+  const allowedChanged = ['d1/campaign-result.json','d1/private-findings.json','d1/private-plan.json',
+    'd2/campaign-result.json','d2/private-findings.json','d2/private-plan.json','r1/regrade-result.json'];
+  sink(JSON.stringify(rawDiffer) === JSON.stringify(allowedChanged), a.label + ' and ' + b.label + ': actual changed files match the T152 delta inventory');
+  const differ = common.filter(f => normalize(masked(a, f), f) !== normalize(masked(b, f), f));
   sink(differ.length === 0, a.label + ' and ' + b.label + ': every file byte-equal after the placeholders' + (differ.length ? ' (differ: ' + differ.join(', ') + ')' : ''));
+  if (differ.length) {
+    const mismatchPaths = (x, y, prefix = '$', out = []) => {
+      if (out.length >= 12 || Object.is(x, y)) return out;
+      if (Array.isArray(x) && Array.isArray(y)) {
+        if (x.length !== y.length) out.push(prefix + '.length');
+        for (let i = 0; i < Math.min(x.length, y.length) && out.length < 12; i++) mismatchPaths(x[i], y[i], prefix + '[' + i + ']', out);
+      } else if (x && y && typeof x === 'object' && typeof y === 'object') {
+        const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+        for (const key of keys) {
+          if (!(key in x) || !(key in y)) out.push(prefix + '.' + key);
+          else mismatchPaths(x[key], y[key], prefix + '.' + key, out);
+          if (out.length >= 12) break;
+        }
+      } else out.push(prefix);
+      return out;
+    };
+    const file = differ[0], x = JSON.parse(masked(a, file)), y = JSON.parse(masked(b, file));
+    const strip = value => {
+      if (Array.isArray(value)) return value.map(strip);
+      if (!value || typeof value !== 'object') return value;
+      const result = {};
+      for (const [key, child] of Object.entries(value)) {
+        if (key === 'base' && Object.hasOwn(value, 'a') && Object.hasOwn(value, 'b')) continue;
+        if (key === 'frozenPopulation' && child && typeof child === 'object' && Object.hasOwn(child, 'sha256')) result[key] = { ...strip(child), sha256: '<FROZEN-POPULATION>' };
+        else result[key] = strip(child);
+      }
+      return result;
+    };
+    console.log('  normalized field differences in ' + file + ': ' + mismatchPaths(strip(x), strip(y)).join(', '));
+  }
   return differ;
 }
 
@@ -190,6 +256,7 @@ console.log('  result ' + after.result.state + ' cell ' + after.result.cell + ',
 check(['duplicate-span', 'resource-refusal-excluded', 'unexpected-fingerprint', 'wrong-body', 'missing-span', 'transport-mismatch'].every(e => after.findings.some(f => f.error === e)),
   'the outputs reach duplicate-span, resource refusal, unexpected, wrong-body, missing-span and transport-mismatch');
 check(after.result.state !== 'operational-stop' && after.carried.identityCarryVerified === true, 'the run completes and the carry proof verifies at the repair');
+check(after.carryEvidence === false, 'the carry run writes no campaign evidence or evidence digest');
 const differ = compare(before, after, check);
 for (const f of differ.slice(0, 3)) {
   const x = masked(before, f), y = masked(after, f);
@@ -226,16 +293,22 @@ console.log('== R6 a: span trimming struck; the refused-partner case');
   outputs[A.file] = { path: A.file, result: { dialect: 'typescript', symbols: [symbol(A), symbol(A), symbol(A), symbol(A, 700)] } };
   outputs[R.file] = { path: R.file, result: { dialect: 'typescript', incomplete: true, incompleteReason: resourceReason, symbols: [symbol(R)] } };
   for (const f of fillers) outputs[f.file] = { path: f.file, result: { dialect: 'typescript', symbols: [symbol(f)] } };
-  const outFile = path.join(caseDir, 'outputs.json');
-  fs.writeFileSync(outFile, JSON.stringify(outputs));
-  const mapReader = path.join(caseDir, 'map-reader.cjs');
-  fs.writeFileSync(mapReader, `'use strict';
+  const caseReaders = {};
+  for (const [label, refusalFields] of [['earlier', { incompleteReason: resourceReason }], ['repair', { notes: ['extractor error: ' + resourceReason] }]]) {
+    const rows = structuredClone(outputs);
+    rows[R.file].result = { dialect: 'typescript', incomplete: true, ...refusalFields, symbols: [symbol(R)] };
+    const outFile = path.join(caseDir, 'outputs-' + label + '.json');
+    fs.writeFileSync(outFile, JSON.stringify(rows));
+    const mapReader = path.join(caseDir, 'map-reader-' + label + '.cjs');
+    fs.writeFileSync(mapReader, `'use strict';
 const outputs = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(outFile)}));
 const args = process.argv.slice(2); args.shift(); if (args[0] === '-in-process') args.shift(); args.splice(0, 2);
 process.stdout.write(JSON.stringify({ schema_version: 1, files: args.map(f => outputs[f]) }) + '\\n');
 `);
-  const caseReader = path.join(caseDir, 'reader');
-  fs.writeFileSync(caseReader, `#!/bin/sh\nexec "${node}" "${mapReader}" "$@"\n`, { mode: 0o755 });
+    const caseReader = path.join(caseDir, 'reader-' + label);
+    fs.writeFileSync(caseReader, `#!/bin/sh\nexec "${node}" "${mapReader}" "$@"\n`, { mode: 0o755 });
+    caseReaders[label] = caseReader;
+  }
   const paths = [...new Set(pairs.flatMap(p => [p.a.file, p.b.file]))];
   check(paths.indexOf(A.file) < 32 && paths.indexOf(R.file) >= 32, 'the refused file arrives in a later batch than its partner (' + paths.indexOf(A.file) + ', ' + paths.indexOf(R.file) + ')');
   const nativeFacts = { [A.file]: [A], [R.file]: [R] };
@@ -249,7 +322,8 @@ process.stdout.write(JSON.stringify({ schema_version: 1, files: args.map(f => ou
       products.set(file,{inProcess:{error:ar.error,spans,skip,resource},transportMismatch,resource});`]]);
   const grade = dir => {
     const log = [];
-    const stat = require(path.join(dir, 'grade.cjs')).gradePairs(structuredClone(pairs), 'b3', { reader: caseReader, nativeFacts }, caseDir, receipt, log);
+    const reader = dir === earlierCopy ? caseReaders.earlier : caseReaders.repair;
+    const stat = require(path.join(dir, 'grade.cjs')).gradePairs(structuredClone(pairs), 'b3', { reader, nativeFacts }, caseDir, receipt, log);
     return JSON.stringify({ stat, log });
   };
   const today = grade(earlierCopy), repair = grade(here), rule = grade(planRule);

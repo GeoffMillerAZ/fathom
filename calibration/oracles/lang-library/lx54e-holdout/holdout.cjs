@@ -170,6 +170,16 @@ function cappedShapes(nativeBars,subjects) {
   return Object.fromEntries(Object.entries(caps).map(([bar,names])=>[bar,[...new Set(names)].sort()]));
 }
 
+function validateDryPairBase(pair, baseRows) {
+  if (!pair || typeof pair !== 'object' || !Object.hasOwn(pair, 'base')) throw Error('generated pair has no base key');
+  const owner = pair.role === 'owner-context';
+  if (owner !== (pair.base === null)) throw Error('generated pair base must be null exactly for owner-context');
+  if (pair.base === null) return null;
+  if (typeof pair.base !== 'string' || !baseRows.some(row => row && row.filename === pair.base && !row.control &&
+      !Object.hasOwn(row, 'skip') && !Object.hasOwn(row, 'reason'))) throw Error('generated pair base is not an eligible frozen base row');
+  return pair.base;
+}
+
 async function freeze(args, environment) {
   const { native, digest } = environment;
   const { record, formatPool, bump } = require('./pairs.cjs');
@@ -250,7 +260,7 @@ async function freeze(args, environment) {
         if (n.bodyless) counts.bodyless++;
       }
       base.push({ filename, shape:eligible.map(n => record(n,parsed.sf,filename)),lx53c,lx53cUniverse });
-      accepted.push({ file:item.logical, subject:String(index).padStart(4,'0'), ext:item.ext, sf:parsed.sf, eligible });
+      accepted.push({ file:item.logical, filename, subject:String(index).padStart(4,'0'), ext:item.ext, sf:parsed.sf, eligible });
     }
     subjects.push({ pathDigest, counts });
   }
@@ -281,6 +291,7 @@ async function freeze(args, environment) {
       save(name,Buffer.from(text));
     }
     for (const input of pairs) {
+      validateDryPairBase(input, base);
       input.a.file = remap.get(input.a.file);
       input.b.file = remap.get(input.b.file);
       if (!input.a.file || !input.b.file) throw Error('case references an unfrozen input');
@@ -391,4 +402,4 @@ async function main() {
   else require('./grade.cjs').runRegrade(args,environment.digest,instrumentDigest());
 }
 if(require.main===module) main().catch(e => { console.error('TypeScript holdout: ' + e.message); process.exitCode = 1; });
-module.exports={nativeStats,cappedShapes};
+module.exports={nativeStats,cappedShapes,validateDryPairBase};

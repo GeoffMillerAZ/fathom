@@ -91,7 +91,7 @@ async function formatPool(inputs, supply, rejectSkip = () => {}) {
         bump(unpaired, 'expansion-stream-drift');
         continue;
       }
-      pairs.push(pair(x[index], left.sf, 'a', y[index], right.sf, 'b'));
+      pairs.push({ ...pair(x[index], left.sf, 'a', y[index], right.sf, 'b'), base: f.filename });
     }
     if (pairs.length) supply(f.ext, [['a', expanded], ['b', printed]], pairs);
   }

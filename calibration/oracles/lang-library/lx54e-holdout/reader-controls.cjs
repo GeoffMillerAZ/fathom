@@ -88,7 +88,7 @@ if [ "\${LX54E_FLIP_AT:-0}" = "$n" ]; then printf '%s' "$LX54E_FLIP_BYTES" | dd 
 shift; [ "$1" = -in-process ] && shift; shift 2
 printf '{"schema_version":1,"files":['; sep=
 for f; do
-  if [ "$f" = "\${LX54E_REFUSE:-}" ]; then printf '%s{"path":"%s","result":{"dialect":"typescript","incomplete":true,"incompleteReason":"%s","symbols":[]}}' "$sep" "$f" "$LX54E_REASON"
+  if [ "$f" = "\${LX54E_REFUSE:-}" ]; then printf '%s{"path":"%s","result":{"dialect":"typescript","incomplete":true,"notes":["extractor error: %s"],"symbols":[]}}' "$sep" "$f" "$LX54E_REASON"
   else printf '%s{"path":"%s","result":{"dialect":"typescript","symbols":[]}}' "$sep" "$f"; fi
   sep=,
 done
@@ -490,9 +490,25 @@ const fixtureText = latin(fs.readFileSync(fixture.plan));
 assert.equal(fixtureText, JSON.stringify(JSON.parse(fixtureText)) + '\n', 'the fixture plan is JSON.stringify of its value plus LF');
 {
   const mine = fs.readFileSync(fixture.plan), theirs = fs.readFileSync(pristine.earlier.plan);
-  const swapped = latin(mine).replace('"instrument":"' + fixture.receipt.instrument + '"', '"instrument":"' + pristine.earlier.receipt.instrument + '"');
-  check(swapped === latin(theirs) && mine.length === theirs.length && fixture.receipt.instrument !== pristine.earlier.receipt.instrument,
-    'writer bytes: this plan with the head instrument value swapped equals the earlier plan of the fixture (' + sha(theirs).slice(0, 8) + ', ' + theirs.length + ' B)');
+  const replaceBaseKeys = value => {
+    if (Array.isArray(value)) return value.map(replaceBaseKeys);
+    if (!value || typeof value !== 'object') return value;
+    const result = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'base' && Object.hasOwn(value, 'a') && Object.hasOwn(value, 'b')) continue;
+      result[key] = replaceBaseKeys(child);
+    }
+    return result;
+  };
+  const current = JSON.parse(latin(mine)), baseline = JSON.parse(latin(theirs));
+  const eligible = new Set(current.base.filter(row => !row.control && !Object.hasOwn(row, 'skip') && !Object.hasOwn(row, 'reason')).map(row => row.filename));
+  const pairs = Object.values(current.bars).flat();
+  const originsValid = pairs.length > 0 && pairs.every(pair => Object.hasOwn(pair, 'base') &&
+    (pair.role === 'owner-context' ? pair.base === null : typeof pair.base === 'string' && eligible.has(pair.base)));
+  current.instrument = baseline.instrument;
+  check(originsValid && JSON.stringify(replaceBaseKeys(current)) === JSON.stringify(replaceBaseKeys(baseline)) &&
+    fixture.receipt.instrument !== pristine.earlier.receipt.instrument,
+    'writer bytes: after removing only the ruled pair base keys and swapping instrument, the plan matches the earlier fixture (' + sha(theirs).slice(0, 8) + ', ' + theirs.length + ' B)');
 }
 const strictLeg = (inst, c, sink) => {
   for (const [name, edited] of strictCases(latin(fs.readFileSync(c.plan)))) {

@@ -53,7 +53,7 @@ function reshape(row, edit, tag, seq, same = false, nested = false, rejectSkip =
       start += edit.text.length - (edit.end - edit.start);
     }
     const matches = amended.filter(m => m.shape === n.shape && m.start === start);
-    return matches.length === 1 ? pair(n, sf, left, matches[0], parsed.sf, right) : null;
+    return matches.length === 1 ? { ...pair(n, sf, left, matches[0], parsed.sf, right), base: row.filename } : null;
   }
   const target = compare(entry);
   if (!target) return null;
@@ -90,7 +90,7 @@ function ownerControl() {
   const a = native.parse(file,left).sf, b = native.parse(file,right).sf;
   const method = sf => native.list(sf).find(n => !n.reason && n.name === 'ownerProbe');
   const expected = pair(method(a),a,'a',method(b),b,'b');
-  return {files:[['a',left],['b',right]],pairs:[{...expected,role:'owner-context'}]};
+  return {files:[['a',left],['b',right]],pairs:[{...expected,role:'owner-context',base:null}]};
 }
 
 function bodyEdit(row, rnd) {

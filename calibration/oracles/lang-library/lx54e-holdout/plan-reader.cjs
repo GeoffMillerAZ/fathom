@@ -226,6 +226,7 @@ class Section {
     this.view = view; this.name = name; this.label = label;
     this.grains = []; this.count = 0; this.frozenHash = createHash('sha256').update('['); this.grain = null;
     this.pathsError = null; this.pathOrder = null;
+    this.baseByPath = new Map();
   }
   add(el, value) {
     if (this.count % GRAIN === 0) {
@@ -289,6 +290,10 @@ class PlanView {
     this.baseFilterError = null;   // the first throw of base.filter(item=>!item.control)
     this.baseIndex = new Map();    // non-control filename to its element index, the last one winning
     this.nonControlCount = 0;
+    this.eligibleBaseNames = new Set();
+    this.baseEvidenceFiles = [];
+    this.pairBaseRecords = [];
+    this.pairBasesByPath = new Map();
     this.cache = null;
   }
   get selected() {
@@ -411,6 +416,10 @@ function scan(view, s) {
             view.nonControlCount++;
             view.baseIndex.set(b.filename, index);
             view.selectedSet.add(b.filename);
+            if (typeof b.filename === 'string') {
+              view.baseEvidenceFiles.push(b.filename);
+              if (!Object.hasOwn(b, 'skip') && !Object.hasOwn(b, 'reason')) view.eligibleBaseNames.add(b.filename);
+            }
           }
         } catch (error) { view.baseFilterError = error; }
       }
@@ -422,7 +431,22 @@ function scan(view, s) {
     section.pathOrder = [];
     return el => {
       const p = decode(el.bytes, el.start, section.label);
+      const object = p !== null && typeof p === 'object';
+      const hasBase = object && Object.hasOwn(p, 'base');
+      const record = { bar: section.name, hasBase, base: hasBase ? p.base : undefined,
+        role: object ? p.role : undefined };
+      view.pairBaseRecords.push(record);
       defer(() => { for (const side of [p.a, p.b]) if (!(side.file in view.inputDigests)) throw Error('comparison references an unfrozen file'); });
+      for (const side of [object ? p.a : undefined, object ? p.b : undefined]) {
+        const file = side && typeof side === 'object' ? side.file : undefined;
+        if (typeof file !== 'string') continue;
+        const sectionRefs = section.baseByPath.get(file) || [];
+        sectionRefs.push(record);
+        section.baseByPath.set(file, sectionRefs);
+        const refs = view.pairBasesByPath.get(file) || [];
+        refs.push(record.base);
+        view.pairBasesByPath.set(file, refs);
+      }
       if (!section.pathsError) {
         try {
           for (const file of [p.a.file, p.b.file]) if (!seen.has(file)) { seen.add(file); section.pathOrder.push(file); }

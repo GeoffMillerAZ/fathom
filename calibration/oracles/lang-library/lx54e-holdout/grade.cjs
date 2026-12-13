@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { isDeepStrictEqual: equal } = require('node:util');
 const { sha } = require('./selection.cjs');
@@ -44,6 +45,144 @@ function skipIssue(expected,...rows) {
 }
 const load = file => JSON.parse(fs.readFileSync(file));
 const put = (file,data) => fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n',{mode:0o600,flag:'wx'});
+
+function validateDryPairBase(pair, baseRows) {
+  if (!pair || typeof pair !== 'object' || !Object.hasOwn(pair, 'base')) throw Error('generated pair has no base key');
+  const owner = pair.role === 'owner-context';
+  if (owner !== (pair.base === null)) throw Error('generated pair base must be null exactly for owner-context');
+  if (pair.base === null) return null;
+  if (typeof pair.base !== 'string' || !baseRows.some(row => row && row.filename === pair.base && !row.control &&
+      !Object.hasOwn(row, 'skip') && !Object.hasOwn(row, 'reason'))) throw Error('generated pair base is not an eligible frozen base row');
+  return pair.base;
+}
+
+function validatePairBases(plan) {
+  for (const row of plan.pairBaseRecords || []) {
+    if (!row.hasBase) throw Error('comparison pair is missing its base key');
+    const owner = row.role === 'owner-context';
+    if (owner !== (row.base === null)) throw Error('comparison pair base must be null exactly for owner-context');
+    if (!owner && (typeof row.base !== 'string' || !plan.eligibleBaseNames?.has(row.base))) {
+      throw Error('comparison pair base is not an eligible frozen base row');
+    }
+  }
+  for (const [file, bases] of plan.pairBasesByPath || []) {
+    if (bases.length > 1 && bases.some(base => base !== bases[0])) {
+      throw Error('comparison path names different bases: ' + file);
+    }
+  }
+}
+
+function validateRunSeal(plan, receipt, args, runtimeDigest, instrument) {
+  if(receipt.version!==1 || plan.version!==1 || receipt.plan!==plan.sha256 || args.seal!==receipt.plan ||
+    !equal(receipt.minima,minima) || !equal(receipt.shapes,shapes) || !equal(plan.cappedShapes,receipt.cappedShapes) ||
+    plan.manifest!==sha(fs.readFileSync(args.manifest)) || plan.manifest!==receipt.manifest ||
+    plan.runtime!==runtimeDigest || receipt.runtime!==runtimeDigest ||
+    plan.instrument!==instrument || receipt.instrument!==instrument) throw Error('preflight seal mismatch');
+}
+
+function assertEvidenceTargetsAbsent(dir) {
+  for (const name of ['campaign-evidence.jsonl', 'campaign-evidence.sha256']) {
+    try { fs.lstatSync(path.join(dir, name)); throw Error('campaign evidence target already exists: ' + name); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+}
+
+class CampaignEvidence {
+  constructor(dir) {
+    assertEvidenceTargetsAbsent(dir);
+    this.file = path.join(dir, 'campaign-evidence.jsonl');
+    this.fd = fs.openSync(this.file, 'wx', 0o600);
+    this.hash = createHash('sha256');
+    this.pairRows = [];
+    this.pairKeys = new Set();
+    this.baseRows = [];
+    this.basePaths = new Set();
+    this.closed = false;
+  }
+  append(row) {
+    if (this.closed) throw Error('campaign evidence is closed');
+    const bytes = Buffer.from(JSON.stringify(row) + '\n');
+    for (let offset = 0; offset < bytes.length;) offset += fs.writeSync(this.fd, bytes, offset, bytes.length - offset);
+    this.hash.update(bytes);
+  }
+  pair(row) {
+    const key = row.bar + '\0' + row.path;
+    if (this.pairKeys.has(key)) throw Error('duplicate pair evidence: ' + row.bar + '/' + row.path);
+    this.pairKeys.add(key);
+    this.pairRows.push(row);
+    this.append({ kind: 'pair', ...row });
+  }
+  base(row) {
+    if (this.basePaths.has(row.path)) throw Error('duplicate base evidence: ' + row.path);
+    this.basePaths.add(row.path);
+    this.baseRows.push(row);
+    this.append({ kind: 'base', ...row });
+  }
+  assertComplete(plan) {
+    const expectedPairs = new Set();
+    for (const bar of ['b2', 'b3', 'b5', 'b6']) {
+      for (const file of plan.bars[bar].pathOrder || []) expectedPairs.add(bar + '\0' + file);
+    }
+    if (this.pairKeys.size !== expectedPairs.size || [...expectedPairs].some(key => !this.pairKeys.has(key))) {
+      throw Error('campaign pair evidence does not cover every bar/path exactly once');
+    }
+    const expectedBase = plan.baseEvidenceFiles || [];
+    if (this.baseRows.length !== expectedBase.length) throw Error('campaign base evidence row count differs from the plan');
+    for (let i = 0; i < expectedBase.length; i++) {
+      const file = expectedBase[i], row = this.baseRows[i];
+      if (row.path !== file || row.digest !== plan.inputDigests[file]) throw Error('campaign base evidence path or digest differs from the plan');
+    }
+    for (const row of this.pairRows) {
+      if (row.pathDigest !== plan.inputDigests[row.path]) throw Error('campaign pair evidence path digest differs from the plan');
+      const refs = plan.pairBasesByPath.get(row.path) || [];
+      if (!refs.length || row.base !== refs[0]) throw Error('campaign pair evidence base differs from the plan');
+      const baseDigest = row.base === null ? null : plan.inputDigests[row.base];
+      if (row.baseDigest !== baseDigest) throw Error('campaign pair evidence base digest differs from the plan');
+    }
+  }
+  finish() {
+    if (this.closed) throw Error('campaign evidence is closed');
+    fs.closeSync(this.fd);
+    this.fd = null;
+    this.closed = true;
+    return this.hash.digest('hex');
+  }
+  close() {
+    if (this.closed) return;
+    try { fs.closeSync(this.fd); } finally { this.fd = null; this.closed = true; }
+  }
+}
+
+function probeBase(row) {
+  const hasSkip = Object.hasOwn(row, 'skip');
+  const hasReason = Object.hasOwn(row, 'reason');
+  const hasGrammar = Object.hasOwn(row, 'grammatical');
+  if (hasGrammar && typeof row.grammatical !== 'boolean') throw Error('invalid base probe form');
+  if (hasSkip) return { state: 'not-run', withheld: row.skip };
+  if (row.grammatical === false) return { state: 'refused', withheld: row.reason };
+  if (row.grammatical === true) return { state: 'accepted', withheld: hasReason ? row.reason : null };
+  if (!hasReason) return { state: 'accepted', withheld: null };
+  throw Error('invalid base probe form');
+}
+
+function syntaxCount(result) {
+  const present = result !== null && typeof result === 'object' && Object.hasOwn(result, 'syntax_error_count');
+  return { present, value: present ? result.syntax_error_count : null };
+}
+
+function baseEvidence(filename, digest, row, inProcess, worker) {
+  if (!Array.isArray(row.shape)) throw Error('base evidence declarations are not an array');
+  const transport = value => ({ syntaxErrorCount: syntaxCount(value?.result), notes: Array.isArray(value?.result?.notes) ? value.result.notes : [] });
+  return { path: filename, digest, probe: probeBase(row),
+    declarations: row.shape.map(item => ({ span: item.span, shape: item.shape, name: item.name, wireName: item.wireName })),
+    inProcess: transport(inProcess), worker: transport(worker) };
+}
+
+function writeEvidenceDigests(dir, evidenceDigest) {
+  const resultDigest = hashFile(path.join(dir, 'campaign-result.json'));
+  const text = evidenceDigest + '  campaign-evidence.jsonl\n' + resultDigest + '  campaign-result.json\n';
+  fs.writeFileSync(path.join(dir, 'campaign-evidence.sha256'), text, { flag: 'wx', mode: 0o600 });
+}
 
 function readerIdentity(args) {
   if (!/^[0-9a-f]{40}$/.test(args.commit)) throw Error('reader needs the approved full commit');
@@ -235,7 +374,7 @@ function finalize(stat,bar,receipt) {
   stat.state=values.includes('FAIL')?'fail':values.includes('INCONCLUSIVE')?'inconclusive':'pass';
 }
 
-function gradePairs(pairs,bar,args,root,receipt,privateLog) {
+function gradePairs(pairs,bar,args,root,receipt,privateLog,evidence=null,plan=null) {
   // A plan section gives pass A's path order, so the product is called before the bar is read again (F209-R2 c).
   const paths=pairs instanceof Section ? pairs.paths : [...new Set(pairs.flatMap(p=>[p.a.file,p.b.file]))];
   const products=new Map(), skipIssues={};
@@ -244,6 +383,14 @@ function gradePairs(pairs,bar,args,root,receipt,privateLog) {
     const inProcess=emit(args.reader,root,batch,true), worker=emit(args.reader,root,batch,false);
     for(const file of batch) {
       const a=inProcess.get(file),b=worker.get(file);
+      if(evidence) {
+        const refs=pairs instanceof Section ? pairs.baseByPath.get(file) : null;
+        if(!refs?.length) throw Error('pair evidence has no Pass-A base record');
+        const origin=refs[0],base=origin.base;
+        evidence.pair({bar,path:file,pathDigest:plan.inputDigests[file],base,
+          baseDigest:base===null?null:plan.inputDigests[base],...(base===null?{control:'owner-context'}:{}),
+          inProcess:a,worker:b});
+      }
       const ar=results(a),br=results(b), skip=skipIssue(null,a,b);
       if(skip) { bump(skipIssues,skip); privateLog.push({bar,file,error:skip,expected:'read',observed:{inProcess:readerState(a),worker:readerState(b)}}); }
       const transportMismatch=!equal(a,b);
@@ -780,17 +927,15 @@ function run(args,runtimeDigest,instrument) {
   finally { plan.close(); }
 }
 function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
-  if(receipt.version!==1 || plan.version!==1 || receipt.plan!==plan.sha256 || args.seal!==receipt.plan ||
-    !equal(receipt.minima,minima) || !equal(receipt.shapes,shapes) || !equal(plan.cappedShapes,receipt.cappedShapes) ||
-    plan.manifest!==sha(fs.readFileSync(args.manifest)) || plan.manifest!==receipt.manifest ||
-    plan.runtime!==runtimeDigest || receipt.runtime!==runtimeDigest ||
-    plan.instrument!==instrument || receipt.instrument!==instrument) throw Error('preflight seal mismatch');
+  validateRunSeal(plan,receipt,args,runtimeDigest,instrument);
   for(const [file,digest] of Object.entries(plan.inputDigests)) {
     if(!safeFile.test(file) || sha(fs.readFileSync(path.join(source,file)))!==digest) throw Error('frozen case bytes differ');
   }
   // Pass A checked every pair of every bar, then every base item, against the frozen files. Its first failure
   // is thrown here, where today's loops throw it.
   if(plan.deferred) throw plan.deferred;
+  validatePairBases(plan);
+  assertEvidenceTargetsAbsent(args.private);
   const reader=readerIdentity(args);
   let carryStates={},carryVerified=false;
   if(args.carry) {
@@ -798,6 +943,7 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
     carryVerified=true;
     carryStates=Object.fromEntries(Object.entries(carried).filter(([,proved])=>proved).map(([shape])=>[shape,'PASS']));
   }
+  const evidence=args.carry ? null : new CampaignEvidence(args.private);
   put(path.join(args.private,'campaign-started.json'),{plan:receipt.plan,reader});
   const inProcessReceipt=path.join(args.private,'campaign-output-inprocess.jsonl');
   const workerReceipt=path.join(args.private,'campaign-output-worker.jsonl');
@@ -809,12 +955,21 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
   };
   const bars={};
   const privateLog=new FindingsSpool(args.private);
+  let evidenceDigest;
   try {
     args.nativeFacts=plan.nativeFacts;
     for(const key of ['b2','b3','b5','b6']) bars[key]=bindFrozenPopulation(
-      gradePairs(plan.bars[key],key,args,source,receipt,privateLog),plan.bars[key]);
-    bars.b8=bindFrozenPopulation(gradeNodes(plan.base,args,source,receipt,privateLog,capture),plan.base);
+      gradePairs(plan.bars[key],key,args,source,receipt,privateLog,evidence,plan),plan.bars[key]);
+    bars.b8=bindFrozenPopulation(gradeNodes(plan.base,args,source,receipt,privateLog,(a,b,row)=>{
+      capture(a,b);
+      if(evidence && !row.control) evidence.base(baseEvidence(row.filename,plan.inputDigests[row.filename],row,a,b));
+    }),plan.base);
+    if(evidence) {
+      evidence.assertComplete(plan);
+      evidenceDigest=evidence.finish();
+    }
   } catch (error) {
+    try { evidence?.close(); } catch {}
     privateLog.discard();
     const shapeStates=operationalShapeVerdict(privateLog);
     const state=Object.values(shapeStates).includes('FAIL')?'FAIL':'INCONCLUSIVE';
@@ -834,5 +989,9 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
   put(path.join(args.private,'campaign-result.json'),{state:guardedState,lx54eVerdict:guardedCell==='FAIL'?'FAIL':guardedCell==='PASS'?'PASS':'INCONCLUSIVE',
     cell:guardedCell,shapeStates,carried:carryStates,identityCarryVerified:carryVerified,reader,instrument,preflight:receipt.plan,bars,resourceGuard,
     wholeFileWithholds:{native:receipt.wholeFileWithholds||{},product:bars.b8.withheldFiles,unlisted:bars.b8.unlistedWholeFileWithholds}});
+  if(evidence) writeEvidenceDigests(args.private,evidenceDigest);
 }
-module.exports={run,runRegrade,comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,emit,isResourceRefusal,refusalReason,identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};
+module.exports={run,runRegrade,runCampaign,validateRunSeal,validatePairBases,validateDryPairBase,CampaignEvidence,assertEvidenceTargetsAbsent,probeBase,syntaxCount,baseEvidence,writeEvidenceDigests,
+  comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,emit,isResourceRefusal,refusalReason,
+  identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,
+  checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};
