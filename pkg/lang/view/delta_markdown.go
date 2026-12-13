@@ -25,13 +25,24 @@ func (doc *DeltaDoc) compareMarkdown(before, after lang.Result, src Sources) {
 	if len(src.After) == 0 {
 		after = lang.Result{Dialect: "markdown"}
 	}
-	if (len(src.Before) != 0 && !deltaMarkdownSideUsable(before, src.Before)) ||
-		(len(src.After) != 0 && !deltaMarkdownSideUsable(after, src.After)) {
+	oldPartial := markdownSidePartial(before, src.Before)
+	newPartial := markdownSidePartial(after, src.After)
+	// A side holding "container-heading" is read in part or rejected; a side
+	// without it takes today's check unchanged.
+	usable := func(result lang.Result, source []byte, partial bool) bool {
+		return partial || (!markdownHoldsContainerHeading(result) && deltaMarkdownSideUsable(result, source))
+	}
+	if (len(src.Before) != 0 && !usable(before, src.Before, oldPartial)) ||
+		(len(src.After) != 0 && !usable(after, src.After, newPartial)) {
 		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
 		return
 	}
 	if deltaOwnersDiffer(before, after) {
 		doc.residual("symbol", "unknown-identity", len(before.Symbols), len(after.Symbols))
+		return
+	}
+	if oldPartial || newPartial {
+		doc.compareMarkdownPartial(before, after, src, oldPartial, newPartial)
 		return
 	}
 	doc.compareMarkdownPaths(before, after, src)

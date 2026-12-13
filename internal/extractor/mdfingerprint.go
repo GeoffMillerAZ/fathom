@@ -5,6 +5,8 @@ import (
 	"path"
 	"unicode/utf8"
 
+	goldast "github.com/yuin/goldmark/ast"
+
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
 
@@ -55,7 +57,11 @@ func markdownATXLine(line []byte) bool {
 	return level >= 1 && level <= 6 && (len(rest) == 0 || rest[0] == ' ' || rest[0] == '\t')
 }
 
-func markdownFingerprints(src []byte, lines []markdownFingerprintLine, nodes []core.SymbolNode) []NodeFingerprint {
+// markdownFingerprints gives each node its exact span and fingerprints, or
+// the reason it has none. A nil lines withholds the whole file; withheld,
+// from markdownContainerWithheld, withholds single sections of a file that
+// holds a heading in a list.
+func markdownFingerprints(src []byte, lines []markdownFingerprintLine, nodes []core.SymbolNode, withheld []string) []NodeFingerprint {
 	out := make([]NodeFingerprint, len(nodes))
 	if lines == nil {
 		for i := range out {
@@ -65,6 +71,10 @@ func markdownFingerprints(src []byte, lines []markdownFingerprintLine, nodes []c
 	}
 	index := core.NewSourceIndex(src)
 	for i, node := range nodes {
+		if withheld != nil && withheld[i] != "" {
+			out[i].Withheld = withheld[i]
+			continue
+		}
 		if node.Line < 1 || node.EndLine < node.Line || node.EndLine > len(lines) {
 			out[i].Withheld = WithheldNoExactNode
 			continue
@@ -100,4 +110,70 @@ func markdownBodyFingerprint(src []byte, body []markdownFingerprintLine) string 
 		tokens[i] = goToken{kind: "line", text: string(line.text(src))}
 	}
 	return encodeTokens(tokens)
+}
+
+// markdownHeadingContainers reports the 1-based marker lines of the lists that
+// hold h, and false when h sits in a block quote or in a list whose position
+// goldmark did not record: either withholds the whole file (LX-74f, M7).
+func markdownHeadingContainers(h goldast.Node, src []byte) ([]int, bool) {
+	var lists []int
+	for p := h.Parent(); p != nil && p.Kind() != goldast.KindDocument; p = p.Parent() {
+		switch p.Kind() {
+		case goldast.KindBlockquote:
+			return nil, false
+		case goldast.KindList:
+			pos := p.Pos()
+			if pos < 0 || pos > len(src) {
+				return nil, false
+			}
+			lists = append(lists, 1+bytes.Count(src[:pos], []byte{'\n'}))
+		}
+	}
+	return lists, true
+}
+
+// markdownContainerATXLine is markdownATXLine for a heading held in a
+// container, whose line begins with the container's marker: the line holds no
+// VT or FF byte, and the bytes before the heading's text, less trailing spaces
+// and tabs, end in the opening run of one to six '#' that goldmark's ATX parser
+// consumed, preceded by a space, a tab or the start of the line. A setext
+// heading's text follows its marker or indentation, never a '#' run.
+func markdownContainerATXLine(line []byte, text int) bool {
+	line = bytes.TrimSuffix(line, []byte("\r"))
+	if bytes.IndexAny(line, "\v\f") >= 0 || text < 1 || text > len(line) {
+		return false
+	}
+	before := bytes.TrimRight(line[:text], " \t")
+	run := len(before) - len(bytes.TrimRight(before, "#"))
+	if run < 1 || run > 6 {
+		return false
+	}
+	rest := before[:len(before)-run]
+	return len(rest) == 0 || rest[len(rest)-1] == ' ' || rest[len(rest)-1] == '\t'
+}
+
+// markdownContainerWithheld computes the LX-74f cut on the reader's nodes, in
+// line order with their extents set: a container heading reads
+// "container-heading", a document section whose extent holds the marker line
+// of a list that holds a heading reads "no-exact-node", and every other
+// section is admitted (""). It returns nil when the file holds no container
+// heading, so such a file is read exactly as before.
+func markdownContainerWithheld(nodes []core.SymbolNode, containers map[int]bool, lists []int) []string {
+	if len(containers) == 0 {
+		return nil
+	}
+	out := make([]string, len(nodes))
+	for i, node := range nodes {
+		if containers[node.Line] {
+			out[i] = WithheldContainerHeading
+			continue
+		}
+		for _, line := range lists {
+			if line >= node.Line && line <= node.EndLine {
+				out[i] = WithheldNoExactNode
+				break
+			}
+		}
+	}
+	return out
 }

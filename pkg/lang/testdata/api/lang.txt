@@ -683,7 +683,10 @@ type Symbol struct {
 	// never read "field". "implicit-repeat" covers a Go implicit const repeat.
 	// For Markdown and CUE, "no-exact-node" can withhold every symbol in a file.
 	// "no-exact-node" covers an unknown node or a shape outside the
-	// admitted cut. Empty otherwise.
+	// admitted cut. "container-heading" marks a Markdown heading held in a
+	// list (LX-74f); a section whose lines hold the first line of such a list
+	// reads "no-exact-node", and the delta reads a file with both and an
+	// exact section in part. Empty otherwise.
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
 }
     Symbol is one definition.

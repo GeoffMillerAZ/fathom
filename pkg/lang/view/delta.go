@@ -122,6 +122,9 @@ type deltaObservation struct {
 	headingPath    []string
 	pathKey        HeadingPath
 	ancestors      []deltaMarkdownAncestor
+	// candidate marks an exact Markdown section on a side read in part whose
+	// path or ancestors change once container headings count (T148-R3).
+	candidate bool
 }
 
 type deltaMarkdownAncestor struct {

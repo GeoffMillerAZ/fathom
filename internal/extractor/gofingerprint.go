@@ -36,6 +36,10 @@ const (
 	// WithheldNoExactNode: the exact node is unavailable or the Python
 	// declaration is outside the admitted shapes.
 	WithheldNoExactNode = "no-exact-node"
+	// WithheldContainerHeading: a Markdown heading held in a list, so its
+	// section is not a document section (LX-74f). The delta reads a side
+	// with one such section and one exact section in part.
+	WithheldContainerHeading = "container-heading"
 )
 
 // fingerprintPrefix names the scheme and digest of every value.

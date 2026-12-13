@@ -85,6 +85,10 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 	doc := md.Parser().Parse(text.NewReader(src))
 
 	var links []mdLink
+	// LX-74f: the lines of container headings and the marker lines of the
+	// lists that hold a heading, for markdownContainerWithheld.
+	containerLines := map[int]bool{}
+	var headingLists []int
 	goldast.Walk(doc, func(n goldast.Node, entering bool) (goldast.WalkStatus, error) {
 		if !entering {
 			return goldast.WalkContinue, nil
@@ -141,10 +145,22 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 			lineNo = 1 + bytes.Count(src[:seg.Start], []byte{'\n'})
 		}
 
-		if fingerprintLines != nil && (h.Parent().Kind() != goldast.KindDocument ||
-			lineNo < 1 || lineNo > len(fingerprintLines) ||
-			!markdownATXLine(fingerprintLines[lineNo-1].text(raw))) {
+		if fingerprintLines != nil && (lineNo < 1 || lineNo > len(fingerprintLines)) {
 			fingerprintLines = nil
+		}
+		if fingerprintLines != nil {
+			line := fingerprintLines[lineNo-1]
+			if h.Parent().Kind() == goldast.KindDocument {
+				if !markdownATXLine(line.text(raw)) {
+					fingerprintLines = nil
+				}
+			} else if lists, ok := markdownHeadingContainers(h, src); !ok ||
+				!markdownContainerATXLine(raw[line.start:line.end], h.Lines().At(0).Start-line.start) {
+				fingerprintLines = nil
+			} else {
+				containerLines[lineNo] = true
+				headingLists = append(headingLists, lists...)
+			}
 		}
 
 		nodes = append(nodes, core.SymbolNode{
@@ -183,7 +199,11 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 	mdSectionCalls(nodes, links)
 	res := DocResult{Nodes: nodes}
 	if door {
-		res.Fingerprints = markdownFingerprints(raw, fingerprintLines, nodes)
+		var withheld []string
+		if fingerprintLines != nil {
+			withheld = markdownContainerWithheld(nodes, containerLines, headingLists)
+		}
+		res.Fingerprints = markdownFingerprints(raw, fingerprintLines, nodes, withheld)
 	}
 	if len(nodes) > 0 {
 		res.Roots = []string{nodes[0].Name}

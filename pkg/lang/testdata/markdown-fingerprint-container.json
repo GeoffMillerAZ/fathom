@@ -1,0 +1,78 @@
+{
+  "dialect": "markdown",
+  "language": "md",
+  "skipped": "",
+  "symbols": [
+    {
+      "key": "CHANGELOG.Log",
+      "name": "Log",
+      "package": "CHANGELOG",
+      "kind": "DocChunk",
+      "canonical": "section",
+      "line": 1,
+      "end_line": 2,
+      "signature": "h1",
+      "tier": "doc-claimed",
+      "signature_fingerprint": "v1:sha256:327e0e013d223ac3135e3c500d8b67a9221047cda9c187ce7b82d2b035e74513",
+      "node": {
+        "start_byte": 0,
+        "end_byte": 6,
+        "line": 1,
+        "col": 1,
+        "end_line": 2,
+        "end_col": 1
+      }
+    },
+    {
+      "key": "CHANGELOG.1.0",
+      "name": "1.0",
+      "package": "CHANGELOG",
+      "kind": "DocChunk",
+      "canonical": "section",
+      "line": 3,
+      "end_line": 5,
+      "signature": "h2",
+      "tier": "doc-claimed",
+      "fingerprint_withheld": "no-exact-node"
+    },
+    {
+      "key": "CHANGELOG.Inner",
+      "name": "Inner",
+      "package": "CHANGELOG",
+      "kind": "DocChunk",
+      "canonical": "section",
+      "line": 6,
+      "end_line": 9,
+      "signature": "h3",
+      "tier": "doc-claimed",
+      "fingerprint_withheld": "container-heading"
+    },
+    {
+      "key": "CHANGELOG.0.9",
+      "name": "0.9",
+      "package": "CHANGELOG",
+      "kind": "DocChunk",
+      "canonical": "section",
+      "line": 10,
+      "end_line": 12,
+      "signature": "h2",
+      "tier": "doc-claimed",
+      "body_fingerprint": "v1:sha256:cc1290b4f4f0ce31c6f4426880e000bd5f34af38391b90f70fe9d29c5cb6ea7a",
+      "signature_fingerprint": "v1:sha256:afdb8a71c88002fe8ca725e432eea508beba96be37d825bb38d5642b1a96d787",
+      "node": {
+        "start_byte": 51,
+        "end_byte": 62,
+        "line": 10,
+        "col": 1,
+        "end_line": 12,
+        "end_col": 4
+      }
+    }
+  ],
+  "references": [],
+  "unresolved": [],
+  "facts": [],
+  "level": "L3",
+  "incomplete": false,
+  "notes": []
+}
