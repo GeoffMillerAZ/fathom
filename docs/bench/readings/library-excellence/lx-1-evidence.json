@@ -2439,12 +2439,6 @@
       "row": "LX-43"
     },
     {
-      "view": "rows",
-      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
-      "cap": "unmeasured",
-      "row": "LX-49"
-    },
-    {
       "view": "closure",
       "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
       "cap": "unmeasured",
@@ -3070,13 +3064,6 @@
       "dialect": "typescript",
       "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
       "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
-    },
-    {
-      "view": "rows",
-      "dialect": "markdown",
-      "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
-      "reason": "Markdown row export has no separate reading; retain the generic unmeasured limit.",
-      "cap": "unmeasured"
     },
     {
       "view": "occurrences",

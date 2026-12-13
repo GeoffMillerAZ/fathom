@@ -7688,6 +7688,13 @@ already derive an unmeasured fallback state.
 **Decision models.** None applies. The views use deterministic source facts and pinned oracle
 grading with provider none. Consumers opt in by invoking the views.
 
+**Amendment 2026-12-12 (F223).** The `rows` fallback cap of T36 is withdrawn. `view.Rows` reshapes
+the result with no branch on the dialect (HLP-3). Every listed dialect's samples round-trip, and
+their join positions hold the E2 rule under test. LX-49 grades the query kit on three languages and
+could not lift the capped cells. The cap mechanism stays.
+
+**Decision models.** None applies: the state is derived from deterministic facts with provider none.
+
 **Amendment 2026-12-03 (F57 D1).** Unit membership is a per-dialect fact capability named `unit`.
 Its state records how the library partitions files into units against the ecosystem's native listing
 on a pinned corpus. Bundle 1 covers Go packages, Go test units and Go modules. The `rollup` view

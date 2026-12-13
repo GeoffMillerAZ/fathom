@@ -5306,12 +5306,6 @@
     ],
     "markdown": [
       {
-        "view": "rows",
-        "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
-        "reason": "Markdown row export has no separate reading; retain the generic unmeasured limit.",
-        "cap": "unmeasured"
-      },
-      {
         "view": "delta",
         "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
         "reason": "T72 accepts the independent Markdown delta holdout. Exact values answer 46,087 of 160,305 native sections (28.75%); the other 114,218 (71.25%) remain unknown-occurrence residuals because heading names repeat."
@@ -5579,11 +5573,6 @@
       "reason": "The review composes the exact sections of LX-43a. Only Go symbols are compared (LX-5a), and no dialect has a review reading beyond the LX-43a pool, so no cell reads proven for review.",
       "cap": "unmeasured",
       "row": "LX-43"
-    },
-    "rows": {
-      "reason": "Generic read evidence establishes input readability. Row export for this dialect awaits the LX-49 reading.",
-      "cap": "unmeasured",
-      "row": "LX-49"
     }
   }
 }

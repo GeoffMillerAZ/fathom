@@ -25,15 +25,19 @@ func TestCapabilitiesFallbackViewEvidence(t *testing.T) {
 		if i < 0 {
 			t.Fatalf("%s: public matrix has no rows view", d.ID)
 		}
+		read := slices.IndexFunc(d.Capabilities, func(f FactCapability) bool { return f.Name == "read" })
+		if read < 0 {
+			t.Fatalf("%s: public matrix has no read fact", d.ID)
+		}
 		rows := d.Views[i]
-		if rows.State != "unmeasured" || !rows.Runnable || rows.Evidence == nil ||
-			rows.Evidence.Row != "LX-49" || rows.Evidence.Reason == "" {
-			t.Errorf("%s: public rows needs the LX-49 fallback evidence: %+v", d.ID, rows)
+		if rows.State != d.Capabilities[read].State || !rows.Runnable || rows.Evidence != nil {
+			t.Errorf("%s: public rows must read at the read state %q with no fallback evidence: %+v",
+				d.ID, d.Capabilities[read].State, rows)
 		}
 		checkedRows++
 	}
 	if checkedRows == 0 {
-		t.Fatal("public matrix has no readable fallback dialects")
+		t.Fatal("public matrix has no readable dialect outside the matrix")
 	}
 	fixture := *r.capabilities
 	fixture.Views = nil
