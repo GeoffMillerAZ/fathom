@@ -371,18 +371,40 @@ The development pool did not represent the holdout. Its cause is studied in the
 open under T140-R7, and no change to the instrument, the product or a generator
 is made before the architect rules on that study.
 
-A stated limit of the product (T141-R3). Files that hold a heading inside a
-list item or a block quote are withheld whole, and the delta leaves a revision
-unanswered when either side holds one. On the three spent subjects the oracle,
-which applies the same rule, counted 15,873 of 45,684 repeat endpoints in 31 of
-399 revisions on such revisions. On the earlier development pool that rule
-removed none. The rule is the product's own since LX-74a (M7 and A4): the reader
-withholds the file at `internal/extractor/mdextract.go:144-148`, and the delta
-sends both sides to residual at `pkg/lang/view/delta_markdown.go:28-31` and
-`43-44`, on main at `104e29a90`. The product was not run on these files. The
-LX-74f step note reads it on all 399 revisions (T141-R4 b). The matrix cell for
-Markdown `delta` has no line of stated limits, only its reason, so it takes
-nothing from this paragraph.
+A stated limit of the product (T141-R3, narrowed by LX-74f under T148-R7,
+worded under T154-R6). Files whose headings include one in a block quote, or
+one not written as an ATX line, are withheld whole, and the delta leaves a
+revision unanswered when either side holds one. A heading not written as an
+ATX line is a setext heading, or the key lines of a front matter block the
+reader does not recognize (a changeset file with quoted keys). The native
+witness counts that last case under its own class
+`setext-after-unrecognized-front-matter`. The product has no class for it:
+it withholds such a file whole as it does any setext heading. Pooled native
+counts, as sides before and after: on the development pool, `container`
+114/114 and `setext` 14/8; on the three spent subjects, `container` 29/31 and
+`setext-after-unrecognized-front-matter` 3/3. Every other native class counts
+zero on both. Since LX-74f, a file that holds a heading inside a list item is
+read in part. The list-held heading reads `container-heading`, and a section
+holding the first line of such a list keeps `no-exact-node`. The delta
+answers a section around a list-held heading only where that heading changes
+no heading path, name group or ancestor. Every other section around one,
+candidates included, is counted as a residual and stays inside this limit.
+That proves less than answering the sections whose identity depends on
+whether list-held headings count.
+
+Before LX-74f, on the three spent subjects, the oracle, which applies the
+whole-file rule, counted 15,873 of 45,684 repeat endpoints in 31 of 399
+revisions on such revisions. On the earlier development pool that rule
+removed none. The [LX-74f development reading](lx-74f-markdown-list-headings.md)
+answers 15,732 of those 15,873. The other 141 are in S3: 105 in sections
+headed by a list-held heading and 36 in sections that meet a heading list.
+
+The whole-file rule was the product's own since LX-74a (M7 and A4): the
+reader withheld the file at `internal/extractor/mdextract.go:144-148`, and
+the delta sent both sides to residual at `pkg/lang/view/delta_markdown.go:28-31`
+and `43-44`, on main at `104e29a90`. The matrix cell for Markdown `delta`
+has no line of stated limits. Its reason cites the LX-74f reading and says
+in one sentence what that reading answers.
 
 Custody at the fetch, in the foreman's words (`READING-T139-CUSTODY-AT-FETCH`,
 audit SHA-256 `7e626a0c8f8e676d1551d5b4894961e74434c69b65c158953680429e9af8d252`):

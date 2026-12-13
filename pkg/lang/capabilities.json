@@ -5308,7 +5308,7 @@
       {
         "view": "delta",
         "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
-        "reason": "T72 accepts the independent Markdown delta holdout. Exact values answer 46,087 of 160,305 native sections (28.75%); the other 114,218 (71.25%) remain unknown-occurrence residuals because heading names repeat."
+        "reason": "T72 accepts the independent Markdown delta holdout. Exact values answer 46,087 of 160,305 native sections (28.75%); the other 114,218 (71.25%) remain unknown-occurrence residuals because heading names repeat. The LX-74f development reading (lx-74f-markdown-list-headings.md) answers sections around list-held headings only where such a heading changes no heading path, name group or ancestor, and counts every other one as a residual. A file whose headings include one in a block quote, or one not written as an ATX line (a setext heading, or the key lines of a front matter block the reader does not recognize, such as a changeset file with quoted keys), is withheld whole."
       },
       {
         "view": "review",

@@ -61,3 +61,7 @@ native witness. The registered seed for the repaired pool is 7463.
 The native witness SHA-256 for the final grade is
 `4dde52309ab80b6c409773ed2ffe2c9370f1b33ad07614341fd6375d8df04025`.
 The independent holdout and Markdown capability records remain owed.
+
+2026-12-13: LX-74f changed the delta for files with a heading held in a
+list. Such a file is now read in part instead of withheld whole
+([LX-74f development reading](lx-74f-markdown-list-headings.md)).
