@@ -2,21 +2,23 @@
 
 A development reading. It passes no row and confirms no claim.
 
-Order:
+Order (T148-R4, and the foreman's runner review of 14:38:40Z):
 1. Record every source digest, the two adapters' included.
 2. Reproduce T143-R1 from the two oracles alone (`lx74f-count.py`), stopping on drift (exit 3).
-3. Read every revision of the selection through the oracles, the amended predictor and the candidate adapter, twice.
-   The main adapter reads every revision with no container heading and every skipped one.
+3. The preflight, with no adapter open: every revision of the selection through the oracles and the amended
+   predictor. It writes the member receipt, count.json, the T148 reproduction (15,732 answers, the two per-file
+   figures, the core floor of 493) and the every-member candidate parity (the predictor's class equals the oracle's
+   stratum on every member, and no candidate is answered), with a digest of each revision's inputs. Any drift stops
+   here (exit 3), before either adapter is started.
+4. Only then are both adapters started. Every revision is read again and must match its preflight input digest, in
+   order, or the run stops (exit 4).
    - B-admit, both directions and by cause, with each container heading's name and line.
    - B-values on every admitted section.
    - B-delta: the emitted document against the predicted one (the LX-74d B2 grader).
    - B-identical: main's bytes where no side holds a container heading, or a side is skipped.
    - B-replay: the second read's bytes.
-   - Candidates: the predictor's class equals the oracle's stratum on every member, and no candidate is answered in
-     either document.
-4. The same bars on seeded cases, reported apart, and the controls that must fail the grader.
-5. From the member receipt, the count's reproduction under T148: 15,732 answers, the two per-file figures and the
-   core floor of 493.
+   - Candidates: no candidate is answered in the product's document.
+5. The same bars on seeded cases, reported apart, and the controls that must fail the grader.
 
 Exit 0 when every bar is zero, every control is rejected and every reproduction holds; otherwise 4, after every output
 is written.
@@ -26,6 +28,7 @@ import base64
 import collections
 import copy
 import gzip
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -288,17 +291,26 @@ def mutations(cases):
     return out
 
 
+def input_digest(name, site, raws, res):
+    """One revision's inputs as the preflight read them: subject, site, both sources and the oracle's answer."""
+    blob = json.dumps({"subject": name, "path": site["path"], "before": site["before"], "after": site["after"],
+                       "raw": [hashlib.sha256(r).hexdigest() for r in raws], "oracle": res},
+                      sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(blob).hexdigest()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for a in ("selection", "node", "runtime", "candidate", "main", "out"):
         p.add_argument(a, type=Path)
-    # Test hooks only; the development run passes neither.
+    # Test hooks only; the development run passes none of them.
     p.add_argument("--expect", type=json.loads, default=C.REPRODUCE)
     p.add_argument("--expect-t148", type=json.loads, default=REPRODUCE_T148)
+    p.add_argument("--predictor", type=Path, default=HERE / "lx74f_predict.py")
     a = p.parse_args()
     a.out.mkdir()
     oracle, native = HERE / "lx74f-oracle.cjs", HERE.parent / "lx74d-holdout" / "lx74d-native.cjs"
-    sources = {"lx74f-oracle.cjs": oracle, "lx74f_predict.py": HERE / "lx74f_predict.py", "lx74f-count.py": HERE / "lx74f-count.py",
+    sources = {"lx74f-oracle.cjs": oracle, "predictor": a.predictor, "lx74f-count.py": HERE / "lx74f-count.py",
                "lx74f-evidence.py": Path(__file__), "lx74d-native.cjs": native, "lx74d_predict.py": HERE.parent / "lx74d-holdout" / "lx74d_predict.py",
                "lx74d-count.py": HERE.parent / "lx74d-holdout" / "lx74d-count.py", "t53-native.cjs": a.runtime / "t53-native.cjs",
                "skip.cjs": a.runtime / "skip.cjs", "node": a.node, "selection": a.selection, "candidate-adapter": a.candidate,
@@ -307,11 +319,13 @@ def main():
     (a.out / "digests.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"digests": digests}, sort_keys=True), flush=True)
     selection = json.loads(a.selection.read_bytes())["selection"]
+    PR = load(a.predictor, "lx74f_predict_run")
 
     def procs():
         return (C.Lines([str(a.node), str(oracle), str(a.runtime), str(HERE.parent / "lx74d-holdout")]),
                 C.Lines([str(a.node), str(native), str(a.runtime)]))
 
+    # Step 2: the oracles alone.
     ora_p, nat_p = procs()
     try:
         ok, excluded_ids = C.reproduce(selection, ora_p, nat_p, a.out, a.expect)
@@ -320,31 +334,68 @@ def main():
     if not ok:
         return 3
 
+    # Step 3: the preflight. No adapter is started before it has written its counts and passed.
+    bound = []
+    ora_p, nat_p = procs()
+    try:
+        with gzip.GzipFile(a.out / "members.jsonl.gz", "xb", mtime=0) as f:
+            for k, (name, site, raws, res, nat) in enumerate(C.revisions(selection, ora_p, nat_p), 1):
+                bound.append(input_digest(name, site, raws, res))
+                row = C.receipt_row(PR, k, name, site, raws, copy.deepcopy(res), nat, excluded_ids)
+                f.write((json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode())
+    finally:
+        ora_p.close(); nat_p.close()
+    (a.out / "inputs.txt").write_text("".join(d + "\n" for d in bound))
+    count = C.aggregate(C.read_receipt(a.out), PR.ANSWERED)
+    (a.out / "count.json").write_text(json.dumps(count, indent=1, sort_keys=True) + "\n")
+    line = count["line_T146_R4"]
+    got = {"answered": line["pooled"]["answered"],
+           "files": {f: [v["answered"], v["endpoints"]] for f, v in line["files"].items()},
+           "core_floor": count["floors"]["core"]["members"], "core_floor_files": count["floors"]["core"]["files"]}
+    checks = count["checks"]
+    parity = {"classified": checks.get("classified-members", 0), "class_differing": checks.get("class-differing-members", 0),
+              "candidates_answered": checks.get("candidate-answered-members", 0),
+              "oracle_disagreement_sides": checks.get("oracle-disagreement-sides", 0),
+              "lx74d_differing_revisions": checks.get("lx74d-differing-revisions", 0)}
+    preflight = {"revisions": len(bound), "inputs_sha256": hashlib.sha256("".join(bound).encode()).hexdigest(),
+                 "reproduction_T148": {"expected": a.expect_t148, "got": got, "equal": got == a.expect_t148},
+                 "candidate_parity": parity,
+                 "held": got == a.expect_t148 and not any(v for k, v in parity.items() if k != "classified")}
+    (a.out / "preflight.json").write_text(json.dumps(preflight, indent=1, sort_keys=True) + "\n")
+    print(json.dumps({"preflight": preflight["held"], "reproduction_T148": got, "candidate_parity": parity}, sort_keys=True), flush=True)
+    if not preflight["held"]:
+        return 3
+
+    # Step 4: the product, on the same inputs.
     bars = collections.Counter(); examples = []; replay = collections.Counter(); identical = collections.Counter()
     ora_p, nat_p = procs()
     cand, base = Adapter(a.candidate), Adapter(a.main)
     k = 0
     try:
-        with gzip.GzipFile(a.out / "members.jsonl.gz", "xb", mtime=0) as f:
-            for name, site, raws, res, nat in C.revisions(selection, ora_p, nat_p):
-                k += 1
-                row = C.receipt_row(P, k, name, site, raws, copy.deepcopy(res), nat, excluded_ids)
-                f.write((json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode())
-                case = build_case(name, site["path"], raws, res, nat, cand)
-                for bar, st, issue in grade_case(case):
-                    bars[("natural", bar, st)] += 1
+        for name, site, raws, res, nat in C.revisions(selection, ora_p, nat_p):
+            k += 1
+            if k > len(bound) or input_digest(name, site, raws, res) != bound[k - 1]:
+                (a.out / "stop.json").write_text(json.dumps({"k": k, "stop": "inputs differ from the preflight"}) + "\n")
+                print(json.dumps({"stop": "inputs differ from the preflight", "k": k}), flush=True)
+                return 4
+            case = build_case(name, site["path"], raws, res, nat, cand)
+            for bar, st, issue in grade_case(case):
+                bars[("natural", bar, st)] += 1
+                if len(examples) < 200:
+                    examples.append({"k": k, "subject": name, "path": site["path"], "bar": bar, "stratum": st, "issue": issue})
+            again, _ = cand.ask(site["path"], raws)
+            replay["documents"] += 1
+            replay["differing"] += again != case["raw_doc"]
+            if not case["containers"] or "skipped" in case["states"]:
+                main_doc, _ = base.ask(site["path"], raws)
+                identical["documents"] += 1
+                if main_doc != case["raw_doc"]:
+                    identical["differing"] += 1
                     if len(examples) < 200:
-                        examples.append({"k": k, "subject": name, "path": site["path"], "bar": bar, "stratum": st, "issue": issue})
-                again, _ = cand.ask(site["path"], raws)
-                replay["documents"] += 1
-                replay["differing"] += again != case["raw_doc"]
-                if not case["containers"] or "skipped" in case["states"]:
-                    main_doc, _ = base.ask(site["path"], raws)
-                    identical["documents"] += 1
-                    if main_doc != case["raw_doc"]:
-                        identical["differing"] += 1
-                        if len(examples) < 200:
-                            examples.append({"k": k, "subject": name, "path": site["path"], "bar": "B-identical"})
+                        examples.append({"k": k, "subject": name, "path": site["path"], "bar": "B-identical"})
+        if k != len(bound):
+            (a.out / "stop.json").write_text(json.dumps({"k": k, "stop": "fewer revisions than the preflight"}) + "\n")
+            return 4
         seeded = []
         for subject, before, after in SEEDED:
             raws = [before.encode(), after.encode()]
@@ -367,31 +418,18 @@ def main():
     finally:
         ora_p.close(); nat_p.close(); cand.close(); base.close()
 
-    count = C.aggregate(C.read_receipt(a.out), P.ANSWERED)
-    (a.out / "count.json").write_text(json.dumps(count, indent=1, sort_keys=True) + "\n")
-    line = count["line_T146_R4"]
-    got = {"answered": line["pooled"]["answered"],
-           "files": {f: [v["answered"], v["endpoints"]] for f, v in line["files"].items()},
-           "core_floor": count["floors"]["core"]["members"], "core_floor_files": count["floors"]["core"]["files"]}
-    reproduction = {"expected": a.expect_t148, "got": got, "equal": got == a.expect_t148}
-    checks = count["checks"]
-    evidence = {"revisions": k, "bars": {"/".join(key): v for key, v in sorted(bars.items())},
+    evidence = {"revisions": k, "preflight_inputs_sha256": preflight["inputs_sha256"],
+                "bars": {"/".join(key): v for key, v in sorted(bars.items())},
                 "b_replay": dict(replay), "b_identical": dict(identical), "controls": controls,
-                "seeded": seeded_summary, "reproduction_T148": reproduction, "checks": checks,
-                "candidates": {"classified": checks.get("classified-members", 0),
-                               "class_differing": checks.get("class-differing-members", 0),
-                               "answered": checks.get("candidate-answered-members", 0)},
-                "examples": examples}
+                "seeded": seeded_summary, "examples": examples}
     (a.out / "evidence.json").write_text(json.dumps(evidence, indent=1, sort_keys=True) + "\n")
-    failed = (sum(bars.values()) or replay["differing"] or identical["differing"] or not reproduction["equal"]
+    failed = (sum(bars.values()) or replay["differing"] or identical["differing"]
               or any(not v or v == ["missing"] for v in controls.values())
-              or "candidate" not in controls.get("18-candidate-answered-with-records", [])
-              or any(checks.get(x) for x in ("oracle-disagreement-sides", "lx74d-differing-revisions",
-                                              "class-differing-members", "candidate-answered-members")))
+              or "candidate" not in controls.get("18-candidate-answered-with-records", []))
     print(json.dumps({"revisions": k, "bar_mismatches": sum(bars.values()), "replay_differing": replay["differing"],
-                      "identical_differing": identical["differing"], "reproduction_equal": reproduction["equal"],
-                      "controls_rejected": sum(bool(v) and v != ["missing"] for v in controls.values()), "controls": len(controls),
-                      "checks": checks}, sort_keys=True), flush=True)
+                      "identical_differing": identical["differing"],
+                      "controls_rejected": sum(bool(v) and v != ["missing"] for v in controls.values()),
+                      "controls": len(controls)}, sort_keys=True), flush=True)
     return 4 if failed else 0
 
 
