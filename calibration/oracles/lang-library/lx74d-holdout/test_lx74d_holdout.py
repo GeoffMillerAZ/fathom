@@ -10,7 +10,9 @@ selection with its local clone roots, adds controls b, c and e on development
 data. No holdout data is read."""
 import base64
 import collections
+import contextlib
 import hashlib
+import io
 import importlib.util
 import json
 import os
@@ -37,16 +39,20 @@ def git(root, *args):
                                     "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args])
 
 
-def document(n, level, after):
-    """Twenty parents, each with one `Repeat` member: path-tier groups, made-up text."""
+def document(n, level, after, container=False):
+    """Twenty parents, each with one `Repeat` member: path-tier groups, made-up text.
+
+    With container, the after side ends with a heading held in a list (T149-R5 a)."""
     lines = [f"# Intro {n}", "", "Text.", ""]
     for k in range(20):
         body = f"Body {k} of {n}" + (" changed" if after and k == 0 else "")
         lines += [f"# Parent {k}", "#" * level + " Repeat", "", body, ""]
+    if container and after:
+        lines += ["- item", "  ## Listed", ""]
     return ("\n".join(lines)).encode()
 
 
-def make_repo(root, revisions, level):
+def make_repo(root, revisions, level, container=False):
     root.mkdir()
     git(root, "init", "-q", "-b", "main")
     (root / "README.txt").write_text("made-up\n")
@@ -58,7 +64,7 @@ def make_repo(root, revisions, level):
     git(root, "add", ".")
     git(root, "commit", "-q", "-m", "add")
     for n in range(revisions):
-        (root / "docs" / f"d{n}.md").write_bytes(document(n, level, True))
+        (root / "docs" / f"d{n}.md").write_bytes(document(n, level, True, container))
         git(root, "add", ".")
         git(root, "commit", "-q", "-m", f"edit {n}")
     return git(root, "rev-parse", "HEAD").decode().strip()
@@ -74,20 +80,22 @@ def run_main(*argv):
 
 
 class Builds(unittest.TestCase):
-    """Three made-up repositories, frozen and run through the native stage."""
+    """Made-up repositories, frozen; the first three run through the native stage."""
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp())
-        cls.selections = {}
-        for name, revisions, level in (("ready", 30, 2), ("short29", 29, 2), ("level6", 30, 6)):
-            pin = make_repo(cls.tmp / name, revisions, level)
+        cls.selections, cls.pins = {}, {}
+        for name, revisions, level, container in (("ready", 30, 2, False), ("short29", 29, 2, False),
+                                                  ("level6", 30, 6, False), ("small", 3, 2, False),
+                                                  ("container", 30, 2, True)):
+            pin = cls.pins[name] = make_repo(cls.tmp / name, revisions, level, container)
             rows = cls.tmp / f"{name}-rows.json"
             rows.write_text(json.dumps({"subjects": [{"name": "synthetic", "root": str(cls.tmp / name), "pin": pin}]}))
             cls.selections[name] = cls.tmp / f"{name}-selection.json"
             assert run_main("freeze", rows, cls.selections[name]) == 0
         cls.native = {}
-        for name in cls.selections:
+        for name in ("ready", "short29", "level6"):
             out = cls.tmp / f"{name}-out"
             cls.native[name] = (run_main("native", cls.selections[name], NODE, ORACLE, out, "--seed", SEED), out)
         sentinel = cls.tmp / "sentinel"
@@ -159,7 +167,9 @@ class Synthetic(Builds):
 
     def test_a_first_check_refusal_opens_nothing(self):
         code, out = self.native["short29"]
-        self.assertEqual(code, 3)
+        # T149-R5 b: a short first check is an instrument stop (4), after first-check.json is written.
+        self.assertEqual(code, 4)
+        self.assertTrue((out / "first-check.json").exists())
         self.assertFalse((out / "plan.json").exists())
         self.assertEqual(self.product(self.copy_out("short29"), digest="0" * 64), 2)
         self.assertFalse(self.opened().exists())
@@ -348,6 +358,94 @@ class Synthetic(Builds):
         self.assertEqual(done.returncode, 2)
         self.assertIn(b"lx74d_predict.py", done.stderr)
         self.assertFalse(out.exists(), "refused before the first check")
+
+
+    # -- T149-R5: per-subject supply, the container share, the product-entry binding, the screen ------------
+
+    def test_supply_short_under_a_pooled_hold_is_a_stop(self):
+        rows = self.tmp / "two-rows.json"
+        rows.write_text(json.dumps({"subjects": [
+            {"name": "synthetic", "root": str(self.tmp / "ready"), "pin": self.pins["ready"]},
+            {"name": "small", "root": str(self.tmp / "small"), "pin": self.pins["small"]}]}))
+        selection, out = self.tmp / "two-selection.json", self.tmp / "two-out"
+        self.assertEqual(run_main("freeze", rows, selection), 0)
+        self.assertEqual(run_main("native", selection, NODE, ORACLE, out, "--seed", SEED), 4)
+        first = json.loads((out / "first-check.json").read_bytes())
+        self.assertEqual(first["held"], {"i": True, "j": True, "k": True})
+        self.assertEqual(first["supply"], {"small": {"a": False, "b": False, "c": False},
+                                           "synthetic": {"a": True, "b": True, "c": True}})
+        self.assertEqual(first["subjects"]["small"]["k_usable_endpoints_capped"], 3 * 40)
+        self.assertFalse(first["holds"])
+        self.assertFalse((out / "plan.json").exists())
+
+    def test_container_share_is_reported_and_decides_nothing(self):
+        out = self.tmp / "container-out"
+        self.assertEqual(run_main("native", self.selections["container"], NODE, ORACLE, out, "--seed", SEED), 4)
+        first = json.loads((out / "first-check.json").read_bytes())
+        row = first["subjects"]["synthetic"]
+        # Every revision's after side holds a heading in a list: its 40 repeat endpoints are excluded, for container.
+        self.assertEqual((row["n1_excluded"], row["n1_excluded_container"]), (30 * 40, 30 * 40))
+        self.assertEqual(row["container_share"], [30 * 40, row["n1_all"]])
+        ready = json.loads((self.native["ready"][1] / "first-check.json").read_bytes())
+        self.assertEqual(ready["pooled"]["n1_excluded_container"], 0)
+        self.assertNotIn("admission", ready["held"])
+
+    def test_product_entry_recomputes_each_subject(self):
+        for edit in (lambda first: first["subjects"]["synthetic"].update(n1_excluded_container=7),
+                     lambda first: first["supply"]["synthetic"].update(a=False)):
+            out = self.copy_out("ready")
+            plan = json.loads((out / "plan.json").read_bytes())
+            edit(plan["first_check"])
+            self.assertEqual(self.product(out, digest=self.reseal(out, plan)), 2)
+            self.assertFalse(self.opened().exists())
+
+    def screen(self, rows, node=None):
+        stdout = io.StringIO()
+        before = sorted(p for p in self.tmp.rglob("*"))
+        with contextlib.redirect_stdout(stdout):
+            code = run_main("screen", rows, node or NODE, ORACLE)
+        self.assertEqual(sorted(p for p in self.tmp.rglob("*")), before, "the screen wrote a file")
+        return code, stdout.getvalue()
+
+    def screen_rows(self, name, pin=None):
+        rows = self.tmp / f"screen-{name}.json"
+        rows.write_text(json.dumps({"subjects": [{"name": "candidate-name", "root": str(self.tmp / name),
+                                                  "pin": pin or self.pins[name]}]}))
+        return rows
+
+    def test_screen_prints_the_native_figures_and_nothing_else(self):
+        rows = {name: self.screen_rows(name) for name in ("ready", "small")}
+        for name, want in (("ready", "held"), ("small", "short")):
+            code, text = self.screen(rows[name])
+            self.assertEqual(code, 0)
+            lines = text.splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(lines[0].startswith("manifest-sha256 "))
+            got = json.loads(lines[1])
+            first = json.loads((self.native[name][1] / "first-check.json").read_bytes()) if name == "ready" else None
+            if first:
+                fig = first["subjects"]["synthetic"]
+                self.assertEqual((got["a_usable_endpoints_capped"], got["b_clean_pair_revisions"], got["c_natural_statements"]),
+                                 (fig["k_usable_endpoints_capped"], fig["i_clean_pair_revisions"], fig["j_natural_statements"]))
+            self.assertEqual(got["supply"], want)
+            for secret in ("candidate-name", self.pins[name], str(self.tmp)):
+                self.assertNotIn(secret, text)
+
+    def test_screen_refuses_a_bad_freeze_and_stops_on_an_instrument_fault(self):
+        # The freeze's own refusal (FREEZE:53): a pin that does not name its peeled commit.
+        self.assertEqual(self.screen(self.screen_rows("ready", pin=self.pins["ready"][:12]))[0], 2)
+        two = self.tmp / "screen-two.json"
+        two.write_text(json.dumps({"subjects": [{"name": "x", "root": str(self.tmp / "ready"), "pin": self.pins["ready"]},
+                                                {"name": "y", "root": str(self.tmp / "small"), "pin": self.pins["small"]}]}))
+        self.assertEqual(self.screen(two)[0], 2)
+        broken = self.tmp / "broken-node"
+        broken.write_text("#!/bin/sh\nexit 1\n")
+        broken.chmod(0o755)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.screen(self.screen_rows("ready"), node=broken)[0], 4)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            run_main("screen", self.screen_rows("ready"), NODE, ORACLE, "--seed", SEED)
+        self.assertFalse(self.opened().exists())
 
 
 @unittest.skipUnless(NODE and ORACLE and ADAPTER and BASELINE, "set LX74D_NODE, LX74D_ORACLE, LX74D_ADAPTER and LX74D_BASELINE")
@@ -598,6 +696,13 @@ class Informational(unittest.TestCase):
         return [{"subject": "s", "labels": ["clean-pair", "changed:body"], "n1_usable": 40, "n1_all": 40, "info": dict(info)}
                 for _ in range(30)]
 
+    def test_container_endpoints_by_cause_key(self):
+        grade = {"n3a": {}, "n3b": 0, "path_entries": 0, "n1_excluded": 15, "path": {}, "path_answered": 0, "base": {},
+                 "n1_excluded_causes": {"container+setext": 5, "setext": 7, "container": 3}}
+        info = H.site_info(grade)
+        self.assertEqual((info["n1_excluded"], info["n1_excluded_container"]), (15, 8))
+        self.assertEqual(set(info), set(H.INFO_FIELDS))
+
     def test_missing_field_is_refused(self):
         rows = self.rows()
         del rows[3]["info"]["b7_answered"]
@@ -693,7 +798,16 @@ class Development(unittest.TestCase):
         self.assertEqual((pooled["revisions"], pooled["i_clean_pair_revisions"], pooled["j_natural_statements"],
                           pooled["k_usable_endpoints_capped"], pooled["n1_usable"], pooled["n1_all"]),
                          (2439, 85, 94, 8271, 25813, 25853))
-        self.assertTrue(first["holds"])
+        # T149-R5 b: the pooled floors hold, and each subject's supply (T149-R3) is its own; book holds no repeat
+        # endpoint, so the development pool stops (T149-R6 b).
+        self.assertEqual(first["held"], {"i": True, "j": True, "k": True})
+        self.assertEqual(first["supply"], {"book": {"a": False, "b": False, "c": False},
+                                           "community": {"a": False, "b": True, "c": False},
+                                           "docusaurus": {"a": True, "b": True, "c": True},
+                                           "kit": {"a": True, "b": True, "c": True},
+                                           "reference": {"a": False, "b": False, "c": False}})
+        self.assertFalse(first["holds"])
+        self.assertEqual((pooled["n1_excluded"], pooled["container_share"][1]), (40, 25853))
         for name, (revs, i, j, parts, usable, capped) in self.SUBJECTS.items():
             row = first["subjects"][name]
             self.assertEqual((row["revisions"], row["i_clean_pair_revisions"], row["j_natural_statements"],

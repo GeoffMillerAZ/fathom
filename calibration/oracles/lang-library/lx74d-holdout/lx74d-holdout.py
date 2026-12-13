@@ -3,6 +3,7 @@
 Stages, each run by the independent operator from a clean checkout:
 
   freeze  ROWS SELECTION       format-only freeze of operator subject rows (F207-R3 b)
+  screen  ROWS NODE ORACLE     one candidate's supply under T149-R3 (T149-R5 c); writes nothing
   native  SELECTION NODE ORACLE OUT --seed N
                                first check, seeding, second check, sealed plan (no product)
   native  ... --reproduce      the committed stop rule, for the reproduction control only
@@ -14,8 +15,9 @@ Stages, each run by the independent operator from a clean checkout:
 Every stage first checks the digest of every file it loads against
 holdout-sources.sha256 and prints that manifest's SHA-256 as its first line
 (F204-R4 g). Exit codes: 0 held, 1 FAIL (a bar failed, T106-R6 a), 2 refused
-(a digest, a binding or an input), 3 inconclusive (a floor or the admission
-short, T106-R6 b and c), 4 instrument stop (no verdict, F207-R2 c and R3 d).
+(a digest, a binding or an input), 3 inconclusive (a second-check floor short,
+T106-R6 c), 4 instrument stop (no verdict, F207-R2 c and R3 d; and a first
+check short, a subject's supply or a pooled floor, T149-R5 b).
 
 Line numbers cited as `EV:n`, `P:n`, `COUNT:n` and `FREEZE:n` are those of
 lx74d-evidence.py, lx74d_predict.py, lx74d-count.py and lx74d-freeze.py as
@@ -46,7 +48,10 @@ J_LABELS = ("added", "removed", "changed:body", "unknown-occurrence")   # T106-R
 K_CAP = 200          # T106-R4 k: one file revision counts for at most 200 endpoints
 K_FLOOR = 1000       # T106-R4 k: min(1,000, 8,271 // 5), count record lines 297-298
 I_FLOOR = J_FLOOR = 30
-ADMISSION = (70, 100)   # T106-R5: usable repeat endpoints at least 70 percent of all
+# T149-R3, replacing the share of T106-R5: each subject's own supply, counted natively.
+SUPPLY_K = 334       # a: usable repeat endpoints, one file revision counting for at most K_CAP
+SUPPLY_I = 10        # b: natural file revisions with a path-tier clean pair
+SUPPLY_J = 10        # c: natural statements, counted as floor j counts them
 # B6 native baseline: the classes the LX-74c census counted in K8 on development,
 # count record lines 121-123 ("K8 container 114 and setext 14 before, container
 # 114 and setext 8 after, no new cause"). A class outside this list fails B6.
@@ -218,7 +223,7 @@ def read_history(selection, node):
 # counter (COUNT:152-243), carried through the plan, the evidence and the verdict.
 # No floor reads them.
 INFO_FIELDS = ("n3_one_ancestor", "n3_depth", "n3_multiple_or_none", "n3_changed_carried_body", "path_entries",
-               "n1_excluded", "unusable_side_members", "b7_answered", "b7_endpoints")
+               "n1_excluded", "n1_excluded_container", "unusable_side_members", "b7_answered", "b7_endpoints")
 
 
 def site_info(grade):
@@ -229,6 +234,8 @@ def site_info(grade):
             "n3_changed_carried_body": grade["n3b"],                                       # N3, COUNT:178-181
             "path_entries": grade["path_entries"],                                         # N3 denominator, COUNT:166
             "n1_excluded": grade["n1_excluded"],                                           # repeat endpoints on unusable sides, COUNT:163
+            # T149-R5 a: those whose cause key, COUNT:224-228, includes `container`.
+            "n1_excluded_container": sum(n for key, n in grade["n1_excluded_causes"].items() if "container" in key.split("+")),
             "unusable_side_members": grade["path"].get("unusable-side-members:endpoints", 0),   # COUNT:115-116
             "b7_answered": grade["path_answered"],                                         # B7 numerator (N6), COUNT:220-223
             "b7_endpoints": sum(v for k, v in grade["base"].items() if k.endswith(":endpoints"))}   # B7 denominator: native section endpoints
@@ -261,24 +268,41 @@ def natural_counts(sites):
     return nat
 
 
+def supply_figures(rows):
+    """One subject's or the pool's figures from native rows: floors i, j, k (T106-R4) and the container share.
+
+    The native stage and the screen both call this (T149-R5 c)."""
+    i = sum("clean-pair" in s["labels"] for s in rows)
+    j = sum(label in s["labels"] for s in rows for label in J_LABELS)
+    k = sum(min(s["n1_usable"], K_CAP) for s in rows)
+    every = sum(s["n1_all"] for s in rows)
+    container = sum(s["info"]["n1_excluded_container"] for s in rows)
+    return {"revisions": len(rows), "i_clean_pair_revisions": i, "j_natural_statements": j,
+            "j_by_label": {label: sum(label in s["labels"] for s in rows) for label in J_LABELS},
+            "k_usable_endpoints_capped": k, "n1_usable": sum(s["n1_usable"] for s in rows), "n1_all": every,
+            # T149-R5 a: reported, read by no decision.
+            "n1_excluded": sum(s["info"]["n1_excluded"] for s in rows), "n1_excluded_container": container,
+            "container_share": [container, every]}
+
+
+def supply_held(figures):
+    """T149-R3 a to c for one subject."""
+    return {"a": figures["k_usable_endpoints_capped"] >= SUPPLY_K, "b": figures["i_clean_pair_revisions"] >= SUPPLY_I,
+            "c": figures["j_natural_statements"] >= SUPPLY_J}
+
+
 def first_check(sites, subjects):
-    """T106-R6 b from native output only: floors i, j and k and the admission."""
-    def figures(rows):
-        i = sum("clean-pair" in s["labels"] for s in rows)
-        j = sum(label in s["labels"] for s in rows for label in J_LABELS)
-        k = sum(min(s["n1_usable"], K_CAP) for s in rows)
-        usable, every = sum(s["n1_usable"] for s in rows), sum(s["n1_all"] for s in rows)
-        return {"revisions": len(rows), "i_clean_pair_revisions": i, "j_natural_statements": j,
-                "j_by_label": {label: sum(label in s["labels"] for s in rows) for label in J_LABELS},
-                "k_usable_endpoints_capped": k, "n1_usable": usable, "n1_all": every}
-    pooled = figures(sites)
+    """T106-R6 b as T149-R10 amends it: floors i, j and k pooled, and T149-R3 a to c for each subject."""
+    pooled = supply_figures(sites)
+    per = {name: supply_figures([s for s in sites if s["subject"] == name]) for name in subjects}
     held = {"i": pooled["i_clean_pair_revisions"] >= I_FLOOR,
             "j": pooled["j_natural_statements"] >= J_FLOOR,
-            "k": pooled["k_usable_endpoints_capped"] >= K_FLOOR,
-            "admission": pooled["n1_all"] > 0 and ADMISSION[1] * pooled["n1_usable"] >= ADMISSION[0] * pooled["n1_all"]}
-    return {"floors": {"i": I_FLOOR, "j": J_FLOOR, "k": K_FLOOR, "admission": "70%"},
-            "pooled": pooled, "subjects": {name: figures([s for s in sites if s["subject"] == name]) for name in subjects},
-            "held": held, "holds": all(held.values())}
+            "k": pooled["k_usable_endpoints_capped"] >= K_FLOOR}
+    supply = {name: supply_held(figures) for name, figures in per.items()}
+    return {"floors": {"i": I_FLOOR, "j": J_FLOOR, "k": K_FLOOR},
+            "supply_floors": {"a": SUPPLY_K, "b": SUPPLY_I, "c": SUPPLY_J},
+            "pooled": pooled, "subjects": per, "held": held, "supply": supply,
+            "holds": all(held.values()) and all(all(v.values()) for v in supply.values())}
 
 
 def pool_order(pool_docs):
@@ -393,8 +417,9 @@ def native_stage(a, manifest_sha):
             return 0
         write_new(a.out / "first-check.json", dump(dict(first, informational=info)))
         if not first["holds"]:
-            print(json.dumps({"first_check": first["held"], "result": "inconclusive"}, sort_keys=True))
-            return 3
+            # T149-R5 b: a short first check is an instrument stop, after its receipt is written.
+            print(json.dumps({"first_check": first["held"], "supply": first["supply"], "result": "stop"}, sort_keys=True))
+            return 4
         empty_pool = not unique_docs and any(EV.FLOOR - nat[label] > 0 for label in HOLDOUT_LABELS)
         cases, seeding = seed_cases(node, unique_docs, nat, a.seed, "holdout", HOLDOUT_LABELS)
     finally:
@@ -419,6 +444,30 @@ def native_stage(a, manifest_sha):
     print(json.dumps({"plan_sha256": digest, "first_check": first["held"], "second_check": second["held"],
                       "empty_pool": empty_pool, "ready": plan["ready"]}, sort_keys=True))
     return 0 if plan["ready"] else 3
+
+
+def screen_stage(a):
+    """T149-R5 c: freeze one candidate and print its supply under T149-R3, by the native stage's own functions.
+
+    No seed, no file, no plan, no product binary. It prints the three figures and
+    held or short, and never the row's name, root or pin."""
+    rows = json.loads(a.rows.read_bytes())["subjects"]
+    if len(rows) != 1:
+        raise Refused("the screen takes exactly one subject row")
+    selection = freeze(rows)
+    load()
+    node = COUNT.Stream([str(a.node), str(HERE / "lx74d-native.cjs"), str(a.oracle)])
+    try:
+        sites, _ = read_history(selection, node)
+    finally:
+        node.close()
+    figures = supply_figures(sites)
+    held = supply_held(figures)
+    print(json.dumps({"a_usable_endpoints_capped": figures["k_usable_endpoints_capped"],
+                      "b_clean_pair_revisions": figures["i_clean_pair_revisions"],
+                      "c_natural_statements": figures["j_natural_statements"],
+                      "supply": "held" if all(held.values()) else "short"}, sort_keys=True))
+    return 0
 
 
 # --- the product stage ------------------------------------------------------------
@@ -453,7 +502,8 @@ def confirm_checks(plan):
         raise Refused("the plan's informational measures are missing or do not sum from its rows")
     first = first_check(natural, names)
     sealed = plan["first_check"]
-    if first["pooled"] != sealed["pooled"] or first["held"] != sealed["held"] or not sealed["holds"] or not first["holds"]:
+    if (first["pooled"] != sealed["pooled"] or first["held"] != sealed["held"] or first["subjects"] != sealed["subjects"]
+            or first["supply"] != sealed["supply"] or not sealed["holds"] or not first["holds"]):
         raise Refused("the first check does not hold on the plan's own rows")
     second = second_check(natural, seeded, plan["second_check"]["empty_pool"])
     if second != plan["second_check"] or not second["holds"]:
@@ -803,6 +853,10 @@ def parser():
     f = sub.add_parser("freeze")
     f.add_argument("rows", type=Path, help='JSON {"subjects": [{"name", "root", "pin"}, ...]}')
     f.add_argument("selection", type=Path, help="new file")
+    c = sub.add_parser("screen")
+    c.add_argument("rows", type=Path, help='JSON {"subjects": [{"name", "root", "pin"}]}, one row')
+    c.add_argument("node", type=Path)
+    c.add_argument("oracle", type=Path)
     n = sub.add_parser("native")
     n.add_argument("selection", type=Path)
     n.add_argument("node", type=Path)
@@ -836,6 +890,8 @@ def main(argv=None):
             print(json.dumps({"revisions": out["revisions"], "files": [len(s["files"]) for s in out["selection"]],
                               "selection_sha256": selection_digest(out)}, sort_keys=True))
             return 0
+        if a.stage == "screen":
+            return screen_stage(a)
         if a.stage == "native":
             return native_stage(a, manifest_sha)
         if a.stage == "product":
