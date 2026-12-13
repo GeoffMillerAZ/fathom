@@ -22,6 +22,7 @@ func TestGeneratedGrammarUnicodeControls(t *testing.T) {
 		"elisp":  {"GNU Emacs Lisp Reference Manual, String Type", []string{"\"K\"", "\"ſ\""}},
 		"glsl":   {"GLSL 4.60 §§3.1 and 3.3", []string{"// K\nvoid main() {}\n", "// ſ\nvoid main() {}\n"}},
 		"jinja2": {"Jinja2 3.1.6", []string{`{{ "K" }}`, `{{ "ſ" }}`}},
+		"python": {"CPython 3.13.17", []string{"K = 1\n", "ſ = 1\n"}},
 		"sql":    {"SQLite 3.53.1", []string{`SELECT 1 AS "K";`, "SELECT 1 AS ſ;"}},
 		"swift":  {"Apple Swift 6.4", []string{"let K = 1\n", "let ſ = 1\n"}},
 	}

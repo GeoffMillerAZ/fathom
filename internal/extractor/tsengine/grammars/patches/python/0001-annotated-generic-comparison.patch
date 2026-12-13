@@ -1,0 +1,61 @@
+diff --git a/grammar.js b/grammar.js
+--- a/grammar.js
++++ b/grammar.js
+@@ -935,12 +935,57 @@
+ 
+     type: $ => choice(
+       prec(1, $.expression),
++      $._generic_annotation_expression,
+       $.splat_type,
+       $.generic_type,
+       $.union_type,
+       $.constrained_type,
+       $.member_type,
+     ),
++    _generic_annotation_expression: $ => choice(
++      alias($._generic_annotation_comparison, $.comparison_operator),
++      alias($._generic_annotation_boolean, $.boolean_operator),
++      alias($._generic_annotation_conditional, $.conditional_expression),
++    ),
++    _generic_annotation_comparison: $ => prec.left(PREC.compare + 1, seq(
++      $.generic_type,
++      repeat1(seq(
++        field('operators',
++          choice(
++            '<',
++            '<=',
++            '==',
++            '!=',
++            '>=',
++            '>',
++            '<>',
++            'in',
++            alias($._not_in, 'not in'),
++            'is',
++            alias($._is_not, 'is not'),
++          )),
++        $.primary_expression,
++      )),
++    )),
++    _generic_annotation_boolean: $ => choice(
++      prec.left(PREC.and, seq(
++        field('left', $._generic_annotation_expression),
++        field('operator', 'and'),
++        field('right', $.expression),
++      )),
++      prec.left(PREC.or, seq(
++        field('left', $._generic_annotation_expression),
++        field('operator', 'or'),
++        field('right', $.expression),
++      )),
++    ),
++    _generic_annotation_conditional: $ => prec.right(PREC.conditional, seq(
++      $._generic_annotation_expression,
++      'if',
++      $.expression,
++      'else',
++      $.expression,
++    )),
+     splat_type: $ => prec(1, seq(choice('*', '**'), $.identifier)),
+     generic_type: $ => prec(1, seq(
+       choice(

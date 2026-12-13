@@ -1,0 +1,1566 @@
+{
+  "oracle": "CPython 3.13.17",
+  "sources": {
+    "F231": {
+      "sources_sha256": "18a0c2d704835675df4a775639dae6b690aae5aa33b04391613227c01c9092e2",
+      "native_grades_sha256": "fbe120e1f6ab8e51766425c3ada414914723b313d364932423933c3c0314d7ec"
+    },
+    "F233": {
+      "sources_sha256": "6a923903409febbf127e724c58092a457319a18e8984aa27f9dc9ffe7ee5a839",
+      "native_grades_sha256": "230a1660960fd5c76e92177af8a7ec3cc20cc5de6b781cceb4b03e5869919ea0",
+      "stock_receipt_sha256": "71ccbc5e47e4896c2262b7267783e4bcdf9fd0dbb105731fdaf0ab54a7c2c0e6"
+    }
+  },
+  "cases": [
+    {
+      "id": "A-gen-attrgen",
+      "group": "F233",
+      "source": "x: m.List[int] == 5\n",
+      "sha256": "c26b6207cfe2939af6c8e2dc00a69078d29c6c40e305ea1bc2944df82e8d704d",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-gen-nested",
+      "group": "F233",
+      "source": "x: List[List[int]] == 5\n",
+      "sha256": "34823ea595960173fec5e0b706c5e743f17962dfb9e1c62c277b9f783209f0a5",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-gen-plain",
+      "group": "F233",
+      "source": "x: int == 5\n",
+      "sha256": "8999d0631a31949e4d16980c736cfb0791e16d96eae5374607b67ded8ba91de6",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-gen-str",
+      "group": "F233",
+      "source": "x: \"List[int]\" == 5\n",
+      "sha256": "bc8e11e1bfcaf5171f0b5b361598c3673479618d9daf40d30dd5086e61c724ce",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-gen-two",
+      "group": "F233",
+      "source": "x: Dict[str, int] == 5\n",
+      "sha256": "49b83e11b17e0bc514430be590bef7452aab01fb1bdde87532519bcf58125507",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-gen-union",
+      "group": "F233",
+      "source": "x: List[int] | None == 5\n",
+      "sha256": "0654de28841e034d1489b0a0820768813e1c5073f03eac2da1e7ae658b281be6",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op00",
+      "group": "F233",
+      "source": "x: List[int] == 5\n",
+      "sha256": "6cf3c525b1090b0f4cab9a3f5b90ec8f322e513772b8e2006d9bbc4b7367f37a",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op01",
+      "group": "F233",
+      "source": "x: List[int] != 5\n",
+      "sha256": "5b5221ea65d63421f933426ad005b475edca99d58dbc5c3f94d6eeb26de156ba",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op02",
+      "group": "F233",
+      "source": "x: List[int] < 5\n",
+      "sha256": "2c7b1e9e8213a32f0c4e45ad33a9d661bced739d0027544504b5312f2f2c6186",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op03",
+      "group": "F233",
+      "source": "x: List[int] <= 5\n",
+      "sha256": "ab91b69f8b05cb1ee91e0392ff422d5f90259815f73a800099ac779354604e51",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op04",
+      "group": "F233",
+      "source": "x: List[int] > 5\n",
+      "sha256": "2bc9e11cb850159d04ce2000143000d99329285b6d44894c46e0b148fe58418e",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op05",
+      "group": "F233",
+      "source": "x: List[int] >= 5\n",
+      "sha256": "bdd2f288a67bd5bd0f3304bc78781840fdd92503b4f9f3529788a8376875a1a6",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op06",
+      "group": "F233",
+      "source": "x: List[int] in 5\n",
+      "sha256": "b2d004b64616373c36f8fcb01001503344277ef1a0e9d1299a88afdc55bf416d",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op07",
+      "group": "F233",
+      "source": "x: List[int] not in 5\n",
+      "sha256": "62bb328cefcfe65622d284435ad51031c01f31813dfa0eed7bb51bd405339f1f",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op08",
+      "group": "F233",
+      "source": "x: List[int] is 5\n",
+      "sha256": "a0b9534acca4a4c63bd3197580145192e42f34acaaf5b5e49206190304e5a780",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-op09",
+      "group": "F233",
+      "source": "x: List[int] is not 5\n",
+      "sha256": "715bf3c23cb736b8a6393c0fffa2ef0265872404eaa3108ea129bd9a5fdacb81",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-and",
+      "group": "F233",
+      "source": "x: List[int] == a and b\n",
+      "sha256": "a00d6b103ff9119228cf6b5d0c500c13881f4bfa072766995c54a1fc2ed8755f",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-attr",
+      "group": "F233",
+      "source": "x: List[int] == a.b\n",
+      "sha256": "596464b74700df572f8c0e047bb62c140a2bc985bcce22ec5b2b0a1dec546b12",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-binop",
+      "group": "F233",
+      "source": "x: List[int] == a + b\n",
+      "sha256": "181c5350135901200836c144a1e68dd04cde7caefe5fd0b0f981c1261cd2a38c",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-call",
+      "group": "F233",
+      "source": "x: List[int] == f()\n",
+      "sha256": "8ce3be215e144a5fa213dd32309637bcc11bc676da6aa98bed7cbbe0d406af48",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-chain",
+      "group": "F233",
+      "source": "x: List[int] == a == b\n",
+      "sha256": "59ba84572b9e98c9e1269dbca68b5b85f1da401a636f01fcd076f3f98b7f73d4",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-cond",
+      "group": "F233",
+      "source": "x: List[int] == a if c else b\n",
+      "sha256": "da1bff0d1945c28cfbb9e1d515f1fd445189ce534cc21dd559b76f8d379f0985",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-int",
+      "group": "F233",
+      "source": "x: List[int] == 5\n",
+      "sha256": "6cf3c525b1090b0f4cab9a3f5b90ec8f322e513772b8e2006d9bbc4b7367f37a",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-lambda",
+      "group": "F233",
+      "source": "x: List[int] == lambda: 0\n",
+      "sha256": "ec2b3b1973ceb055bb579cd305f219297607b7185f04a56856db3d3045977be0",
+      "cpython_valid": false
+    },
+    {
+      "id": "A-rhs-list",
+      "group": "F233",
+      "source": "x: List[int] == [1]\n",
+      "sha256": "e4c237cce49708985e5306aa69c17a1b679abcf8a3410736df950d6ca8cad52a",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-neg",
+      "group": "F233",
+      "source": "x: List[int] == -1\n",
+      "sha256": "41cf6bd03c68d3f1c9fb2202076c92d1657f7885a67cca7addfed970519b7f7d",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-not",
+      "group": "F233",
+      "source": "x: List[int] == not a\n",
+      "sha256": "f4422532b9587d8e21e72d6b0a48e3f5ec81a3455aceb661f63686aad4894768",
+      "cpython_valid": false
+    },
+    {
+      "id": "A-rhs-or",
+      "group": "F233",
+      "source": "x: List[int] == a or b\n",
+      "sha256": "a386628a5ab343dd1ee95cba3779c1e4c8a67242e77e9681e18e56adbb85df40",
+      "cpython_valid": true
+    },
+    {
+      "id": "A-rhs-sub",
+      "group": "F233",
+      "source": "x: List[int] == T[int]\n",
+      "sha256": "368159d315d451087697fa91cf34f6e9bd98453e4a9c7dbc9d6d4f38ea43a3ab",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-gen-attrgen",
+      "group": "F233",
+      "source": "class K:\n    x: m.List[int] == 5\n",
+      "sha256": "3a46240fa3d2504b9d3acdc1ea04eca9805bdbbb1f5c64b66155a7ffacfe887a",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-gen-nested",
+      "group": "F233",
+      "source": "class K:\n    x: List[List[int]] == 5\n",
+      "sha256": "361e8b3081a67c58c58a04031dbb000244c143eea28ac30d48c2cd2af199f19b",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-gen-plain",
+      "group": "F233",
+      "source": "class K:\n    x: int == 5\n",
+      "sha256": "99d1e24c6e214c5ead2059957f478cc4aa5dfebfb892e9689d01d6c06a0accc6",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-gen-str",
+      "group": "F233",
+      "source": "class K:\n    x: \"List[int]\" == 5\n",
+      "sha256": "6013a8f7a907bfe194382084b213a94fc881d628f7088055be9216eea0050547",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-gen-two",
+      "group": "F233",
+      "source": "class K:\n    x: Dict[str, int] == 5\n",
+      "sha256": "873db86b7237117fd5bcc8662478f4ecc6045fc22629be4c430e09d26306750d",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-gen-union",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] | None == 5\n",
+      "sha256": "254a080e775b47c14fd4776eeec18f95ac1ec2dfd134b9bcf959f5458574b3dd",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op00",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == 5\n",
+      "sha256": "b36b4b2a71d27e30b31c1727cd71faa1018e4098c1da5f9a3a779dc925b07c42",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op01",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] != 5\n",
+      "sha256": "403b27864a8c9ae557a8e22858162e6a0b7d4c4d78a03bb075991704da270aa4",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op02",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] < 5\n",
+      "sha256": "40c476ff073a32834c91e0e7a607781c13ce4f06ea914d978dd758947d089063",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op03",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] <= 5\n",
+      "sha256": "8720f2cd52131b1b7690857140dccab4b0c788e4d7805293cedd4ab2609a6cae",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op04",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] > 5\n",
+      "sha256": "0d9fa85cf1fe09e6a7ba573c103b34d09436a06df0079313698597ed78b11f10",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op05",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] >= 5\n",
+      "sha256": "c223ba920a39aeca6ade043d35e59fd8b34717abf14651e367dd5db0f38b1fb7",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op06",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] in 5\n",
+      "sha256": "a3a994aeecf7363bbd320d33b66e0e149c6515f6133c6d94110730e498ccbfad",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op07",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] not in 5\n",
+      "sha256": "e2d5f7052fe602d3c28d73ca1da5459419c14ddd45dfb48ce41181fc7d03ea37",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op08",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] is 5\n",
+      "sha256": "788c06129fca82a6de1cb4f4ac9dafd4781601ce74dee9c00fab2cbd4c1097e5",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-op09",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] is not 5\n",
+      "sha256": "423211c2dee9fb70309382ad6a31b5b9474fa2ab444292ea6b0e99475f33c14c",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-and",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == a and b\n",
+      "sha256": "e83c58759baa7a4adfad2de9e8d7c44669a8f73a2bd3e85f5fc420a9511235df",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-attr",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == a.b\n",
+      "sha256": "99de3f094cc1953627bffbdf53ed20999b769292402aa754c5a86d07c24ecb92",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-binop",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == a + b\n",
+      "sha256": "3b15917d65a8938458aeda5f84832ec9ecdde03dce7f81e7ebf592fd0ab1d030",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-call",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == f()\n",
+      "sha256": "6aa6ef1e16bd4e1b4572389aa7ed3118d80e1a18234f5ac13aa8ec853c53b5f2",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-chain",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == a == b\n",
+      "sha256": "6683b796be227ef0eed463916220a46d2bd2216ad20b571b9c38dc44860cfeac",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-cond",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == a if c else b\n",
+      "sha256": "99fdbadbcbbbb711764bec078b20c63c3574d5012e49a70f0b73d1a63947c574",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-int",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == 5\n",
+      "sha256": "b36b4b2a71d27e30b31c1727cd71faa1018e4098c1da5f9a3a779dc925b07c42",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-lambda",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == lambda: 0\n",
+      "sha256": "137a1f374d3e93484b1a77f9fed87031208a70398d858dba9364c311cbc5e968",
+      "cpython_valid": false
+    },
+    {
+      "id": "C-rhs-list",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == [1]\n",
+      "sha256": "588ddbd71d4dee6a4843e1002764a4ae84cc299c8523de7e516948917a835800",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-neg",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == -1\n",
+      "sha256": "a476bf87f60a9bd9e418fe7d92e544c0266ea202e4781637caf8801fd32b4ea2",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-not",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == not a\n",
+      "sha256": "913268205d7792716ef4f9f5cf1931586b7364d27f60ba9ceb3b60c095fa7c29",
+      "cpython_valid": false
+    },
+    {
+      "id": "C-rhs-or",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == a or b\n",
+      "sha256": "99e9c25c93de5e7118ff41b64df74bd65ddd61d774923eb76d2ef44e9d3a1863",
+      "cpython_valid": true
+    },
+    {
+      "id": "C-rhs-sub",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] == T[int]\n",
+      "sha256": "492e8cbe158401657e233eba328e0ace28656f6f03491df8781bb874b537dbda",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-async-param",
+      "group": "F233",
+      "source": "async def f(a: List[int] == 5):\n    pass\n",
+      "sha256": "17481d11050c142028a5ae4ae6877e24ef69a51fcc49cd9ba9ec6af6b675e63f",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-await",
+      "group": "F233",
+      "source": "async def f():\n    x: List[int] == await g()\n",
+      "sha256": "441ae2e7a72e804bbad492b25de07bbc71bfd994611aadc87f9770b677db8da4",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-chain-3",
+      "group": "F233",
+      "source": "x: List[int] == a == b == c\n",
+      "sha256": "0b93ae408430d07eebf26ff685ae119e42239bb72d5d5231cea62d44b4d0f4e3",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-chain-in",
+      "group": "F233",
+      "source": "x: List[int] == a in b\n",
+      "sha256": "a59647758948ff888410122c882dcf6ea5b60d4f9aac5eff17408e9cb3ba8f84",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-chain-is",
+      "group": "F233",
+      "source": "x: Optional[bool] == a is None\n",
+      "sha256": "6eabcc65dcf0c79ae6c16d134fac2e05f3b5baf982b6e72e19971ebfc82f1001",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-chain-lt",
+      "group": "F233",
+      "source": "x: List[int] == a < b\n",
+      "sha256": "546c1e8dc99342740c4342e5bc54c02fd6c60559a70caec3098d38b120306ca2",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-cond-list",
+      "group": "F233",
+      "source": "x: List[str] == a if c else []\n",
+      "sha256": "c272be114061cfe34d4fe2e1a1a1c7f05332524dff048d997069719517971d05",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-kwargs",
+      "group": "F233",
+      "source": "def f(**kw: Dict[str, int] == 5):\n    pass\n",
+      "sha256": "df3864f8d68690e0e1fe5e8895f53f6299ae09ce83ccf0d6bce250684ca4f9f7",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-kwonly",
+      "group": "F233",
+      "source": "def f(*, k: List[int] == 5):\n    pass\n",
+      "sha256": "eae99d242c00e4fbbf6bd5539487d840b7082396d9f286364fdc067d3bf2e3a5",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-or-dict",
+      "group": "F233",
+      "source": "x: Dict[str, int] == kw or {}\n",
+      "sha256": "46de98f6e2791187ec40777004cd37a986e96ce8ef82addd81bceb576815197b",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-param-or",
+      "group": "F233",
+      "source": "def f(a: List[int] == x or y):\n    pass\n",
+      "sha256": "9d880d991920c10d08ef1a7573197018b8c419048120aa5cdd2cac9389a472dc",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-return",
+      "group": "F233",
+      "source": "def f() -> List[int] == 5:\n    pass\n",
+      "sha256": "eb05d6474e3d84bc3916d2fde210d50a24713184c046f2415782eed9c6b7a6d4",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-self",
+      "group": "F233",
+      "source": "class K:\n    def m(self):\n        self.x: List[int] == 5\n",
+      "sha256": "b5a930f5d34af17fd45bf0481a93fb13de7440259f0f3df9e8fc6bb7e7951db8",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-subscript-target",
+      "group": "F233",
+      "source": "d['k']: List[int] == 5\n",
+      "sha256": "4779da53268cebbcd7bb9244df0464ab7032e6f6617b717cd3335b9fa6dc7272",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-type-head",
+      "group": "F233",
+      "source": "x: type[int] == 5\n",
+      "sha256": "e5904d3352198144cc399652894a9daf24e3a012e5212c41c0c4efb1b51b5b5b",
+      "cpython_valid": true
+    },
+    {
+      "id": "M-varargs",
+      "group": "F233",
+      "source": "def f(*args: List[int] == 5):\n    pass\n",
+      "sha256": "bf72310b9d13e64e7772dad74b80b71ffa29ca337d110fee1c06430b1dd3e6df",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-gen-attrgen",
+      "group": "F233",
+      "source": "def f(a: m.List[int] == 5):\n    pass\n",
+      "sha256": "1a9c7a9dddc42453632c709a6171fbfaf36b3fb4a3038c1ada7ef4c29b62a022",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-gen-nested",
+      "group": "F233",
+      "source": "def f(a: List[List[int]] == 5):\n    pass\n",
+      "sha256": "c3f5b22604896fde2aeb41f1469020680d965e28e15f598adb1bad1720c38ebc",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-gen-plain",
+      "group": "F233",
+      "source": "def f(a: int == 5):\n    pass\n",
+      "sha256": "fd36a5c64ace6cf8fa7722f90bfc64fd729d9785ca13967678f17659da83423e",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-gen-str",
+      "group": "F233",
+      "source": "def f(a: \"List[int]\" == 5):\n    pass\n",
+      "sha256": "f1c00cbc17af1a86525d45f07fe5596bc61a17c2d3a2d23f3e4bf1c4244aada0",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-gen-two",
+      "group": "F233",
+      "source": "def f(a: Dict[str, int] == 5):\n    pass\n",
+      "sha256": "baae6b991a606abd7a5f624bfe98a93bb006020d17c45bd769ed5654ff4d62da",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-gen-union",
+      "group": "F233",
+      "source": "def f(a: List[int] | None == 5):\n    pass\n",
+      "sha256": "c70c5c8e6ed540a9d05bb29f39a4dfe17c4872d791ae69fe53199a7dec981449",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op00",
+      "group": "F233",
+      "source": "def f(a: List[int] == 5):\n    pass\n",
+      "sha256": "b0a8fd1792ddfd5e4c0f810743962e1ecf89ec00a77739bfd7a1c0083b61aa6b",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op01",
+      "group": "F233",
+      "source": "def f(a: List[int] != 5):\n    pass\n",
+      "sha256": "ed55bfe0dff2b1e47ba83f5b47acf22acb9b20bd7e7369a6b05f8c537641cb11",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op02",
+      "group": "F233",
+      "source": "def f(a: List[int] < 5):\n    pass\n",
+      "sha256": "e04ca0b5d7f65e48410721477c95b399b39cf6cfd206025ade98b912120cfb2a",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op03",
+      "group": "F233",
+      "source": "def f(a: List[int] <= 5):\n    pass\n",
+      "sha256": "9b4a9045d5b9c2a183a1e21d3b7a407ba14182472be346a9fecde57db71d5223",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op04",
+      "group": "F233",
+      "source": "def f(a: List[int] > 5):\n    pass\n",
+      "sha256": "b8228989bf7860fcdd3cb8a3743d637fc3c56aa0551662b4c99105af4d9c2ce0",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op05",
+      "group": "F233",
+      "source": "def f(a: List[int] >= 5):\n    pass\n",
+      "sha256": "547f7d16ab6d40d0022e407160b838c75737f555eead452a02c789fe49c532a0",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op06",
+      "group": "F233",
+      "source": "def f(a: List[int] in 5):\n    pass\n",
+      "sha256": "5eed6dedb7d17be8db45d56086a11299fc2f83bdec47b1ed8064274dad5d767e",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op07",
+      "group": "F233",
+      "source": "def f(a: List[int] not in 5):\n    pass\n",
+      "sha256": "3921988d52e8638d8ba03b8679e398f42f811bfa484a2ccd35b0fb22620b786b",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op08",
+      "group": "F233",
+      "source": "def f(a: List[int] is 5):\n    pass\n",
+      "sha256": "380a81c9b02fe47e9e180ce5d92a3cff8b544b2102f31eef39df30cb897a7dfb",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-op09",
+      "group": "F233",
+      "source": "def f(a: List[int] is not 5):\n    pass\n",
+      "sha256": "fbd908cdf21bcffe311c3d47c5e5c66be2cc409507094c869fc559b94e0b70e8",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-and",
+      "group": "F233",
+      "source": "def f(a: List[int] == a and b):\n    pass\n",
+      "sha256": "c88bf89fe42d7d02fb152de2f8a47d06798a331d989ed82a05eddbf139950787",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-attr",
+      "group": "F233",
+      "source": "def f(a: List[int] == a.b):\n    pass\n",
+      "sha256": "eb3465739863351b79fc0a2525a6339738fb95a604e5c8a1a15419e17404fc6b",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-binop",
+      "group": "F233",
+      "source": "def f(a: List[int] == a + b):\n    pass\n",
+      "sha256": "9abbf5209caaf3132e8c40d5dd61e9052f0080345048bac4ec80062f65c99a7e",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-call",
+      "group": "F233",
+      "source": "def f(a: List[int] == f()):\n    pass\n",
+      "sha256": "0898ceeb1bd7243a98b42fd24a657e77b6348dd98892a89c7ff6a5e5ede9debd",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-chain",
+      "group": "F233",
+      "source": "def f(a: List[int] == a == b):\n    pass\n",
+      "sha256": "c9d1756789b9be7eb85aeeb9bff6daa387832c51453cfe5632392861a59c7cf5",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-cond",
+      "group": "F233",
+      "source": "def f(a: List[int] == a if c else b):\n    pass\n",
+      "sha256": "093f712aa4b46e0a886a35fc3cc037afd92ed546f29fc17a108bc252129a5b02",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-int",
+      "group": "F233",
+      "source": "def f(a: List[int] == 5):\n    pass\n",
+      "sha256": "b0a8fd1792ddfd5e4c0f810743962e1ecf89ec00a77739bfd7a1c0083b61aa6b",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-lambda",
+      "group": "F233",
+      "source": "def f(a: List[int] == lambda: 0):\n    pass\n",
+      "sha256": "7480b22e8408392143bd99e84eb007b4f22f36bdcfc8c7c562fb7bbbf956f856",
+      "cpython_valid": false
+    },
+    {
+      "id": "P-rhs-list",
+      "group": "F233",
+      "source": "def f(a: List[int] == [1]):\n    pass\n",
+      "sha256": "f8ddde7947682327fbf1d449881e469013ff767f6f38710f0cdc2b9f44bfa5bb",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-neg",
+      "group": "F233",
+      "source": "def f(a: List[int] == -1):\n    pass\n",
+      "sha256": "650828653187ae916deaecb47256b298a12f94f8acee65d7cf70735ba8e41938",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-not",
+      "group": "F233",
+      "source": "def f(a: List[int] == not a):\n    pass\n",
+      "sha256": "420417c9c39d2122f0446ab51745fed8ddf1b9005d18d771a12a528ea5e5807e",
+      "cpython_valid": false
+    },
+    {
+      "id": "P-rhs-or",
+      "group": "F233",
+      "source": "def f(a: List[int] == a or b):\n    pass\n",
+      "sha256": "a492260535b42b2f19972ed76cc208934ccbf62e07455d1f55c91110342c3f87",
+      "cpython_valid": true
+    },
+    {
+      "id": "P-rhs-sub",
+      "group": "F233",
+      "source": "def f(a: List[int] == T[int]):\n    pass\n",
+      "sha256": "5f13d3164bc71802957f715cbf9998a08639f7b31e3b1d954cef110257ea2e21",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-gen-attrgen",
+      "group": "F233",
+      "source": "def f(p, a: m.List[int] == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "7c5f8b5b18699e63f6fa98707b333e50fb523f5257ff3ea3fee1d21766a37dd6",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-gen-nested",
+      "group": "F233",
+      "source": "def f(p, a: List[List[int]] == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "f98a23d6db325767b479a22508d9ce10a7c05284cd3bdc1ec85689f88f5491c9",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-gen-plain",
+      "group": "F233",
+      "source": "def f(p, a: int == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "2bd29f39d7c9f35a764cf169c85d024084f3f0ad42ade33fd910b204d0c69a58",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-gen-str",
+      "group": "F233",
+      "source": "def f(p, a: \"List[int]\" == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "bb763818b8dcf44ce796e2f9f42cb8fbceb467ff16fc1ca01f8c6e5882eb491c",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-gen-two",
+      "group": "F233",
+      "source": "def f(p, a: Dict[str, int] == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "ad2c0b8ab7babb83e7449fd4e9cbb679587ac54a5203d6f8622e404f8dfa583e",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-gen-union",
+      "group": "F233",
+      "source": "def f(p, a: List[int] | None == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "9e25d717d6183f055ee0563acaf9b6b708aace73a9b2189e6a72d2c67579235c",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op00",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "42b9076efe04191ccb67126002824cda52495241081c5a2927570fc7e1f05ea8",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op01",
+      "group": "F233",
+      "source": "def f(p, a: List[int] != 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "3594eee58f1fd9609b0b132859076e642f4a46480223fe5807b8982e3273c45d",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op02",
+      "group": "F233",
+      "source": "def f(p, a: List[int] < 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "490b2151a913631f0a522eb79b9c6846c7c1d047f87d7e78e4d3f2cda3e9d5b6",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op03",
+      "group": "F233",
+      "source": "def f(p, a: List[int] <= 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "43a6d5bc6816c274ffa6d73dea44eba2b722f1afefdc0145f261b0a52a2c2bed",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op04",
+      "group": "F233",
+      "source": "def f(p, a: List[int] > 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "43e68ada896fb28a583dfe4692154e017d61b2c972be7d85ce7d8ce999914e86",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op05",
+      "group": "F233",
+      "source": "def f(p, a: List[int] >= 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "67e7a9a9989a3994fea9888ca4b478f5de76a2b9ee13476e019dbc9a043a6017",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op06",
+      "group": "F233",
+      "source": "def f(p, a: List[int] in 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "882420695481af6b5414ff0e7c9adf2c03c472b499ed2d2e3d7e96bd30120454",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op07",
+      "group": "F233",
+      "source": "def f(p, a: List[int] not in 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "da498805cb29fc22dcc72515a0a126a8a65c48f5df02dbb82d45caf26eb648d5",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op08",
+      "group": "F233",
+      "source": "def f(p, a: List[int] is 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "a83b88850f6a4e3e44d662551b3ee40a6fca64a7ccf9c980c1cadbe433893e4c",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-op09",
+      "group": "F233",
+      "source": "def f(p, a: List[int] is not 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "d2093e72f1b93a8a1c721ba8313b6b7a1afe9b6baa264905f28ad85a42519651",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-and",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == a and b, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "59da04feab63f78640322c88596bf6eda8e78ae34d6970ac36095dc8807d7937",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-attr",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == a.b, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "3bf8f9251485c908173b4b3fe1cf87d7d4f8f05086911bf626782d7f7b3074aa",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-binop",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == a + b, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "00ca470ea82cf78becae3ac960813a89089260d39c8c7b35c57a485d739183a8",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-call",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == f(), *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "9a821a7f52611b46d66bfde258ac1a745e0be143994249666e3c2d181636d193",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-chain",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == a == b, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "b8ed872b9b11194fe32fb71bcc92c26d46d053d71d5982fe373bd899666eaceb",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-cond",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == a if c else b, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "48e4144bf5d00b11c93897c480e9d8a4d4a493d155bd8892a9b9a2f3a52c71e5",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-int",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == 5, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "42b9076efe04191ccb67126002824cda52495241081c5a2927570fc7e1f05ea8",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-lambda",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == lambda: 0, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "7231a4d7feeb39eae8a26eb526a0a1b36c10a507ae91d46bc461eb92ce77290a",
+      "cpython_valid": false
+    },
+    {
+      "id": "Q-rhs-list",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == [1], *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "30f881aab77779022171a651a83cf7b2ac5b7b113285a8bcf0c6d7b57f076cfb",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-neg",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == -1, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "4136594b97352fbd8da501b40026d64651a9c860c7b6adff99165843ac52a321",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-not",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == not a, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "707b52ef63ee76cedda5946c7e531f0192d82a07c4556db2c5e090289653ec68",
+      "cpython_valid": false
+    },
+    {
+      "id": "Q-rhs-or",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == a or b, *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "251623b9961a390759deada13d9f50a8eb9a51e3803d9f88eb1ab3d0a4665012",
+      "cpython_valid": true
+    },
+    {
+      "id": "Q-rhs-sub",
+      "group": "F233",
+      "source": "def f(p, a: List[int] == T[int], *, k: int = 0) -> None:\n    pass\n",
+      "sha256": "d1855c08bc6ed0cd61fd134daa57c075b19218938bc45de78392e5c1cf116a33",
+      "cpython_valid": true
+    },
+    {
+      "id": "R-a-bang",
+      "group": "F233",
+      "source": "x: List[int] =! 5\n",
+      "sha256": "2cdab03766035fcfe19ce24ccb4cfc1b7fc5938eaf66a67e7bd7609150ba93d2",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-a-empty",
+      "group": "F233",
+      "source": "x: List[int] ==\n",
+      "sha256": "39a3a8cab03da3a2798bc550c4a1f063bb5b71e13335dc6f3a67b5c1125fd9de",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-a-eqeq-eq",
+      "group": "F233",
+      "source": "x: List[int] == = 5\n",
+      "sha256": "fcd0dda3197e322c30009e6767ab7b4a41679d3ed46a18e2ee0fdca5ecfdeddc",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-a-star",
+      "group": "F233",
+      "source": "x: List[int] == *a\n",
+      "sha256": "829ec7a8bac06c895c146ac3bb856a4febb6491e613e6355ed42a8c399f68f7a",
+      "cpython_valid": false,
+      "stock_valid": false,
+      "grammar_valid": true,
+      "divergence": "known over-acceptance"
+    },
+    {
+      "id": "R-a-triple",
+      "group": "F233",
+      "source": "x: List[int] === 5\n",
+      "sha256": "b8f6acf5ff888454940859cda46d8196af883361370babf408096e2b25fd760c",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-a-two",
+      "group": "F233",
+      "source": "x: List[int] == 5 6\n",
+      "sha256": "c6d5977aecacd43f00c1c2f17e02e1e32eddde7ebf72f64494ac1645c1c52e52",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-c-empty",
+      "group": "F233",
+      "source": "class K:\n    x: List[int] ==\n",
+      "sha256": "e0d02eca6bb98cd4b837f7a5847aacc84cecdd7300ec2ce574d77e695feafcb9",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-p-empty",
+      "group": "F233",
+      "source": "def f(a: List[int] == ):\n    pass\n",
+      "sha256": "a78cc485419cfe603e5152284d52d7146351750fdc05ad7292aaa6bc05b14eec",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-p-open",
+      "group": "F233",
+      "source": "def f(a: List[int == 5):\n    pass\n",
+      "sha256": "c1b9781bbc30d4231f406f96cd5d1b3cca1c1d166d7a8b55e4b4f41d668888c4",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-p-triple",
+      "group": "F233",
+      "source": "def f(a: List[int] === 5):\n    pass\n",
+      "sha256": "ba1110c2c8432a877fedb8130d4cb884dd3ae087172ada0f1907c8624dd66e2c",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-p-two",
+      "group": "F233",
+      "source": "def f(a: List[int] == 5 b):\n    pass\n",
+      "sha256": "d1ebc6918af71227f89a846b537b29589f4f2c0e093e0a0bbfd980d4e19b8a3b",
+      "cpython_valid": false
+    },
+    {
+      "id": "R-v-two-eq",
+      "group": "F233",
+      "source": "x: List[int] == 5 = = 3\n",
+      "sha256": "00e878c88bdaca1566d8e0c82f2b6166c4beddbcd31ed33ec94fd0a55c48aee4",
+      "cpython_valid": false
+    },
+    {
+      "id": "S-assign",
+      "group": "F233",
+      "source": "x: List[int] = 5\n",
+      "sha256": "02d6b10ac9a15940dab73810037a92914f97df9e3d2643944b1b448f7c2319e7",
+      "cpython_valid": true,
+      "stock_tree_sha256": "192288de142343d651e28bb2413aa28b1570b5b5099a494e0b6e9c56da022276"
+    },
+    {
+      "id": "S-bare",
+      "group": "F233",
+      "source": "x: List[int]\n",
+      "sha256": "5b94cd7207e3c59b8eeeca1698728930efd4db8191b8324e7845099274a51aff",
+      "cpython_valid": true,
+      "stock_tree_sha256": "1fee7de46e857a950d0aca9daaceb7cc4413f421b4f0b8a0338529ae7be3ce15"
+    },
+    {
+      "id": "S-cmp",
+      "group": "F233",
+      "source": "y = x[0] == 5\n",
+      "sha256": "5eb90fcab7f67478fe5e5206127ef4a573df11c1f50777ed577467b8c8b9bd44",
+      "cpython_valid": true,
+      "stock_tree_sha256": "e131741ba1f6df34bb0e9128ad90a8276cfde91179c9e4847551a7c275096047"
+    },
+    {
+      "id": "S-dict",
+      "group": "F233",
+      "source": "d: Dict[str, List[int]] = {}\n",
+      "sha256": "ccfa54e92355267c634bd3f450c86fca99b3902c9d29b06c5d29ed5517aceeb0",
+      "cpython_valid": true,
+      "stock_tree_sha256": "9a510cfed981468c66e765eedb704ab51647cbf9831921324b5c87740015faf6"
+    },
+    {
+      "id": "S-param",
+      "group": "F233",
+      "source": "def f(a: List[int] = 5):\n    pass\n",
+      "sha256": "dd5f1d337dc864384f6a6758740e01a0706402cc4d6156df68a7fc50a36867e1",
+      "cpython_valid": true,
+      "stock_tree_sha256": "b255ae0182f9d1d7a319199151b8ffe715b582b3ca17387bbc3c18810bca5f96"
+    },
+    {
+      "id": "S-param-bare",
+      "group": "F233",
+      "source": "def f(a: List[int]):\n    pass\n",
+      "sha256": "9d839763d9a69f9d4fce89ac42f3eb5095a1eac75a0dcce61960fa243e27b508",
+      "cpython_valid": true,
+      "stock_tree_sha256": "9f298aa1c59dee2bba09819fcf51e04d2a4245d5436d150b7f6f70a7aedf425f"
+    },
+    {
+      "id": "S-plain-cmp",
+      "group": "F233",
+      "source": "x: int == 5\n",
+      "sha256": "8999d0631a31949e4d16980c736cfb0791e16d96eae5374607b67ded8ba91de6",
+      "cpython_valid": true,
+      "stock_tree_sha256": "aef0fc15f84ee214c71c50b50c7caa1b4d78523f533962c9d90540e778232f9c"
+    },
+    {
+      "id": "S-ret",
+      "group": "F233",
+      "source": "def f() -> List[int]:\n    return []\n",
+      "sha256": "07788145b2eb27433da09b0bfd9f5feac1cc4bcd6c7e0d02cc3a6513e04efa53",
+      "cpython_valid": true,
+      "stock_tree_sha256": "a68e6ca459ccbd41946b878b4ef8a397e3450f4a3cb8926480f3ac53aa34c810"
+    },
+    {
+      "id": "V-gen-attrgen",
+      "group": "F233",
+      "source": "x: m.List[int] == 5 = 3\n",
+      "sha256": "2d464a7e1cddc521a429350eb4ed4443e97f88224dac7083f2b26efffba741c3",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-gen-nested",
+      "group": "F233",
+      "source": "x: List[List[int]] == 5 = 3\n",
+      "sha256": "d0fd9cab3b2d1416c5d15e2bf6e004087526d31a80da6129049c98f50a32cb28",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-gen-plain",
+      "group": "F233",
+      "source": "x: int == 5 = 3\n",
+      "sha256": "d1d7fcb09f7534a2ad77c932cf9507ae47a02ae56cd31f538a681126ecddc99b",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-gen-str",
+      "group": "F233",
+      "source": "x: \"List[int]\" == 5 = 3\n",
+      "sha256": "cd6d456342ecd16a34f44ade234b0c1c42966df11dd55539e9ff73fa3a315964",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-gen-two",
+      "group": "F233",
+      "source": "x: Dict[str, int] == 5 = 3\n",
+      "sha256": "a9ea9af2822153c747b913f2ff351d3470ed323aa36b4daada4ba33b8d396052",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-gen-union",
+      "group": "F233",
+      "source": "x: List[int] | None == 5 = 3\n",
+      "sha256": "5eec7868e83642c6a5a3cdec05198ee4ea9383222efc51b9fb77994354999a89",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op00",
+      "group": "F233",
+      "source": "x: List[int] == 5 = 3\n",
+      "sha256": "1bd03da7d3cd296bcfa059fe8f7f4897a0e43a4ce7b967b38188a832cdb88afd",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op01",
+      "group": "F233",
+      "source": "x: List[int] != 5 = 3\n",
+      "sha256": "af0bd3398c6d2aecea94d94cd1d781ead0869fc793178584ef9feb8907d62e98",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op02",
+      "group": "F233",
+      "source": "x: List[int] < 5 = 3\n",
+      "sha256": "0933ac82276c73c935e1472d8e8fd887b770c473dfe9d70b576300cca6117e63",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op03",
+      "group": "F233",
+      "source": "x: List[int] <= 5 = 3\n",
+      "sha256": "31b90bf3d55f9fa7aa19854da9c47c9cdcd8ec20800a9a1c63833a6ed93f1acd",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op04",
+      "group": "F233",
+      "source": "x: List[int] > 5 = 3\n",
+      "sha256": "bbb667fe9ebae7ff80f932c969526f243a86908f225fd7a5d78bc1a8ced0f7e0",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op05",
+      "group": "F233",
+      "source": "x: List[int] >= 5 = 3\n",
+      "sha256": "5a53902bebe86a2a3ae4104f22d4393bf13af0086de3034a4591399e961c848a",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op06",
+      "group": "F233",
+      "source": "x: List[int] in 5 = 3\n",
+      "sha256": "6274fca388828112ddfe5e11593535141792696f5ee43e78d71ccf5a514afeae",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op07",
+      "group": "F233",
+      "source": "x: List[int] not in 5 = 3\n",
+      "sha256": "e737fad350ff6786ef25f4e8831d0008c4757129116a5a180028b3539e55af1e",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op08",
+      "group": "F233",
+      "source": "x: List[int] is 5 = 3\n",
+      "sha256": "d440d70295df81224bb8f64c3f440fe43dd583ef46907b074ab45628eec04d37",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-op09",
+      "group": "F233",
+      "source": "x: List[int] is not 5 = 3\n",
+      "sha256": "537353fca38114b9018d1a6e1ba56cad64b4fbc000389fcb4177380f31ac85e0",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-and",
+      "group": "F233",
+      "source": "x: List[int] == a and b = 3\n",
+      "sha256": "c0ccbd49333f651cdc4e7fe755cf22a4b42f0a73345f400355116242355682fe",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-attr",
+      "group": "F233",
+      "source": "x: List[int] == a.b = 3\n",
+      "sha256": "8de407fa2ac7bf977568668b28da07a3e092449b061f5b956e46fa42ce9ffa42",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-binop",
+      "group": "F233",
+      "source": "x: List[int] == a + b = 3\n",
+      "sha256": "d3a06da0dff9153b8a0934dde8382dad06683ad7ae24d629ecdbf4368ba12670",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-call",
+      "group": "F233",
+      "source": "x: List[int] == f() = 3\n",
+      "sha256": "fc173ee71bb670788c68e4214fc46212468e62bb432906f57da0c8370335cefd",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-chain",
+      "group": "F233",
+      "source": "x: List[int] == a == b = 3\n",
+      "sha256": "f488f176fbd494fb032fa733a620f0a9d7c5d0f6bd54ce052c35361c305cfd92",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-cond",
+      "group": "F233",
+      "source": "x: List[int] == a if c else b = 3\n",
+      "sha256": "3bb7b6b29a4c8b1e9f03187b7ad01153e4ff88f07eda6484225e06112b0e34b6",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-int",
+      "group": "F233",
+      "source": "x: List[int] == 5 = 3\n",
+      "sha256": "1bd03da7d3cd296bcfa059fe8f7f4897a0e43a4ce7b967b38188a832cdb88afd",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-lambda",
+      "group": "F233",
+      "source": "x: List[int] == lambda: 0 = 3\n",
+      "sha256": "55ed4ad8c9a29849355b0280108e16ec33680597b009a1143d4332cab38edbcf",
+      "cpython_valid": false
+    },
+    {
+      "id": "V-rhs-list",
+      "group": "F233",
+      "source": "x: List[int] == [1] = 3\n",
+      "sha256": "7078ec4140a5e707f6bc806880e37552659f232549af698b40f94db611e8f44b",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-neg",
+      "group": "F233",
+      "source": "x: List[int] == -1 = 3\n",
+      "sha256": "e11069e365199273ea45a3382991652cd2eff5d5f3ad1729e77fb457d22b9d49",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-not",
+      "group": "F233",
+      "source": "x: List[int] == not a = 3\n",
+      "sha256": "088eec8133e55e7835945488e3a2e46bf0071dc5389ff907f73e866077972a64",
+      "cpython_valid": false
+    },
+    {
+      "id": "V-rhs-or",
+      "group": "F233",
+      "source": "x: List[int] == a or b = 3\n",
+      "sha256": "778f599186f99d2d0943561e77fd21e68f5625b14a221fe702c70d8dce6ba090",
+      "cpython_valid": true
+    },
+    {
+      "id": "V-rhs-sub",
+      "group": "F233",
+      "source": "x: List[int] == T[int] = 3\n",
+      "sha256": "0fcdec26d5e3b174ccd5001e5ca0cbf701770e2e41171f8abe48e850a56daa23",
+      "cpython_valid": true
+    },
+    {
+      "id": "X-default-order",
+      "group": "F233",
+      "source": "def f(a=1, b: List[int] == 5):\n    pass\n",
+      "sha256": "fa1fa960b0ddff30eb0c78188d2161618ce871be5af8e564b528d25b18d27ffe",
+      "cpython_valid": false,
+      "stock_valid": false,
+      "grammar_valid": true,
+      "divergence": "known over-acceptance"
+    },
+    {
+      "id": "X-plain-star",
+      "group": "F233",
+      "source": "x: int == *a\n",
+      "sha256": "67bc083deb694d6d66fd2462541e62602bca26f7be43b75edabda89eeb8ff884",
+      "cpython_valid": false,
+      "stock_valid": true,
+      "grammar_valid": true,
+      "divergence": "stock divergence"
+    },
+    {
+      "id": "a01",
+      "group": "F231",
+      "source": "item: list[str] == []\n",
+      "sha256": "af5aac6893a996d933f74abdfb7d01dab30112801b59bdf1771b38629dc02294",
+      "cpython_valid": true
+    },
+    {
+      "id": "a02",
+      "group": "F231",
+      "source": "class Box:\n    current: dict[str, int] == None\n",
+      "sha256": "119ca6df1037d36ca53ee8dc11fd9136a0bd48ec8aa192e6e6c22ab069f8893d",
+      "cpython_valid": true
+    },
+    {
+      "id": "a03",
+      "group": "F231",
+      "source": "class Box:\n    item: (list[str] == [])\n",
+      "sha256": "1a920b5e863d1abc8ded6a6887121a00541fadadecf57be595f8b134885477e1",
+      "cpython_valid": true
+    },
+    {
+      "id": "a04",
+      "group": "F231",
+      "source": "item: list[str] = []\n",
+      "sha256": "b5aea97584c148f2dc1a5d3ef0bed71e46e4ef194bb2a216355d126ce3363154",
+      "cpython_valid": true
+    },
+    {
+      "id": "a05",
+      "group": "F231",
+      "source": "item: list[str] ==\n",
+      "sha256": "59ed7373eb0de87b79ac52267600691130a94a51c25af26e002f360e9ef88091",
+      "cpython_valid": false
+    },
+    {
+      "id": "a06",
+      "group": "F231",
+      "source": "item: list[str] === []\n",
+      "sha256": "92f1b07ae1bfdc98d367a87983b1865c66802f83820a900b78114d2451b6fb52",
+      "cpython_valid": false
+    },
+    {
+      "id": "a07",
+      "group": "F231",
+      "source": "item: list[str == []\n",
+      "sha256": "bd1216b11f4717951a5290a8179464523885b5986d2c39ab90c4e2b13ffa6df5",
+      "cpython_valid": false
+    },
+    {
+      "id": "a08",
+      "group": "F231",
+      "source": "item: list[str] == [] =\n",
+      "sha256": "142e0ec29ff25adbd06b1a3dfa371796aa11550faf628c39109a6bb8905558c5",
+      "cpython_valid": false
+    },
+    {
+      "id": "p01",
+      "group": "F231",
+      "source": "def serve(item: Annotated[list[str], Body()] == None, tail: int = 0):\n    pass\n",
+      "sha256": "1020cb0272963b343832a44f9154cd6d6073089da7c9228e1896b6f2496bad29",
+      "cpython_valid": true
+    },
+    {
+      "id": "p02",
+      "group": "F231",
+      "source": "def serve(*, item: dict[str, int] == {}, tail: int = 0):\n    pass\n",
+      "sha256": "a2316e14333c468504ffcf447c5f3ffa8fcc586f5f01c4ac7be0b73d8da56d49",
+      "cpython_valid": true
+    },
+    {
+      "id": "p03",
+      "group": "F231",
+      "source": "def serve(item: Annotated[list[str], Body()] = None, tail: int = 0):\n    pass\n",
+      "sha256": "1991bf559119f8f78949e9e8eee12fd990e7f17776a2358ed452998926a451b7",
+      "cpython_valid": true
+    },
+    {
+      "id": "p04",
+      "group": "F231",
+      "source": "def serve(item: list[str], /, tail: int = 0):\n    pass\n",
+      "sha256": "047b5596a4dedc7bc5132fcaa6fe0053a71f4fa1f479e248fe4ffda18f56626a",
+      "cpython_valid": true
+    },
+    {
+      "id": "p05",
+      "group": "F231",
+      "source": "def serve(item: Annotated[list[str], Body()] ==, tail: int = 0):\n    pass\n",
+      "sha256": "00977c7f0140a6ed31c964258df7117cdbe55ec2a6e43584a95d2cfb969ffacf",
+      "cpython_valid": false
+    },
+    {
+      "id": "p06",
+      "group": "F231",
+      "source": "def serve(item: list[str] === [], tail: int = 0):\n    pass\n",
+      "sha256": "c70a711b932973c84771753bf3f6b4f858bf300bb5f76011e17990b8b27676ac",
+      "cpython_valid": false
+    },
+    {
+      "id": "p07",
+      "group": "F231",
+      "source": "def serve(item: list[str] == [] tail: int = 0):\n    pass\n",
+      "sha256": "3daa4b01d098e20b12e5556a091be4ad9b5fb2a1e1d54d1ef7c1fa51e13ec402",
+      "cpython_valid": false
+    },
+    {
+      "id": "p08",
+      "group": "F231",
+      "source": "def serve(item: list[str] == [],, tail: int = 0):\n    pass\n",
+      "sha256": "b04cc7a292c84dbc5dfba5ba961495a0b1a80fa22043b22f5a838aa918d995b7",
+      "cpython_valid": false
+    },
+    {
+      "id": "t01",
+      "group": "F231",
+      "source": "async def read(q: List[str] == Query(default=['one', 'two'])):\n    pass\n",
+      "sha256": "f2258390d68e354547029cb11ea6727e0e1fceacd5fcae1afb218a634cded878",
+      "cpython_valid": true
+    },
+    {
+      "id": "t02",
+      "group": "F231",
+      "source": "def read(q: dict[str, int] == make()):\n    pass\n",
+      "sha256": "69ac2c61d1a2311f64191cba43962afa229e77aa8010e4aadbd809b5b497779e",
+      "cpython_valid": true
+    },
+    {
+      "id": "t03",
+      "group": "F231",
+      "source": "def read(q: List[str] = Query(default=['one'])):\n    pass\n",
+      "sha256": "6e49a55e41fad92c3185728fd6243e7ec76b3ec596af9c2ecb242f4c85f7c54b",
+      "cpython_valid": true
+    },
+    {
+      "id": "t04",
+      "group": "F231",
+      "source": "def read(q: list[str]):\n    pass\n",
+      "sha256": "eb041477968398aade6350d203f0c9c6771d1e29aa46279a5a708479f205ec0f",
+      "cpython_valid": true
+    },
+    {
+      "id": "t05",
+      "group": "F231",
+      "source": "def read(q: List[str] ==):\n    pass\n",
+      "sha256": "f349738982a23627a6cb2161a34c0e0957ad84b072c1daf8db0942d1e267f7ec",
+      "cpython_valid": false
+    },
+    {
+      "id": "t06",
+      "group": "F231",
+      "source": "def read(q: List[str] === Query()):\n    pass\n",
+      "sha256": "0fd2efd8c32d3f0ce739db8ca8cc631115eda797d8a9f787a39cbada876faaf3",
+      "cpython_valid": false
+    },
+    {
+      "id": "t07",
+      "group": "F231",
+      "source": "def read(q: List[str] == Query(default=['one')):\n    pass\n",
+      "sha256": "ea4fcbc683b6154e3c421201eb13708f5296b9f0e98aa90c3e5ab6bc5afd9f30",
+      "cpython_valid": false
+    },
+    {
+      "id": "t08",
+      "group": "F231",
+      "source": "def read(q: List[str] == Query():\n    pass\n",
+      "sha256": "37756696c405e66440fca18f5f451e7f6c71b23ad47dace3ebcdad17ef570652",
+      "cpython_valid": false
+    },
+    {
+      "id": "n01",
+      "group": "F231",
+      "source": "items: list[int]\n",
+      "sha256": "781448743aface0674abce8b4c92fae6700860978f8915a9cae0605eae1ff63d",
+      "cpython_valid": true
+    },
+    {
+      "id": "n02",
+      "group": "F231",
+      "source": "items: dict[str, list[int]] = {}\n",
+      "sha256": "354d34e317e537f15e20ebccb08f9dcdb1c724e42d779a52c5a4e57956aea83a",
+      "cpython_valid": true
+    },
+    {
+      "id": "n03",
+      "group": "F231",
+      "source": "class C:\n    item: tuple[int, str]\n",
+      "sha256": "f8e7c3db952cf148ae1761d5242d57d157e748b27df3597c8ab437e99e5cf079",
+      "cpython_valid": true
+    },
+    {
+      "id": "n04",
+      "group": "F231",
+      "source": "def f(x: typing.Sequence[str]) -> list[str]:\n    return []\n",
+      "sha256": "71623675df0c0806d77c9949f98a9f5d483577bea04362ee0338e7320ad7211e",
+      "cpython_valid": true
+    },
+    {
+      "id": "n05",
+      "group": "F231",
+      "source": "def f(*, x: Union[int, str] = 0):\n    pass\n",
+      "sha256": "556ee02740ca83a3778f97997516c77bfcf5c2bbe583a7ff9051156c960c04d4",
+      "cpython_valid": true
+    },
+    {
+      "id": "n06",
+      "group": "F231",
+      "source": "part: values[1:3]\n",
+      "sha256": "270ffafd7a3cee236c8b37a1e207bbeed3358c7280d8ab6b480b918b7b55f1de",
+      "cpython_valid": true
+    },
+    {
+      "id": "n07",
+      "group": "F231",
+      "source": "x: tuple[str, ...] = ()\n",
+      "sha256": "3681382a7152c692032a9481ad336316648f3eda3fa11ec1cdcfcbc898c1a865",
+      "cpython_valid": true
+    },
+    {
+      "id": "n08",
+      "group": "F231",
+      "source": "def f(x: Annotated[list[str], marker()]):\n    pass\n",
+      "sha256": "c77b11316658a2185f209dc32c46b1f632003a5cbfda92d267c2e1c946f2097b",
+      "cpython_valid": true
+    },
+    {
+      "id": "n09",
+      "group": "F231",
+      "source": "test = values[2] == expected\nresult: list[int]\n",
+      "sha256": "8369b3847d9299ee8d16028167cf4697dfe6d3397931bb7fd5749589cbe0a2ad",
+      "cpython_valid": true
+    },
+    {
+      "id": "n10",
+      "group": "F231",
+      "source": "def f[T](x: list[T]) -> T:\n    return x[0]\n",
+      "sha256": "7b36d02da5d06b56bf84b54ab3fbc396054192798b65a7f4ae6439639394ccd6",
+      "cpython_valid": true
+    },
+    {
+      "id": "n11",
+      "group": "F231",
+      "source": "result: list[int] | tuple[int, ...] = []\n",
+      "sha256": "0db9802de6c2acefb6ddfbbf1bb18373355a3b4c48eb0ef062804c8843dee67c",
+      "cpython_valid": true
+    },
+    {
+      "id": "n12",
+      "group": "F231",
+      "source": "def f(x: plain[T,]):\n    pass\n",
+      "sha256": "05db919bd20853cbeac375794c93a6c4b56bbeb9793132d56838973991cc1a94",
+      "cpython_valid": true
+    }
+  ]
+}

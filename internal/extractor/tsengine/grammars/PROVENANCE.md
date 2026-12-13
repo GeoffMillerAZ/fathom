@@ -22,6 +22,10 @@ lock does not describe (I55). The tables below are rendered from the lock by
 `RenderProvenanceTables` — edit the lock, then run
 `go test ./internal/extractor/tsengine -run TestProvenanceRenderedFromLock -update-provenance`.
 
+The [Python patch README](patches/python/README.md) records the pinned MIT
+source, attribution and generator comparison for the annotation patch. The
+builder checks the MIT licence before and after applying that patch.
+
 <!-- BEGIN generated from grammars.lock.json by RenderProvenanceTables; do not edit -->
 
 ### Pinned sources
@@ -92,6 +96,7 @@ lock does not describe (I55). The tables below are rendered from the lock by
 | `glsl` (patched) | 1 | `patches/glsl/0001-glsl-syntax.patch` | `8647feaff6f6217269902cab7c333715ac295c9c249d9a9da083537ce95d403f` |
 | `glsl` (patched) | 2 | `patches/glsl/0002-pin-inherited-c-grammar.patch` | `9fe569b9e16912319522f2911d4ed0c92bf976ddfe3a9545e2dd83f80bdfe960` |
 | `jinja2` (patched) | 1 | `patches/jinja2/optional-else.patch` | `ac3e0825cd149da56ed02cac14ea2e7f96b92d8b8f10c1c0a3cc9e9f4410be86` |
+| `python` (patched) | 1 | `patches/python/0001-annotated-generic-comparison.patch` | `f3c468586c2a3f9c6feece90525f105c1df2274003fe5032f29d6721ad3b097a` |
 
 ### Committed blobs
 
@@ -134,7 +139,7 @@ lock does not describe (I55). The tables below are rendered from the lock by
 | `powershell` | (root) | yes | 15 | 841,031 | 165,241 | `290c26ac0058dbc4eed6b79ef91031018fb5a892aa88b5a5b7e95beb9de01b46` |
 | `prisma` | (root) | no | 15 | 158,815 | 61,507 | `f872159aa5fab21950695da3f2fd87249244b749fb11fd7d9811fb909ff50009` |
 | `protobuf` | (root) | no | 15 | 204,748 | 68,444 | `4211503d39d2cf30cbace8441e7bcced6421eb98617db0be18cbf992c3f92999` |
-| `python` | (root) | yes | 15 | 539,848 | 123,581 | `ef1216ec19691690d3d237759d5ab8c3521e362423eef44f5e5234f7cb507ffc` |
+| `python` | (root) | yes | 15 | 555,193 | 126,676 | `bd2d4a0015531995277dddd4b42b62768d51cd12b68f81012e461b80d24ee485` |
 | `r` | (root) | yes | 14 | 573,742 | 107,258 | `7d41dc36c218d3e87d5a2c932a68fcabbd8dc4122ba480fc6172dda48c978dbb` |
 | `ruby` | (root) | yes | 14 | 1,710,411 | 311,992 | `3299b506f05b73cb341de2cf65f1f327e9427e0149ce47d21f65af3d89b8924f` |
 | `rust` | (root) | yes | 15 | 841,090 | 204,421 | `cf86df357ff237e6c95d24a5f5609e4f4cd45f1700d065ddae5d22099a99ee1c` |

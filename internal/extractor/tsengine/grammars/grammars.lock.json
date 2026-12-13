@@ -598,11 +598,17 @@
       "licence": "MIT",
       "entry_points": ["tree_sitter_python"],
       "scanner": true,
-      "generate": false,
+      "generate": true,
       "abi": 15,
-      "blob_sha256": "ef1216ec19691690d3d237759d5ab8c3521e362423eef44f5e5234f7cb507ffc",
-      "blob_bytes": 539848,
-      "gz_bytes": 123581
+      "blob_sha256": "bd2d4a0015531995277dddd4b42b62768d51cd12b68f81012e461b80d24ee485",
+      "blob_bytes": 555193,
+      "gz_bytes": 126676,
+      "patches": [
+        {
+          "path": "patches/python/0001-annotated-generic-comparison.patch",
+          "sha256": "f3c468586c2a3f9c6feece90525f105c1df2274003fe5032f29d6721ad3b097a"
+        }
+      ]
     },
     {
       "blob": "r",
