@@ -12,9 +12,9 @@ at commit `4f832fe6feeae8c9e5963d835bec0272a8331b47` (MIT).
   (SHA-256 `ac3e0825cd149da56ed02cac14ea2e7f96b92d8b8f10c1c0a3cc9e9f4410be86`).
   The patch allows a conditional without an else and preserves loop-filter precedence.
   The shared patch mechanism is [P-R1 PR #36](https://github.com/GeoffMillerAZ/fathom/pull/36) (`gpu-sci/grammar-patches-r1`). The unmodified production
-  `build.sh` repeatedly built the same patched source with matching raw WASM SHA-256
-  `71680f5fead32c2881a5e486e8dc79a71656e3be60fff7b714667673b5f30e25`
-  (212061 bytes raw, 71302 bytes compressed).
+  `build.sh` with tree-sitter CLI 0.26.10 repeatedly builds the patched source with matching raw WASM SHA-256
+  `a45c779b457e9e7b5ce1efab39d13ac2985cef171d42448a2347a58c8699a616`
+  (211799 bytes raw, 71204 bytes compressed).
 - **Queries.** `tags.scm` and `imports.scm` were written here from owned fixture
   probes. They use keyword positions for statement names, the header's `@end`
   for definition ranges, and the macro signature lead. No upstream query is copied.
@@ -48,6 +48,8 @@ faults and 5.17/4.92/5.18 MB/CPU-s. Run 1 is the median; the canonical reading
 is that exact harness output with no appended notes. Source and harness are
 `85b73ee11`. Remaining syntax classes are splatted arguments, extra filter
 arguments and a numeric dotted attribute.
+The identifier rule permits only ASCII letters, digits and underscore, so
+other letters in names accepted by Jinja2 3.1.6 produce a parse error.
 
 The committed stress entrypoint and `proof/stress.json` record one
 57344-byte malformed repeated `{% if (` input aborted at the 10-second budget

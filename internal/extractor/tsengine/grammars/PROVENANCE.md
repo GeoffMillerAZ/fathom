@@ -110,9 +110,9 @@ lock does not describe (I55). The tables below are rendered from the lock by
 | `cuda` | (root) | yes | 15 | 3,265,801 | 741,305 | `82344832ffd95a2335d30a37665cec8285e41bf18526d88792d3d25b2b5d0129` |
 | `dart` | (root) | yes | 15 | 914,734 | 205,433 | `50a95508f349684542905dae851d05c6833f7ff517b2db2ecd34bf91219ca4e8` |
 | `dockerfile` | (root) | yes | 14 | 171,375 | 69,325 | `81274400989b6ac9f9d9d0cc9618b0ca5045214742468279fdf089d214e5b6ac` |
-| `elisp` | (root) | no | 15 | 176,723 | 62,982 | `f207321d3e54d07838a585601113055624294da210c90c9de637cf31a2a6b397` |
+| `elisp` | (root) | no | 15 | 176,247 | 62,758 | `ae211a5270477ae0c758149599f7b9d90a35da8a222aa744a7f76bb0b8a6ba3a` |
 | `elixir` | (root) | yes | 14 | 1,365,700 | 229,991 | `77398b69666daf0227d9209a70b172374880f191b78031697027cd3a8caafc01` |
-| `glsl` | (root) | no | 15 | 698,675 | 160,436 | `678ef71680ed0224d732400e55685ca16eba32b126382449497d193e048fcba6` |
+| `glsl` | (root) | no | 15 | 697,221 | 160,356 | `729871816baa65e4d1e09296ffc683bf6826a5a181a6ae9969264d4cb0949c56` |
 | `gotemplate` | dialects/helm | no | 15 | 189,463 | 68,230 | `b1a9b7c210be48df96ad4f0a0bec88f4aca1f30fe9cb4bb2e05c6e845181d61f` |
 | `graphql` | (root) | no | 13 | 178,965 | 66,018 | `2562a48542af5bdffed0ba53aa178e883828c124aca5b082b9be47f3aca83017` |
 | `groovy` | (root) | no | 15 | 761,792 | 171,362 | `9bfe78467984483569fd59a44dc85fba0f0115d1bb6a6466b32ab7106ece6bc3` |
@@ -120,7 +120,7 @@ lock does not describe (I55). The tables below are rendered from the lock by
 | `html` | (root) | yes | 14 | 146,253 | 61,224 | `da122f8345c4c4a052cd71c55b7b34b5f4bde63cedfd6de3ad8aeb11c8099289` |
 | `java` | (root) | no | 14 | 401,009 | 113,109 | `335ca5db18443f9ff6bbb917bccd3c79425991bdf1d3474b62a64169c58405b4` |
 | `javascript` | (root) | yes | 15 | 458,741 | 114,833 | `7245ee58564f991827498e36b5ec14420b99759596490e3a74ed0993b24ed904` |
-| `jinja2` | (root) | yes | 15 | 212,061 | 71,302 | `71680f5fead32c2881a5e486e8dc79a71656e3be60fff7b714667673b5f30e25` |
+| `jinja2` | (root) | yes | 15 | 211,799 | 71,204 | `a45c779b457e9e7b5ce1efab39d13ac2985cef171d42448a2347a58c8699a616` |
 | `kotlin` | (root) | yes | 14 | 3,054,455 | 567,216 | `5e672dfa0997692cea7aa6b0f19be4a26a846d6130264604a9a42fa6184652f6` |
 | `lua` | (root) | yes | 15 | 173,721 | 64,669 | `e43aedffa10b61ea16c0c30dc70d5daed934be28a8259b5bda56d7230a3713f2` |
 | `luau` | (root) | yes | 14 | 213,773 | 72,266 | `c80e039ffb082509ce038a4021ead4da3e2b55422d4770d272fa918fd089dc8f` |
@@ -141,10 +141,10 @@ lock does not describe (I55). The tables below are rendered from the lock by
 | `scala` | (root) | yes | 15 | 3,125,460 | 633,687 | `11e9d547bad1ccbb22ff7bcaa49097d83ad5a576090d29de018ad9e29fdbd298` |
 | `scss` | (root) | yes | 14 | 646,018 | 168,288 | `79723ff09561714719acd29ae3a833c5e620b54eaab15fb4a82b53a1d8b3fb7d` |
 | `solidity` | (root) | no | 14 | 353,063 | 104,112 | `f104916b6ca7e691568f47beec8227a40d2f1339e66bde42956000621f508ba7` |
-| `sql` | (root) | yes | 15 | 2,102,436 | 380,125 | `71d65822fb9af6262dcd4c3f9b54fd24d1b834609ecafd4d75e19ef8be71d4fc` |
+| `sql` | (root) | yes | 15 | 2,102,153 | 380,005 | `a8a50ea996eb843ca7475688dfad02cd4dc5dd4039d6771aadb9d86cf5b0da8a` |
 | `starlark` | (root) | yes | 14 | 433,933 | 107,943 | `41a5164b77fcaeb8a3ad61516f497d24ec8ce66bc6d1a67d88691a1cdb102c65` |
 | `svelte` | (root) | yes | 14 | 171,044 | 67,457 | `b3180077835cf81f8570e938c853ce6e41dae0e33892626bc9e7f47579de99b9` |
-| `swift` | (root) | yes | 15 | 2,435,516 | 475,154 | `4e464eadd1f93f6a619ea2d5e1c26573a777cc7a37e7aa146495a82d3c3b04b4` |
+| `swift` | (root) | yes | 15 | 2,433,973 | 475,084 | `6165125a9dd641936fce424c8f2fa8d001419e086e5083c38c7b9dc5918b6548` |
 | `tcl` | (root) | yes | 15 | 203,872 | 74,046 | `546a4170f4042ad33928b7b8b5cf5f3a2f76578627f763991bdce5063bcda183` |
 | `thrift` | (root) | no | 14 | 231,129 | 78,324 | `568680fb22d4d3c2dfd3d582326f9b1ac86ba7b24e64409a2587e514c91e9e6a` |
 | `typescript` | typescript, tsx | yes | 14 | 2,037,040 | 422,906 | `30080208c90581bf3b29b412e9ee2e9a11c89b36153b6a94cc07da7b5000afcb` |
@@ -153,7 +153,7 @@ lock does not describe (I55). The tables below are rendered from the lock by
 | `vue` | (root) | yes | 15 | 155,696 | 63,858 | `d9389312f43124431ddd3cf3e0914f015ee4be87419e3409be5bf29066430e8a` |
 | `wgsl` | (root) | yes | 14 | 183,727 | 66,803 | `75ac28ff3ef0a0392ccf0fa868c836b80fd95d726043f3a7ffb85660801fad5a` |
 
-Toolchain that produced the committed blobs: zig 0.16.0, wasm-opt 129, tree-sitter-cli 0.26.11.
+Toolchain that produced the committed blobs: zig 0.16.0, wasm-opt 129, tree-sitter-cli 0.26.10.
 
 <!-- END generated -->
 

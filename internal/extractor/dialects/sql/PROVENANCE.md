@@ -2,14 +2,14 @@
 
 - Grammar: `DerekStride/tree-sitter-sql v0.3.11` (MIT), commit
   `7b51ecda191d36b92f5a90a8d1bc3faef1c7b8b8`, ABI 15, with a scanner; built
-  into `internal/extractor/tsengine/grammars/sql.wasm.gz` (2,102,436 bytes
-  raw, 380,125 bytes gzip). This is the first embedded grammar whose
+  into `internal/extractor/tsengine/grammars/sql.wasm.gz` (2,102,153 bytes
+  raw, 380,005 bytes gzip). This is the first embedded grammar whose
   release ships no `src/parser.c` (only `grammar.js`; the tagged source
   tarball's `src/` holds `scanner.c` alone), so the lock row sets
-  `"generate": true` and pins `toolchain.tree_sitter_cli: "0.26.11"` (the
-  CLI version matching the pinned core's own `v0.26.11` tag — both come
-  from the `tree-sitter/tree-sitter` monorepo) — `build.sh` runs
-  `npx --yes tree-sitter-cli@0.26.11 generate` in scratch before compiling.
+  `"generate": true` and pins `toolchain.tree_sitter_cli: "0.26.10"`. This
+  generator preserves U+017F and U+212A in the broad character classes
+  where the grammar admits them. `build.sh` runs
+  `npx --yes tree-sitter-cli@0.26.10 generate` in scratch before compiling.
   Pin and digests in `internal/extractor/tsengine/grammars/grammars.lock.json`
   (`internal/extractor/tsengine/grammars/PROVENANCE.md` regenerates its own
   tables from it).
@@ -51,6 +51,9 @@
     this dialect does not unquote them (the query engine is structural,
     §8.1; a text transform is not one of its supported predicates,
     §3.2). `testdata/quoted.sql` documents this as-is.
+  - The unquoted identifier rule ends at U+017F, so names containing later
+    code points that SQLite 3.53.1 accepts produce a parse error when unquoted
+    and read clean in double quotes.
   - Bracket-quoted T-SQL identifiers (`[dbo].[Album]`) parse for a plain
     `object_reference` (a `CREATE TABLE [dbo].[Album]` header), but a
     bracket-quoted name inside a `CONSTRAINT ... PRIMARY KEY CLUSTERED

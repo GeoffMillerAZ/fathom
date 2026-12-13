@@ -3,9 +3,11 @@
 - Grammar: `alex-pinkus/tree-sitter-swift` at commit `35245fbfee2fccf16273c6f4299438fb76875970` (MIT, 2026-09-26, 24 commits past the 0.7.3
   tag and untagged, so the lock pins the commit, the way kotlin's and dart's do), ABI 15, external scanner. The repository ships no
   `src/parser.c` at that commit (only the `0.7.3-with-generated-files` tag does), so the lock row says `"generate": true` and
-  `build.sh` runs the pinned `tree-sitter-cli@0.26.11 generate` in scratch. Built into
-  `internal/extractor/tsengine/grammars/swift.wasm.gz` (2,435,516 bytes raw, 475,154 gzipped, 597 peak module pages on swift-nio); pin and
-  digests in `internal/extractor/tsengine/grammars/grammars.lock.json`.
+  `build.sh` runs the pinned `tree-sitter-cli@0.26.10 generate` in scratch. Built into
+  `internal/extractor/tsengine/grammars/swift.wasm.gz` (2,433,973 bytes raw, 475,084 gzipped). The old blob
+  `4e464eadd1f93f6a619ea2d5e1c26573a777cc7a37e7aa146495a82d3c3b04b4` recorded
+  597 peak module pages on swift-nio. Pin and digests in
+  `internal/extractor/tsengine/grammars/grammars.lock.json`.
 - Why not the 0.7.3 tag: the calibration subjects are Swift 6-era code, and 0.7.3 leaves 67 of swift-nio's 550 files (12.2%) with an ERROR
   node against 35 (6.4%) on this commit, and it builds `OP_SYMBOL_SUPPRESSOR` with `1UL << FAKE_TRY_BANG` (32), which is a 32-bit shift
   on wasm32 (zig warns `shift-count-overflow`); the commit after 0.7.3 that fixes it (`6ab8d1d`) is in this pin. The commits between the tag

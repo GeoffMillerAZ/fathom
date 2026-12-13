@@ -6,7 +6,7 @@
     "tarball_sha256": "1bab01ed21464f3272665b9c60e39ee79f68da1333e80b23f2c9356569d06971",
     "licence": "MIT"
   },
-  "toolchain": { "zig": "0.16.0", "wasm_opt": "129", "tree_sitter_cli": "0.26.11" },
+  "toolchain": { "zig": "0.16.0", "wasm_opt": "129", "tree_sitter_cli": "0.26.10" },
   "grammars": [
     {
       "blob": "ada",
@@ -214,9 +214,9 @@
       "scanner": false,
       "generate": true,
       "abi": 15,
-      "blob_sha256": "f207321d3e54d07838a585601113055624294da210c90c9de637cf31a2a6b397",
-      "blob_bytes": 176723,
-      "gz_bytes": 62982
+      "blob_sha256": "ae211a5270477ae0c758149599f7b9d90a35da8a222aa744a7f76bb0b8a6ba3a",
+      "blob_bytes": 176247,
+      "gz_bytes": 62758
     },
     {
       "blob": "elixir",
@@ -258,9 +258,9 @@
         }
       ],
       "abi": 15,
-      "blob_sha256": "678ef71680ed0224d732400e55685ca16eba32b126382449497d193e048fcba6",
-      "blob_bytes": 698675,
-      "gz_bytes": 160436
+      "blob_sha256": "729871816baa65e4d1e09296ffc683bf6826a5a181a6ae9969264d4cb0949c56",
+      "blob_bytes": 697221,
+      "gz_bytes": 160356
     },
     {
       "blob": "gotemplate",
@@ -382,9 +382,9 @@
       "scanner": true,
       "generate": true,
       "abi": 15,
-      "blob_sha256": "71680f5fead32c2881a5e486e8dc79a71656e3be60fff7b714667673b5f30e25",
-      "blob_bytes": 212061,
-      "gz_bytes": 71302,
+      "blob_sha256": "a45c779b457e9e7b5ce1efab39d13ac2985cef171d42448a2347a58c8699a616",
+      "blob_bytes": 211799,
+      "gz_bytes": 71204,
       "predicate_export": true,
       "patches": [
         {
@@ -705,9 +705,9 @@
       "scanner": true,
       "generate": true,
       "abi": 15,
-      "blob_sha256": "71d65822fb9af6262dcd4c3f9b54fd24d1b834609ecafd4d75e19ef8be71d4fc",
-      "blob_bytes": 2102436,
-      "gz_bytes": 380125
+      "blob_sha256": "a8a50ea996eb843ca7475688dfad02cd4dc5dd4039d6771aadb9d86cf5b0da8a",
+      "blob_bytes": 2102153,
+      "gz_bytes": 380005
     },
     {
       "blob": "starlark",
@@ -750,9 +750,9 @@
       "scanner": true,
       "generate": true,
       "abi": 15,
-      "blob_sha256": "4e464eadd1f93f6a619ea2d5e1c26573a777cc7a37e7aa146495a82d3c3b04b4",
-      "blob_bytes": 2435516,
-      "gz_bytes": 475154
+      "blob_sha256": "6165125a9dd641936fce424c8f2fa8d001419e086e5083c38c7b9dc5918b6548",
+      "blob_bytes": 2433973,
+      "gz_bytes": 475084
     },
     {
       "blob": "tcl",

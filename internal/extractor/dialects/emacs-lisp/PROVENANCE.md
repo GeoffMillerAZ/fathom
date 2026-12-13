@@ -2,9 +2,10 @@
 
 - Grammar: `Wilfred/tree-sitter-elisp 1.7.2` (`c0417c751a3dcc8724d1f2f6d1437a99dee1e090`, MIT, licence checked at the pin: the top-level
   `LICENSE` only, `queries/` and `src/` carry none), ABI 15, no external scanner, built into
-  `internal/extractor/tsengine/grammars/elisp.wasm.gz` (176,723 bytes raw, 62,982 gzipped, 377 peak module pages on lsp-mode); pin and digests
+  `internal/extractor/tsengine/grammars/elisp.wasm.gz` (176,247 bytes raw, 62,758 gzipped); pin and digests
   in `internal/extractor/tsengine/grammars/PROVENANCE.md`. The repository commits no `src/parser.c` (it is in `.gitignore`), so the lock says
-  `"generate": true` and `build.sh` runs the pinned tree-sitter CLI 0.26.11 over `grammar.js`.
+  `"generate": true` and `build.sh` runs the pinned tree-sitter CLI 0.26.10 over `grammar.js`. The dated lsp-mode reading at
+  `9ea6da5f` recorded 377 peak module pages. Its measurement commit has no Elisp lock row.
 - Parse coverage (every `.el` file of both calibration subjects, 202): 0 have an ERROR or MISSING node.
 - `tags.scm`: starts from the grammar's own `queries/tags.scm` (MIT; header on the file), which tags `defun`/`defsubst` and `defmacro` as
   functions. This one keeps those two grammar nodes and gives each its own kind (as universal-ctags does), and tells the definers the grammar
