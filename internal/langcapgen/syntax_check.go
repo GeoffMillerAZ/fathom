@@ -44,6 +44,19 @@ func (n syntaxCounts) state() string {
 	}
 }
 
+// publishSyntaxCheck holds Python's proven claim until LX-3u accepts the
+// later population. The raw grade and counts still describe the receipt.
+func publishSyntaxCheck(dialect string, n syntaxCounts) (state, holdReason string) {
+	state = n.state()
+	if dialect == "python" {
+		if state == "proven" {
+			state = "partial"
+		}
+		holdReason = " Waiting for a later population."
+	}
+	return state, holdReason
+}
+
 // meetsProvenCoverage isolates the population, coverage and original-alarm
 // conditions so the reason can name an accepted mutant that blocks proven.
 func (n syntaxCounts) meetsProvenCoverage() bool {
@@ -160,8 +173,9 @@ func renderSyntaxTable(counts map[string]syntaxCounts) string {
 		cases, cases-noSite, noSite, accepted, rejectedOriginals, rejected, syntaxTableHeader, syntaxTableRule)
 	for _, dialect := range dialects {
 		n := counts[dialect]
+		state, _ := publishSyntaxCheck(dialect, n)
 		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d / %d | %d | %s |\n",
-			dialect, n.accepted, n.falseAlarms, n.acceptedMutantErrors, n.reported, n.rejected, n.uncovered, n.state())
+			dialect, n.accepted, n.falseAlarms, n.acceptedMutantErrors, n.reported, n.rejected, n.uncovered, state)
 	}
 	return b.String()
 }
@@ -224,7 +238,8 @@ func resolveSyntaxCheck(reading, receipt []byte, dialects []string, reason strin
 	if !exists || n.rejected == 0 {
 		return nil, "", "", fmt.Errorf("measured syntax check needs native-rejected mutants")
 	}
-	state := n.state()
+	state, holdReason := publishSyntaxCheck(dialects[0], n)
+	reason += holdReason
 	reason += fmt.Sprintf(" Native-accepted originals: %d, false alarms: %d. Uncovered cases: %d.", n.accepted, n.falseAlarms, n.uncovered)
 	if state == "ceiling" {
 		return nil, state, "grammar-false-alarms: " + reason, nil

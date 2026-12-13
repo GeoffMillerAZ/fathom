@@ -250,3 +250,18 @@ func TestCheckMeasuredPartialFindingsStayAdvisory(t *testing.T) {
 		t.Fatalf("partial grammar withheld its diagnostics or gave a strict verdict: %+v", f)
 	}
 }
+
+func TestCheckWaitingForLaterSyntaxPopulation(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "broken.py", "def broken(:\n    pass\n")
+	out, stderr, code := runCmd(t, "check", "-strict", "-root", root, "broken.py")
+	var report struct{ Files []checkFile }
+	if err := json.Unmarshal([]byte(out), &report); code != 0 || stderr != "" || err != nil || len(report.Files) != 1 {
+		t.Fatalf("held check exit %d: %s %s (%v)", code, out, stderr, err)
+	}
+	got := report.Files[0]
+	if got.Path != "broken.py" || got.Dialect != "python" || !got.Checked ||
+		got.CheckState != "partial" || !got.Advisory || got.Clean || got.SyntaxErrorCount == 0 {
+		t.Fatalf("held syntax finding: %+v", got)
+	}
+}

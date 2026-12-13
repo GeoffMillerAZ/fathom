@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -318,6 +319,17 @@ class PublishedCounts(unittest.TestCase):
 
         return "\n".join(["Prose before.", BEGIN_MARKER, render_table(self.tallies).rstrip("\n"),
                           END_MARKER, "Prose after.", ""])
+
+    def test_python_waits_for_a_later_population(self):
+        from receipt_counts import check_state, render_table, tallies_from_compact
+
+        batch = "oac" * 200 + "mrd" * 450 + "mrc" * 50 + "mac"
+        receipt = json.dumps({"dialects": {"go": [batch], "python": [batch]}})
+        tallies = tallies_from_compact(receipt)
+        self.assertEqual(check_state(tallies["python"]), "proven")
+        rendered = render_table(tallies).splitlines()
+        self.assertIn("| go | 200 | 0 | 0 | 450 / 500 | 0 | proven |", rendered)
+        self.assertIn("| python | 200 | 0 | 0 | 450 / 500 | 0 | partial |", rendered)
 
     def test_the_table_is_regenerated_from_the_receipts(self):
         from receipt_counts import verify_reading_counts

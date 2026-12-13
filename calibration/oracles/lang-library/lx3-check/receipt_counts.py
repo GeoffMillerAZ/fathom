@@ -84,6 +84,12 @@ def tallies_from_compact(receipt):
     return tallies
 
 
+def published_check_state(dialect, row):
+    """Mirror the generator's LX-3u publication hold without changing the raw grade."""
+    state = check_state(row)
+    return "partial" if dialect == "python" and state == "proven" else state
+
+
 def render_table(tallies):
     """The whole published syntax table, as text, from the receipts alone.
 
@@ -98,7 +104,7 @@ def render_table(tallies):
         row = tallies[dialect]
         lines.append(f"| {dialect} | {row['accepted']} | {row['false_alarms']} | "
                      f"{row['accepted_mutant_errors']} | {row['reported']} / {row['rejected']} | "
-                     f"{row['uncovered']} | {check_state(row)} |")
+                     f"{row['uncovered']} | {published_check_state(dialect, row)} |")
     return "\n".join(lines) + "\n"
 
 

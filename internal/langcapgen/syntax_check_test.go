@@ -188,3 +188,33 @@ func TestSyntaxCheckRefusesPublishedCountTampering(t *testing.T) {
 		t.Fatal("accepted a modified count receipt")
 	}
 }
+
+func TestSyntaxCheckWaitsForLaterPopulation(t *testing.T) {
+	grades := strings.Repeat("oac", 200) + strings.Repeat("mrd", 450) +
+		strings.Repeat("mrc", 50) + "mac"
+	batches := []string{grades}
+	raw, err := countSyntaxCases(batches)
+	if err != nil || raw.state() != "proven" {
+		t.Fatalf("fixture must meet the raw proven bar: %+v, %v", raw, err)
+	}
+
+	reading, receipt := syntaxFixture(t, map[string][]string{"go": batches, "python": batches})
+	for _, tc := range []struct{ dialect, state string }{{"go", "proven"}, {"python", "partial"}} {
+		t.Run(tc.dialect, func(t *testing.T) {
+			row := fmt.Sprintf("| %s | 200 | 0 | 0 | 450 / 500 | 0 | %s |", tc.dialect, tc.state)
+			if !strings.Contains(string(reading), row+"\n") {
+				t.Errorf("published table lacks %q:\n%s", row, reading)
+			}
+			coverage, state, reason, err := resolveSyntaxCheck(reading, receipt, []string{tc.dialect}, "Native parser.")
+			if err != nil || state != tc.state {
+				t.Errorf("capability state = %q, err = %v, want %q", state, err, tc.state)
+			}
+			if pending := strings.Contains(reason, "Waiting for a later population."); pending != (tc.dialect == "python") {
+				t.Errorf("capability reason = %q", reason)
+			}
+			if coverage == nil || coverage.Numerator != 450 || coverage.Denominator != 500 {
+				t.Errorf("capability changed the measured counts: %+v", coverage)
+			}
+		})
+	}
+}

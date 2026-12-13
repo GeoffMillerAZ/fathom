@@ -11,7 +11,13 @@ import re
 import subprocess
 
 from replay import DIALECTS, invoke, tally
-from receipt_counts import check_state, published_digest as receipt_digest, verify_compact_receipt, verify_native_disclosure, verify_reading_counts
+from receipt_counts import (
+    published_check_state,
+    published_digest as receipt_digest,
+    verify_compact_receipt,
+    verify_native_disclosure,
+    verify_reading_counts,
+)
 
 
 reading_path = Path(__file__).resolve().parents[4] / "docs/bench/readings/library-excellence/lx-3-check.md"
@@ -306,7 +312,7 @@ def main():
     aggregate_digest = published_digest()
     receipts = load_receipts(a.replay, aggregate_digest)
     stats = dict(tally([case for group in receipts.values() for case in group], receipts))
-    states = {dialect: check_state(row) for dialect, row in stats.items()}
+    states = {dialect: published_check_state(dialect, row) for dialect, row in stats.items()}
     reading = load_reading(reading_path)
     compact = reading_path.with_name(reading_path.stem + "-cases.json").read_bytes()
     verify_compact_receipt(reading, compact, receipts, aggregate_digest)
