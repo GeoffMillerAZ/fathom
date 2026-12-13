@@ -31,6 +31,22 @@ class PythonDiagnosticTests(unittest.TestCase):
 
 
 class InstrumentBoundaryTests(unittest.TestCase):
+    def test_frozen_doors_pass_the_name_check(self):
+        from later_population import git, verify_doors
+
+        repository = Path(__file__).resolve().parents[4]
+        if git(repository, "rev-parse", "--is-shallow-repository").strip() == b"true":
+            self.skipTest("the frozen door name check requires a full clone")
+
+        prereg = {
+            "stock": {"commit": "c154e0d31680a651539924f1c3196f8b8a8261b7"},
+            "patched": {"commit": "2e6d6ae5cfa2327a7d9cbc18ce199e40b3e11b8b"},
+            "door_diff_sha256": "",
+        }
+        # An empty digest stops at the next check, before either reader runs.
+        with self.assertRaisesRegex(ValueError, "^door source diff differs$"):
+            verify_doors(prereg, repository, {})
+
     def test_seal_refuses_altered_bytes_before_deserialization(self):
         from hashlib import sha256
         from later_population import read_sealed_json

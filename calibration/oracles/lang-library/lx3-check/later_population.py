@@ -29,7 +29,10 @@ CONTROL_IDS = ("R-a-star", "X-default-order")
 CONTROLS = HERE / "later-controls.json"
 SCRIPTS = ("later_population.py", "prepare.py", "replay.py", "receipt_counts.py", "verify_projection.py")
 DOOR_PATHS = {
+    "internal/extractor/dialects/python/testdata/python-grammar-identifiers.py",
+    "internal/extractor/dialects/python/testdata/python-grammar-identifiers.py.golden.json",
     "internal/extractor/dialects/python/testdata/python-grammar-syntax-controls.json",
+    "internal/extractor/tsengine/generated_grammar_controls_test.go",
     "internal/extractor/tsengine/grammars/PROVENANCE.md",
     "internal/extractor/tsengine/grammars/grammars.lock.json",
     "internal/extractor/tsengine/grammars/patches/python/0001-annotated-generic-comparison.patch",
