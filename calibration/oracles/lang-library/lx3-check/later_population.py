@@ -28,6 +28,7 @@ LATER_SEED = 14013687105548239571
 REHEARSAL_SEED = 2815093755226662103
 EXERCISE_FLOORS = (10, 100)
 ORIGINALS = 256
+REFUSED_STOCK_ROWS = 2000
 NATIVE_VERSION = "3.13.17"
 CONTROL_IDS = ("R-a-star", "X-default-order")
 CONTROLS = HERE / "later-controls.json"
@@ -216,17 +217,29 @@ def validate_originals(mode, originals):
         raise ValueError("wrong population scope, seed or draw size")
 
 
-def load_prereg(path, expected, diagnostics=None):
+def load_prereg(path, expected, diagnostics=None, *, withheld_path=None):
     prereg = read_sealed_json(path, expected)
     keys = {"schema_version", "mode", "scope", "seed", "originals", "exercise",
             "pins_sha256", "reserve_sha256", "controls_sha256", "diagnostics_sha256",
             "native", "node", "tree_host_sha256", "stock", "patched", "door_diff_sha256",
             "scripts", "selection", "planned_counts", "run_directory"}
-    if (not isinstance(prereg, dict) or set(prereg) != keys
+    if (not isinstance(prereg, dict) or set(prereg) - {"withheld_sha256"} != keys
             or type(prereg["schema_version"]) is not int or prereg["schema_version"] != 1):
         raise ValueError("invalid preregistration fields")
     mode = prereg["mode"]
     validate_originals(mode, prereg["originals"])
+    if "withheld_sha256" in prereg:
+        if prereg["originals"] != "all":
+            raise ValueError("a withheld list requires a census")
+        if withheld_path is None:
+            raise ValueError("the preregistered withheld list is required")
+        withheld = read_sealed_json(withheld_path, prereg["withheld_sha256"])
+        if (not isinstance(withheld, list) or not withheld or not all(hex_id(value) for value in withheld)
+                or len(set(withheld)) != len(withheld)):
+            raise ValueError("a withheld list must contain distinct original digests")
+        prereg["withheld"] = withheld
+    elif withheld_path is not None:
+        raise ValueError("the withheld list is absent from the preregistration")
     run = prereg["run_directory"]
     if not isinstance(run, str) or not Path(run).is_absolute() or str(Path(run).resolve()) != run:
         raise ValueError("preregistration must bind a canonical absolute run directory")
@@ -402,8 +415,50 @@ def population_cases(sources, seed, originals):
             yield case
 
 
-def verify_census_sources(sources, seed):
+def file_identity(case):
+    return case["project"], case["origin"], case["source_path"]
+
+
+def withheld_originals(cases, digests):
+    originals = [case for case in cases if case["mutation"] == "original"]
+    if 100 * len(digests) > len(originals):
+        raise ValueError("withheld list exceeds 1 percent of the scoped files")
+    listed = set(digests)
+    matched = {}
+    for rank, case in enumerate(originals):
+        sha = case["sha256"]
+        if sha not in listed:
+            continue
+        if sha in matched:
+            raise ValueError("a withheld digest matches more than one scoped original")
+        matched[sha] = (rank, file_identity(case))
+    if matched.keys() != listed:
+        raise ValueError("a withheld digest matches no scoped original")
+    if any(rank < ORIGINALS for rank, _ in matched.values()):
+        raise ValueError("a withheld original is in the first 256")
+    return {identity: sha for sha, (_, identity) in matched.items()}
+
+
+def remove_withheld(cases, originals):
+    counts = dict.fromkeys(originals, 0)
+    retained = []
+    for case in cases:
+        identity = file_identity(case)
+        if identity in counts:
+            counts[identity] += 1
+        else:
+            retained.append(case)
+    record = [{"sha256": sha, "cases": counts[identity]} for identity, sha in originals.items()]
+    return retained, record
+
+
+def verify_census_sources(sources, seed, *, withheld_digests=None, withheld_record=None):
     expected = population_cases(sources["scope"], seed, "all")
+    if withheld_digests:
+        complete = list(expected)
+        expected, record = remove_withheld(complete, withheld_originals(complete, withheld_digests))
+        if json_bytes(withheld_record) != json_bytes(record):
+            raise ValueError("withheld stock record differs from the scoped originals")
     missing = object()
     ordered = zip_longest(sources["cases"], expected, fillvalue=missing)
     for index, (actual, wanted) in enumerate(ordered, 1):
@@ -624,10 +679,73 @@ def case_names(cases):
     return ", ".join(f"{case['project']}:{case['path']}:{case['mutation']}" for case in cases)
 
 
-def refuse_stock_cases(cases, verdicts, predicate, reason):
-    failed = [case for case, row in zip(cases, verdicts, strict=True) if not predicate(row)]
+def projection_token(value):
+    if value is None or isinstance(value, bool):
+        return value
+    return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.+-]{0,48}", value) else "other"
+
+
+def projection_source_size(case):
+    try:
+        return len(base64.b64decode(case["source"], validate=True))
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def write_refused_stock(run, cases, failed, reason):
+    originals, ranks = {}, {}
+    for index, case in enumerate(cases):
+        identity = case.get("project"), case.get("path")
+        ranks.setdefault(identity, len(ranks))
+        if case.get("mutation") == "original":
+            originals.setdefault(identity, index)
+    rows = []
+    for index, case, reply in failed:
+        identity = case.get("project"), case.get("path")
+        sha = case.get("sha256")
+        row = dict(index=index, sha256=sha if hex_id(sha) else None, bytes=projection_source_size(case),
+                   kind="original" if case.get("mutation") == "original" else "mutant",
+                   original_index=originals.get(identity), file_rank=ranks.get(identity))
+        if reason == "door did not observe":
+            count, positions = reply.get("count"), reply.get("positions")
+            row.update(dialect=projection_token(reply.get("dialect")),
+                       incomplete=projection_token(reply.get("incomplete")),
+                       skipped=projection_token(reply.get("skipped")),
+                       count=count if type(count) is int else None,
+                       positions=len(positions) if type(positions) is list else None,
+                       observed=projection_token(reply.get("observed")))
+        else:
+            row.update(accepted_type=type(reply.get("accepted")).__name__,
+                       problem=projection_token(reply.get("problem")))
+        rows.append(row)
+    record = dict(ruling="F254", reason=reason if reason in ("missing native grade", "door did not observe") else "other",
+                  cases=len(cases), refused=len(rows),
+                  refused_originals=sum(row["kind"] == "original" for row in rows),
+                  distinct_original_indexes=len({row["original_index"] for row in rows}),
+                  rows_written=min(len(rows), REFUSED_STOCK_ROWS), rows=rows[:REFUSED_STOCK_ROWS])
+    body = (json.dumps(record, sort_keys=True, indent=1) + "\n").encode()
+    with tempfile.NamedTemporaryFile(dir=run, prefix="refused-stock-", suffix=".json", delete=False) as file:
+        file.write(body)
+        file.flush()
+        os.fsync(file.fileno())
+
+
+def refuse_stock_cases(cases, verdicts, predicate, reason, *, run, withheld=()):
+    failed = [(index, case, row) for index, (case, row) in enumerate(zip(cases, verdicts, strict=True))
+              if file_identity(case) not in withheld and not predicate(row)]
     if failed:
-        raise ValueError(f"census stock {reason}: {case_names(failed)}")
+        write_refused_stock(run, cases, failed, reason)
+        raise ValueError(f"census stock {reason}: {case_names(case for _, case, _ in failed)}")
+
+
+def verify_withheld_observations(applicable, rows, withheld):
+    for case, row in zip(applicable, rows, strict=True):
+        if file_identity(case) in withheld and not (
+            row.get("dialect") == "python" and row.get("incomplete") is True and row.get("skipped") == ""
+            and type(row.get("count")) is int and row["count"] == 0 and row.get("positions") == []
+            and row.get("observed") is False
+        ):
+            raise ValueError("withheld file has a stock row outside the incomplete Python class")
 
 
 def stock_read(args, prereg, pre_sha, projects, artifacts):
@@ -656,14 +774,19 @@ def write_stock(directory, args, prereg, pre_sha, projects, artifacts):
     source_record = {"cases": cases, "scope": paths}
     if census:
         verify_census_sources(source_record, prereg["seed"])
+    withheld = withheld_originals(cases, prereg["withheld"]) if "withheld" in prereg else {}
     applicable = [c for c in cases if "unavailable" not in c]
     control_sha = emit(directory / "diagnostics.json", control)
     native = native_grades(artifacts["native"], applicable, census=census)
     if census:
-        refuse_stock_cases(applicable, native, lambda row: type(row["accepted"]) is bool, "missing native grade")
+        refuse_stock_cases(applicable, native, lambda row: type(row["accepted"]) is bool,
+                           "missing native grade", run=args.run)
     raw = stock_observations(artifacts["stock_exe"], applicable, census=census)
     if census:
-        refuse_stock_cases(applicable, raw, lambda row: row["observed"] is True, "door did not observe")
+        if withheld:
+            verify_withheld_observations(applicable, raw, withheld)
+        refuse_stock_cases(applicable, raw, lambda row: row["observed"] is True,
+                           "door did not observe", run=args.run, withheld=withheld)
     marks = mark_loss_repairs(artifacts["native"], applicable, native, loss_classes(control))
     observed = iter(enumerate(zip(raw, native, strict=True)))
     rows = []
@@ -676,18 +799,26 @@ def write_stock(directory, args, prereg, pre_sha, projects, artifacts):
         if index in marks:
             row["loss_repair"] = marks[index]
         rows.append(row)
+    if withheld:
+        source_record["cases"], withheld_record = remove_withheld(cases, withheld)
+        rows = [row for row in rows if file_identity(row) not in withheld]
     scope_trees = trees(artifacts["node"], artifacts["stock_blob"], prereg["stock"]["raw_sha256"], paths)
     source_sha = emit(directory / "sources.json", source_record)
     record = dict(preregistration_sha256=pre_sha, projects=projects, sources_sha256=source_sha,
                   native_controls=control, diagnostics_sha256=control_sha, rows=rows, scope_trees=scope_trees)
+    if withheld:
+        record["withheld"] = withheld_record
     return emit(directory / "reading.json", record)
 
 
-def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None):
+def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None, withheld_digests=None):
     directory = run / f"stock-{active}"
     stock = read_sealed_json(directory / "reading.json", expected_stock)
     if stock["preregistration_sha256"] != pre_sha:
         raise ValueError("stock reading belongs to another preregistration")
+    if (("withheld" in stock) != bool(withheld_digests)
+            or (withheld_digests and census_seed is None)):
+        raise ValueError("withheld stock record does not match the preregistration")
     control = read_sealed_json(directory / "diagnostics.json", stock["diagnostics_sha256"])
     if control != stock["native_controls"]:
         raise ValueError("stock reading diagnostic controls differ")
@@ -708,7 +839,8 @@ def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None):
         if case["sha256"] != tree["sha256"]:
             raise ValueError("stock tree source differs")
     if census_seed is not None:
-        verify_census_sources(sources, census_seed)
+        verify_census_sources(sources, census_seed, withheld_digests=withheld_digests,
+                              withheld_record=stock.get("withheld"))
     return stock, sources
 
 
@@ -747,7 +879,9 @@ def prefix_command(argv):
 def exercise_counts(stock):
     accepted = sum(case.get("mutation") != "original" and case.get("door", {}).get("native") is True
                    and diagnosed(case) for case in stock["rows"])
-    types = sum(row["clean"] and row["subscripted_type"] for row in stock["scope_trees"])
+    withheld = {row["sha256"] for row in stock.get("withheld", ())}
+    types = sum(row["clean"] and row["subscripted_type"] and (not withheld or row["sha256"] not in withheld)
+                for row in stock["scope_trees"])
     return accepted, types
 
 
@@ -772,6 +906,13 @@ def patch_lock(run):
             raise ValueError("a patched reading is already running") from exc
         assert_patch_unspent(run)
         yield
+
+
+def withheld_totals(stock):
+    record = stock.get("withheld")
+    if record is not None:
+        return {"files": len(record), "cases": sum(row["cases"] for row in record)}
+    return None
 
 
 def patched_read(args, prereg, pre_sha, stock, source, artifacts):
@@ -810,6 +951,9 @@ def patched_read(args, prereg, pre_sha, stock, source, artifacts):
         record = dict(schema_version=1, mode=prereg["mode"], preregistration_sha256=pre_sha, stock_sha256=args.stock_sha,
                       sources_sha256=stock["sources_sha256"], exercise_sha256=args.exercise_sha,
                       previous_fault=args.previous_fault, rows=rows, scope_trees=patched_trees)
+        withheld = withheld_totals(stock)
+        if withheld is not None:
+            record["withheld"] = withheld
         return emit(args.run / "patched-ledger.json", record)
 
 
@@ -825,6 +969,10 @@ def verify_filed_ledger(run, filed, pre_sha):
 
 
 def grade_later(stock, ledger, sources, rehearsal=False):
+    withheld = withheld_totals(stock)
+    if (("withheld" in ledger) != (withheld is not None)
+            or json_bytes(ledger.get("withheld")) != json_bytes(withheld)):
+        raise ValueError("patched ledger changed the withheld population")
     problem = None
     try:
         loss_classes(stock["native_controls"])
@@ -866,8 +1014,11 @@ def grade_later(stock, ledger, sources, rehearsal=False):
     stats = dict(tally(rows, ["python"]))["python"]
     passed = (problem is None and check_state(stats) == "proven" and not accepted_exercise_misses and not tree_misses
               and all(item["exception"] for item in lost))
-    return dict(passed=passed, counts=stats, lost=lost, accepted_exercise_misses=accepted_exercise_misses,
-                tree_misses=tree_misses, diagnostic_match_problem=problem)
+    report = dict(passed=passed, counts=stats, lost=lost, accepted_exercise_misses=accepted_exercise_misses,
+                  tree_misses=tree_misses, diagnostic_match_problem=problem)
+    if withheld is not None:
+        report["withheld"] = withheld
+    return report
 
 
 def parse_args():
@@ -877,7 +1028,7 @@ def parse_args():
         p.add_argument("--" + key, required=True, type=Path)
     p.add_argument("--prereg-sha", required=True)
     p.add_argument("--projects", required=True, type=int, choices=range(1, 6))
-    for key in ("repo", "repos", "controls", "artifacts", "filed", "diagnostics"):
+    for key in ("repo", "repos", "controls", "artifacts", "filed", "diagnostics", "withheld"):
         p.add_argument("--" + key, type=Path)
     p.add_argument("--stock-sha")
     p.add_argument("--exercise-sha")
@@ -927,7 +1078,7 @@ def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha,
 def main():
     args = parse_args()
     pre_sha = args.prereg_sha
-    prereg = load_prereg(args.prereg, pre_sha, args.diagnostics)
+    prereg = load_prereg(args.prereg, pre_sha, args.diagnostics, withheld_path=args.withheld)
     initial, tail = admitted_projects(prereg, args.pins, args.reserve)
     projects = project_prefix(args.run, prereg, pre_sha, initial, tail, args.projects,
                               args.previous_stock_sha, args.previous_exercise_sha)
@@ -940,7 +1091,8 @@ def main():
         print(stock_read(args, prereg, pre_sha, projects, artifacts))
         return
     census_seed = prereg["seed"] if prereg["originals"] == "all" else None
-    stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha, census_seed=census_seed)
+    stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha, census_seed=census_seed,
+                               withheld_digests=prereg.get("withheld"))
     if stock["projects"] != projects:
         raise ValueError("wrong stock project population")
     floors = prereg["exercise"]
@@ -976,7 +1128,7 @@ def main():
     binding["patched_ledger_sha256"] = ledger_sha
     emit(args.run / "population.json", binding)
     with (args.run / "count-receipt.json").open("xb") as file:
-        file.write(compact_receipt({"python": ledger["rows"]}, digest(full), binding))
+        file.write(compact_receipt({"python": ledger["rows"]}, digest(full), binding, withheld=report.get("withheld")))
     print(json.dumps(report, indent=2))
 
 

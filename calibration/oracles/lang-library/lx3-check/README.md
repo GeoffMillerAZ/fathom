@@ -206,6 +206,18 @@ the preregistration and the door commit's lock.
    ledger and writes the full cases, compact v2 receipt, population binding and grade with
    case-level losses. There is no second parser read for this step.
 
+For a census, set `originals` to `"all"`. Preparation verifies the local
+pinned clones and stock reads their objects offline. An authorized census
+can add `withheld_sha256`, the SHA-256 of a JSON array of distinct original
+source digests. Pass that file as `--withheld` in prepare and every population
+phase. Omit both when the list is empty.
+
+Stock grades and observes the full population before applying the sealed list.
+The stock record binds each omitted original to its number of removed cases.
+Every listed original stays in tree scope. The grade and compact receipt carry
+the withheld file and case totals. An ungraded or unobserved stock refusal
+files a private `refused-stock-*.json` beside the stock staging folder.
+
 The rehearsal records both exact diagnostic messages and their coordinates.
 If either message is generic or both messages match, bring the two filed
 diagnostics to the architect before a later draw. The control exception

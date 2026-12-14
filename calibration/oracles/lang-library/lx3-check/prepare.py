@@ -63,11 +63,12 @@ def later(argv):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--prereg-sha", required=True)
     parser.add_argument("--diagnostics", type=Path)
+    parser.add_argument("--withheld", type=Path)
     parser.add_argument("--projects", type=int, choices=range(1, 6), required=True)
     parser.add_argument("--previous-stock-sha")
     parser.add_argument("--previous-exercise-sha")
     args = parser.parse_args(argv)
-    prereg = load_prereg(args.prereg, args.prereg_sha, args.diagnostics)
+    prereg = load_prereg(args.prereg, args.prereg_sha, args.diagnostics, withheld_path=args.withheld)
     initial, tail = admitted_projects(prereg, args.pins, args.reserve)
     projects = project_prefix(args.run, prereg, args.prereg_sha, initial, tail, args.projects,
                               args.previous_stock_sha, args.previous_exercise_sha)

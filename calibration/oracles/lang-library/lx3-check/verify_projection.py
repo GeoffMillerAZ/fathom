@@ -306,7 +306,8 @@ def verify_later_reading(reading, compact, ledger, full, population):
             or rows != document["rows"]
             or any(row["dialect"] != "python" for row in rows)):
         raise ValueError("later cases differ from the published ledger")
-    verify_compact_receipt(reading, compact, {"python": rows}, aggregate, binding)
+    verify_compact_receipt(reading, compact, {"python": rows}, aggregate, binding,
+                           withheld=document.get("withheld"))
     verify_reading_counts(reading, dict(tally(rows, ["python"])))
 
 

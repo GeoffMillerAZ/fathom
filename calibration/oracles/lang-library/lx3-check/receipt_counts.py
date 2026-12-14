@@ -9,7 +9,7 @@ POPULATION_FIELDS = ("preregistration_sha256", "stock_sha256", "sources_sha256",
                      "exercise_sha256", "patched_ledger_sha256")
 
 
-def compact_receipt(cases, aggregate_sha256, population=None):
+def compact_receipt(cases, aggregate_sha256, population=None, *, withheld=None):
     dialects = {}
     for dialect, group in cases.items():
         codes = []
@@ -34,6 +34,12 @@ def compact_receipt(cases, aggregate_sha256, population=None):
                        for key in POPULATION_FIELDS)):
             raise ValueError("invalid later population digests")
         data.update(schema_version=2, population=population)
+    if withheld is not None:
+        if (population is None or not isinstance(withheld, dict) or set(withheld) != {"files", "cases"}
+                or any(type(n) is not int for n in withheld.values())
+                or not 0 < withheld["files"] <= withheld["cases"]):
+            raise ValueError("invalid withheld totals for the later Python population")
+        data["withheld"] = withheld
     return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
 
 
@@ -144,7 +150,7 @@ def verify_reading_counts(reading, tallies):
         raise ValueError("published syntax table differs from the table the receipts produce")
 
 
-def verify_compact_receipt(reading, receipt, cases, aggregate_sha256, population=None):
+def verify_compact_receipt(reading, receipt, cases, aggregate_sha256, population=None, *, withheld=None):
     if hashlib.sha256(receipt).hexdigest() != published_digest(reading, "Count receipt"):
         raise ValueError("compact count receipt does not match its published digest")
     if population is not None:
@@ -152,7 +158,7 @@ def verify_compact_receipt(reading, receipt, cases, aggregate_sha256, population
             raise ValueError("a rehearsal population cannot be published")
         if published_digest(reading, "Patched ledger") != population["patched_ledger_sha256"]:
             raise ValueError("published patched ledger differs from the later population")
-    if receipt != compact_receipt(cases, aggregate_sha256, population):
+    if receipt != compact_receipt(cases, aggregate_sha256, population, withheld=withheld):
         raise ValueError("compact count receipt differs from the full receipt or population")
 
 

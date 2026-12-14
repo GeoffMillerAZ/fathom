@@ -197,7 +197,9 @@ class CensusTests(unittest.TestCase):
                 ):
                     with self.assertRaisesRegex(ValueError, message):
                         lp.stock_read(args, prereg, "pre", pins(3), artifacts)
-                    self.assertEqual(list(Path(folder).iterdir()), [])
+                    filings = list(Path(folder).iterdir())
+                    self.assertEqual(filings, list(Path(folder).glob("refused-stock-*.json")))
+                    self.assertEqual(len(filings), 0 if fault == "batch" else 1)
                     fault = None
                     request_sizes.clear()
                     digest = lp.stock_read(args, prereg, "pre", pins(3), artifacts)
@@ -269,7 +271,7 @@ class CensusTests(unittest.TestCase):
             run = Path(folder).resolve()
             prereg["run_directory"] = str(run)
             args = SimpleNamespace(
-                phase="patched", run=run, prereg=None, prereg_sha="1" * 64, diagnostics=None,
+                phase="patched", run=run, prereg=None, prereg_sha="1" * 64, diagnostics=None, withheld=None,
                 pins=None, reserve=None, projects=3, previous_stock_sha=None, previous_exercise_sha=None,
                 stock_sha="2" * 64, exercise_sha="3" * 64, filed=run / "filed.json",
             )
