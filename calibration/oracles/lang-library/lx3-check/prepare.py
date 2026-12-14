@@ -56,7 +56,7 @@ def main():
 
 
 def later(argv):
-    from later_population import admitted_projects, load_prereg, project_prefix
+    from later_population import admitted_projects, census_clone, load_prereg, project_prefix
 
     parser = argparse.ArgumentParser(description="Prepare only the authorized Python project prefix")
     for name in ("prereg", "pins", "reserve", "repos", "run"):
@@ -71,6 +71,10 @@ def later(argv):
     initial, tail = admitted_projects(prereg, args.pins, args.reserve)
     projects = project_prefix(args.run, prereg, args.prereg_sha, initial, tail, args.projects,
                               args.previous_stock_sha, args.previous_exercise_sha)
+    if prereg["originals"] == "all":
+        for project in projects:
+            census_clone(args.repos, project)
+        return
     args.repos.mkdir(parents=True, exist_ok=True)
     for project in projects:
         directory = args.repos / project["directory"]

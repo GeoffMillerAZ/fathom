@@ -4,15 +4,17 @@
 import argparse
 import base64
 import codecs
-import gzip
 from contextlib import contextmanager
 import fcntl
+import gzip
 from hashlib import sha256
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import sys
 import tempfile
 import tokenize
 from urllib.parse import urlsplit
@@ -207,6 +209,13 @@ def assert_patch_unspent(run):
         raise ValueError("a patched output has already been written")
 
 
+def validate_originals(mode, originals):
+    if mode not in ("later", "rehearsal", "extension-rehearsal"):
+        raise ValueError("unknown population mode")
+    if originals != ORIGINALS and not (originals == "all" and mode in ("later", "rehearsal")):
+        raise ValueError("wrong population scope, seed or draw size")
+
+
 def load_prereg(path, expected, diagnostics=None):
     prereg = read_sealed_json(path, expected)
     keys = {"schema_version", "mode", "scope", "seed", "originals", "exercise",
@@ -217,14 +226,12 @@ def load_prereg(path, expected, diagnostics=None):
             or type(prereg["schema_version"]) is not int or prereg["schema_version"] != 1):
         raise ValueError("invalid preregistration fields")
     mode = prereg["mode"]
-    if mode not in ("later", "rehearsal", "extension-rehearsal"):
-        raise ValueError("unknown population mode")
+    validate_originals(mode, prereg["originals"])
     run = prereg["run_directory"]
     if not isinstance(run, str) or not Path(run).is_absolute() or str(Path(run).resolve()) != run:
         raise ValueError("preregistration must bind a canonical absolute run directory")
     seed = LATER_SEED if mode == "later" else REHEARSAL_SEED
-    if (prereg["scope"] != SCOPE or prereg["seed"] != seed or type(prereg["seed"]) is not int
-            or prereg["originals"] != ORIGINALS):
+    if prereg["scope"] != SCOPE or prereg["seed"] != seed or type(prereg["seed"]) is not int:
         raise ValueError("wrong population scope, seed or draw size")
     floors = prereg["exercise"]
     if (not isinstance(floors, list) or len(floors) != 2 or
@@ -305,6 +312,10 @@ def admitted_projects(prereg, pins, reserve):
     initial = load_project_list(pins, prereg["pins_sha256"])
     tail = load_project_list(reserve, prereg["reserve_sha256"])
     need = 1 if prereg["mode"] == "extension-rehearsal" else 3
+    if prereg.get("originals") == "all":
+        need = 4 if prereg["mode"] == "later" else 3
+        if tail:
+            raise ValueError("a census requires an empty reserve")
     rows = initial + tail
     if len(initial) != need:
         raise ValueError("wrong number of initial project pins")
@@ -314,14 +325,39 @@ def admitted_projects(prereg, pins, reserve):
     return initial, tail
 
 
-def tracked_python(clone, pin):
-    if git(clone, "rev-parse", "refs/heads/corpus").decode().strip() != pin["sha"]:
+def verify_checkout(clone, pin, read_git):
+    if read_git(clone, "rev-parse", "refs/heads/corpus").decode().strip() != pin["sha"]:
         raise ValueError(f"{pin['directory']}: wrong checkout pin")
-    origin = git(clone, "remote", "get-url", "origin").decode().strip()
+    origin = read_git(clone, "remote", "get-url", "origin").decode().strip()
     if origin != pin["url"]:
         raise ValueError(f"{pin['directory']}: wrong checkout origin")
+
+
+def offline_git(root, *args):
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
+    return subprocess.run(["git", "-C", root, *args], capture_output=True, check=True,
+                          timeout=900, env=env).stdout
+
+
+def isolated_clone(repos, pin):
+    clone = repos / pin["directory"]
+    if clone.is_symlink() or not (clone / ".git").is_dir():
+        raise ValueError("every project requires its own isolated clone")
+    return clone
+
+
+def census_clone(repos, pin):
+    clone = isolated_clone(repos, pin)
+    verify_checkout(clone, pin, offline_git)
+    offline_git(clone, "cat-file", "-e", f"{pin['sha']}^{{commit}}")
+    return clone
+
+
+def tracked_python(clone, pin, *, census=False):
+    read_git = offline_git if census else git
+    verify_checkout(clone, pin, read_git)
     result = []
-    for item in git(clone, "ls-tree", "-r", "-z", pin["sha"]).split(b"\0"):
+    for item in read_git(clone, "ls-tree", "-r", "-z", pin["sha"]).split(b"\0"):
         if not item:
             continue
         meta, raw = item.split(b"\t", 1)
@@ -341,38 +377,56 @@ def git(root, *args):
     return invoke(["git", "-C", root, *args], timeout=900)
 
 
-def population(repos, projects, seed, minimum_files):
-    sources = []
+def population_cases(sources, seed, originals):
     rank = seed.to_bytes(8, "big")
-    for pin in projects:
-        directory, commit = pin["directory"], pin["sha"]
-        clone = repos / directory
-        if clone.is_symlink() or not (clone / ".git").is_dir():
-            raise ValueError("every project requires its own isolated clone")
-        paths = tracked_python(clone, pin)
-        if len(paths) < minimum_files:
-            raise ValueError("admitted project falls below the tracked Python supply floor")
-        prefetch(clone, commit, [path for path, _ in paths])
-        for path, blob in paths:
-            content = git(clone, "cat-file", "blob", blob)
-            sources.append(dict(project=directory, origin=commit, path=path, sha256=digest(content),
-                                source=base64.b64encode(content).decode()))
-    nom = ranked_sources("python", sources, lambda r: (r["project"], r["origin"], r["path"]), rank)
-    if len(nom) < ORIGINALS:
-        raise ValueError("too few scoped files for the preregistered draw")
-    cases = []
-    for entry in nom[:ORIGINALS]:
+    ranked = ranked_sources("python", sources, lambda r: (r["project"], r["origin"], r["path"]), rank)
+    if originals == "all":
+        identities = {(row["project"], row["origin"], row["path"]) for row in ranked}
+        if not ranked or len(identities) != len(ranked):
+            raise ValueError("census scope is empty or contains duplicate originals")
+    else:
+        if len(ranked) < ORIGINALS:
+            raise ValueError("too few scoped files for the preregistered draw")
+        ranked = ranked[:ORIGINALS]
+    for entry in ranked:
         path, commit = entry["path"], entry["origin"]
         identity = f"python/{commit}/{path}"
-        for mutation, raw, applies in variants(base64.b64decode(entry["source"]), identity, 2, rank):
+        source = data_bytes(entry) if originals == "all" else base64.b64decode(entry["source"])
+        for mutation, raw, applies in variants(source, identity, 2, rank):
             case = dict(dialect="python", project=entry["project"], origin=commit, source_path=path,
                         path=path, mutation=mutation)
             if applies:
-                case.update(sha256=digest(raw), source=base64.b64encode(raw).decode())
+                case.update(encoded_source(raw))
             else:
                 case["unavailable"] = "no site for this mutation"
-            cases.append(case)
-    return sources, cases
+            yield case
+
+
+def verify_census_sources(sources, seed):
+    expected = population_cases(sources["scope"], seed, "all")
+    missing = object()
+    ordered = zip_longest(sources["cases"], expected, fillvalue=missing)
+    for index, (actual, wanted) in enumerate(ordered, 1):
+        if actual != wanted:
+            raise ValueError(f"census case {index} differs from the ordered scoped population")
+
+
+def population(repos, projects, seed, minimum_files, originals=ORIGINALS):
+    census = originals == "all"
+    sources = []
+    read_git = offline_git if census else git
+    for pin in projects:
+        directory, commit = pin["directory"], pin["sha"]
+        clone = isolated_clone(repos, pin)
+        paths = tracked_python(clone, pin, census=census)
+        if len(paths) < minimum_files:
+            raise ValueError("admitted project falls below the tracked Python supply floor")
+        if not census:
+            prefetch(clone, commit, [path for path, _ in paths])
+        for path, blob in paths:
+            content = read_git(clone, "cat-file", "blob", blob)
+            sources.append(dict(project=directory, origin=commit, path=path, **encoded_source(content)))
+    return sources, list(population_cases(sources, seed, originals))
 
 
 def data_bytes(row):
@@ -410,7 +464,7 @@ def observations(data, cases):
     return result
 
 
-def native_grades(exe, sources):
+def native_grades(exe, sources, *, census=False):
     native = HERE / "native-python.py"
     results = []
     with tempfile.TemporaryDirectory() as folder:
@@ -428,13 +482,22 @@ def native_grades(exe, sources):
                 results.extend({"accepted": None, "problem": type(error).__name__} for _ in group)
                 continue
             if not isinstance(replies, list) or len(replies) != len(paths):
+                if census:
+                    raise ValueError(f"census stock incomplete native reply for {case_names(group)}")
                 raise ValueError("native oracle gave an incomplete reply")
-            for row in replies:
+            for case, row in zip(group, replies, strict=True):
                 if row == {"accepted": True}:
                     continue
-                if not isinstance(row, dict) or row.get("accepted") is not False or set(row) != {"accepted", "error"}:
-                    raise ValueError("invalid native diagnostic reply")
-                diagnostic_key(row["error"])
+                try:
+                    if (not isinstance(row, dict) or row.get("accepted") is not False
+                            or set(row) != {"accepted", "error"}):
+                        raise ValueError("invalid native diagnostic reply")
+                    diagnostic_key(row["error"])
+                except ValueError as error:
+                    if census:
+                        name = case_names([case])
+                        raise ValueError(f"census stock unusable native reply for {name}: {error}") from error
+                    raise
             results.extend(replies)
     return results
 
@@ -459,27 +522,30 @@ def ensure_digest(path, expected, label):
 
 
 def verify_doors(prereg, repository, artifacts):
+    census = prereg.get("originals") == "all"
+    read_git = offline_git if census else git
+    go = ["env", "GOTOOLCHAIN=local", "go"] if census else ["go"]
     stock, patch = (prereg[which]["commit"] for which in DOORS)
-    if git(repository, "rev-parse", f"{patch}^").decode().strip() != stock:
+    if read_git(repository, "rev-parse", f"{patch}^").decode().strip() != stock:
         raise ValueError("stock is not the patched door's first parent")
-    changed = git(repository, "diff", "--name-only", "-z", stock, patch).decode().split("\0")
+    changed = read_git(repository, "diff", "--name-only", "-z", stock, patch).decode().split("\0")
     if set(filter(None, changed)) != DOOR_PATHS:
         raise ValueError("door diff contains files outside the cleared embedding commit")
-    diff = git(repository, "diff", "--no-ext-diff", "--no-renames", "--full-index", "--binary", stock, patch, "--",
-               "pkg/lang", "internal/extractor", "calibration/oracles/lang-library/lx3-check")
+    diff = read_git(repository, "diff", "--no-ext-diff", "--no-renames", "--full-index", "--binary", stock, patch,
+                    "--", "pkg/lang", "internal/extractor", "calibration/oracles/lang-library/lx3-check")
     if digest(diff) != prereg["door_diff_sha256"]:
         raise ValueError("door source diff differs")
     for role in DOORS:
         identity = prereg[role]
         exe, blob = artifacts[role + "_exe"], artifacts[role + "_blob"]
         ensure_digest(exe, identity["exe_sha256"], role + " product executable")
-        info = invoke(["go", "version", "-m", exe]).decode().splitlines()
+        info = invoke([*go, "version", "-m", exe]).decode().splitlines()
         if (not any(line.strip() == f"build\tvcs.revision={identity['commit']}" for line in info)
                 or not any(line.strip() == "build\tvcs.modified=false" for line in info)
                 or not any(line.strip().endswith("/calibration/oracles/lang-library/lx3-check")
                            and line.strip().startswith("path\t") for line in info)):
             raise ValueError("product executable source identity differs")
-        lock = parsed(git(repository, "show", f"{identity['commit']}:{LOCK_PATH}"))
+        lock = parsed(read_git(repository, "show", f"{identity['commit']}:{LOCK_PATH}"))
         rows = [row for row in lock["grammars"] if row["blob"] == "python"]
         if (len(rows) != 1 or rows[0]["blob_sha256"] != identity["raw_sha256"]
                 or digest(gzip.decompress(blob.read_bytes())) != identity["raw_sha256"]):
@@ -540,19 +606,64 @@ def attach_grade(case, observed, native):
     return row
 
 
+def stock_observations(exe, applicable, *, census):
+    result = []
+    for group in chunks(applicable) if census else [applicable]:
+        request = batch_request(group)
+        try:
+            reply = invoke([exe], request, timeout=2400)
+            result.extend(observations(reply, group))
+        except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+            if census:
+                raise ValueError(f"census stock unusable door reply for {case_names(group)}: {error}") from error
+            raise
+    return result
+
+
+def case_names(cases):
+    return ", ".join(f"{case['project']}:{case['path']}:{case['mutation']}" for case in cases)
+
+
+def refuse_stock_cases(cases, verdicts, predicate, reason):
+    failed = [case for case, row in zip(cases, verdicts, strict=True) if not predicate(row)]
+    if failed:
+        raise ValueError(f"census stock {reason}: {case_names(failed)}")
+
+
 def stock_read(args, prereg, pre_sha, projects, artifacts):
     directory = args.run / f"stock-{args.projects}"
+    if prereg.get("originals") != "all":
+        return write_stock(directory, args, prereg, pre_sha, projects, artifacts)
+    if directory.exists() or directory.is_symlink():
+        raise ValueError("the stock reading for this prefix already exists")
+    args.run.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.run, prefix=".census-stock-") as staging:
+        pending = Path(staging) / "reading"
+        seal = write_stock(pending, args, prereg, pre_sha, projects, artifacts)
+        pending.rename(directory)
+    return seal
+
+
+def write_stock(directory, args, prereg, pre_sha, projects, artifacts):
     directory.mkdir(parents=True, exist_ok=True)
     if (directory / "reading.json").exists() or (directory / "sources.json").exists():
         raise ValueError("the stock reading for this prefix already exists")
     control = run_control_diagnostics(prereg, args.controls, artifacts["native"])
     minimum = 150 if prereg["mode"] == "later" else 1
-    paths, cases = population(args.repos, projects, prereg["seed"], minimum)
+    originals = prereg.get("originals", ORIGINALS)
+    census = originals == "all"
+    paths, cases = population(args.repos, projects, prereg["seed"], minimum, originals)
+    source_record = {"cases": cases, "scope": paths}
+    if census:
+        verify_census_sources(source_record, prereg["seed"])
     applicable = [c for c in cases if "unavailable" not in c]
     control_sha = emit(directory / "diagnostics.json", control)
-    native = native_grades(artifacts["native"], applicable)
-    reply = invoke([artifacts["stock_exe"]], batch_request(applicable), timeout=2400)
-    raw = observations(reply, applicable)
+    native = native_grades(artifacts["native"], applicable, census=census)
+    if census:
+        refuse_stock_cases(applicable, native, lambda row: type(row["accepted"]) is bool, "missing native grade")
+    raw = stock_observations(artifacts["stock_exe"], applicable, census=census)
+    if census:
+        refuse_stock_cases(applicable, raw, lambda row: row["observed"] is True, "door did not observe")
     marks = mark_loss_repairs(artifacts["native"], applicable, native, loss_classes(control))
     observed = iter(enumerate(zip(raw, native, strict=True)))
     rows = []
@@ -566,13 +677,13 @@ def stock_read(args, prereg, pre_sha, projects, artifacts):
             row["loss_repair"] = marks[index]
         rows.append(row)
     scope_trees = trees(artifacts["node"], artifacts["stock_blob"], prereg["stock"]["raw_sha256"], paths)
-    source_sha = emit(directory / "sources.json", {"cases": cases, "scope": paths})
+    source_sha = emit(directory / "sources.json", source_record)
     record = dict(preregistration_sha256=pre_sha, projects=projects, sources_sha256=source_sha,
                   native_controls=control, diagnostics_sha256=control_sha, rows=rows, scope_trees=scope_trees)
     return emit(directory / "reading.json", record)
 
 
-def read_stock(run, active, pre_sha, expected_stock):
+def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None):
     directory = run / f"stock-{active}"
     stock = read_sealed_json(directory / "reading.json", expected_stock)
     if stock["preregistration_sha256"] != pre_sha:
@@ -596,7 +707,41 @@ def read_stock(run, active, pre_sha, expected_stock):
         data_bytes(case)
         if case["sha256"] != tree["sha256"]:
             raise ValueError("stock tree source differs")
+    if census_seed is not None:
+        verify_census_sources(sources, census_seed)
     return stock, sources
+
+
+def read_prefix_inputs(sources_path, stock_path, expected_stock):
+    stock = read_sealed_json(stock_path, expected_stock)
+    sources = read_sealed_json(sources_path, stock["sources_sha256"])
+    cases, rows = sources["cases"], stock["rows"]
+    if len(cases) != len(rows):
+        raise ValueError("stock reading population differs")
+    return cases, rows
+
+
+def compare_prefix(draw_sources, draw_stock, draw_sha, census_sources, census_stock, census_sha):
+    earlier, earlier_rows = read_prefix_inputs(draw_sources, draw_stock, draw_sha)
+    current, current_rows = read_prefix_inputs(census_sources, census_stock, census_sha)
+    starts = [i for i, case in enumerate(current) if case["mutation"] == "original"]
+    if (sum(case["mutation"] == "original" for case in earlier) != ORIGINALS
+            or len(starts) < ORIGINALS):
+        raise ValueError("expected the first 256 originals in both readings")
+    end = starts[ORIGINALS] if len(starts) > ORIGINALS else len(current)
+    if (json_bytes(current[:end]) != json_bytes(earlier)
+            or json_bytes(current_rows[:end]) != json_bytes(earlier_rows)):
+        raise ValueError("cases or stock rows differ for the first 256 ranked originals")
+    return dict(originals=ORIGINALS, cases=end, draw_stock_sha256=draw_sha, census_stock_sha256=census_sha)
+
+
+def prefix_command(argv):
+    parser = argparse.ArgumentParser(description="Compare sealed stock rows on the first 256 originals")
+    for role in ("draw", "census"):
+        parser.add_argument(role + "_sources", type=Path)
+        parser.add_argument(role + "_stock", type=Path)
+        parser.add_argument(role + "_sha")
+    print(json.dumps(compare_prefix(**vars(parser.parse_args(argv))), sort_keys=True))
 
 
 def exercise_counts(stock):
@@ -757,6 +902,12 @@ def parse_args():
 def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha, prior_exercise_sha):
     if str(run.resolve()) != prereg["run_directory"]:
         raise ValueError("the run directory differs from the preregistration")
+    if prereg.get("originals") == "all":
+        if prior_stock_sha is not None or prior_exercise_sha is not None:
+            raise ValueError("a census has no earlier prefix")
+        if active != len(initial) or tail:
+            raise ValueError("wrong project count for the fixed census")
+        return initial
     projects = (initial + tail)[:active]
     if not len(initial) <= active == len(projects) <= 5:
         raise ValueError("wrong project count for the admitted reserve")
@@ -788,7 +939,8 @@ def main():
         verify_doors(prereg, args.repo, artifacts)
         print(stock_read(args, prereg, pre_sha, projects, artifacts))
         return
-    stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha)
+    census_seed = prereg["seed"] if prereg["originals"] == "all" else None
+    stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha, census_seed=census_seed)
     if stock["projects"] != projects:
         raise ValueError("wrong stock project population")
     floors = prereg["exercise"]
@@ -829,4 +981,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["compare-prefix"]:
+        prefix_command(sys.argv[2:])
+    else:
+        main()
