@@ -260,6 +260,10 @@ function compareReaderControlOutputs() {
   const readerScratch=path.join(root,'reader-control-scratch');
   fs.mkdirSync(readerScratch,{recursive:true});
   const expected=[
+    ['readerControls.deeperCases','deeper:element key order'],
+    ['readerControls.deeperCases','deeper:white space inside an element'],
+    ['readerControls.deeperCases','deeper:an escape spelling inside an element'],
+    ['readerControls.deeperCases','deeper:a repeated key inside an element'],
     ['stopInRun.bars','run'],['stopInRun.base','run'],['stopInRun.nativeFacts','run'],
     ['stopInRegrade','clean-run'],['stopInRegrade','regrade'],
     ['stopInCarry','clean-run'],['stopInCarry','clean-regrade'],['stopInCarry','carry-run'],
@@ -277,7 +281,8 @@ function compareReaderControlOutputs() {
   const loadSide=tag=>{
     const dir=path.join(captures,tag), inventory=json(path.join(dir,'inventory.json'));
     const keys=inventory.records.map(r=>r.control+'/'+r.stage);
-    check(isDeepStrictEqual(keys,expected),'reader-control '+tag+': exact ordered 13-key inventory');
+    check(isDeepStrictEqual(keys,expected),'reader-control '+tag+': exact ordered 17-key inventory');
+    check(new Set(keys).size===keys.length,'reader-control '+tag+': no duplicate control-stage keys');
     const result=new Map();
     for(const record of inventory.records) {
       const key=record.control+'/'+record.stage, base=path.join(dir,record.control,record.stage);
@@ -289,38 +294,99 @@ function compareReaderControlOutputs() {
     return result;
   };
   const before=loadSide('baseline'),after=loadSide('repair');
-  const presentByControl=new Map();
+  const controlNames=['readerControls.deeperCases','stopInRun.bars','stopInRun.base','stopInRun.nativeFacts',
+    'stopInRegrade','stopInCarry','captureInCarry','captureInRegrade'];
+  const absenceAssertions={
+    'stopInCarry/carry-run':'prior base in a carry: 0 product calls and no campaign-started',
+  };
+  const validate=(left,right)=>{
+    const errors=[];
+    const report=(key,message)=>errors.push('reader-control '+key+': '+message);
+    const leftKeys=[...left.keys()],rightKeys=[...right.keys()];
+    for(const key of expected) {
+      if(!left.has(key)) report(key,'missing from baseline inventory');
+      if(!right.has(key)) report(key,'missing from candidate inventory');
+    }
+    for(const key of leftKeys) if(!expected.includes(key)) report(key,'unexpected baseline inventory key');
+    for(const key of rightKeys) if(!expected.includes(key)) report(key,'unexpected candidate inventory key');
+    const present=new Map();
+    for(const key of expected) {
+      const a=left.get(key),b=right.get(key);
+      if(!a||!b) continue;
+      if(a.record.resultPresent!==b.record.resultPresent) { report(key,'result presence differs between sides'); continue; }
+      if(!a.record.resultPresent&&!b.record.resultPresent) {
+        const cited=absenceAssertions[key];
+        if(!cited||a.record.absenceAssertion!==cited||b.record.absenceAssertion!==cited)
+          report(key,'both absent without the control assertion: '+(cited||'(none defined)'));
+        continue;
+      }
+      present.set(a.record.control,(present.get(a.record.control)||0)+1);
+      const changes=fieldDiff(a.output,b.output);
+      const unexpected=changes.filter(p=>p!=='instrument'&&p!=='preflight'&&
+        !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
+      for(const field of unexpected) report(key,'unexpected result field '+field);
+      const hashA=sha(a.plan),hashB=sha(b.plan);
+      if(a.receipt.plan!==hashA||a.output.preflight!==hashA) report(key,'baseline receipt/result do not bind captured seal-time plan');
+      if(b.receipt.plan!==hashB||b.output.preflight!==hashB) report(key,'candidate receipt/result do not bind captured seal-time plan');
+      const parsedA=JSON.parse(a.plan),parsedB=JSON.parse(b.plan),withoutA=structuredClone(parsedA),withoutB=structuredClone(parsedB);
+      delete withoutA.instrument; delete withoutB.instrument;
+      if(!isDeepStrictEqual(withoutA,withoutB)) report(key,'captured parsed plans differ beyond instrument');
+      if(parsedA.instrument!==instrumentDigest(r2Baseline)||parsedB.instrument!==instrumentDigest(here))
+        report(key,'plan instrument does not match sealing tree digest');
+    }
+    for(const control of controlNames) if(!(present.get(control)>0)) report(control,'no present result pair for control');
+    return errors;
+  };
+  const comparatorExitStatus=errors=>errors.length===0?0:1;
+  const emit=(label,errors)=>{
+    const status=comparatorExitStatus(errors);
+    check(status===0,label+(errors.length?' ('+errors.join('; ')+')':''));
+    return status;
+  };
+  const untouched=validate(before,after);
+  emit('T188 untouched captures pass',untouched);
+  for(const key of expected) {
+    const oneLeft=new Map(before), oneRight=new Map(after); oneRight.delete(key);
+    const errors=validate(oneLeft,oneRight);
+    check(comparatorExitStatus(errors)===1&&errors.some(e=>e.includes(key)&&e.includes('missing from candidate inventory')),
+      'T193 self-test a: comparator exit 1 for one-sided missing key; names '+key);
+  }
+  {
+    const left=new Map(before),right=new Map(after),key=expected.find(k=>left.get(k)?.record.resultPresent);
+    left.delete(key); right.delete(key);
+    const errors=validate(left,right);
+    check(comparatorExitStatus(errors)===1&&errors.some(e=>e.includes(key)&&e.includes('missing from baseline inventory'))&&
+      errors.some(e=>e.includes(key)&&e.includes('missing from candidate inventory')),
+      'T193 self-test b: comparator exit 1 for unexplained two-sided missing key; names '+key);
+  }
+  {
+    const errors=validate(new Map(),new Map());
+    check(comparatorExitStatus(errors)===1&&errors.some(e=>e.includes('missing from baseline inventory'))&&
+      errors.some(e=>e.includes('missing from candidate inventory')),
+      'T193 self-test c: comparator exit 1 for empty inventories');
+  }
+  {
+    const left=new Map(before),right=new Map(after),key=expected.find(k=>left.get(k)?.record.resultPresent);
+    const changed={...right.get(key),output:structuredClone(right.get(key).output)};
+    changed.output.__t193UnexpectedField='changed'; right.set(key,changed);
+    const errors=validate(left,right);
+    check(comparatorExitStatus(errors)===1&&errors.some(e=>e.includes(key)&&e.includes('unexpected result field __t193UnexpectedField')),
+      'T193 self-test d: comparator exit 1 for disallowed field; names __t193UnexpectedField');
+  }
+  check(untouched.length===0,'T193 self-test e: untouched captures pass');
   for(const key of expected) {
     const a=before.get(key),b=after.get(key),label='reader-control '+key;
-    check(Boolean(a&&b),label+': both sides include key');
     if(!a||!b) continue;
     check(a.record.resultPresent===b.record.resultPresent,label+': result presence is symmetric');
     if(!a.record.resultPresent&&!b.record.resultPresent) {
-      check(key==='stopInCarry/carry-run',label+': both absent only for the stopInCarry assertion');
-      console.log('  T188 '+label+': no result by design; assertion is "prior base in a carry: 0 product calls and no campaign-started"');
+      console.log('  T188 '+label+': no result by design; assertion is "'+a.record.absenceAssertion+'"');
       continue;
     }
-    presentByControl.set(a.record.control,(presentByControl.get(a.record.control)||0)+1);
-    if(!a.output||!b.output) continue;
     const changes=fieldDiff(a.output,b.output);
     console.log('  T188 '+label+' fields: '+(changes.length?changes.join(', '):'(none)'));
-    const unexpected=changes.filter(p=>p!=='instrument'&&p!=='preflight'&&
-      !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
-    check(unexpected.length===0,label+': only T184 census and T186 instrument/preflight fields differ'+
-      (unexpected.length?' ('+unexpected.join(', ')+')':''));
     const hashA=sha(a.plan),hashB=sha(b.plan);
-    check(a.receipt.plan===hashA&&a.output.preflight===hashA,label+' baseline: receipt/result bind captured seal');
-    check(b.receipt.plan===hashB&&b.output.preflight===hashB,label+' candidate: receipt/result bind captured seal');
-    const parsedA=JSON.parse(a.plan),parsedB=JSON.parse(b.plan),withoutA=structuredClone(parsedA),withoutB=structuredClone(parsedB);
-    delete withoutA.instrument; delete withoutB.instrument;
-    check(isDeepStrictEqual(withoutA,withoutB),label+': captured parsed plans match except instrument');
-    check(parsedA.instrument===instrumentDigest(r2Baseline)&&parsedB.instrument===instrumentDigest(here),
-      label+': each captured instrument equals its sealing tree digest');
+    console.log('  T188 '+label+' seal sha256 baseline='+hashA+' candidate='+hashB);
   }
-  for(const control of Object.keys({
-    'stopInRun.bars':1,'stopInRun.base':1,'stopInRun.nativeFacts':1,
-    stopInRegrade:1,stopInCarry:1,captureInCarry:1,captureInRegrade:1,
-  })) check((presentByControl.get(control)||0)>0,'reader-control '+control+': at least one result pair is present');
 }
 function candidateRegradeCarry(label, inst, prior) {
   const dir = path.join(root, label), r1 = path.join(dir, 'r1'), d2 = path.join(dir, 'd2');

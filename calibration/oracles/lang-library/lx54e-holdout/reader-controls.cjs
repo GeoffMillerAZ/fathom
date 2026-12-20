@@ -35,6 +35,12 @@ process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const keep = process.env.LX54E_KEEP_PLANS && path.resolve(process.env.LX54E_KEEP_PLANS);
 const t188Capture = process.env.T188_CAPTURE_DIR && path.resolve(process.env.T188_CAPTURE_DIR);
 const t188StageOrder = {
+  'readerControls.deeperCases': [
+    'deeper:element key order',
+    'deeper:white space inside an element',
+    'deeper:an escape spelling inside an element',
+    'deeper:a repeated key inside an element',
+  ],
   'stopInRun.bars': ['run'],
   'stopInRun.base': ['run'],
   'stopInRun.nativeFacts': ['run'],
@@ -145,7 +151,9 @@ function holdout(inst, mode, args, env = {}, pre = []) {
     fs.writeFileSync(path.join(dir, 'preflight.json'), initialReceipt);
     const present = Boolean(resultPath && fs.existsSync(resultPath));
     if (present) fs.copyFileSync(resultPath, path.join(dir, resultName));
-    const record = { control, stage, mode, resultName, resultPresent: present };
+    const absenceAssertion = !present && control === 'stopInCarry' && stage === 'carry-run'
+      ? 'prior base in a carry: 0 product calls and no campaign-started' : null;
+    const record = { control, stage, mode, resultName, resultPresent: present, absenceAssertion };
     fs.writeFileSync(path.join(dir, 'record.json'), JSON.stringify(record, null, 2) + '\n');
     t188Records.push(record);
   }
@@ -586,11 +594,16 @@ mustFail('the strict cases with the earlier grader in the repair\'s place', sink
   }
 });
 for (const [label, inst] of [['earlier', earlier], ['repair', here]]) {
-  for (const [name, edited] of deeperCases(latin(fs.readFileSync(pristine[label].plan)))) {
-    const copy = sealedCopy(pristine[label], 'deeper', L(edited));
-    runCohort(inst, copy, { LX54E_STOP_AT: '1' });
-    check(started(copy), label + ' accepts the no-deeper case: ' + name);
-  }
+  const cases = deeperCases(latin(fs.readFileSync(pristine[label].plan)));
+  const runCases = () => {
+    for (const [name, edited] of cases) {
+      const copy = sealedCopy(pristine[label], 'deeper', L(edited));
+      runCohort(inst, copy, { LX54E_STOP_AT: '1' });
+      check(started(copy), label + ' accepts the no-deeper case: ' + name);
+    }
+  };
+  if (label === 'repair') runT188Control('readerControls.deeperCases', runCases);
+  else runCases();
 }
 
 console.log('== R2 f: bytes are checked before use');
