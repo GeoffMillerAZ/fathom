@@ -63,7 +63,7 @@ function nativeFacts(native, record, filename, bytes) {
 
 function pairSummary(p) {
   const side=s=>({file:s.file,shape:s.shape,bodyless:s.bodyless,span:{start_byte:s.span.start_byte,end_byte:s.span.end_byte}});
-  return {...(p.role?{role:p.role}:{}),a:side(p.a),b:side(p.b),expect:p.expect,changedSpan:p.changedSpan};
+  return {...(p.role?{role:p.role}:{}),...(Object.hasOwn(p,'base')?{base:p.base}:{}),a:side(p.a),b:side(p.b),expect:p.expect,changedSpan:p.changedSpan};
 }
 
 // Every byte or a stop (F194-R2 a): fs.writeSync may write fewer bytes than it was given, for example on a
@@ -126,14 +126,20 @@ function instrumentDigest() {
 }
 
 function nativeStats(batch,sourceDir) {
-  const empty={pairs:0,bodyless:0,byShape:{},qualifiedByShape:{},bodylessByShape:{},offeredByShape:{},equalChanged:{},changed:{},supplemental:{}};
+  const empty={pairs:0,bodyless:0,byShape:{},qualifiedByShape:{},bodylessByShape:{},offeredByShape:{},
+    offeredPairsByShape:{},bodylessGroupByShape:{},qualifiedBodylessGroupByShape:{},equalChanged:{},changed:{},supplemental:{}};
   const offered=new Set();
   for(const p of batch) {
     if(p.role) { empty.supplemental[p.role]=(empty.supplemental[p.role]||0)+1; continue; }
     empty.pairs++;
     empty.byShape[p.a.shape]=(empty.byShape[p.a.shape]||0)+1;
+    empty.offeredPairsByShape[p.a.shape]=(empty.offeredPairsByShape[p.a.shape]||0)+1;
     const withinCap=[p.a,p.b].every(side=>fs.statSync(path.join(sourceDir,side.file)).size<500000);
     if(withinCap)empty.qualifiedByShape[p.a.shape]=(empty.qualifiedByShape[p.a.shape]||0)+1;
+    if(['function','method'].includes(p.a.shape)&&p.a.bodyless&&p.b.bodyless) {
+      empty.bodylessGroupByShape[p.a.shape]=(empty.bodylessGroupByShape[p.a.shape]||0)+1;
+      if(withinCap)empty.qualifiedBodylessGroupByShape[p.a.shape]=(empty.qualifiedBodylessGroupByShape[p.a.shape]||0)+1;
+    }
     if(withinCap&&p.a.bodyless&&p.b.bodyless) {
       empty.bodyless++;
       empty.bodylessByShape[p.a.shape]=(empty.bodylessByShape[p.a.shape]||0)+1;
@@ -155,18 +161,17 @@ function nativeStats(batch,sourceDir) {
 function cappedShapes(nativeBars,subjects) {
   const caps=Object.fromEntries(['b2','b3','b5','b6','b8'].map(bar=>[bar,[]]));
   for(const shape of shapes) {
-    if((nativeBars.b2.offeredByShape[shape]||0)<61) caps.b2.push(shape);
+    if((nativeBars.b2.qualifiedByShape[shape]||0)<61) caps.b2.push(shape);
     if((nativeBars.b8.offeredByShape[shape]||0)<61) caps.b8.push(shape);
     for(const bar of ['b3','b5','b6']) {
       const eligible=subjects.reduce((n,s)=>n+(s.counts.capEligibleByShape?.[shape]||0),0);
       if(eligible<60||(nativeBars[bar].qualifiedByShape[shape]||0)<30)caps[bar].push(shape);
     }
   }
-  for(const shape of ['function','method']) {
-    if((nativeBars.b2.bodylessByShape[shape]||0)<61)caps.b2.push(shape);
-    if((nativeBars.b8.bodylessByShape[shape]||0)<61)caps.b8.push(shape);
-    for(const bar of ['b3','b5','b6'])if((nativeBars[bar].bodylessByShape[shape]||0)<30)caps[bar].push(shape);
-  }
+  const bodylessGroupCount=(bar,key)=>Object.values(nativeBars[bar][key]||{}).reduce((sum,count)=>sum+count,0);
+  if(bodylessGroupCount('b2','qualifiedBodylessGroupByShape')<61) caps.b2.push('function','method');
+  if(bodylessGroupCount('b8','bodylessGroupByShape')<61) caps.b8.push('function','method');
+  for(const bar of ['b3','b5','b6']) if(bodylessGroupCount(bar,'qualifiedBodylessGroupByShape')<30) caps[bar].push('function','method');
   return Object.fromEntries(Object.entries(caps).map(([bar,names])=>[bar,[...new Set(names)].sort()]));
 }
 
@@ -336,7 +341,7 @@ async function freeze(args, environment) {
   }
   const owner = ownerControl();
   supply('b3','ts',owner.files,owner.pairs);
-  const total = {pairs:base.reduce((n,f)=>n+f.shape.length,0),byShape:{},offeredByShape:{},bodyless:0,bodylessByShape:{}};
+  const total = {pairs:base.reduce((n,f)=>n+f.shape.length,0),byShape:{},offeredByShape:{},bodyless:0,bodylessByShape:{},bodylessGroupByShape:{}};
   const wholeFileWithholds={};
   for(const f of base)for(const e of f.shape){
     bump(total.byShape,e.shape);
@@ -345,6 +350,7 @@ async function freeze(args, environment) {
     if(fs.statSync(path.join(directory,f.filename)).size>=500000)continue;
     bump(total.offeredByShape,e.shape);
     if(e.bodyless)bump(total.bodylessByShape,e.shape);
+    if(e.bodyless&&['function','method'].includes(e.shape))bump(total.bodylessGroupByShape,e.shape);
   }
   const skippedVariants={};
   for(const {skip,counts} of variantSkips.values()) {

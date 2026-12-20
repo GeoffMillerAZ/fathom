@@ -24,8 +24,18 @@ assert.equal(b2stats.bodylessByShape.method||0,0);
 const b3stats=nativeStats([...pairs('function',30,'f',['small-a.ts','small-b.ts'],true),...pairs('method',30,'m',['large-a.ts','large-b.ts'],true)],source);
 assert.equal(b3stats.qualifiedByShape.function,30);
 assert.equal(b3stats.qualifiedByShape.method||0,0);
-const sample=()=>({byShape:{function:30,method:30},qualifiedByShape:{function:30,method:0},offeredByShape:{},bodylessByShape:b3stats.bodylessByShape});
-const b8={offeredByShape:b2stats.offeredByShape,bodylessByShape:b2stats.bodylessByShape};
-const caps=cappedShapes({b2:b2stats,b3:sample(),b5:sample(),b6:sample(),b8},[{counts:{capEligibleByShape:{function:60,method:60}}}]);
-for(const bar of ['b2','b3','b5','b6','b8']){assert(!caps[bar].includes('function'),bar+' incorrectly caps function');assert(caps[bar].includes('method'),bar+' must cap method');}
-console.log('D8 byte boundary, distinct B2/B8 supply and asymmetric function/method bodyless and seeded caps passed.');
+const allShapes=Object.fromEntries(shapes.map(shape=>[shape,61]));
+const bodylessSplit={function:40,method:21};
+const pairSample=()=>({byShape:allShapes,qualifiedByShape:allShapes,bodylessGroupByShape:bodylessSplit,
+ qualifiedBodylessGroupByShape:bodylessSplit,offeredByShape:{},bodylessByShape:{}});
+const b2Ready={...b2stats,qualifiedByShape:allShapes,qualifiedBodylessGroupByShape:bodylessSplit};
+const b8={offeredByShape:allShapes,bodylessGroupByShape:bodylessSplit};
+const caps=cappedShapes({b2:b2Ready,b3:pairSample(),b5:pairSample(),b6:pairSample(),b8},[{counts:{capEligibleByShape:Object.fromEntries(shapes.map(s=>[s,60]))}}]);
+for(const bar of ['b2','b3','b5','b6','b8']){assert(!caps[bar].includes('function'),bar+' incorrectly caps function');assert(!caps[bar].includes('method'),bar+' incorrectly caps method');}
+for(const bar of ['b2','b8']) {
+ const short={...b8,offeredByShape:allShapes,bodylessGroupByShape:{function:30}};
+ const candidate=bar==='b2'?{...b2Ready,qualifiedBodylessGroupByShape:{function:30}}:short;
+ const rows={b2:bar==='b2'?candidate:b2Ready,b3:pairSample(),b5:pairSample(),b6:pairSample(),b8:bar==='b8'?candidate:b8};
+ assert(cappedShapes(rows,[{counts:{capEligibleByShape:Object.fromEntries(shapes.map(s=>[s,60]))}}])[bar].includes('method'),bar+' must cap a short pooled group');
+}
+console.log('D8 byte boundary, pair-counted B2 supply, pooled bodyless group and seeded caps passed.');

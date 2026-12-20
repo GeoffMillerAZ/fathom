@@ -353,35 +353,82 @@ function addIssue(stat,shapeOrIssue,issueOrCount,count=1) {
   const affected = hasShape ? [shapeOrIssue] : shapes;
   for (const shape of affected) stat.shapeStats[shape].issues += n;
 }
+const recordedControlRefusals=new WeakMap();
+const recordedControlMismatches=new WeakMap();
+function recordControlResourceRefusal(stat,bar,file,observed,privateLog,pair) {
+  if(stat) { stat.controlResourceRefused=true; addIssue(stat,'resource-refused-control'); }
+  let seen=recordedControlRefusals.get(privateLog);
+  if(!seen) { seen=new Set(); recordedControlRefusals.set(privateLog,seen); }
+  const key=bar+'\0'+file;
+  if(seen.has(key)) return;
+  seen.add(key);
+  privateLog.push({bar,file,error:'resource-refused-control',unscoped:true,observed,...(pair?{pair}:{})});
+}
+function recordControlTransportMismatch(bar,file,observed,privateLog) {
+  let seen=recordedControlMismatches.get(privateLog);
+  if(!seen) { seen=new Set(); recordedControlMismatches.set(privateLog,seen); }
+  const key=bar+'\0'+file;
+  if(seen.has(key)) return;
+  seen.add(key);
+  privateLog.push({bar,file,error:'transport-mismatch',unscoped:true,observed});
+}
 function finalize(stat,bar,receipt) {
   const pooledPopulation = bar==='b2' ? Math.min(...Object.keys(fields).map(k=>stat.equalChanged?.[k]||0)) : stat.graded;
   const pooledShort = pooledPopulation < receipt.minima[bar];
-  const resourceGuard = stat.files > 0 && Object.keys(stat.resourceFiles || {}).length / stat.files > 0.01;
+  const bodylessGroupPopulation=(stat.shapeStats.function?.bodyless||0)+(stat.shapeStats.method?.bodyless||0);
   stat.perShape = Object.fromEntries(shapes.map(name=>{
     const detail=stat.shapeStats[name];
     const population = detail.graded;
     const bodylessFloor = ['function','method'].includes(name) ? 30 : 0;
     const preflightCapped=(receipt.cappedShapes?.[bar]||[]).includes(name);
-    const state = verdict({issues:detail.issues,guard:resourceGuard,capped:detail.capped || preflightCapped || pooledShort,
-      population,minimum:30,bodyless:bodylessFloor,bodylessPopulation:detail.bodyless});
-    return [name,{graded:detail.graded,population,issues:detail.issues,bodyless:detail.bodyless,state}];
+    const state = verdict({issues:detail.issues,guard:false,capped:detail.capped || preflightCapped || pooledShort,
+      population,minimum:30,bodyless:bodylessFloor,bodylessPopulation:detail.bodyless,bodylessGroupPopulation});
+    return [name,{graded:detail.graded,population,issues:detail.issues,bodyless:detail.bodyless,
+      bodylessGroupPopulation,state}];
   }));
   const values=Object.values(stat.perShape).map(s=>s.state);
   stat.pooledPopulation=pooledPopulation;
   stat.pooledFloor=receipt.minima[bar];
   stat.resourceShare=stat.files ? Object.keys(stat.resourceFiles || {}).length/stat.files : 0;
+  if(stat._gradedFileStats) {
+    const files=stat._gradedFileStats.files, refused=stat._gradedFileStats.refused;
+    stat.gradedFileResource={files:files.size,refused:[...refused].filter(file=>files.has(file)).length,
+      share:files.size?[...refused].filter(file=>files.has(file)).length/files.size:0};
+  }
+  stat.bodylessGroup={graded:bodylessGroupPopulation,minimum:30};
+  const baseSummary=(all,refused)=>({files:all.size,refused:[...refused].filter(name=>all.has(name)).length,
+    share:all.size?[...refused].filter(name=>all.has(name)).length/all.size:0});
+  if(stat._baseStats) {
+    stat.baseFileResource=baseSummary(stat._baseStats.files,stat._baseStats.refused);
+    for(const name of shapes) stat.perShape[name].baseFileResource=baseSummary(
+      stat._baseStats.byShape[name].files,stat._baseStats.byShape[name].refused);
+  }
   stat.state=values.includes('FAIL')?'fail':values.includes('INCONCLUSIVE')?'inconclusive':'pass';
 }
 
 function gradePairs(pairs,bar,args,root,receipt,privateLog,evidence=null,plan=null) {
   // A plan section gives pass A's path order, so the product is called before the bar is read again (F209-R2 c).
   const paths=pairs instanceof Section ? pairs.paths : [...new Set(pairs.flatMap(p=>[p.a.file,p.b.file]))];
+  const ownerControlFiles=new Set();
+  if(pairs instanceof Section) {
+    for(const [file,records] of pairs.baseByPath) if(records.some(record=>record.role==='owner-context')) ownerControlFiles.add(file);
+  } else for(const pair of pairs) if(pair.role==='owner-context') {
+    ownerControlFiles.add(pair.a.file); ownerControlFiles.add(pair.b.file);
+  }
   const products=new Map(), skipIssues={};
   for(let i=0;i<paths.length;i+=32) {
     const batch=paths.slice(i,i+32);
     const inProcess=emit(args.reader,root,batch,true), worker=emit(args.reader,root,batch,false);
     for(const file of batch) {
       const a=inProcess.get(file),b=worker.get(file);
+      const observed={inProcess:readerState(a),worker:readerState(b)};
+      const inProcessResource=isResourceRefusal(a),workerResource=isResourceRefusal(b);
+      const transportMismatch=!equal(a,b);
+      const resource=!transportMismatch&&inProcessResource&&workerResource&&refusalReason(a)===refusalReason(b);
+      if(ownerControlFiles.has(file)&&resource) recordControlResourceRefusal(null,bar,file,observed,privateLog);
+      else if(ownerControlFiles.has(file)&&transportMismatch&&(inProcessResource||workerResource)) {
+        recordControlTransportMismatch(bar,file,observed,privateLog);
+      }
       if(evidence) {
         const refs=pairs instanceof Section ? pairs.baseByPath.get(file) : null;
         if(!refs?.length) throw Error('pair evidence has no Pass-A base record');
@@ -392,10 +439,9 @@ function gradePairs(pairs,bar,args,root,receipt,privateLog,evidence=null,plan=nu
       }
       const ar=results(a),br=results(b), skip=skipIssue(null,a,b);
       if(skip) { bump(skipIssues,skip); privateLog.push({bar,file,error:skip,expected:'read',observed:{inProcess:readerState(a),worker:readerState(b)}}); }
-      const transportMismatch=!equal(a,b);
-      const resource=!transportMismatch&&isResourceRefusal(a)&&isResourceRefusal(b)&&refusalReason(a)===refusalReason(b);
       // comparePairs reads one.inProcess and never one.worker, so the worker's spans are not kept.
-      products.set(file,{inProcess:{error:ar.error,spans:group(ar.symbols),skip,resource},transportMismatch,resource});
+      products.set(file,{inProcess:{error:ar.error,spans:group(ar.symbols),skip,resource},transportMismatch,resource,
+        inProcessResource,workerResource,inProcessState:observed.inProcess,workerState:observed.worker});
     }
   }
   return comparePairs(pairs,products,bar,receipt,privateLog,skipIssues,args.nativeFacts);
@@ -403,12 +449,34 @@ function gradePairs(pairs,bar,args,root,receipt,privateLog,evidence=null,plan=nu
 
 const factsOf=(nativeFacts,file)=>nativeFacts instanceof FactsIndex ? nativeFacts.lookup(file) : nativeFacts[file];
 function comparePairs(pairs,products,bar,receipt,privateLog = [],skipIssues={},nativeFacts={}) {
+  const byShape=Object.fromEntries(shapes.map(name=>[name,{files:new Set(),refused:new Set()}]));
   const stat={files:new Set(products.keys()).size,offered:0,graded:0,bodyless:0,shapes:{},equalChanged:{},different:{},issues:{},supplemental:{},
     resourceFiles:{},resourcePresenceByShape:{},shapeStats:shapeStats()};
+  Object.defineProperty(stat,'_gradedFileStats',{value:{files:new Set(),refused:new Set()},enumerable:false});
+  Object.defineProperty(stat,'_baseStats',{value:{files:new Set(),refused:new Set(),byShape,controlRefused:false},enumerable:false});
   for(const p of pairs) {
     const one=products.get(p.a.file), two=products.get(p.b.file);
+    if(p.role!=='owner-context') {
+      stat._gradedFileStats.files.add(p.a.file); stat._gradedFileStats.files.add(p.b.file);
+      if(one?.resource) stat._gradedFileStats.refused.add(p.a.file);
+      if(two?.resource) stat._gradedFileStats.refused.add(p.b.file);
+    }
     if(one?.resource) bump(stat.resourceFiles,p.a.file);
     if(two?.resource) bump(stat.resourceFiles,p.b.file);
+    if(p.role==='owner-context'&&(one?.resource||two?.resource)) {
+      stat._baseStats.controlRefused=true;
+      for(const [file,product] of [[p.a.file,one],[p.b.file,two]]) if(product?.resource) {
+        recordControlResourceRefusal(stat,bar,file,{inProcess:product.inProcessState,worker:product.workerState},privateLog,p);
+      }
+    }
+    if(typeof p.base==='string') {
+      stat._baseStats.files.add(p.base);
+      const shape=byShape[p.a.shape]; shape?.files.add(p.base);
+      if(one?.resource||two?.resource) {
+        stat._baseStats.refused.add(p.base);
+        shape?.refused.add(p.base);
+      }
+    }
     const supplement=p.role ? (stat.supplemental[p.role] ||= {offered:0,graded:0}) : null;
     if(one.transportMismatch||two.transportMismatch) {
       addIssue(stat,'transport-mismatch');
@@ -521,6 +589,12 @@ function gradeNode(expectation,row,worker,stat,privateLog) {
   const subject=/^source-(\d+)-/.exec(file)?.[1]||'unknown';
   const refusalDenom=stat.refusalDenominators?.[subject];
   const resource = isResourceRefusal(row) && isResourceRefusal(worker) && refusalReason(row)===refusalReason(worker);
+  if(expectation.control && resource) recordControlResourceRefusal(stat,'b8',file,observed,privateLog);
+  if(resource && !expectation.control && (expectation.skip || expectation.reason)) {
+    stat.baseResourceFiles ||= {};
+    stat.baseResourceFiles[file]=1;
+    stat._gradedFileStats?.refused.add(file);
+  }
   const {error,symbols}=results(row);
   if(!equal(row,worker)) issue('transport-mismatch');
   const skip=skipIssue(expectation.skip,row,worker);
@@ -600,10 +674,14 @@ function gradeNode(expectation,row,worker,stat,privateLog) {
   if(expectation.reason && allowedWithheld.has(expectation.reason)) return;
   if(resource) {
     bump(stat.withheldFiles,'resource-refusal');
-    bump(stat.resourceFiles,expectation.filename);
+    stat.resourceFiles[expectation.filename]=1;
+    if(!expectation.control) stat._gradedFileStats?.refused.add(expectation.filename);
+    if(expectation.control) stat.controlResourceRefused=true;
+    else stat._baseStats.refused.add(expectation.filename);
     if(refusalDenom) refusalDenom.resourceFiles++;
     for (const expected of expectation.shape) {
       bump(stat.resourceNativeByShape,expected.shape);
+      if(!expectation.control) stat._baseStats.byShape[expected.shape].refused.add(expectation.filename);
       if(refusalDenom) bump(refusalDenom.resourceNativeByShape,expected.shape);
     }
   }
@@ -658,12 +736,18 @@ function gradeNodes(base,args,root,receipt,privateLog,capture) {
   let files=0;
   for(const f of base) if(!f.control) files++;
   const stat={files,offered:0,graded:0,bodyless:0,shapes:{},issues:{},shapeStats:shapeStats(),
-    separatorFiles:{},separatorControls:{},resourceFiles:{},resourceNativeByShape:{},resourcePresenceByShape:{},grammarRefusalPresence:{},
+    separatorFiles:{},separatorControls:{},resourceFiles:{},baseResourceFiles:{},resourceNativeByShape:{},resourcePresenceByShape:{},grammarRefusalPresence:{},
     refusalDenominators:{},lx53c:lx53cWithheld(),
     withheldFiles:{},wholeFileControls:{},unlistedWholeFileWithholds:{},grammarRefusalFiles:{},
     nativeRefusedGrammarAccepted:{files:0,records:0,withNode:0,withBody:0,withSignature:0,withContext:0}};
+  Object.defineProperty(stat,'_gradedFileStats',{value:{files:new Set(),refused:new Set()},enumerable:false});
+  const byShape=Object.fromEntries(shapes.map(name=>[name,{files:new Set(),refused:new Set()}]));
+  Object.defineProperty(stat,'_baseStats',{value:{files:new Set(),refused:new Set(),byShape,controlRefused:false},enumerable:false});
   for(const item of base) {
     if(item.control) continue;
+    stat._baseStats.files.add(item.filename);
+    stat._gradedFileStats.files.add(item.filename);
+    for(const expected of item.shape||[]) byShape[expected.shape].files.add(item.filename);
     const subject=/^source-(\d+)-/.exec(item.filename)?.[1]||'unknown';
     const denom=stat.refusalDenominators[subject] ||= {files:0,nativeEligibleByShape:{},grammarFiles:0,grammarEligibleByShape:{},resourceFiles:0,resourceNativeByShape:{}};
     denom.files++;
@@ -693,32 +777,126 @@ function campaignShapeStates(bars) {
     return [name,verdicts.includes('FAIL')?'FAIL':verdicts.every(v=>v==='PASS')?'PASS':'INCONCLUSIVE'];
   }));
 }
+function campaignShapeStatesWithControl(bars,controlRefused=false) {
+  if(controlRefused) return Object.fromEntries(shapes.map(shape=>[shape,'FAIL']));
+  return campaignShapeStates(bars);
+}
+function resourceBaseStats(plan,barName,bar) {
+  const files=new Set(),refused=new Set();
+  const byShape=Object.fromEntries(shapes.map(shape=>[shape,{files:new Set(),refused:new Set()}]));
+  const refusedFiles=new Set([...Object.keys(bar?.resourceFiles||{}),...Object.keys(bar?.baseResourceFiles||{})]);
+  if(barName==='b8') {
+    for(const row of plan?.base||[]) {
+      if(row.control) continue;
+      files.add(row.filename);
+      if(refusedFiles.has(row.filename)) refused.add(row.filename);
+      for(const expected of row.shape||[]) {
+        byShape[expected.shape]?.files.add(row.filename);
+        if(refusedFiles.has(row.filename)) byShape[expected.shape]?.refused.add(row.filename);
+      }
+    }
+  } else {
+    for(const pair of plan?.bars?.[barName]||[]) {
+      if(typeof pair.base!=='string') continue;
+      files.add(pair.base);
+      const hit=[pair.a?.file,pair.b?.file].some(file=>refusedFiles.has(file));
+      if(hit) refused.add(pair.base);
+      for(const shape of new Set([pair.a?.shape,pair.b?.shape].filter(Boolean))) {
+        byShape[shape]?.files.add(pair.base);
+        if(hit) byShape[shape]?.refused.add(pair.base);
+      }
+    }
+  }
+  return {files,refused,byShape};
+}
+function gradedFileResourceStats(plan,barName,bar) {
+  const files=new Set(),refusedFiles=new Set([...Object.keys(bar?.resourceFiles||{}),...Object.keys(bar?.baseResourceFiles||{})]);
+  if(barName==='b8') {
+    for(const row of plan?.base||[]) if(!row.control) files.add(row.filename);
+  } else {
+    for(const pair of plan?.bars?.[barName]||[]) if(pair.role!=='owner-context') {
+      files.add(pair.a.file); files.add(pair.b.file);
+    }
+  }
+  const refused=[...refusedFiles].filter(file=>files.has(file)).length;
+  return {files:files.size,refused,share:files.size?refused/files.size:0};
+}
 function applyCampaignResourceGuard(bars,plan) {
   const coverage=bars.b8;
-  let selected;
-  if(plan instanceof PlanView) selected=plan.selected;
-  else {
-    selected=new Set((plan?.base||[]).filter(item=>!item.control).map(item=>item.filename));
-    for(const pairs of Object.values(plan?.bars||{})) for(const pair of pairs) { selected.add(pair.a.file); selected.add(pair.b.file); }
+  const baseRows=plan?.base||[];
+  const selectedBase=new Set();
+  const controls=new Set();
+  for(const item of baseRows) {
+    if(item.control) controls.add(item.filename);
+    else selectedBase.add(item.filename);
   }
-  const refusedFiles=new Set(Object.keys(coverage?.resourceFiles||{}));
-  for(const bar of Object.values(bars)) for(const file of Object.keys(bar.resourceFiles||{})) refusedFiles.add(file);
-  const refused=plan?[...refusedFiles].filter(file=>selected.has(file)).length:refusedFiles.size;
-  const files=selected.size||coverage?.files||0;
-  const share=files ? refused/files : 0;
-  const tripped=files>0 && share>0.01;
+  const legacyRefusedFiles=new Set(Object.keys(coverage?.resourceFiles||{}));
+  const baseRefusedFiles=new Set(legacyRefusedFiles);
+  for(const bar of Object.values(bars)) {
+    for(const file of Object.keys(bar.resourceFiles||{})) { legacyRefusedFiles.add(file); baseRefusedFiles.add(file); }
+    for(const file of Object.keys(bar.baseResourceFiles||{})) baseRefusedFiles.add(file);
+  }
+  const refusedBase=new Set([...baseRefusedFiles].filter(file=>selectedBase.has(file)));
+  let controlRefused=[...legacyRefusedFiles].some(file=>controls.has(file));
+  for(const [name,pairs] of Object.entries(plan?.bars||{})) for(const pair of pairs) {
+    if(pair.role==='owner-context'&&[pair.a?.file,pair.b?.file].some(file=>legacyRefusedFiles.has(file))) controlRefused=true;
+    if(typeof pair.base==='string') {
+      selectedBase.add(pair.base);
+      if([pair.a.file,pair.b.file].some(file=>baseRefusedFiles.has(file))) refusedBase.add(pair.base);
+    }
+  }
+  for(const [name,bar] of Object.entries(bars)) {
+    bar.gradedFileResource=gradedFileResourceStats(plan,name,bar);
+    if(bar._baseStats?.controlRefused || bar.controlResourceRefused) controlRefused=true;
+    const stats=resourceBaseStats(plan,name,bar);
+    for(const file of stats.files) selectedBase.add(file);
+    for(const file of stats.refused) refusedBase.add(file);
+    bar._resourceBaseStats=stats;
+  }
+  let legacySelected;
+  if(plan instanceof PlanView) legacySelected=plan.selected;
+  else {
+    legacySelected=new Set((plan?.base||[]).filter(item=>!item.control).map(item=>item.filename));
+    for(const pairs of Object.values(plan?.bars||{})) for(const pair of pairs) {
+      legacySelected.add(pair.a.file); legacySelected.add(pair.b.file);
+    }
+  }
+    const oldRefused=plan
+      ? [...legacyRefusedFiles].filter(file=>legacySelected.has(file)).length
+      : legacyRefusedFiles.size;
+  const oldFiles=legacySelected.size||coverage?.files||0;
+  const share=oldFiles ? oldRefused/oldFiles : 0;
+  const tripped=oldFiles>0 && share>0.01;
+  const selectedBaseFiles=plan instanceof PlanView ? plan.nonControlCount : selectedBase.size;
+  const refusedBaseFiles=[...refusedBase].filter(file=>selectedBase.has(file)).length;
+  const baseFileShare=selectedBaseFiles?refusedBaseFiles/selectedBaseFiles:0;
+  const baseFileTripped=selectedBaseFiles>0&&baseFileShare>0.01;
   for(const bar of Object.values(bars)) {
     bar.campaignResourceShare=share;
     bar.campaignResourceGuard=tripped;
-    if(!tripped) continue;
-    for(const row of Object.values(bar.perShape||{})) if(row.state==='PASS') row.state='INCONCLUSIVE';
+    const stats=bar._resourceBaseStats||{files:new Set(),refused:new Set(),byShape:{}};
+    const all=stats.files;
+    const perShape=stats.byShape;
+    const barRefused=stats.refused;
+    bar.baseFileResource={files:all.size,refused:[...barRefused].filter(file=>all.has(file)).length,
+      share:all.size?[...barRefused].filter(file=>all.has(file)).length/all.size:0};
+    for(const shape of shapes) {
+      const bucket=perShape[shape]?.files||new Set(), numerator=[...barRefused].filter(file=>bucket.has(file)).length;
+      if(bar.perShape?.[shape]) bar.perShape[shape].baseFileResource={files:bucket.size,refused:numerator,share:bucket.size?numerator/bucket.size:0};
+    }
+    bar.campaignBaseFileResource={selected:selectedBaseFiles,refused:refusedBaseFiles,share:baseFileShare,tripped:baseFileTripped};
+    if(controlRefused) for(const row of Object.values(bar.perShape||{})) row.state='FAIL';
+    else if(baseFileTripped) for(const row of Object.values(bar.perShape||{})) if(row.state==='PASS') row.state='INCONCLUSIVE';
+    if(!controlRefused&&!baseFileTripped) continue;
     const states=Object.values(bar.perShape||{}).map(row=>row.state);
     bar.state=states.includes('FAIL')?'fail':states.includes('INCONCLUSIVE')?'inconclusive':'pass';
   }
-  return {files,refused,share,tripped};
+  for(const bar of Object.values(bars)) delete bar._resourceBaseStats;
+  return {files:oldFiles,refused:oldRefused,share,tripped,selectedBaseFiles,refusedBaseFiles,baseFileShare,baseFileTripped,controlRefused};
 }
 function observeShapeVerdict(state,item) {
   if(!item.error || item.error==='resource-refusal-excluded') return;
+  if(item.unscoped===true) { state.unscoped=true; return; }
   const found=[];
   if(item.pair) found.push(item.pair.a?.shape,item.pair.b?.shape);
   if(item.expected?.shape) found.push(item.expected.shape);
@@ -786,11 +964,13 @@ function campaignStateFromBars(bars) {
 }
 function campaignResultMatchesReceipt(result,receipt,plan) {
   if(!result||!barsMatchFrozenPopulation(result.bars,plan)||result.preflight!==receipt.plan||result.instrument!==receipt.instrument||
-      !equal(result.shapeStates,campaignShapeStates(result.bars))||result.state!==campaignStateFromBars(result.bars)) return false;
+      result.state!=='fail'&&result.state!=='inconclusive'&&result.state!=='pass') return false;
   const recomputedBars=structuredClone(result.bars);
   const guard=applyCampaignResourceGuard(recomputedBars,plan);
   if(!equal(recomputedBars,result.bars)||!equal(guard,result.resourceGuard)) return false;
-  const cell=cellVerdict(result.shapeStates,result.carried,result.identityCarryVerified,guard.tripped);
+  const shapeStates=campaignShapeStatesWithControl(recomputedBars,guard.controlRefused);
+  if(!equal(shapeStates,result.shapeStates)||result.state!==campaignStateFromBars(recomputedBars)) return false;
+  const cell=cellVerdict(result.shapeStates,result.carried,result.identityCarryVerified,guard.baseFileTripped);
   return result.cell===cell&&result.lx54eVerdict===(cell==='FAIL'?'FAIL':cell==='PASS'?'PASS':'INCONCLUSIVE');
 }
 
@@ -844,7 +1024,7 @@ function verifyCarryProof(filename,reader,instrument) {
       regradeResult.state!=='complete'||regradeResult.preflight!==priorReceipt.plan||regradeResult.instrument!==instrument||
       regradeResult.reader?.commit!==reader.commit||regradeResult.reader?.sha256!==reader.sha256||
       !barsMatchFrozenPopulation(regradeResult.bars,priorPlan)||
-      !equal(regradeResult.shapeStates,campaignShapeStates(regradeResult.bars))||
+      !equal(regradeResult.shapeStates,campaignShapeStatesWithControl(regradeResult.bars,regradeResult.resourceGuard?.controlRefused))||
       !equal(proof.regrade.pins,pins)||!equal(proof.regrade.shapeStates,regradeResult.shapeStates)) {
       throw Error('identity carry proof bindings do not match captures, verdict, plan, instrument, pins or reader');
     }
@@ -901,7 +1081,7 @@ function regradeCohort(args,instrument,prior,receipt,plan,spools) {
     throw Error('spent cohort regrade stopped operationally'+(error instanceof PlanChanged ? ': '+error.message : ''));
   }
   const resourceGuard=applyCampaignResourceGuard(bars,plan);
-  const shapeStates=campaignShapeStates(bars);
+  const shapeStates=campaignShapeStatesWithControl(bars,resourceGuard.controlRefused);
   plan.nonControlBase();
   const identity=identityProvenFrom(beforeIn,beforeWorker,currentIn.projection,currentWorker.projection);
   const carried=Object.fromEntries(shapes.map(shape=>[shape,identity&&previous.shapeStates?.[shape]==='PASS'&&shapeStates[shape]==='PASS']));
@@ -981,8 +1161,8 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
   }
   privateLog.publish(path.join(args.private,'private-findings.json'));
   const resourceGuard=applyCampaignResourceGuard(bars,plan);
-  const shapeStates=campaignShapeStates(bars);
-  const guardedCell=cellVerdict(shapeStates,carryStates,carryVerified,resourceGuard.tripped);
+  const shapeStates=campaignShapeStatesWithControl(bars,resourceGuard.controlRefused);
+  const guardedCell=cellVerdict(shapeStates,carryStates,carryVerified,resourceGuard.baseFileTripped);
   const guardedState=Object.values(bars).some(b=>b.state==='fail')?'fail':
     Object.values(bars).some(b=>b.state==='inconclusive')?'inconclusive':'pass';
   put(path.join(args.private,'campaign-result.json'),{state:guardedState,lx54eVerdict:guardedCell==='FAIL'?'FAIL':guardedCell==='PASS'?'PASS':'INCONCLUSIVE',
@@ -992,5 +1172,5 @@ function runCampaign(args,runtimeDigest,instrument,source,receipt,plan) {
 }
 module.exports={run,runRegrade,runCampaign,validateRunSeal,validatePairBases,CampaignEvidence,assertEvidenceTargetsAbsent,probeBase,syntaxCount,baseEvidence,writeEvidenceDigests,
   comparePairs,gradePairs,identityProjector,identityProvenFrom,captureOnce,fact,gradeNode,gradeNodes,emit,isResourceRefusal,refusalReason,
-  identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,
-  checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation};
+  identityProjection,identityProven,cellVerdict,operationalShapeVerdict,verifyCarryProof,applyCampaignResourceGuard,campaignShapeStatesWithControl,
+  checkResourcePresence,campaignResultMatchesReceipt,bindFrozenPopulation,barsMatchFrozenPopulation,finalize};

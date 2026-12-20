@@ -222,13 +222,21 @@ const missingResource=new Map([
 ]);
 assert.deepEqual(comparePairs([resourcePair],missingResource,'b3',{minima:{b2:1,b3:1,b5:1,b6:1,b8:1},shapes}).issues,{});
 const guardBars={
-  b3:{state:'pass',perShape:{class:{state:'PASS'},function:{state:'PASS'}}},
-  b8:{files:100,resourceFiles:{a:1,b:1},state:'fail',perShape:{class:{state:'PASS'},function:{state:'FAIL'}}},
+  b2:{resourceFiles:{},perShape:{class:{state:'PASS'}}},
+  b3:{state:'pass',resourceFiles:{'variant-a.ts':1,'variant-b.ts':1},perShape:{class:{state:'PASS'},function:{state:'PASS'}}},
+  b5:{resourceFiles:{},perShape:{class:{state:'PASS'}}},
+  b6:{resourceFiles:{},perShape:{class:{state:'PASS'}}},
+  b8:{files:100,resourceFiles:{},state:'pass',perShape:{class:{state:'PASS'},function:{state:'PASS'}}},
 };
-const campaignGuard=applyCampaignResourceGuard(guardBars);
+const plan={base:Array.from({length:100},(_,i)=>({filename:`source-${i}.ts`})),bars:{b3:[{
+  base:'source-0.ts',a:{file:'variant-a.ts'},b:{file:'variant-b.ts'},expect:{},changedSpan:false
+}]}};
+const campaignGuard=applyCampaignResourceGuard(guardBars,plan);
 assert.equal(campaignGuard.tripped,true);
-assert.equal(campaignGuard.share,0.02);
-assert.equal(guardBars.b3.perShape.class.state,'INCONCLUSIVE');
-assert.equal(guardBars.b8.perShape.class.state,'INCONCLUSIVE');
-assert.equal(guardBars.b8.perShape.function.state,'FAIL');
+assert.equal(campaignGuard.share,2/102);
+assert.equal(campaignGuard.refusedBaseFiles,1);
+assert.equal(campaignGuard.baseFileShare,0.01);
+assert.equal(campaignGuard.baseFileTripped,false);
+assert.equal(guardBars.b3.perShape.class.state,'PASS');
+assert.equal(guardBars.b8.perShape.class.state,'PASS');
 console.log('B3 enclosing and sibling controls, owner context, B8 name/kind and both-transport refusal controls passed.');

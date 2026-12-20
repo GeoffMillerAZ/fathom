@@ -142,6 +142,21 @@ function editFor(row, mode, rnd) {
   return null;
 }
 
+function countQualifiedPrimaryPairs(pool,qualifies,predicate) {
+  return pool.reduce((total,attempt)=>total+(qualifies(attempt)?attempt.pairs.filter(pair=>!pair.role&&predicate(pair)).length:0),0);
+}
+function nextQueueRow(queue,bodylessDrawn,reserveBodyless,allowCrossQueueReuse) {
+  const items=reserveBodyless?queue.subgroup:queue.rows;
+  const pointer=reserveBodyless?(allowCrossQueueReuse?'topUpSubgroupCursor':'subgroupCursor'):'cursor';
+  while(queue[pointer]<items.length) {
+    const row=items[queue[pointer]++];
+    if(queue.attempted.has(row)||reserveBodyless&&!allowCrossQueueReuse&&bodylessDrawn.has(row)) continue;
+    queue.attempted.add(row);
+    return row;
+  }
+  return null;
+}
+
 function mutation(bar, pop, rejectSkip = () => {}) {
   const seed = { b3: 5403, b5: 5405, b6: 5406 }[bar];
   const allotment = { b3: 14, b5: 20, b6: 11 }[bar];
@@ -155,20 +170,19 @@ function mutation(bar, pop, rejectSkip = () => {}) {
   const queues = shapeList.flatMap(shape => modes.map(mode => {
     const rows = shuffle(pop.filter(row => row.entry.shape === shape),rnd);
     const subgroup = mode === 'body' ? [] : rows.filter(row => row.entry.bodyless);
-    return {shape,mode,rows,subgroup,cursor:0,subgroupCursor:0,attempted:new Set(),accepted:0};
+    return {shape,mode,rows,subgroup,cursor:0,subgroupCursor:0,topUpSubgroupCursor:0,attempted:new Set(),accepted:0};
   }));
 
-  function take(queue, reserveBodyless = false) {
-    const items = reserveBodyless ? queue.subgroup : queue.rows;
-    const pointer = reserveBodyless ? 'subgroupCursor' : 'cursor';
+  function take(queue, reserveBodyless = false, qualifiedOnly = false, allowCrossQueueReuse = false) {
     const mode = queue.mode;
-    while (queue[pointer] < items.length) {
-      const row = items[queue[pointer]++];
-      if (queue.attempted.has(row) || reserveBodyless && bodylessDrawn.has(row)) continue;
-      queue.attempted.add(row);
+    while (true) {
+      const row=nextQueueRow(queue,bodylessDrawn,reserveBodyless,allowCrossQueueReuse);
+      if(!row) return false;
       const edit = editFor(row,mode,rnd);
       if (!edit) { add('no-site'); continue; }
-      const attempt = reshape(row,edit,bar+'/'+mode,pool.length,bar!=='b3',bar==='b3',rejectSkip);
+      // Top-up runs after all original draws; rejected extra rows cannot allocate
+      // skipped-variant controls or shift the original variant prefix.
+      const attempt = reshape(row,edit,bar+'/'+mode,pool.length,bar!=='b3',bar==='b3',qualifiedOnly?()=>{}:rejectSkip);
       if (!attempt) { add('native-refused-or-unstable'); continue; }
       if (attempt.skip) { add('variant-skip:' + attempt.skip); continue; }
       const primary = attempt.pairs[0], truth = primary.expect;
@@ -177,12 +191,14 @@ function mutation(bar, pop, rejectSkip = () => {}) {
         add('native-orientation');
         continue;
       }
+      if(qualifiedOnly&&!attempt.files.every(([,content])=>Buffer.byteLength(content)<500000)) {
+        add('top-up-size');
+        continue;
+      }
       queue.accepted++;
-      pool.push(attempt);
       if (primary.a.bodyless && primary.b.bodyless) bodylessDrawn.add(row);
-      return true;
+      return attempt;
     }
-    return false;
   }
 
   function fill(eligible, full, reserveBodyless = false) {
@@ -190,7 +206,10 @@ function mutation(bar, pop, rejectSkip = () => {}) {
       let progress = false;
       for (const queue of queues) {
         if (full()) break;
-        if (eligible(queue) && take(queue,reserveBodyless)) progress = true;
+        if (eligible(queue)) {
+          const attempt=take(queue,reserveBodyless);
+          if(attempt) { pool.push(attempt); progress = true; }
+        }
       }
       if (!progress) break;
     }
@@ -204,7 +223,11 @@ function mutation(bar, pop, rejectSkip = () => {}) {
   fill(()=>true,stratumFull,true);
   const bodylessReserved = bodylessDrawn.size;
   for (const queue of queues) {
-    while (queue.accepted < allotment && take(queue)) { /* fill the original mode allotment */ }
+    while (queue.accepted < allotment) {
+      const attempt=take(queue);
+      if(!attempt) break;
+      pool.push(attempt);
+    }
   }
 
   const nominal = queues.length * allotment;
@@ -222,8 +245,43 @@ function mutation(bar, pop, rejectSkip = () => {}) {
 
   const shapeAccept = {};
   for (const {shape,mode,accepted} of queues) (shapeAccept[shape] ||= {})[mode] = accepted;
+  const redistributed=pool.length-initial;
+  const unfilled=Math.max(0,nominal-pool.length);
+  const qualified=attempt=>attempt.files.every(([,content])=>Buffer.byteLength(content)<500000);
+  const primaryPairs=attempt=>attempt.pairs.filter(pair=>!pair.role);
+  const countPairs=predicate=>countQualifiedPrimaryPairs(pool,qualified,predicate);
+  const bodylessGroup=p=>['function','method'].includes(p.a.shape)&&p.a.bodyless&&p.b.bodyless;
+  const groupTopUp=topUpPool(pool,queues,{target:30,count:()=>countPairs(bodylessGroup),
+    eligible:q=>['function','method'].includes(q.shape)&&q.mode!=='body',
+    draw:q=>take(q,true,true,true),qualifies:attempt=>qualified(attempt)&&primaryPairs(attempt).some(bodylessGroup)});
+  const byShape={};
+  for(const shape of shapeList) {
+    const predicate=p=>p.a.shape===shape;
+    const topped=topUpPool(pool,queues,{target:30,count:()=>countPairs(predicate),eligible:q=>q.shape===shape,
+      draw:q=>take(q,false,true),qualifies:attempt=>qualified(attempt)&&primaryPairs(attempt).some(predicate)});
+    byShape[shape]=topped.added;
+  }
   const allocation = { nominal, bodylessPopulation, bodylessReserved, bodylessUniqueDrawn:bodylessDrawn.size,
-    unfilledByShape, redistributed:pool.length-initial, unfilled:Math.max(0,nominal-pool.length) };
+    unfilledByShape, redistributed, unfilled, topUp:{bodylessGroup:groupTopUp.added,byShape} };
   return { pool, rejects, shapeAccept, allocation };
 }
-module.exports = { mutation, shapeList, reshape, ownerControl };
+function topUpPool(pool, queues, {target,count,eligible,draw,qualifies}) {
+  let total=count(pool), added=0;
+  while(total<target) {
+    let progress=false;
+    for(const queue of queues) {
+      if(total>=target) break;
+      if(!eligible(queue)) continue;
+      const candidate=draw(queue);
+      if(!candidate) continue;
+      progress=true;
+      if(!qualifies(candidate)) continue;
+      pool.push(candidate);
+      total=count(pool);
+      added++;
+    }
+    if(!progress) break;
+  }
+  return {count:total,added};
+}
+module.exports = { mutation, shapeList, reshape, ownerControl, topUpPool, countQualifiedPrimaryPairs, nextQueueRow };
