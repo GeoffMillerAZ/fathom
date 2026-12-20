@@ -165,6 +165,33 @@ func TestTraceRequirementsIncludeAccept(t *testing.T) {
 	}
 }
 
+// TestBuildTraceMatrixDecisionBranches (T216-R2): the default branch reads
+// the legacy citation grammar through traceRequirements, as main does, and
+// the opt-in branch alone reads the exact project forms.
+func TestBuildTraceMatrixDecisionBranches(t *testing.T) {
+	plan := verify.Plan{Service: "svc", Tasks: []verify.Task{{ID: "T-9", Title: "Cites ADR0001, ADR 12 and ADR-7", Expect: verify.Expect{Symbol: "F"}}}}
+	src := []TraceSource{{Path: "docs/plans/d.md", Plan: plan}}
+
+	def := BuildTraceMatrix(TraceInput{Sources: src})
+	want := traceRequirements(src)
+	if len(def.Rows) != len(want) {
+		t.Fatalf("default rows = %d, want %d", len(def.Rows), len(want))
+	}
+	for i, r := range def.Rows {
+		if got, w := strings.Join(r.Requirement.Decisions, ","), strings.Join(want[i].Decisions, ","); got != w {
+			t.Errorf("default row %s decisions = %q, want traceRequirements' %q", r.Requirement.ID, got, w)
+		}
+	}
+	if got := strings.Join(rowByID(t, def, "T-9").Requirement.Decisions, ","); got != "ADR-7" {
+		t.Errorf("default decisions = %q, want ADR-7 only", got)
+	}
+
+	opt := BuildTraceMatrix(TraceInput{Sources: src, ProjectDecisionReferences: true})
+	if got := strings.Join(rowByID(t, opt, "T-9").Requirement.Decisions, ","); got != "ADR 12,ADR-7,ADR0001" {
+		t.Errorf("opt-in decisions = %q, want ADR 12,ADR-7,ADR0001", got)
+	}
+}
+
 func TestStandardMappingApply(t *testing.T) {
 	src := []byte(`standard: "example"
 clauses: [

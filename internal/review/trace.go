@@ -256,7 +256,15 @@ func BuildTraceMatrix(in TraceInput) TraceMatrix {
 	})
 
 	m := TraceMatrix{Commit: in.Commit}
-	for _, req := range traceRequirementsWithDecisions(in.Sources, in.ProjectDecisionReferences) {
+	// The default branch is main's call (CX-18); only the opt-in reads the
+	// project decision forms (T216-R1).
+	var reqs []TraceRequirement
+	if in.ProjectDecisionReferences {
+		reqs = traceRequirementsWithDecisions(in.Sources, true)
+	} else {
+		reqs = traceRequirements(in.Sources)
+	}
+	for _, req := range reqs {
 		tv, haveVerdict := verdicts[req.Source+"\x00"+req.TaskID]
 		row := TraceRow{Requirement: req}
 
