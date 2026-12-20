@@ -136,6 +136,7 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 				Level            string   `json:"level"`
 				Incomplete       bool     `json:"incomplete"`
 				SyntaxErrorCount int      `json:"syntax_error_count"`
+				Stop             string   `json:"stop"`
 				NullArrays       []string `json:"null_arrays"`
 			}
 			if err := json.Unmarshal([]byte(line), &f); err != nil {
@@ -143,7 +144,7 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 			}
 			e := nestedEntry{Path: f.Path, Error: f.Error}
 			if f.HasResult {
-				e.Result = &lang.Result{Dialect: f.Dialect, Language: f.Language, Skipped: f.Skipped, Level: f.Level, Incomplete: f.Incomplete, SyntaxErrorCount: f.SyntaxErrorCount,
+				e.Result = &lang.Result{Dialect: f.Dialect, Language: f.Language, Skipped: f.Skipped, Level: f.Level, Incomplete: f.Incomplete, SyntaxErrorCount: f.SyntaxErrorCount, Stop: f.Stop,
 					Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{}, Notes: []string{}}
 			}
 			null = map[string]bool{}
@@ -256,6 +257,21 @@ func TestRowsUnreadableAndNullArrays(t *testing.T) {
 	}
 }
 
+// LX-54s: the file row carries the Result's Stop at its end when a budget ended the read, and omits it
+// otherwise, so a complete file's row bytes are unchanged.
+func TestRowsFileStop(t *testing.T) {
+	stopped := lang.Result{Dialect: "python", Language: "python", Level: "L3", Incomplete: true, Stop: lang.StopTime, Notes: []string{}}
+	got := linesOf(t, view.Rows("s.py", "", stopped))
+	want := `{"row":"file","path":"s.py","error":"","dialect":"python","language":"python","skipped":"","level":"L3","incomplete":true,"has_result":true,"null_arrays":["symbols","references","unresolved","facts"],"stop":"parse-deadline"}`
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("stopped file rows = %q, want one row %s", got, want)
+	}
+	stopped.Stop = ""
+	if got := linesOf(t, view.Rows("s.py", "", stopped)); strings.Contains(got[0], `"stop"`) {
+		t.Errorf("a file row with no stop holds the key: %s", got[0])
+	}
+}
+
 // HLP-3 lossless: synthetic documents, null against empty arrays, an unreadable file and an empty document.
 func TestRowsLosslessSynthetic(t *testing.T) {
 	full := sampleResult()
@@ -264,6 +280,8 @@ func TestRowsLosslessSynthetic(t *testing.T) {
 	empty := lang.Result{Dialect: "go", Language: "go", Level: "L3", Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{}, Notes: []string{}}
 	nulls := lang.Result{Language: "binary", Skipped: "binary"}
 	mixed := lang.Result{Dialect: "go", Symbols: []lang.Symbol{{Key: "k"}}, Facts: []lang.Fact{}, Incomplete: true, Notes: []string{"x", "y"}}
+	stopped := lang.Result{Dialect: "python", Language: "python", Level: "L3", Incomplete: true, Stop: lang.StopMemory,
+		Notes: []string{"extractor error: the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached"}}
 	tricky := lang.Result{Dialect: "go", Symbols: []lang.Symbol{{Key: "k\"\n<&> ", Name: "é\t\\", Signature: "<T>(a & b)"}}, Notes: []string{"line\nbreak", ""}}
 	for name, files := range map[string][]nestedEntry{
 		"empty document": nil,
@@ -271,6 +289,7 @@ func TestRowsLosslessSynthetic(t *testing.T) {
 		"empty arrays":   {{Path: "e.go", Result: &empty}},
 		"null arrays":    {{Path: "b.bin", Result: &nulls}},
 		"mixed":          {{Path: "m.go", Result: &mixed}},
+		"stopped":        {{Path: "s.py", Result: &stopped}},
 		"tricky strings": {{Path: "t go", Result: &tricky}},
 		"unreadable":     {{Path: "gone.go", Error: "open gone.go: no such file or directory"}},
 		"several":        {{Path: "z.go", Result: &full}, {Path: "gone.go", Error: "boom"}, {Path: "e.go", Result: &empty}, {Path: "b.bin", Result: &nulls}, {Path: "a.go", Result: &mixed}},
@@ -420,6 +439,7 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 	}
 	r.SyntaxErrorCount = 1
 	r.SyntaxErrors = []lang.SyntaxError{{Line: 3, Column: 4, EndLine: 3, Kind: "missing", Expected: ")"}}
+	r.Incomplete, r.Stop = true, lang.StopMemory // LX-54s: stop is omitted when empty, so the file row shows it only when set
 	rows := linesOf(t, view.Rows("a.go", "", r))
 	keysByKind := map[string]map[string]bool{}
 	for _, line := range rows {

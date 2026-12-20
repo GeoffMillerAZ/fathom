@@ -367,7 +367,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					tag == "body_token_count" && s.def == "SymbolRow" ||
 					tag == "expected" && (s.def == "SyntaxError" || s.def == "SyntaxErrorRow") ||
 					tag == "syntax_errors" && s.def == "Result" ||
-					tag == "stop" && s.def == "Result" || // LX-54s: omitted unless an engine budget ended the read
+					tag == "stop" && (s.def == "Result" || s.def == "FileRow") || // LX-54s: omitted unless an engine budget ended the read
 
 					tag == "syntax_error_count" && (s.def == "Result" || s.def == "FileRow" || s.def == "Outline")
 				// LX-53b N-D6: the outline's unfit count is omitted when 0 and for every dialect but TypeScript and JavaScript.
@@ -412,7 +412,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"SiteRow", []string{"row", "path", "i", "reference_i", "line"}},
 		{"SyntaxErrorRow", append(append([]string{}, rowKey...), jsonTags(lang.SyntaxError{})...)},
 		{"HeaderRow", []string{"row", "rows_version", "schema_version"}},
-		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count")},
+		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count", "stop")},
 	})
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.
 	check("at", loadSchemaDoc(t, "at"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})

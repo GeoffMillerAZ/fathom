@@ -100,6 +100,14 @@
         "syntax_error_count": {
           "type": "integer",
           "minimum": 0
+        },
+        "stop": {
+          "description": "The engine budget that ended the read of the whole file (LX-54s), as the nested result's stop. Absent when none did.",
+          "type": "string",
+          "enum": [
+            "module-memory-limit",
+            "parse-deadline"
+          ]
         }
       },
       "required": [

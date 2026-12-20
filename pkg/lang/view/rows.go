@@ -45,6 +45,7 @@ type FileRow struct {
 	HasResult        bool
 	NullArrays       []string
 	SyntaxErrorCount int
+	Stop             string // the Result's Stop (LX-54s); omitted from the row when empty
 }
 
 // HeaderRow is the first row of an export.
@@ -116,7 +117,7 @@ func Rows(path string, errText string, r lang.Result) []Row {
 	rows := make([]Row, 0, 1+len(r.Symbols)+len(r.References)+len(r.Unresolved)+len(r.Facts)+len(r.Notes)+len(r.SyntaxErrors))
 	rows = append(rows, Row{Kind: KindFile, Path: path, File: FileRow{
 		Dialect: r.Dialect, Language: r.Language, Skipped: r.Skipped, Level: r.Level,
-		Incomplete: r.Incomplete, HasResult: true, NullArrays: null, SyntaxErrorCount: r.SyntaxErrorCount,
+		Incomplete: r.Incomplete, HasResult: true, NullArrays: null, SyntaxErrorCount: r.SyntaxErrorCount, Stop: r.Stop,
 	}})
 	j := r.Joins
 	for i, s := range r.Symbols {
@@ -197,6 +198,7 @@ type (
 		HasResult        bool     `json:"has_result"`
 		NullArrays       []string `json:"null_arrays"`
 		SyntaxErrorCount int      `json:"syntax_error_count,omitempty"`
+		Stop             string   `json:"stop,omitempty"`
 	}
 	symbolLine struct {
 		Row  RowKind `json:"row"`
@@ -260,7 +262,7 @@ func (r Row) MarshalJSON() ([]byte, error) {
 		if null == nil {
 			null = []string{}
 		}
-		return json.Marshal(fileLine{r.Kind, r.Path, f.Error, f.Dialect, f.Language, f.Skipped, f.Level, f.Incomplete, f.HasResult, null, f.SyntaxErrorCount})
+		return json.Marshal(fileLine{r.Kind, r.Path, f.Error, f.Dialect, f.Language, f.Skipped, f.Level, f.Incomplete, f.HasResult, null, f.SyntaxErrorCount, f.Stop})
 	case KindSymbol:
 		return json.Marshal(symbolLine{r.Kind, r.Path, r.I, r.Symbol, r.BodyTokenCount})
 	case KindReference:
