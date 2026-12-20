@@ -99,6 +99,14 @@ const envelope = JSON.parse(fs.readFileSync(file));
 const reason = ${JSON.stringify(resourceReason)};
 for (const row of envelope.files || []) {
   const symbols = row.result?.symbols;
+  if (row.path === 'source-0-2.ts' && mode === 'in') {
+    row.result = { dialect: 'typescript', skipped: 'generated' };
+    continue;
+  }
+  if (row.path === 'source-0-1.ts' && mode === 'worker') {
+    row.result = { dialect: 'typescript', incomplete: true, symbols: [] };
+    continue;
+  }
   if (!Array.isArray(symbols) || !symbols.length) continue;
   const h = createHash('sha256').update(row.path).digest()[0] % 13;
   const at = symbols.findIndex(symbol => symbol.node && symbol.body_fingerprint);
@@ -289,23 +297,46 @@ function normalize(text, file) {
   let edits;
   try { edits = parityEdits(text, file); } catch { return text; }
   for (const [start, end, value] of edits.sort((a, b) => b[0] - a[0])) text = text.slice(0, start) + value + text.slice(end);
+  if (file.endsWith('/campaign-result.json') || file.endsWith('/regrade-result.json')) {
+    const result = JSON.parse(text);
+    result.instrument = '<INSTRUMENT>';
+    result.wholeFileWithholds = '<T184-WHOLE-FILE-WITHHOLDS>';
+    const b8 = result.bars?.b8;
+    if (b8) {
+      b8.withheldFiles = '<T184-B8-WITHHELD-FILES>';
+      b8.wholeFileControls = '<T184-B8-WHOLE-FILE-CONTROLS>';
+      b8.unlistedWholeFileWithholds = '<T184-B8-UNLISTED-WHOLE-FILE-WITHHOLDS>';
+    }
+    text = JSON.stringify(result);
+  }
   return text;
 }
-function compare(a, b, sink, { allowedNew = ['d1/campaign-evidence.jsonl','d1/campaign-evidence.sha256'], allowedChanged = [
-  'd1/campaign-result.json','d1/private-findings.json','d1/private-plan.json',
-  'd2/campaign-result.json','d2/private-findings.json','d2/private-plan.json','r1/regrade-result.json',
+const t184Before={instrument:'before',state:'pass',cell:'PASS',shapeStates:{function:'PASS'},bars:{b8:{issues:{},resourceGuard:false,withheldFiles:{},wholeFileControls:{},unlistedWholeFileWithholds:{}}},wholeFileWithholds:{native:{},product:{},unlisted:{}}};
+const t184After=structuredClone(t184Before);
+t184After.instrument='after';
+t184After.bars.b8.withheldFiles={'skip:generated':1};
+t184After.bars.b8.wholeFileControls={generated:1};
+t184After.bars.b8.unlistedWholeFileWithholds={generated:1,'unlisted:incomplete':1};
+t184After.wholeFileWithholds={native:{},product:{'skip:generated':1},unlisted:{generated:1,'unlisted:incomplete':1}};
+check(normalize(JSON.stringify(t184Before),'d1/campaign-result.json')===normalize(JSON.stringify(t184After),'d1/campaign-result.json'),
+  'T184 R2 d masks only instrument and the four named whole-file census fields');
+t184After.cell='FAIL';
+check(normalize(JSON.stringify(t184Before),'d1/campaign-result.json')!==normalize(JSON.stringify(t184After),'d1/campaign-result.json'),
+  'T184 R2 d rejects a changed cell verdict');
+function compare(a, b, sink, { allowedNew = [], allowedChanged = [
+  'd1/campaign-result.json','d2/campaign-result.json','r1/regrade-result.json',
 ] } = {}) {
   const fa = walk(a.dir), fb = walk(b.dir);
   const left = new Set(fa), right = new Set(fb);
   const onlyA = fa.filter(file => !right.has(file)), onlyB = fb.filter(file => !left.has(file));
-  sink(onlyA.length === 0 && JSON.stringify(onlyB) === JSON.stringify(allowedNew), a.label + ' and ' + b.label + ': only the run evidence and its digest are added' +
+  sink(onlyA.length === 0 && JSON.stringify(onlyB) === JSON.stringify(allowedNew), a.label + ' and ' + b.label + ': added files match the allowed list' +
     (onlyA.length || onlyB.length ? ' (earlier-only: ' + onlyA.join(', ') + '; repair-only: ' + onlyB.join(', ') + ')' : ''));
   const common = fa.filter(f => right.has(f));
   const rawDiffer = common.filter(f => masked(a, f) !== masked(b, f));
   console.log('  output-delta inventory ' + a.label + ' -> ' + b.label + ': ' +
     (onlyB.length ? onlyB.map(f => f + ' [run-only evidence]').join('; ') : 'no added files') +
     (rawDiffer.length ? '; ' + rawDiffer.map(f => f + ' [base key, frozen-population or bound identity digest]').join('; ') : '; no changed common files'));
-  sink(JSON.stringify(rawDiffer) === JSON.stringify(allowedChanged), a.label + ' and ' + b.label + ': actual changed files match the T152 delta inventory');
+  sink(JSON.stringify(rawDiffer) === JSON.stringify(allowedChanged), a.label + ' and ' + b.label + ': changed files are limited to result records with T184 census fields');
   const differ = common.filter(f => normalize(masked(a, f), f) !== normalize(masked(b, f), f));
   sink(differ.length === 0, a.label + ' and ' + b.label + ': every file byte-equal after the placeholders' + (differ.length ? ' (differ: ' + differ.join(', ') + ')' : ''));
   if (differ.length) {
@@ -328,6 +359,12 @@ console.log('== a2: graded results on plans each commit seals itself');
 }
 const before = sequence('earlier', earlier), after = sequence('repair', here);
 console.log('  steps ' + before.steps.join(' ') + ' | ' + after.steps.join(' '));
+const b8Census=after.result.bars.b8.unlistedWholeFileWithholds;
+check((b8Census.generated||0)===1&&(b8Census['unlisted:incomplete']||0)===1,
+  'T184 synthetic campaign counts one reader-only skip and one reader-only incomplete file');
+for(const key of ['issues','resourceGuard','shapeStates','state','cell']) {
+  check(JSON.stringify(before.result[key])===JSON.stringify(after.result[key]),'T184 campaign field unchanged: '+key);
+}
 const errors = {};
 for (const entry of after.findings) { const key = entry.error || (entry.extra ? 'extra' : entry.nativeRefused ? 'native-refused' : 'other'); errors[key] = (errors[key] || 0) + 1; }
 console.log('  findings ' + after.findings.length + ' entries ' + JSON.stringify(errors));
@@ -348,7 +385,7 @@ const candidateCarry = candidateRegradeCarry('candidate-from-main-plan', here, b
 const crossChecks = [];
 const crossDiffer = compare(before, candidateCarry, (ok, what) => crossChecks.push([ok, what]), {
   allowedNew: [],
-  allowedChanged: ['d2/campaign-result.json','d2/private-findings.json','d2/private-plan.json'],
+  allowedChanged: ['d2/campaign-result.json','r1/regrade-result.json'],
 });
 check(crossChecks.every(([ok]) => ok), 'C11 main-plan regrade/carry outputs match after the exact placeholders' +
   (crossChecks.filter(([ok]) => !ok).map(([,what]) => ' (' + what + ')').join('')));
@@ -383,12 +420,13 @@ const mutantRegradeRun = { ...candidateCarry, label: 'mutant-regrade-write', dir
   d1: path.join(mutantRegradeRoot, 'd1'), r1: mutantR1, d2: path.join(mutantRegradeRoot, 'd2'), masks: mutantMasks };
 const regradeWriteChecks = [];
 compare(before, mutantRegradeRun, (ok, what) => regradeWriteChecks.push([ok, what]), {
-  allowedNew: [], allowedChanged: ['d2/campaign-result.json','d2/private-findings.json','d2/private-plan.json'],
+  allowedNew: [], allowedChanged: ['d2/campaign-result.json','r1/regrade-result.json'],
 });
-check(regradeWriteChecks.some(([ok, what]) => !ok && what.includes('only the run evidence and its digest are added') &&
+check(regradeWriteChecks.some(([ok, what]) => !ok && what.includes('added files match the allowed list') &&
   what.includes('r1/campaign-evidence.jsonl') && what.includes('r1/campaign-evidence.sha256')),
   'C11 rejects the named regrade-writes-evidence mutant');
-const oneHit = mutant('one-hit', here, [['grade.cjs', '    entries.push(s);\n', '    if(!entries.length) entries.push(s);\n']]);
+const oneHit = mutant('one-hit', here, [['grade.cjs', '    entries.push(s);\n    bySpan.set(key,entries);',
+  '    if(!entries.length) entries.push(s);\n    bySpan.set(key,entries);']]);
 const indent = mutant('indent', here, [['grade.cjs', "text.replace(/\\n/g,'\\n  ')", "text.replace(/\\n/g,'\\n   ')"]]);
 const b8OutputDir = path.join(root, 'mutant-b8-output');
 fs.cpSync(after.dir, b8OutputDir, { recursive: true });
@@ -452,11 +490,12 @@ process.stdout.write(JSON.stringify({ schema_version: 1, files: args.map(f => ou
   const receipt = { minima: { b2: 1, b3: 1, b5: 1, b6: 1, b8: 1 }, shapes: require('./protocol.cjs').shapes, cappedShapes: {} };
   const earlierCopy = mutant('earlier-export', earlier, [['grade.cjs', '\nmodule.exports={run,', '\nmodule.exports={gradePairs,run,']]);
   const planRule = mutant('plan-trim-rule', here, [['grade.cjs',
-    '      products.set(file,{inProcess:{error:ar.error,spans:group(ar.symbols),skip,resource},transportMismatch,resource});',
+    '      products.set(file,{inProcess:{error:ar.error,spans:group(ar.symbols),skip,resource},transportMismatch,resource,\n        inProcessResource,workerResource,inProcessState:observed.inProcess,workerState:observed.worker});',
     `      let spans=group(ar.symbols);
       if(!resource) { const kept=new Map(); for(const p of pairs) for(const s of [p.a,p.b]) if(s.file===file) {
         const k=s.span.start_byte+':'+s.span.end_byte; if(spans.has(k)) kept.set(k,spans.get(k).slice(0,2)); } spans=kept; }
-      products.set(file,{inProcess:{error:ar.error,spans,skip,resource},transportMismatch,resource});`]]);
+      products.set(file,{inProcess:{error:ar.error,spans,skip,resource},transportMismatch,resource,
+        inProcessResource,workerResource,inProcessState:observed.inProcess,workerState:observed.worker});`]]);
   const grade = dir => {
     const log = [];
     const reader = dir === earlierCopy ? caseReaders.earlier : caseReaders.repair;

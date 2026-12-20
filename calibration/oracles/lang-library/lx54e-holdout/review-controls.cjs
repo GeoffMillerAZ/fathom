@@ -165,17 +165,42 @@ for (const [type, separator] of [['bare-cr','\r'],['line-separator','\u2028'],['
   assert.deepEqual(parsed.separators,[type]);
 }
 function b8(expectation,inProcess,worker) {
-  const stat = {issues:{},separatorFiles:{},separatorControls:{},offered:0,graded:0,bodyless:0,shapes:{},shapeStats:{}};
+  const stat = {issues:{},separatorFiles:{},separatorControls:{},wholeFileControls:{},unlistedWholeFileWithholds:{},withheldFiles:{},offered:0,graded:0,bodyless:0,shapes:{},shapeStats:{}};
+  stat._baseStats={refused:new Set(),byShape:Object.fromEntries(shapes.map(name=>[name,{refused:new Set()}]))};
   gradeNode(expectation,inProcess,worker,stat,[]);
   return stat;
 }
 const product = symbols => ({result:{dialect:'typescript',symbols}});
 const accepted = {filename:file,shape:[p]};
 const exact = product([symbol(p)]);
-assert.equal(b8(accepted,exact,exact).graded,1);
+const normalRead=b8(accepted,exact,exact);
+assert.equal(normalRead.graded,1);
+assert.deepEqual(normalRead.unlistedWholeFileWithholds,{});
+assert.deepEqual(normalRead.wholeFileControls,{});
+const readerOnlySkip=b8(accepted,{result:{skipped:'generated'}},exact);
+assert.equal(readerOnlySkip.unlistedWholeFileWithholds.generated,1);
+assert.equal(Object.values(readerOnlySkip.unlistedWholeFileWithholds).reduce((a,b)=>a+b,0),1);
+assert.equal(readerOnlySkip.issues['unlisted-whole-file-withhold'],undefined);
+const bothReaderSkip=b8(accepted,{result:{skipped:'generated'}},{result:{skipped:'generated'}});
+assert.equal(bothReaderSkip.unlistedWholeFileWithholds.generated,1);
+const readerOnlyIncomplete=b8(accepted,{result:{incomplete:true,symbols:[]}},exact);
+assert.equal(readerOnlyIncomplete.unlistedWholeFileWithholds['unlisted:incomplete'],1);
+const readerOnlyControlSkip=b8({...accepted,control:true},{result:{skipped:'generated'}},exact);
+assert.equal(readerOnlyControlSkip.wholeFileControls.generated,1);
+assert.deepEqual(readerOnlyControlSkip.unlistedWholeFileWithholds,{});
 const predictedSkipStat={issues:{},separatorFiles:{},separatorControls:{},offered:0,graded:0,bodyless:0,shapes:{},withheldFiles:{}};
 gradeNode({filename:file,shape:[],skip:'generated'}, {result:{skipped:'generated'}}, {result:{skipped:'generated'}}, predictedSkipStat, []);
 assert.equal(predictedSkipStat.withheldFiles['skip:generated'],1);
+assert.deepEqual(predictedSkipStat.unlistedWholeFileWithholds,{});
+const expectedSkip=b8({...accepted,skip:'generated'},{result:{skipped:'generated'}},{result:{skipped:'generated'}});
+assert.equal(expectedSkip.withheldFiles['skip:generated'],1);
+assert.deepEqual(expectedSkip.unlistedWholeFileWithholds,{});
+const resourceRefusal={result:{incomplete:true,notes:["extractor error: the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached"],symbols:[]}};
+const expectedResource=b8(accepted,resourceRefusal,resourceRefusal);
+assert.equal(expectedResource.withheldFiles['resource-refusal'],1);
+assert.deepEqual(expectedResource.unlistedWholeFileWithholds,{});
+const incompleteWithSymbols=b8(accepted,{result:{incomplete:true,symbols:[symbol(p)]}},exact);
+assert.deepEqual(incompleteWithSymbols.unlistedWholeFileWithholds,{});
 const duplicateNative=b8({filename:file,shape:[p,p]},exact,exact);
 assert.equal(duplicateNative.issues['duplicate-span'],1);
 for (const [field,value,issue] of [['name','neighbor','wrong-name'],['kind','JSMethod','wrong-kind']]) {

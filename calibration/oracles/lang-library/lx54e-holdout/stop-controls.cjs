@@ -108,8 +108,9 @@ assert.equal(stopResult.instrument, stopped.receipt.instrument);
 assert.deepEqual(stopResult.wholeFileWithholds, { native: stopped.receipt.wholeFileWithholds, product: {}, unlisted: {} });
 // The earlier bars are the clean campaign's bars before its campaign-wide resource guard annotated them.
 for (const key of ['b2', 'b3', 'b5', 'b6']) {
-  const { campaignResourceShare, campaignResourceGuard, ...before } = cleanResult.bars[key];
+  const { campaignResourceShare, campaignResourceGuard, campaignBaseFileResource, ...before } = cleanResult.bars[key];
   assert.equal(campaignResourceGuard, false);
+  if (campaignBaseFileResource) assert.equal(campaignBaseFileResource.tripped, false);
   assert.equal(JSON.stringify(stopResult.bars[key]), JSON.stringify(before), key + ' is unchanged by the stop');
 }
 

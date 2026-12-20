@@ -589,6 +589,13 @@ function gradeNode(expectation,row,worker,stat,privateLog) {
   const subject=/^source-(\d+)-/.exec(file)?.[1]||'unknown';
   const refusalDenom=stat.refusalDenominators?.[subject];
   const resource = isResourceRefusal(row) && isResourceRefusal(worker) && refusalReason(row)===refusalReason(worker);
+  if(!expectation.skip && !expectation.reason && !resource) {
+    const unlistedSkip=[row,worker].find(result=>typeof result?.result?.skipped==='string'&&result.result.skipped);
+    const incompleteWithoutSymbols=[row,worker].some(result=>result?.result?.incomplete===true&&
+      !rawSymbols(result).some(present));
+    const category=unlistedSkip?.result.skipped||(incompleteWithoutSymbols?'unlisted:incomplete':null);
+    if(category) bump(expectation.control?(stat.wholeFileControls ||= {}):(stat.unlistedWholeFileWithholds ||= {}),category);
+  }
   if(expectation.control && resource) recordControlResourceRefusal(stat,'b8',file,observed,privateLog);
   if(resource && !expectation.control && (expectation.skip || expectation.reason)) {
     stat.baseResourceFiles ||= {};
