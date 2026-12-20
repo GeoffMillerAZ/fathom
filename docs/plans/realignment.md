@@ -161,7 +161,7 @@ Hazard rows are not copied here:
 - Goal: each capability proven alone, then together, with proof that cannot go stale in silence.
 - Done when: the proof-program design's sequence is read.
 - Proof: BEN-n readings. The first paid dollar goes to false-done on tasks with rows that are false by construction.
-- Rows: BEN-1 to BEN-11 in `docs/plans/proof-program.md` (decision ADR-101, design `docs/design/proof-program.md`). BEN-10 is the
+- Rows: BEN-1 to BEN-12 in `docs/plans/proof-program.md` (decision ADR-101, design `docs/design/proof-program.md`). BEN-10 is the
   public hazard benchmark and BEN-11 a reading benchmark. BEN-5 gains false-by-construction rows for configuration dialects and a
   lane of its own. BEN-9 and FCT-8 gain the catalog digest and version binding on a hazard fact.
 - Deletes (RM-D5): a bench program (the merge of strengths, prep, labs, context and review into one driver and one ledger).
@@ -221,6 +221,8 @@ Nothing here starts before its entry condition holds. This is a queue, not a pla
 - [ ] The computed catalog of services, owners, dependencies and called services (ADR-051's U10) {id: FCT-9, symbol: BuildServiceCatalog, package: internal/syslink, needs: "FCT-2,FCT-5"}
 - [ ] (op) Read TQ-M3 (`docs/plans/test-intelligence.md`): foreign coverage ingested for five languages, blocks joined to symbols. NOW, a reading lane. It is the one pairing reading that needs no build {id: FCT-10, oracle: lexical, path: docs/bench/readings/realignment/fct-10-foreign-coverage.md, pattern: "^FCT-10 verdict:"}
 - [ ] A `referenced` criterion for configuration symbols, so a plan row can bind a pipeline job, a task target or a config key. It never satisfies `wired` (I57). Proof: the tools' own unused and dangling checks. ENTRY: the census of plan rows that bind config symbols, a count over the plan files. Covers which job runs which target and dead configuration. A cross-file resolver for config dialects (E16) stays in the library register until this census shows use {id: FCT-11, symbol: ReferencedCriterion, package: internal/verify}
+- [ ] (op) Built-in inference compared: codebase-memory, at a pinned version, on PU-M11's TypeScript and JavaScript subjects and SCIP truth, beside fathom's no-SCIP fallback and imported SCIP. It claims typed calls with no outside indexer, so the verdict says whether FCT-1's setup step stays (KEEP-SCIP) or a resolver of our own earns a design (DESIGN), by a bar fixed before the run. Free, no daemon, a reading lane (4 / 2 / 1) {id: FCT-12, oracle: lexical, path: docs/bench/readings/realignment/fct-12-built-in-inference.md, pattern: "^FCT-12 verdict: (KEEP-SCIP|DESIGN)", needs: "project-understanding.md#PU-M11"}
+- [-] FCT-13 Show the receiver text on a heuristic caller, read from the cited line at answer time with no stored column (2 / 2 / 1) {id: FCT-13, disposition: deferred, reason: "PU-C1 sets common-name callers apart first and may be enough", trigger: "PU-C1 has landed and a committed reading shows agents still opening the call sites of common-name callers"}
 
 ### PG-6 Fleet picture
 
@@ -255,6 +257,8 @@ Nothing here starts before its entry condition holds. This is a queue, not a pla
 - [ ] Bench preregistration and grader for the named-query question set. Gains the infrastructure question family, which enters after HZ-9 is read {id: UND-7, symbol: GradeAnchorMatch, package: internal/benchprep, needs: "UND-2"}
 - [ ] (op) The public reading, on the public benchmarks of ADR-085 {id: UND-M1, oracle: lexical, path: docs/bench/readings/realignment/und-m1-public.md, pattern: "^UND-M1 verdict:", needs: "UND-7,ENG-5,WIR-1"}
 - [ ] (op) The thesis arm against a query-time model tool: accuracy by anchor match, cost per question, and the same answer on a second run (V-M6) {id: UND-M2, oracle: lexical, path: docs/bench/readings/realignment/und-m2-thesis-arm.md, pattern: "^UND-M2 verdict:", needs: "UND-7,UND-M1,ENG-5,WIR-1"}
+- [ ] (op) Ranked code search, read before any build: keyword ranking over symbol-sized units in a scratch index, against grep and fathom's current lookups, on Semble's public retrieval suite at a pinned commit, with Semble as the outside reference. nDCG@10 and recall per question type, with the bar fixed in a preregistration before the run. Free, no daemon, no model, no product table. NOW, a reading lane that does not wait on this program's entry. It grades ranking only and supports no claim about agents (V-N1) (4 / 2 / 1) {id: UND-M4, oracle: lexical, path: docs/bench/readings/realignment/und-m4-ranked-code-search.md, pattern: "^UND-M4 verdict: (BUILD|REFUSE)"}
+- [-] UND-8 Ranked code search in the product, as an additive `kind` on the registered `search` tool, with no embeddings (ADR-041) and no new tool (law 4) (3 / 3 / 3) {id: UND-8, disposition: deferred, reason: "it needs an index, which the table freeze blocks, and no reading yet shows that ranking beats grep", trigger: "UND-M4 reads BUILD and ENG-3 has landed with a cost row for the index"}
 
 ### PG-8 Wiring
 
@@ -332,6 +336,23 @@ PG-3 keeps the delivery rows. The two roadmaps cross at the rows listed at the e
 - [ ] Default-on for a capability only when its card has outcome proof {id: TUN-2, symbol: DefaultOnGate, package: internal/config, needs: "TUN-1"}
 - [ ] (op) Held-out confirmation of each tuned knob {id: TUN-3, oracle: lexical, path: docs/bench/readings/realignment/tun-3-held-out.md, pattern: "^TUN-3 verdict:", needs: "TUN-2"}
 - [ ] (op) One team outside the owner's fleet runs the gate for four weeks and files what broke (V-M7) {id: TUN-4, oracle: lexical, path: docs/bench/readings/realignment/tun-4-outside-team.md, pattern: "^TUN-4 verdict:", needs: "TUN-2"}
+
+### Peer features, placed (2026-12-20)
+
+From `docs/assessments/2026-12-20-vera-probe-and-peers.md`. Order is by what a late start would cost, then value, effort and
+risk. None of it precedes the core programs: PG-1 stays first, and no item here takes a main-thread slot from ENG-1 or ENG-2.
+
+| Order | Item | Rating | When | Why there |
+|---|---|---|---|---|
+| 1 | BEN-12 context left resident, per bench cell | 3 / 1 / 1 | H0 exit, before BEN-M7 | A paid cell without it cannot be compared later |
+| 2 | FCT-12 built-in inference compared | 4 / 2 / 1 | Once PU-M11 reads | Free. It can save or confirm the SCIP setup step |
+| 3 | UND-M4 ranked code search, read | 4 / 2 / 1 | Now, a reading lane | Free. It decides UND-8 |
+| 4 | F95's candidate server, Semble, for PU-M3 | 3 / 1 / 1 | With PU-M3 | The arm exists. It waits on PU-M1 and spend |
+| 5 | LAB-M2d's arm that says when not to use fathom | 3 / 1 / 2 | With LAB-M2d | Waits on the owner's spend envelope |
+| 6 | UND-8 ranked code search, built | 3 / 3 / 3 | Deferred | Waits on UND-M4 and ENG-3 |
+| 7 | FCT-13 receiver on a guessed caller | 2 / 2 / 1 | Deferred | PU-C1 may be enough |
+
+Not scheduled: skipping code already sent (F87). RO-M19 read it at 0.40% against a 1% bar.
 
 ### Library crossings
 
@@ -465,6 +486,7 @@ WIR-1 wire stamp + BEN-2 readiness harnesses -> paid proof steps
 
 Beside the engine fix, in wave 1, reading lanes only:
 HZ-1 first (its finding is live) -> HZ-0, FCT-10, UND-M3 (the census), CHG-M2 (cold latency)
+  -> then UND-M4 (ranked code search) and FCT-12 (after PU-M11), neither on the path of anything above
 Then CHG-8 in the hooks lane, and the library's fact rows and HZ-10 (with IF-13) give the first Terraform reading.
 ```
 

@@ -124,6 +124,7 @@ and `graphify-comparison.html`); they may move in later with link updates.
 
 
 | 2026-11-14 | [benchmark-validity](2026-11-14-benchmark-validity.md) | Historical readings cannot establish present empirical wins or refusals without valid fresh evidence. Atomic reading owners and explicit missing-owner work preserve that boundary | Proposed ADR-108/109 and ENV plan |
+| 2026-12-20 | [vera-probe-and-peers](2026-12-20-vera-probe-and-peers.md) | Vera and Probe find code, fathom resolves relations and checks claims. Ranked code search is read before it is built, and repeat suppression stays unbuilt | Rows BEN-12, FCT-12, FCT-13, UND-M4, UND-8; LAB-M2d; F87, F95 |
 
 ## Companion pages
 

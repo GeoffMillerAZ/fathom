@@ -41,7 +41,8 @@ taken twice. Each paid row waits on `realignment.md#ENG-5` (RT-M15 passing) and 
 
 - [ ] Subject admission rules per subject (applications before libraries, development and held-out splits) and the task bank of seven families: PLAN, HAZ, FIX, LOC, REV, LANE, ASK, each with an oracle fathom does not own. Gains false-by-construction rows for configuration dialects (development split only) and a lane of its own, since the benchmarks below wait on it {id: BEN-5, symbol: AdmitSubject, package: internal/benchledger, needs: BEN-1}
 - [ ] Statistics: three outcomes (confirmed, refuted, inconclusive), equivalence tests for predicted nulls, Holm across primaries, a noise floor, a power table, and pins on every cell {id: BEN-6, symbol: ClassifyOutcome, package: internal/benchstats, needs: BEN-1}
-- [ ] (op) A/A reading: one arm against itself sets the noise floor, and one shakedown gives the power table that sets n (spend cap per OQ10) {id: BEN-M7, oracle: lexical, path: docs/bench/readings/proof-program/m7-noise-floor.md, pattern: "^BEN-M7 verdict:", needs: "BEN-2,BEN-5,BEN-6,realignment.md#ENG-5,realignment.md#WIR-1"}
+- [ ] Context left behind, on every cell: context tokens at the last model turn and at the peak, from the usage fields the stream already carries, beside tokens processed, with compactions counted. A tool can lower one and raise the other. It lands before the first paid cell (3 / 1 / 1) {id: BEN-12, symbol: ResidentContextTokens, package: internal/benchledger, needs: BEN-1}
+- [ ] (op) A/A reading: one arm against itself sets the noise floor, and one shakedown gives the power table that sets n (spend cap per OQ10) {id: BEN-M7, oracle: lexical, path: docs/bench/readings/proof-program/m7-noise-floor.md, pattern: "^BEN-M7 verdict:", needs: "BEN-2,BEN-5,BEN-6,BEN-12,realignment.md#ENG-5,realignment.md#WIR-1"}
 
 ## Phase 4: outcome proof, together, liveness
 

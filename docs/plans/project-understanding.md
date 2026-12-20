@@ -105,7 +105,7 @@ decision 6). Lanes: controller, owner, cloud, codex, api.
 ### Understanding and incidents
 
 - [ ] (op) PU-M2: ORCA-bench's code-bearing tasks, one general agent with and without fathom on a local channel; KEEP when the anchor match against the benchmark's root-cause key beats the arm without fathom at its minimum detectable effect; the benchmark's own score is a labelled secondary; CUT leaves evidence cards not positioned for RCA (lane: api, on the owner's cap) {id: PU-M2, oracle: lexical, path: docs/bench/readings/understanding/orca-ablation.md, pattern: "^PU-M2 verdict: (KEEP|CUT|UNDERPOWERED)", needs: "PU-B0,PU-B4"}
-- [ ] (op) PU-M3: arms A2 (A1 plus the intent trace and, if built, the why card) on T3 and A3 (A1 plus the named meaning-search server) on T1, each against A1; A2 KEEP at T3's minimum detectable effect, else `include: why` leaves under a `gone:` row; A3 above A1 on T1 promotes F95 (docs only) (lane: api, on the owner's cap) {id: PU-M3, oracle: lexical, path: docs/bench/readings/understanding/arms.md, pattern: "^PU-M3 verdict: (KEEP|CUT|UNDERPOWERED)", needs: "PU-M1,PU-W4"}
+- [ ] (op) PU-M3: arms A2 (A1 plus the intent trace and, if built, the why card) on T3 and A3 (A1 plus the named meaning-search server, F95's candidate unless the prereg says why not) on T1, each against A1; A2 KEEP at T3's minimum detectable effect, else `include: why` leaves under a `gone:` row; A3 above A1 on T1 promotes F95 (docs only) (lane: api, on the owner's cap) {id: PU-M3, oracle: lexical, path: docs/bench/readings/understanding/arms.md, pattern: "^PU-M3 verdict: (KEEP|CUT|UNDERPOWERED)", needs: "PU-M1,PU-W4"}
 
 ### Review (ADR-088)
 
