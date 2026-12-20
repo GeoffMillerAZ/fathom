@@ -353,6 +353,7 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	if err != nil {
 		res.Notes = append(res.Notes, errorNote(err))
 		res.Incomplete = true
+		res.Stop = stopOf(err)
 	}
 	if ex.Incomplete != "" {
 		res.Notes = append(res.Notes, "incomplete: "+scrubNote(ex.Incomplete))
@@ -463,6 +464,22 @@ func errorNote(err error) string {
 		line = line[:200]
 	}
 	return "extractor error: " + scrubNote(strings.TrimSpace(line))
+}
+
+// stopOf is the Stop reason of an extractor's error for the whole file: the
+// budget of the engine's BudgetError, or "" for any other failure (LX-54s).
+func stopOf(err error) string {
+	var be *tsengine.BudgetError
+	if !errors.As(err, &be) {
+		return ""
+	}
+	switch be.Budget {
+	case tsengine.BudgetMemory:
+		return StopMemory
+	case tsengine.BudgetTime:
+		return StopTime
+	}
+	return ""
 }
 
 func newResult(path string) Result {

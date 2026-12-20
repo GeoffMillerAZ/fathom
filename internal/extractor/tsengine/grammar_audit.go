@@ -40,7 +40,7 @@ func NewGrammarAuditParser(ctx context.Context, raw []byte, spec GrammarAuditSpe
 		return nil, fmt.Errorf("tsengine: audit compile: %w", err)
 	}
 	defer cm.Close(ctx)
-	mod, err := r.InstantiateModule(ctx, cm, wazeroModuleConfig())
+	mod, mem, err := instantiate(ctx, r, cm)
 	if err != nil {
 		return nil, fmt.Errorf("tsengine: audit instantiate: %w", err)
 	}
@@ -53,7 +53,7 @@ func NewGrammarAuditParser(ctx context.Context, raw []byte, spec GrammarAuditSpe
 		ownedModules.Add(-1)
 		return nil, e
 	}
-	p := &Parser{ctx: ctx, mod: mod, fns: make(map[string]*api.Function, len(requiredExports)+len(probeExports))}
+	p := &Parser{ctx: ctx, mod: mod, mem: mem, fns: make(map[string]*api.Function, len(requiredExports)+len(probeExports))}
 	for _, name := range requiredExports {
 		fn := mod.ExportedFunction(name)
 		if fn == nil {

@@ -129,7 +129,7 @@ func newRuntime(ctx context.Context, dir string) (wazero.Runtime, wazero.Compila
 	// via tree-sitter's own progress callback, so wazero's loop-back-edge
 	// termination checks — measured ~3x slower corpus-wide when tried —
 	// are not needed. See DefaultParseTimeout's doc.
-	cfg = cfg.WithMemoryLimitPages(MemoryLimit())
+	cfg = cfg.WithMemoryLimitPages(wasm32Pages) // the limit is held per module by its allocator (memlimit.go)
 	var cache wazero.CompilationCache
 	if dir != "" {
 		c, err := wazero.NewCompilationCacheWithDir(dir)

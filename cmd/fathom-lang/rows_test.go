@@ -351,7 +351,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		tags []string
 	}
 	resultScalars := []string{"dialect", "language", "skipped", "level", "incomplete"}
-	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes", "syntax_errors", "syntax_error_count"}) {
+	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes", "stop", "syntax_errors", "syntax_error_count"}) {
 		t.Errorf("lang.Result's JSON tags changed to %v: extend the schemas, the rows and this guard", got)
 	}
 	check := func(which string, doc map[string]any, shapes []shape) {
@@ -367,6 +367,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					tag == "body_token_count" && s.def == "SymbolRow" ||
 					tag == "expected" && (s.def == "SyntaxError" || s.def == "SyntaxErrorRow") ||
 					tag == "syntax_errors" && s.def == "Result" ||
+					tag == "stop" && s.def == "Result" || // LX-54s: omitted unless an engine budget ended the read
+
 					tag == "syntax_error_count" && (s.def == "Result" || s.def == "FileRow" || s.def == "Outline")
 				// LX-53b N-D6: the outline's unfit count is omitted when 0 and for every dialect but TypeScript and JavaScript.
 				// LX-6: the doc span is additive and omitted when 0 (none or unknown).

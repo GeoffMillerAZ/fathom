@@ -56,7 +56,7 @@ defer r.Close()
 
 res, err := r.Extract(ctx, lang.File{Path: "main.tf", Src: src, Siblings: paths})
 // res.Dialect, res.Language, res.Skipped (binary, oversize, generated, ambiguous, unclassified, not-linked, busy, read-deadline), res.Symbols,
-// res.References, res.Unresolved, res.Facts, res.Level, res.Incomplete, res.Notes
+// res.References, res.Unresolved, res.Facts, res.Level, res.Incomplete, res.Notes, res.Stop (module-memory-limit, parse-deadline)
 
 for _, d := range r.Dialects() { /* id, kind, engine, matches, measured level and grade */ }
 ```

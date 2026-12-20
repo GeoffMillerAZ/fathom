@@ -13,6 +13,16 @@ const (
 	SkipDeadline     = "read-deadline" // the read passed its deadline and was abandoned, so nothing it read is returned
 )
 
+// Stop reasons: the closed set Result.Stop holds (LX-54s). A stop names the
+// engine budget that ended the read of the whole file, decided by the engine
+// from what it observed of the grammar module, never from a note's text.
+// "memory-limit" is not among them: that value keeps its meaning of the
+// supervised child's process ceiling (fathom-lang -max-memory).
+const (
+	StopMemory = "module-memory-limit" // the grammar module's linear memory limit refused a grow
+	StopTime   = "parse-deadline"      // the engine's parse and query deadline (ParseTimeout) expired
+)
+
 // RangeWithheld reasons: the closed set Fact.RangeWithheld,
 // Reference.RangeWithheld and Unresolved.RangeWithheld hold, and a link
 // operand's withheld (LX-55b). The reader sets every reason but
@@ -87,6 +97,12 @@ type Result struct {
 	// the result. Empty when nothing did. A note carries a reason and a line,
 	// never the file's text.
 	Notes []string `json:"notes"`
+	// Stop is a Stop reason when an engine budget ended the read of the whole
+	// file, and "" otherwise. It is set with Incomplete, beside the note that
+	// names the budget. A budget spent inside an injected range, a skip
+	// (read-deadline, busy) and a supervised child that was killed carry no
+	// stop. Omitted when empty.
+	Stop string `json:"stop,omitempty"`
 	// SyntaxErrors gives the positions SyntaxErrorCount counts, up to 50. An
 	// empty non-nil slice means a syntax check completed and found nothing.
 	// A nil slice with a count above zero means a dialect whose grammar is

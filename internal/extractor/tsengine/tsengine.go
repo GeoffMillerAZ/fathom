@@ -154,7 +154,7 @@ func (p *Parser) budgeted(err error) error {
 	}
 	pages := p.modulePages()
 	stopModulePages.Store(pages)
-	if pages >= MemoryLimit() {
+	if p.mem.refusedGrow() || pages >= MemoryLimit() {
 		return &BudgetError{Budget: BudgetMemory, Err: err}
 	}
 	return err
@@ -288,6 +288,7 @@ func compilerSupported() bool {
 type Parser struct {
 	ctx       context.Context
 	mod       api.Module
+	mem       *limitedMemory // the module's host allocator, which holds the memory limit
 	fns       map[string]*api.Function
 	langPtr   uint32
 	parserPtr uint32
@@ -358,7 +359,7 @@ func NewParser(ctx context.Context, grammar, entryPoint string) (*Parser, error)
 		cg.release()
 		return nil, err
 	}
-	mod, err := r.InstantiateModule(ctx, cg.cm, wazeroModuleConfig())
+	mod, mem, err := instantiate(ctx, r, cg.cm)
 	cg.release()
 	if err != nil {
 		return nil, fmt.Errorf("tsengine: instantiate %q: %w", grammar, err)
@@ -373,7 +374,7 @@ func NewParser(ctx context.Context, grammar, entryPoint string) (*Parser, error)
 		return nil, err
 	}
 
-	p := &Parser{ctx: ctx, mod: mod, fns: make(map[string]*api.Function, len(requiredExports))}
+	p := &Parser{ctx: ctx, mod: mod, mem: mem, fns: make(map[string]*api.Function, len(requiredExports))}
 	for _, name := range requiredExports {
 		fn := mod.ExportedFunction(name)
 		if fn == nil {
@@ -436,6 +437,7 @@ func (p *Parser) call(name string, args ...uint64) ([]uint64, error) {
 	if p.closed.Load() {
 		return nil, fmt.Errorf("tsengine: call %s: parser closed", name)
 	}
+	p.mem.beginCall()
 	fn, ok := p.fns[name]
 	if !ok {
 		return nil, fmt.Errorf("tsengine: internal error: export %q not resolved", name)
@@ -443,7 +445,11 @@ func (p *Parser) call(name string, args ...uint64) ([]uint64, error) {
 	res, err := (*fn).Call(p.ctx, args...)
 	if err != nil {
 		stopModulePages.Store(p.modulePages())
-		return nil, fmt.Errorf("tsengine: call %s: %w", name, err)
+		err = fmt.Errorf("tsengine: call %s: %w", name, err)
+		if p.mem.refusedGrow() { // the module's allocator refused a grow in this call
+			return nil, &BudgetError{Budget: BudgetMemory, Err: err}
+		}
+		return nil, err
 	}
 	return res, nil
 }
@@ -512,7 +518,11 @@ func (p *Parser) malloc(n uint32) (uint32, error) {
 	ptr := uint32(res[0])
 	if ptr == 0 && n > 0 {
 		stopModulePages.Store(p.modulePages())
-		return 0, fmt.Errorf("tsengine: malloc(%d) returned null", n)
+		err := fmt.Errorf("tsengine: malloc(%d) returned null", n)
+		if p.mem.refusedGrow() {
+			return 0, &BudgetError{Budget: BudgetMemory, Err: err}
+		}
+		return 0, err
 	}
 	return ptr, nil
 }
