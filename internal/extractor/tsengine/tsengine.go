@@ -137,7 +137,7 @@ func (e *BudgetError) Unwrap() error { return e.Err }
 func (e *BudgetError) Reason() string {
 	switch e.Budget {
 	case BudgetMemory:
-		return fmt.Sprintf("the grammar module's memory limit (%d MiB, MemoryLimitPages) was reached", MemoryLimitPages*64/1024)
+		return fmt.Sprintf("the grammar module's memory limit (%d MiB, MemoryLimitPages) was reached", MemoryLimit()*64/1024)
 	case BudgetTime:
 		return fmt.Sprintf("the %v parse and query deadline (ParseTimeout) expired", ParseTimeout)
 	}
@@ -152,18 +152,33 @@ func (p *Parser) budgeted(err error) error {
 	if err == nil || errors.As(err, &be) {
 		return err
 	}
-	var pages uint32
-	func() {
-		defer func() { _ = recover() }()
-		if m := p.mod.Memory(); m != nil {
-			pages = m.Size() / 65536
-		}
-	}()
-	if pages >= MemoryLimitPages {
+	pages := p.modulePages()
+	stopModulePages.Store(pages)
+	if pages >= MemoryLimit() {
 		return &BudgetError{Budget: BudgetMemory, Err: err}
 	}
 	return err
 }
+
+// modulePages is the module's linear memory in 64 KiB pages, or 0 when it
+// cannot be read (a closed module).
+func (p *Parser) modulePages() (pages uint32) {
+	defer func() { _ = recover() }()
+	if m := p.mod.Memory(); m != nil {
+		pages = m.Size() / 65536
+	}
+	return pages
+}
+
+// stopModulePages is the module's size, in 64 KiB pages, when the last call
+// that failed returned (StopModulePages).
+var stopModulePages atomic.Uint32
+
+// StopModulePages returns the grammar module's linear memory, in 64 KiB
+// pages, when the last engine call that failed in this process returned: the
+// instrument a test reads to show whether a stop happened with the module at
+// the memory limit or under it (T175-R4 b). Zero before any failure.
+func StopModulePages() uint32 { return stopModulePages.Load() }
 
 // MemoryLimitPages caps every grammar module's linear memory (RT-107,
 // docs/design/responsible-tenant.md §7.2): 1024 pages of 64 KiB = 64 MiB.
@@ -427,6 +442,7 @@ func (p *Parser) call(name string, args ...uint64) ([]uint64, error) {
 	}
 	res, err := (*fn).Call(p.ctx, args...)
 	if err != nil {
+		stopModulePages.Store(p.modulePages())
 		return nil, fmt.Errorf("tsengine: call %s: %w", name, err)
 	}
 	return res, nil
@@ -495,6 +511,7 @@ func (p *Parser) malloc(n uint32) (uint32, error) {
 	}
 	ptr := uint32(res[0])
 	if ptr == 0 && n > 0 {
+		stopModulePages.Store(p.modulePages())
 		return 0, fmt.Errorf("tsengine: malloc(%d) returned null", n)
 	}
 	return ptr, nil

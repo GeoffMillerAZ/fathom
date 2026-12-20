@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tetratelabs/wazero"
@@ -24,6 +25,9 @@ var (
 	cacheDir    string // "" = no compilation cache (the default)
 	runtimeMade bool
 )
+
+// memoryLimitPages is the limit MemoryLimit reports (T175-R4 a).
+var memoryLimitPages = func() *atomic.Uint32 { v := new(atomic.Uint32); v.Store(MemoryLimitPages); return v }()
 
 // wazeroVersion is the go.mod version of github.com/tetratelabs/wazero.
 // A constant, not debug.ReadBuildInfo: test binaries carry no dependency
@@ -79,6 +83,31 @@ func EnableCompilationCacheDir(dir string) error {
 	return nil
 }
 
+// LowerMemoryLimitPages lowers the grammar module memory limit for this
+// process to pages (64 KiB each). The limit is one value: the runtime
+// config, budgeted and BudgetError.Reason all read it through
+// MemoryLimit. It only lowers: a value of zero or above the limit in force
+// is refused. Like EnableCompilationCacheDir it must run before the first
+// parser is made, because the process runtime is built once; a later call is
+// refused. No exported function or option of pkg/lang calls it, so no
+// library caller can raise or move the limit (T175-R4).
+func LowerMemoryLimitPages(pages uint32) error {
+	cacheMu.Lock()
+	defer cacheMu.Unlock()
+	if runtimeMade {
+		return fmt.Errorf("tsengine: memory limit lowered after the runtime was built; call it before the first parse")
+	}
+	if cur := memoryLimitPages.Load(); pages == 0 || pages > cur {
+		return fmt.Errorf("tsengine: memory limit of %d pages refused: it may only be lowered, from %d pages", pages, cur)
+	}
+	memoryLimitPages.Store(pages)
+	return nil
+}
+
+// MemoryLimit is the grammar module memory limit in force, in 64 KiB pages:
+// MemoryLimitPages unless LowerMemoryLimitPages lowered it.
+func MemoryLimit() uint32 { return memoryLimitPages.Load() }
+
 // CompilationCacheDir is the cache directory in force, or "" when off.
 func CompilationCacheDir() string {
 	cacheMu.Lock()
@@ -100,7 +129,7 @@ func newRuntime(ctx context.Context, dir string) (wazero.Runtime, wazero.Compila
 	// via tree-sitter's own progress callback, so wazero's loop-back-edge
 	// termination checks — measured ~3x slower corpus-wide when tried —
 	// are not needed. See DefaultParseTimeout's doc.
-	cfg = cfg.WithMemoryLimitPages(MemoryLimitPages)
+	cfg = cfg.WithMemoryLimitPages(MemoryLimit())
 	var cache wazero.CompilationCache
 	if dir != "" {
 		c, err := wazero.NewCompilationCacheWithDir(dir)
