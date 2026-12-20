@@ -259,74 +259,68 @@ function compareReaderControlOutputs() {
     'reader-control T184 baseline is the a3b951d8e sealing instrument');
   const readerScratch=path.join(root,'reader-control-scratch');
   fs.mkdirSync(readerScratch,{recursive:true});
+  const expected=[
+    ['stopInRun.bars','run'],['stopInRun.base','run'],['stopInRun.nativeFacts','run'],
+    ['stopInRegrade','clean-run'],['stopInRegrade','regrade'],
+    ['stopInCarry','clean-run'],['stopInCarry','clean-regrade'],['stopInCarry','carry-run'],
+    ['captureInCarry','clean-run'],['captureInCarry','clean-regrade'],['captureInCarry','carry-run'],
+    ['captureInRegrade','clean-run'],['captureInRegrade','regrade'],
+  ].map(([control,stage])=>control+'/'+stage);
   for(const [tag,script] of [['baseline',path.join(r2Baseline,'reader-controls.cjs')],['repair',reader]]) {
+    const side=path.join(captures,tag); fs.mkdirSync(side);
     const r=cp.spawnSync(node,[script,runtime,readerScratch,readerEarlier],{encoding:'utf8',env:{...process.env,
-      FATHOM_LX54E_RUNTIME:runtime,T184_READER_CAPTURE_DIR:captures,T184_READER_CAPTURE_ALL:'1',T184_READER_SIDE:tag}});
+      FATHOM_LX54E_RUNTIME:runtime,T188_CAPTURE_DIR:side}});
     fs.writeFileSync(path.join(root,'reader-controls-'+tag+'.stdout'),r.stdout||'');
     fs.writeFileSync(path.join(root,'reader-controls-'+tag+'.stderr'),r.stderr||'');
     check(r.status===0,'reader-controls.cjs '+tag+' campaign fixtures complete ('+r.status+')');
   }
-  const readGroup=tag=>{
-    const dir=path.join(captures,tag); if(!fs.existsSync(dir)) return new Map();
-    return new Map(fs.readdirSync(dir).filter(f=>f.endsWith('.meta.json')).map(file=>{
-      const id=file.slice(0,-'.meta.json'.length),meta=json(path.join(dir,file));
-      return [id,{dir,meta,result:meta.result?json(path.join(dir,id+'.'+meta.result)):null,
-        plan:meta.plan?fs.readFileSync(path.join(dir,id+'.plan.json')):null,
-        receipt:meta.receipt?json(path.join(dir,id+'.preflight.json')):null}];
-    }));
-  };
-  const earlierCalls=readGroup('baseline'),repairCalls=readGroup('repair');
-  const keyOf=call=>{
-    if(!call.plan) return call.meta.mode+'|no-plan';
-    const parsed=JSON.parse(call.plan); delete parsed.instrument;
-    return call.meta.mode+'|'+sha(Buffer.from(JSON.stringify(parsed)));
-  };
-  const group=calls=>{
+  const loadSide=tag=>{
+    const dir=path.join(captures,tag), inventory=json(path.join(dir,'inventory.json'));
+    const keys=inventory.records.map(r=>r.control+'/'+r.stage);
+    check(isDeepStrictEqual(keys,expected),'reader-control '+tag+': exact ordered 13-key inventory');
     const result=new Map();
-    for(const call of calls.values()) { const key=keyOf(call); if(!result.has(key)) result.set(key,[]); result.get(key).push(call); }
-    for(const rows of result.values()) rows.sort((a,b)=>a.meta.id.localeCompare(b.meta.id));
+    for(const record of inventory.records) {
+      const key=record.control+'/'+record.stage, base=path.join(dir,record.control,record.stage);
+      const plan=fs.readFileSync(path.join(base,'private-plan.json'));
+      const receipt=json(path.join(base,'preflight.json'));
+      const output=record.resultPresent?json(path.join(base,record.resultName)):null;
+      result.set(key,{record,plan,receipt,output,base});
+    }
     return result;
   };
-  const beforeGroups=group(earlierCalls),afterGroups=group(repairCalls);
-  const keys=[...new Set([...beforeGroups.keys(),...afterGroups.keys()])].sort();
-  for(const key of keys) {
-    const beforeRows=beforeGroups.get(key)||[],afterRows=afterGroups.get(key)||[];
-    check(beforeRows.length===afterRows.length,'reader-control plan group '+key.slice(0,20)+': paired invocation counts match ('+
-      beforeRows.length+' / '+afterRows.length+')');
-    for(let i=0;i<Math.min(beforeRows.length,afterRows.length);i++) {
-      const before=beforeRows[i],after=afterRows[i],id=before.meta.id+'/'+after.meta.id;
-      if(!before.result||!after.result) {
-        console.log('  T186 reader-control '+id+' mode='+before.meta.mode+' result earlier='+(before.meta.result||'none')+
-          ' repair='+(after.meta.result||'none'));
-        continue;
-      }
-      const changes=fieldDiff(before.result,after.result);
-      const unexpected=changes.filter(p=>p!=='instrument'&&p!=='preflight'&&
-        !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
-      console.log('  T184 reader-control '+id+' actual changed fields: '+(changes.length?changes.join(', '):'(none)'));
-      check(unexpected.length===0,'reader-control '+id+': result fields stay within T184 allowances'+
-        (unexpected.length?' ('+unexpected.join(', ')+')':''));
-      const preflightChanged=before.result.preflight!==after.result.preflight;
-      const hasEvidence=Boolean(before.plan&&after.plan&&before.receipt&&after.receipt);
-      check(hasEvidence||!preflightChanged,'reader-control '+id+': changed preflight has its sealed plans and receipts');
-      if(!hasEvidence) continue;
-      const beforeHash=sha(before.plan),afterHash=sha(after.plan);
-      check(before.receipt.plan===beforeHash&&before.result.preflight===beforeHash,
-        'reader-control '+id+' earlier: receipt and result bind raw plan SHA-256');
-      check(after.receipt.plan===afterHash&&after.result.preflight===afterHash,
-        'reader-control '+id+' repair: receipt and result bind raw plan SHA-256');
-      if(preflightChanged) {
-        const a=JSON.parse(before.plan),b=JSON.parse(after.plan),ac=structuredClone(a),bc=structuredClone(b);
-        delete ac.instrument; delete bc.instrument;
-        const planDiff=fieldDiff(ac,bc);
-        console.log('  T186 reader-control '+id+' plan earlier='+beforeHash+' repair='+afterHash+
-          ' parsed differences except instrument='+(planDiff.length?planDiff.join(', '):'(none)'));
-        check(isDeepStrictEqual(ac,bc),'reader-control '+id+': parsed plans match except instrument');
-        check(a.instrument===before.meta.instrument&&b.instrument===after.meta.instrument,
-          'reader-control '+id+': plan instrument matches each sealing tree');
-      }
+  const before=loadSide('baseline'),after=loadSide('repair');
+  const presentByControl=new Map();
+  for(const key of expected) {
+    const a=before.get(key),b=after.get(key),label='reader-control '+key;
+    check(Boolean(a&&b),label+': both sides include key');
+    if(!a||!b) continue;
+    check(a.record.resultPresent===b.record.resultPresent,label+': result presence is symmetric');
+    if(!a.record.resultPresent&&!b.record.resultPresent) {
+      check(key==='stopInCarry/carry-run',label+': both absent only for the stopInCarry assertion');
+      console.log('  T188 '+label+': no result by design; assertion is "prior base in a carry: 0 product calls and no campaign-started"');
+      continue;
     }
+    presentByControl.set(a.record.control,(presentByControl.get(a.record.control)||0)+1);
+    if(!a.output||!b.output) continue;
+    const changes=fieldDiff(a.output,b.output);
+    console.log('  T188 '+label+' fields: '+(changes.length?changes.join(', '):'(none)'));
+    const unexpected=changes.filter(p=>p!=='instrument'&&p!=='preflight'&&
+      !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
+    check(unexpected.length===0,label+': only T184 census and T186 instrument/preflight fields differ'+
+      (unexpected.length?' ('+unexpected.join(', ')+')':''));
+    const hashA=sha(a.plan),hashB=sha(b.plan);
+    check(a.receipt.plan===hashA&&a.output.preflight===hashA,label+' baseline: receipt/result bind captured seal');
+    check(b.receipt.plan===hashB&&b.output.preflight===hashB,label+' candidate: receipt/result bind captured seal');
+    const parsedA=JSON.parse(a.plan),parsedB=JSON.parse(b.plan),withoutA=structuredClone(parsedA),withoutB=structuredClone(parsedB);
+    delete withoutA.instrument; delete withoutB.instrument;
+    check(isDeepStrictEqual(withoutA,withoutB),label+': captured parsed plans match except instrument');
+    check(parsedA.instrument===instrumentDigest(r2Baseline)&&parsedB.instrument===instrumentDigest(here),
+      label+': each captured instrument equals its sealing tree digest');
   }
+  for(const control of Object.keys({
+    'stopInRun.bars':1,'stopInRun.base':1,'stopInRun.nativeFacts':1,
+    stopInRegrade:1,stopInCarry:1,captureInCarry:1,captureInRegrade:1,
+  })) check((presentByControl.get(control)||0)>0,'reader-control '+control+': at least one result pair is present');
 }
 function candidateRegradeCarry(label, inst, prior) {
   const dir = path.join(root, label), r1 = path.join(dir, 'r1'), d2 = path.join(dir, 'd2');

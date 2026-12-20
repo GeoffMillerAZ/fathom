@@ -33,9 +33,18 @@ assert.ok(!fs.existsSync(path.join(earlier, 'plan-reader.cjs')), 'the earlier in
 const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-reader-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const keep = process.env.LX54E_KEEP_PLANS && path.resolve(process.env.LX54E_KEEP_PLANS);
-const campaignCapture = process.env.T184_READER_CAPTURE_DIR && path.resolve(process.env.T184_READER_CAPTURE_DIR);
-let captureActive = process.env.T184_READER_CAPTURE_ALL === '1';
-const captureCounts = new Map();
+const t188Capture = process.env.T188_CAPTURE_DIR && path.resolve(process.env.T188_CAPTURE_DIR);
+const t188StageOrder = {
+  'stopInRun.bars': ['run'],
+  'stopInRun.base': ['run'],
+  'stopInRun.nativeFacts': ['run'],
+  stopInRegrade: ['clean-run', 'regrade'],
+  stopInCarry: ['clean-run', 'clean-regrade', 'carry-run'],
+  captureInCarry: ['clean-run', 'clean-regrade', 'carry-run'],
+  captureInRegrade: ['clean-run', 'regrade'],
+};
+let t188Context = null;
+const t188Records = [];
 const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
 const sha = b => createHash('sha256').update(b).digest('hex');
 const read = f => fs.readFileSync(f, 'utf8');
@@ -107,7 +116,6 @@ const count = path.join(root, 'count'), argvLog = path.join(root, 'argv');
 let serial = 0;
 const fresh = name => path.join(root, name + '-' + (serial++));
 function holdout(inst, mode, args, env = {}, pre = []) {
-  const tag = inst === here ? (process.env.T184_READER_SIDE || 'repair') : inst === earlier ? 'earlier' : 'mutant';
   const privateAt = args.indexOf('--private');
   const priorAt = args.indexOf('--prior');
   const sourceDir = mode === 'regrade' && priorAt >= 0 ? args[priorAt + 1] : privateAt >= 0 ? args[privateAt + 1] : null;
@@ -122,27 +130,41 @@ function holdout(inst, mode, args, env = {}, pre = []) {
     env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, LX54E_COUNT: count, LX54E_ARGV: argvLog, LX54E_REASON: resourceReason, ...env },
   });
   const out = { ...result, calls: Number(read(count).trim()), argv: read(argvLog).split('\n').filter(Boolean) };
-  if (campaignCapture && captureActive) {
-    const callNumber = (captureCounts.get(tag) || 0) + 1;
-    captureCounts.set(tag, callNumber);
-    const callId = tag + '-' + String(callNumber).padStart(4, '0');
-    const dir = path.join(campaignCapture, tag);
-    fs.mkdirSync(dir, { recursive: true });
-    const plan = initialPlan || (planPath && fs.existsSync(planPath) ? fs.readFileSync(planPath) : null);
-    const receipt = initialReceipt || (receiptPath && fs.existsSync(receiptPath) ? fs.readFileSync(receiptPath) : null);
+  if (t188Capture && t188Context && inst === here && (mode === 'run' || mode === 'regrade')) {
+    const { control, stages, index } = t188Context;
+    if (index >= stages.length) throw Error('T188 unexpected invocation ' + control + '/' + mode);
+    const stage = stages[index];
+    t188Context.index++;
+    if (!initialPlan || !initialReceipt) throw Error('T188 missing seal-time plan or receipt for ' + control + '/' + stage);
     const resultName = mode === 'regrade' ? 'regrade-result.json' : 'campaign-result.json';
     const resultPath = privateAt >= 0 ? path.join(args[privateAt + 1], resultName) : null;
-    const meta = { id: callId, mode, status: out.status, calls: out.calls,
-      instrument: sha(Buffer.concat([...instrumentFiles, ...(fs.existsSync(path.join(inst, 'plan-reader.cjs')) ? ['plan-reader.cjs'] : [])]
-        .map(file => fs.readFileSync(path.join(inst, file))))),
-      result: resultPath && fs.existsSync(resultPath) ? resultName : null,
-      plan: plan ? 'plan.json' : null, receipt: receipt ? 'preflight.json' : null };
-    if (plan) fs.writeFileSync(path.join(dir, callId + '.plan.json'), plan);
-    if (receipt) fs.writeFileSync(path.join(dir, callId + '.preflight.json'), receipt);
-    if (meta.result) fs.copyFileSync(resultPath, path.join(dir, callId + '.' + resultName));
-    fs.writeFileSync(path.join(dir, callId + '.meta.json'), JSON.stringify(meta, null, 2) + '\n');
+    const dir = path.join(t188Capture, control, stage);
+    fs.mkdirSync(path.dirname(dir), { recursive: true });
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'private-plan.json'), initialPlan);
+    fs.writeFileSync(path.join(dir, 'preflight.json'), initialReceipt);
+    const present = Boolean(resultPath && fs.existsSync(resultPath));
+    if (present) fs.copyFileSync(resultPath, path.join(dir, resultName));
+    const record = { control, stage, mode, resultName, resultPresent: present };
+    fs.writeFileSync(path.join(dir, 'record.json'), JSON.stringify(record, null, 2) + '\n');
+    t188Records.push(record);
   }
   return out;
+}
+
+function runT188Control(control, run) {
+  if (!t188Capture) return run();
+  if (t188Context) throw Error('nested T188 capture');
+  const stages = t188StageOrder[control];
+  if (!stages) throw Error('unknown T188 control ' + control);
+  t188Context = { control, stages, index: 0 };
+  try {
+    run();
+  } finally {
+    const used = t188Context.index;
+    t188Context = null;
+    if (used !== stages.length) throw Error('T188 invocation count for ' + control + ': ' + used + ' of ' + stages.length);
+  }
 }
 function dry(inst, name) {
   const dir = fresh(name);
@@ -577,19 +599,19 @@ const noCheck = mutant('nocheck', [
   ['plan-reader.cjs', '    if (sha(bytes) !== entry.sha256) throw new PlanChanged(this.stage, label);\n', '\n'],
 ]);
 for (const which of ['bars', 'base', 'nativeFacts']) {
-  stopInRun(here, which, check);
+  runT188Control('stopInRun.' + which, () => stopInRun(here, which, check));
   mustFail(which + ' on the earlier grader', sink => stopInRun(earlier, which, sink));
   mustFail(which + ' on the mutant without the check', sink => stopInRun(noCheck, which, sink));
 }
-stopInRegrade(here, check);
+runT188Control('stopInRegrade', () => stopInRegrade(here, check));
 mustFail('base in a regrade on the earlier grader', sink => stopInRegrade(earlier, sink));
 mustFail('base in a regrade on the mutant without the check', sink => stopInRegrade(noCheck, sink));
-stopInCarry(here, check);
+runT188Control('stopInCarry', () => stopInCarry(here, check));
 mustFail('prior base in a carry on the earlier grader', sink => stopInCarry(earlier, sink));
 mustFail('prior base in a carry on the mutant without the check', sink => stopInCarry(noCheck, sink));
-captureInCarry(here, check);
+runT188Control('captureInCarry', () => captureInCarry(here, check));
 mustFail('capture in a carry on the earlier grader', sink => captureInCarry(earlier, sink));
-captureInRegrade(here, check);
+runT188Control('captureInRegrade', () => captureInRegrade(here, check));
 mustFail('capture in a regrade on the earlier grader', sink => captureInRegrade(earlier, sink));
 
 if (extra === 'c1') {
@@ -624,6 +646,15 @@ if (extra === 'c1') {
     else check(started(big) && r.calls === 1 && /the sole reader campaign stopped/.test(r.stderr), 'repair: every plan check passes, campaign-started is written and the stop comes at the first product call');
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+if (t188Capture) {
+  const expected = Object.entries(t188StageOrder).flatMap(([control, stages]) => stages.map(stage => control + '/' + stage));
+  const actual = t188Records.map(record => record.control + '/' + record.stage);
+  if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
+    throw Error('T188 inventory mismatch: expected ' + expected.join(',') + ' got ' + actual.join(','));
+  }
+  fs.writeFileSync(path.join(t188Capture, 'inventory.json'), JSON.stringify({ records: t188Records }, null, 2) + '\n');
 }
 
 if (failures.length) { console.log(failures.length + ' reader control line(s) failed'); process.exitCode = 1; }
