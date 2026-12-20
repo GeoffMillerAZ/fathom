@@ -592,7 +592,7 @@ function gradeNode(expectation,row,worker,stat,privateLog) {
   if(!expectation.skip && !expectation.reason && !resource) {
     const unlistedSkip=[row,worker].find(result=>typeof result?.result?.skipped==='string'&&result.result.skipped);
     const incompleteWithoutSymbols=[row,worker].some(result=>result?.result?.incomplete===true&&
-      !rawSymbols(result).some(present));
+      Array.isArray(result.result.symbols)&&result.result.symbols.length===0);
     const category=unlistedSkip?.result.skipped||(incompleteWithoutSymbols?'unlisted:incomplete':null);
     if(category) bump(expectation.control?(stat.wholeFileControls ||= {}):(stat.unlistedWholeFileWithholds ||= {}),category);
   }

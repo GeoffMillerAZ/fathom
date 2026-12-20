@@ -170,6 +170,46 @@ function sequence(label, inst) {
     carried: json(path.join(d2, 'campaign-result.json')),
     carryEvidence: ['campaign-evidence.jsonl','campaign-evidence.sha256'].some(name => fs.existsSync(path.join(d2, name))) };
 }
+function fieldDiff(a,b,prefix='') {
+  if (a && b && typeof a==='object' && typeof b==='object' && !Array.isArray(a) && !Array.isArray(b)) {
+    return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(key=>fieldDiff(a[key],b[key],prefix?prefix+'.'+key:key));
+  }
+  return JSON.stringify(a)===JSON.stringify(b)?[]:[prefix];
+}
+function campaignOutputs(label, inst, control, args=[], gradeOverride=null) {
+  const dir=path.join(root,'t184-'+label);
+  const captures=path.join(dir,'campaign-results');
+  const scratch=path.join(dir,'scratch');
+  fs.mkdirSync(captures,{recursive:true});
+  fs.mkdirSync(scratch,{recursive:true});
+  let controlDir=inst;
+  if(gradeOverride) {
+    controlDir=path.join(dir,'instrument');
+    fs.cpSync(inst,controlDir,{recursive:true});
+    fs.copyFileSync(path.join(gradeOverride,'grade.cjs'),path.join(controlDir,'grade.cjs'));
+  }
+  const r=cp.spawnSync(node,[path.join(controlDir,control),...args],{encoding:'utf8',env:{...process.env,
+    FATHOM_LX54E_RUNTIME:runtime,T184_CAMPAIGN_CAPTURE_DIR:captures}});
+  assert.equal(r.status,0,label+' '+control+' exit '+r.status+': '+r.stderr);
+  return {label,captures,files:walk(captures)};
+}
+function compareCampaignOutputs(before,after,label) {
+  check(JSON.stringify(before.files.map(f=>path.basename(f)).sort())===JSON.stringify(after.files.map(f=>path.basename(f)).sort()),
+    label+': paired campaign-result receipt sets match');
+  const outputs=[];
+  for(const file of before.files) {
+    const name=path.basename(file), a=json(path.join(before.captures,name)), b=json(path.join(after.captures,name));
+    const changes=fieldDiff(a,b);
+    const unexpected=changes.filter(p=>p!=='instrument'&&p!=='preflight'&&
+      !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
+    console.log('  T184 '+label+' '+name+' actual changed fields: '+(changes.length?changes.join(', '):'(none)'));
+    outputs.push({name,changes,unexpected});
+  }
+  const unexpected=outputs.flatMap(x=>x.unexpected.map(p=>x.name+':'+p));
+  check(unexpected.length===0,label+': every actual result difference is instrument/preflight binding or the two unlisted census maps'+
+    (unexpected.length?' ('+unexpected.join('; ')+')':''));
+  return outputs;
+}
 function candidateRegradeCarry(label, inst, prior) {
   const dir = path.join(root, label), r1 = path.join(dir, 'r1'), d2 = path.join(dir, 'd2');
   fs.mkdirSync(dir);
@@ -359,6 +399,12 @@ console.log('== a2: graded results on plans each commit seals itself');
 }
 const before = sequence('earlier', earlier), after = sequence('repair', here);
 console.log('  steps ' + before.steps.join(' ') + ' | ' + after.steps.join(' '));
+const beforeRegrade=json(path.join(before.r1,'regrade-result.json'));
+const afterRegrade=json(path.join(after.r1,'regrade-result.json'));
+for(const [label,a,b] of [['d1/campaign-result.json',before.result,after.result],['d2/campaign-result.json',before.carried,after.carried],
+  ['r1/regrade-result.json',beforeRegrade,afterRegrade]]) {
+  console.log('  T184 actual changed fields '+label+': '+fieldDiff(a,b).join(', '));
+}
 const b8Census=after.result.bars.b8.unlistedWholeFileWithholds;
 check((b8Census.generated||0)===1&&(b8Census['unlisted:incomplete']||0)===1,
   'T184 synthetic campaign counts one reader-only skip and one reader-only incomplete file');
@@ -380,6 +426,12 @@ for (const f of differ.slice(0, 3)) {
   let i = 0; while (i < x.length && x[i] === y[i]) i++;
   console.log('  first difference in ' + f + ' at ' + i + ': ' + JSON.stringify(x.slice(Math.max(0, i - 80), i + 80)) + ' vs ' + JSON.stringify(y.slice(Math.max(0, i - 80), i + 80)));
 }
+const t152Before=campaignOutputs('t152-before',here,'t152-controls.cjs',[],earlier);
+const t152After=campaignOutputs('t152-after',here,'t152-controls.cjs');
+compareCampaignOutputs(t152Before,t152After,'t152-controls.cjs');
+const stopBefore=campaignOutputs('stop-before',here,'stop-controls.cjs',[runtime,path.join(root,'t184-stop-before','scratch')],earlier);
+const stopAfter=campaignOutputs('stop-after',here,'stop-controls.cjs',[runtime,path.join(root,'t184-stop-after','scratch')]);
+compareCampaignOutputs(stopBefore,stopAfter,'stop-controls.cjs');
 console.log('== C11: main plan/run regraded and carried by the candidate');
 const candidateCarry = candidateRegradeCarry('candidate-from-main-plan', here, before);
 const crossChecks = [];

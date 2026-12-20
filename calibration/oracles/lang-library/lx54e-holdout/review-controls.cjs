@@ -201,6 +201,10 @@ assert.equal(expectedResource.withheldFiles['resource-refusal'],1);
 assert.deepEqual(expectedResource.unlistedWholeFileWithholds,{});
 const incompleteWithSymbols=b8(accepted,{result:{incomplete:true,symbols:[symbol(p)]}},exact);
 assert.deepEqual(incompleteWithSymbols.unlistedWholeFileWithholds,{});
+const incompleteWithNameKind=b8(accepted,{result:{incomplete:true,symbols:[{name:'f',kind:'JSFunc'}]}},exact);
+assert.deepEqual(incompleteWithNameKind.unlistedWholeFileWithholds,{});
+const incompleteWithoutList=b8(accepted,{result:{incomplete:true}},exact);
+assert.deepEqual(incompleteWithoutList.unlistedWholeFileWithholds,{});
 const duplicateNative=b8({filename:file,shape:[p,p]},exact,exact);
 assert.equal(duplicateNative.issues['duplicate-span'],1);
 for (const [field,value,issue] of [['name','neighbor','wrong-name'],['kind','JSMethod','wrong-kind']]) {

@@ -166,6 +166,15 @@ function runFixture(name, options = {}) {
     throw Error('fixture expected a campaign stop');
   }
   if (error && !(missingBase || invalidBase || conflictingBases || badInstrument || badReader || olderInstrument || existingSidecar || skipPairRow || skipBaseRow || reverseBaseRows || forceFirstBase || mutateOwnerDigest || baseAsPathDigest)) throw error;
+  if (process.env.T184_CAMPAIGN_CAPTURE_DIR) {
+    const resultFile = path.join(privateDir, 'campaign-result.json');
+    if (fs.existsSync(resultFile)) {
+      const captureDir = process.env.T184_CAMPAIGN_CAPTURE_DIR;
+      fs.mkdirSync(captureDir, { recursive: true });
+      const captureName = name.replace(/[^A-Za-z0-9_.-]/g, '_') + '.json';
+      fs.copyFileSync(resultFile, path.join(captureDir, captureName));
+    }
+  }
   return { dir, privateDir, calls, goCalls, emits, files, inputDigests, base, bars, error, lastB6Path };
 }
 

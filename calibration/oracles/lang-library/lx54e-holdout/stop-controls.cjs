@@ -113,6 +113,13 @@ for (const key of ['b2', 'b3', 'b5', 'b6']) {
   if (campaignBaseFileResource) assert.equal(campaignBaseFileResource.tripped, false);
   assert.equal(JSON.stringify(stopResult.bars[key]), JSON.stringify(before), key + ' is unchanged by the stop');
 }
+if (process.env.T184_CAMPAIGN_CAPTURE_DIR) {
+  fs.mkdirSync(process.env.T184_CAMPAIGN_CAPTURE_DIR, { recursive: true });
+  for (const [name, cohort] of [['clean', clean], ['stopped', stopped]]) {
+    fs.copyFileSync(path.join(cohort.dir, 'campaign-result.json'),
+      path.join(process.env.T184_CAMPAIGN_CAPTURE_DIR, name + '.json'));
+  }
+}
 
 // 2. A regrade of the clean campaign stops at its first B8 call: no bars but the withheld entry.
 const regradeDir = path.join(root, 'regrade');
