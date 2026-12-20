@@ -33,6 +33,11 @@ assert.ok(!fs.existsSync(path.join(earlier, 'plan-reader.cjs')), 'the earlier in
 const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-reader-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const keep = process.env.LX54E_KEEP_PLANS && path.resolve(process.env.LX54E_KEEP_PLANS);
+const campaignCapture = process.env.T184_READER_CAPTURE_DIR && path.resolve(process.env.T184_READER_CAPTURE_DIR);
+const campaignBaseline = process.env.T184_READER_BASELINE_DIR && path.resolve(process.env.T184_READER_BASELINE_DIR);
+let captureActive = false;
+const captureCounts = new Map();
+const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
 const sha = b => createHash('sha256').update(b).digest('hex');
 const read = f => fs.readFileSync(f, 'utf8');
 const json = f => JSON.parse(fs.readFileSync(f));
@@ -67,12 +72,14 @@ export type Id = string | number;
 export let answer = 42;
 `);
 fs.writeFileSync(path.join(subject, 'ambient.ts'), 'declare const ambientProbe: string;\n');
-const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: {
+  ...process.env, GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z',
+} });
 git('init', '-q');
 git('add', '.');
 git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'test fixture');
 const manifest = path.join(root, 'manifest.json');
-fs.writeFileSync(manifest, JSON.stringify({ subjects: [{ root: subject, commit: git('rev-parse', 'HEAD').toString().trim() }] }));
+fs.writeFileSync(manifest, JSON.stringify({ subjects: [{ root: 'subject', commit: git('rev-parse', 'HEAD').toString().trim() }] }));
 
 const bin = path.join(root, 'bin');
 fs.mkdirSync(bin);
@@ -101,13 +108,42 @@ const count = path.join(root, 'count'), argvLog = path.join(root, 'argv');
 let serial = 0;
 const fresh = name => path.join(root, name + '-' + (serial++));
 function holdout(inst, mode, args, env = {}, pre = []) {
+  const tag = inst === here ? 'repair' : inst === campaignBaseline ? 'baseline' : inst === earlier ? 'earlier' : 'mutant';
+  const privateAt = args.indexOf('--private');
+  const priorAt = args.indexOf('--prior');
+  const sourceDir = mode === 'regrade' && priorAt >= 0 ? args[priorAt + 1] : privateAt >= 0 ? args[privateAt + 1] : null;
+  const planPath = sourceDir && path.join(sourceDir, 'private-plan.json');
+  const receiptPath = sourceDir && path.join(sourceDir, 'preflight.json');
+  const initialPlan = mode === 'dry' || !planPath || !fs.existsSync(planPath) ? null : fs.readFileSync(planPath);
+  const initialReceipt = mode === 'dry' || !receiptPath || !fs.existsSync(receiptPath) ? null : fs.readFileSync(receiptPath);
   fs.writeFileSync(count, '0');
   fs.writeFileSync(argvLog, '');
   const result = cp.spawnSync(path.join(runtime, 'node.sh'), [...pre, path.join(inst, 'holdout.cjs'), mode, '--runtime', runtime, ...args], {
     encoding: 'utf8',
     env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, LX54E_COUNT: count, LX54E_ARGV: argvLog, LX54E_REASON: resourceReason, ...env },
   });
-  return { ...result, calls: Number(read(count).trim()), argv: read(argvLog).split('\n').filter(Boolean) };
+  const out = { ...result, calls: Number(read(count).trim()), argv: read(argvLog).split('\n').filter(Boolean) };
+  if (campaignCapture && captureActive) {
+    const callNumber = (captureCounts.get(tag) || 0) + 1;
+    captureCounts.set(tag, callNumber);
+    const callId = tag + '-' + String(callNumber).padStart(4, '0');
+    const dir = path.join(campaignCapture, tag);
+    fs.mkdirSync(dir, { recursive: true });
+    const plan = initialPlan || (planPath && fs.existsSync(planPath) ? fs.readFileSync(planPath) : null);
+    const receipt = initialReceipt || (receiptPath && fs.existsSync(receiptPath) ? fs.readFileSync(receiptPath) : null);
+    const resultName = mode === 'regrade' ? 'regrade-result.json' : 'campaign-result.json';
+    const resultPath = privateAt >= 0 ? path.join(args[privateAt + 1], resultName) : null;
+    const meta = { id: callId, mode, status: out.status, calls: out.calls,
+      instrument: sha(Buffer.concat([...instrumentFiles, ...(fs.existsSync(path.join(inst, 'plan-reader.cjs')) ? ['plan-reader.cjs'] : [])]
+        .map(file => fs.readFileSync(path.join(inst, file))))),
+      result: resultPath && fs.existsSync(resultPath) ? resultName : null,
+      plan: plan ? 'plan.json' : null, receipt: receipt ? 'preflight.json' : null };
+    if (plan) fs.writeFileSync(path.join(dir, callId + '.plan.json'), plan);
+    if (receipt) fs.writeFileSync(path.join(dir, callId + '.preflight.json'), receipt);
+    if (meta.result) fs.copyFileSync(resultPath, path.join(dir, callId + '.' + resultName));
+    fs.writeFileSync(path.join(dir, callId + '.meta.json'), JSON.stringify(meta, null, 2) + '\n');
+  }
+  return out;
 }
 function dry(inst, name) {
   const dir = fresh(name);
@@ -556,6 +592,21 @@ captureInCarry(here, check);
 mustFail('capture in a carry on the earlier grader', sink => captureInCarry(earlier, sink));
 captureInRegrade(here, check);
 mustFail('capture in a regrade on the earlier grader', sink => captureInRegrade(earlier, sink));
+
+if (campaignCapture && campaignBaseline) {
+  console.log('== T184 R2 campaign results from reader-controls fixture inputs');
+  captureActive = true;
+  for (const [tag, inst] of [['baseline', campaignBaseline], ['repair', here]]) {
+    const normal = dry(inst, 't184-r2-normal-' + tag);
+    const done = runCohort(inst, normal);
+    assert.equal(done.status, 0, tag + ' normal campaign: ' + done.stderr);
+    const stopped = dry(inst, 't184-r2-stop-' + tag);
+    const stop = runCohort(inst, stopped, { LX54E_STOP_AT: '1' });
+    assert.notEqual(stop.status, 0, tag + ' operational stop unexpectedly completed');
+    assert.equal(json(path.join(stopped.dir, 'campaign-result.json')).state, 'operational-stop');
+  }
+  captureActive = false;
+}
 
 if (extra === 'c1') {
   console.log('== c1: a plan above the string limit, opening no subject');

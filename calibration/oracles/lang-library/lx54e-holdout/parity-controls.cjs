@@ -20,16 +20,19 @@ const cp = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 
-const [runtime, scratch, earlierArg, realArg] = process.argv.slice(2);
+const [runtime, scratch, earlierArg, realArg, readerEarlierArg] = process.argv.slice(2);
 if (!runtime || !scratch || !earlierArg || !realArg) throw Error('usage: parity-controls.cjs <runtime> <scratch-dir> <earlier-instrument-dir> <real-reader>');
 const here = __dirname, earlier = path.resolve(earlierArg), real = path.resolve(realArg);
+const readerEarlier = path.resolve(readerEarlierArg || earlierArg);
 fs.accessSync(real, fs.constants.X_OK);
 const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-parity-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const sha = b => createHash('sha256').update(b).digest('hex');
 const json = f => JSON.parse(fs.readFileSync(f));
-const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs', 'plan-reader.cjs'];
-const instrumentDigest = dir => sha(Buffer.concat(instrumentFiles.map(file => fs.readFileSync(path.join(dir, file)))));
+const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
+const instrumentDigest = dir => sha(Buffer.concat([...instrumentFiles,
+  ...(fs.existsSync(path.join(dir, 'plan-reader.cjs')) ? ['plan-reader.cjs'] : [])]
+  .map(file => fs.readFileSync(path.join(dir, file)))));
 const failures = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failures.push(what); };
 const resourceReason = "the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached";
@@ -193,7 +196,7 @@ function campaignOutputs(label, inst, control, args=[], gradeOverride=null) {
   }
   const r=cp.spawnSync(node,[path.join(controlDir,control),...args],{encoding:'utf8',env:{...process.env,
     FATHOM_LX54E_RUNTIME:runtime,T184_CAMPAIGN_CAPTURE_DIR:captures,
-    ...(control==='stop-controls.cjs'?{T184_STOP_FIXTURE_ROOT:path.join(root,'t184-stop-fixture-shared')}:{})}});
+  }});
   assert.equal(r.status,0,label+' '+control+' exit '+r.status+': '+r.stderr);
   return {label,captures,controlDir,files:walk(captures).filter(file=>!file.startsWith('plans/'))};
 }
@@ -214,19 +217,22 @@ function compareCampaignOutputs(before,after,label) {
     const afterPlanPath=path.join(after.captures,'plans',name+'.private-plan.json');
     const beforeReceiptPath=path.join(before.captures,'plans',name+'.preflight.json');
     const afterReceiptPath=path.join(after.captures,'plans',name+'.preflight.json');
-    if(![beforePlanPath,afterPlanPath,beforeReceiptPath,afterReceiptPath].every(fs.existsSync)) continue;
+    const hasSealedEvidence=[beforePlanPath,afterPlanPath,beforeReceiptPath,afterReceiptPath].every(fs.existsSync);
+    const beforeResult=json(path.join(before.captures,name)),afterResult=json(path.join(after.captures,name));
+    const preflightChanged=beforeResult.preflight!==afterResult.preflight;
+    check(hasSealedEvidence||!preflightChanged,label+' '+name+': changed preflight always has both sealed plans and receipts');
+    if(!hasSealedEvidence) continue;
     const beforeBytes=fs.readFileSync(beforePlanPath),afterBytes=fs.readFileSync(afterPlanPath);
     const beforePlan=JSON.parse(beforeBytes),afterPlan=JSON.parse(afterBytes);
     const beforeReceipt=json(beforeReceiptPath),afterReceipt=json(afterReceiptPath);
     const beforeHash=sha(beforeBytes),afterHash=sha(afterBytes);
-    const beforeResult=json(path.join(before.captures,name)),afterResult=json(path.join(after.captures,name));
     check(beforeReceipt.plan===beforeHash&&afterReceipt.plan===afterHash,
       label+' '+name+': preflight seal equals each raw plan SHA-256');
     check(beforeResult.preflight===beforeHash&&afterResult.preflight===afterHash,
       label+' '+name+': result preflight equals its raw plan SHA-256');
     console.log('  T186 '+label+' '+name+' plan-before='+beforeHash+' preflight-before='+beforeReceipt.plan+
       ' plan-after='+afterHash+' preflight-after='+afterReceipt.plan);
-    if(beforeResult.preflight!==afterResult.preflight) {
+    if(preflightChanged) {
       const b=structuredClone(beforePlan),a=structuredClone(afterPlan);
       delete b.instrument; delete a.instrument;
       const planChanges=fieldDiff(b,a);
@@ -240,6 +246,83 @@ function compareCampaignOutputs(before,after,label) {
   check(unexpected.length===0,label+': every actual result difference is instrument/preflight binding or the two unlisted census maps'+
     (unexpected.length?' ('+unexpected.join('; ')+')':''));
   return outputs;
+}
+function compareReaderControlOutputs() {
+  const captures=path.join(root,'reader-control-captures');
+  fs.mkdirSync(captures,{recursive:true});
+  const reader=path.join(here,'reader-controls.cjs');
+  const r2Baseline=path.join(root,'t184-r2-reader-baseline');
+  fs.cpSync(earlier,r2Baseline,{recursive:true});
+  check(instrumentDigest(r2Baseline)==='141118fee827a6eb5154511515e07cd25676511b5afb5561efdabf40a5c28be3',
+    'reader-control T184 baseline is the a3b951d8e sealing instrument');
+  const readerScratch=path.join(root,'reader-control-scratch');
+  fs.mkdirSync(readerScratch,{recursive:true});
+  const r=cp.spawnSync(node,[reader,runtime,readerScratch,readerEarlier],{encoding:'utf8',env:{...process.env,
+    FATHOM_LX54E_RUNTIME:runtime,T184_READER_CAPTURE_DIR:captures,T184_READER_BASELINE_DIR:r2Baseline}});
+  fs.writeFileSync(path.join(root,'reader-controls.stdout'),r.stdout||'');
+  fs.writeFileSync(path.join(root,'reader-controls.stderr'),r.stderr||'');
+  check(r.status===0,'reader-controls.cjs campaign fixtures complete ('+r.status+')');
+  const readGroup=tag=>{
+    const dir=path.join(captures,tag); if(!fs.existsSync(dir)) return new Map();
+    return new Map(fs.readdirSync(dir).filter(f=>f.endsWith('.meta.json')).map(file=>{
+      const id=file.slice(0,-'.meta.json'.length),meta=json(path.join(dir,file));
+      return [id,{dir,meta,result:meta.result?json(path.join(dir,id+'.'+meta.result)):null,
+        plan:meta.plan?fs.readFileSync(path.join(dir,id+'.plan.json')):null,
+        receipt:meta.receipt?json(path.join(dir,id+'.preflight.json')):null}];
+    }));
+  };
+  const earlierCalls=readGroup('baseline'),repairCalls=readGroup('repair');
+  const keyOf=call=>{
+    if(!call.plan) return call.meta.mode+'|no-plan';
+    const parsed=JSON.parse(call.plan); delete parsed.instrument;
+    return call.meta.mode+'|'+sha(Buffer.from(JSON.stringify(parsed)));
+  };
+  const group=calls=>{
+    const result=new Map();
+    for(const call of calls.values()) { const key=keyOf(call); if(!result.has(key)) result.set(key,[]); result.get(key).push(call); }
+    for(const rows of result.values()) rows.sort((a,b)=>a.meta.id.localeCompare(b.meta.id));
+    return result;
+  };
+  const beforeGroups=group(earlierCalls),afterGroups=group(repairCalls);
+  const keys=[...new Set([...beforeGroups.keys(),...afterGroups.keys()])].sort();
+  for(const key of keys) {
+    const beforeRows=beforeGroups.get(key)||[],afterRows=afterGroups.get(key)||[];
+    check(beforeRows.length===afterRows.length,'reader-control plan group '+key.slice(0,20)+': paired invocation counts match ('+
+      beforeRows.length+' / '+afterRows.length+')');
+    for(let i=0;i<Math.min(beforeRows.length,afterRows.length);i++) {
+      const before=beforeRows[i],after=afterRows[i],id=before.meta.id+'/'+after.meta.id;
+      if(!before.result||!after.result) {
+        console.log('  T186 reader-control '+id+' mode='+before.meta.mode+' result earlier='+(before.meta.result||'none')+
+          ' repair='+(after.meta.result||'none'));
+        continue;
+      }
+      const changes=fieldDiff(before.result,after.result);
+      const unexpected=changes.filter(p=>p!=='instrument'&&p!=='preflight'&&
+        !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
+      console.log('  T184 reader-control '+id+' actual changed fields: '+(changes.length?changes.join(', '):'(none)'));
+      check(unexpected.length===0,'reader-control '+id+': result fields stay within T184 allowances'+
+        (unexpected.length?' ('+unexpected.join(', ')+')':''));
+      const preflightChanged=before.result.preflight!==after.result.preflight;
+      const hasEvidence=Boolean(before.plan&&after.plan&&before.receipt&&after.receipt);
+      check(hasEvidence||!preflightChanged,'reader-control '+id+': changed preflight has its sealed plans and receipts');
+      if(!hasEvidence) continue;
+      const beforeHash=sha(before.plan),afterHash=sha(after.plan);
+      check(before.receipt.plan===beforeHash&&before.result.preflight===beforeHash,
+        'reader-control '+id+' earlier: receipt and result bind raw plan SHA-256');
+      check(after.receipt.plan===afterHash&&after.result.preflight===afterHash,
+        'reader-control '+id+' repair: receipt and result bind raw plan SHA-256');
+      if(preflightChanged) {
+        const a=JSON.parse(before.plan),b=JSON.parse(after.plan),ac=structuredClone(a),bc=structuredClone(b);
+        delete ac.instrument; delete bc.instrument;
+        const planDiff=fieldDiff(ac,bc);
+        console.log('  T186 reader-control '+id+' plan earlier='+beforeHash+' repair='+afterHash+
+          ' parsed differences except instrument='+(planDiff.length?planDiff.join(', '):'(none)'));
+        check(isDeepStrictEqual(ac,bc),'reader-control '+id+': parsed plans match except instrument');
+        check(a.instrument===before.meta.instrument&&b.instrument===after.meta.instrument,
+          'reader-control '+id+': plan instrument matches each sealing tree');
+      }
+    }
+  }
 }
 function candidateRegradeCarry(label, inst, prior) {
   const dir = path.join(root, label), r1 = path.join(dir, 'r1'), d2 = path.join(dir, 'd2');
@@ -487,6 +570,7 @@ compareCampaignOutputs(t152Before,t152After,'t152-controls.cjs');
 const stopBefore=campaignOutputs('stop-before',here,'stop-controls.cjs',[runtime,path.join(root,'t184-stop-before','scratch')],earlier);
 const stopAfter=campaignOutputs('stop-after',here,'stop-controls.cjs',[runtime,path.join(root,'t184-stop-after','scratch')]);
 compareCampaignOutputs(stopBefore,stopAfter,'stop-controls.cjs');
+compareReaderControlOutputs();
 console.log('== C11: main plan/run regraded and carried by the candidate');
 const candidateCarry = candidateRegradeCarry('candidate-from-main-plan', here, before);
 const crossChecks = [];

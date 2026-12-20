@@ -12,11 +12,7 @@ const { lx53cWithheld } = require('./protocol.cjs');
 
 const [runtime, scratch] = process.argv.slice(2);
 if (!runtime || !scratch) throw Error('usage: stop-controls.cjs <runtime> <scratch-dir>');
-const root = process.env.T184_STOP_FIXTURE_ROOT ? path.resolve(process.env.T184_STOP_FIXTURE_ROOT) : fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-stop-'));
-if(process.env.T184_STOP_FIXTURE_ROOT) {
-  fs.rmSync(root,{recursive:true,force:true});
-  fs.mkdirSync(root,{recursive:true});
-}
+const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-stop-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const marker = { state: 'withheld', reason: 'T101' };
 assert.deepEqual(lx53cWithheld(), marker);
@@ -38,14 +34,14 @@ export type Id = string | number;
 export let answer = 42;
 `);
 fs.writeFileSync(path.join(subject, 'ambient.ts'), 'declare const ambientProbe: string;\n');
-const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env.T184_STOP_FIXTURE_ROOT ? {
+const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: {
   ...process.env, GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z',
-} : process.env });
+} });
 git('init', '-q');
 git('add', '.');
 git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'test fixture');
 const manifest = path.join(root, 'manifest.json');
-fs.writeFileSync(manifest, JSON.stringify({ subjects: [{ root: subject, commit: git('rev-parse', 'HEAD').toString().trim() }] }));
+fs.writeFileSync(manifest, JSON.stringify({ subjects: [{ root: 'subject', commit: git('rev-parse', 'HEAD').toString().trim() }] }));
 
 // The controlled reader: a complete, empty TypeScript envelope for every file, or exit 2 at call STOP_AT.
 const bin = path.join(root, 'bin');
