@@ -173,6 +173,11 @@ function runFixture(name, options = {}) {
       fs.mkdirSync(captureDir, { recursive: true });
       const captureName = name.replace(/[^A-Za-z0-9_.-]/g, '_') + '.json';
       fs.copyFileSync(resultFile, path.join(captureDir, captureName));
+      const plansDir = path.join(captureDir, 'plans');
+      fs.mkdirSync(plansDir, { recursive: true });
+      fs.copyFileSync(path.join(privateDir, 'private-plan.json'),
+        path.join(plansDir, captureName + '.private-plan.json'));
+      fs.writeFileSync(path.join(plansDir, captureName + '.preflight.json'), JSON.stringify(receipt, null, 2) + '\n');
     }
   }
   return { dir, privateDir, calls, goCalls, emits, files, inputDigests, base, bars, error, lastB6Path };

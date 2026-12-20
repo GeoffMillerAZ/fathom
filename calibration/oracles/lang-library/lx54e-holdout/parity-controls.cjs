@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { createHash } = require('node:crypto');
+const { isDeepStrictEqual } = require('node:util');
 
 const [runtime, scratch, earlierArg, realArg] = process.argv.slice(2);
 if (!runtime || !scratch || !earlierArg || !realArg) throw Error('usage: parity-controls.cjs <runtime> <scratch-dir> <earlier-instrument-dir> <real-reader>');
@@ -27,6 +28,8 @@ const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-parity-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const sha = b => createHash('sha256').update(b).digest('hex');
 const json = f => JSON.parse(fs.readFileSync(f));
+const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs', 'plan-reader.cjs'];
+const instrumentDigest = dir => sha(Buffer.concat(instrumentFiles.map(file => fs.readFileSync(path.join(dir, file)))));
 const failures = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failures.push(what); };
 const resourceReason = "the grammar module's memory limit (64 MiB, MemoryLimitPages) was reached";
@@ -189,9 +192,10 @@ function campaignOutputs(label, inst, control, args=[], gradeOverride=null) {
     fs.copyFileSync(path.join(gradeOverride,'grade.cjs'),path.join(controlDir,'grade.cjs'));
   }
   const r=cp.spawnSync(node,[path.join(controlDir,control),...args],{encoding:'utf8',env:{...process.env,
-    FATHOM_LX54E_RUNTIME:runtime,T184_CAMPAIGN_CAPTURE_DIR:captures}});
+    FATHOM_LX54E_RUNTIME:runtime,T184_CAMPAIGN_CAPTURE_DIR:captures,
+    ...(control==='stop-controls.cjs'?{T184_STOP_FIXTURE_ROOT:path.join(root,'t184-stop-fixture-shared')}:{})}});
   assert.equal(r.status,0,label+' '+control+' exit '+r.status+': '+r.stderr);
-  return {label,captures,files:walk(captures)};
+  return {label,captures,controlDir,files:walk(captures).filter(file=>!file.startsWith('plans/'))};
 }
 function compareCampaignOutputs(before,after,label) {
   check(JSON.stringify(before.files.map(f=>path.basename(f)).sort())===JSON.stringify(after.files.map(f=>path.basename(f)).sort()),
@@ -204,6 +208,33 @@ function compareCampaignOutputs(before,after,label) {
       !p.startsWith('bars.b8.unlistedWholeFileWithholds.')&&!p.startsWith('wholeFileWithholds.unlisted.'));
     console.log('  T184 '+label+' '+name+' actual changed fields: '+(changes.length?changes.join(', '):'(none)'));
     outputs.push({name,changes,unexpected});
+  }
+  for(const file of before.files) {
+    const name=path.basename(file), beforePlanPath=path.join(before.captures,'plans',name+'.private-plan.json');
+    const afterPlanPath=path.join(after.captures,'plans',name+'.private-plan.json');
+    const beforeReceiptPath=path.join(before.captures,'plans',name+'.preflight.json');
+    const afterReceiptPath=path.join(after.captures,'plans',name+'.preflight.json');
+    if(![beforePlanPath,afterPlanPath,beforeReceiptPath,afterReceiptPath].every(fs.existsSync)) continue;
+    const beforeBytes=fs.readFileSync(beforePlanPath),afterBytes=fs.readFileSync(afterPlanPath);
+    const beforePlan=JSON.parse(beforeBytes),afterPlan=JSON.parse(afterBytes);
+    const beforeReceipt=json(beforeReceiptPath),afterReceipt=json(afterReceiptPath);
+    const beforeHash=sha(beforeBytes),afterHash=sha(afterBytes);
+    const beforeResult=json(path.join(before.captures,name)),afterResult=json(path.join(after.captures,name));
+    check(beforeReceipt.plan===beforeHash&&afterReceipt.plan===afterHash,
+      label+' '+name+': preflight seal equals each raw plan SHA-256');
+    check(beforeResult.preflight===beforeHash&&afterResult.preflight===afterHash,
+      label+' '+name+': result preflight equals its raw plan SHA-256');
+    console.log('  T186 '+label+' '+name+' plan-before='+beforeHash+' preflight-before='+beforeReceipt.plan+
+      ' plan-after='+afterHash+' preflight-after='+afterReceipt.plan);
+    if(beforeResult.preflight!==afterResult.preflight) {
+      const b=structuredClone(beforePlan),a=structuredClone(afterPlan);
+      delete b.instrument; delete a.instrument;
+      const planChanges=fieldDiff(b,a);
+      console.log('  T186 '+label+' '+name+' parsed plan differences except instrument: '+(planChanges.length?planChanges.join(', '):'(none)'));
+      check(isDeepStrictEqual(b,a),label+' '+name+': parsed sealed plans match except instrument');
+      check(beforePlan.instrument===instrumentDigest(before.controlDir)&&afterPlan.instrument===instrumentDigest(after.controlDir),
+        label+' '+name+': each plan instrument equals its sealing tree digest');
+    }
   }
   const unexpected=outputs.flatMap(x=>x.unexpected.map(p=>x.name+':'+p));
   check(unexpected.length===0,label+': every actual result difference is instrument/preflight binding or the two unlisted census maps'+
@@ -399,8 +430,32 @@ console.log('== a2: graded results on plans each commit seals itself');
 }
 const before = sequence('earlier', earlier), after = sequence('repair', here);
 console.log('  steps ' + before.steps.join(' ') + ' | ' + after.steps.join(' '));
+function checkSealedPlan(label, planPath, receiptPath, result, tree) {
+  const bytes=fs.readFileSync(planPath),plan=JSON.parse(bytes),receipt=json(receiptPath),planHash=sha(bytes),treeHash=instrumentDigest(tree);
+  console.log('  T186 '+label+' plan sha256='+planHash+' receipt.plan='+receipt.plan+' result.preflight='+result.preflight+
+    ' plan.instrument='+plan.instrument+' tree.instrument='+treeHash);
+  check(receipt.plan===planHash,label+': receipt seal equals raw private-plan SHA-256');
+  check(result.preflight===planHash,label+': result preflight equals raw private-plan SHA-256');
+  check(receipt.instrument===treeHash&&plan.instrument===treeHash,label+': plan and receipt instrument equal sealing tree digest');
+  return plan;
+}
+function compareSealedPlans(label,beforePlan,afterPlan) {
+  const b=structuredClone(beforePlan),a=structuredClone(afterPlan); delete b.instrument; delete a.instrument;
+  const changes=fieldDiff(b,a);
+  console.log('  T186 '+label+' parsed plan differences except instrument: '+(changes.length?changes.join(', '):'(none)'));
+  check(isDeepStrictEqual(b,a),label+': parsed plans match in every key/value except instrument');
+}
+const beforeD1Plan=checkSealedPlan('main d1 before',path.join(before.d1,'private-plan.json'),path.join(before.d1,'preflight.json'),before.result,earlier);
+const afterD1Plan=checkSealedPlan('main d1 after',path.join(after.d1,'private-plan.json'),path.join(after.d1,'preflight.json'),after.result,here);
+compareSealedPlans('main d1',beforeD1Plan,afterD1Plan);
+const beforeD2Plan=checkSealedPlan('main d2 before',path.join(before.d2,'private-plan.json'),path.join(before.d2,'preflight.json'),before.carried,earlier);
+const afterD2Plan=checkSealedPlan('main d2 after',path.join(after.d2,'private-plan.json'),path.join(after.d2,'preflight.json'),after.carried,here);
+compareSealedPlans('main d2',beforeD2Plan,afterD2Plan);
 const beforeRegrade=json(path.join(before.r1,'regrade-result.json'));
 const afterRegrade=json(path.join(after.r1,'regrade-result.json'));
+check(beforeRegrade.preflight===sha(fs.readFileSync(path.join(before.d1,'private-plan.json')))&&
+  afterRegrade.preflight===sha(fs.readFileSync(path.join(after.d1,'private-plan.json'))),
+  'main r1 regrade preflight reuses its own d1 sealed-plan hash on both trees');
 for(const [label,a,b] of [['d1/campaign-result.json',before.result,after.result],['d2/campaign-result.json',before.carried,after.carried],
   ['r1/regrade-result.json',beforeRegrade,afterRegrade]]) {
   console.log('  T184 actual changed fields '+label+': '+fieldDiff(a,b).join(', '));
@@ -464,7 +519,6 @@ const mutantRegradeResult = holdout(mutantRegradeInstrument, 'regrade', ['--priv
 assert.equal(mutantRegradeResult.status, 0, mutantRegradeResult.stderr);
 assert.equal(fs.existsSync(path.join(mutantR1, 'campaign-evidence.jsonl')), true);
 assert.equal(fs.existsSync(path.join(mutantR1, 'campaign-evidence.sha256')), true);
-const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs', 'plan-reader.cjs'];
 const mutantInstrumentDigest = sha(Buffer.concat(instrumentFiles.map(file => fs.readFileSync(path.join(mutantRegradeInstrument, file)))));
 const mutantMasks = candidateCarry.masks.filter(([value]) => value !== candidateCarry.r1);
 mutantMasks.push([mutantInstrumentDigest, '<INSTRUMENT>'], [mutantR1, '<R1>']);

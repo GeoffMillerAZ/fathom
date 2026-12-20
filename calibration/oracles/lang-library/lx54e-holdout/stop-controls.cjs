@@ -12,7 +12,11 @@ const { lx53cWithheld } = require('./protocol.cjs');
 
 const [runtime, scratch] = process.argv.slice(2);
 if (!runtime || !scratch) throw Error('usage: stop-controls.cjs <runtime> <scratch-dir>');
-const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-stop-'));
+const root = process.env.T184_STOP_FIXTURE_ROOT ? path.resolve(process.env.T184_STOP_FIXTURE_ROOT) : fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-stop-'));
+if(process.env.T184_STOP_FIXTURE_ROOT) {
+  fs.rmSync(root,{recursive:true,force:true});
+  fs.mkdirSync(root,{recursive:true});
+}
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const marker = { state: 'withheld', reason: 'T101' };
 assert.deepEqual(lx53cWithheld(), marker);
@@ -34,7 +38,9 @@ export type Id = string | number;
 export let answer = 42;
 `);
 fs.writeFileSync(path.join(subject, 'ambient.ts'), 'declare const ambientProbe: string;\n');
-const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+const git = (...args) => cp.execFileSync('git', ['-C', subject, ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env.T184_STOP_FIXTURE_ROOT ? {
+  ...process.env, GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z',
+} : process.env });
 git('init', '-q');
 git('add', '.');
 git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'test fixture');
@@ -118,6 +124,11 @@ if (process.env.T184_CAMPAIGN_CAPTURE_DIR) {
   for (const [name, cohort] of [['clean', clean], ['stopped', stopped]]) {
     fs.copyFileSync(path.join(cohort.dir, 'campaign-result.json'),
       path.join(process.env.T184_CAMPAIGN_CAPTURE_DIR, name + '.json'));
+    const plansDir = path.join(process.env.T184_CAMPAIGN_CAPTURE_DIR, 'plans');
+    fs.mkdirSync(plansDir, { recursive: true });
+    for (const suffix of ['private-plan.json', 'preflight.json']) {
+      fs.copyFileSync(path.join(cohort.dir, suffix), path.join(plansDir, name + '.json.' + suffix));
+    }
   }
 }
 
