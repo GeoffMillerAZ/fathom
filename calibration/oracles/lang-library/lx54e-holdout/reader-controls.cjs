@@ -34,8 +34,7 @@ const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-reader-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const keep = process.env.LX54E_KEEP_PLANS && path.resolve(process.env.LX54E_KEEP_PLANS);
 const campaignCapture = process.env.T184_READER_CAPTURE_DIR && path.resolve(process.env.T184_READER_CAPTURE_DIR);
-const campaignBaseline = process.env.T184_READER_BASELINE_DIR && path.resolve(process.env.T184_READER_BASELINE_DIR);
-let captureActive = false;
+let captureActive = process.env.T184_READER_CAPTURE_ALL === '1';
 const captureCounts = new Map();
 const instrumentFiles = ['holdout.cjs', 'selection.cjs', 'native.cjs', 'pairs.cjs', 'mutations.cjs', 'grade.cjs', 'protocol.cjs', 'skip.cjs'];
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -108,7 +107,7 @@ const count = path.join(root, 'count'), argvLog = path.join(root, 'argv');
 let serial = 0;
 const fresh = name => path.join(root, name + '-' + (serial++));
 function holdout(inst, mode, args, env = {}, pre = []) {
-  const tag = inst === here ? 'repair' : inst === campaignBaseline ? 'baseline' : inst === earlier ? 'earlier' : 'mutant';
+  const tag = inst === here ? (process.env.T184_READER_SIDE || 'repair') : inst === earlier ? 'earlier' : 'mutant';
   const privateAt = args.indexOf('--private');
   const priorAt = args.indexOf('--prior');
   const sourceDir = mode === 'regrade' && priorAt >= 0 ? args[priorAt + 1] : privateAt >= 0 ? args[privateAt + 1] : null;
@@ -592,21 +591,6 @@ captureInCarry(here, check);
 mustFail('capture in a carry on the earlier grader', sink => captureInCarry(earlier, sink));
 captureInRegrade(here, check);
 mustFail('capture in a regrade on the earlier grader', sink => captureInRegrade(earlier, sink));
-
-if (campaignCapture && campaignBaseline) {
-  console.log('== T184 R2 campaign results from reader-controls fixture inputs');
-  captureActive = true;
-  for (const [tag, inst] of [['baseline', campaignBaseline], ['repair', here]]) {
-    const normal = dry(inst, 't184-r2-normal-' + tag);
-    const done = runCohort(inst, normal);
-    assert.equal(done.status, 0, tag + ' normal campaign: ' + done.stderr);
-    const stopped = dry(inst, 't184-r2-stop-' + tag);
-    const stop = runCohort(inst, stopped, { LX54E_STOP_AT: '1' });
-    assert.notEqual(stop.status, 0, tag + ' operational stop unexpectedly completed');
-    assert.equal(json(path.join(stopped.dir, 'campaign-result.json')).state, 'operational-stop');
-  }
-  captureActive = false;
-}
 
 if (extra === 'c1') {
   console.log('== c1: a plan above the string limit, opening no subject');

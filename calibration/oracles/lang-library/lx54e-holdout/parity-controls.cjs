@@ -253,15 +253,19 @@ function compareReaderControlOutputs() {
   const reader=path.join(here,'reader-controls.cjs');
   const r2Baseline=path.join(root,'t184-r2-reader-baseline');
   fs.cpSync(earlier,r2Baseline,{recursive:true});
+  fs.copyFileSync(reader,path.join(r2Baseline,'reader-controls.cjs'));
+  fs.copyFileSync(path.join(here,'change-preload.cjs'),path.join(r2Baseline,'change-preload.cjs'));
   check(instrumentDigest(r2Baseline)==='141118fee827a6eb5154511515e07cd25676511b5afb5561efdabf40a5c28be3',
     'reader-control T184 baseline is the a3b951d8e sealing instrument');
   const readerScratch=path.join(root,'reader-control-scratch');
   fs.mkdirSync(readerScratch,{recursive:true});
-  const r=cp.spawnSync(node,[reader,runtime,readerScratch,readerEarlier],{encoding:'utf8',env:{...process.env,
-    FATHOM_LX54E_RUNTIME:runtime,T184_READER_CAPTURE_DIR:captures,T184_READER_BASELINE_DIR:r2Baseline}});
-  fs.writeFileSync(path.join(root,'reader-controls.stdout'),r.stdout||'');
-  fs.writeFileSync(path.join(root,'reader-controls.stderr'),r.stderr||'');
-  check(r.status===0,'reader-controls.cjs campaign fixtures complete ('+r.status+')');
+  for(const [tag,script] of [['baseline',path.join(r2Baseline,'reader-controls.cjs')],['repair',reader]]) {
+    const r=cp.spawnSync(node,[script,runtime,readerScratch,readerEarlier],{encoding:'utf8',env:{...process.env,
+      FATHOM_LX54E_RUNTIME:runtime,T184_READER_CAPTURE_DIR:captures,T184_READER_CAPTURE_ALL:'1',T184_READER_SIDE:tag}});
+    fs.writeFileSync(path.join(root,'reader-controls-'+tag+'.stdout'),r.stdout||'');
+    fs.writeFileSync(path.join(root,'reader-controls-'+tag+'.stderr'),r.stderr||'');
+    check(r.status===0,'reader-controls.cjs '+tag+' campaign fixtures complete ('+r.status+')');
+  }
   const readGroup=tag=>{
     const dir=path.join(captures,tag); if(!fs.existsSync(dir)) return new Map();
     return new Map(fs.readdirSync(dir).filter(f=>f.endsWith('.meta.json')).map(file=>{
