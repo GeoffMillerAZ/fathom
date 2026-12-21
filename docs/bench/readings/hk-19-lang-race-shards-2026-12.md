@@ -27,3 +27,9 @@ All four language shards met the 540 s bar and 300 s hold threshold. The longest
 The separate T241 landing validation checks the exact tree with this reading and the plan box. It supplies no timing, weights or R8 evidence. The Linux follow-up is due after landing.
 
 HK-19 verdict: PASS
+
+HK-19 Linux: MET. CI run 50778362874, job 156698100094, 417 covered tests across four shards. All seven workflow jobs passed.
+
+Linux skipped: TestClosureNativeAgreement, TestLX42F206Oracle, TestLX42TreeDeltaOracle, TestLX43ReviewPool, TestLX43bReverseCensus, TestRollupNativeGoList, TestSQLKitCorpusSQLite.
+
+Local skipped: TestClosureNativeAgreement, TestLX42F206Oracle, TestLX42TreeDeltaOracle, TestLX43ReviewPool, TestLX43bReverseCensus, TestRollupNativeGoList, TestSQLKitCorpusSQLite.
