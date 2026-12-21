@@ -37,6 +37,7 @@
 # ${TMPDIR:-/tmp}/fathom-gate-time.<task pid>, outside the repository, and
 # the summary removes them. FATHOM_GATE_TIME_DIR=<dir> turns recording on
 # into <dir> (the script test); FATHOM_GATE_TIME=off turns it off.
+# FATHOM_GATE_TIME_KEEP copies the run's records to a caller-owned directory.
 # Needs jq for the JSON (the step table does not); without jq, gotest runs
 # CMD unchanged and the summary says the package and test tables are absent.
 # Bash 3.2-compatible (macOS /bin/bash); perl reads the clock, as in
@@ -347,14 +348,37 @@ failed_steps() {
   awk -F'\t' '$1 == "end" && $4 != "" && $4 != "0" { printf "%s%s exit %s", sep, $2, $4; sep = ", " }' "$1/events"
 }
 
+# finish DIR — keep records before removing the summary's scratch directory.
+finish() {
+  local dir="$1" keep="${FATHOM_GATE_TIME_KEEP:-}" file
+  if [ -n "$keep" ]; then
+    # Resolve aliases before copying so cleanup cannot remove the kept records.
+    if mkdir -p "$keep" && keep="$(cd "$keep" && pwd -P)"; then
+      case "$keep/" in
+        "$(cd "$dir" && pwd -P)/"*)
+          echo "gate-time: FATHOM_GATE_TIME_KEEP must be outside the record directory" >&2
+          return 1
+          ;;
+      esac
+      for file in "$dir"/*; do
+        [ -f "$file" ] || continue
+        cp "$file" "$keep/" || return 1
+      done
+    else
+      return 1
+    fi
+  fi
+  rm -rf "$dir"
+}
+
 summary() {
   local dir
   dir="$(record_dir)"
   [ -n "$dir" ] && [ -d "$dir" ] || return 0
   if mkdir "$dir/printed" 2>/dev/null; then
     report "$dir" || echo "gate-time: the summary failed (exit $?); the gate's verdict is unchanged"
+    finish "$dir" || echo "gate-time: could not keep records; original records remain in $dir" >&2
   fi
-  rm -rf "$dir"
 }
 
 case "${1:-}" in
@@ -381,7 +405,7 @@ case "${1:-}" in
     if [ "$2" != test ] && [ "$(failed_and_settled "$dir")" = yes ] && mkdir "$dir/printed" 2>/dev/null; then
       echo "gate-time: a step failed ($(failed_steps "$dir")); every started step has ended"
       report "$dir" || true
-      rm -rf "$dir"
+      finish "$dir" || echo "gate-time: could not keep records; original records remain in $dir" >&2
     fi
     exit 0
     ;;

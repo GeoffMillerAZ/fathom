@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-pkgs_test.sh — scripts/test-pkgs.sh, the package list of `task test`
-# and its TEST_PART split (HK-9). Proves: `parts` names none, shards and every
+# and its TEST_PART split (HK-9). Proves: `parts` names none, shards, lang-shards and every
 # pkgs:K; a fixture list splits deterministically (whatever order it arrives
 # in) into parts that are disjoint and whose union is the list, by the
 # measured seconds, a package missing from the weights weighing the median;
@@ -14,6 +14,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
 PKGS="${SCRIPT_DIR}/test-pkgs.sh"
+module=$(awk '$1 == "module" { print $2; exit }' "$ROOT/go.mod")
 
 fail() {
   echo "test-pkgs test: $*" >&2
@@ -28,7 +29,7 @@ export LC_ALL=C
 
 # 1. The parts CI must cover, one per line.
 parts="$(bash "$PKGS" parts)" || fail "parts failed"
-want="$(printf '%s\n' none shards)"
+want="$(printf '%s\n' none shards lang-shards)"
 n="$(bash "$PKGS" count)" || fail "count failed"
 case "$n" in '' | *[!0-9]* | 0) fail "count printed '$n', want a positive integer" ;; esac
 k=1
@@ -79,6 +80,10 @@ if bash "$PKGS" part "${scratch}/list1" "$weights" 2 0 >/dev/null 2>&1; then fai
 # 3. select: the packages a TEST_PART value runs (TEST_PKGS_LIST stands in for go list).
 export TEST_PKGS_LIST="${scratch}/list1" TEST_PKGS_WEIGHTS="$weights" TEST_PKGS_PARTS=2
 [ "$(bash "$PKGS" select '')" = "$(cat "${scratch}/list1")" ] || fail "select '' must print the whole formula, in its order"
+[ -z "$(bash "$PKGS" select lang-shards)" ] || fail "select lang-shards must print nothing"
+printf '%s\n' "$module/cmd/fathom-lang" "$module/cmd/fathom-lang/sub" >"${scratch}/filter"
+[ "$(TEST_PKGS_LIST="${scratch}/filter" bash "$PKGS" select '')" = "$module/cmd/fathom-lang/sub" ] ||
+  fail "the formula must exclude only cmd/fathom-lang and preserve its subpackage"
 [ -z "$(bash "$PKGS" select shards)" ] || fail "select shards must print nothing"
 [ -z "$(bash "$PKGS" select none)" ] || fail "select none must print nothing"
 [ "$(bash "$PKGS" select pkgs:1)" = "$(cat "${scratch}/p1.1")" ] || fail "select pkgs:1 is not part 1"
@@ -116,9 +121,13 @@ if bash "$PKGS" weights 12345 "${scratch}/empty.tsv" /dev/null >/dev/null 2>&1; 
 export CGO_ENABLED=1
 (cd "$ROOT" && bash "$PKGS" select '') >"${scratch}/all" || fail "select '' failed on the tree"
 [ -s "${scratch}/all" ] || fail "the formula printed no package"
-grep -q '/cmd/fathom$' "${scratch}/all" && fail "the formula must leave cmd/fathom to the shards"
-grep -q '/internal/fusion/perfgate$' "${scratch}/all" && fail "the formula must leave perfgate to its own step"
-grep -q '/third_party/' "${scratch}/all" && fail "the formula must leave the kit mirrors out"
+(cd "$ROOT" && bash scripts/fathom-go.sh list ./...) >"${scratch}/module-list" || fail "go list failed on the tree"
+awk -v mod="$module" '
+  $0 != mod "/cmd/fathom" && $0 != mod "/cmd/fathom-lang" &&
+  $0 != mod "/internal/fusion/perfgate" && index($0, mod "/third_party/") != 1
+' "${scratch}/module-list" >"${scratch}/expected"
+cmp -s "${scratch}/all" "${scratch}/expected" ||
+  fail "the race formula differs from the module list less the four prescribed exclusions"
 : >"${scratch}/real.union"
 k=1
 n="$(bash "$PKGS" count)"
@@ -146,14 +155,39 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_
 repo="${scratch}/repo"
 mkdir -p "$repo/scripts/lib" "${scratch}/tools"
 cp "$ROOT/Taskfile.yml" "$repo/Taskfile.yml"
+printf 'module example.test\n' >"$repo/go.mod"
 cp "$ROOT"/scripts/*.sh "$ROOT"/scripts/*.tsv "$repo/scripts/"
 cp "$ROOT"/scripts/lib/*.sh "$repo/scripts/lib/"
-printf '#!/usr/bin/env bash\necho "ok\texample.test/fathom\t0.1s\tshard 1/1"\n' >"$repo/scripts/test-shards.sh"
+cat >"$repo/scripts/test-shards.sh" <<'STUB'
+#!/usr/bin/env bash
+pkg="$1"
+printf '%s start\n' "$pkg" >>"$SHARD_TRACE"
+printf '%s %s\n' "$pkg" "${FATHOM_TEST_SHARDS:-unset}" >>"$SHARD_COUNTS"
+sleep 0.1
+rc=0
+FATHOM_SHARD_BUILD="$pkg" bash scripts/fathom-go.sh test -race -c "./$pkg" || rc=$?
+if [ "$rc" = 0 ] && [ "$pkg" = "${FAIL_SHARD:-}" ]; then
+  rc=1
+  printf 'FAIL\texample.test/%s [shard failed]\n' "$pkg"
+elif [ "$rc" = 0 ]; then
+  printf 'ok\texample.test/%s\t0.1s\tshard 1/1\n' "$pkg"
+fi
+printf '%s end\n' "$pkg" >>"$SHARD_TRACE"
+exit "$rc"
+STUB
 for stub in gate-log.sh gate-lease.sh; do
   printf '#!/usr/bin/env bash\necho started >>"%s/gate-started"\nexit 0\n' "$scratch" >"$repo/scripts/$stub"
 done
 cat >"${scratch}/tools/go" <<'STUB'
 #!/bin/sh
+if [ -n "${FATHOM_SHARD_BUILD:-}" ]; then
+  if [ "$FATHOM_SHARD_BUILD" = "${FAIL_BUILD:-}" ]; then
+    printf 'FAIL\texample.test/%s [build failed]\n' "$FATHOM_SHARD_BUILD"
+    exit 1
+  fi
+  exit 0
+fi
+if [ "$1" = vet ]; then printf '%s\n' "$*" >>"$VET_TRACE"; fi
 for a in "$@"; do [ "$a" != -json ] || json=1; done
 if [ "$1" = test ]; then
   if [ -n "${json:-}" ]; then
@@ -167,6 +201,46 @@ STUB
 chmod +x "${scratch}/tools/go"
 printf '%s\n' example.test/a example.test/b >"${scratch}/tp-list"
 export FATHOM_GO_BINARY="${scratch}/tools/go" TEST_PKGS_LIST="${scratch}/tp-list" TEST_PKGS_WEIGHTS="$weights" TEST_PKGS_PARTS=2
+export SHARD_TRACE="${scratch}/shard-trace" SHARD_COUNTS="${scratch}/shard-counts" VET_TRACE="${scratch}/vet-trace"
+check_order() {
+  [ "$(cat "$1")" = "$(printf '%s\n' 'cmd/fathom start' 'cmd/fathom end' 'cmd/fathom-lang start' 'cmd/fathom-lang end')" ]
+}
+: >"$SHARD_TRACE"
+(cd "$repo" && env -u TEST_PART FATHOM_TEST_SHARDS=6 task test >"${scratch}/order.out" 2>&1) ||
+  fail "both shard sets should pass: $(cat "${scratch}/order.out")"
+check_order "$SHARD_TRACE" || fail "expected the first set to end before the second starts: $(cat "$SHARD_TRACE")"
+[ "$(cat "$SHARD_COUNTS")" = "$(printf '%s\n' 'cmd/fathom 4' 'cmd/fathom-lang 4')" ] ||
+  fail "the local gate must pass four to both CLI sets: $(cat "$SHARD_COUNTS")"
+printf '%s\n' 'cmd/fathom start' 'cmd/fathom-lang start' 'cmd/fathom end' 'cmd/fathom-lang end' >"${scratch}/overlap"
+if check_order "${scratch}/overlap"; then fail "the order check accepted overlapping sets"; fi
+for kind in BUILD SHARD; do
+  for pkg in cmd/fathom cmd/fathom-lang; do
+    other=cmd/fathom
+    [ "$pkg" != "$other" ] || other=cmd/fathom-lang
+    : >"$SHARD_TRACE"
+    if (cd "$repo" && env -u TEST_PART "FAIL_${kind}=$pkg" task test >"${scratch}/fail-shard.out" 2>&1); then
+      fail "$kind failure of $pkg must fail task test"
+    fi
+    check_order "$SHARD_TRACE" || fail "$kind failure curtailed a result or changed the order"
+    grep -Fq "$(printf 'FAIL\texample.test/%s' "$pkg")" "${scratch}/fail-shard.out" ||
+      fail "$kind failure of $pkg was not printed"
+    grep -Fq "$(printf 'ok\texample.test/%s\t' "$other")" "${scratch}/fail-shard.out" ||
+      fail "$kind failure of $pkg hid the result of $other"
+  done
+done
+: >"$SHARD_TRACE"
+: >"$VET_TRACE"
+: >"$SHARD_COUNTS"
+(cd "$repo" && FATHOM_TEST_SHARDS=6 task test TEST_PART=lang-shards >"${scratch}/lang-part.out" 2>&1) ||
+  fail "task test TEST_PART=lang-shards failed: $(cat "${scratch}/lang-part.out")"
+[ "$(cat "$SHARD_TRACE")" = "$(printf '%s\n' 'cmd/fathom-lang start' 'cmd/fathom-lang end')" ] ||
+  fail "lang-shards ran the wrong package"
+[ ! -s "$VET_TRACE" ] || fail "the vet lines must stay with shards alone"
+(cd "$repo" && FATHOM_TEST_SHARDS=6 task test TEST_PART=shards >"${scratch}/fathom-part.out" 2>&1) ||
+  fail "task test TEST_PART=shards failed: $(cat "${scratch}/fathom-part.out")"
+[ "$(cat "$SHARD_COUNTS")" = "$(printf '%s\n' 'cmd/fathom-lang 4' 'cmd/fathom 4')" ] ||
+  fail "the CI parts must pass four to each CLI set: $(cat "$SHARD_COUNTS")"
+[ "$(grep -c '^vet -tags=' "$VET_TRACE")" = 2 ] || fail "shards part must still run both tagged vet commands"
 partial_line() { grep -E "TEST_PART=$1.*partial" "${scratch}/task.out" | wc -l | tr -d ' '; }
 (cd "$repo" && env TEST_PART=none task test >"${scratch}/task.out" 2>&1) || fail "TEST_PART=none (environment) task test failed: $(cat "${scratch}/task.out")"
 [ "$(partial_line none)" = 1 ] || fail "TEST_PART=none (environment): task test must print one line naming the part and saying the run is partial, printed:

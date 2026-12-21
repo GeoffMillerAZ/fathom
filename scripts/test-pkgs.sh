@@ -2,17 +2,17 @@
 # test-pkgs.sh — the packages `task test` runs under `go test -race -p 4`,
 # and their split by TEST_PART (HK-9; docs/usage.md "The gate"). The one
 # source of the package formula: every package of the module except
-# cmd/fathom (its tests run as shards, scripts/test-shards.sh),
+# cmd/fathom and cmd/fathom-lang (shards, scripts/test-shards.sh),
 # internal/fusion/perfgate (its own step, without -race) and the kit mirrors
 # under third_party/ (ADR-070). `task test` calls it after
 # `export CGO_ENABLED=1`, the setting go list then sees.
 #
 #   bash scripts/test-pkgs.sh select PART   the packages TEST_PART=PART runs, one
 #                                           per line: '' (unset) the whole formula
-#                                           in go list's order; shards and none
+#                                           in go list's order; shards, lang-shards and none
 #                                           nothing; pkgs:K part K, sorted
 #   bash scripts/test-pkgs.sh parts         the TEST_PART values CI must run, each
-#                                           once: none, shards, pkgs:1 .. pkgs:N
+#                                           once: none, shards, lang-shards, pkgs:1 .. pkgs:N
 #   bash scripts/test-pkgs.sh count         N, the number of package parts
 #   bash scripts/test-pkgs.sh part LIST WEIGHTS N K
 #                                           part K of N of the import paths in
@@ -29,7 +29,7 @@
 # their union is the formula's output (scripts/test-pkgs_test.sh).
 #
 # Env (the script test's fixtures): TEST_PKGS_LIST (a file standing in for
-# the formula's output), TEST_PKGS_WEIGHTS (default
+# the module package list before filtering), TEST_PKGS_WEIGHTS (default
 # scripts/test-pkgs.weights.tsv), TEST_PKGS_PARTS (default 2).
 # Bash 3.2-compatible (macOS /bin/bash).
 
@@ -54,12 +54,21 @@ parts_n() {
 
 # formula — the packages `go test -race -p 4` runs when TEST_PART is unset.
 formula() {
-  if [ -n "${TEST_PKGS_LIST:-}" ]; then
-    cat "$TEST_PKGS_LIST"
-    return 0
-  fi
-  (cd "$ROOT" && bash "${SCRIPT_DIR}/fathom-go.sh" list ./...) |
-    grep -v '/cmd/fathom$' | grep -v '/internal/fusion/perfgate$' | grep -v /third_party/
+  local module
+  module="$(awk '$1 == "module" { print $2; exit }' "$ROOT/go.mod")"
+  [ -n "$module" ] || die "no module line in $ROOT/go.mod"
+  {
+    if [ -n "${TEST_PKGS_LIST:-}" ]; then
+      cat "$TEST_PKGS_LIST"
+    else
+      (cd "$ROOT" && bash "${SCRIPT_DIR}/fathom-go.sh" list ./...)
+    fi
+  } | awk -v module="$module" '
+    $0 != module "/cmd/fathom" &&
+    $0 != module "/cmd/fathom-lang" &&
+    $0 != module "/internal/fusion/perfgate" &&
+    index($0, module "/third_party/") != 1
+  '
 }
 
 # part LIST WEIGHTS N K
@@ -77,7 +86,7 @@ select_part() {
   n="$(parts_n)"
   case "$p" in
     '') formula ;;
-    shards | none) ;;
+    shards | lang-shards | none) ;;
     pkgs:*)
       k="${p#pkgs:}"
       case "$k" in '' | *[!0-9]* | 0) die "TEST_PART '$p': K must be in 1..$n" ;; esac
@@ -93,7 +102,7 @@ select_part() {
       }
       rm -f "$tmp"
       ;;
-    *) die "TEST_PART must be unset, none, shards or pkgs:1..$n, got '$p'" ;;
+    *) die "TEST_PART must be unset, none, shards, lang-shards or pkgs:1..$n, got '$p'" ;;
   esac
 }
 
@@ -143,6 +152,7 @@ case "${1:-}" in
     n="$(parts_n)"
     echo none
     echo shards
+    echo lang-shards
     k=1
     while [ "$k" -le "$n" ]; do
       echo "pkgs:$k"

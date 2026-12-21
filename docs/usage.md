@@ -790,27 +790,34 @@ priority (`nice -n 10`; `FATHOM_GATE_NICE=off` opts out, `FATHOM_GATE_NICE=backg
 `taskpolicy -b`, which measured ~3x slower: `cmd/fathom` 441 s against 168 s niced)
 and `go test -p 4`. `task validate:unleased` is the same gate without the lease.
 
-`task test` runs `cmd/fathom` (about 1,900 serial tests, ~357 s alone: the gate's critical path)
-as four shards of one race build (`scripts/test-shards.sh`; `FATHOM_TEST_SHARDS` sets the count).
-The partition is greedy longest-first over the measured seconds in
-`scripts/test-shards.weights.tsv` (`task test:weights` re-measures them; a test missing from the
-file weighs the median), so it is the same for the same test list. Before any test runs, each
-shard's `-test.run` pattern must select exactly its planned tests and the shards together exactly
-the binary's `-test.list`: a test dropped or run twice fails the gate. Each shard prints a
-go-test `ok`/`FAIL` line with its wall time, and a failing shard's output is shown in full. The
-shards run concurrently with `go test -race -p 4` over every other package, so at most 8 test
-processes run at once (4 package binaries and 4 shards; fewer once the short packages finish),
-still one gate per machine under the lease and niced. Measured at load ~11-13 under the lease, the
-concurrent `task test` took 356 s against 463 s and 476 s with the shards after the packages;
-`internal/fusion` (~270-290 s) was the other long pole. With the slowest single tests moved to
-sibling packages, `task test` took 338 s at load 10-15: the shards 231 s with their build,
-`internal/fusion/perfgate` 218 s (the longest package) and `internal/fusion` 137 s.
-Unlike `go test`, the shards keep
-no test-result cache, so `cmd/fathom` runs again even when nothing changed.
+The local race gate runs `cmd/fathom` and then `cmd/fathom-lang` as two
+successive sets of four shards, one race build per package. A set finishes
+before the next starts. Both run alongside `go test -race -p 4` over the
+remaining packages, for a peak of eight test processes. Each shard prints
+its wall time and a failing shard prints its output. Before any test runs,
+`scripts/test-shards.sh` checks that the shard patterns select every listed
+test exactly once. The planner uses each package's measured seconds in
+`scripts/test-shards.weights.tsv` or `scripts/test-shards.fathom-lang.weights.tsv`.
+A missing test weighs the median, and `task test:weights` measures both
+packages separately. Shards run again even when nothing changed.
 
-`task test` reads one variable, `TEST_PART` (HK-9), so Linux CI can run the step as parallel
-jobs: unset (every local gate) runs it whole as above; `none` runs nothing; `shards` runs the
-grammar-audit vet line and the `cmd/fathom` shards; `pkgs:K` runs part K of the other packages.
+Each shard isolates its home and Fathom state. `GOCACHE` and `GOMODCACHE`
+are shared, and each process allocates unique paths under the shared temp
+parent. Workflows that set any of `FATHOM_LX40_NATIVE`, `FATHOM_LX41_OUT`,
+`FATHOM_LX42_OUT`, `FATHOM_LX42_F205_OUT`, `FATHOM_LX43_OUT`,
+`FATHOM_LX43_REVISIONS` or `FATHOM_LX43B_OUT` run `go test ./cmd/fathom-lang`
+as one package. Run golden updates as one package too. The shard runner
+refuses those opt-in writer variables and passes no golden-update flags.
+
+Set `FATHOM_GATE_TIME_KEEP` to a directory outside the recorder's scratch
+directory to keep the timing event log and JSON files after summary. Use
+a separate keep directory for each run. Shard files name both their CLI
+package and their shard number.
+
+`task test` reads `TEST_PART` for Linux CI. Unset runs the full test step.
+`none` skips it, `shards` runs the tagged vet lines and `cmd/fathom` shards,
+`lang-shards` runs only the `cmd/fathom-lang` shards, and `pkgs:K` runs part K
+of the remaining packages.
 `scripts/test-pkgs.sh` holds the package formula and splits it by the measured seconds in
 `scripts/test-pkgs.weights.tsv` (refreshed from a green CI run's `ok` lines, as its header says;
 a package missing there weighs the median), and `scripts/test-pkgs.sh parts` names the values CI

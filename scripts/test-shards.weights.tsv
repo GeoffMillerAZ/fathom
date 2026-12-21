@@ -1,3 +1,4 @@
+# package: github.com/geoffmilleraz/fathom/cmd/fathom
 # scripts/test-shards.weights.tsv — cmd/fathom's measured seconds per top-level test
 # (go test -json Elapsed), read by scripts/test-shards.sh to balance its shards; a test
 # missing here weighs the median. Refresh with `task test:weights`.

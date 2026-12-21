@@ -34,7 +34,7 @@ export LC_ALL=C
 # median is 3250. TestGone and TestOld are in the file but not in the list.
 weights="${scratch}/weights.tsv"
 cat >"$weights" <<'W'
-# test-shards weights (fixture)
+# package: github.com/geoffmilleraz/fathom/cmd/fathom
 TestA	12.5
 TestB	7
 TestC	3.25
@@ -149,6 +149,15 @@ grep -qE -- '^-test\.timeout=[0-9]+m[0-9]+s$' "$FAKE_ARGS" || fail "a shard ran 
 [ "$(grep -cE $'^ok  \t[^\t]+/cmd/fathom\t[0-9]+\\.[0-9]+s\tshard [1-3]/3' "${scratch}/ok.out")" = 3 ] || fail "want one ok line with a wall time per shard:
 $(cat "${scratch}/ok.out")"
 
+# With its default weights and no package argument, keep the legacy cwd and ok line.
+: >"$FAKE_CWD"
+(unset FATHOM_TEST_SHARDS_WEIGHTS; bash "$SHARDS") >"${scratch}/default.out" 2>&1 ||
+  fail "the default invocation failed: $(cat "${scratch}/default.out")"
+[ "$(sort -u "$FAKE_CWD")" = "$(cd "${SCRIPT_DIR}/../cmd/fathom" && pwd -P)" ] ||
+  fail "the default invocation selected a different package"
+grep -qE $'^ok  \t[^\t]+/cmd/fathom\t' "${scratch}/default.out" ||
+  fail "the default invocation did not print the legacy ok line"
+
 # 5. A failing shard fails the script and shows that shard's output.
 : >"$FAKE_RAN"
 set +e
@@ -177,7 +186,7 @@ $(cat "${scratch}/drop.out")"
 # 8. The gate's JSON branch (HK-5: FATHOM_TEST_SHARDS_JSON_DIR, set by
 # `task test` inside validate:unleased). The same shards run under
 # -test.v=test2json through go's own cmd/test2json (built from the Go build
-# cache), each shard's events are kept as test.shard-<i>.json, and a failing
+# cache), each shard's events are kept as test.fathom.shard-<i>.json, and a failing
 # shard's log is those events rendered back by scripts/gate-time.sh. Needs jq
 # and go (the branch itself falls back to the plain run without them).
 if command -v jq >/dev/null 2>&1 && command -v go >/dev/null 2>&1; then
@@ -194,12 +203,12 @@ $(cat "${scratch}/json-ok.out")"
   ! grep -q 'FAIL' "${scratch}/json-ok.out" || fail "a passing JSON run printed FAIL:
 $(cat "${scratch}/json-ok.out")"
   for i in 1 2 3; do
-    rec="${jd}/test.shard-$i.json"
+    rec="${jd}/test.fathom.shard-$i.json"
     [ -s "$rec" ] || fail "a passing JSON run wrote no timing record for shard $i"
     [ "$(jq -r 'select(.Test == null and .Action != "output" and .Action != "start") | .Action' "$rec")" = pass ] || fail "shard $i's record does not end its package in pass:
 $(cat "$rec")"
   done
-  jq -r 'select(.Action == "pass" and .Test != null and .Elapsed != null) | .Test' "$jd"/test.shard-*.json | sort |
+  jq -r 'select(.Action == "pass" and .Test != null and .Elapsed != null) | .Test' "$jd"/test.fathom.shard-*.json | sort |
     cmp -s - "${scratch}/list.sorted" || fail "the records do not time every test exactly once"
 
   # 8b. A failing shard: the failing status, the failing test's output and
@@ -224,9 +233,9 @@ $(cat "${scratch}/json-fail.out")"
 $(cat "${scratch}/json-fail.out")"
   sort "$FAKE_RAN" | cmp -s - "${scratch}/list.sorted" || fail "a failing shard must not stop the other shards (JSON run)"
   for i in 1 2 3; do
-    [ -s "${jd}/test.shard-$i.json" ] || fail "the failing JSON run wrote no timing record for shard $i"
+    [ -s "${jd}/test.fathom.shard-$i.json" ] || fail "the failing JSON run wrote no timing record for shard $i"
   done
-  [ "$(jq -r 'select(.Action == "fail" and .Test == "TestC" and .Elapsed != null) | .Test' "$jd"/test.shard-*.json)" = TestC ] || fail "the timing records do not name TestC's failure"
+  [ "$(jq -r 'select(.Action == "fail" and .Test == "TestC" and .Elapsed != null) | .Test' "$jd"/test.fathom.shard-*.json)" = TestC ] || fail "the timing records do not name TestC's failure"
 else
   echo "test-shards test: JSON branch skipped -- jq or go is missing"
 fi
@@ -234,14 +243,14 @@ fi
 # 7. The weights refresh keeps top-level tests' Elapsed, sorted by name.
 json="${scratch}/run.json"
 cat >"$json" <<'J'
-{"Time":"t","Action":"start","Package":"example.com/p"}
-{"Time":"t","Action":"run","Package":"example.com/p","Test":"TestZ"}
-{"Time":"t","Action":"pass","Package":"example.com/p","Test":"TestZ/sub","Elapsed":0.5}
-{"Time":"t","Action":"pass","Package":"example.com/p","Test":"TestZ","Elapsed":1.25}
-{"Time":"t","Action":"fail","Package":"example.com/p","Test":"TestY","Elapsed":0}
-{"Time":"t","Action":"skip","Package":"example.com/p","Test":"TestX","Elapsed":0.01}
-{"Time":"t","Action":"output","Package":"example.com/p","Test":"TestW","Output":"\"Elapsed\":9\n"}
-{"Time":"t","Action":"pass","Package":"example.com/p","Elapsed":1.3}
+{"Time":"t","Action":"start","Package":"github.com/geoffmilleraz/fathom/cmd/fathom"}
+{"Time":"t","Action":"run","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Test":"TestZ"}
+{"Time":"t","Action":"pass","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Test":"TestZ/sub","Elapsed":0.5}
+{"Time":"t","Action":"pass","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Test":"TestZ","Elapsed":1.25}
+{"Time":"t","Action":"fail","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Test":"TestY","Elapsed":0}
+{"Time":"t","Action":"skip","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Test":"TestX","Elapsed":0.01}
+{"Time":"t","Action":"output","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Test":"TestW","Output":"\"Elapsed\":9\n"}
+{"Time":"t","Action":"pass","Package":"github.com/geoffmilleraz/fathom/cmd/fathom","Elapsed":1.3}
 J
 bash "$SHARDS" weights "$json" "${scratch}/refreshed.tsv" || fail "weights refresh failed"
 got="$(grep -v '^#' "${scratch}/refreshed.tsv" | tr '\t\n' ' |')"

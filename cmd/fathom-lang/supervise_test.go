@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/geoffmilleraz/fathom/internal/testisolate"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
@@ -42,7 +43,7 @@ func TestMain(m *testing.M) {
 		cmd.Env = append(os.Environ(), childEnv+"=1")
 		return cmd, nil
 	}
-	os.Exit(m.Run())
+	testisolate.Main(m)
 }
 
 var held [][]byte // what the allocation fault keeps alive

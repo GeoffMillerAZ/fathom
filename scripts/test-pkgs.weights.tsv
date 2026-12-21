@@ -13,7 +13,6 @@ github.com/geoffmilleraz/fathom/calibration/oracles/lang-library/lx5-delta	2.288
 github.com/geoffmilleraz/fathom/calibration/oracles/lx-neighbors	1.115
 github.com/geoffmilleraz/fathom/calibration/oracles/scip-clang/cpp-screen	15.708
 github.com/geoffmilleraz/fathom/cmd/contextbenchscore	1.792
-github.com/geoffmilleraz/fathom/cmd/fathom-lang	1136.113
 github.com/geoffmilleraz/fathom/cmd/grammarnotice	4.332
 github.com/geoffmilleraz/fathom/cmd/iaccatalog	1.673
 github.com/geoffmilleraz/fathom/cmd/indexbench	937.755

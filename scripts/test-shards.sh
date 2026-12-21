@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# test-shards.sh — run cmd/fathom's race tests as N parallel shards of ONE
-# test binary (`task test`; docs/usage.md "The gate"). cmd/fathom is ~1,900
-# serial tests (no t.Parallel) and ~357 s alone, the gate's critical path;
-# every other package stays on the plain `go test -race -p 4` in `task test`.
+# test-shards.sh — run one CLI's race tests as N parallel shards of one
+# test binary (`task test`; docs/usage.md "The gate").
 #
-#   bash scripts/test-shards.sh                       build, list, plan, check, run
-#   bash scripts/test-shards.sh plan LIST WEIGHTS N   print the partition, one
-#                                                     "shard<TAB>ms<TAB>name" line per test
-#   bash scripts/test-shards.sh weights JSON [OUT]    rewrite the weights file from a
-#                                                     `go test -json ./cmd/fathom` run
+#   bash scripts/test-shards.sh [cmd/fathom|cmd/fathom-lang]
+#       build, list, plan, check and run (default: cmd/fathom)
+#   bash scripts/test-shards.sh plan LIST WEIGHTS N
+#       print one "shard<TAB>ms<TAB>name" line per test
+#   bash scripts/test-shards.sh weights JSON [OUT] [PACKAGE]
+#       write per-test weights from the package's go test -json events
 #
 # The run: `go test -race -c` once (through scripts/fathom-go.sh, so
 # FATHOM_CACHE_ROOT applies) into workspace/tmp/, `-test.list '.*'` for the
@@ -19,17 +18,17 @@
 # total/N plus the largest single test. Before any test runs, every shard's
 # `-test.list '^(A|B|…)$'` must select exactly its planned names and the
 # shards together exactly the list: a test dropped or run twice fails the
-# run. Each shard then runs from cmd/fathom (go test's cwd) as
+# run. Each shard then runs from its package directory (go test's cwd) as
 # `<bin> -test.paniconexit0 -test.timeout=<T> -test.run=^(A|B|…)$`, the flags
 # go test itself passes. Each shard prints a go-test "ok"/"FAIL" line with its
 # wall time; a failing shard's whole output is shown above its FAIL line; any
 # failure exits 1. Each shard is its own process under testisolate.Main (own
-# HOME, state dir, call log, daemon URL, temp caches).
+# HOME, state dir, call log and daemon URL; the Go caches stay shared).
 #
-# Env: FATHOM_TEST_SHARDS (N, default 4); FATHOM_TEST_SHARDS_WEIGHTS (default
-# scripts/test-shards.weights.tsv); FATHOM_TEST_SHARDS_TIMEOUT (per shard,
-# default 10m0s, go test's own default); FATHOM_TEST_SHARDS_BIN (a prebuilt
-# test binary — skips the build; scripts/test-shards_test.sh passes a fake);
+# Env: FATHOM_TEST_SHARDS (standalone cmd/fathom only, default 4);
+# FATHOM_TEST_SHARDS_WEIGHTS (default the selected package's weights file);
+# FATHOM_TEST_SHARDS_TIMEOUT (per shard, default 10m0s);
+# FATHOM_TEST_SHARDS_BIN (a prebuilt test binary that skips the build);
 # FATHOM_TEST_SHARDS_JSON_DIR (HK-5: keep each shard's test2json events in
 # that directory for scripts/gate-time.sh's summary).
 # Bash 3.2-compatible (macOS /bin/bash); perl (already the gate lease's
@@ -40,8 +39,6 @@ export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
-PKG_DIR="cmd/fathom"
-DEFAULT_WEIGHTS="${SCRIPT_DIR}/test-shards.weights.tsv"
 
 die() {
   echo "test-shards: $*" >&2
@@ -49,6 +46,20 @@ die() {
 }
 
 now() { perl -MTime::HiRes=time -e 'printf "%.3f\n", time'; }
+
+# select_package fixes the directory, import path and default weights together.
+select_package() {
+  PKG_DIR="$1"
+  case "$PKG_DIR" in
+    cmd/fathom) DEFAULT_WEIGHTS="${SCRIPT_DIR}/test-shards.weights.tsv" ;;
+    cmd/fathom-lang) DEFAULT_WEIGHTS="${SCRIPT_DIR}/test-shards.fathom-lang.weights.tsv" ;;
+    *) die "unknown shard package '$PKG_DIR'" ;;
+  esac
+  local module
+  module="$(awk '$1 == "module" { print $2; exit }' "${ROOT}/go.mod")"
+  [ -n "$module" ] || die "no module line in ${ROOT}/go.mod"
+  import="${module}/${PKG_DIR}"
+}
 
 # plan LIST WEIGHTS N — the partition, sorted by shard then name.
 plan() {
@@ -74,17 +85,20 @@ plan() {
     sort -t "$(printf '\t')" -k1,1n -k3,3
 }
 
-# weights JSON [OUT] — top-level tests' Elapsed (pass, fail or skip), by name.
+# weights JSON [OUT] [PACKAGE] — top-level tests' Elapsed (pass, fail or skip), by name.
 weights() {
   local json="$1" out="${2:-${FATHOM_TEST_SHARDS_WEIGHTS:-$DEFAULT_WEIGHTS}}" tmp
   [ -r "$json" ] || die "weights: cannot read $json"
   tmp="$(mktemp "${out}.XXXXXX")"
   {
-    echo "# scripts/test-shards.weights.tsv — cmd/fathom's measured seconds per top-level test"
+    printf '# package: %s\n' "$import"
+    echo "# Measured seconds per top-level test"
     echo "# (go test -json Elapsed), read by scripts/test-shards.sh to balance its shards; a test"
     echo "# missing here weighs the median. Refresh with \`task test:weights\`."
-    awk '
+    awk -v package="$import" '
       /^\{"Time":"[^"]*","Action":"(pass|fail|skip)","Package":"[^"]*","Test":"[^"\/]+","Elapsed":/ {
+        p = $0; sub(/^.*"Package":"/, "", p); sub(/".*$/, "", p)
+        if (p != package) next
         t = $0; sub(/^.*"Test":"/, "", t); sub(/".*$/, "", t)
         e = $0; sub(/^.*"Elapsed":/, "", e); sub(/[,}].*$/, "", e)
         s = sprintf("%.3f", e); sub(/0+$/, "", s); sub(/\.$/, "", s)
@@ -108,21 +122,42 @@ case "${1:-run}" in
     exit 0
     ;;
   weights)
-    [ "$#" -ge 2 ] || die "usage: test-shards.sh weights JSON [OUT]"
+    [ "$#" -ge 2 ] && [ "$#" -le 4 ] || die "usage: test-shards.sh weights JSON [OUT] [PACKAGE]"
+    select_package "${4:-cmd/fathom}"
     weights "$2" "${3:-}"
     exit 0
     ;;
-  run) ;;
-  *) die "usage: test-shards.sh [run | plan LIST WEIGHTS N | weights JSON [OUT]]" ;;
+  run)
+    [ "$#" -le 2 ] || die "usage: test-shards.sh run [PACKAGE]"
+    select_package "${2:-cmd/fathom}"
+    ;;
+  *)
+    [ "$#" -eq 1 ] || die "usage: test-shards.sh [PACKAGE]"
+    select_package "$1"
+    ;;
 esac
 
-n="${FATHOM_TEST_SHARDS:-4}"
+n=4
+if [ "$PKG_DIR" = cmd/fathom ]; then
+  n="${FATHOM_TEST_SHARDS:-4}"
+fi
 case "$n" in '' | *[!0-9]* | 0) die "FATHOM_TEST_SHARDS must be a positive integer, got '$n'" ;; esac
 weights_file="${FATHOM_TEST_SHARDS_WEIGHTS:-$DEFAULT_WEIGHTS}"
 timeout="${FATHOM_TEST_SHARDS_TIMEOUT:-10m0s}"
-module="$(awk '$1 == "module" { print $2; exit }' "${ROOT}/go.mod")"
-[ -n "$module" ] || die "no module line in ${ROOT}/go.mod"
-import="${module}/${PKG_DIR}"
+[ -r "$weights_file" ] || die "cannot read weights for $import: $weights_file"
+IFS= read -r weights_package <"$weights_file" || true
+weights_package="${weights_package#\# package: }"
+[ "$weights_package" = "$import" ] ||
+  die "package $import differs from weights package ${weights_package:-<missing>} in $weights_file"
+
+if [ "$PKG_DIR" = cmd/fathom-lang ]; then
+  for opt_in in FATHOM_LX40_NATIVE FATHOM_LX41_OUT FATHOM_LX42_OUT FATHOM_LX42_F205_OUT \
+    FATHOM_LX43_OUT FATHOM_LX43_REVISIONS FATHOM_LX43B_OUT; do
+    if [ "${!opt_in+x}" = x ]; then
+      die "$opt_in is set; run cmd/fathom-lang as a whole package for opt-in writes"
+    fi
+  done
+fi
 
 mkdir -p "${ROOT}/workspace/tmp"
 scratch="$(mktemp -d "${ROOT}/workspace/tmp/test-shards.XXXXXX")"
@@ -204,7 +239,7 @@ fi
 t_listed=$(now)
 
 # HK-5: FATHOM_TEST_SHARDS_JSON_DIR (set by `task test` inside the gate)
-# keeps each shard's test events there as test.shard-<i>.json, when jq and
+# keeps each shard's test events there as test.<package>.shard-<i>.json, when jq and
 # go tool test2json are at hand; otherwise the shards run exactly as before.
 jsondir="${FATHOM_TEST_SHARDS_JSON_DIR:-}"
 if [ -n "$jsondir" ]; then
@@ -216,6 +251,10 @@ if [ -n "$jsondir" ]; then
   fi
 fi
 
+# A noninteractive Bash background job inherits SIGINT ignored. Reset it
+# immediately before exec so the test binary and its children start as
+# they do under foreground go test. Exec preserves the cleanup PID.
+shard_cmd=(perl -e '$SIG{INT} = "DEFAULT"; exec { $ARGV[0] } @ARGV or die "exec $ARGV[0]: $!\n"' -- "$bin")
 for i in $shards; do
   (
     cd "${ROOT}/${PKG_DIR}"
@@ -225,13 +264,13 @@ for i in $shards; do
       # HK-5 (scripts/gate-time.sh): the same run, its events through
       # test2json for the gate's per-test times; the log a failing shard
       # shows is that JSON rendered back to go test's output.
-      "$bin" -test.paniconexit0 -test.v=test2json "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" 2>&1 |
+      "${shard_cmd[@]}" -test.paniconexit0 -test.v=test2json "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" 2>&1 |
         "${scratch}/test2json" -t -p "$import" >"${scratch}/shard.$i.json"
       rc=${PIPESTATUS[0]}
-      cp "${scratch}/shard.$i.json" "${jsondir}/test.shard-$i.json"
+      cp "${scratch}/shard.$i.json" "${jsondir}/test.${PKG_DIR##*/}.shard-$i.json"
       bash "${SCRIPT_DIR}/gate-time.sh" render -1 <"${scratch}/shard.$i.json" >"${scratch}/shard.$i.log" 2>&1
     else
-      "$bin" -test.paniconexit0 "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" >"${scratch}/shard.$i.log" 2>&1
+      "${shard_cmd[@]}" -test.paniconexit0 "-test.timeout=${timeout}" "-test.run=$(cat "${scratch}/pattern.$i")" >"${scratch}/shard.$i.log" 2>&1
       rc=$?
     fi
     set -e
@@ -258,7 +297,7 @@ for i in $shards; do
     printf 'FAIL\t%s\t%ss\tshard %d/%d (%d tests, exit %d)\n' "$import" "$wall" "$i" "$n" "$count" "$rc"
   fi
 done
-awk -v s="$t_start" -v b="$t_built" -v l="$t_listed" -v e="$t_end" -v n="$n" -v w="$walls" -v total="$total" 'BEGIN {
-  printf "test-shards: %d tests in %d shards, total %.1fs (build %.1fs, list+check %.1fs, shards %.1fs; per shard%s)\n", total, n, e - s, b - s, l - b, e - l, w
+awk -v pkg="$import" -v s="$t_start" -v b="$t_built" -v l="$t_listed" -v e="$t_end" -v n="$n" -v w="$walls" -v total="$total" 'BEGIN {
+  printf "test-shards: %s: %d tests in %d shards, total %.1fs (build %.1fs, list+check %.1fs, shards %.1fs; per shard%s)\n", pkg, total, n, e - s, b - s, l - b, e - l, w
 }'
 exit "$failed"

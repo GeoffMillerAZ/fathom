@@ -167,24 +167,14 @@ tasks:
     # which gives it a FATHOM_HOME under workspace/tmp/ (removed afterwards; a
     # caller's own wins), so a test that reaches a per-user ledger or record
     # never writes the operator's ~/.fathom.
-    # cmd/fathom (~1,900 serial tests, ~357 s alone: the gate's critical
-    # path) runs as FATHOM_TEST_SHARDS (default 4) shards of ONE race build
-    # through scripts/test-shards.sh, balanced by the measured seconds in
-    # scripts/test-shards.weights.tsv (`task test:weights` refreshes them);
-    # every other package runs through the go test line below. The two run
-    # CONCURRENTLY: at most 4 package test binaries plus 4 shards, 8 test
-    # processes at peak (fewer once the short packages finish), still one
-    # gate per machine under the lease and niced (RT-129).
-    # Measured 2026-09-30 under the lease at load ~11-13: concurrent 356 s,
-    # shards after the packages 463 s and 476 s (internal/fusion, ~270-290 s,
-    # was the other long pole either way). After the slowest tests moved to
-    # sibling packages, at load 10-15: 338 s; shards 231 s with their build,
-    # internal/fusion/perfgate 218 s, internal/fusion 137 s.
+    # HK-19: cmd/fathom and cmd/fathom-lang each run four shards of one
+    # race build using their own weights. One lane runs the CLI sets in that
+    # order, alongside the package run (at most eight test processes).
     # internal/fusion/perfgate is NOT in this -race line: it measures wall
     # time against a bound, and under -race that time is the race
     # detector's. It runs in its own `perfgate` step (no -race), a
     # validate:unleased dependency.
-    # Both runs go through scripts/temp-path-canary.sh, which sets TMPDIR and
+    # All runs go through scripts/temp-path-canary.sh, which sets TMPDIR and
     # GOTMPDIR to a symlink named with "_" and "." (temp-path assumptions fail
     # on every platform, not only on the host that exposed them: issues 118
     # and 120).
@@ -195,7 +185,8 @@ tasks:
     # parallel jobs (.github/workflows/ci.yml): unset (every local gate) runs
     # all of it as above; `none` runs nothing (the CI job that runs
     # validate:unleased's other steps); `shards` the vet line and the
-    # cmd/fathom shards; `pkgs:K` part K of the packages. The package formula
+    # cmd/fathom shards; `lang-shards` the cmd/fathom-lang shards; `pkgs:K`
+    # part K of the packages. The package formula
     # and its split live in scripts/test-pkgs.sh (`parts` lists the values CI
     # must run, each once; scripts/ci-jobs_test.sh holds the workflow to it).
     # Round 2: go-task reads TEST_PART from the environment as well as from
@@ -218,9 +209,23 @@ tasks:
         mkdir -p workspace/tmp
         shardout=$(mktemp workspace/tmp/test-shards-out.XXXXXX)
         shards=""
-        if [ -z "$part" ] || [ "$part" = shards ]; then
-          FATHOM_TEST_SHARDS_JSON_DIR=$({{.GATE_TIME}} dir) bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh >"$shardout" 2>&1 & shards=$!
-        fi
+        case "$part" in
+          '' | shards | lang-shards)
+            FATHOM_TEST_SHARDS_JSON_DIR=$({{.GATE_TIME}} dir)
+            export FATHOM_TEST_SHARDS_JSON_DIR
+            (
+              export FATHOM_TEST_SHARDS=4
+              shard_rc=0
+              if [ -z "$part" ] || [ "$part" = shards ]; then
+                bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh cmd/fathom || shard_rc=1
+              fi
+              if [ -z "$part" ] || [ "$part" = lang-shards ]; then
+                bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh cmd/fathom-lang || shard_rc=1
+              fi
+              exit "$shard_rc"
+            ) >"$shardout" 2>&1 & shards=$!
+            ;;
+        esac
         pkgout=$(mktemp workspace/tmp/test-pkgs-out.XXXXXX)
         rcfile=$(mktemp workspace/tmp/test-pkgs-rc.XXXXXX)
         if [ -n "$pkgs" ]; then
@@ -252,13 +257,20 @@ tasks:
     cmds: ["bash scripts/test-inputs.sh {{.CLI_ARGS}}"]
 
   test:weights:
-    desc: Re-measure cmd/fathom's per-test seconds into scripts/test-shards.weights.tsv (the shard balance of `task test`) from one go test -race -json run
+    desc: Re-measure the shard weights of each CLI from its own go test -race -json run
     cmds:
       - |
         rc=0
         mkdir -p workspace/tmp
-        bash scripts/scratch-home.sh {{.GO}} test -race -count=1 -json ./cmd/fathom >workspace/tmp/test-weights.json || rc=$?
-        bash scripts/test-shards.sh weights workspace/tmp/test-weights.json || exit 1
+        unset FATHOM_TEST_SHARDS_WEIGHTS
+        for pkg in cmd/fathom cmd/fathom-lang; do
+          json="workspace/tmp/test-weights-${pkg##*/}.json"
+          if bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh {{.GO}} test -race -count=1 -json "./$pkg" >"$json"; then
+            bash scripts/test-shards.sh weights "$json" "" "$pkg" || rc=1
+          else
+            rc=1
+          fi
+        done
         exit $rc
 
   test-unit:
@@ -405,6 +417,7 @@ tasks:
         bash scripts/lx-parity_test.sh
         bash scripts/prepush-receipts_test.sh
         bash scripts/test-shards_test.sh
+        bash scripts/lang-shards_test.sh
         bash scripts/test-pkgs_test.sh
         bash scripts/gate-time_test.sh
         bash scripts/scratch-home_test.sh
