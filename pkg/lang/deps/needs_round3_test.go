@@ -22,8 +22,7 @@ func needsNotComplete(t *testing.T, r deps.NeedsReport, cause string) {
 	}
 }
 
-// Item 1: the local replace check runs for every tool, import and linkname
-// path before the module path test.
+// A local replacement under the main module path can own a tool or package.
 func TestNeedsLocalReplaceUnderTheModulePath(t *testing.T) {
 	t.Run("tool", func(t *testing.T) {
 		root := needsTree(t, map[string]string{
@@ -33,10 +32,9 @@ func TestNeedsLocalReplaceUnderTheModulePath(t *testing.T) {
 			"lib/gen/main.go": "package main\n\nfunc main() {}\n",
 			"cmd/app/main.go": "package main\n\nfunc main() {}\n",
 		})
-		r := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-		needsNotComplete(t, r, deps.NeedsU2Unresolved)
-		if !needsHasStop(r, deps.NeedsU2Unresolved, "go.mod", "replace") {
-			t.Errorf("stoppers %v, want U2 on the tool line", r.Stoppers)
+		r := needsRun(t, root, deps.NeedsOptions{Provider: "lib/gen"})
+		if !r.Complete || !slices.Equal(r.Needed, []string{"lib/gen"}) {
+			t.Errorf("needed %v, stoppers %v", r.Needed, r.Stoppers)
 		}
 	})
 	t.Run("nested module import", func(t *testing.T) {
@@ -48,8 +46,10 @@ func TestNeedsLocalReplaceUnderTheModulePath(t *testing.T) {
 			"cmd/app/main.go": "package main\n\nimport _ \"example.com/m/sub/x\"\n\nfunc main() {}\n",
 			"lib/a/a.go":      "package a\n",
 		})
-		r := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-		needsNotComplete(t, r, deps.NeedsU2Unresolved)
+		r := needsRun(t, root, deps.NeedsOptions{Provider: "lib"})
+		if !r.Complete || !slices.Equal(r.Needed, []string{"lib/a"}) || !slices.Equal(r.PassedThrough, []string{"sub/x"}) {
+			t.Errorf("needed %v, passed %v, stoppers %v", r.Needed, r.PassedThrough, r.Stoppers)
+		}
 	})
 	t.Run("a replace of the main module path is excepted", func(t *testing.T) {
 		root := needsTree(t, map[string]string{

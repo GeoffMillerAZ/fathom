@@ -131,8 +131,7 @@ func TestNeedsWidenIncompleteIsStated(t *testing.T) {
 	})
 }
 
-// Item 3: a tool or linkname path outside the module path that a replace
-// line points at a local path is a U2 stopper.
+// A tool and a linkname use the same local replacement as package imports.
 func TestNeedsToolAndLinknameThroughLocalReplace(t *testing.T) {
 	root := needsTree(t, map[string]string{
 		"go.mod":             "module example.com/m\n\ngo 1.24\n\ntool example.com/gen\n\nrequire example.com/gen v0.0.0\n\nreplace example.com/gen => ./lib/gen\n",
@@ -141,8 +140,8 @@ func TestNeedsToolAndLinknameThroughLocalReplace(t *testing.T) {
 		"lib/gen/main.go":    "package main\n\nfunc main() {}\n",
 		"lib/gen/sub/sub.go": "package sub\n\nfunc X() {}\n",
 	})
-	r := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-	if r.Complete || !needsHasStop(r, deps.NeedsU2Unresolved, "go.mod", "") || !needsHasStop(r, deps.NeedsU2Unresolved, "cmd/app/main.go", "") {
+	r := needsRun(t, root, deps.NeedsOptions{Provider: "lib/gen", Consumer: []string{"cmd/app"}})
+	if r.Complete || !needsHasStop(r, deps.NeedsOutsideCompleteSet, "", "-consumer") || !slices.Equal(r.Needed, []string{"lib/gen", "lib/gen/sub"}) {
 		t.Fatalf("complete %v stoppers %+v", r.Complete, r.Stoppers)
 	}
 }

@@ -699,6 +699,14 @@ In this tree `pkg/a.go` reads `checked: true` and `clean: true` in the `go` dial
 
 Python has `check_state: "partial"` pending the later population. An annotation such as `x: List[str] == []` now reads clean, as it does in CPython 3.13. A malformed file such as one containing `def f(:` still reports a syntax finding. Python findings are advisory and leave the `-strict` exit status unchanged.
 
+### Prepare a package record for a local Go module
+
+Supply the Go executable and an output outside the consumer root. The preparer runs strict Go vendoring on a disposable copy. The needs reader verifies the record offline and includes its SHA-256 in a complete report. This example needs no network or module downloads.
+
+```sh recipe=prepare-package-record
+d=$(mktemp -d) && d=$(cd "$d" && pwd -P) && mkdir -p "$d/consumer/lib" && printf 'module example.com/app\ngo 1.26\nrequire example.com/lib v0.0.0\nreplace example.com/lib => ./lib\n' > "$d/consumer/go.mod" && printf 'module example.com/lib\ngo 1.26\n' > "$d/consumer/lib/go.mod" && printf 'package lib\n' > "$d/consumer/lib/lib.go" && printf 'package app\nimport _ "example.com/lib"\n' > "$d/consumer/app.go" && GOENV=off GOFLAGS= GOPROXY=off GOSUMDB=off GONOPROXY=none GOAUTH=off fathom-lang prepare-package-record -root "$d/consumer" -provider lib -go "$(command -v go)" -out "$d/package-record.json" && fathom-lang needs -root "$d/consumer" -provider lib -package-record "$d/package-record.json"; code=$?; rm -rf "$d"; exit $code
+```
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

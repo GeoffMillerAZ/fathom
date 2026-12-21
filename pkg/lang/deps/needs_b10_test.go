@@ -527,7 +527,7 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 			if len(call) == 0 || call[0] == "tool" && !tree.tools {
 				continue
 			}
-			args := []string{"list", "-e", "-deps", "-tags", cfg[2], "-f", "{{.Dir}}"}
+			args := []string{"list", "-e", "-deps", "-tags", cfg[2], "-f", "{{.Dir}}|{{with .Module}}{{with .Replace}}{{.Dir}}{{end}}{{end}}"}
 			if !tree.opt.NoTests && call[0] != "tool" && !strings.HasPrefix(call[0], "./") {
 				args = append(args, "-test")
 			}
@@ -538,7 +538,15 @@ func b10Truth(ctx context.Context, gobin, root string, tree b10Tree) (map[string
 			dirs = append(dirs, more...)
 		}
 		for _, d := range dirs {
-			if r, ok := rel(d); ok && lx67Under(r, tree.opt.Provider) && !consumer(r) {
+			dir, replacement, _ := strings.Cut(d, "|")
+			// A separately replaced module is a pass-through even when
+			// its directory happens to live under the selected provider.
+			if replacement != "" {
+				if relative, ok := rel(replacement); ok && relative != tree.opt.Provider {
+					continue
+				}
+			}
+			if r, ok := rel(dir); ok && lx67Under(r, tree.opt.Provider) && !consumer(r) {
 				truth[r] = true
 			}
 		}

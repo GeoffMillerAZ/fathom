@@ -255,6 +255,9 @@ func (n *needsRun) written() {
 	// smallest (file, line): the chain is that one step.
 	record := func(o needsWrittenOcc) {
 		class, clean, why := n.writtenClass(o)
+		if root := n.replacementRoot(clean); root != "" && root != n.opt.Provider {
+			return
+		}
 		name := NeedsWrittenName{Path: clean, File: o.file, Line: o.line, Why: why}
 		switch class {
 		case writtenKept:

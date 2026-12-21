@@ -86,7 +86,8 @@ const (
 	// can read complete (a -consumer flag, a native file in a needed
 	// directory, a replace line in the module file, a go.work file or a
 	// vendor directory at the root); the detail names the reason.
-	NeedsOutsideCompleteSet = "outside-complete-set"
+	NeedsOutsideCompleteSet            = "outside-complete-set"
+	NeedsLocalReplacementUnderProvider = "local-replacement-under-provider"
 )
 
 // NeedsOptions selects the consumer and the provider of one module tree.
@@ -132,6 +133,7 @@ type NeedsOptions struct {
 	// root, files or directories, the written walk does not read. It needs
 	// Written; a path outside the root is ErrNeedsInput.
 	WrittenExclude []string
+	PackageRecord  *NeedsPackageRecordInput
 }
 
 // NeedsStep is one step of a chain: the line that reaches the next unit.
@@ -234,11 +236,12 @@ type NeedsReport struct {
 	PassedThrough []string `json:"passed_through_directories"`
 	// OutsideModules are the modules outside the tree that a target ended
 	// in. Complete covers the tree: none of them is read.
-	OutsideModules []NeedsOutsideModule `json:"outside_modules"`
-	ConsumerFiles  int                  `json:"consumer_files"`
-	ProviderFiles  int                  `json:"provider_files"`
-	Skipped        []NeedsSkip          `json:"skipped"`
-	Limits         NeedsLimits          `json:"limits"`
+	OutsideModules []NeedsOutsideModule     `json:"outside_modules"`
+	ConsumerFiles  int                      `json:"consumer_files"`
+	ProviderFiles  int                      `json:"provider_files"`
+	Skipped        []NeedsSkip              `json:"skipped"`
+	Limits         NeedsLimits              `json:"limits"`
+	PackageRecord  *NeedsPackageRecordProof `json:"package_record,omitempty"`
 	// Check is the check of the tree as it is, present only under
 	// NeedsOptions.Check. Under it, an absent target is listed there and
 	// not as a stopper, so Complete is read with absent targets set aside.
@@ -292,10 +295,7 @@ type needsGoModule struct {
 	// module context undecidable from the tree.
 	Ambiguous bool
 	Tools     []needsGoImport
-	// LocalReplaces are module paths a replace line points at a local path.
-	LocalReplaces []string
-	// ReplaceLines are the lines of every replace line, local or not.
-	ReplaceLines []int
+	Replaces  []needsReplace
 	// Requires are the module paths of the require lines.
 	Requires []string
 	// Broken is why a module file at Dir could not be read or parsed: the
@@ -375,30 +375,33 @@ type needsDecision struct {
 }
 
 type needsRun struct {
-	ctx      context.Context
-	fsys     fs.FS
-	r        *goUnion
-	opt      NeedsOptions
-	rep      *NeedsReport
-	mod      needsGoModule
-	nested   []string
-	goFiles  map[string][]string
-	natives  map[string][]string // directory -> compiled companion file names
-	needed   map[string]bool
-	passed   map[string]bool
-	kept     map[string]NeedsKept
-	stops    map[NeedsStopper]bool
-	listed   map[NeedsStopper]bool
-	skipped  map[string]string
-	widen    map[string]string // unit -> cause
-	queue    []needsItem
-	consumer func(string) bool
-	roots    map[string]bool // consumer directories followed as roots
-	trace    []needsDecision
-	outside  map[string]NeedsOutsideModule
-	absent   map[NeedsAbsent]bool
-	declared []NeedsDeclaration
-	failed   []NeedsFailedDeclaration
+	ctx                context.Context
+	fsys               fs.FS
+	r                  *goUnion
+	opt                NeedsOptions
+	rep                *NeedsReport
+	mod                needsGoModule
+	replacements       []needsReplace
+	replacementStops   map[int]string
+	nestedReplacements map[int]string
+	nested             []string
+	goFiles            map[string][]string
+	natives            map[string][]string // directory -> compiled companion file names
+	needed             map[string]bool
+	passed             map[string]bool
+	kept               map[string]NeedsKept
+	stops              map[NeedsStopper]bool
+	listed             map[NeedsStopper]bool
+	skipped            map[string]string
+	widen              map[string]string // unit -> cause
+	queue              []needsItem
+	consumer           func(string) bool
+	roots              map[string]bool // consumer directories followed as roots
+	trace              []needsDecision
+	outside            map[string]NeedsOutsideModule
+	absent             map[NeedsAbsent]bool
+	declared           []NeedsDeclaration
+	failed             []NeedsFailedDeclaration
 
 	exposureImports map[needsGoExposureImport]struct{}
 }
@@ -430,6 +433,9 @@ func Needs(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, erro
 
 // needsRead is Needs with the outcome of every reach target.
 func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, []needsDecision, error) {
+	if opt.NoTests && opt.PackageRecord != nil {
+		return NeedsReport{}, nil, fmt.Errorf("%w: -no-tests cannot be used with -package-record", ErrNeedsInput)
+	}
 	provider, ok := needsCleanPath(opt.Provider)
 	if !ok || opt.Provider == "" {
 		return NeedsReport{}, nil, fmt.Errorf("%w: the provider must be a relative slash path", ErrNeedsInput)
@@ -484,7 +490,14 @@ func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, 
 		stops: map[NeedsStopper]bool{}, listed: map[NeedsStopper]bool{}, skipped: map[string]string{}, widen: map[string]string{},
 		roots: map[string]bool{}, outside: map[string]NeedsOutsideModule{}, absent: map[NeedsAbsent]bool{},
 	}
+	n.mod = n.r.Module(".")
+	if err := n.configureReplacements(); err != nil {
+		return NeedsReport{}, nil, err
+	}
 	n.consumer = func(dir string) bool {
+		if n.replacementRoot(dir) != "" {
+			return false
+		}
 		if len(patterns) == 0 {
 			return !needsUnder(dir, provider)
 		}
@@ -505,11 +518,16 @@ func needsRead(ctx context.Context, fsys fs.FS, opt NeedsOptions) (NeedsReport, 
 		return NeedsReport{}, nil, err
 	}
 	n.run()
-	return n.finish(), n.trace, nil
+	record := n.applyPackageRecord()
+	report := n.finish()
+	if report.Complete {
+		report.PackageRecord = record
+	}
+	return report, n.trace, nil
 }
 
 func (n *needsRun) provider(dir string) bool {
-	return needsUnder(dir, n.opt.Provider) && !n.consumer(dir)
+	return n.providerOwns(dir) && !n.consumer(dir)
 }
 
 func (n *needsRun) stop(cause, file string, line int, raw, detail string) {
@@ -587,7 +605,6 @@ func (n *needsRun) limitReached(which string) {
 
 func (n *needsRun) run() {
 	n.walk()
-	n.mod = n.r.Module(".")
 	n.rep.Module = n.mod.Path
 	n.narrow()
 	if n.mod.Dir != "." {
@@ -743,6 +760,9 @@ func (n *needsRun) walk() {
 			if base == "testdata" || strings.HasPrefix(base, ".") || strings.HasPrefix(base, "_") {
 				return fs.SkipDir
 			}
+			if n.replacementRoot(name) == name {
+				return fs.SkipDir
+			}
 			if _, err := n.r.Stat(path.Join(name, "go.mod")); err == nil {
 				n.nested = append(n.nested, name)
 				return fs.SkipDir
@@ -789,20 +809,13 @@ func (n *needsRun) inNested(dir string) string {
 // inNested does not know; every place that keeps or follows a provider
 // directory, or seeds an entry, asks it (LX-68 round 2).
 func (n *needsRun) nestedModule(dir string) string {
+	if root := n.replacementRoot(dir); root != "" {
+		return n.moduleBoundary(root, dir)
+	}
 	if d := n.inNested(dir); d != "" {
 		return d
 	}
-	if dir == "." || dir == "" {
-		return ""
-	}
-	at := ""
-	for part := range strings.SplitSeq(dir, "/") {
-		at = path.Join(at, part)
-		if _, err := n.r.Stat(path.Join(at, "go.mod")); err == nil {
-			return at
-		}
-	}
-	return ""
+	return n.moduleBoundary(".", dir)
 }
 
 // narrow adds one NeedsOutsideCompleteSet stopper per reason the reading
@@ -815,8 +828,13 @@ func (n *needsRun) narrow() {
 		n.stop(NeedsOutsideCompleteSet, "", 0, "", "a -consumer flag: complete is read only for the whole consumer")
 	}
 	if n.mod.Dir == "." {
-		for _, line := range n.mod.ReplaceLines {
-			n.stop(NeedsOutsideCompleteSet, "go.mod", line, "", "a replace line in the module file")
+		for _, replacement := range n.mod.Replaces {
+			if target := n.nestedReplacements[replacement.line]; target != "" {
+				n.stop(NeedsLocalReplacementUnderProvider, "go.mod", replacement.line, replacement.module, target)
+			}
+			if reason := n.replacementStops[replacement.line]; reason != "" {
+				n.stop(NeedsOutsideCompleteSet, "go.mod", replacement.line, "", reason)
+			}
 		}
 	}
 	if _, err := n.r.Stat("go.work"); err == nil || !errors.Is(err, fs.ErrNotExist) {
@@ -871,13 +889,16 @@ func (n *needsRun) goTarget(from NeedsStep, fromDir, raw string, base []NeedsSte
 	}
 	// A local replace maps the path into the tree: checked first, for every
 	// path, a replace of the main module path itself excepted.
-	for _, old := range n.mod.LocalReplaces {
-		if old == n.mod.Path {
+	for _, r := range n.mod.Replaces {
+		if r.targetVersion != "" || r.module == n.mod.Path || (n.replacementStops[r.line] == "" && n.nestedReplacements[r.line] == "") {
 			continue
 		}
-		if _, covers := needsSuffix(raw, old); covers {
+		if _, covers := needsSuffix(raw, r.module); covers {
 			return stop(NeedsU2Unresolved, "replace with a local path")
 		}
+	}
+	if outcome, handled := n.replacedTarget(from, fromDir, raw, base, command); handled {
+		return outcome
 	}
 	suffix, local := needsSuffix(raw, n.mod.Path)
 	if !local {

@@ -319,7 +319,7 @@ func TestNeedsWiden(t *testing.T) {
 	}
 	root := needsTree(t, files)
 	refuse := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}})
-	if refuse.Complete || len(refuse.KeptWithoutProof) != 0 || !slices.Contains(needsCauses(refuse), deps.NeedsU2Unresolved+" cmd/app/main.go") {
+	if refuse.Complete || len(refuse.KeptWithoutProof) != 0 || !needsHasStop(refuse, deps.NeedsOutsideCompleteSet, "", "-consumer") {
 		t.Fatalf("refuse: complete %v stoppers %v widened %v", refuse.Complete, needsCauses(refuse), refuse.KeptWithoutProof)
 	}
 	widen := needsRun(t, root, deps.NeedsOptions{Provider: "lib", Consumer: []string{"cmd/app"}, OnUnknown: deps.NeedsWiden})
@@ -335,7 +335,7 @@ func TestNeedsWiden(t *testing.T) {
 			t.Errorf("widened %+v", w)
 		}
 	}
-	if want := []string{"lib/other/go.mod", "lib/other/x/x.go", "lib/plain/p.go"}; !slices.Equal(paths, want) {
+	if want := []string{"lib/plain/p.go"}; !slices.Equal(paths, want) {
 		t.Errorf("widened %v, want %v", paths, want)
 	}
 }

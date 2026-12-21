@@ -13,7 +13,7 @@
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] OLD NEW
-//	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
+//	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-package-record FILE] [-on-unknown refuse|widen]
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
 //	    [-deadline DURATION] [-max-memory SIZE]
@@ -90,7 +90,9 @@ const usage = `usage:
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] OLD NEW
-  fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-on-unknown refuse|widen]
+  fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
+  fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests]
+                    [-package-record FILE] [-on-unknown refuse|widen]
                     [-entry PATH ...] [-check [-declared FILE] [-exposure]]
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
@@ -335,6 +337,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdInventory(ctx, args[1:], out)
 	case "needs":
 		err = cmdNeeds(ctx, args[1:], in, out)
+	case "prepare-package-record":
+		err = cmdPreparePackageRecord(ctx, args[1:])
 	case "facts":
 		err = cmdFacts(ctx, args[1:], in, out)
 	case "sbom":

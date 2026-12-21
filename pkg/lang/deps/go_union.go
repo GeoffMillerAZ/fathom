@@ -126,13 +126,10 @@ func (u *goUnion) Module(dir string) needsGoModule {
 		if r.Syntax != nil {
 			line = r.Syntax.Start.Line
 		}
-		m.ReplaceLines = append(m.ReplaceLines, line)
-		if strings.HasPrefix(r.New.Path, "./") || strings.HasPrefix(r.New.Path, "../") ||
-			strings.HasPrefix(r.New.Path, "/") || r.New.Path == "." || r.New.Path == ".." {
-			m.LocalReplaces = append(m.LocalReplaces, r.Old.Path)
-		}
+		m.Replaces = append(m.Replaces, needsReplace{
+			module: r.Old.Path, version: r.Old.Version, target: r.New.Path, targetVersion: r.New.Version, line: line,
+		})
 	}
-	slices.Sort(m.LocalReplaces)
 	return m
 }
 

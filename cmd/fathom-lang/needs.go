@@ -44,7 +44,7 @@ func (s *stringList) Set(v string) error { *s = append(*s, v); return nil }
 func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("needs", flag.ContinueOnError)
 	root := flags.String("root", ".", "module root (the directory holding go.mod)")
-	provider := flags.String("provider", "", "provider directory, relative to -root")
+	provider := flags.String("provider", "", "provider directory or exact local Go replace target, relative to -root")
 	var consumers stringList
 	flags.Var(&consumers, "consumer", "consumer package directory, or DIR/... for a subtree (repeatable; default: every package outside the provider)")
 	noTests := flags.Bool("no-tests", false, "leave the consumer's test files out of the roots")
@@ -54,6 +54,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
 	var entries stringList
 	flags.Var(&entries, "entry", "a package directory inside the provider that nothing imports, seeded as a needed directory (repeatable)")
+	packagePath := flags.String("package-record", "", "strict vendor package record for a local replacement module")
 	declaredFile := flags.String("declared", "", "a file of provider paths kept by declaration, each a tab and a reason (needs -check)")
 	check := flags.Bool("check", false, "check the provider as it is: every file proven, declared or unexplained (exit 0 only on pass)")
 	exposure := flags.Bool("exposure", false, "report provider directories, proofs and written Go names (needs -check)")
@@ -87,6 +88,13 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *exposure && !*check {
 		return usageError{errors.New("-exposure needs -check")}
 	}
+	if *packagePath != "" && *noTests {
+		return usageError{errors.New("-no-tests cannot be used with -package-record")}
+	}
+	var record *deps.NeedsPackageRecordInput
+	if *packagePath != "" {
+		record = readNeedsPackageRecord(*packagePath)
+	}
 	var declared []byte
 	if *declaredFile != "" {
 		if !*check {
@@ -107,7 +115,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	req := needsRequest{Options: deps.NeedsOptions{Provider: filepath.ToSlash(*provider), Consumer: consumers,
 		NoTests: *noTests, OnUnknown: *onUnknown, MaxFiles: *maxFiles, Entries: entries, Declared: declared, Check: *check,
-		Exposure: *exposure, Written: *written, WrittenExclude: writtenExclude},
+		Exposure: *exposure, Written: *written, WrittenExclude: writtenExclude, PackageRecord: record},
 		Deadline: *deadline, Memory: memory}
 	if req.Options.OnUnknown != deps.NeedsRefuse && req.Options.OnUnknown != deps.NeedsWiden {
 		return usageError{errors.New("-on-unknown is refuse or widen")}
@@ -165,7 +173,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 
 // readDeclared reads a -declared file under the reader's byte bound.
 func readDeclared(name string) ([]byte, error) {
-	f, err := os.Open(name)
+	f, err := openNeedsInput(declaredInput, name)
 	if err != nil {
 		return nil, fmt.Errorf("-declared: %w", err)
 	}

@@ -11,7 +11,8 @@
     "consumer": { "type": "array", "items": { "type": "string" } },
     "no_tests": { "type": "boolean" },
     "on_unknown": { "enum": ["refuse", "widen"] },
-    "complete": { "description": "True only when no stopper fired. Complete covers the tree: it is read only for a consumer with no -consumer flag, no native file in a needed directory, no replace line in the module file, and no go.work file or vendor directory at the root (anything else is an outside-complete-set stopper). Under -check an absent target is listed in check.absent and not as a stopper, so complete is read with absent targets set aside. A module outside the tree (outside_modules) is not read, so a package of it that imports a package of this module back is not seen. The toolchain also finds a go.work file above the root, or one GOWORK names; the view does not.", "type": "boolean" },
+    "complete": { "description": "True when no stopper fired. An attested module provider carries the package record proof. A same-module directory provider keeps the tree-only scope. Under -check absent targets are listed separately.", "type": "boolean" },
+    "package_record": { "type": "object", "properties": { "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "schema_version": { "const": 1 } }, "required": ["sha256", "schema_version"], "additionalProperties": false },
     "needed_directories": { "type": "array", "items": { "type": "string" } },
     "kept": { "type": "array", "items": { "$ref": "#/$defs/Kept" } },
     "stoppers": { "type": "array", "items": { "$ref": "#/$defs/Stopper" } },
@@ -44,7 +45,7 @@
       "description": "The reason of a kept file, and the kind of a chain step: a closed set. entry (LX-68) is the first step of the chain of a file kept through an -entry directory, and the kind of its reach; it is never a reason (an entry's files are unit members). written path (LX-69a, -written) is the reason of a non-Go provider file a file outside the provider names from the root, and the kind of its one chain step (the naming file and line). It never appears in reaches, and nothing is followed from the file. A written path says the file is named, not that it is read or run: a name in a comment, a changelog or a string counts.",
       "enum": ["import", "unit member", "embed", "compiled companion", "tool line", "linkname", "default.pgo", "entry", "written path"]
     },
-    "StepKind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "written path"] },
+    "StepKind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "written path", "package record"] },
     "Step": {
       "type": "object",
       "properties": {
@@ -69,7 +70,7 @@
     },
     "Cause": {
       "description": "A stopper's cause, U1 to U7 of the design note, a tree with no module file at its root, widen-incomplete (-on-unknown widen could not list a widened unit whole; the stopper names the unit in file and the reason in detail), and outside-complete-set (the reading lies outside the set the view reads complete; one stopper per reason, named in detail: a -consumer flag, a replace line in the module file, a go.work file or a vendor directory at the root, a native file in a needed directory): a closed set.",
-      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file", "widen-incomplete", "outside-complete-set"]
+      "enum": ["U1-unparsable-followed-file", "U2-unresolved-provider-import", "U3-nested-module-in-provider", "U4-embed-unknown", "U5-native-reach-outside-directory", "U6-unread-file", "U7-walk-limit", "no-module-file", "widen-incomplete", "outside-complete-set", "local-replacement-under-provider", "package-record-required", "package-record-inapplicable", "package-record-unreadable", "package-record-symlink", "package-record-not-regular", "package-record-open-unsupported", "package-record-size-limit", "package-record-malformed", "package-record-schema", "package-record-environment", "package-record-provider", "package-record-binding-input", "package-record-binding-limit", "package-record-stale", "package-record-row-outside", "package-record-row-missing-directory", "package-record-tree-disagreement", "package-record-entry-unlisted", "package-record-linkname-unlisted"]
     },
     "Stopper": {
       "type": "object",
@@ -112,7 +113,7 @@
       "properties": {
         "from": { "type": "string" },
         "line": { "type": "integer", "minimum": 0 },
-        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry"] },
+        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "package record"] },
         "to": { "type": "string" }
       },
       "required": ["from", "line", "kind", "to"],
@@ -279,7 +280,7 @@
         "path": { "type": "string" },
         "file": { "type": "string" },
         "line": { "type": "integer", "minimum": 0 },
-        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry"] }
+        "kind": { "enum": ["import", "embed", "tool line", "linkname", "entry", "package record"] }
       },
       "required": ["path", "file", "line", "kind"],
       "additionalProperties": false

@@ -227,7 +227,7 @@ func (n *needsRun) parseDeclared() {
 			fail(line, p, "not a clean slash path relative to the root (no .., no leading /, no . segment)")
 			continue
 		}
-		if !needsUnder(p, n.opt.Provider) || p == n.opt.Provider {
+		if !n.providerOwns(p) || p == n.opt.Provider {
 			fail(line, p, "not under the provider")
 			continue
 		}
@@ -266,6 +266,12 @@ func (n *needsRun) checkProvider() (files []string, links []needsCheckLink, irre
 	n.parseDeclared()
 	count := 0
 	_ = fs.WalkDir(n.fsys, n.opt.Provider, func(q string, d fs.DirEntry, err error) error {
+		if !n.providerOwns(q) {
+			if d != nil && d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
 		if n.ctx.Err() != nil {
 			n.limitReached("deadline")
 			n.stop(NeedsU7Limit, "", 0, "", "deadline")
@@ -397,7 +403,7 @@ func (n *needsRun) linkExplained(name, target string, explained map[string]bool)
 		return false
 	}
 	resolved := path.Join(path.Dir(name), target)
-	if !fs.ValidPath(resolved) || !needsUnder(resolved, n.opt.Provider) {
+	if !fs.ValidPath(resolved) || !n.providerOwns(resolved) {
 		return false
 	}
 	if explained[resolved] {

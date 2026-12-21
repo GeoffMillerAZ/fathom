@@ -698,10 +698,16 @@ exit "$rc"
 		"review":                     {0, "review", "json", func(t *testing.T, out, _ string) { checkCookbookReview(t, root, out) }},
 		"extract-json":               {0, "extract", "json", func(t *testing.T, out, _ string) { checkCookbookExtractJSON(t, out) }},
 		"needs":                      {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeeds(t, out) }},
-		"needs-stopper":              {1, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsStopper(t, out) }},
-		"needs-check":                {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsCheck(t, out) }},
-		"needs-exposure":             {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsExposure(t, out) }},
-		"needs-written":              {1, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsWritten(t, out) }},
+		"prepare-package-record": {0, "needs", "json", func(t *testing.T, out, _ string) {
+			var r needsReport
+			if err := json.Unmarshal([]byte(out), &r); err != nil || !r.Complete || r.PackageRecord == nil || len(r.PackageRecord.SHA256) != 64 {
+				t.Fatalf("expected a complete package-record proof: %s (%v)", out, err)
+			}
+		}},
+		"needs-stopper":  {1, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsStopper(t, out) }},
+		"needs-check":    {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsCheck(t, out) }},
+		"needs-exposure": {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsExposure(t, out) }},
+		"needs-written":  {1, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeedsWritten(t, out) }},
 		"rows-sql-kit": {0, "", "text", func(t *testing.T, out, _ string) {
 			for _, want := range []string{"CREATE VIEW", "rows_identity_duplicates", "engine sqlite"} {
 				if !strings.Contains(out, want) {

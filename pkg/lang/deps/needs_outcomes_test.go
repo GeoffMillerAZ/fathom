@@ -130,7 +130,7 @@ func TestNeedsEveryTargetEndsInOneOutcome(t *testing.T) {
 		"import cmd/app/main.go example.com/m/mid":                                   "followed ",
 		"import cmd/app/main.go example.com/m/nothing":                               "outside no package in the module",
 		"import cmd/app/main.go example.com/m/sub/x":                                 "outside module outside the tree",
-		"import cmd/app/main.go example.org/local/pkg":                               "stopper ",
+		"import cmd/app/main.go example.org/local/pkg":                               "followed ",
 		"embed cmd/app/main.go cmd/app/data.txt":                                     "followed ",
 		"linkname cmd/app/main.go example.com/m/lib/b":                               "kept ",
 		"import mid/mid.go C":                                                        "outside standard library",
