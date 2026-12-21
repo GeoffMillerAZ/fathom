@@ -8,7 +8,7 @@ const path = require('node:path');
 const native = require('./native.cjs');
 const { record } = require('./pairs.cjs');
 const { emit, gradeNode, gradeNodes, isResourceRefusal, refusalReason } = require('./grade.cjs');
-const { lx53cWithheld } = require('./protocol.cjs');
+const { lx53cWithheld, shapes } = require('./protocol.cjs');
 
 const [readerArg, scratchArg, legacyGradeArg] = process.argv.slice(2);
 if (!readerArg || !scratchArg) throw Error('usage: real-reader-controls.cjs <reader-binary> <scratch-dir> [legacy-grade.cjs]');
@@ -86,7 +86,13 @@ for (const [transport,row] of [['in-process',inProcessDense],['worker',workerDen
 }
 assert.deepEqual(inProcessDense.result.notes,workerDense.result.notes,'both transports return the same resource note');
 if (!Array.isArray(inProcessDense.result.notes) || inProcessDense.result.notes.length !== 1) throw Error('dense resource control must produce one real note');
-const emptyStat=()=>({issues:{},separatorFiles:{},separatorControls:{},offered:0,graded:0,bodyless:0,shapes:{}});
+const emptyStat=()=>{
+  const stat={issues:{},separatorFiles:{},separatorControls:{},offered:0,graded:0,bodyless:0,shapes:{}};
+  Object.defineProperty(stat,'_gradedFileStats',{value:{files:new Set(),refused:new Set()}});
+  Object.defineProperty(stat,'_baseStats',{value:{files:new Set(),refused:new Set(),
+    byShape:Object.fromEntries(shapes.map(shape=>[shape,{files:new Set(),refused:new Set()}])),controlRefused:false}});
+  return stat;
+};
 const resourceStat=emptyStat();
 gradeNode({filename:denseName,shape:[]},inProcessDense,workerDense,resourceStat,[]);
 assert.equal(resourceStat.resourceFiles?.[denseName],1,'the real two-transport result is classified as a resource refusal');

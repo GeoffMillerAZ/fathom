@@ -30,23 +30,40 @@ function writers(instrument) {
   };
   const plan = fn('writePlan');
   assert.ok(plan, 'holdout.cjs has no writePlan');
-  const spool = /^\s*(.*spool\[bar\]\.fd.*;)\s*$/m.exec(src);
-  assert.ok(spool, 'holdout.cjs has no pair spool write');
+  const currentSpool = /^\s*writePair:\s*\(name, input\)\s*=>\s*(writeAll\(spool\[name\]\.fd,\s*Buffer\.from\(JSON\.stringify\(input\)\s*\+\s*'\\n'\)\)),?\s*$/m.exec(src);
+  const legacySpool = /^\s*(fs\.writeSync\(spool\[bar\]\.fd,\s*JSON\.stringify\(input\)\s*\+\s*'\\n'\);)\s*$/m.exec(src);
+  assert.ok(currentSpool || legacySpool, 'holdout.cjs has no supported pair writer');
   const framed = src.includes("require('./plan-reader.cjs')");
   const writeFrame = framed ? require(path.join(instrument, 'plan-reader.cjs')).writeFrame : undefined;
-  return { framed, ...new Function('fs', 'createHash', 'writeFrame', fn('writeAll') + fn('readBack') + fn('copySpool') + plan +
-    '\nreturn { writePlan, spoolWrite: (spool, bar, input) => { ' + spool[1] + ' } };')(fs, createHash, writeFrame) };
+  const helpers = new Function('fs', 'createHash', 'writeFrame', fn('writeAll') + fn('readBack') + fn('copySpool') + plan +
+    '\nreturn { writePlan, writeAll: typeof writeAll === "function" ? writeAll : null };')(fs, createHash, writeFrame);
+  const spoolWrite = currentSpool
+    ? new Function('writeAll', 'spool', 'name', 'input', 'return ' + currentSpool[1] + ';')
+    : new Function('fs', 'spool', 'bar', 'input', 'return ' + legacySpool[1]);
+  return { framed, checkedWrites: !!helpers.writeAll, ...helpers, spoolWrite: currentSpool
+    ? (spool, bar, input) => spoolWrite(helpers.writeAll, spool, bar, input)
+    : (spool, bar, input) => spoolWrite(fs, spool, bar, input) };
 }
 
 if (process.argv[2] === '--child') {
-  const [, , , instrument, dir, which] = process.argv;
+  const [, , , runtime, instrument, dir, which] = process.argv;
   const out = obj => process.stdout.write(JSON.stringify(obj) + '\n');
+  const runtimeRoot = fs.realpathSync(runtime);
+  const runtimeNode = fs.realpathSync(process.execPath);
+  const libraryDir = fs.realpathSync(path.join(runtimeRoot, 'lib'));
+  const libraryPath = fs.realpathSync(path.join(libraryDir, 'libsimdjson.33.dylib'));
+  const launch = { runtimeRoot, runtimeNode, dyldLibraryPath: process.env.DYLD_LIBRARY_PATH,
+    libraryPath, librarySha256: sha(fs.readFileSync(libraryPath)) };
+  if (runtimeNode !== fs.realpathSync(path.join(runtimeRoot, 'bin/node')) || process.env.DYLD_LIBRARY_PATH !== libraryDir) {
+    out({ setup: 'child did not start from the pinned runtime wrapper', launch });
+    process.exit(3);
+  }
   // The limit must be 1,024 bytes and a crossing write must return short, not kill the process.
   const probe = fs.openSync(path.join(dir, 'probe-' + which), 'wx');
   const n = fs.writeSync(probe, Buffer.alloc(2 * LIMIT));
   fs.closeSync(probe);
-  if (n !== LIMIT) { out({ setup: 'limit is not ' + LIMIT + ' bytes: wrote ' + n }); process.exit(3); }
-  const { writePlan, spoolWrite, framed } = writers(instrument);
+  if (n !== LIMIT) { out({ setup: 'limit is not ' + LIMIT + ' bytes: wrote ' + n, launch }); process.exit(3); }
+    const { writePlan, spoolWrite, framed, checkedWrites } = writers(instrument);
   const file = path.join(dir, which === 'plan' ? 'private-plan.json' : '.pairs-b2');
   try {
     if (which === 'plan') {
@@ -70,16 +87,16 @@ if (process.argv[2] === '--child') {
       // The caller's next step writes the receipt with the digest it was given.
       fs.writeFileSync(path.join(dir, 'preflight.json'), JSON.stringify({ plan }) + '\n', { flag: 'wx' });
       const bytes = fs.readFileSync(file);
-      out({ returned: true, digest: plan, fileSha256: sha(bytes), fileSize: bytes.length, given });
+      out({ returned: true, digest: plan, fileSha256: sha(bytes), fileSize: bytes.length, given, launch });
     } else {
       const fd = fs.openSync(file, 'wx+', 0o600);
       const input = { a: { file: 'x' }, b: { file: 'y' }, pad: 'a'.repeat(1500) };
       spoolWrite({ b2: { fd } }, 'b2', input);
       fs.closeSync(fd);
-      out({ returned: true, fileSize: fs.statSync(file).size, given: Buffer.byteLength(JSON.stringify(input) + '\n') });
+      out({ returned: true, fileSize: fs.statSync(file).size, given: Buffer.byteLength(JSON.stringify(input) + '\n'), launch });
     }
   } catch (error) {
-    out({ returned: false, error: String(error.message) });
+    out({ returned: false, error: String(error.message), launch });
     process.exit(1);
   }
   process.exit(0);
@@ -88,6 +105,7 @@ if (process.argv[2] === '--child') {
 const [runtime, scratch, instrumentArg] = process.argv.slice(2);
 if (!runtime || !scratch) throw Error('usage: write-controls.cjs <runtime> <scratch-dir> [instrument-dir]');
 const instrument = path.resolve(instrumentArg || __dirname);
+const checkedWrites = writers(instrument).checkedWrites;
 const root = fs.mkdtempSync(path.join(path.resolve(scratch), 'lx54e-write-'));
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const failures = [];
@@ -97,24 +115,44 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 for (const which of ['plan', 'spool']) {
   const dir = path.join(root, which);
   fs.mkdirSync(dir);
-  const child = cp.spawnSync('bash', ['-c', 'ulimit -f 1 && exec "$0" "$@"', process.execPath, __filename, '--child', instrument, dir, which],
+  const child = cp.spawnSync('bash', ['-c', 'ulimit -f 1 && exec "$0" "$@"', path.join(runtime, 'node.sh'), __filename, '--child', runtime, instrument, dir, which],
     { encoding: 'utf8' });
   const lines = child.stdout.trim().split('\n').filter(Boolean);
   const report = lines.length ? JSON.parse(lines.at(-1)) : {};
   assert.ok(!report.setup, report.setup || 'setup');
+  assert.deepEqual(report.launch, {
+    runtimeRoot: fs.realpathSync(runtime),
+    runtimeNode: fs.realpathSync(path.join(runtime, 'bin/node')),
+    dyldLibraryPath: fs.realpathSync(path.join(runtime, 'lib')),
+    libraryPath: fs.realpathSync(path.join(runtime, 'lib/libsimdjson.33.dylib')),
+    librarySha256: sha(fs.readFileSync(path.join(runtime, 'lib/libsimdjson.33.dylib'))),
+  }, which + ': child ran through pinned runtime wrapper');
   assert.equal(child.signal, null, which + ': the child was killed by ' + child.signal);
   console.log(which + ': exit ' + child.status + ' ' + JSON.stringify(report));
-  check(child.status !== 0 && report.returned === false && /EFBIG|short write/.test(report.error), which + ': a short write ends with the write error and a non-zero exit');
-  if (which === 'plan') {
-    check(!('digest' in report), 'plan: no digest is returned');
-    check(!fs.existsSync(path.join(dir, 'preflight.json')), 'plan: no receipt is written');
-    if (report.returned) check(report.digest === report.fileSha256, 'plan: the returned digest is the file\'s (' + report.fileSize + ' of ' + report.given + ' bytes)');
-  } else if (report.returned) {
-    check(report.fileSize === report.given, 'spool: the file holds every byte it was given (' + report.fileSize + ' of ' + report.given + ')');
+  if (checkedWrites) {
+    check(child.status !== 0 && report.returned === false && /EFBIG|short write/.test(report.error), which + ': a short write ends with the write error and a non-zero exit');
+    if (which === 'plan') {
+      check(!('digest' in report), 'plan: no digest is returned');
+      check(!fs.existsSync(path.join(dir, 'preflight.json')), 'plan: no receipt is written');
+      if (report.returned) check(report.digest === report.fileSha256, 'plan: the returned digest is the file\'s (' + report.fileSize + ' of ' + report.given + ' bytes)');
+    } else if (report.returned) {
+      check(report.fileSize === report.given, 'spool: the file holds every byte it was given (' + report.fileSize + ' of ' + report.given + ')');
+    }
+  } else {
+    check(child.status === 0 && report.returned === true, which + ': the historical unchecked writer returns after the short write');
+    if (which === 'plan') {
+      check(report.fileSize < report.given, 'plan: historical writer leaves a short file (' + report.fileSize + ' of ' + report.given + ' bytes)');
+      check(report.digest !== report.fileSha256, 'plan: returned digest differs from the short file bytes');
+      check(fs.existsSync(path.join(dir, 'preflight.json')), 'plan: caller writes a receipt with the mismatched digest');
+    } else {
+      check(report.fileSize < report.given, 'spool: historical writer leaves a short spool (' + report.fileSize + ' of ' + report.given + ' bytes)');
+    }
   }
 }
 
-// e: the read-back control. One byte of private-plan.json is flipped after the writer closes it.
+// e: the read-back control belongs to the checked writer, not the historical F194 writer.
+if (checkedWrites) {
+// One byte of private-plan.json is flipped after the writer closes it.
 const subject = path.join(root, 'subject');
 fs.mkdirSync(subject);
 fs.writeFileSync(path.join(subject, 'widgets.ts'), `export class Widget {
@@ -150,6 +188,9 @@ check(/flip-preload: flipped byte/.test(flipped.result.stderr), 'e: the preload 
 check(flipped.result.status !== 0 && /plan read-back differs from the bytes written/.test(flipped.result.stderr), 'e: the stage stops with the read-back error');
 check(!fs.existsSync(path.join(flipped.dir, 'preflight.json')), 'e: no receipt is written');
 check(fs.readdirSync(flipped.dir).filter(f => f.startsWith('.pairs-')).length === 4, 'e: no spool is removed');
+} else {
+  console.log('e: not applicable to historical F194 writer; no read-back check exists there');
+}
 
 if (failures.length) { console.log(failures.length + ' write control(s) failed'); process.exitCode = 1; }
 else console.log('Counted writes complete or stop, and the plan digest is read back from the file.');
