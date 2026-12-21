@@ -264,10 +264,13 @@ boundaries can differ, so a stop class can change between pools.
 A clean stock stage writes one projection and an empty disposition.
 A fault triggers one whole repeat with the same cases and batches. The
 private `proof-stock-N` directory holds complete refusal projections and
-the disposition. Only families whose applicable cases all stop at the
-typed module-memory limit in both stages can be set apart. A stock
-refusal outside that rule, an incomplete projection or an exclusion
-share above 1 percent stops the run. Retain all projections. A further
+the disposition. F275 sets apart a whole family when at least one
+applicable case is unobserved, every unobserved reply is exactly the
+typed module-memory stop with no skip, and every applicable door
+summary matches across the two stages. Native grades are checked
+separately. A missing reply, a stock refusal outside the rule, an
+incomplete projection or an exclusion share above 1 percent stops the
+run. Retain all projections. A further
 stage requires an architect ruling. Report the count and byte sizes
 without source identities. The historical first-256 comparison and
 `--withheld` input apply only to the previous census route.
@@ -277,14 +280,18 @@ Supply `--disposition-sha`, `--artifacts` and `--counter` pointing to the
 reviewed F264-R7 counter directory. The exercise seals the counter
 receipt alongside the pooled and per-form verdict. Both counts and
 the patched door use only kept case rows. The tree hosts keep the full
-scope. The grade reports the number and sizes set apart, the counts
-and denominators for both shares, and how many of those files entered
-the stock-clean tree comparison. The case denominator includes every
-original and mutant slot before exclusion. Unavailable edit slots
-remain in that accounting and earn no grade or credit. An unobserved
-patched case among the kept cases counts as uncovered.
+scope. The grade reports the files and sizes set apart, counts and
+denominators for both shares, and the unobserved cases, observed cases
+removed and unavailable slots in the set. It reports how many of those
+files entered the stock-clean tree comparison. The case denominator
+includes every original and mutant slot before exclusion. Unavailable
+slots earn no grade or credit. An unobserved patched case among the
+kept cases counts as uncovered.
 
 The rehearsal uses its separately filed spent order and seed. Its
 known memory-limit family must be set apart in full by the two stock
-stages. Any different disposition stops release. File the patched
-ledger before counting, as on the earlier routes.
+stages. F275-R8 requires comparing each new ordered outcome array
+by digest to both archived arrays before proceeding. A changed array
+or disposition stops release. This spent rehearsal checks the code
+and the route after disposition. File the patched ledger before
+counting, as on the earlier routes.

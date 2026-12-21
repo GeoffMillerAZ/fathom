@@ -284,7 +284,8 @@ class ProvingCensus(unittest.TestCase):
         scope, _ = fixture(201)
         apart = scope[-1]
         excluded = [dict(project=apart["project"], origin=apart["origin"], source_path=apart["path"],
-                         sha256=apart["sha256"], bytes=old.projection_source_size(apart), cases=1)]
+                         sha256=apart["sha256"], bytes=old.projection_source_size(apart), cases=1,
+                         unobserved_cases=1, observed_cases_removed=0, unavailable_cases=0)]
         stock_rows, patched_rows = [], []
         for path in scope[:-1]:
             row = dict(project=path["project"], origin=path["origin"], source_path=path["path"],
@@ -351,3 +352,102 @@ class ProvingCensus(unittest.TestCase):
                 self.assertEqual(compact["withheld"], {"files": 1, "cases": 1})
                 self.assertEqual(compact["aggregate_sha256"], old.digest((run / "cases.json").read_bytes()))
                 self.assertEqual(compact["population"]["patched_ledger_sha256"], ledger_sha)
+
+    def test_stable_mixed_family_is_excluded_with_observed_and_unavailable_cases(self):
+        scope, cases = fixture()
+        key = old.file_identity(cases[0])
+        family = [i for i, row in enumerate(cases) if old.file_identity(row) == key]
+        mutant = next(i for i in family if cases[i]["mutation"] != "original" and "unavailable" not in cases[i])
+        unavailable = sum("unavailable" in cases[i] for i in family)
+        for stopped in (0, mutant):
+            with self.subTest(stopped=cases[stopped]["mutation"]):
+                first = stage(cases, override=(stopped, outcome(False, MEMORY)), missing_grade=stopped)
+                retry = stage(cases, override=(stopped, outcome(False, MEMORY)))
+                disposition = proof.classify(scope, cases, [first, retry])
+                self.assertEqual(len(disposition["set_apart"]), 1)
+                self.assertEqual(len(proof.kept_cases(cases, disposition)), len(cases) - len(family))
+                counts = proof.summary(disposition)
+                self.assertEqual(counts["files"], 1)
+                self.assertEqual(counts["unobserved_cases"], 1)
+                self.assertEqual(counts["observed_cases_removed"], len(family) - unavailable - 1)
+                self.assertEqual(counts["unavailable_cases"], unavailable)
+                self.assertEqual(counts["cases"], len(family))
+
+    def test_mixed_family_requires_only_memory_and_identical_door_summaries(self):
+        scope, cases = fixture()
+        key = old.file_identity(cases[0])
+        mutant = next(i for i in proof.applicable_indexes(cases)
+                      if i != 0 and old.file_identity(cases[i]) == key)
+        eligible = stage(cases, override=(0, outcome(False, MEMORY)))
+        for name, door in (("other class", outcome(False, "parse-deadline")),
+                           ("skipped memory", outcome(False, MEMORY, "read-deadline")),
+                           ("missing reply", None)):
+            with self.subTest(name=name):
+                first = [dict(row, door=door) if row["index"] == mutant else row for row in eligible]
+                with self.assertRaisesRegex(ValueError, "unobserved"):
+                    proof.classify(scope, cases, [first, first])
+                self.assertEqual(len(proof.classify(scope, cases, [eligible, eligible])["set_apart"]), 1)
+
+        with self.subTest(name="changed summary"):
+            retry = [dict(row, door=outcome(False, MEMORY)) if row["index"] == mutant else row for row in eligible]
+            with self.assertRaisesRegex(ValueError, "unobserved"):
+                proof.classify(scope, cases, [eligible, retry])
+            self.assertEqual(len(proof.classify(scope, cases, [retry, retry])["set_apart"]), 1)
+
+    def test_mixed_family_leaves_patched_requests_and_counter_but_stays_in_trees(self):
+        scope, cases = fixture()
+        key = old.file_identity(cases[0])
+        mutant = next(i for i in proof.applicable_indexes(cases)
+                      if i != 0 and old.file_identity(cases[i]) == key)
+        tree_rows = [dict(clean=True, sha256=row["sha256"], subscripted_type=False) for row in scope]
+        prereg = dict(seed=proof.PROVING_SEED, originals="all", census_policy=proof.POLICY, mode="later",
+                      stock=dict(raw_sha256=proof.RAW_BLOBS["stock"]),
+                      patched=dict(raw_sha256=proof.RAW_BLOBS["patched"]))
+        clean = dict(dialect="python", observed=True, count=0, native=None, incomplete=False,
+                     skipped="", positions=[])
+
+        for should_exclude in (True, False):
+            with self.subTest(should_exclude=should_exclude), tempfile.TemporaryDirectory() as folder:
+                run = Path(folder)
+                args = SimpleNamespace(run=run, repos=run, controls=run, projects=3,
+                                       previous_fault=None, exercise_sha="b" * 64)
+                stopped = (mutant, outcome(False, MEMORY)) if should_exclude else None
+                outcomes = stage(cases, override=stopped)
+                raw = [dict(clean) if row["door"]["observed"] else
+                       dict(clean, observed=False, incomplete=True, stop_class=MEMORY) for row in outcomes]
+                grades = [{"accepted": True}] * len(outcomes)
+                artifacts = {name: run for name in ("native", "stock_exe", "stock_blob",
+                                                    "node", "patched_exe", "patched_blob")}
+                with (patch.object(old, "population", return_value=(scope, cases)),
+                      patch.object(old, "run_control_diagnostics", return_value={}),
+                      patch.object(old, "loss_classes", return_value={}),
+                      patch.object(old, "mark_loss_repairs", return_value={}),
+                      patch.object(old, "trees", return_value=tree_rows),
+                      patch.object(proof, "read_stage", return_value=(outcomes, grades, raw))):
+                    args.stock_sha = old.stock_read(args, prereg, "a" * 64, [], artifacts)
+
+                stock, source = old.read_stock(run, 3, "a" * 64, args.stock_sha, proving_prereg=prereg)
+                disposition = proof.read_disposition(run, 3, prereg, "a" * 64, stock, source)
+                counter_source, counter_stock = proof.counter_view(source, stock, disposition)
+
+                submitted = []
+
+                def patched_door(_, *, input, stdout, **options):
+                    request = json.loads(input)
+                    submitted.extend(row["Path"] for row in request)
+                    stdout.write(old.json_bytes([clean] * len(request)))
+
+                with (patch.object(old.subprocess, "run", side_effect=patched_door),
+                      patch.object(old, "trees", return_value=tree_rows) as trees):
+                    old.patched_read(args, prereg, "a" * 64, stock, source, artifacts)
+                    self.assertEqual(trees.call_args.args[-1], scope)
+
+                self.assertEqual(key[2] in submitted, not should_exclude)
+                for rows in (counter_source["cases"], counter_stock["rows"], source["cases"]):
+                    self.assertEqual(any(old.file_identity(row) == key for row in rows), not should_exclude)
+                self.assertEqual(any(row["path"] == key[2] for row in counter_source["scope"]), not should_exclude)
+                self.assertEqual(stock["census"]["files"], int(should_exclude))
+                report = proof.reporting(stock, source, disposition, [])
+                self.assertEqual(report["unobserved_cases"], int(should_exclude))
+                self.assertEqual(report["observed_cases_removed"] > 0, should_exclude)
+                self.assertEqual(report["unavailable_cases"] > 0, should_exclude)

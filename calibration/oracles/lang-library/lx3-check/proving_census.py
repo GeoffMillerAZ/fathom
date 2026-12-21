@@ -179,13 +179,22 @@ def classify(scope, cases, stages):
     for original in scope:
         key = base.file_identity({**original, "source_path": original["path"]})
         family = families[key]
-        replies = [row for index in family for row in slots.get(index, ())]
-        if len(stages) == 2 and replies and all(map(memory_only, replies)):
-            separated.append(dict(project=key[0], origin=key[1], source_path=key[2],
-                                  sha256=original["sha256"], bytes=base.projection_source_size(original),
-                                  cases=len(family)))
-        elif any(row["door"] is None or not row["door"]["observed"] for row in replies):
+        paired = [slots[index] for index in family if index in slots]
+        unobserved = [
+            row for pair in paired for row in pair
+            if row["door"] is None or not row["door"]["observed"]
+        ]
+        if not unobserved:
+            continue
+        if (len(stages) != 2 or not all(map(memory_only, unobserved))
+                or any(first["door"] != retry["door"] for first, retry in paired)):
             raise ValueError("unobserved stock case outside the two-stage memory rule")
+        unobserved_cases = len(unobserved) // 2
+        separated.append(dict(project=key[0], origin=key[1], source_path=key[2],
+                              sha256=original["sha256"], bytes=base.projection_source_size(original),
+                              cases=len(family), unobserved_cases=unobserved_cases,
+                              observed_cases_removed=len(paired) - unobserved_cases,
+                              unavailable_cases=len(family) - len(paired)))
     if 100 * len(separated) > len(scope):
         raise ValueError("set-apart exceeds 1 percent of scoped originals")
     return dict(scoped_originals=len(scope), case_slots=len(cases), set_apart=separated)
@@ -252,6 +261,9 @@ def summary(disposition):
     apart = disposition["set_apart"]
     return dict(scoped_originals=disposition["scoped_originals"], case_slots=disposition["case_slots"],
                 files=len(apart), cases=sum(row["cases"] for row in apart),
+                unobserved_cases=sum(row["unobserved_cases"] for row in apart),
+                observed_cases_removed=sum(row["observed_cases_removed"] for row in apart),
+                unavailable_cases=sum(row["unavailable_cases"] for row in apart),
                 byte_sizes=sorted(row["bytes"] for row in apart))
 
 
