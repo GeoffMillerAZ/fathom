@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import later_population as old
 import proving_census as proof
+from receipt_counts import published_check_state
 
 
 MEMORY = "module-memory-limit"
@@ -181,8 +182,10 @@ class ProvingCensus(unittest.TestCase):
         forms["F1"] = [0, 5]
         self.assertEqual(proof.exercise(stock, source, forms, "e" * 64, [1, 99], 3, 1,
                                         "a" * 64, "b" * 64)["decision"], "extend")
-        self.assertEqual(proof.exercise(stock, source, forms, "e" * 64, [1, 99], 5, 2,
-                                        "a" * 64, "b" * 64)["decision"], "stop")
+        last = proof.exercise(stock, source, forms, "e" * 64, [1, 99], 5, 2, "a" * 64, "b" * 64)
+        self.assertEqual(last["decision"], "pass")
+        self.assertEqual(last["coverage"], "scoped")
+        self.assertEqual(last["not_exercised"], ["F1"])
 
     def test_missing_first_reply_finishes_projection_and_stops_without_reading(self):
         scope, cases = fixture()
@@ -243,7 +246,7 @@ class ProvingCensus(unittest.TestCase):
                     patch.object(proof, "read_disposition", return_value={}), \
                     patch.object(proof, "read_counter", return_value=(forms, "d" * 64)):
                 self.assertEqual(old.project_prefix(root, loaded, pre_sha, ini, tail, 4, "e" * 64, e_sha), pins[:4])
-                with self.assertRaisesRegex(ValueError, "next project"):
+                with self.assertRaisesRegex(ValueError, "filed stock exercise differs"):
                     old.project_prefix(root, loaded, pre_sha, ini, tail, 4, "f" * 64, e_sha)
 
     def test_stock_receipt_rederives_disposition_from_filed_projections(self):
@@ -303,12 +306,15 @@ class ProvingCensus(unittest.TestCase):
         source = dict(scope=scope, cases=stock_rows)
         trees = [dict(sha256=path["sha256"], tree_sha256="f" * 64, clean=True, subscripted_type=True)
                  for path in scope]
-        forms = {form: list(floors) for form, floors in proof.FORM_FLOORS.items()}
         pins = [{"directory": name} for name in ("authored", "authored2", "authored3")]
         stock = dict(rows=stock_rows, scope_trees=trees, native_controls={}, projects=pins,
                      sources_sha256="c" * 64, disposition_sha256="d" * 64, census=proof.summary(disposition))
-        for missed in (None, 0, len(scope) - 1):
-            with self.subTest(missed=missed), tempfile.TemporaryDirectory() as folder:
+        scenarios = [(None, "full"), (None, "scoped"), (0, "scoped"), (len(scope) - 1, "scoped")]
+        for missed, coverage in scenarios:
+            forms = {form: list(floors) for form, floors in proof.FORM_FLOORS.items()}
+            if coverage == "scoped":
+                forms["F1"][0] = 0
+            with self.subTest(missed=missed, coverage=coverage), tempfile.TemporaryDirectory() as folder:
                 run = Path(folder).resolve()
                 prereg = dict(census_policy=proof.POLICY, mode="later", seed=proof.PROVING_SEED,
                               originals="all", exercise=list(old.EXERCISE_FLOORS), run_directory=str(run))
@@ -339,16 +345,43 @@ class ProvingCensus(unittest.TestCase):
                       patch.object(proof, "read_disposition", return_value=disposition),
                       patch.object(proof, "read_counter", return_value=(forms, counter_sha)),
                       patch.object(old, "loss_classes", return_value={}), redirect_stdout(StringIO())):
+                    if missed is None and coverage == "scoped":
+                        # Exercise the attestation in count on its own. The active-prefix
+                        # check has a separate control below.
+                        with patch.object(old, "project_prefix", return_value=pins):
+                            for edits in ({"coverage": "full"}, {"coverage": None}, {"not_exercised": None}):
+                                forged = dict(exercise)
+                                for key, value in edits.items():
+                                    if value is None:
+                                        del forged[key]
+                                    else:
+                                        forged[key] = value
+                                raw = old.json_bytes(forged)
+                                (directory / "exercise.json").write_bytes(raw)
+                                args.exercise_sha = old.digest(raw)
+                                with self.assertRaisesRegex(ValueError, "filed stock exercise differs"):
+                                    old.main()
+                                self.assertFalse((run / "grade.json").exists())
+                        (directory / "exercise.json").write_bytes(old.json_bytes(exercise))
+                        args.exercise_sha = exercise_sha
                     old.main()
                 report = json.loads((run / "grade.json").read_bytes())
                 expected_misses = [] if missed is None else [
                     {key: scope[missed][key] for key in ("project", "path", "sha256")}
                 ]
                 self.assertEqual(report["passed"], missed is None)
+                self.assertEqual(report["coverage"], coverage)
+                self.assertEqual(report["not_exercised"], ["F1"] if coverage == "scoped" else [])
+                if missed is None:
+                    self.assertEqual(report["verdict"], coverage)
+                    self.assertEqual(published_check_state("python", report["counts"]), "partial")
+                else:
+                    self.assertNotIn("verdict", report)
                 self.assertEqual(report["tree_misses"], expected_misses)
                 self.assertEqual(report["census"]["tree_compared"], 1)
                 self.assertEqual(report["census"]["tree_misses"], int(missed == len(scope) - 1))
                 compact = json.loads((run / "count-receipt.json").read_bytes())
+                self.assertEqual(set(compact), {"schema_version", "aggregate_sha256", "dialects", "population", "withheld"})
                 self.assertEqual(compact["withheld"], {"files": 1, "cases": 1})
                 self.assertEqual(compact["aggregate_sha256"], old.digest((run / "cases.json").read_bytes()))
                 self.assertEqual(compact["population"]["patched_ledger_sha256"], ledger_sha)
@@ -451,3 +484,79 @@ class ProvingCensus(unittest.TestCase):
                 self.assertEqual(report["unobserved_cases"], int(should_exclude))
                 self.assertEqual(report["observed_cases_removed"] > 0, should_exclude)
                 self.assertEqual(report["unavailable_cases"] > 0, should_exclude)
+
+    def test_f278_exercise_decision_table(self):
+        scope, cases = fixture()
+        source = dict(scope=scope, cases=cases)
+        floors = list(old.EXERCISE_FLOORS)
+        all_forms = tuple(sorted(proof.FORM_FLOORS))
+        # Label, active pins, reserve, accepted-mutant floor met, D short, C short, decision, coverage.
+        table = [
+            ("all floors", 3, 2, True, (), (), "pass", "full"),
+            ("D short with reserve", 3, 2, True, ("F1",), (), "extend", None),
+            ("pooled short with reserve", 3, 2, False, (), (), "extend", None),
+            ("C short with reserve", 4, 1, True, (), ("F2",), "extend", None),
+            ("D short at five", 5, 2, True, ("F1",), (), "pass", "scoped"),
+            ("D short with reserve exhausted", 4, 0, True, ("F4", "F2"), (), "pass", "scoped"),
+            ("all D zero", 5, 0, True, all_forms, (), "pass", "scoped"),
+            ("pooled short at five", 5, 1, False, (), (), "stop", None),
+            ("C short at five", 5, 1, True, (), ("F2",), "stop", None),
+            ("C short with reserve exhausted", 4, 0, True, (), ("F2",), "stop", None),
+            ("D and C short at five", 5, 1, True, ("F1",), ("F2",), "stop", None),
+            ("D and pooled short at five", 5, 1, False, ("F1",), (), "stop", None),
+            ("D and C short with reserve exhausted", 4, 0, True, ("F1",), ("F2",), "stop", None),
+        ]
+        for name, active, remaining, enough_mutants, short_d, short_c, decision, coverage in table:
+            with self.subTest(name=name):
+                forms = {form: list(minimum) for form, minimum in proof.FORM_FLOORS.items()}
+                for form in short_d:
+                    forms[form][0] -= 1
+                for form in short_c:
+                    forms[form][1] -= 1
+                diagnosed = dict(mutation="authored", door=dict(observed=True, count=1, native=True))
+                stock = dict(rows=[diagnosed] * (floors[0] if enough_mutants else floors[0] - 1),
+                             scope_trees=[dict(clean=True, subscripted_type=True) for _ in scope],
+                             disposition_sha256="c" * 64)
+                record = proof.exercise(stock, source, forms, "d" * 64, floors,
+                                        active, remaining, "a" * 64, "b" * 64)
+                self.assertEqual(record["decision"], decision)
+                self.assertEqual(record["next_project_count"], active + 1 if decision == "extend" else None)
+                if decision == "pass":
+                    self.assertEqual(record["coverage"], coverage)
+                    self.assertEqual(record["not_exercised"], sorted(short_d))
+                else:
+                    self.assertNotIn("coverage", record)
+                    self.assertNotIn("not_exercised", record)
+
+    def test_active_prefix_recomputes_scoped_exercise_and_rejects_edited_coverage(self):
+        scope, cases = fixture()
+        source = dict(scope=scope, cases=cases)
+        forms = {form: list(minimum) for form, minimum in proof.FORM_FLOORS.items()}
+        forms["F3"][0] = 0
+        pins = [{"directory": name} for name in ("authored", "authored2", "authored3")]
+        floors = list(old.EXERCISE_FLOORS)
+        stock = dict(projects=pins, scope_trees=[dict(clean=True, subscripted_type=True) for _ in scope],
+                     rows=[dict(mutation="authored", door=dict(observed=True, count=1, native=True))] * floors[0],
+                     disposition_sha256="c" * 64)
+        pre_sha, stock_sha, counter_sha = "a" * 64, "b" * 64, "d" * 64
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder).resolve()
+            prereg = dict(census_policy=proof.POLICY, mode="later", originals="all", exercise=floors,
+                          run_directory=str(run))
+            directory = run / "stock-3"
+            directory.mkdir()
+            path = directory / "exercise.json"
+            record = proof.exercise(stock, source, forms, counter_sha, floors, 3, 0, pre_sha, stock_sha)
+            self.assertEqual(record["coverage"], "scoped")
+            seal = old.emit(path, record)
+            with (patch.object(old, "read_stock", return_value=(stock, source)),
+                  patch.object(proof, "read_disposition", return_value={}),
+                  patch.object(proof, "read_counter", return_value=(forms, counter_sha))):
+                self.assertEqual(old.project_prefix(
+                    run, prereg, pre_sha, pins, [], 3, None, None,
+                    current_stock_sha=stock_sha, current_exercise_sha=seal), pins)
+                forged = old.json_bytes(dict(record, coverage="full"))
+                path.write_bytes(forged)
+                with self.assertRaisesRegex(ValueError, "filed stock exercise differs"):
+                    old.project_prefix(run, prereg, pre_sha, pins, [], 3, None, None,
+                                       current_stock_sha=stock_sha, current_exercise_sha=old.digest(forged))

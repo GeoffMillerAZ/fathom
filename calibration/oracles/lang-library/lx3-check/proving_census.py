@@ -321,11 +321,29 @@ def exercise(stock, source, forms, counter_sha, floors, active_projects, remaini
     stock_view = {**stock, "scope_trees": [tree for path, tree in zip(source["scope"], stock["scope_trees"], strict=True)
                                          if (path["project"], path["origin"], path["path"]) in kept]}
     result = base.exercise(stock_view, floors, active_projects, remaining, pre_sha, stock_sha)
-    if any(forms[form][0] < d or forms[form][1] < c for form, (d, c) in FORM_FLOORS.items()):
-        result["decision"] = "extend" if active_projects < 5 and remaining else "stop"
-        result["next_project_count"] = active_projects + 1 if result["decision"] == "extend" else None
+    not_exercised = sorted(form for form, (minimum, _) in FORM_FLOORS.items() if forms[form][0] < minimum)
+    pooled_or_clean_short = (result["decision"] != "pass"
+                             or any(forms[form][1] < minimum for form, (_, minimum) in FORM_FLOORS.items()))
+    if (pooled_or_clean_short or not_exercised) and active_projects < 5 and remaining > 0:
+        decision = "extend"
+    elif pooled_or_clean_short:
+        decision = "stop"
+    else:
+        decision = "pass"
+    result.update(decision=decision, next_project_count=active_projects + 1 if decision == "extend" else None)
+    if decision == "pass":
+        result.update(coverage="scoped" if not_exercised else "full", not_exercised=not_exercised)
     return {**result, "forms": forms, "counter_sha256": counter_sha,
             "disposition_sha256": stock["disposition_sha256"]}
+
+
+def verify_exercise(path, seal, stock, source, disposition, floors, active_projects, remaining, pre_sha, stock_sha):
+    filed = base.read_sealed_json(path, seal)
+    forms, counter_sha = read_counter(path.parent, filed, source, stock, disposition)
+    expected = exercise(stock, source, forms, counter_sha, floors, active_projects, remaining, pre_sha, stock_sha)
+    if base.json_bytes(filed) != base.json_bytes(expected):
+        raise ValueError("filed stock exercise differs")
+    return expected
 
 
 def reporting(stock, source, disposition, tree_misses):

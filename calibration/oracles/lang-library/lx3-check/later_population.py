@@ -1123,7 +1123,8 @@ def parse_args():
     return args
 
 
-def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha, prior_exercise_sha):
+def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha, prior_exercise_sha,
+                   *, current_stock_sha=None, current_exercise_sha=None):
     if str(run.resolve()) != prereg["run_directory"]:
         raise ValueError("the run directory differs from the preregistration")
     proof = census_module(prereg)
@@ -1144,18 +1145,28 @@ def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha,
         stock, source = read_stock(run, previous, pre_sha, prior_stock_sha,
                                    proving_prereg=prereg if proving else None)
         path = run / f"stock-{previous}" / "exercise.json"
-        prior = read_sealed_json(path, prior_exercise_sha)
         remaining = len(initial) + len(tail) - previous
         if proving:
             disposition = proof.read_disposition(run, previous, prereg, pre_sha, stock, source)
-            forms, counter_sha = proof.read_counter(path.parent, prior, source, stock, disposition)
-            expected = proof.exercise(stock, source, forms, counter_sha, prereg["exercise"], previous,
-                                      remaining, pre_sha, prior_stock_sha)
+            expected = proof.verify_exercise(path, prior_exercise_sha, stock, source, disposition,
+                                             prereg["exercise"], previous, remaining, pre_sha, prior_stock_sha)
         else:
+            prior = read_sealed_json(path, prior_exercise_sha)
             expected = exercise(stock, prereg["exercise"], previous, remaining, pre_sha, prior_stock_sha)
-        if (stock["projects"] != projects[:-1] or prior != expected
-                or expected["next_project_count"] != active):
+            if prior != expected:
+                raise ValueError("reserve may add only the next project after a short exercise")
+        if stock["projects"] != projects[:-1] or expected["next_project_count"] != active:
             raise ValueError("reserve may add only the next project after a short exercise")
+    if proving and current_exercise_sha is not None:
+        # The active exercise may admit a scoped read. It never authorizes
+        # another prefix, which still requires an attested extend above.
+        stock, source = read_stock(run, active, pre_sha, current_stock_sha, proving_prereg=prereg)
+        if stock["projects"] != projects:
+            raise ValueError("wrong stock project population")
+        disposition = proof.read_disposition(run, active, prereg, pre_sha, stock, source)
+        proof.verify_exercise(run / f"stock-{active}" / "exercise.json", current_exercise_sha,
+                              stock, source, disposition, prereg["exercise"], active,
+                              len(initial) + len(tail) - active, pre_sha, current_stock_sha)
     return projects
 
 
@@ -1164,8 +1175,13 @@ def main():
     pre_sha = args.prereg_sha
     prereg = load_prereg(args.prereg, pre_sha, args.diagnostics, withheld_path=args.withheld)
     initial, tail = admitted_projects(prereg, args.pins, args.reserve)
+    proof = census_module(prereg)
+    proving = proof is not None
+    current_seals = {}
+    if proving and args.phase in ("patched", "count"):
+        current_seals = dict(current_stock_sha=args.stock_sha, current_exercise_sha=args.exercise_sha)
     projects = project_prefix(args.run, prereg, pre_sha, initial, tail, args.projects,
-                              args.previous_stock_sha, args.previous_exercise_sha)
+                              args.previous_stock_sha, args.previous_exercise_sha, **current_seals)
     if args.phase in ("patched", "count") and prereg["mode"] == "extension-rehearsal":
         raise ValueError("extension rehearsal has no patched phase")
     if args.phase == "stock":
@@ -1175,8 +1191,6 @@ def main():
         print(stock_read(args, prereg, pre_sha, projects, artifacts))
         return
     census_seed = prereg["seed"] if prereg["originals"] == "all" else None
-    proof = census_module(prereg)
-    proving = proof is not None
     stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha, census_seed=census_seed,
                                withheld_digests=prereg.get("withheld"), proving_prereg=prereg if proving else None)
     if stock["projects"] != projects:
@@ -1197,11 +1211,11 @@ def main():
             verify_oracles(prereg, artifacts)
             forms, counter_sha = proof.counter_counts(args.counter, exercise_path.parent, artifacts["native"],
                                                       artifacts["node"], source, stock, disposition)
+            decision = proof.exercise(stock, source, forms, counter_sha, floors, args.projects, remaining,
+                                      pre_sha, args.stock_sha)
         else:
-            attested = read_sealed_json(exercise_path, args.exercise_sha)
-            forms, counter_sha = proof.read_counter(exercise_path.parent, attested, source, stock, disposition)
-        decision = proof.exercise(stock, source, forms, counter_sha, floors, args.projects, remaining,
-                                  pre_sha, args.stock_sha)
+            decision = proof.verify_exercise(exercise_path, args.exercise_sha, stock, source, disposition,
+                                             floors, args.projects, remaining, pre_sha, args.stock_sha)
     else:
         decision = exercise(stock, floors, args.projects, remaining, pre_sha, args.stock_sha)
     if args.phase == "exercise":
@@ -1209,9 +1223,10 @@ def main():
         return
     if decision["decision"] != "pass":
         raise ValueError("short stock exercise refuses a patched reading")
-    attested = read_sealed_json(exercise_path, args.exercise_sha)
-    if attested != decision:
-        raise ValueError("filed stock exercise differs")
+    if not proving:
+        attested = read_sealed_json(exercise_path, args.exercise_sha)
+        if attested != decision:
+            raise ValueError("filed stock exercise differs")
     if args.phase == "patched":
         assert_patch_unspent(args.run)
         artifacts = {k: Path(v) for k, v in parsed(args.artifacts.read_bytes()).items()}
@@ -1228,6 +1243,9 @@ def main():
     if proving:
         disposition = proof.read_disposition(args.run, args.projects, prereg, pre_sha, stock, source)
         report["census"] = proof.reporting(stock, source, disposition, report["tree_misses"])
+        report.update(coverage=decision["coverage"], not_exercised=decision["not_exercised"])
+        if report["passed"]:
+            report["verdict"] = decision["coverage"]
     emit(args.run / "grade.json", report)
     full = json_bytes(ledger["rows"])
     with (args.run / "cases.json").open("xb") as file:
