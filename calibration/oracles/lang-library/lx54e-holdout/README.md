@@ -133,8 +133,12 @@ when the earlier and current regrades both PASS.
 
 The private case sources, manifests, output rows and issue findings stay
 with the operator. Held outcomes do not initiate reader changes. H-D9
-states LX-53c as withheld until its own instrument exists; LX-53b is
-excluded while unbuilt.
+states LX-53c as withheld until its own instrument exists. LX-53b is read
+after a completed campaign by the separately bound side tool; without that
+tool's completed side row, LX-53b is withheld.
+The side tool's `--population-count <absolute-evidence-jsonl>` mode prints
+one integer using the same base-row population predicate; it does not query
+the reader or open a plan.
 
 The aggregate result carries issue counts. A B8 incomplete outcome also
 gets a private record with the sealed filename, bar, expected status and
