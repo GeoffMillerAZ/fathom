@@ -237,3 +237,54 @@ Set `LX3_FROZEN_RECEIPT`, `LX3_FROZEN_CLONES` and `LX3_FROZEN_INPUTS` to the
 spent receipt, its local clone directory and archived source scratch.
 The test uses Git objects already present and the original seed. It compares
 ordered draw identities and the exact applicable bytes against the archive.
+
+### F270 proving census
+
+Use the same prepare, stock, exercise, patched and count commands with a
+separate preregistration. The independent operator uses the foreman's
+ordered pin and reserve seals. Keep the projects and the private
+case-level receipts in operator custody.
+
+| Preregistration field | F270 value |
+| --- | --- |
+| `census_policy`, `originals`, `scope` | `F270`, `all`, `F263-tracked-python` |
+| `seed` | 12307612064284345438 for `later`, 15008264631512900108 for `rehearsal` |
+| `pins_sha256`, `reserve_sha256` | Three initial pins and the ordered reserve. Rehearsal uses all four spent reserve pins. Extend from three to at most five active pins. |
+| `stock`, `patched` | Separate door children of `c154e0d31` and `47a7e642`, with the exact executable and raw grammar digests. |
+| `door_diff_sha256` | An object keyed by `stock` and `patched`. Each seal comes from `git diff --no-ext-diff --no-renames --full-index --binary PARENT COMMIT` over the full tree. |
+| `scripts`, `counter_files` | Add `proving_census.py` to the script seals. Copy the reviewed F264-R7 executable, helper and host file seals from `proving_census.py`. |
+
+The census reads tracked regular Python files outside `vendor`,
+`node_modules`, `_vendor`, `vendored`, `externals` and `_distutils`.
+Preparation uses local objects with lazy fetching disabled. Start with
+`--projects 3` and advance one pin only after a filed short exercise.
+The next stock phase processes the whole enlarged pool. Its batch
+boundaries can differ, so a stop class can change between pools.
+
+A clean stock stage writes one projection and an empty disposition.
+A fault triggers one whole repeat with the same cases and batches. The
+private `proof-stock-N` directory holds complete refusal projections and
+the disposition. Only families whose applicable cases all stop at the
+typed module-memory limit in both stages can be set apart. A stock
+refusal outside that rule, an incomplete projection or an exclusion
+share above 1 percent stops the run. Retain all projections. A further
+stage requires an architect ruling. Report the count and byte sizes
+without source identities. The historical first-256 comparison and
+`--withheld` input apply only to the previous census route.
+
+Before exercise, file the disposition digest from the stock reading.
+Supply `--disposition-sha`, `--artifacts` and `--counter` pointing to the
+reviewed F264-R7 counter directory. The exercise seals the counter
+receipt alongside the pooled and per-form verdict. Both counts and
+the patched door use only kept case rows. The tree hosts keep the full
+scope. The grade reports the number and sizes set apart, the counts
+and denominators for both shares, and how many of those files entered
+the stock-clean tree comparison. The case denominator includes every
+original and mutant slot before exclusion. Unavailable edit slots
+remain in that accounting and earn no grade or credit. An unobserved
+patched case among the kept cases counts as uncovered.
+
+The rehearsal uses its separately filed spent order and seed. Its
+known memory-limit family must be set apart in full by the two stock
+stages. Any different disposition stops release. File the patched
+ledger before counting, as on the earlier routes.

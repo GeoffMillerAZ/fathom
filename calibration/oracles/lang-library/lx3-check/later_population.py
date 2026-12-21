@@ -210,6 +210,14 @@ def assert_patch_unspent(run):
         raise ValueError("a patched output has already been written")
 
 
+def census_module(prereg):
+    if prereg.get("census_policy") == "F270":
+        import proving_census
+
+        return proving_census
+    return None
+
+
 def validate_originals(mode, originals):
     if mode not in ("later", "rehearsal", "extension-rehearsal"):
         raise ValueError("unknown population mode")
@@ -223,6 +231,15 @@ def load_prereg(path, expected, diagnostics=None, *, withheld_path=None):
             "pins_sha256", "reserve_sha256", "controls_sha256", "diagnostics_sha256",
             "native", "node", "tree_host_sha256", "stock", "patched", "door_diff_sha256",
             "scripts", "selection", "planned_counts", "run_directory"}
+    typed_census = isinstance(prereg, dict) and "census_policy" in prereg
+    if typed_census:
+        proof = census_module(prereg)
+        if proof is None or "withheld_sha256" in prereg or withheld_path is not None:
+            raise ValueError("wrong F270 census policy or legacy withheld list")
+        keys.add("census_policy")
+        keys.add("counter_files")
+        if prereg.get("counter_files") != proof.COUNTER_FILES:
+            raise ValueError("wrong F264 per-form counter file seals")
     if (not isinstance(prereg, dict) or set(prereg) - {"withheld_sha256"} != keys
             or type(prereg["schema_version"]) is not int or prereg["schema_version"] != 1):
         raise ValueError("invalid preregistration fields")
@@ -243,18 +260,28 @@ def load_prereg(path, expected, diagnostics=None, *, withheld_path=None):
     run = prereg["run_directory"]
     if not isinstance(run, str) or not Path(run).is_absolute() or str(Path(run).resolve()) != run:
         raise ValueError("preregistration must bind a canonical absolute run directory")
-    seed = LATER_SEED if mode == "later" else REHEARSAL_SEED
-    if prereg["scope"] != SCOPE or prereg["seed"] != seed or type(prereg["seed"]) is not int:
-        raise ValueError("wrong population scope, seed or draw size")
+    if typed_census:
+        proof.frame(mode, prereg["scope"], prereg["seed"], prereg["originals"])
+    else:
+        seed = LATER_SEED if mode == "later" else REHEARSAL_SEED
+        if prereg["scope"] != SCOPE or prereg["seed"] != seed or type(prereg["seed"]) is not int:
+            raise ValueError("wrong population scope, seed or draw size")
     floors = prereg["exercise"]
     if (not isinstance(floors, list) or len(floors) != 2 or
             any(type(n) is not int or n < 1 for n in floors)):
         raise ValueError("invalid stock exercise minimums")
     if mode != "extension-rehearsal" and tuple(floors) != EXERCISE_FLOORS:
         raise ValueError("wrong stock exercise minimums")
-    for key in ("pins_sha256", "reserve_sha256", "controls_sha256", "tree_host_sha256", "door_diff_sha256"):
+    for key in ("pins_sha256", "reserve_sha256", "controls_sha256", "tree_host_sha256"):
         if not hex_id(prereg[key]):
             raise ValueError(f"invalid preregistered {key}")
+    door_diff = prereg["door_diff_sha256"]
+    if typed_census:
+        if (not isinstance(door_diff, dict) or set(door_diff) != set(DOORS)
+                or any(not hex_id(seal) for seal in door_diff.values())):
+            raise ValueError("F270 requires a full diff digest per door")
+    elif not hex_id(door_diff):
+        raise ValueError("invalid preregistered door_diff_sha256")
     if prereg["diagnostics_sha256"] is None:
         if mode == "later":
             raise ValueError("later population requires filed control diagnostics")
@@ -265,7 +292,8 @@ def load_prereg(path, expected, diagnostics=None, *, withheld_path=None):
             raise ValueError("filed rehearsal diagnostics are required before preparation or draw")
         loss_classes(read_sealed_json(diagnostics, prereg["diagnostics_sha256"]))
     scripts = prereg["scripts"]
-    if not isinstance(scripts, dict) or set(scripts) != set(SCRIPTS):
+    required_scripts = (*SCRIPTS, "proving_census.py") if typed_census else SCRIPTS
+    if not isinstance(scripts, dict) or set(scripts) != set(required_scripts):
         raise ValueError("incomplete instrument script seal")
     for name, seal in scripts.items():
         ensure_digest(HERE / name, seal, name)
@@ -288,6 +316,8 @@ def load_prereg(path, expected, diagnostics=None, *, withheld_path=None):
             raise ValueError(f"invalid {role} door identity")
     if prereg["stock"]["raw_sha256"] == prereg["patched"]["raw_sha256"]:
         raise ValueError("stock and patched raw digests must differ")
+    if typed_census and any(prereg[role]["raw_sha256"] != proof.RAW_BLOBS[role] for role in DOORS):
+        raise ValueError("wrong F270 raw door blobs")
     native = prereg["native"]
     if (not isinstance(native, dict) or set(native) != {"version", "exe_sha256", "grader_sha256"}
             or native["version"] != NATIVE_VERSION or not hex_id(native["exe_sha256"])
@@ -325,7 +355,10 @@ def admitted_projects(prereg, pins, reserve):
     initial = load_project_list(pins, prereg["pins_sha256"])
     tail = load_project_list(reserve, prereg["reserve_sha256"])
     need = 1 if prereg["mode"] == "extension-rehearsal" else 3
-    if prereg.get("originals") == "all":
+    if census_module(prereg) is not None:
+        if prereg["mode"] == "rehearsal" and len(tail) != 4:
+            raise ValueError("F270 rehearsal requires its four ordered reserve pins")
+    elif prereg.get("originals") == "all":
         need = 4 if prereg["mode"] == "later" else 3
         if tail:
             raise ValueError("a census requires an empty reserve")
@@ -366,7 +399,7 @@ def census_clone(repos, pin):
     return clone
 
 
-def tracked_python(clone, pin, *, census=False):
+def tracked_python(clone, pin, *, census=False, proving=False):
     read_git = offline_git if census else git
     verify_checkout(clone, pin, read_git)
     result = []
@@ -376,7 +409,10 @@ def tracked_python(clone, pin, *, census=False):
         meta, raw = item.split(b"\t", 1)
         mode, kind, blob = meta.decode("ascii").split()
         path = PurePosixPath(raw.decode("utf-8"))
-        if path.suffix != ".py" or {"vendor", "node_modules"}.intersection(path.parts):
+        if proving:
+            if not proving.in_scope(path):
+                continue
+        elif path.suffix != ".py" or {"vendor", "node_modules"}.intersection(path.parts):
             continue
         if kind != "blob" or mode not in ("100644", "100755"):
             raise ValueError(f"{pin['directory']}: nonregular path in Python scope: {path}")
@@ -466,14 +502,14 @@ def verify_census_sources(sources, seed, *, withheld_digests=None, withheld_reco
             raise ValueError(f"census case {index} differs from the ordered scoped population")
 
 
-def population(repos, projects, seed, minimum_files, originals=ORIGINALS):
+def population(repos, projects, seed, minimum_files, originals=ORIGINALS, *, proving=False):
     census = originals == "all"
     sources = []
     read_git = offline_git if census else git
     for pin in projects:
         directory, commit = pin["directory"], pin["sha"]
         clone = isolated_clone(repos, pin)
-        paths = tracked_python(clone, pin, census=census)
+        paths = tracked_python(clone, pin, census=census, proving=proving)
         if len(paths) < minimum_files:
             raise ValueError("admitted project falls below the tracked Python supply floor")
         if not census:
@@ -581,15 +617,19 @@ def verify_doors(prereg, repository, artifacts):
     read_git = offline_git if census else git
     go = ["env", "GOTOOLCHAIN=local", "go"] if census else ["go"]
     stock, patch = (prereg[which]["commit"] for which in DOORS)
-    if read_git(repository, "rev-parse", f"{patch}^").decode().strip() != stock:
-        raise ValueError("stock is not the patched door's first parent")
-    changed = read_git(repository, "diff", "--name-only", "-z", stock, patch).decode().split("\0")
-    if set(filter(None, changed)) != DOOR_PATHS:
-        raise ValueError("door diff contains files outside the cleared embedding commit")
-    diff = read_git(repository, "diff", "--no-ext-diff", "--no-renames", "--full-index", "--binary", stock, patch,
-                    "--", "pkg/lang", "internal/extractor", "calibration/oracles/lang-library/lx3-check")
-    if digest(diff) != prereg["door_diff_sha256"]:
-        raise ValueError("door source diff differs")
+    proof = census_module(prereg)
+    if proof is not None:
+        proof.verify_door_diffs(prereg, repository)
+    else:
+        if read_git(repository, "rev-parse", f"{patch}^").decode().strip() != stock:
+            raise ValueError("stock is not the patched door's first parent")
+        changed = read_git(repository, "diff", "--name-only", "-z", stock, patch).decode().split("\0")
+        if set(filter(None, changed)) != DOOR_PATHS:
+            raise ValueError("door diff contains files outside the cleared embedding commit")
+        diff = read_git(repository, "diff", "--no-ext-diff", "--no-renames", "--full-index", "--binary", stock, patch,
+                        "--", "pkg/lang", "internal/extractor", "calibration/oracles/lang-library/lx3-check")
+        if digest(diff) != prereg["door_diff_sha256"]:
+            raise ValueError("door source diff differs")
     for role in DOORS:
         identity = prereg[role]
         exe, blob = artifacts[role + "_exe"], artifacts[role + "_blob"]
@@ -770,23 +810,41 @@ def write_stock(directory, args, prereg, pre_sha, projects, artifacts):
     minimum = 150 if prereg["mode"] == "later" else 1
     originals = prereg.get("originals", ORIGINALS)
     census = originals == "all"
-    paths, cases = population(args.repos, projects, prereg["seed"], minimum, originals)
+    proof = census_module(prereg)
+    if proof is not None:
+        paths, cases = population(args.repos, projects, prereg["seed"], minimum, originals, proving=proof)
+    else:
+        paths, cases = population(args.repos, projects, prereg["seed"], minimum, originals)
     source_record = {"cases": cases, "scope": paths}
     if census:
         verify_census_sources(source_record, prereg["seed"])
     withheld = withheld_originals(cases, prereg["withheld"]) if "withheld" in prereg else {}
     applicable = [c for c in cases if "unavailable" not in c]
     control_sha = emit(directory / "diagnostics.json", control)
-    native = native_grades(artifacts["native"], applicable, census=census)
-    if census:
-        refuse_stock_cases(applicable, native, lambda row: type(row["accepted"]) is bool,
-                           "missing native grade", run=args.run)
-    raw = stock_observations(artifacts["stock_exe"], applicable, census=census)
-    if census:
-        if withheld:
-            verify_withheld_observations(applicable, raw, withheld)
-        refuse_stock_cases(applicable, raw, lambda row: row["observed"] is True,
-                           "door did not observe", run=args.run, withheld=withheld)
+    disposition = None
+    if proof is not None:
+        evidence = args.run / f"proof-stock-{args.projects}"
+        disposition, native, raw = proof.stock_stages(evidence, paths, cases, pre_sha, projects,
+                                                      artifacts["native"], artifacts["stock_exe"])
+        cases = proof.kept_cases(cases, disposition)
+        kept = {file_identity(case) for case in cases}
+        filtered = [(case, grade, door) for case, grade, door in zip(applicable, native, raw, strict=True)
+                    if file_identity(case) in kept]
+        applicable = [case for case, _, _ in filtered]
+        native = [grade for _, grade, _ in filtered]
+        raw = [door for _, _, door in filtered]
+        source_record["cases"] = cases
+    else:
+        native = native_grades(artifacts["native"], applicable, census=census)
+        if census:
+            refuse_stock_cases(applicable, native, lambda row: type(row["accepted"]) is bool,
+                               "missing native grade", run=args.run)
+        raw = stock_observations(artifacts["stock_exe"], applicable, census=census)
+        if census:
+            if withheld:
+                verify_withheld_observations(applicable, raw, withheld)
+            refuse_stock_cases(applicable, raw, lambda row: row["observed"] is True,
+                               "door did not observe", run=args.run, withheld=withheld)
     marks = mark_loss_repairs(artifacts["native"], applicable, native, loss_classes(control))
     observed = iter(enumerate(zip(raw, native, strict=True)))
     rows = []
@@ -808,10 +866,14 @@ def write_stock(directory, args, prereg, pre_sha, projects, artifacts):
                   native_controls=control, diagnostics_sha256=control_sha, rows=rows, scope_trees=scope_trees)
     if withheld:
         record["withheld"] = withheld_record
+    if disposition is not None:
+        record["disposition_sha256"] = emit(evidence / "disposition.json", disposition)
+        record["census"] = proof.summary(disposition)
     return emit(directory / "reading.json", record)
 
 
-def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None, withheld_digests=None):
+def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None, withheld_digests=None,
+               proving_prereg=None):
     directory = run / f"stock-{active}"
     stock = read_sealed_json(directory / "reading.json", expected_stock)
     if stock["preregistration_sha256"] != pre_sha:
@@ -838,7 +900,11 @@ def read_stock(run, active, pre_sha, expected_stock, *, census_seed=None, withhe
         data_bytes(case)
         if case["sha256"] != tree["sha256"]:
             raise ValueError("stock tree source differs")
-    if census_seed is not None:
+    if ("disposition_sha256" in stock) != (proving_prereg is not None):
+        raise ValueError("stock disposition belongs to another census policy")
+    if proving_prereg is not None:
+        census_module(proving_prereg).read_disposition(run, active, proving_prereg, pre_sha, stock, sources)
+    elif census_seed is not None:
         verify_census_sources(sources, census_seed, withheld_digests=withheld_digests,
                               withheld_record=stock.get("withheld"))
     return stock, sources
@@ -909,6 +975,9 @@ def patch_lock(run):
 
 
 def withheld_totals(stock):
+    if "census" in stock:
+        census = stock["census"]
+        return {"files": census["files"], "cases": census["cases"]} if census["files"] else None
     record = stock.get("withheld")
     if record is not None:
         return {"files": len(record), "cases": sum(row["cases"] for row in record)}
@@ -923,6 +992,8 @@ def patched_read(args, prereg, pre_sha, stock, source, artifacts):
         bodies.mkdir(exist_ok=True)
         applicable = [c for c in source["cases"] if "unavailable" not in c]
         patched = []
+        proof = census_module(prereg)
+        decode = proof.observations if proof is not None else observations
         for i, case_batch in enumerate(chunks(applicable)):
             # Persist stdout before interpreting it. A truncated nonempty
             # reply may contain a patched letter and spends this attempt.
@@ -933,7 +1004,7 @@ def patched_read(args, prereg, pre_sha, stock, source, artifacts):
                                stderr=subprocess.PIPE, check=True, timeout=2400)
                 out.flush()
                 os.fsync(out.fileno())
-            patched.extend(observations(path.read_bytes(), case_batch))
+            patched.extend(decode(path.read_bytes(), case_batch))
         raw = iter(patched)
         rows = []
         for case, old in zip(source["cases"], stock["rows"], strict=True):
@@ -1030,6 +1101,8 @@ def parse_args():
     p.add_argument("--projects", required=True, type=int, choices=range(1, 6))
     for key in ("repo", "repos", "controls", "artifacts", "filed", "diagnostics", "withheld"):
         p.add_argument("--" + key, type=Path)
+    p.add_argument("--counter", type=Path, help="reviewed F264-R7 counter directory")
+    p.add_argument("--disposition-sha", help="filed F270 stock disposition digest")
     p.add_argument("--stock-sha")
     p.add_argument("--exercise-sha")
     p.add_argument("--previous-fault")
@@ -1053,7 +1126,9 @@ def parse_args():
 def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha, prior_exercise_sha):
     if str(run.resolve()) != prereg["run_directory"]:
         raise ValueError("the run directory differs from the preregistration")
-    if prereg.get("originals") == "all":
+    proof = census_module(prereg)
+    proving = proof is not None
+    if prereg.get("originals") == "all" and not proving:
         if prior_stock_sha is not None or prior_exercise_sha is not None:
             raise ValueError("a census has no earlier prefix")
         if active != len(initial) or tail:
@@ -1062,13 +1137,22 @@ def project_prefix(run, prereg, pre_sha, initial, tail, active, prior_stock_sha,
     projects = (initial + tail)[:active]
     if not len(initial) <= active == len(projects) <= 5:
         raise ValueError("wrong project count for the admitted reserve")
+    if proving and active == len(initial) and (prior_stock_sha is not None or prior_exercise_sha is not None):
+        raise ValueError("initial F270 pool cannot bind an earlier exercise")
     if active > len(initial):
         previous = active - 1
-        stock, _ = read_stock(run, previous, pre_sha, prior_stock_sha)
+        stock, source = read_stock(run, previous, pre_sha, prior_stock_sha,
+                                   proving_prereg=prereg if proving else None)
         path = run / f"stock-{previous}" / "exercise.json"
         prior = read_sealed_json(path, prior_exercise_sha)
-        expected = exercise(stock, prereg["exercise"], previous, len(initial) + len(tail) - previous,
-                            pre_sha, prior_stock_sha)
+        remaining = len(initial) + len(tail) - previous
+        if proving:
+            disposition = proof.read_disposition(run, previous, prereg, pre_sha, stock, source)
+            forms, counter_sha = proof.read_counter(path.parent, prior, source, stock, disposition)
+            expected = proof.exercise(stock, source, forms, counter_sha, prereg["exercise"], previous,
+                                      remaining, pre_sha, prior_stock_sha)
+        else:
+            expected = exercise(stock, prereg["exercise"], previous, remaining, pre_sha, prior_stock_sha)
         if (stock["projects"] != projects[:-1] or prior != expected
                 or expected["next_project_count"] != active):
             raise ValueError("reserve may add only the next project after a short exercise")
@@ -1091,13 +1175,35 @@ def main():
         print(stock_read(args, prereg, pre_sha, projects, artifacts))
         return
     census_seed = prereg["seed"] if prereg["originals"] == "all" else None
+    proof = census_module(prereg)
+    proving = proof is not None
     stock, source = read_stock(args.run, args.projects, pre_sha, args.stock_sha, census_seed=census_seed,
-                               withheld_digests=prereg.get("withheld"))
+                               withheld_digests=prereg.get("withheld"), proving_prereg=prereg if proving else None)
     if stock["projects"] != projects:
         raise ValueError("wrong stock project population")
     floors = prereg["exercise"]
-    decision = exercise(stock, floors, args.projects, len(initial) + len(tail) - args.projects, pre_sha, args.stock_sha)
+    remaining = len(initial) + len(tail) - args.projects
     exercise_path = args.run / f"stock-{args.projects}" / "exercise.json"
+    if proving:
+        disposition = proof.read_disposition(args.run, args.projects, prereg, pre_sha, stock, source)
+        if args.phase == "exercise":
+            if args.counter is None or args.artifacts is None:
+                raise ValueError("F270 exercise requires its pinned counter and oracle artifacts")
+            if args.disposition_sha != stock["disposition_sha256"]:
+                raise ValueError("file the F270 stock disposition before exercise")
+            if exercise_path.exists() or (exercise_path.parent / "counter.json").exists():
+                raise ValueError("the stock exercise for this pool already exists")
+            artifacts = {k: Path(v) for k, v in parsed(args.artifacts.read_bytes()).items()}
+            verify_oracles(prereg, artifacts)
+            forms, counter_sha = proof.counter_counts(args.counter, exercise_path.parent, artifacts["native"],
+                                                      artifacts["node"], source, stock, disposition)
+        else:
+            attested = read_sealed_json(exercise_path, args.exercise_sha)
+            forms, counter_sha = proof.read_counter(exercise_path.parent, attested, source, stock, disposition)
+        decision = proof.exercise(stock, source, forms, counter_sha, floors, args.projects, remaining,
+                                  pre_sha, args.stock_sha)
+    else:
+        decision = exercise(stock, floors, args.projects, remaining, pre_sha, args.stock_sha)
     if args.phase == "exercise":
         print(json.dumps({**decision, "exercise_sha256": emit(exercise_path, decision)}))
         return
@@ -1119,6 +1225,9 @@ def main():
             or ledger["sources_sha256"] != stock["sources_sha256"] or ledger["exercise_sha256"] != args.exercise_sha):
         raise ValueError("filed patched ledger does not bind the admitted exercise")
     report = grade_later(stock, ledger, source, rehearsal=prereg["mode"] != "later")
+    if proving:
+        disposition = proof.read_disposition(args.run, args.projects, prereg, pre_sha, stock, source)
+        report["census"] = proof.reporting(stock, source, disposition, report["tree_misses"])
     emit(args.run / "grade.json", report)
     full = json_bytes(ledger["rows"])
     with (args.run / "cases.json").open("xb") as file:
