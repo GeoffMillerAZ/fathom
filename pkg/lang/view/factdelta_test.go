@@ -93,6 +93,8 @@ func TestDiffFacts(t *testing.T) {
 			"changed  image.tag 2 2\nunknown  image.* build-arg-value\n"},
 		{"stages swapped", "Dockerfile", "FROM a:1\nRUN m\nFROM z:2\nCOPY --from=0 /a /a\n", "FROM z:2\nRUN m\nFROM a:1\nCOPY --from=0 /a /a\n",
 			"unknown  image.* order-changed\n"},
+		{"first of two equal stages changed", "Dockerfile", "FROM a:1\nFROM z:2\nFROM a:1\n", "FROM a:3\nFROM z:2\nFROM a:1\n",
+			"changed  image.tag 3 1\n"},
 		{"container images swapped", "p.yaml", images("a:1", "z:2"), images("z:2", "a:1"), "unknown p.Pod/p image.* order-changed\n"},
 		{"stages swapped beside an added one", "Dockerfile", "FROM a:1\nFROM z:2\n", "FROM z:2\nFROM a:1\nFROM c:3\n",
 			"added  docker.stage.index 0 3\nadded  image.pin_class 0 3\nadded  image.repository 0 3\nadded  image.tag 0 3\nadded  image.value_class 0 3\nunknown  image.* order-changed\n"},

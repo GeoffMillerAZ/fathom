@@ -216,7 +216,7 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		removed, added := unmatched(before, after)
 		// The last Dockerfile stage ships and each container runs its own
 		// image, so the images that stayed must also keep their order.
-		if group.key == imageGroup && !slices.EqualFunc(without(before, removed), without(after, added), sameValue) {
+		if group.key == imageGroup && !keptOrder(before, after, removed, added) {
 			d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, imageGroup, "order-changed"})
 		}
 		row := func(key, template, change string, oldLine, newLine int) {
@@ -407,6 +407,36 @@ func unmatched(before, after []factValue) (removed, added []factValue) {
 		added = append(added, v)
 	}
 	return removed, added
+}
+
+// maxOrderCells bounds the table keptOrder fills. Above it, a list whose first
+// pairing differs in order counts as reordered.
+const maxOrderCells = 1 << 22
+
+// keptOrder reports whether the values that stayed are in the same order on
+// both sides. Equal values are interchangeable, so the longest common
+// subsequence decides, not the copies that unmatched happened to pair.
+func keptOrder(before, after, removed, added []factValue) bool {
+	if slices.EqualFunc(without(before, removed), without(after, added), sameValue) {
+		return true
+	}
+	if len(before)*len(after) > maxOrderCells {
+		return false
+	}
+	longest := make([]int, len(after)+1)
+	for _, b := range before {
+		diagonal := 0
+		for i, a := range after {
+			above := longest[i+1]
+			if sameValue(b, a) {
+				longest[i+1] = diagonal + 1
+			} else {
+				longest[i+1] = max(above, longest[i])
+			}
+			diagonal = above
+		}
+	}
+	return longest[len(after)] == len(before)-len(removed)
 }
 
 // without returns the values that are not on the lines of the dropped ones.
