@@ -788,6 +788,7 @@ func readLoaded(ctx context.Context, r fileReader, rootAbs string, sibs []string
 	}
 	discloseJSONManifest(&got, src)
 	discloseBazelFetches(shown, &got, src)
+	discloseRegoTypes(&got, src)
 	return fileResult{Path: shown, Result: &got}, src, nil
 }
 

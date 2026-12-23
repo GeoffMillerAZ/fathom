@@ -3,7 +3,7 @@
   "$id": "https://fathom.invalid/schema/fathom-lang/facts.schema.json",
   "x-tier": "provisional",
   "title": "fathom-lang facts (provisional)",
-  "description": "The compose.env and compose.envfile facts are experimental.",
+  "description": "The compose.env, compose.envfile and rego.type facts are experimental.",
   "type": "object",
   "properties": {
     "provenance": { "$ref": "#/$defs/Provenance" },

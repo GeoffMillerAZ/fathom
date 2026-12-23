@@ -580,6 +580,20 @@ path is evaluated from its declared build context. Inline Dockerfiles
 have no separate file endpoint. Links to unreadable or absent files carry
 an unknown reason.
 
+## Rego rules limited to a type (provisional)
+
+The `rego.type` facts are experimental. `fathom-lang extract` and `facts` give
+one for each rule of a Rego file that is not a function, on each body.
+`rego.type.state` is `limited`, `unknown` or `not-limited-here`. A limited rule
+has `rego.type.field` (`kind`, `request.kind.kind`, `request.object.kind` or
+`resource_changes[].type`) and its types as `rego.type.name.<index>`. A type
+that has not the shape of a Kubernetes kind or a Terraform type is counted in
+`rego.type.withheld`. An unknown rule has `rego.type.reason`. A test inside a
+helper rule, a negation, a `with` and a computed set read unknown.
+`not-limited-here` means that this body has no such test. It never means that
+the rule matches every type. The reading missed its bar
+(`docs/bench/readings/library-platform/lp2-68b-rego-types.md`).
+
 ## Image names from build to run (provisional)
 
 Use `fathom-lang links -family container-image -root .` to find where the

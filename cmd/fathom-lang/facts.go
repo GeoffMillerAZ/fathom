@@ -116,7 +116,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	files, skipped, count := readTreeFiles(ctx, repo, limits, memory)
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 	for i, file := range files {
-		if file.Err != "" || file.Result.Language != "bazel" && (file.Result.Dialect != "generic-json" || file.Result.Skipped != "") {
+		if file.Err != "" || file.Result.Language != "bazel" && file.Result.Dialect != "rego" && (file.Result.Dialect != "generic-json" || file.Result.Skipped != "") {
 			continue
 		}
 		if src, err := budget.readFile(repo, file.Path); err != nil {
@@ -124,6 +124,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		} else {
 			discloseJSONManifest(&files[i].Result, src)
 			discloseBazelFetches(file.Path, &files[i].Result, src)
+			discloseRegoTypes(&files[i].Result, src)
 		}
 	}
 	report, inputs := projectFacts(files, matrix)
@@ -258,6 +259,9 @@ func admittedPolicyFact(dialect, key string) bool {
 	}
 	if strings.HasPrefix(key, "docker.add.") || strings.HasPrefix(key, "docker.download.") {
 		return dialect == "dockerfile"
+	}
+	if strings.HasPrefix(key, "rego.type.") {
+		return dialect == "rego"
 	}
 	if strings.HasPrefix(key, "bazel.fetch.") {
 		return dialect == "bazel"

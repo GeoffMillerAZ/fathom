@@ -1,0 +1,144 @@
+[
+ {
+  "file": "admission.rego",
+  "line": 5,
+  "verdict": "open"
+ },
+ {
+  "file": "admission.rego",
+  "line": 7,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Pod"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 11,
+  "verdict": "limited",
+  "field": "request.kind.kind",
+  "types": [
+   "Deployment"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 15,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "DaemonSet",
+   "StatefulSet"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 17,
+  "verdict": "limited",
+  "field": "request.object.kind",
+  "types": [
+   "Service"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 22,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "CronJob",
+   "Job"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 28,
+  "verdict": "open"
+ },
+ {
+  "file": "admission.rego",
+  "line": 32,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Pod"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 34,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Pod"
+  ]
+ },
+ {
+  "file": "admission.rego",
+  "line": 36,
+  "verdict": "open"
+ },
+ {
+  "file": "admission.rego",
+  "line": 38,
+  "verdict": "uncompiled"
+ },
+ {
+  "file": "admission.rego",
+  "line": 42,
+  "verdict": "open"
+ },
+ {
+  "file": "admission.rego",
+  "line": 47,
+  "verdict": "open"
+ },
+ {
+  "file": "admission.rego",
+  "line": 53,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Pod"
+  ]
+ },
+ {
+  "file": "members.rego",
+  "line": 5,
+  "verdict": "limited",
+  "field": "resource_changes[].type",
+  "types": [
+   "aws_iam_policy",
+   "aws_iam_role"
+  ]
+ },
+ {
+  "file": "plan.rego",
+  "line": 3,
+  "verdict": "limited",
+  "field": "resource_changes[].type",
+  "types": [
+   "aws_s3_bucket"
+  ]
+ },
+ {
+  "file": "plan.rego",
+  "line": 8,
+  "verdict": "limited",
+  "field": "resource_changes[].type",
+  "types": [
+   "aws_subnet",
+   "aws_vpc"
+  ]
+ },
+ {
+  "file": "plan.rego",
+  "line": 14,
+  "verdict": "limited",
+  "field": "resource_changes[].type",
+  "types": [
+   "aws_iam_role"
+  ]
+ }
+]

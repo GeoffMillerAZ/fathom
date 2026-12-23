@@ -3,7 +3,7 @@
   "$id": "https://fathom.invalid/schema/fathom-lang/extract.schema.json",
   "x-tier": "provisional",
   "title": "fathom-lang extract (provisional)",
-  "description": "The nested document fathom-lang extract prints. Provisional: the shape may change in a minor release. The compose.env and compose.envfile facts are experimental.",
+  "description": "The nested document fathom-lang extract prints. Provisional: the shape may change in a minor release. The compose.env, compose.envfile and rego.type facts are experimental.",
   "type": "object",
   "properties": {
     "schema_version": {
