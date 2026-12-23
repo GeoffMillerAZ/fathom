@@ -388,6 +388,9 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		res.refineGoTypes(f.Src)
 		res.bindGoDocs(f.Src)
 	}
+	if r.byteTier(res.Dialect) {
+		res.fingerprintSpans(f.Src)
+	}
 	res.resolveTargets()
 	res.addSiblingNote(path, f.Siblings)
 	res.setJoins(seed, res.sort())

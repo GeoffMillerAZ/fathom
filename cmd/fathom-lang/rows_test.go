@@ -480,7 +480,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 }
 
 // lx54Optional names the omit-empty Go fingerprint fields of lang.Symbol.
-var lx54Optional = map[string]bool{"body_fingerprint": true, "signature_fingerprint": true, "context": true, "node": true, "fingerprint_withheld": true, "signature_shape_fingerprint": true}
+var lx54Optional = map[string]bool{"body_fingerprint": true, "signature_fingerprint": true, "byte_fingerprint": true, "context": true, "node": true, "fingerprint_withheld": true, "signature_shape_fingerprint": true}
 
 func contains(list []string, s string) bool {
 	for _, x := range list {

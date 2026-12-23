@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
 // The LP2-31 bar (docs/bench/readings/library-platform/lp2-31-secrets.md): no verb prints a seeded secret, and no
@@ -25,6 +27,8 @@ import (
 // seed is one planted secret. at is its position, path:line, which is how a leak is named.
 type seed struct {
 	dialect, kind, value, span, at string
+	// spans are the byte-tier digests of the whole-line runs that hold the seed.
+	spans []string
 }
 
 type seeder struct {
@@ -164,6 +168,20 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 	add("github-actions", ".github/workflows/ci.yml", "on:\n  push:\n    paths: ['web/**']\njobs:\n  web:\n    runs-on: ubuntu-latest\n    container: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/ci:1")+
 		"\n    env:\n      "+s.plant("cloud-key", "API_KEY"+v+": %s")+"\n    steps:\n      - uses: "+s.plant("high-entropy", "org/action@%s")+"\n        with:\n          "+s.plant("forge-token", "token: %s")+
 		"\n      - run: "+s.bare("git clone ", "https", "git.example.test/r.git")+"\n        env:\n          "+s.plant("forge-token", "AUTH: Bearer %s ${{ secrets.DEPLOY }}")+"\n")
+	// LP2-22: unbound literals inside functions, one per function, so each byte-tier span is read alone.
+	s = at("java")
+	add("java", "src/Calls.java", "class Calls {\n  void arg() {\n    "+s.tok("login(")+");\n  }\n  String ret() {\n    "+s.str("return ")+
+		";\n  }\n  Object array() {\n    return new String[] {\n      "+s.ent("")+"};\n  }\n  String block() {\n    return \"\"\"\n      "+s.plant("high-entropy", "%s")+"\n      \"\"\";\n  }\n}\n")
+	s = at("rust")
+	add("rust", "src/calls.rs", "pub fn arg() {\n    "+s.tok("login(")+");\n}\npub fn ret() -> &'static str {\n    "+s.str("return ")+
+		";\n}\npub fn array() {\n    let _ = [\n        "+s.ent("")+"];\n}\npub fn raw() {\n    log(r#\"\n"+s.plant("high-entropy", "%s")+"\n\"#);\n}\n")
+	s = at("php")
+	add("php", "src/calls.php", "<?php\nfunction arg() {\n  "+s.tok("login(")+");\n}\nfunction ret() {\n  "+s.str("return ")+
+		";\n}\nfunction arr() {\n  return ["+s.ent("\"password\" => ")+"];\n}\nfunction def() {\n  "+s.ent("define(\"PASSWORD\",")+");\n}\nfunction doc() {\n  return <<<EOT\n"+
+		s.plant("high-entropy", "%s")+"\nEOT;\n}\n")
+	s = at("jenkinsfile")
+	add("jenkinsfile", "Jenkinsfile", "def arg() {\n  "+s.tok("login(")+")\n}\ndef ret() {\n  "+s.str("return ")+
+		"\n}\ndef arr() {\n  return ["+s.ent("")+"]\n}\ndef slashy() {\n  login(/"+s.plant("high-entropy", "%s")+"/)\n}\ndef doc() {\n  sh \"\"\"\n"+s.plant("high-entropy", "%s")+"\n\"\"\"\n}\n")
 	s = at("markdown")
 	add("", "README.md", "# Title\n\n"+s.plant("cloud-key", "key"+v+": %s")+"\n\n["+"x]("+s.bare("", "https", "docs.example.test/p")+")\n")
 	locate(files, seeds)
@@ -175,10 +193,26 @@ func locate(files map[string]string, seeds []seed) {
 	for i := range seeds {
 		for path, body := range files {
 			if before, _, ok := strings.Cut(body, seeds[i].span); ok {
-				seeds[i].at = fmt.Sprintf("%s:%d", path, strings.Count(before, "\n")+1)
+				at := strings.Count(before, "\n")
+				seeds[i].at = fmt.Sprintf("%s:%d", path, at+1)
+				seeds[i].spans = spanDigests(body, at)
 			}
 		}
 	}
+}
+
+// spanDigests is the byte-tier digest, in hex, of every run of whole lines of body that holds line at. A
+// symbol's span is one of them.
+func spanDigests(body string, at int) []string {
+	lines := strings.SplitAfter(body, "\n")
+	var out []string
+	for i := 0; i <= at; i++ {
+		for j := at + 1; j <= len(lines); j++ {
+			run := strings.TrimRight(strings.Join(lines[i:j], ""), "\r\n")
+			out = append(out, strings.TrimPrefix(lang.FingerprintBytes([]byte(run)), "byte:sha256:"))
+		}
+	}
+	return out
 }
 
 // leaks names the position of each seed out holds: the secret itself, or a digest of the secret or of its span. A digest is
@@ -196,6 +230,9 @@ func leaks(out []byte, seeds []seed) []string {
 			if slices.ContainsFunc(forms, func(f string) bool { return bytes.Contains(out, []byte(f)) }) {
 				found = append(found, s.at+" "+d.what)
 			}
+		}
+		if slices.ContainsFunc(s.spans, func(d string) bool { return bytes.Contains(out, []byte(d)) }) {
+			found = append(found, s.at+" symbol digest")
 		}
 	}
 	return found
@@ -324,7 +361,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 // secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
 // LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",
@@ -505,15 +542,17 @@ func TestSeededSecretsScanner(t *testing.T) {
 	var seeds []seed
 	seeder{"go", "", &seeds}.str("key = ")
 	seeds[0].at = "a.go:1"
+	seeds[0].spans = spanDigests("x {\n"+seeds[0].span+"\n}\n", 1)
 	s := seeds[0]
 	value, span := sha256.Sum256([]byte(s.value)), sha256.Sum256([]byte(s.span))
 	for text, want := range map[string]string{
-		"x " + s.value + " y":                       "a.go:1",
-		"sha256:" + hex.EncodeToString(value[:]):    "a.go:1 value digest",
-		hex.EncodeToString(span[:8]):                "a.go:1 span digest",
-		base64.StdEncoding.EncodeToString(span[:]):  "a.go:1 span digest",
-		base64.URLEncoding.EncodeToString(value[:]): "a.go:1 value digest",
-		"nothing planted here, only key = withheld": "",
+		"x " + s.value + " y":                                   "a.go:1",
+		"sha256:" + hex.EncodeToString(value[:]):                "a.go:1 value digest",
+		hex.EncodeToString(span[:8]):                            "a.go:1 span digest",
+		base64.StdEncoding.EncodeToString(span[:]):              "a.go:1 span digest",
+		base64.URLEncoding.EncodeToString(value[:]):             "a.go:1 value digest",
+		"nothing planted here, only key = withheld":             "",
+		lang.FingerprintBytes([]byte("x {\n" + s.span + "\n}")): "a.go:1 symbol digest",
 	} {
 		if got := strings.Join(leaks([]byte(text), seeds), ","); got != want {
 			t.Errorf("scanner read %q, want %q", got, want)

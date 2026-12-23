@@ -422,6 +422,7 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 		r.Symbols[i].SignatureFingerprint = "v1:sha256:" + strings.Repeat("b", 64)
 		r.Symbols[i].SignatureShapeFingerprint = "v1:sha256:" + strings.Repeat("d", 64)
 		r.Symbols[i].ContextFingerprint = "v1:sha256:" + strings.Repeat("c", 64)
+		r.Symbols[i].ByteFingerprint = "byte:sha256:" + strings.Repeat("d", 64)
 		r.Symbols[i].Node = &lang.SourceRange{StartByte: 0, EndByte: 1, Line: 1, Col: 1, EndLine: 1, EndCol: 2}
 		r.Symbols[i].FingerprintWithheld = "field"
 	}

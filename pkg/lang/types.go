@@ -224,6 +224,10 @@ type Symbol struct {
 	// Python functions, methods, classes and types. Empty when the signature
 	// holds a string or number literal or the fingerprint is withheld.
 	SignatureShapeFingerprint string `json:"signature_shape_fingerprint,omitempty"`
+	// ByteFingerprint is the byte-tier value of FingerprintBytes over the
+	// symbol's whole lines, provisional. It is set only for a code dialect with
+	// no structural fingerprint, and never compares with the values above.
+	ByteFingerprint string `json:"byte_fingerprint,omitempty"`
 	// ContextFingerprint is the independently hashed authored context.
 	// Go includes the declaration keyword, effective const-group context
 	// and directives. Python includes the leading module future imports,
@@ -247,7 +251,9 @@ type Symbol struct {
 	// admitted cut. A TypeScript or JavaScript node includes the export
 	// wrapper and leading decorators where the native declaration owns them.
 	Node *SourceRange `json:"node,omitempty"`
-	// FingerprintWithheld is why the body and signature are absent:
+	// FingerprintWithheld is why the body and signature are absent.
+	// "withheld-scalar" marks a byte-tier span that holds a string or heredoc
+	// literal, or a value the literals rule withholds, so it has no byte value:
 	// "field" for a Go struct field, Python class or instance member, or
 	// TypeScript class field, interface or type-literal property, enum
 	// member or constructor parameter property. "shared-spec" covers Go

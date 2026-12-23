@@ -178,6 +178,10 @@
         "tier": {
           "type": "string"
         },
+        "byte_fingerprint": {
+          "type": "string",
+          "description": "Byte-tier value over the symbol's whole lines: byte:sha256: and hex. Line endings are the only normalization. It is not a structural fingerprint. Provisional."
+        },
         "body_fingerprint": {
           "description": "LX-54: v1 SHA-256 of the body's normalized token stream inside the symbol's admitted source range. Markdown hashes whole body lines without terminators and drops only blank lines at the edges. CUE hashes the authored tokens after the colon, dropping comments and normalizing separators. TypeScript and JavaScript preserve statement ends and template bytes and ignore comments outside templates. Equal token streams do not imply equal diagnostics. Absent when unknown or when there is no body; absence is never equality.",
           "type": "string",
@@ -250,7 +254,8 @@
             "shared-spec",
             "implicit-repeat",
             "no-exact-node",
-            "container-heading"
+            "container-heading",
+            "withheld-scalar"
           ]
         }
       },

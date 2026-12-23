@@ -67,7 +67,7 @@ var kitTables = []kitTable{
 	}, Omit: []string{
 		"row",
 		// The SQLite Q14 view projects its fingerprint fields from rows_raw.
-		"body_fingerprint", "body_token_count", "signature_fingerprint", "signature_shape_fingerprint", "context", "node", "fingerprint_withheld",
+		"body_fingerprint", "body_token_count", "signature_fingerprint", "signature_shape_fingerprint", "byte_fingerprint", "context", "node", "fingerprint_withheld",
 		// LX-6 doc spans remain available in rows_raw.
 		"doc_line", "doc_end_line",
 	}},
