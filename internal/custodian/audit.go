@@ -692,7 +692,7 @@ func gitAgentConfigFiles(root string) ([]string, error) {
 		if ln == "" {
 			continue
 		}
-		if vendored.Path(ln) {
+		if vendored.Path(ln) || underTestdata(ln) {
 			continue
 		}
 		if _, dup := seen[ln]; dup {
