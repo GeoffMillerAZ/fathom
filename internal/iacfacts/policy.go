@@ -493,6 +493,10 @@ func (r *policyReader) readTemplate(root *node) {
 			}
 		}
 		r.resource = p.key.value
+		// A SAM connector writes statements that the template does not.
+		if c := p.val.get("Connectors"); c != nil {
+			r.gap(c, "resource", "sam-shorthand")
+		}
 		serverless := typ.value == "AWS::Serverless::Function" || typ.value == "AWS::Serverless::StateMachine"
 		switch typ.value {
 		case "AWS::Serverless::Connector":
@@ -567,6 +571,15 @@ func (r *policyReader) shape(list *node) (effect, opaque bool) {
 	return effect, opaque
 }
 
+// policyProperty reports a property path that ends at a property holding a policy document.
+func policyProperty(at string) bool {
+	switch at[strings.LastIndexByte(at, '.')+1:] {
+	case "PolicyDocument", "AssumeRolePolicyDocument", "KeyPolicy":
+		return true
+	}
+	return false
+}
+
 // find walks a value for policy documents. They are known by shape, so no property name is needed. A document
 // inside an intrinsic is read as conditional.
 func (r *policyReader) find(n *node, at string, conditional bool, depth int) {
@@ -578,6 +591,8 @@ func (r *policyReader) find(n *node, at string, conditional bool, depth int) {
 		case isNoValue(n):
 		case holdsPolicyText(arg), name == "Join" && joinedPolicyText(arg):
 			r.gap(n, "document", "policy-text")
+		case policyProperty(at) && (name == "Ref" || name == "GetAtt" || name == "ImportValue" || name == "FindInMap"):
+			r.gap(n, "document", "reference")
 		case name == "If" && arg.kind == nodeSeq && len(arg.items) == 3:
 			r.find(arg.items[1], at, true, depth+1)
 			r.find(arg.items[2], at, true, depth+1)

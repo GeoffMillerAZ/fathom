@@ -29,6 +29,8 @@ const tfPolicyDocument = "aws_iam_policy_document"
 type tfPolicyReader struct {
 	*policyReader
 	ix *srcIndex
+	// documents names the aws_iam_policy_document data sources of the file, whose statements are read where written.
+	documents map[string]bool
 }
 
 func (r *tfPolicyReader) span(rng hcl.Range) Span { return r.ix.span(rng.Start.Byte, rng.End.Byte) }
@@ -67,6 +69,12 @@ func readTerraformPolicies(filePath string, src []byte) (*PolicySet, error) {
 	if isOverrideFile(path.Base(filePath)) {
 		set.Unread = append(set.Unread, PolicyGap{Member: "document", Reason: "override-file", Span: Span{File: filePath}})
 	} else {
+		r.documents = map[string]bool{}
+		for _, blk := range pf.body.Blocks {
+			if blk.Type == "data" && len(blk.Labels) == 2 && blk.Labels[0] == tfPolicyDocument {
+				r.documents[blk.Labels[1]] = true
+			}
+		}
 		r.body(pf.body, "", "")
 	}
 	finishPolicies(set)
@@ -78,6 +86,10 @@ func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
 	for _, a := range sortedAttrs(b) {
 		r.resource = address
 		r.expression(a.Expr, at+a.Name, false)
+		// An ECR lifecycle policy holds expiry rules and no IAM statement.
+		if strings.HasPrefix(address, "aws_") && !strings.HasPrefix(address, "aws_ecr_lifecycle_policy.") && tfPolicyAttributes[at+a.Name] {
+			r.referenced(a.Expr, at+a.Name)
+		}
 	}
 	for _, blk := range b.Blocks {
 		if address != "" {
@@ -94,6 +106,67 @@ func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
 		}
 		r.body(blk.Body, name, "")
 	}
+}
+
+// Attributes of an aws_ resource that hold an IAM policy document.
+var tfPolicyAttributes = map[string]bool{
+	"policy": true, "assume_role_policy": true, "access_policy": true, "access_policies": true, "key_policy": true,
+	"inline_policy.policy": true, "dynamic.inline_policy.content.policy": true,
+}
+
+// referenced names a policy attribute written as a reference, whose document is not read there.
+func (r *tfPolicyReader) referenced(e hclsyntax.Expression, at string) {
+	switch x := e.(type) {
+	case *hclsyntax.ScopeTraversalExpr, *hclsyntax.RelativeTraversalExpr, *hclsyntax.IndexExpr, *hclsyntax.SplatExpr:
+		p := tfPath(e)
+		if len(p) == 4 && p[0] == "data" && p[1] == tfPolicyDocument && r.documents[p[2]] && (p[3] == "json" || p[3] == "minified_json") {
+			return
+		}
+		r.unread("document", "reference", e.Range())
+	case *hclsyntax.ConditionalExpr:
+		r.referenced(x.TrueResult, at)
+		r.referenced(x.FalseResult, at)
+	case *hclsyntax.ParenthesesExpr:
+		r.referenced(x.Expression, at)
+	case *hclsyntax.TemplateWrapExpr:
+		r.referenced(x.Wrapped, at)
+	case *hclsyntax.TupleConsExpr:
+		for _, it := range x.Exprs {
+			r.referenced(it, at)
+		}
+	case *hclsyntax.FunctionCallExpr:
+		// Another function is already named by call.
+		if x.Name == "jsonencode" && len(x.Args) == 1 && r.convert(x.Args[0], 0).tag == tagTFRef {
+			r.referenced(x.Args[0], at)
+		}
+	}
+}
+
+// tfPath is the names a reference walks, without its indexes.
+func tfPath(e hclsyntax.Expression) []string {
+	names := func(t hcl.Traversal) []string {
+		out := []string{}
+		for _, step := range t {
+			switch s := step.(type) {
+			case hcl.TraverseRoot:
+				out = append(out, s.Name)
+			case hcl.TraverseAttr:
+				out = append(out, s.Name)
+			}
+		}
+		return out
+	}
+	switch x := e.(type) {
+	case *hclsyntax.ScopeTraversalExpr:
+		return names(x.Traversal)
+	case *hclsyntax.RelativeTraversalExpr:
+		return append(tfPath(x.Source), names(x.Traversal)...)
+	case *hclsyntax.IndexExpr:
+		return tfPath(x.Collection)
+	case *hclsyntax.SplatExpr:
+		return append(tfPath(x.Source), tfPath(x.Each)...)
+	}
+	return nil
 }
 
 // expression finds the policy documents an attribute writes: a jsonencode object or plain JSON text.
@@ -124,7 +197,7 @@ func (r *tfPolicyReader) expression(e hclsyntax.Expression, at string, condition
 }
 
 func (r *tfPolicyReader) call(x *hclsyntax.FunctionCallExpr, at string, conditional bool) {
-	policy := strings.HasSuffix(at, "policy")
+	policy := strings.HasSuffix(at, "policy") || at == "access_policies"
 	if x.Name != "jsonencode" {
 		if policy {
 			r.unread("document", "function-call", x.Range())
@@ -465,7 +538,7 @@ func tfReason(n *node) string {
 }
 
 // tfMerge adds a list under a key of a map. A key written twice holds both lists, and a computed one stays
-// computed.
+// computed beside the written one.
 func tfMerge(m *node, key string, v *node) {
 	for i, p := range m.pairs {
 		if !p.key.isStr() || p.key.value != key {
@@ -475,6 +548,9 @@ func tfMerge(m *node, key string, v *node) {
 		case p.val.kind == nodeSeq && v.kind == nodeSeq:
 			p.val.items = append(p.val.items, v.items...)
 		case p.val.kind == nodeSeq:
+			p.val.items = append(p.val.items, v)
+		case v.kind == nodeSeq:
+			v.items = append(v.items, p.val)
 			m.pairs[i].val = v
 		}
 		return

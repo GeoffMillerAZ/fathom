@@ -181,3 +181,44 @@ func TestReadTerraformPoliciesInterpolatedDocumentIsNamed(t *testing.T) {
 		t.Errorf("wrapped: %+v", wrapped)
 	}
 }
+
+func TestReadTerraformPoliciesKeepsWrittenPrincipals(t *testing.T) {
+	written := `principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }`
+	computed := `principals {
+      type        = "AWS"
+      identifiers = var.more
+    }`
+	for name, blocks := range map[string]string{"written first": written + "\n    " + computed, "computed first": computed + "\n    " + written} {
+		set := readTF(t, "main.tf", `data "aws_iam_policy_document" "d" {
+  statement {
+    actions = ["s3:GetObject"]
+    `+blocks+`
+  }
+}
+`)
+		if len(set.Statements) != 1 {
+			t.Fatalf("%s: %+v", name, set)
+		}
+		got := classes(set.Statements[0].Principals)
+		if !strings.Contains(got, "AWS all") || !strings.Contains(got, "AWS expression") {
+			t.Errorf("%s: principals %q", name, got)
+		}
+	}
+}
+
+func TestPolicySAMConnectorsAreNeverSilent(t *testing.T) {
+	set := readTF(t, "t.yaml", `AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  F:
+    Type: AWS::Serverless::Function
+    Connectors: {C: {Properties: {Destination: {Id: T}, Permissions: [Read]}}}
+  T: {Type: "AWS::DynamoDB::Table"}
+`)
+	if set.Complete || !slices.Equal(reasons(set.Unread), []string{"resource sam-shorthand"}) {
+		t.Fatalf("set %+v", set)
+	}
+}

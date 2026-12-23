@@ -158,3 +158,51 @@ func TestPolicyTextSplitAcrossJoinFragmentsIsUnread(t *testing.T) {
 		}
 	}
 }
+
+func TestPolicyByReferenceIsUnread(t *testing.T) {
+	refs := func(set *PolicySet, want int) bool {
+		if set.Complete != (want == 0) || len(set.Unread) != want {
+			return false
+		}
+		for _, g := range set.Unread {
+			if g.Member != "document" || g.Reason != "reference" {
+				return false
+			}
+		}
+		return true
+	}
+	for src, want := range map[string]int{
+		`resource "aws_iam_role" "r" { assume_role_policy = var.trust }`:                                                                                              1,
+		`resource "aws_iam_policy" "p" { policy = local.doc }`:                                                                                                        1,
+		`resource "aws_iam_policy" "p" { policy = data.aws_iam_policy.x.policy }`:                                                                                     1,
+		`resource "aws_iam_policy" "p" { policy = data.aws_iam_policy_document.elsewhere.json }`:                                                                      1,
+		`resource "aws_iam_policy" "p" { policy = var.docs[count.index] }`:                                                                                            1,
+		`resource "aws_iam_policy" "p" { policy = jsonencode(local.doc) }`:                                                                                            1,
+		`resource "aws_iam_policy" "p" { policy = "${var.doc}" }`:                                                                                                     1,
+		`resource "aws_kms_key" "k" { key_policy = var.a == "" ? null : var.a }`:                                                                                      1,
+		`resource "aws_elasticsearch_domain" "d" { access_policies = var.a }`:                                                                                         1,
+		"resource \"aws_iam_role\" \"r\" {\n  inline_policy {\n    policy = var.p\n  }\n}":                                                                            1,
+		`resource "aws_ecr_lifecycle_policy" "l" { policy = data.aws_ecr_lifecycle_policy_document.x.json }`:                                                          0,
+		`resource "aws_sqs_queue" "q" { redrive_policy = var.a }`:                                                                                                     0,
+		`resource "aws_db_instance" "d" { deletion_policy = var.a }`:                                                                                                  0,
+		`resource "vault_policy" "p" { policy = var.a }`:                                                                                                              0,
+		"resource \"aws_iam_policy\" \"p\" {\n  policy = var.on ? data.aws_iam_policy_document.d.json : null\n}\ndata \"aws_iam_policy_document\" \"d\" {}":           0,
+		"resource \"aws_ecr_repository_policy\" \"p\" {\n  policy = [data.aws_iam_policy_document.d[count.index].json]\n}\ndata \"aws_iam_policy_document\" \"d\" {}": 0,
+	} {
+		if set := readTF(t, "main.tf", src); !refs(set, want) {
+			t.Errorf("%s: %+v", src, set)
+		}
+	}
+	const head = "AWSTemplateFormatVersion: \"2010-09-09\"\nResources:\n  R:\n    Type: AWS::IAM::Role\n    Properties: "
+	for props, want := range map[string]int{
+		`{AssumeRolePolicyDocument: !Ref Trust}`:                               1,
+		`{Policies: [{PolicyDocument: !GetAtt A.Doc}]}`:                        1,
+		`{KeyPolicy: {"Fn::ImportValue": k}}`:                                  1,
+		`{PolicyDocument: !If [c, !FindInMap [m, a, b], !Ref "AWS::NoValue"]}`: 1,
+		`{AssumeRolePolicyDocument: !Ref "AWS::NoValue", Path: !Ref P}`:        0,
+	} {
+		if set := readTF(t, "t.yaml", head+props+"\n"); !refs(set, want) {
+			t.Errorf("%s: %+v", props, set)
+		}
+	}
+}
