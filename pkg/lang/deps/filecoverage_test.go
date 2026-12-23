@@ -57,6 +57,23 @@ func declaredUnknownCodes(t *testing.T) []UnknownCode {
 	return codes
 }
 
+// demoted gives the record a kind reads when import would read state with grounds.
+func demoted(kind coverage.Family, state coverage.State, grounds []coverage.Code) (coverage.State, []coverage.Code) {
+	code := coverage.CodeUnmeasuredReader
+	switch Kind(kind) {
+	case KindImport:
+		return state, grounds
+	case KindExec:
+		code = coverage.CodeUnsupportedConstruct
+	}
+	if state == coverage.Vouched {
+		state = coverage.Partial
+	}
+	out := append(slices.Clone(grounds), code)
+	slices.Sort(out)
+	return state, slices.Compact(out)
+}
+
 // Every unknown code is one recognized ground of the same spelling.
 func TestProjectFileCoverageClosure(t *testing.T) {
 	for _, code := range declaredUnknownCodes(t) {
@@ -64,7 +81,8 @@ func TestProjectFileCoverageClosure(t *testing.T) {
 			t.Fatalf("%q is not an unknown code", code)
 		}
 		for _, r := range ProjectFileCoverage(FileDeps{Unknowns: []Unknown{{Code: code}}}) {
-			if !slices.Equal(r.Grounds, []coverage.Code{coverage.Code(code)}) || !slices.Contains(coverage.Codes(), r.Grounds[0]) {
+			_, want := demoted(r.Family, coverage.Partial, []coverage.Code{coverage.Code(code)})
+			if !slices.Equal(r.Grounds, want) || !slices.Contains(coverage.Codes(), coverage.Code(code)) {
 				t.Errorf("%q gives grounds %q", code, r.Grounds)
 			}
 		}
@@ -79,6 +97,7 @@ func TestProjectFileCoverageStates(t *testing.T) {
 		ground []coverage.Code
 	}{
 		{"complete", FileDeps{Complete: true}, map[Kind]coverage.State{KindImport: coverage.Vouched, KindExec: coverage.Vouched}, []coverage.Code{}},
+		// Each state above and below is the one a kind reads before its demotion.
 		{"incomplete with no unknown", FileDeps{}, map[Kind]coverage.State{KindImport: coverage.Partial}, []coverage.Code{coverage.CodeIncomplete}},
 		{"cannot-hide unknown", FileDeps{Unknowns: []Unknown{{Code: UnknownOutsideTree}}},
 			map[Kind]coverage.State{KindImport: coverage.Vouched}, []coverage.Code{coverage.CodeOutsideTree}},
@@ -95,19 +114,22 @@ func TestProjectFileCoverageStates(t *testing.T) {
 			if r.Family != coverage.Family(coverageKinds[i]) || r.Scope != coverage.ScopeFile {
 				t.Errorf("%s: record %d is %q %q", c.name, i, r.Family, r.Scope)
 			}
-			if want, ok := c.states[coverageKinds[i]]; ok && (r.State != want || !slices.Equal(r.Grounds, c.ground)) {
-				t.Errorf("%s %s: %q %q, want %q %q", c.name, r.Family, r.State, r.Grounds, want, c.ground)
+			if state, ok := c.states[coverageKinds[i]]; ok {
+				want, ground := demoted(r.Family, state, c.ground)
+				if r.State != want || !slices.Equal(r.Grounds, ground) {
+					t.Errorf("%s %s: %q %q, want %q %q", c.name, r.Family, r.State, r.Grounds, want, ground)
+				}
 			}
 		}
 	}
 }
 
-// A kind in CompleteKinds is independent of the unknowns.
+// A kind in CompleteKinds is independent of the unknowns. embed is complete here and still unmeasured.
 func TestProjectFileCoverageCompleteKinds(t *testing.T) {
 	file := FileDeps{CompleteKinds: []Kind{KindEmbed, KindImport}, Unknowns: []Unknown{{Code: UnknownMissingConfig}}}
 	for _, r := range ProjectFileCoverage(file) {
 		want := coverage.Partial
-		if r.Family == coverage.Family(KindEmbed) || r.Family == coverage.Family(KindImport) {
+		if r.Family == coverage.Family(KindImport) {
 			want = coverage.Vouched
 		}
 		if r.State != want || (want == coverage.Vouched) != (len(r.Grounds) == 0) || r.Grounds == nil {
@@ -131,8 +153,9 @@ func TestProjectFileCoverageEngine(t *testing.T) {
 	} {
 		file := FileDeps{Complete: true, engineGrounds: engineGrounds(c.got, nil)}
 		for _, r := range ProjectFileCoverage(file) {
-			if r.State != c.state || !slices.Equal(r.Grounds, c.ground) {
-				t.Errorf("%+v: %q %q, want %q %q", c.got, r.State, r.Grounds, c.state, c.ground)
+			state, ground := demoted(r.Family, c.state, c.ground)
+			if r.State != state || !slices.Equal(r.Grounds, ground) {
+				t.Errorf("%+v %s: %q %q, want %q %q", c.got, r.Family, r.State, r.Grounds, state, ground)
 			}
 		}
 	}

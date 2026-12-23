@@ -30,7 +30,8 @@ const depsUsage = `usage:
 
 Read direct dependencies from repository-relative slash paths. Output is a
 JSON document with per-file edges, unknowns and coverage (provisional): one
-record per edge kind, vouched, partial or unvouched, with its grounds. -export prints only the
+record per edge kind, vouched, partial or unvouched, with its grounds. Only
+import can read vouched. -export prints only the
 array of declared unit pairs. A pair no statement wrote, such as a Python
 package initializer, carries "implied": true; leave those out with jq
 'map(select(.implied | not))'. The default root is the working directory.

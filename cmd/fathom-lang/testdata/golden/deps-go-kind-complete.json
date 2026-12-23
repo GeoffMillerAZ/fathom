@@ -61,6 +61,7 @@
           "family": "build-input",
           "state": "partial",
           "grounds": [
+            "unmeasured-reader",
             "unsupported-construct"
           ]
         },
@@ -69,14 +70,17 @@
           "family": "config-ref",
           "state": "partial",
           "grounds": [
+            "unmeasured-reader",
             "unsupported-construct"
           ]
         },
         {
           "scope": "file",
           "family": "embed",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
@@ -97,6 +101,7 @@
           "family": "include",
           "state": "partial",
           "grounds": [
+            "unmeasured-reader",
             "unsupported-construct"
           ]
         }

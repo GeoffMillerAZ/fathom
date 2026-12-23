@@ -167,7 +167,7 @@ Paths are repository-relative with forward slashes, and each is read once. An ed
 
 **Unknown here.** A file with any unknown is `complete: false`, and an unmeasured reader (Go today) is always incomplete: the edge list is then a floor, not the whole set. An import with `resolution` `unknown` or a `dynamic-import` unknown is a dependency the reader saw and could not place, not an absent one. An `outside-tree` unknown says no file in the repository view can supply that name, and nothing about what does. `decidable_by` names what would settle it (a config file, a lockfile, a declaration, the toolchain). Read `complete` before skipping work on the strength of an edge list. The full rules are in [dependency-edges](../contracts/dependency-edges.md).
 
-Each file also has a `coverage` list (provisional), and `-rows` has `coverage` rows: one record per edge kind that reads `vouched`, `partial` or `unvouched`, with its `grounds`. Anything but `vouched` means a missing edge of that kind is not proof that there is none.
+Each file also has a `coverage` list (provisional), and `-rows` has `coverage` rows: one record per edge kind that reads `vouched`, `partial` or `unvouched`, with its `grounds`. Anything but `vouched` means a missing edge of that kind is not proof that there is none. Only `import` can read `vouched` today.
 
 For one reproducible tree export, `deps -tree` inventories the plain repository once and writes a companion beside the transport. The companion binds the exact output bytes, the caller-spelled root, the inventory and skips, plus the reader dialect/kind table. Its commit is unknown unless a caller supplies `-commit`; the command does not inspect Git. Use `-rows` for version-2 rows, where skip rows follow all file rows.
 

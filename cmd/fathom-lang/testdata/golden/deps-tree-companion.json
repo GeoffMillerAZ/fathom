@@ -7,7 +7,7 @@
     "source": "caller"
   },
   "transport_kind": "deps",
-  "transport_sha256": "abefa82cf56e4ac18a2380b88a42ba081aa0648e48a0b4f732d4d640bfa6cd6e",
+  "transport_sha256": "4fd46da09a6d842f510e3fedeaac4083e6109b737e681d15fa1eac27fafa31ff",
   "files": [
     "README.md",
     "go.mod",

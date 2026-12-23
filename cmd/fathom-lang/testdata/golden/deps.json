@@ -24,26 +24,34 @@
         {
           "scope": "file",
           "family": "build-input",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
           "family": "config-ref",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
           "family": "embed",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
           "family": "exec",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unsupported-construct"
+          ]
         },
         {
           "scope": "file",
@@ -54,8 +62,10 @@
         {
           "scope": "file",
           "family": "include",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         }
       ]
     },
@@ -92,26 +102,34 @@
         {
           "scope": "file",
           "family": "build-input",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
           "family": "config-ref",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
           "family": "embed",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         },
         {
           "scope": "file",
           "family": "exec",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unsupported-construct"
+          ]
         },
         {
           "scope": "file",
@@ -122,8 +140,10 @@
         {
           "scope": "file",
           "family": "include",
-          "state": "vouched",
-          "grounds": []
+          "state": "partial",
+          "grounds": [
+            "unmeasured-reader"
+          ]
         }
       ]
     }

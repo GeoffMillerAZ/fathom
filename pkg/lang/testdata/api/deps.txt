@@ -159,10 +159,12 @@ func NeedsModuleProvider(fsys fs.FS, provider string) (string, error)
 func ProjectFileCoverage(f FileDeps) []coverage.Record
     ProjectFileCoverage states a file's dependency coverage: one record of file
     scope per edge kind, in wire value order, with the kind as its family.
-    A kind the file proves complete has no ground. Any other kind has the codes
-    of the file's unknowns as grounds, with the skip, stop, incomplete and
-    syntax error results of a pack reader's engine, and CodeIncomplete when an
-    incomplete file names no unknown. Provisional.
+    Only import can read vouched: build-input, config-ref, embed and include
+    also have the ground unmeasured-reader, and exec has unsupported-construct.
+    A kind the file does not prove complete has the codes of the file's unknowns
+    as grounds, with the skip, stop, incomplete and syntax error results of a
+    pack reader's engine, and CodeIncomplete when an incomplete file names no
+    unknown. Provisional.
 
 func ReadPackageURL(to, version string) (url, withheld string)
     ReadPackageURL reads the package URL of one external target and its pinned

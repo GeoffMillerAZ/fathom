@@ -7,9 +7,21 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 )
 
+// unvouchedKinds holds the ground of each kind that is not vouched, whatever the file holds. The LP2-13 reading
+// measured false vouched records for exec: no reader reads a program start. It did not measure the other kinds
+// here on enough arcs.
+var unvouchedKinds = map[Kind]coverage.Code{
+	KindBuildInput: coverage.CodeUnmeasuredReader,
+	KindConfigRef:  coverage.CodeUnmeasuredReader,
+	KindEmbed:      coverage.CodeUnmeasuredReader,
+	KindExec:       coverage.CodeUnsupportedConstruct,
+	KindInclude:    coverage.CodeUnmeasuredReader,
+}
+
 // ProjectFileCoverage states a file's dependency coverage: one record of file scope per edge kind, in wire value
-// order, with the kind as its family. A kind the file proves complete has no ground. Any other kind has the codes of
-// the file's unknowns as grounds, with the skip,
+// order, with the kind as its family. Only import can read vouched: build-input, config-ref, embed and include also
+// have the ground unmeasured-reader, and exec has unsupported-construct. A kind the file does not prove complete has
+// the codes of the file's unknowns as grounds, with the skip,
 // stop, incomplete and syntax error results of a pack reader's engine, and CodeIncomplete when an incomplete file names no unknown. Provisional.
 func ProjectFileCoverage(f FileDeps) []coverage.Record {
 	grounds := append([]coverage.Code{}, f.engineGrounds...)
@@ -25,6 +37,9 @@ func ProjectFileCoverage(f FileDeps) []coverage.Record {
 		r := coverage.Record{Scope: coverage.ScopeFile, Family: coverage.Family(kind), State: coverage.Vouched}
 		if !slices.Contains(f.CompleteKinds, kind) {
 			r.Grounds = grounds
+		}
+		if code, ok := unvouchedKinds[kind]; ok {
+			r.Grounds = append(slices.Clone(r.Grounds), code)
 		}
 		// The meet of a record with itself holds its state to its grounds.
 		records = append(records, coverage.MeetCoverage(r, r))
