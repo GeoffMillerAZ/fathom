@@ -72,7 +72,18 @@ func mcpStart(fsys fs.FS, m map[string]any) MCPStart {
 	case "npx", "bunx":
 		return packageStart(runner, args, npmFlags, npmClass)
 	case "pnpm", "yarn":
-		return dlxStart(runner, args)
+		return dlxStart(runner, args, "dlx")
+	case "npm":
+		return dlxStart(runner, args, "exec", "x")
+	case "cmd":
+		// cmd /c starts what follows it.
+		if len(args) > 1 && strings.EqualFold(args[0], "/c") {
+			rest := make([]any, len(args)-2)
+			for i, arg := range args[2:] {
+				rest[i] = arg
+			}
+			return mcpStart(fsys, map[string]any{"command": args[1], "args": rest, "cwd": m["cwd"]})
+		}
 	case "uvx":
 		return packageStart(runner, args, pythonFlags, pythonClass)
 	case "uv":
@@ -86,18 +97,26 @@ func mcpStart(fsys fs.FS, m map[string]any) MCPStart {
 	case "docker", "podman":
 		return containerStart(runner, args)
 	case "node", "python", "python3", "ruby", "bun", "deno", "sh", "bash", "zsh":
+		if runner == "bun" && len(args) > 0 && args[0] == "x" {
+			return packageStart("bunx", args[1:], npmFlags, npmClass)
+		}
 		return scriptStart(fsys, cwd, runner, args)
 	}
 	return program
 }
 
-// dlxStart reads pnpm and yarn. Flags before dlx can name the package, so they are read with
-// the flags after it. Any other subcommand is another program.
-func dlxStart(runner string, args []string) MCPStart {
+// dlxStart reads pnpm, yarn and npm, whose subcommands subs run a package. Flags before one can name the
+// package, so they are read with the flags after it. Any other subcommand is another program.
+func dlxStart(runner string, args []string, subs ...string) MCPStart {
+	isSub := func(arg string) bool { return slices.Contains(subs, arg) }
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
-		if arg == "dlx" {
-			return packageStart(runner, slices.Concat(args[:i], args[i+1:]), npmFlags, npmClass)
+		if isSub(arg) {
+			rest := slices.Concat(args[:i], args[i+1:])
+			if runner == "npm" {
+				return npmExecStart(rest)
+			}
+			return packageStart(runner, rest, npmFlags, npmClass)
 		}
 		if !strings.HasPrefix(arg, "-") {
 			break
@@ -106,15 +125,50 @@ func dlxStart(runner string, args []string) MCPStart {
 		switch {
 		case joined || slices.Contains(npmFlags.bare, name):
 		case slices.Contains(npmFlags.pkg, name) || slices.Contains(npmFlags.value, name):
-			if i+1 < len(args) && args[i+1] != "dlx" {
+			if i+1 < len(args) && !isSub(args[i+1]) {
 				i++
 			}
-		case slices.Contains(args[i+1:], "dlx"):
-			// The next argument may be this flag's value, so where dlx stands is not known.
+		case slices.ContainsFunc(args[i+1:], isSub):
+			// The next argument may be this flag's value, so where the subcommand stands is not known.
 			return unknownStart(runner, "unknown-flag")
 		}
 	}
 	return program
+}
+
+// npmExecStart reads npm exec, which takes its own flags after the command too, up to "--". In it -p is
+// --parseable, not --package.
+func npmExecStart(args []string) MCPStart {
+	read := npmFlags
+	read.pkg = []string{"--package"}
+	read.bare = append(slices.Clip(read.bare), "-p")
+	var flags, command []string
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			if command == nil && i+1 < len(args) {
+				command = args[i+1 : i+2]
+			}
+			break
+		}
+		name, _, joined := strings.Cut(arg, "=")
+		if !strings.HasPrefix(arg, "-") {
+			if command == nil {
+				command = args[i : i+1]
+			}
+			continue
+		}
+		// After the command, only these can change what runs.
+		if command != nil && name != "--package" && !slices.Contains(read.opaque, name) {
+			continue
+		}
+		flags = append(flags, arg)
+		if !joined && (slices.Contains(read.pkg, name) || slices.Contains(read.value, name)) && i+1 < len(args) {
+			i++
+			flags = append(flags, args[i])
+		}
+	}
+	return packageStart("npm", slices.Concat(flags, command), read, npmClass)
 }
 
 // runnerFlags says which flags of a package runner take no value, which take one, which name a

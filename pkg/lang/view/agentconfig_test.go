@@ -152,3 +152,36 @@ func TestMCPServersAgreeWithNativeParsers(t *testing.T) {
 		t.Errorf("native only: %s", line)
 	}
 }
+
+// npm exec, bun x and cmd /c start the same package a bare runner does.
+func TestReadMCPServersUnwrapsRunners(t *testing.T) {
+	body := `{"mcpServers":{
+"exec":{"command":"npm","args":["exec","-y","pkg"]},
+"x":{"command":"npm","args":["--silent","x","--","pkg@1.2.3"]},
+"run":{"command":"npm","args":["run","start"]},
+"bunx":{"command":"bun","args":["x","pkg@1.2.3"]},
+"late":{"command":"npm","args":["exec","tool@1.2.3","--package=pkg"]},
+"tail":{"command":"npm","args":["exec","pkg@1.2.3","--","--package=other","--x"]},
+"after":{"command":"npm","args":["exec","pkg@1.2.3","--port","80"]},
+"parseable":{"command":"npm","args":["exec","-p","pkg@1.2.3"]},
+"cmd":{"command":"cmd","args":["/c","npx","-y","pkg@latest"]},
+"cmdexe":{"command":"cmd.exe","args":["/C","uvx","pkg==1.0.0"]},
+"cmdline":{"command":"cmd","args":["/c","npx -y pkg"]},
+"other":{"command":"cmd","args":["/k","npx","pkg"]}}}`
+	got := map[string]string{}
+	for _, f := range view.ReadMCPServers(fstest.MapFS{".mcp.json": {Data: []byte(body)}}) {
+		for _, s := range f.Servers {
+			got[s.Name] = brief(s)
+		}
+	}
+	for name, want := range map[string]string{
+		"exec": "process package npm floating", "x": "process package npm exact", "run": "process program",
+		"bunx": "process package bunx exact", "late": "process package npm floating", "tail": "process package npm exact",
+		"after": "process package npm exact", "parseable": "process package npm exact", "cmd": "process package npx floating",
+		"cmdexe": "process package uvx exact", "cmdline": "process unknown command-is-a-line", "other": "process program",
+	} {
+		if got[name] != want {
+			t.Errorf("%s: got %q, want %q", name, got[name], want)
+		}
+	}
+}
