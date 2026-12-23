@@ -135,3 +135,50 @@ func TestReadTestConservationReviewResiduals(t *testing.T) {
 		t.Errorf("unknown %v, want %v", got, want)
 	}
 }
+
+// A method that only shares its name with a testing method returns something, so its call is neither an assertion
+// nor a skip.
+func TestReadGoTestsCountsOnlyTestingCalls(t *testing.T) {
+	const src = `package a
+
+func TestLookalikes(t *testing.T) {
+	_ = fmt.Errorf("x")
+	t.Log(err.Error())
+	_ = dec.Skip()
+	if err := dec.Skip(); err != nil || t.Failed() {
+		return status.Errorf(1, "x")
+	}
+}
+
+func TestReal(t *testing.T) {
+	t.Error()
+	h.t.Errorf("x")
+	defer t.Fail()
+	s.T().Skip()
+}
+
+func TestWrappedSkip(t *testing.T) {
+	c.Skip("why")
+}
+
+func TestHelpers(t *testing.T) {
+	if !assert.Error(t, err) {
+		return
+	}
+	a := require.New(t)
+	ok := a.Error(err)
+}
+`
+	file, ok := view.ReadGoTests("a_test.go", []byte(src))
+	if !ok || len(file.Tests) != 4 {
+		t.Fatalf("read %v %+v", ok, file.Tests)
+	}
+	for i, want := range []struct {
+		assertions int
+		skips      bool
+	}{{0, false}, {3, true}, {0, true}, {4, false}} {
+		if got := file.Tests[i]; got.Assertions != want.assertions || got.Skips != want.skips {
+			t.Errorf("%s: assertions %d skips %v, want %d %v", got.Name, got.Assertions, got.Skips, want.assertions, want.skips)
+		}
+	}
+}

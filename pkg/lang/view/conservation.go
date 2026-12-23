@@ -66,7 +66,27 @@ func ReadGoTests(path string, src []byte) (file GoTestFile, ok bool) {
 }
 
 func goTestBody(body *ast.BlockStmt) (assertions int, skips bool) {
+	// The testing methods return nothing, so a call whose result is used, such
+	// as err.Error or a decoder's Skip, is another method of the same name.
+	bare := map[*ast.CallExpr]bool{}
+	// helpers are the assertion packages and the values made from them, whose
+	// methods do return a result.
+	helpers := map[string]bool{"assert": true, "require": true, "cmp": true, "is": true}
 	ast.Inspect(body, func(n ast.Node) bool {
+		switch stmt := n.(type) {
+		case *ast.ExprStmt:
+			if call, ok := stmt.X.(*ast.CallExpr); ok {
+				bare[call] = true
+			}
+		case *ast.DeferStmt:
+			bare[stmt.Call] = true
+		case *ast.GoStmt:
+			bare[stmt.Call] = true
+		case *ast.AssignStmt:
+			if name, made := helperMade(stmt, helpers); made {
+				helpers[name] = true
+			}
+		}
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
@@ -76,20 +96,41 @@ func goTestBody(body *ast.BlockStmt) (assertions int, skips bool) {
 			return true
 		}
 		name := sel.Sel.Name
+		helper := false
 		if x, ok := sel.X.(*ast.Ident); ok {
 			skips = skips || (x.Name == "testing" && name == "Short")
+			helper = helpers[x.Name]
 			switch x.Name {
 			case "assert", "require", "cmp", "is":
 				assertions++
 			}
 		}
-		if strings.HasPrefix(name, "Error") || strings.HasPrefix(name, "Fatal") || strings.HasPrefix(name, "Fail") {
+		if (bare[call] || helper) && (strings.HasPrefix(name, "Error") || strings.HasPrefix(name, "Fatal") || strings.HasPrefix(name, "Fail")) {
 			assertions++
 		}
-		skips = skips || strings.HasPrefix(name, "Skip")
+		skips = skips || (bare[call] && strings.HasPrefix(name, "Skip"))
 		return true
 	})
 	return assertions, skips
+}
+
+// helperMade returns the name a statement binds to an assertion helper, as in
+// a := assert.New(t).
+func helperMade(stmt *ast.AssignStmt, helpers map[string]bool) (string, bool) {
+	if len(stmt.Lhs) != 1 || len(stmt.Rhs) != 1 {
+		return "", false
+	}
+	name, named := stmt.Lhs[0].(*ast.Ident)
+	call, called := stmt.Rhs[0].(*ast.CallExpr)
+	if !named || !called {
+		return "", false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "New" {
+		return "", false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return name.Name, ok && helpers[pkg.Name]
 }
 
 // GoBodyHash is a rename-insensitive SHA-256 of fn's body in src, the file fn
