@@ -355,6 +355,7 @@ Add `-facts` (provisional) to read both trees and get a `facts` section. `change
 Add `-locks` (provisional) to get a `locks` section that says what a lockfile change did, so you need not read its lines. `files` has one entry per `package-lock.json`, `npm-shrinkwrap.json` or `Cargo.lock` path whose bytes differ, with `added`, `removed`, `changed` (one old and one new version of a name), `source_changed`, `integrity_removed` and `moved` (npm install paths, not a change). `file` says `new` or `gone`. An entry with `unknown` was refused and has no rows, so it does not say nothing changed. Entries in `uncompared` were left out by position. Read `locks.unread` before saying no other lockfile changed.
 
 Add `-graph` (provisional) to get a `graph` section that compares the dependency graphs `closure` walks by default. `nodes` and `arcs` list what only one tree holds, with a `change` and the `side` that holds it. `added` and `removed` are proven by the other side. `unknown` is not: the other tree was not read well enough to say the row is not there, and `reasons` says why. Removing every row of side `old` and adding every row of side `new` turns the old graph into the new one. An arc that moved to another line is no change, and a rename is a removal and an addition. An external or directory node reads `added` or `removed` only when the whole other tree is vouched for every kind, so in practice it reads `unknown`. `coverage` has one record per edge kind and reads `vouched` only when both trees do. When a root was not read, the section holds only `unknown` with the reason. In Go, call `compose.DiffGraphs`.
+With `-git DIR` (provisional), `OLD` and `NEW` are revisions of the repository `DIR`: as in `fathom-lang treedelta -git . v1.0 HEAD`. A revision is `HEAD`, a ref name or a full object id. Forms such as `HEAD~1` are not read. No git binary runs. Each side of `tree_digests` also carries `git_tree`, the git tree id verified against the bytes read. `extract -git DIR -rev REV PATH...` reads files the same way and adds `tree`. A submodule is never read, so it withholds the digest and keeps `git_tree`.
 
 **Unknown here.** `complete` false (exit 1) says the delta is partial: `residuals` name each path it could not decide and the side and reason (`oversize`, `nested-repo`, `unreadable`, `not-regular`, `under-skip`), a root's `skipped` paths (such as `.git`) also make it false, and a root over the inventory limits is refused with nothing decided. A path in a residual is neither changed nor unchanged. A move is reported only when the identity is unique, so a copy with a changed twin is a `group`, not a move.
 
@@ -1115,6 +1116,20 @@ The output validates against `fathom-lang schema commands`.
 The verb is experimental. On pinned public projects 0.69 of native commands lay in files not marked partial, under the 0.80 bar, mostly because of Make ([reading](../bench/readings/library-platform/lp2-74a-commands.md)).
 
 **Unknown here.** A name or directory built from a variable reads unknown with its line. A file is `partial` when an include was not read or a condition or expansion could add a command, and `unknown` when it did not parse, which makes the exit 1. Only `package.json`, Taskfiles and Makefiles are read. `not_read` names other files such as a justfile.
+## Did a schema I pinned break
+
+`schema -compat DIR` compares the embedded schemas with the copies in DIR. This recipe pins one schema in a temporary folder and compares it.
+
+```sh recipe=compat
+pinned=$(mktemp -d) &&
+  fathom-lang schema inventory > "$pinned/inventory.schema.json" &&
+  fathom-lang schema -compat "$pinned"
+status=$?
+rm -rf "$pinned"
+exit $status
+```
+
+**Unknown here.** Only the schemas present in DIR are compared. `coverage.schemas_compared` says how many that was.
 
 ## Maintained
 

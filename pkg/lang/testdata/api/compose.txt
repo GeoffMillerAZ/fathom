@@ -487,8 +487,10 @@ type RollupDeps struct {
 func RollupDependents(report RollupReport, id string) *RollupDeps
     RollupDependents is the unit closure: every unit that reaches id through
     unit edges, by pkg/depgraph's walk. A directory is never expanded into its
-    files (rule 11), and no unit depends on a go-test unit, so a test edge never
-    enters a production closure (rule 3).
+    files (rule 11), and no unit depends on a go-test unit, so a test edge
+    never enters a production closure (rule 3). A module stands for the units
+    it lists, which are not their own dependents. An id the report does not list
+    reads incomplete.
 
 type RollupEdge struct {
 	From      string `json:"from"`

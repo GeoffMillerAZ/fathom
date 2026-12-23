@@ -9,6 +9,25 @@
     "schema_version": {
       "const": 1
     },
+    "tree": {
+      "description": "Present only with -git (provisional): the tree the files were read from. git_tree is the git tree id verified against the tree bytes, and digest is the tree digest, or unknown says why there is none.",
+      "type": "object",
+      "properties": {
+        "digest": {
+          "type": "string"
+        },
+        "git_tree": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "git_tree"
+      ],
+      "additionalProperties": false
+    },
     "files": {
       "type": "array",
       "items": {

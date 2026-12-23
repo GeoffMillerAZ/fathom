@@ -746,6 +746,7 @@ exit "$rc"
 		"dialects":          {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
 		"readability-rows":  {0, "rows", "jsonl", nil},
 		"schema":            {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
+		"compat":            {0, "compat", "json", nil},
 		"rollup-dependents": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
 		"window":            {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
 		"delta":             {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},

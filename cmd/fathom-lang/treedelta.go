@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/change"
+	"github.com/geoffmilleraz/fathom/pkg/lang/gittree"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -36,14 +38,18 @@ type treeDigests struct {
 
 // treeDigest is one root's digest, or the reason it has none.
 type treeDigest struct {
-	Digest  string `json:"digest,omitempty"`
+	Digest string `json:"digest,omitempty"`
+	// GitTree is the git tree id of a side read with -git, verified against
+	// the tree bytes.
+	GitTree string `json:"git_tree,omitempty"`
 	Unknown string `json:"unknown,omitempty"`
 }
 
 var errTreeDeltaIncomplete = errors.New("tree delta incomplete; see refused, skipped and residuals")
 
-// cmdTreeDelta compares two directory trees file by file from bytes and
-// modes only. It reads no version control, no network and no store.
+// cmdTreeDelta compares two directory trees, or with -git two revisions of one
+// repository, file by file from bytes and modes only. It runs no version
+// control and reads no network and no store.
 func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("treedelta", flag.ContinueOnError)
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
@@ -51,16 +57,27 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	facts := flags.Bool("facts", false, "also compare the facts of the files that differ (provisional)")
 	locks := flags.Bool("locks", false, "also list what changed in npm and Cargo lockfiles (provisional)")
 	graph := flags.Bool("graph", false, "also compare the dependency graphs of the two trees (provisional)")
+	gitDir := flags.String("git", "", "repository holding OLD and NEW as revisions (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
 	if flags.NArg() != 2 {
 		return usageError{errors.New("treedelta takes OLD and NEW")}
 	}
-	result, digests := treeDeltaRead(ctx, flags.Arg(0), flags.Arg(1), *listUnchanged, 0, true)
+	if *gitDir != "" && (*locks || *graph) {
+		return usageError{errors.New("-git takes no -locks or -graph")}
+	}
+	open := openDirSide
+	if *gitDir != "" {
+		open = openGitSide(*gitDir)
+	}
+	oldSide, newSide := open(flags.Arg(0)), open(flags.Arg(1))
+	defer oldSide.close()
+	defer newSide.close()
+	result, digests := treeDeltaRead(ctx, oldSide, newSide, *listUnchanged, 0, true)
 	report := treeDeltaReport{SchemaVersion: schemaVersion, TreeDigests: digests, DeltaResult: result}
 	if *symbols || *facts {
-		oldFiles, newFiles, err := readDeltaTrees(ctx, flags.Arg(0), flags.Arg(1), result)
+		oldFiles, newFiles, err := readDeltaTrees(ctx, oldSide, newSide, result)
 		if err != nil {
 			return err
 		}
@@ -93,30 +110,68 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	return nil
 }
 
-// readDeltaTrees reads the files of both trees. A root the delta refused is
-// not read again and stays unread.
-func readDeltaTrees(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (oldFiles, newFiles []view.FileResult, err error) {
+// comparedTree is one side of a comparison: an opened tree, or the reason it was
+// refused.
+type comparedTree struct {
+	fsys    fs.FS
+	root    *os.Root // the directory, nil for a git tree
+	gitTree string
+	refused string
+}
+
+func (d comparedTree) close() {
+	if d.root != nil {
+		d.root.Close()
+	}
+}
+
+func openDirSide(name string) comparedTree {
+	root, reason := openDeltaRoot(name)
+	if reason != "" {
+		return comparedTree{refused: reason}
+	}
+	return comparedTree{fsys: root.FS(), root: root}
+}
+
+// openGitSide opens a revision of the repository at dir as a side.
+func openGitSide(dir string) func(string) comparedTree {
+	return func(rev string) comparedTree {
+		tree, err := gittree.OpenGitTree(dir, rev, gittree.Limits{})
+		if err != nil {
+			return comparedTree{refused: gitReason(err)}
+		}
+		return comparedTree{fsys: tree, gitTree: tree.TreeID()}
+	}
+}
+
+// readDeltaTrees reads the files of both trees. A side the delta refused is
+// not read and stays unread.
+func readDeltaTrees(ctx context.Context, oldSide, newSide comparedTree, delta view.DeltaResult) (oldFiles, newFiles []view.FileResult, err error) {
 	memory, err := parseSize(defaultMaxMemory)
 	if err != nil {
 		return nil, nil, err
 	}
 	ctx, stop := supervisedInterrupt(ctx)
 	defer stop()
-	read := func(path, refused string) []view.FileResult {
-		var root *os.Root
-		if refused == "" {
-			root, refused = openDeltaRoot(path)
-		}
+	read := func(side comparedTree, refused string) []view.FileResult {
+		// The delta names one refused side only, so the side says whether it opened.
+		refused = cmp.Or(refused, side.refused)
 		if refused != "" {
 			return []view.FileResult{{Path: ".", Err: refused}}
 		}
-		defer root.Close()
 		ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 		defer cancel()
-		files, _, _ := readTreeFiles(ctx, root, defaultTreeLimits(), memory)
+		limits := defaultTreeLimits()
+		if side.root != nil {
+			files, _, _ := readTreeFiles(ctx, side.root, limits, memory)
+			return files
+		}
+		paths, skipped := inventoryLinks(ctx, side.fsys, limits.entries)
+		load := func(b *linkByteBudget, name string) ([]byte, error) { return b.readTreeFile(side.fsys, name) }
+		files, _, _ := readTreeFilesWith(ctx, load, paths, skipped, limits, memory)
 		return files
 	}
-	return read(oldPath, delta.Old.Refused), read(newPath, delta.New.Refused), nil
+	return read(oldSide, delta.Old.Refused), read(newSide, delta.New.Refused), nil
 }
 
 // factSides keeps the files the delta did not find equal. A path the delta did
@@ -175,32 +230,33 @@ func factSides(oldFiles, newFiles []view.FileResult, delta view.DeltaResult) ([]
 // treeDelta opens both roots and compares them; zero workers takes the
 // default.
 func treeDelta(ctx context.Context, oldPath, newPath string, listUnchanged bool, workers int) view.DeltaResult {
-	result, _ := treeDeltaRead(ctx, oldPath, newPath, listUnchanged, workers, false)
+	oldSide, newSide := openDirSide(oldPath), openDirSide(newPath)
+	defer oldSide.close()
+	defer newSide.close()
+	result, _ := treeDeltaRead(ctx, oldSide, newSide, listUnchanged, workers, false)
 	return result
 }
 
-// treeDeltaRead compares two roots and, when digest is set, names each by its
-// tree digest from the same open roots. A root the delta refuses has no digest.
-func treeDeltaRead(ctx context.Context, oldPath, newPath string, listUnchanged bool, workers int, digest bool) (view.DeltaResult, treeDigests) {
-	oldRoot, reason := openDeltaRoot(oldPath)
-	if reason != "" {
+// treeDeltaRead compares two sides and, when digest is set, names each by its
+// tree digest from the same open trees. A side the delta refuses has no digest.
+func treeDeltaRead(ctx context.Context, oldSide, newSide comparedTree, listUnchanged bool, workers int, digest bool) (view.DeltaResult, treeDigests) {
+	if reason := oldSide.refused; reason != "" {
 		return view.RefusedRoot("old", reason), treeDigests{Old: treeDigest{Unknown: reason}, New: treeDigest{Unknown: unreadRoot}}
 	}
-	defer oldRoot.Close()
-	newRoot, reason := openDeltaRoot(newPath)
-	if reason != "" {
+	if reason := newSide.refused; reason != "" {
 		return view.RefusedRoot("new", reason), treeDigests{Old: treeDigest{Unknown: unreadRoot}, New: treeDigest{Unknown: reason}}
 	}
-	defer newRoot.Close()
 	limits := defaultTreeLimits()
-	result := view.TreeDelta(ctx, oldRoot.FS(), newRoot.FS(), treeDeltaOptions(limits, listUnchanged, workers))
+	result := view.TreeDelta(ctx, oldSide.fsys, newSide.fsys, treeDeltaOptions(limits, listUnchanged, workers))
 	if !digest {
 		return result, treeDigests{}
 	}
-	return result, treeDigests{
-		Old: digestSide(ctx, oldRoot.FS(), result.Old, limits.bytes),
-		New: digestSide(ctx, newRoot.FS(), result.New, limits.bytes),
+	digests := treeDigests{
+		Old: digestSide(ctx, oldSide.fsys, result.Old, limits.bytes),
+		New: digestSide(ctx, newSide.fsys, result.New, limits.bytes),
 	}
+	digests.Old.GitTree, digests.New.GitTree = oldSide.gitTree, newSide.gitTree
+	return result, digests
 }
 
 // treeDeltaOptions bounds a comparison by the tree limits.

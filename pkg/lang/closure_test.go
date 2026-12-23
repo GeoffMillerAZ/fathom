@@ -304,6 +304,26 @@ func TestCoverageClosure(t *testing.T) {
 	}
 }
 
+// pkg/lang/gittree imports the standard library only, and the door never reaches it.
+func TestGitTreeClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/pkg/lang/gittree"
+	for _, p := range goListDeps(t, "./gittree", self) {
+		if !p.Standard && p.ImportPath != self {
+			t.Errorf("pkg/lang/gittree reaches %s: only the standard library is allowed", p.ImportPath)
+		}
+		for _, bad := range []string{"net", "net/http", "os/exec"} {
+			if p.ImportPath == bad {
+				t.Errorf("pkg/lang/gittree reaches %s: it reads files only", bad)
+			}
+		}
+	}
+	for _, p := range goListDeps(t, ".", "github.com/geoffmilleraz/fathom/pkg/lang") {
+		if p.ImportPath == self {
+			t.Error("pkg/lang reaches pkg/lang/gittree")
+		}
+	}
+}
+
 // The checker itself: each property it guards must fail on a set that breaks
 // it, and a clean set must pass.
 func TestClosureChecksFailOnBrokenSets(t *testing.T) {

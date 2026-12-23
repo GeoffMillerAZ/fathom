@@ -476,8 +476,9 @@ type InterfaceChange struct {
 	Path   string         `json:"path"`
 	Line   int            `json:"line"`
 }
-    InterfaceChange is one change to one input or output. Path and Line are the
-    declaration in the newer version, or in the older one for a removal.
+    InterfaceChange is one change to one input, output, or provider or Terraform
+    version requirement. Path and Line are the declaration in the newer version,
+    or in the older one for a removal.
 
 type InterfaceClass string
     InterfaceClass says what a change between two versions of a module does to a
@@ -504,8 +505,9 @@ type InterfaceDiff struct {
 
 func DiffModuleInterface(base, head *ModuleInterface) *InterfaceDiff
     DiffModuleInterface says whether the change from base to head breaks a
-    caller of base. It compares only the variable and output blocks. A nil
-    interface reads unknown.
+    caller of base. It compares the variable and output blocks, provider blocks
+    by name, configuration_aliases, required_providers and required_version.
+    A nil interface reads unknown.
 
 type InterfaceGap struct {
 	Path   string `json:"path"`
@@ -542,6 +544,8 @@ type ModuleInterface struct {
 	Inputs  []ModuleInput  `json:"inputs"`
 	Outputs []ModuleOutput `json:"outputs"`
 	Partial []InterfaceGap `json:"partial"`
+
+	// Has unexported fields.
 }
     ModuleInterface is what a module asks for and gives back. Inputs and Outputs
     are sorted by name. When Partial holds anything, a declaration may be

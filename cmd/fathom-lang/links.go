@@ -183,6 +183,14 @@ func newTreeSupervisor(memory uint64, siblings []string) supervisor[*linkChildRe
 
 // readTreeFilesFrom reads the files of an inventory the caller already took.
 func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipped []linkSkip, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
+	load := func(b *linkByteBudget, name string) ([]byte, error) { return b.readFile(repo, name) }
+	return readTreeFilesWith(ctx, load, paths, skipped, limits, memory)
+}
+
+// loadFile reads one regular file of a tree within the byte budget.
+type loadFile func(*linkByteBudget, string) ([]byte, error)
+
+func readTreeFilesWith(ctx context.Context, load loadFile, paths []string, skipped []linkSkip, limits linkLimits, memory uint64) ([]view.FileResult, []linkSkip, int) {
 	if len(paths) == 0 {
 		return nil, skipped, 0
 	}
@@ -204,7 +212,7 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 		case budget.remaining == 0:
 			reason = "byte-limit"
 		default:
-			result, file.Src, reason = readLinkResult(ctx, repo, name, &budget, &sup)
+			result, file.Src, reason = readLoadedResult(ctx, load, name, &budget, &sup)
 		}
 		if result == nil {
 			file.Err = reason
@@ -228,7 +236,12 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 }
 
 func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, []byte, string) {
-	src, err := budget.readFile(repo, name)
+	load := func(b *linkByteBudget, name string) ([]byte, error) { return b.readFile(repo, name) }
+	return readLoadedResult(ctx, load, name, budget, sup)
+}
+
+func readLoadedResult(ctx context.Context, load loadFile, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, []byte, string) {
+	src, err := load(budget, name)
 	switch {
 	case ctx.Err() != nil:
 		return nil, nil, treeContextReason(ctx)

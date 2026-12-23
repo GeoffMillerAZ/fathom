@@ -906,6 +906,9 @@ const (
 	InputTerraformModule   InputKind = "terraform-module"
 	InputTerraformProvider InputKind = "terraform-provider"
 	InputHelmChart         InputKind = "helm-chart"
+	// InputKustomizeRemote is a remote base, component, generator or
+	// transformer of a kustomization. Its written URL is withheld.
+	InputKustomizeRemote InputKind = "kustomize-remote"
 )
 type InputSite struct {
 	Path   string `json:"path"`
@@ -971,7 +974,8 @@ type InventoryEntry struct {
 	Source     InputSite `json:"source"`
 }
     InventoryEntry is one declared external input. PinClass describes the
-    written evidence. An empty Reference means the reference was withheld.
+    written evidence. An empty Reference means the reference was withheld or not
+    read.
 
 func Inventory(files []FileResult) []InventoryEntry
     Inventory projects written external inputs from standalone file results.
@@ -1489,11 +1493,11 @@ func RefuseAddress(address, expected string, status ResolveStatus, reason string
 
 func ResolveAddress(address, expected string, r lang.Result) (Resolution, error)
     ResolveAddress finds the symbol that address names in r, the current read
-    of the address's file. It answers for Go, Python, TypeScript, Java and Rust.
-    The expected fingerprint is a ResolvedSymbol.Fingerprint from an earlier
-    read, or empty. It is compared only for a dialect with a proven fingerprint
-    (Go and Python), and it does not cover the symbol's authored context,
-    such as its decorators.
+    of the address's file. It answers for Go, Python, JavaScript, TypeScript,
+    Java and Rust. The expected fingerprint is a ResolvedSymbol.Fingerprint from
+    an earlier read, or empty. It is compared only for a dialect with a proven
+    fingerprint (Go, Python and JavaScript), and it does not cover the symbol's
+    authored context, such as its decorators.
 
     An address with an ordinal is ambiguous without a fingerprint that picks
     one twin, because a twin added or removed above renumbers the rest.

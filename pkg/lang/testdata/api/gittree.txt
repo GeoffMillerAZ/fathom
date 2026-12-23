@@ -1,0 +1,67 @@
+package gittree // import "github.com/geoffmilleraz/fathom/pkg/lang/gittree"
+
+Package gittree is provisional: a read-only fs.FS over one tree of a git
+repository, read from its object store with the standard library only.
+
+It runs no git binary and makes no network call. Every object is hashed and
+compared with its id before a byte of it is used. It reads SHA-1 repositories
+with loose objects and version 2 pack indexes. It does not read alternates,
+replace refs or a reftable, and an object it cannot find is an error, never an
+empty file.
+
+A symlink is read with ReadLink and never followed. A submodule is listed as
+irregular: its content is in another repository and is not read. Neither opens
+as a file.
+
+VARIABLES
+
+var (
+	// ErrCorrupt is an object, pack or index whose bytes are not what it says.
+	ErrCorrupt = errors.New("corrupt git data")
+	// ErrLimit is a repository past one of the Limits.
+	ErrLimit = errors.New("git read limit exceeded")
+	// ErrNotFound is a revision or object the repository does not hold.
+	ErrNotFound = errors.New("not found in the repository")
+	// ErrUnsupported is a repository or entry this package does not read.
+	ErrUnsupported = errors.New("not supported")
+)
+
+TYPES
+
+type Limits struct {
+	MaxObjectBytes int64 // one object or delta, default 64 MiB
+	MaxDeltaDepth  int   // deltas applied to rebuild one object, default 4095
+	MaxEntries     int   // files and directories of the tree, default 200000
+}
+    Limits bound what one Tree reads. Zero takes the default.
+
+type Tree struct {
+	// Has unexported fields.
+}
+    Tree is one verified git tree. It is safe for concurrent reads.
+
+func OpenGitTree(dir, rev string, limits Limits) (*Tree, error)
+    OpenGitTree opens the tree of rev in the repository at dir: a checkout,
+    a linked worktree, a bare repository or a .git directory. rev is HEAD,
+    a ref name or a full object id of a commit, tag or tree. Every tree below it
+    is read and verified now. A blob is read and verified when it is opened.
+
+func (t *Tree) Lstat(name string) (fs.FileInfo, error)
+    Lstat describes the entry at name, never through a symlink. It fails when
+    the size of a blob cannot be read.
+
+func (t *Tree) Open(name string) (fs.File, error)
+    Open opens a directory or a regular file. A symlink is not followed.
+
+func (t *Tree) ReadDir(name string) ([]fs.DirEntry, error)
+    ReadDir lists a directory in name order.
+
+func (t *Tree) ReadFile(name string) ([]byte, error)
+    ReadFile returns the verified bytes of a regular file.
+
+func (t *Tree) ReadLink(name string) (string, error)
+    ReadLink returns the verified target text of a symlink.
+
+func (t *Tree) TreeID() string
+    TreeID is the git id of the tree, which its bytes were verified against.
+

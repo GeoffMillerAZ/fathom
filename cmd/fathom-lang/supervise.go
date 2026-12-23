@@ -37,6 +37,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/internal/readlimit"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/gittree"
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
 
@@ -108,6 +109,17 @@ func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, s
 			r.Close()
 			return nil, nil, err
 		}
+		if cfg.git != "" {
+			tree, err := gittree.OpenGitTree(cfg.git, cfg.rev, gittree.Limits{})
+			if err != nil {
+				r.Close()
+				return nil, nil, err
+			}
+			read := func(ctx context.Context, p string) (fileResult, error) {
+				return readGitOne(ctx, reader, tree, hdr.Siblings, p)
+			}
+			return read, func() { r.Close() }, nil
+		}
 		read := func(ctx context.Context, p string) (fileResult, error) {
 			if !sent {
 				return readOne(ctx, reader, rootAbs, hdr.Siblings, p)
@@ -150,6 +162,9 @@ func extractTask(cfg readConfig, cache string) task[*lang.Result] {
 			args := []string{"extract", "-supervised-child", "-root", root, "-deadline", cfg.deadline.String(), "-max-memory", strconv.FormatUint(memory, 10)}
 			if cfg.pack != "" {
 				args = append(args, "-pack", cfg.pack)
+			}
+			if cfg.git != "" {
+				args = append(args, "-git", cfg.git, "-rev", cfg.rev)
 			}
 			if cache != "" {
 				args = append(args, "-cache", cache)

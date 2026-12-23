@@ -4,6 +4,8 @@
 //
 //	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
 //	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+//	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
+//	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
 //	fathom-lang check [-root DIR] [-strict] PATH...
 //	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
 //	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
@@ -14,6 +16,7 @@
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
 //	fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE] (provisional)
+//	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-package-record FILE] [-on-unknown refuse|widen]
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
@@ -81,6 +84,7 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/gittree"
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -88,6 +92,8 @@ import (
 const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+  fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
+                      [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
   fathom-lang check [-root DIR] [-strict] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
   fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
@@ -103,6 +109,7 @@ const usage = `usage:
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
+  fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
   fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
   fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests]
                     [-package-record FILE] [-on-unknown refuse|widen]
@@ -279,6 +286,10 @@ graph.coverage has one record per edge kind, vouched only when both trees are. A
 tree_digests.old and tree_digests.new name each root by a SHA-256 tree digest over its regular files and symlinks,
 with the root .git entry left out. A root with a refusal, residual or other skip, or one that cannot be read, has
 unknown with its reason in place of a digest.
+With -git DIR (provisional) OLD and NEW are revisions of the repository DIR, and each side also carries git_tree,
+its verified git tree id. extract -git DIR -rev REV (provisional) reads PATH from that tree and adds "tree" with
+the digest and git_tree. REV is HEAD, a ref name or a full object id. No git binary runs. A symlink or submodule
+is never read as a file, so a submodule withholds the digest. -git takes no -root and no -rows.
 fathom-lang annotate (provisional) reads PATH:LINE[:TEXT] records on stdin and emits one JSON line per record.
 It attaches an enclosing symbol to a uniquely parsed hit on a witnessed file under -root. Unresolved records
 retain the input and carry an error. Any unresolved record results in a diagnostic on stderr and exit 1.
@@ -570,6 +581,8 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	fs.IntVar(&archive.shards, "shards", defaultShards, "with -archive: how many supervised children read at once")
 	fs.StringVar(&archive.maxTree, "max-tree-bytes", defaultMaxTreeBytes, "with -archive: the most file bytes one tarball may hold")
 	archiveChild := fs.Bool("archive-child", false, "with -supervised-child: read files sent by -archive (internal)")
+	gitDir := fs.String("git", "", "repository to read the PATH arguments from, at -rev (provisional)")
+	rev := fs.String("rev", "", "revision of -git: HEAD, a ref name or a full object id")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
 	sent := fs.Bool(sentFlag, false, "with -supervised-child: the parent sends each source (internal)")
 	if err := fs.Parse(args); err != nil {
@@ -583,6 +596,14 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		return usageError{err}
 	}
 	cfg := readConfig{pack: *pack, deadline: *deadline, results: *results}
+	if (*gitDir == "") != (*rev == "") {
+		return usageError{errors.New("-git and -rev are given together")}
+	}
+	var rooted bool
+	fs.Visit(func(f *flag.Flag) { rooted = rooted || f.Name == "root" })
+	if *gitDir != "" && !*child && (rooted || *rows) {
+		return usageError{errors.New("-git reads no -root and prints no -rows")}
+	}
 	if *child {
 		if *cache != "" {
 			if err := lang.EnableCompilationCache(*cache); err != nil {
@@ -592,12 +613,13 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		if *archiveChild {
 			return runArchiveChild(ctx, cfg, memory, in, out)
 		}
+		cfg.git, cfg.rev = *gitDir, *rev
 		return runChild(ctx, cfg, *root, memory, *sent, in, out)
 	}
 	given := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
 	if given["archive"] {
-		for _, name := range []string{"root", "siblings", "walk", "rows", "in-process", "result-cache"} {
+		for _, name := range []string{"root", "siblings", "walk", "rows", "in-process", "result-cache", "git", "rev"} {
 			if given[name] {
 				return usageError{fmt.Errorf("-%s does not apply with -archive", name)}
 			}
@@ -616,6 +638,17 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	if fs.NArg() == 0 {
 		return usageError{errors.New("extract needs at least one PATH")}
 	}
+	var source *extractTree
+	if *gitDir != "" {
+		tree, err := gittree.OpenGitTree(*gitDir, *rev, gittree.Limits{})
+		if err != nil {
+			return err
+		}
+		digest := gitDigest(ctx, tree)
+		source = &digest
+		// The child reads the tree by its id, so a ref that moves changes nothing.
+		cfg.git, cfg.rev, cfg.tree = *gitDir, tree.TreeID(), tree
+	}
 	rootAbs, err := filepath.Abs(*root)
 	if err != nil {
 		return err
@@ -629,6 +662,8 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	switch {
 	case *siblings != "":
 		readSiblings = func() ([]string, error) { return readList(*siblings, in) }
+	case *walk && cfg.tree != nil:
+		readSiblings = func() ([]string, error) { return walkTree(cfg.tree) }
 	case *walk:
 		readSiblings = func() ([]string, error) {
 			paths, err := walkRoot(*root)
@@ -668,8 +703,9 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		}
 	} else if err := writeJSON(out, struct {
 		SchemaVersion int          `json:"schema_version"`
+		Tree          *extractTree `json:"tree,omitempty"`
 		Files         []fileResult `json:"files"`
-	}{SchemaVersion: schemaVersion, Files: files}); err != nil {
+	}{SchemaVersion: schemaVersion, Tree: source, Files: files}); err != nil {
 		return err
 	}
 	if unreadable {
@@ -684,6 +720,10 @@ type readConfig struct {
 	deadline time.Duration
 	results  string // -result-cache, "" when off
 	segment  bool   // the window read also partitions the bytes it read
+	// git and rev name the repository tree read in place of -root; tree is it,
+	// once opened.
+	git, rev string
+	tree     *gittree.Tree
 }
 
 // reader is r, answering from the result cache when one is asked for. A build
@@ -749,7 +789,13 @@ func extractInProcess(ctx context.Context, cfg readConfig, rootAbs string, sibs,
 	files := []fileResult{}
 	unreadable := false
 	for _, p := range paths {
-		fr, err := readOne(ctx, reader, rootAbs, sibs, p)
+		var fr fileResult
+		var err error
+		if cfg.tree != nil {
+			fr, err = readGitOne(ctx, reader, cfg.tree, sibs, p)
+		} else {
+			fr, err = readOne(ctx, reader, rootAbs, sibs, p)
+		}
 		if err != nil {
 			return nil, false, err
 		}
@@ -788,6 +834,11 @@ func readLoaded(ctx context.Context, r fileReader, rootAbs string, sibs []string
 	if err != nil {
 		return fileResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil, nil
 	}
+	return extractSource(ctx, r, rootAbs, shown, classified, src, sibs)
+}
+
+// extractSource reads the bytes of one file. rootAbs is empty for bytes that are under no local directory.
+func extractSource(ctx context.Context, r fileReader, rootAbs, shown, classified string, src []byte, sibs []string) (fileResult, []byte, error) {
 	got, err := r.Extract(ctx, lang.File{Path: classified, Src: src, Siblings: sibs})
 	if err != nil {
 		if ctx.Err() != nil {
