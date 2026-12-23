@@ -584,6 +584,9 @@ func (p *patchFS) free(name string) string {
 		// judged that file.
 		return ""
 	case !info.IsDir():
+		if p.gone[p.caseAlias(name)] {
+			return ""
+		}
 		return PatchExists
 	}
 	reason := ""
@@ -600,6 +603,34 @@ func (p *patchFS) free(name string) string {
 		return PatchUnreadable
 	}
 	return reason
+}
+
+// caseAlias is the name base lists for a file found as name, when only the
+// file name differs in case: a file system that ignores case finds Foo.py as
+// foo.py. A directory spelled differently is not followed, because the
+// overlay would read it under both spellings.
+func (p *patchFS) caseAlias(name string) string {
+	dir, file := path.Dir(name), path.Base(name)
+	for d := dir; d != "."; d = path.Dir(d) {
+		entries, err := fs.ReadDir(p.base, path.Dir(d))
+		if err != nil || !slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.Name() == path.Base(d) }) {
+			return name
+		}
+	}
+	entries, err := fs.ReadDir(p.base, dir)
+	if err != nil {
+		return name
+	}
+	alias := name
+	for _, e := range entries {
+		if e.Name() == file {
+			return name
+		}
+		if strings.EqualFold(e.Name(), file) {
+			alias = path.Join(dir, e.Name())
+		}
+	}
+	return alias
 }
 
 // prune hides each directory the patch emptied, as git apply removes it.
