@@ -314,7 +314,7 @@ SELECT f.path, u.code, u.decidable_by FROM dep_file f JOIN dep_unknown u ON u.pa
 
 ## Which file points at which, and which pointers are unresolved
 
-`links` joins the local files of the configuration dialects (kustomize, Kubernetes, GitHub Actions, Helm templates and the rest of the link families) and prints one link per pointer found. `-family ID` narrows it.
+`links` joins the local files of the configuration dialects (kustomize, Kubernetes, GitHub Actions, Helm templates and the rest of the link families) and the files shell scripts source or run (family `bash`), and prints one link per pointer found. `-family ID` narrows it.
 
 The `checkov-resource` family is experimental. It joins each custom Checkov check to the resource and data blocks of the types it names. A link says the check examines the block, not that the block passes. A check whose types match no block is `unmatched`.
 

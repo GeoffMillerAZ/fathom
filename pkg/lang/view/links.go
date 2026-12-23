@@ -102,6 +102,7 @@ func (j linkJoiner) appendLinks(files []FileResult, byPath map[string][]FileResu
 }
 
 var linkJoiners = [...]linkJoiner{
+	{family: "bash", joinTree: shellLinks},
 	{family: checkovResourceFamily, joinTree: checkovResourceLinks},
 	{family: containerImageFamily, joinTree: containerImageLinks},
 	{family: "docker-compose", join: composeLinks},

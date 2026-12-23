@@ -384,6 +384,9 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		}
 		res.fillSyntax(syntax)
 	}
+	if res.Dialect == "bash" {
+		res.fillShellFileUses(f.Src)
+	}
 	res.withhold(r.dialectKind(res.Dialect))
 	if _, isMarkdown := ex.Extractor.(*extractor.MarkdownExtractor); isMarkdown {
 		res.fillMarkdownLinks(path, f.Src)
@@ -399,6 +402,26 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	res.addSiblingNote(path, f.Siblings)
 	res.setJoins(seed, res.sort())
 	return res, nil
+}
+
+// fillShellFileUses adds the files a shell script sources (edge sources) and
+// the scripts it runs (edge runs). A path the reader can read is a reference
+// with Strategy script-dir, invoked-dir or relative; any other is unresolved.
+func (res *Result) fillShellFileUses(src []byte) {
+	index := NewSourceIndex(src)
+	for _, u := range extractor.ShellFileUses(src) {
+		var at *SourceRange
+		if r, ok := index.Range(u.Start, u.End); ok && u.End > u.Start {
+			at = &r
+		}
+		if u.Reason != "" {
+			res.Unresolved = append(res.Unresolved, Unresolved{Edge: u.Edge, Raw: u.Raw, Reason: u.Reason, Line: u.Line, Range: at})
+			continue
+		}
+		res.References = append(res.References, Reference{
+			Edge: u.Edge, To: u.Path, Raw: u.Raw, Strategy: u.Strategy, Line: u.Line, Range: at,
+		})
+	}
 }
 
 func (res *Result) fillMarkdownLinks(path string, src []byte) {

@@ -539,34 +539,51 @@ const dockerShellQuery = `
 `
 
 func dockerShellNodes(src string) ([]dockerNode, error) {
-	lease, err := tsengine.AcquireParser(context.Background(), "dockerfile-fetch", "bash", "tree_sitter_bash")
+	nodes, invalid, err := shellNodes(src)
+	if err == nil && invalid >= 0 {
+		err = errDockerShell
+	}
 	if err != nil {
 		return nil, err
+	}
+	return nodes, nil
+}
+
+// shellNodes returns the named nodes of a shell text, and the byte offset of
+// the first place the grammar could not read, or -1.
+func shellNodes(src string) ([]dockerNode, int, error) {
+	lease, err := tsengine.AcquireParser(context.Background(), "dockerfile-fetch", "bash", "tree_sitter_bash")
+	if err != nil {
+		return nil, -1, err
 	}
 	defer lease.Release()
 	parser := lease.Parser()
 	query, ok := parser.Cached("docker-shell").(*tsengine.Query)
 	if !ok {
 		if query, err = parser.CompileQuery(dockerShellQuery); err != nil {
-			return nil, err
+			return nil, -1, err
 		}
 		query.CaptureNodeTypes()
 		parser.SetCached("docker-shell", query)
 	}
 	tree, err := parser.Parse([]byte(src))
 	if err != nil {
-		return nil, err
+		return nil, -1, err
 	}
 	defer tree.Close()
 	matches, err := query.Run(tree)
 	if err != nil {
-		return nil, err
+		return nil, -1, err
 	}
 	var nodes []dockerNode
+	invalid := -1
 	for _, match := range matches {
 		for _, c := range match.Captures {
 			if c.Name == "invalid" {
-				return nil, errDockerShell
+				if at := int(c.Node.StartByte); invalid < 0 || at < invalid {
+					invalid = at
+				}
+				continue
 			}
 			nodes = append(nodes, dockerNode{c.Type, int(c.Node.StartByte), int(c.Node.EndByte), -1})
 		}
@@ -588,7 +605,7 @@ func dockerShellNodes(src string) ([]dockerNode, error) {
 		}
 		open = append(open, i)
 	}
-	return nodes, nil
+	return nodes, invalid, nil
 }
 
 var errDockerShell = errors.New("shell grammar cannot read the text")
