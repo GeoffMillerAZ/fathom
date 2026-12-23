@@ -388,7 +388,7 @@ fathom-lang occurrences -root ./source-tree handler
 fathom-lang schema occurrences
 ```
 
-The lexical view reads Go, Python, TypeScript and JavaScript. It emits a JSON Lines file row for each path with a
+The lexical view reads Go, Python, Java, TypeScript and JavaScript. It emits a JSON Lines file row for each path with a
 matching identifier, comment or string. Every identifier range points
 into the authored bytes. Byte offsets start at zero. Lines and UTF-8 byte
 columns start at one. An exclusive end marks the first byte after the token.
@@ -415,6 +415,14 @@ in `string_matches`. JSX text is not counted. A file with a grammar recovery
 is skipped as `syntax-error`. The check is the pinned tree-sitter grammar, not
 a compiler, so it refuses some files the compiler accepts and can read some
 the compiler refuses.
+
+A Java identifier is an identifier token, including a contextual keyword such as
+`record` or `var` where it names something. `true`, `false`, `null` and the
+inferred type `var` are not names. Javadoc counts in `comment_matches`. A
+Unicode escape outside a comment or literal, or one that stands for a quote,
+backslash, line break, `*` or `/`, skips the file as `unicode-escape`. A file
+with a grammar recovery is skipped as `syntax-error`. The grammar refuses some
+files that JavaParser accepts.
 
 Read the final summary for the number of files examined and skipped.
 Other dialects appear with reason `unmeasured-dialect`. An unreadable or

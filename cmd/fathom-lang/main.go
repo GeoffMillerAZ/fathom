@@ -254,8 +254,8 @@ embed expands proven unconditional Go directories. Its package-member arcs reach
 Other directory dependencies carry directory-dependency. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.
-fathom-lang occurrences (provisional) prints exact Go, Python, TypeScript and
-JavaScript identifier ranges in JSON Lines.
+fathom-lang occurrences (provisional) prints exact Go, Python, Java,
+TypeScript and JavaScript identifier ranges in JSON Lines.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
 fathom-lang deps -tree (provisional) reads dependencies from one bounded tree inventory and writes a companion
