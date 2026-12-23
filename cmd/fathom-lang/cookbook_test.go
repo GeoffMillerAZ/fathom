@@ -404,6 +404,7 @@ var schemaVerb = map[string]string{
 	"mutants": "mutants", "archive": "extract", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "pack": "pack", "dossier": "dossier", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta", "catalog-diff": "catalog",
+	"callkeys": "callkeys",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -796,6 +797,11 @@ exit "$rc"
 		"interface-diff": {0, "interface-diff", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"class": "breaking"`) {
 				t.Errorf("interface-diff: %s", out)
+			}
+		}},
+		"callkeys": {0, "callkeys", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"looked_for"`) {
+				t.Errorf("callkeys: %s", out)
 			}
 		}},
 		"interface": {0, "interface", "json", func(t *testing.T, out, _ string) {

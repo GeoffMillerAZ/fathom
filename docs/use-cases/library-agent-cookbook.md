@@ -1,9 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Forty-three jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Forty-four jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `pack`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`, `licences`, `mentions`, `tasks`, `bisect`, `mutants`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
-
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `pack`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `callkeys`, `serve`, `stoppers`, `licences`, `mentions`, `tasks`, `bisect`, `mutants`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
 ## The tree the recipes run on
@@ -1038,3 +1037,18 @@ The output validates against `fathom-lang schema dossier`.
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, pack, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, dossier, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers, resolve, licences, mentions, tasks, bisect and mutants, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+## 44. Which environment variables the Go code reads
+
+```sh recipe=callkeys
+fathom-lang callkeys -table env
+```
+
+Each site has its file, span, table row and class. Only a `literal` site prints its key. `looked_for` names the callees the table matches.
+
+The output validates against `fathom-lang schema callkeys`.
+
+**Unknown here.** A key that is absent is not proven unused. A `computed` site reads a key that is not written there, a `whole` site reads every key, a `withheld` site has a literal that is not a safe variable name and an `unresolved` site writes a receiver the file does not bind. `skipped` names the files that were not read. Reads through other functions or other languages are not looked for.
+
+## Maintained
+
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers and callkeys, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

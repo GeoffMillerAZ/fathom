@@ -1,0 +1,5 @@
+[
+  {"subject": "cli", "repository": "cli/cli", "revision": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5"},
+  {"subject": "helm", "repository": "helm/helm", "revision": "bf2843abef4710c16ef9550a912b6fa988d64f6a"},
+  {"subject": "rclone", "repository": "rclone/rclone", "revision": "8c7410122f23cd2f6e4681e5b5a3891a264b9b0a"}
+]

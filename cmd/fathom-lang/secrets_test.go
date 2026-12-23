@@ -113,6 +113,8 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 	add("go", "lib/lib.go", "package lib\n\n// Key holds "+s.plant("high-entropy", "note"+v+" %s")+"\nconst "+s.str("Key"+v+" = ")+"\n\nvar "+
 		s.tok("Token"+v+" = ")+"\n\nvar "+s.url("DSN"+v+" = ", "postgres", "db.example.test/app")+"\n\ntype T struct {\n\tF string `default:"+s.plant("high-entropy", `"%s"`)+"`\n}\n\nfunc F() string { return "+
 		s.plant("cloud-key", `"%s"`)+" }\n")
+	add("go", "env/env.go", "package env\n\nimport \"os\"\n\nfunc E() {\n\tos.Getenv("+s.plant("cloud-key", `"%s"`)+")\n\tos.LookupEnv("+s.plant("forge-token", `"%s"`)+
+		")\n\tos.Getenv("+s.plant("high-entropy", `"%s"`)+")\n\tos.Getenv("+s.url("", "https", "env.example.test/k")+")\n}\n")
 	add("go", "main.go", "package main\n\nimport \"example.com/m/lib\"\n\nfunc main() { _ = lib.F() }\n")
 	s = at("java")
 	add("java", "src/App.java", "import java.util.List;\n@SuppressWarnings("+s.str("value"+v+" = ")+")\nclass App {\n  static final String "+s.tok("TOKEN"+v+" = ")+
@@ -321,6 +323,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"interface":    {r("interface", "-root", root, "infra"), r("interface", "-root", root, "-base", "infra", "infra")},
 		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
 		"pack":         {r("pack", "-root", root, "-at", "F:1"), r("pack", "-root", root, "-at", "f:1")},
+		"callkeys":     {r("callkeys", "-table", "env", "-root", root)},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"licences":     {r("licences", "-root", root)},
 		"mentions":     {r("mentions", "-root", root)},
@@ -361,7 +364,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 // secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
 // LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 env/env.go:6,7,8,9 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",

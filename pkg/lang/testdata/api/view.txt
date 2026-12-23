@@ -22,6 +22,15 @@ from the bytes the caller supplies.
 CONSTANTS
 
 const (
+	CallKeyLiteral    = "literal"
+	CallKeyComputed   = "computed"
+	CallKeyWhole      = "whole"
+	CallKeyWithheld   = "withheld"
+	CallKeyUnresolved = "unresolved"
+)
+    The classes of a call site. Only a literal site carries its key.
+
+const (
 	GraphQLBreaking  = "breaking"
 	GraphQLDangerous = "dangerous"
 	GraphQLSafe      = "safe"
@@ -288,6 +297,38 @@ type AtReport struct {
 
 func NewAtReport(answers []AtAnswer) AtReport
     NewAtReport wraps the answers in the at document.
+
+type CallKeyCallee struct {
+	Row     string `json:"row"`
+	Dialect string `json:"dialect"`
+	Callee  string `json:"callee"`
+}
+    CallKeyCallee is one callee the read looked for.
+
+type CallKeyResult struct {
+	Table     string          `json:"table"`
+	LookedFor []CallKeyCallee `json:"looked_for"`
+	Sites     []CallKeySite   `json:"sites"`
+	FilesRead int             `json:"files_read"`
+	Skipped   []TreeSkip      `json:"skipped"`
+}
+    CallKeyResult names what was looked for, every site found and every file
+    not read. A key absent from Sites is not proven unused: see the computed,
+    whole and unresolved sites and Skipped.
+
+func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error)
+    ReadCallKeys reads the call sites of one built-in table in a bounded tree.
+    The env table reads Go environment reads. Files of other dialects are
+    reported as skips. It fails only on an unknown table. Provisional.
+
+type CallKeySite struct {
+	Path  string           `json:"path"`
+	Row   string           `json:"row"`
+	Class string           `json:"class"`
+	Key   string           `json:"key,omitempty"`
+	Range lang.SourceRange `json:"range"`
+}
+    CallKeySite is one use of a table callee.
 
 type DeclaredVersion struct {
 	Dialects   []string `json:"dialects"`
