@@ -2,7 +2,7 @@
 // as JSON, for tools not written in Go (ADR-092). It uses the standard flag
 // package. Dependency checks compose the standalone family packages here.
 //
-//	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
+//	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
 //	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
 //	fathom-lang check [-root DIR] [-strict] PATH...
 //	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
@@ -81,7 +81,7 @@ import (
 )
 
 const usage = `usage:
-  fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
+  fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
   fathom-lang check [-root DIR] [-strict] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
@@ -519,6 +519,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	siblings := fs.String("siblings", "", "file listing sibling paths, one per line ('-' reads standard input)")
 	walk := fs.Bool("walk", false, "use every file under -root as the sibling list")
 	cache := fs.String("cache", "", "directory for wazero's compilation cache (off by default)")
+	results := fs.String("result-cache", "", "directory that keeps each file's result for the next run (provisional, off by default)")
 	pack := fs.String("pack", "", "directory of a dialect pack to add")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
@@ -542,7 +543,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	if err != nil {
 		return usageError{err}
 	}
-	cfg := readConfig{pack: *pack, deadline: *deadline}
+	cfg := readConfig{pack: *pack, deadline: *deadline, results: *results}
 	if *child {
 		if *cache != "" {
 			if err := lang.EnableCompilationCache(*cache); err != nil {
@@ -639,6 +640,38 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 type readConfig struct {
 	pack     string
 	deadline time.Duration
+	results  string // -result-cache, "" when off
+}
+
+// reader is r, answering from the result cache when one is asked for. A build
+// that names no released version has no identity, so its cache keeps nothing.
+func (c readConfig) reader(r *lang.Reader) (fileReader, error) {
+	if c.results == "" {
+		return r, nil
+	}
+	identity, err := readerIdentity(map[string]string{"verb": "extract"})
+	if err != nil {
+		return nil, err
+	}
+	cache, err := lang.OpenResultCache(c.results, identity)
+	if err != nil {
+		return nil, err
+	}
+	return cachedReader{cache, r}, nil
+}
+
+// fileReader reads one file: a Reader, or a Reader behind the result cache.
+type fileReader interface {
+	Extract(context.Context, lang.File) (lang.Result, error)
+}
+
+type cachedReader struct {
+	cache  *lang.ResultCache
+	reader *lang.Reader
+}
+
+func (c cachedReader) Extract(ctx context.Context, f lang.File) (lang.Result, error) {
+	return c.cache.Extract(ctx, c.reader, f)
 }
 
 func (c readConfig) options() []lang.Option {
@@ -653,10 +686,14 @@ func extractInProcess(ctx context.Context, cfg readConfig, rootAbs string, sibs,
 		return nil, false, err
 	}
 	defer r.Close()
+	reader, err := cfg.reader(r)
+	if err != nil {
+		return nil, false, err
+	}
 	files := []fileResult{}
 	unreadable := false
 	for _, p := range paths {
-		fr, err := readOne(ctx, r, rootAbs, sibs, p)
+		fr, err := readOne(ctx, reader, rootAbs, sibs, p)
 		if err != nil {
 			return nil, false, err
 		}
@@ -668,25 +705,25 @@ func extractInProcess(ctx context.Context, cfg readConfig, rootAbs string, sibs,
 
 // readOne reads one PATH. A file that cannot be read is a result of its own; the
 // error returned is only for a cancelled run.
-func readOne(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string) (fileResult, error) {
+func readOne(ctx context.Context, r fileReader, rootAbs string, sibs []string, p string) (fileResult, error) {
 	f, _, err := readOneSource(ctx, r, rootAbs, sibs, p)
 	return f, err
 }
 
 // readSent is readOne for a source the parent read.
-func readSent(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, s sentSource) (fileResult, error) {
+func readSent(ctx context.Context, r fileReader, rootAbs string, sibs []string, s sentSource) (fileResult, error) {
 	f, _, err := readLoaded(ctx, r, rootAbs, sibs, s.Path, s.load)
 	return f, err
 }
 
 // readOneSource is readOne and the bytes it read, so a second reading of the same
 // file works from what the first one saw.
-func readOneSource(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string) (fileResult, []byte, error) {
+func readOneSource(ctx context.Context, r fileReader, rootAbs string, sibs []string, p string) (fileResult, []byte, error) {
 	return readLoaded(ctx, r, rootAbs, sibs, p, os.ReadFile)
 }
 
 // readLoaded reads one PATH from the bytes load gives for it.
-func readLoaded(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string, load func(string) ([]byte, error)) (fileResult, []byte, error) {
+func readLoaded(ctx context.Context, r fileReader, rootAbs string, sibs []string, p string, load func(string) ([]byte, error)) (fileResult, []byte, error) {
 	readPath, shown, classified := resolvePath(rootAbs, p)
 	if beforeRead != nil {
 		beforeRead(shown)

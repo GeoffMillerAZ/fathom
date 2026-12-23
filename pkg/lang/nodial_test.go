@@ -126,13 +126,21 @@ func TestNoDialHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	extract := r.Extract
+	if mode == "cache" {
+		c, err := lang.OpenResultCache(os.Getenv("LANG_NODIAL_CACHE"), cacheIdentity("v1"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		extract = func(ctx context.Context, f lang.File) (lang.Result, error) { return c.Extract(ctx, r, f) }
+	}
 	paths := make([]string, 0, len(noDialFiles))
 	for p := range noDialFiles {
 		paths = append(paths, p)
 	}
 	sort.Strings(paths)
 	for _, p := range paths {
-		if _, err := r.Extract(context.Background(), lang.File{Path: p, Src: []byte(noDialFiles[p]), Siblings: paths}); err != nil {
+		if _, err := extract(context.Background(), lang.File{Path: p, Src: []byte(noDialFiles[p]), Siblings: paths}); err != nil {
 			t.Fatalf("Extract %s: %v", p, err)
 		}
 	}
@@ -280,6 +288,9 @@ func TestLangNeverDialsOrWrites(t *testing.T) {
 	}
 	if w := written(t, dirs["cache"]); len(w) == 0 {
 		t.Error("the cache directory stayed empty, so this check cannot see a write")
+	}
+	if len(cacheEntries(t, dirs["cache"])) == 0 {
+		t.Error("no result was cached, so this check says nothing about the result cache")
 	}
 	for _, name := range []string{"home", "tmp", "xdg", "cwd"} {
 		if w := written(t, dirs[name]); len(w) != 0 {

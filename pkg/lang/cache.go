@@ -1,7 +1,6 @@
 package lang
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -39,7 +38,7 @@ func EnableCompilationCache(dir string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("lang: compilation cache: %w", err)
 	}
-	if err := privateDir(dir); err != nil {
+	if err := privateDir(dir, "compilation cache", "it holds machine code"); err != nil {
 		return err
 	}
 	vdir, err := tsengine.CompilationCacheVersionDir(dir)
@@ -49,7 +48,7 @@ func EnableCompilationCache(dir string) error {
 	if err := os.MkdirAll(vdir, 0o700); err != nil {
 		return fmt.Errorf("lang: compilation cache: %w", err)
 	}
-	if err := privateDir(vdir); err != nil {
+	if err := privateDir(vdir, "compilation cache", "it holds machine code"); err != nil {
 		return err
 	}
 	if err := tsengine.EnableCompilationCacheDir(vdir); err != nil {
@@ -60,24 +59,25 @@ func EnableCompilationCache(dir string) error {
 }
 
 // privateDir refuses a directory (after symlinks) that is not a directory, that
-// a group or other user can write, or that, on unix, another user owns.
-func privateDir(dir string) error {
+// a group or other user can write, or that, on unix, another user owns. what
+// names the cache and why says what another writer could put in it.
+func privateDir(dir, what, why string) error {
 	real, err := filepath.EvalSymlinks(dir)
 	if err != nil {
-		return fmt.Errorf("lang: compilation cache: %w", err)
+		return fmt.Errorf("lang: %s: %w", what, err)
 	}
 	fi, err := os.Stat(real)
 	if err != nil {
-		return fmt.Errorf("lang: compilation cache: %w", err)
+		return fmt.Errorf("lang: %s: %w", what, err)
 	}
 	if !fi.IsDir() {
-		return errors.New("lang: compilation cache: " + dir + " is not a directory")
+		return fmt.Errorf("lang: %s: %s is not a directory", what, dir)
 	}
 	if fi.Mode().Perm()&0o022 != 0 {
-		return fmt.Errorf("lang: compilation cache: %s is group or world writable (%v); it holds machine code", dir, fi.Mode().Perm())
+		return fmt.Errorf("lang: %s: %s is group or world writable (%v); %s", what, dir, fi.Mode().Perm(), why)
 	}
 	if ownedByOther(fi) {
-		return fmt.Errorf("lang: compilation cache: %s is owned by another user; it holds machine code", dir)
+		return fmt.Errorf("lang: %s: %s is owned by another user; %s", what, dir, why)
 	}
 	return nil
 }

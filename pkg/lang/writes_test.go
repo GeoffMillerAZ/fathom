@@ -30,11 +30,13 @@ var writeCalls = map[string]bool{
 }
 
 // callerPathWriters are the files that write, each to a path its caller gave:
-// the compilation cache directory EnableCompilationCache validates, and the
+// the compilation cache directory EnableCompilationCache validates, the
+// result cache directory OpenResultCache validates, and the
 // tenancy ring and day log, which open the path their caller names and which
 // the door never opens.
 var callerPathWriters = map[string]bool{
 	"pkg/lang/cache.go":                        true,
+	"pkg/lang/result_cache.go":                 true,
 	"internal/extractor/tsengine/compcache.go": true,
 	"internal/tenancy/ring.go":                 true,
 	"internal/tenancy/daysummary.go":           true,

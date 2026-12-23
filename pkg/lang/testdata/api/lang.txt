@@ -718,6 +718,27 @@ type Result struct {
 }
     Result is what one file holds. Equal inputs give byte-equal JSON.
 
+type ResultCache struct {
+	// Has unexported fields.
+}
+    ResultCache keeps readings on disk so the same file is not parsed twice,
+    provisional. It is safe for concurrent use.
+
+func OpenResultCache(dir string, identity ReaderIdentity) (*ResultCache, error)
+    OpenResultCache opens a result cache under dir for readings made by
+    identity, provisional. A cached result is returned as the reading, so dir
+    follows the rules of EnableCompilationCache: an absolute path that no other
+    user can write, created with mode 0700 when absent. An identity with no
+    Digest names no reader, so the cache it opens keeps nothing.
+
+func (c *ResultCache) Extract(ctx context.Context, r *Reader, f File) (Result, error)
+    Extract is r.Extract, answered from the cache when this identity has read
+    these bytes, at this path, beside these siblings, with a Reader of this
+    shape. A reading that is Incomplete, or was not started or not finished
+    in time, is never kept. A Reader with a Go extractor is not cached,
+    since its code has no digest. An entry that cannot be read back is a miss,
+    and one that cannot be written is left out.
+
 type Sniff struct {
 	Extensions []string
 	Pattern    string

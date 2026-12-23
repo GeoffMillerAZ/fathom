@@ -64,13 +64,6 @@ var pinProvenance func(*provenance)
 // newProvenance is the one writer of the header facts, review, sbom and
 // closure carry. flags are the verb's parsed flags.
 func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenanceSource) (*provenance, error) {
-	reader, err := lang.New()
-	if err != nil {
-		return nil, err
-	}
-	matrix := reader.CapabilityMatrix()
-	reader.Close()
-
 	// Directories, the diff file, the rules file and the internal child flags name a host, not a reading. -sarif and
 	// sbom -statement choose the output format only.
 	options := map[string]string{"verb": flags.Name()}
@@ -89,15 +82,13 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 		sum := sha256.Sum256(data)
 		options["catalog_sha256"] = hex.EncodeToString(sum[:])
 	}
-	var catalogDigest string
-	if catalog, err := coverage.LoadFactCatalog(); err == nil {
-		catalogDigest = catalog.Digest
+	identity, err := readerIdentity(options)
+	if err != nil {
+		return nil, err
 	}
 	out := &provenance{
-		ReaderIdentity: lang.ComputeReaderIdentity(lang.ReaderIdentityInput{
-			LibraryVersion: libraryVersion(), Matrix: matrix, CatalogDigest: catalogDigest, Options: options,
-		}),
-		Trees: []provenanceTree{},
+		ReaderIdentity: identity,
+		Trees:          []provenanceTree{},
 	}
 	out.BinaryDigest, out.BinaryDigestUnknown = binaryDigest()
 	for _, source := range sources {
@@ -109,6 +100,26 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 	}
 	return out, nil
 }
+
+// readerIdentity names this build's reader under options.
+func readerIdentity(options map[string]string) (lang.ReaderIdentity, error) {
+	reader, err := lang.New()
+	if err != nil {
+		return lang.ReaderIdentity{}, err
+	}
+	matrix := reader.CapabilityMatrix()
+	reader.Close()
+	var catalogDigest string
+	if catalog, err := coverage.LoadFactCatalog(); err == nil {
+		catalogDigest = catalog.Digest
+	}
+	return lang.ComputeReaderIdentity(lang.ReaderIdentityInput{
+		LibraryVersion: buildVersion(), Matrix: matrix, CatalogDigest: catalogDigest, Options: options,
+	}), nil
+}
+
+// buildVersion is libraryVersion, a variable so a test can name a release.
+var buildVersion = libraryVersion
 
 // libraryVersion is the module version the build records, or empty when the
 // build names no released code: a local or modified checkout.

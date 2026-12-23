@@ -105,6 +105,7 @@ type Reader struct {
 	dialects     []DialectInfo
 	capabilities *capabilityTable
 	pack         *extractor.Pack      // the pack layer's dialects; nil for none
+	packDigest   string               // of the pack's files, for ResultCache; "" when unread
 	natives      map[string]Extractor // Go extractors, by dialect id
 }
 
@@ -207,6 +208,9 @@ func (r *Reader) attachPack(cfg config) error {
 		return publicPackError(err)
 	}
 	r.pack, r.natives = pack, natives
+	if cfg.packFS != nil {
+		r.packDigest = packDigest(cfg.packFS)
+	}
 	custom := packDialectInfos(r.levels, pack)
 	for i := range custom {
 		custom[i].Capabilities = r.capabilities.Defaults

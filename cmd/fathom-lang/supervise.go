@@ -103,15 +103,20 @@ func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, s
 		if err != nil {
 			return nil, nil, err
 		}
+		reader, err := cfg.reader(r)
+		if err != nil {
+			r.Close()
+			return nil, nil, err
+		}
 		read := func(ctx context.Context, p string) (fileResult, error) {
 			if !sent {
-				return readOne(ctx, r, rootAbs, hdr.Siblings, p)
+				return readOne(ctx, reader, rootAbs, hdr.Siblings, p)
 			}
 			s, err := parseSent(p)
 			if err != nil {
 				return fileResult{}, err
 			}
-			return readSent(ctx, r, rootAbs, hdr.Siblings, s)
+			return readSent(ctx, reader, rootAbs, hdr.Siblings, s)
 		}
 		return read, func() { r.Close() }, nil
 	})
@@ -148,6 +153,9 @@ func extractTask(cfg readConfig, cache string) task[*lang.Result] {
 			}
 			if cache != "" {
 				args = append(args, "-cache", cache)
+			}
+			if cfg.results != "" {
+				args = append(args, "-result-cache", cfg.results)
 			}
 			return args
 		},
