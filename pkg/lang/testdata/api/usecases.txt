@@ -1,0 +1,33 @@
+package usecases // import "github.com/geoffmilleraz/fathom/examples/usecases"
+
+Package usecases is provisional: it runs the readiness probes of the use case
+atlas and renders the Ready column from their results.
+
+A probe is a main package in a folder named for its use case. It imports only
+public packages, is at most 150 lines and exits zero when its positive answer
+and its coverage-bounded negative answer both hold.
+
+FUNCTIONS
+
+func RenderReady(doc string, results []Result) (string, error)
+    RenderReady returns the atlas with its Ready column, after "Ready at",
+    set from the results: "yes", "failing" or "no probe". A probe whose use case
+    has no row is an error.
+
+
+TYPES
+
+type Result struct {
+	ID     string
+	Passed bool
+	// Reason is why it did not pass: "imports", "length" or "run".
+	Reason string
+	// Log is the toolchain or probe output of a failed run, for a test log.
+	Log string
+}
+    Result is the outcome of one probe.
+
+func CollectProbeResults(ctx context.Context, dir string, flags ...string) ([]Result, error)
+    CollectProbeResults runs every probe folder under dir, sorted by ID.
+    The flags are passed to go run.
+

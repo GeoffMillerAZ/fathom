@@ -210,121 +210,121 @@ Costs scale with change size. Per-file results are cached by content digest and 
 
 #### Agents and model training (12)
 
-| Id | Use case | Who builds it | Value | Ready at | Completed by | Ranked step |
-|---|---|---|---|---|---|---|
-| S7 | Symbol-level corpus dedup, decontamination and quality filtering | Code-model data teams, benchmark maintainers | 4 | W3 plus depth track | C8 | 32 |
-| S14 | Process analytics over agent trajectories | Teams studying or rewarding agent behaviour | 3 | W3 | C8 | 14 |
-| S2 | Hermetic structural reward and reward-hack detector | RL teams training coding models, agent eval teams | 5 | W4 | C33 | 23 |
-| S5 | Symbol-addressed editing with compare-and-swap | Agent frameworks, codemod engines, editor refactor commands | 5 | W4 | C30 | 25 |
-| S13 | Trust-graded datasets for evals and empirical research | Model eval teams, mining-software-repositories researchers | 4 | W4 plus depth track | C31 | 33 |
-| S11 | Grounded citation checking for answers about code | Code-QA assistants, doc generators, PR-description writers | 3 | W4 | C33 | 23 |
-| S1 | Offline hallucination and slopsquat gate for agent patches | Agent harness authors, review bots, platform teams running agents at scale | 5 | W5 | C16 | 28 |
-| S3 | Secret-safe, injection-hardened navigation of untrusted repositories | Hosted agent platforms, security-research agents | 5 | W5 | C34 | 30 |
-| S4 | Guardrail for agent-edited infrastructure | Platform teams letting agents change Terraform, Kubernetes and CI | 5 | W5 | C11 | 27 |
-| S6 | Budgeted, gap-stating context packing | Coding agents, AI review bots, editor assistants | 4 | W5 | C34 | 30 |
-| S8 | Generating solvable, self-contained coding tasks | Benchmark builders, RL environment authors | 4 | W6 | C36 | 34 |
-| S12 | Multi-agent work partitioning and conflict prediction | Orchestrators running parallel agents on one repository | 3 | W6 | C28 | 36 |
+| Id | Use case | Who builds it | Value | Ready at | Ready | Completed by | Ranked step |
+|---|---|---|---|---|---|---|---|
+| S7 | Symbol-level corpus dedup, decontamination and quality filtering | Code-model data teams, benchmark maintainers | 4 | W3 plus depth track | no probe | C8 | 32 |
+| S14 | Process analytics over agent trajectories | Teams studying or rewarding agent behaviour | 3 | W3 | no probe | C8 | 14 |
+| S2 | Hermetic structural reward and reward-hack detector | RL teams training coding models, agent eval teams | 5 | W4 | no probe | C33 | 23 |
+| S5 | Symbol-addressed editing with compare-and-swap | Agent frameworks, codemod engines, editor refactor commands | 5 | W4 | no probe | C30 | 25 |
+| S13 | Trust-graded datasets for evals and empirical research | Model eval teams, mining-software-repositories researchers | 4 | W4 plus depth track | no probe | C31 | 33 |
+| S11 | Grounded citation checking for answers about code | Code-QA assistants, doc generators, PR-description writers | 3 | W4 | no probe | C33 | 23 |
+| S1 | Offline hallucination and slopsquat gate for agent patches | Agent harness authors, review bots, platform teams running agents at scale | 5 | W5 | no probe | C16 | 28 |
+| S3 | Secret-safe, injection-hardened navigation of untrusted repositories | Hosted agent platforms, security-research agents | 5 | W5 | no probe | C34 | 30 |
+| S4 | Guardrail for agent-edited infrastructure | Platform teams letting agents change Terraform, Kubernetes and CI | 5 | W5 | no probe | C11 | 27 |
+| S6 | Budgeted, gap-stating context packing | Coding agents, AI review bots, editor assistants | 4 | W5 | no probe | C34 | 30 |
+| S8 | Generating solvable, self-contained coding tasks | Benchmark builders, RL environment authors | 4 | W6 | no probe | C36 | 34 |
+| S12 | Multi-agent work partitioning and conflict prediction | Orchestrators running parallel agents on one repository | 3 | W6 | no probe | C28 | 36 |
 
 #### Tool-builder primitives (3)
 
-| Id | Use case | Who builds it | Value | Ready at | Completed by | Ranked step |
-|---|---|---|---|---|---|---|
-| S54 | Negative-answer oracle for coding agents | Builders of agent harnesses and MCP code tools | 5 | W3 plus depth track | C25 | 32 |
-| S55 | Structural chunker and incremental re-embedder for code RAG | Code search and retrieval pipeline builders | 4 | W3 | C35 | 9 |
-| S56 | Replayable edit receipts as supply-chain attestations | Organizations under in-toto or SLSA that must account for agent-authored commits | 4 | W4 | C30 | 25 |
+| Id | Use case | Who builds it | Value | Ready at | Ready | Completed by | Ranked step |
+|---|---|---|---|---|---|---|---|
+| S54 | Negative-answer oracle for coding agents | Builders of agent harnesses and MCP code tools | 5 | W3 plus depth track | yes | C25 | 32 |
+| S55 | Structural chunker and incremental re-embedder for code RAG | Code search and retrieval pipeline builders | 4 | W3 | no probe | C35 | 9 |
+| S56 | Replayable edit receipts as supply-chain attestations | Organizations under in-toto or SLSA that must account for agent-authored commits | 4 | W4 | no probe | C30 | 25 |
 
 #### Engineering workflow (11)
 
-| Id | Use case | Who builds it | Value | Ready at | Completed by | Ranked step |
-|---|---|---|---|---|---|---|
-| S38 | Zero-config structure layer for editors in config and build dialects | Editor plugin authors, terminal UIs, code browsers | 3 | W3 | C22 | 24 |
-| S30 | Evidence layer for AI PR reviewers and PR shape classification | Review bots and vendors fighting false positives | 5 | W4 | C29 | 22 |
-| S29 | Cross-language semver gate with real-usage evidence | Library maintainers, release bots, package registries, update bots | 4 | W4 | C15 | 21 |
-| S32 | Documentation and spec drift anchors | Docs-as-code teams, API platform teams, agents writing docs | 4 | W4 | C27 | 19 |
-| S37 | Rename, move and migration conservation verifier | Refactoring tools, LLM-driven migration teams, IDE vendors | 4 | W4 | C33 | 25 |
-| S36 | Symbol-stable history, ownership and churn | Engineering analytics, CODEOWNERS automation | 3 | W4 | C32 | 35 |
-| S10 | Safe-skip polyglot test selection | Coding agents in the inner loop, CI owners of polyglot monorepos | 4 | W5 | C10 | 29 |
-| S31 | Proven CI trigger filters: correctness linter and spend reduction | CI config owners, engineering-productivity teams | 4 | W5 | C10 | 29 |
-| S35 | Plan-free provider upgrade and migration assistant | Platform engineers upgrading providers or moving to OpenTofu | 4 | W5 | C12 | 20 |
-| S33 | Minimal-context extraction: splits, vendoring, sandboxes, build contexts | Monorepo splitters, agent sandbox builders, container build optimizers | 3 | W5 | C10 | 29 |
-| S28 | Formatting-aware semantic merge driver | Teams with long-lived branches, merge queues, stacked diffs | 4 | W6 | C28 | 36 |
+| Id | Use case | Who builds it | Value | Ready at | Ready | Completed by | Ranked step |
+|---|---|---|---|---|---|---|---|
+| S38 | Zero-config structure layer for editors in config and build dialects | Editor plugin authors, terminal UIs, code browsers | 3 | W3 | no probe | C22 | 24 |
+| S30 | Evidence layer for AI PR reviewers and PR shape classification | Review bots and vendors fighting false positives | 5 | W4 | no probe | C29 | 22 |
+| S29 | Cross-language semver gate with real-usage evidence | Library maintainers, release bots, package registries, update bots | 4 | W4 | no probe | C15 | 21 |
+| S32 | Documentation and spec drift anchors | Docs-as-code teams, API platform teams, agents writing docs | 4 | W4 | no probe | C27 | 19 |
+| S37 | Rename, move and migration conservation verifier | Refactoring tools, LLM-driven migration teams, IDE vendors | 4 | W4 | no probe | C33 | 25 |
+| S36 | Symbol-stable history, ownership and churn | Engineering analytics, CODEOWNERS automation | 3 | W4 | no probe | C32 | 35 |
+| S10 | Safe-skip polyglot test selection | Coding agents in the inner loop, CI owners of polyglot monorepos | 4 | W5 | no probe | C10 | 29 |
+| S31 | Proven CI trigger filters: correctness linter and spend reduction | CI config owners, engineering-productivity teams | 4 | W5 | no probe | C10 | 29 |
+| S35 | Plan-free provider upgrade and migration assistant | Platform engineers upgrading providers or moving to OpenTofu | 4 | W5 | no probe | C12 | 20 |
+| S33 | Minimal-context extraction: splits, vendoring, sandboxes, build contexts | Monorepo splitters, agent sandbox builders, container build optimizers | 3 | W5 | no probe | C10 | 29 |
+| S28 | Formatting-aware semantic merge driver | Teams with long-lived branches, merge queues, stacked diffs | 4 | W6 | no probe | C28 | 36 |
 
 #### Governance, security and operations (12)
 
-| Id | Use case | Who builds it | Value | Ready at | Completed by | Ranked step |
-|---|---|---|---|---|---|---|
-| S17 | Source-to-workload map: what does this commit deploy | Release engineers, change managers, progressive-delivery systems | 5 | W3 | C22 | 18 |
-| S21 | Typed incident diff between release artifacts | Incident commanders, on-call engineers | 4 | W4 plus depth track | C29 | 32 |
-| S25 | Fleet deprecation census and migration estimator | Platform teams planning upgrades across hundreds of repositories | 4 | W4 | C32 | 35 |
-| S15 | Credential-free IaC change forecast for any PR, forks included | Platform teams and maintainers who cannot expose cloud credentials to fork CI | 5 | W5 | C12 | 22 |
-| S16 | Config key contract between code and deployment | SRE and platform teams | 5 | W5 | C24 | 31 |
-| S19 | Value-free sensitive-slot audit | Security teams, hosted scanning vendors | 4 | W5 | C12 | 20 |
-| S20 | Policy coverage map | Policy-as-code owners running several engines | 4 | W5 | C24 | 31 |
-| S22 | Build hermeticity and remote-fetch integrity audit | Supply-chain teams working toward SLSA levels | 4 | W5 | C11 | 27 |
-| S23 | Source-evidenced SBOM with reachability and VEX | Vulnerability management, CRA-readiness compliance teams | 4 | W5 | C16 | 28 |
-| S24 | IAM privilege-widening gate | Cloud security reviewing policy changes | 4 | W5 | C12 | 22 |
-| S27 | Execution-free trust index and upload triage for registries | Registry operators, marketplace curators, malware triage pipelines | 4 | W5 | C16 | 28 |
-| S26 | Mutation testing for policy-as-code | Authors of Rego, Kyverno and CUE suites | 3 | W5 | C12 | 33 |
+| Id | Use case | Who builds it | Value | Ready at | Ready | Completed by | Ranked step |
+|---|---|---|---|---|---|---|---|
+| S17 | Source-to-workload map: what does this commit deploy | Release engineers, change managers, progressive-delivery systems | 5 | W3 | no probe | C22 | 18 |
+| S21 | Typed incident diff between release artifacts | Incident commanders, on-call engineers | 4 | W4 plus depth track | no probe | C29 | 32 |
+| S25 | Fleet deprecation census and migration estimator | Platform teams planning upgrades across hundreds of repositories | 4 | W4 | no probe | C32 | 35 |
+| S15 | Credential-free IaC change forecast for any PR, forks included | Platform teams and maintainers who cannot expose cloud credentials to fork CI | 5 | W5 | no probe | C12 | 22 |
+| S16 | Config key contract between code and deployment | SRE and platform teams | 5 | W5 | no probe | C24 | 31 |
+| S19 | Value-free sensitive-slot audit | Security teams, hosted scanning vendors | 4 | W5 | no probe | C12 | 20 |
+| S20 | Policy coverage map | Policy-as-code owners running several engines | 4 | W5 | no probe | C24 | 31 |
+| S22 | Build hermeticity and remote-fetch integrity audit | Supply-chain teams working toward SLSA levels | 4 | W5 | no probe | C11 | 27 |
+| S23 | Source-evidenced SBOM with reachability and VEX | Vulnerability management, CRA-readiness compliance teams | 4 | W5 | no probe | C16 | 28 |
+| S24 | IAM privilege-widening gate | Cloud security reviewing policy changes | 4 | W5 | no probe | C12 | 22 |
+| S27 | Execution-free trust index and upload triage for registries | Registry operators, marketplace curators, malware triage pipelines | 4 | W5 | no probe | C16 | 28 |
+| S26 | Mutation testing for policy-as-code | Authors of Rego, Kyverno and CUE suites | 3 | W5 | no probe | C12 | 33 |
 
 #### Knowledge and estates (11)
 
-| Id | Use case | Who builds it | Value | Ready at | Completed by | Ranked step |
-|---|---|---|---|---|---|---|
-| S46 | Game asset and script dependency map | Game studios on Unity, Godot or custom engines | 4 | W3 plus depth track | C22 | 32 |
-| S34 | Polyglot architecture fitness with a living map | Architects and staff engineers in polyglot organizations | 4 | W4 | C33 | 23 |
-| S47 | Modding and scripting API compatibility ledger | Game and tool teams exposing Lua, Luau or C# APIs | 3 | W4 | C15 | 26 |
-| S48 | Structural teaching and polyglot autograding | Instructors, bootcamps, interview platforms | 3 | W4 | C33 | 33 |
-| S41 | Licence obligation reachability | Open-source program offices and legal teams | 4 | W5 | C16 | 28 |
-| S42 | Ownership graph and orphan risk | Engineering leaders running ownership programs | 4 | W5 | C10 | 29 |
-| S43 | Pre-plan cost and capacity read | FinOps and capacity planners | 4 | W5 | C12 | 20 |
-| S44 | Onboarding first-week map | New engineers, contractors without a mentor | 4 | W5 | C34 | 30 |
-| S45 | Static data lineage and privacy data map | Data governance, privacy engineering and DPO offices | 4 | W5 | C24 | 31 |
-| S39 | Self-assembling service catalog | Developer-portal and platform teams | 5 | W6 | C36 | 34 |
-| S40 | Clean-room due diligence and escrow x-ray | Acquirers, diligence firms, escrow agents, vendor-risk teams | 5 | W6 | C36 | 34 |
+| Id | Use case | Who builds it | Value | Ready at | Ready | Completed by | Ranked step |
+|---|---|---|---|---|---|---|---|
+| S46 | Game asset and script dependency map | Game studios on Unity, Godot or custom engines | 4 | W3 plus depth track | no probe | C22 | 32 |
+| S34 | Polyglot architecture fitness with a living map | Architects and staff engineers in polyglot organizations | 4 | W4 | no probe | C33 | 23 |
+| S47 | Modding and scripting API compatibility ledger | Game and tool teams exposing Lua, Luau or C# APIs | 3 | W4 | no probe | C15 | 26 |
+| S48 | Structural teaching and polyglot autograding | Instructors, bootcamps, interview platforms | 3 | W4 | no probe | C33 | 33 |
+| S41 | Licence obligation reachability | Open-source program offices and legal teams | 4 | W5 | no probe | C16 | 28 |
+| S42 | Ownership graph and orphan risk | Engineering leaders running ownership programs | 4 | W5 | no probe | C10 | 29 |
+| S43 | Pre-plan cost and capacity read | FinOps and capacity planners | 4 | W5 | no probe | C12 | 20 |
+| S44 | Onboarding first-week map | New engineers, contractors without a mentor | 4 | W5 | no probe | C34 | 30 |
+| S45 | Static data lineage and privacy data map | Data governance, privacy engineering and DPO offices | 4 | W5 | no probe | C24 | 31 |
+| S39 | Self-assembling service catalog | Developer-portal and platform teams | 5 | W6 | no probe | C36 | 34 |
+| S40 | Clean-room due diligence and escrow x-ray | Acquirers, diligence firms, escrow agents, vendor-risk teams | 5 | W6 | no probe | C36 | 34 |
 
 #### Frontier (7)
 
-| Id | Use case | Who builds it | Value | Ready at | Completed by | Ranked step |
-|---|---|---|---|---|---|---|
-| S53 | Serverless, client-side code intelligence | Browser extensions, air-gapped portals, sovereign review sites | 3 | W3 | C1 (wasm slice) | 24 |
-| S9 | Edit warrants: structural permission layer for agents | Agent hosts, platform teams that let agents open PRs | 5 | W4 | C33 | 23 |
-| S50 | Structural archaeology: bisect on facts | Incident responders, security investigators | 4 | W4 | C32 | 35 |
-| S51 | Interface estate: one breaking-change model across IDLs | API platform teams, schema registry vendors | 4 | W4 | C15 | 19 |
-| S18 | Re-derivable compliance ledger and signed property attestations | GRC engineers, auditors, supply-chain attestation pipelines, cyber insurers | 5 | W5 | C11 | 27 |
-| S49 | Observability coverage map | SRE teams, observability vendors | 4 | W5 | C24 | 31 |
-| S52 | Polyglot CI/CD trust-boundary map and posture | AppSec, CI platform owners, OSPOs across many CI platforms | 4 | W5 | C11 | 27 |
+| Id | Use case | Who builds it | Value | Ready at | Ready | Completed by | Ranked step |
+|---|---|---|---|---|---|---|---|
+| S53 | Serverless, client-side code intelligence | Browser extensions, air-gapped portals, sovereign review sites | 3 | W3 | no probe | C1 (wasm slice) | 24 |
+| S9 | Edit warrants: structural permission layer for agents | Agent hosts, platform teams that let agents open PRs | 5 | W4 | no probe | C33 | 23 |
+| S50 | Structural archaeology: bisect on facts | Incident responders, security investigators | 4 | W4 | no probe | C32 | 35 |
+| S51 | Interface estate: one breaking-change model across IDLs | API platform teams, schema registry vendors | 4 | W4 | no probe | C15 | 19 |
+| S18 | Re-derivable compliance ledger and signed property attestations | GRC engineers, auditors, supply-chain attestation pipelines, cyber insurers | 5 | W5 | no probe | C11 | 27 |
+| S49 | Observability coverage map | SRE teams, observability vendors | 4 | W5 | no probe | C24 | 31 |
+| S52 | Polyglot CI/CD trust-boundary map and posture | AppSec, CI platform owners, OSPOs across many CI platforms | 4 | W5 | no probe | C11 | 27 |
 
 ### 5.1 Further use cases
 
 Added in this document to widen the horizon. They are not scored. "Ready at" is computed from the listed needs and their prerequisites the same way as above. LV-X13 to LV-X25 were added after scoring, from review.
 
-| Id | Use case | Story | Needs | Ready at |
-|---|---|---|---|---|
-| LV-X1 | Affected-function advisories | From a fix commit, derive the changed symbols and their body fingerprints for a vulnerability advisory. Consumers then check their own trees and vendored copies for the vulnerable bodies, offline. | C27, C19, C18, C21, C20 | W4 |
-| LV-X2 | Vendored-copy and fork finder | Stream a fleet and find copied functions by fingerprint, with generated and vendored roles marked, so a fix reaches every copy. | C19, C9, C8, C2 | W3 |
-| LV-X3 | Backport carrier | Carry a fix across release branches by lineage and three-way splice, refusing with a reason where the target symbol diverged. | C21, C28, C30, C27 | W6 |
-| LV-X4 | Feature-flag ledger | A pack call table for flag SDK reads joins flag keys in code to flag configuration: live, dead, undeclared or computed. | C14, C24, C6 | W5 |
-| LV-X5 | Localization key audit | Translation keys used in code joined to message catalogs: missing, unused, computed. | C14, C24, C6 | W5 |
-| LV-X6 | Event topic contract map | Producer and consumer topic names in code joined to schema files and infrastructure topics, with schema surface deltas. | C14, C24, C15, C6 | W5 |
-| LV-X7 | Schema migration hazard gate | SQL DDL and Prisma surface deltas classed: dropped column, narrowed type, new required field. | C15, C27, C29 | W4 |
-| LV-X8 | Polyglot build-file bootstrapper | Generate build targets for a hermetic build system from the composed graph, unit roles and package identity, with stoppers listed where a target cannot be proven. | C23, C9, C20, C10 | W5 |
-| LV-X9 | Durable agent memory anchors | An agent stores notes against symbol addresses and fingerprints. Lineage carries them across moves, and a stale anchor says so. | C18, C21, C7, C8 | W3 |
-| LV-X10 | Route and spec drift | HTTP route registrations in code (literal paths through a call table) joined to OpenAPI operations: undocumented, unimplemented, computed. | C14, C15, C24 | W5 |
-| LV-X11 | Open-source health dossier | A reproducible offline dossier per project for foundations and funders: syntax health, pin firmness, test roles, build inputs, refusals. | C36, C9, C11, C35, C7 | W6 |
-| LV-X12 | Clean-room separation evidence | Fingerprint overlap between two codebases at function granularity, with provenance. The facts only. Any legal conclusion stays with the consumer. | C19, C4, C8, C7 | W3 |
-| LV-X13 | Agent trust-boundary map | What an agent auto-runs, is told or registers on opening a repository: commands that run on open, MCP server registrations, instruction-file regions marked as spans. We know of no tool that reads this across ecosystems (hypothesis, ADR-112 decision 7). | C39, C11, C6 | W5 |
-| LV-X14 | Cryptography bill of materials for post-quantum migration | Crypto API call sites from a call table, algorithm and key-size literals as an allowlisted non-secret class, emitted as CycloneDX CBOM components. | C14, C35, C6 | W3 |
-| LV-X15 | AI bill of materials and model call-site inventory | Model ids, model SDK calls and prompt-template files, for AI-governance registers. | C14, C16, C35 | W5 |
-| LV-X16 | Repository recipe for agents and RL environments | Build, test and lint commands with their working directories, declared inputs and the families that could not be read, answered offline. | C38, C9, C10 | W5 |
-| LV-X17 | Re-derivable traceability matrix for regulated software | Requirement ids in docs, tests and comments anchored to symbol addresses and fingerprints, with staleness from lineage. | C4, C18, C19, C21, C14 | W3 |
-| LV-X18 | Edge-to-handler attack-surface map | Proxy and ingress routes joined to code route registrations as candidates with a named strategy, unauthenticated paths as a class. | C22, C14, C24 | W5 |
-| LV-X19 | Structural snapshot tests | Commit a digest of the public surface, dependency edges and boundaries, and fail on an unintended change in any admitted language with no configuration. | C7, C15, C27 | W4 |
-| LV-X20 | Proven CI cache keys | Per-job input sets as cache keys, widened to the whole tree at any stopper (`InputKey` exists). | C10, C26, C7 | W5 |
-| LV-X21 | Tool-honesty benchmark | Grade a code-intelligence tool, or a model's answers about code, against facts with coverage, separating silent from wrong. | C6, C35 | W3 |
-| LV-X22 | Smart-contract upgrade safety | Storage-layout conservation between Solidity versions (L2 today) as a hazard class. | C29, C3 | W4 plus depth track |
-| LV-X23 | Port parity ledger | Surface correspondence for language ports, with unmatched symbols listed. | C15, C18 | W4 |
-| LV-X24 | Accessible code navigation | Outline, segment and occurrences as screen-reader landmarks across admitted dialects. | C4, C8 | W3 |
-| LV-X25 | Notebook-to-pipeline lineage | Jupyter (L2) imports and data paths joined to pipeline code. | C9, C14 | W3 |
+| Id | Use case | Story | Needs | Ready at | Ready |
+|---|---|---|---|---|---|
+| LV-X1 | Affected-function advisories | From a fix commit, derive the changed symbols and their body fingerprints for a vulnerability advisory. Consumers then check their own trees and vendored copies for the vulnerable bodies, offline. | C27, C19, C18, C21, C20 | W4 | no probe |
+| LV-X2 | Vendored-copy and fork finder | Stream a fleet and find copied functions by fingerprint, with generated and vendored roles marked, so a fix reaches every copy. | C19, C9, C8, C2 | W3 | no probe |
+| LV-X3 | Backport carrier | Carry a fix across release branches by lineage and three-way splice, refusing with a reason where the target symbol diverged. | C21, C28, C30, C27 | W6 | no probe |
+| LV-X4 | Feature-flag ledger | A pack call table for flag SDK reads joins flag keys in code to flag configuration: live, dead, undeclared or computed. | C14, C24, C6 | W5 | no probe |
+| LV-X5 | Localization key audit | Translation keys used in code joined to message catalogs: missing, unused, computed. | C14, C24, C6 | W5 | no probe |
+| LV-X6 | Event topic contract map | Producer and consumer topic names in code joined to schema files and infrastructure topics, with schema surface deltas. | C14, C24, C15, C6 | W5 | no probe |
+| LV-X7 | Schema migration hazard gate | SQL DDL and Prisma surface deltas classed: dropped column, narrowed type, new required field. | C15, C27, C29 | W4 | no probe |
+| LV-X8 | Polyglot build-file bootstrapper | Generate build targets for a hermetic build system from the composed graph, unit roles and package identity, with stoppers listed where a target cannot be proven. | C23, C9, C20, C10 | W5 | no probe |
+| LV-X9 | Durable agent memory anchors | An agent stores notes against symbol addresses and fingerprints. Lineage carries them across moves, and a stale anchor says so. | C18, C21, C7, C8 | W3 | no probe |
+| LV-X10 | Route and spec drift | HTTP route registrations in code (literal paths through a call table) joined to OpenAPI operations: undocumented, unimplemented, computed. | C14, C15, C24 | W5 | no probe |
+| LV-X11 | Open-source health dossier | A reproducible offline dossier per project for foundations and funders: syntax health, pin firmness, test roles, build inputs, refusals. | C36, C9, C11, C35, C7 | W6 | no probe |
+| LV-X12 | Clean-room separation evidence | Fingerprint overlap between two codebases at function granularity, with provenance. The facts only. Any legal conclusion stays with the consumer. | C19, C4, C8, C7 | W3 | no probe |
+| LV-X13 | Agent trust-boundary map | What an agent auto-runs, is told or registers on opening a repository: commands that run on open, MCP server registrations, instruction-file regions marked as spans. We know of no tool that reads this across ecosystems (hypothesis, ADR-112 decision 7). | C39, C11, C6 | W5 | no probe |
+| LV-X14 | Cryptography bill of materials for post-quantum migration | Crypto API call sites from a call table, algorithm and key-size literals as an allowlisted non-secret class, emitted as CycloneDX CBOM components. | C14, C35, C6 | W3 | no probe |
+| LV-X15 | AI bill of materials and model call-site inventory | Model ids, model SDK calls and prompt-template files, for AI-governance registers. | C14, C16, C35 | W5 | no probe |
+| LV-X16 | Repository recipe for agents and RL environments | Build, test and lint commands with their working directories, declared inputs and the families that could not be read, answered offline. | C38, C9, C10 | W5 | no probe |
+| LV-X17 | Re-derivable traceability matrix for regulated software | Requirement ids in docs, tests and comments anchored to symbol addresses and fingerprints, with staleness from lineage. | C4, C18, C19, C21, C14 | W3 | no probe |
+| LV-X18 | Edge-to-handler attack-surface map | Proxy and ingress routes joined to code route registrations as candidates with a named strategy, unauthenticated paths as a class. | C22, C14, C24 | W5 | no probe |
+| LV-X19 | Structural snapshot tests | Commit a digest of the public surface, dependency edges and boundaries, and fail on an unintended change in any admitted language with no configuration. | C7, C15, C27 | W4 | no probe |
+| LV-X20 | Proven CI cache keys | Per-job input sets as cache keys, widened to the whole tree at any stopper (`InputKey` exists). | C10, C26, C7 | W5 | no probe |
+| LV-X21 | Tool-honesty benchmark | Grade a code-intelligence tool, or a model's answers about code, against facts with coverage, separating silent from wrong. | C6, C35 | W3 | no probe |
+| LV-X22 | Smart-contract upgrade safety | Storage-layout conservation between Solidity versions (L2 today) as a hazard class. | C29, C3 | W4 plus depth track | no probe |
+| LV-X23 | Port parity ledger | Surface correspondence for language ports, with unmatched symbols listed. | C15, C18 | W4 | no probe |
+| LV-X24 | Accessible code navigation | Outline, segment and occurrences as screen-reader landmarks across admitted dialects. | C4, C8 | W3 | no probe |
+| LV-X25 | Notebook-to-pipeline lineage | Jupyter (L2) imports and data paths joined to pipeline code. | C9, C14 | W3 | no probe |
 
 ## 6. Capability roadmap
 

@@ -307,3 +307,14 @@ func TestExportClosure(t *testing.T) {
 		}
 	}
 }
+
+// LP2-76: the readiness harness runs probes as processes, so it links the
+// standard library only.
+func TestUsecasesClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/examples/usecases"
+	for _, p := range goListDeps(t, "../../examples/usecases", self) {
+		if !p.Standard && p.ImportPath != self {
+			t.Errorf("examples/usecases reaches %s: only the standard library is allowed", p.ImportPath)
+		}
+	}
+}
