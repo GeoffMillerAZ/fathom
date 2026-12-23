@@ -18,9 +18,6 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// windowVersion is the schema_version of window's output. Provisional (CH-D6).
-const windowVersion = 1
-
 // defaultWindowSize is the number of lines of a window when -size is not given.
 const defaultWindowSize = 100
 
@@ -51,16 +48,8 @@ func windowOptions(cfg readConfig) []lang.Option {
 	return opts
 }
 
-// windowAnswer is one entry of window's output. Plan is null when there is no plan (an unreadable file, a line
-// past the end of the file); Lines is the number of lines of the file, 0 when it could not be counted.
-type windowAnswer struct {
-	Path  string           `json:"path"`
-	Line  int              `json:"line"`
-	Size  int              `json:"size"`
-	Lines int              `json:"lines"`
-	Plan  *view.WindowPlan `json:"plan"`
-	Error string           `json:"error"`
-}
+// windowAnswer is one entry of window's output, built by pkg/lang/view.
+type windowAnswer = view.WindowAnswer
 
 // cmdWindow plans the lines to show around each PATH:LINE: the extent of the largest symbol, doc block included,
 // that holds the line and fits -size lines, else -size lines centered on it. Each distinct path is read once
@@ -147,24 +136,12 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	for _, q := range queries {
 		_, shown, _ := resolvePath(rootAbs, q.path)
 		r := reads[shown]
-		a := windowAnswer{Path: shown, Line: q.start, Size: *size, Lines: r.lines, Error: r.err}
-		if r.ix != nil {
-			plan, ok := view.Window(r.ix, q.start, *size).Clamp(r.lines)
-			if ok {
-				a.Plan = &plan
-			} else {
-				a.Error = fmt.Sprintf("line %d is past the end of the file (%d lines)", q.start, r.lines)
-			}
-		}
-		answers = append(answers, a)
+		answers = append(answers, view.AnswerWindow(shown, q.start, *size, r.lines, r.ix, r.err))
 	}
 	for _, a := range answers {
 		unreadable = unreadable || a.Error != ""
 	}
-	if err := writeJSON(out, struct {
-		SchemaVersion int            `json:"schema_version"`
-		Queries       []windowAnswer `json:"queries"`
-	}{windowVersion, answers}); err != nil {
+	if err := writeJSON(out, view.NewWindowReport(answers)); err != nil {
 		return err
 	}
 	if unreadable {

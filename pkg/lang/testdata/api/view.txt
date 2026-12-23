@@ -148,6 +148,33 @@ func WriteLines[R json.Marshaler](w io.Writer, rows []R) error
 
 TYPES
 
+type AtAnswer struct {
+	Path      string        `json:"path"`
+	Start     int           `json:"start"`
+	End       int           `json:"end"`
+	Status    Status        `json:"status"`
+	Enclosing *lang.Symbol  `json:"enclosing"`
+	Touched   []lang.Symbol `json:"touched"`
+	Complete  bool          `json:"complete"`
+	Error     string        `json:"error"`
+}
+    AtAnswer is one query of the at document. Enclosing is null when there is no
+    candidate symbol (none, a skipped file, an unreadable file). Touched is an
+    empty array, never null.
+
+func AnswerAt(shown string, start, end int, ix *Index, errText string) AtAnswer
+    AnswerAt answers lines start to end of one file from its Index. A file with
+    no Index is unknown, with errText.
+
+type AtReport struct {
+	SchemaVersion int        `json:"schema_version"`
+	Queries       []AtAnswer `json:"queries"`
+}
+    AtReport is the at document.
+
+func NewAtReport(answers []AtAnswer) AtReport
+    NewAtReport wraps the answers in the at document.
+
 type DeclaredVersion struct {
 	Dialects   []string `json:"dialects"`
 	Path       string   `json:"path,omitempty"`
@@ -344,6 +371,52 @@ type FileRow struct {
     not be read): its Error says why and the other fields are zero. NullArrays
     names the Result arrays that are null, not empty, in the nested document,
     from symbols, references, unresolved, facts and notes.
+
+type FindOptions struct {
+	Pattern, Kind, Dialect string
+	Max                    int
+}
+    FindOptions selects symbols by name. Pattern is a path.Match glob when it
+    holds a glob character, else an exact name or a prefix. The caller checks a
+    glob is well formed. Kind and Dialect filter when not empty. Max bounds the
+    matches.
+
+type FindReport struct {
+	Matches []FindSymbolRow
+	Summary FindSummaryRow
+}
+    FindReport is the find rows: the matches in file order, then the summary.
+
+func Find(tree TreeResult, opts FindOptions) FindReport
+    Find selects symbols from a tree read.
+
+type FindSummaryRow struct {
+	SchemaVersion int        `json:"schema_version"`
+	Row           string     `json:"row"`
+	FilesRead     int        `json:"files_read"`
+	FilesSkipped  int        `json:"files_skipped"`
+	Truncated     bool       `json:"truncated"`
+	Skipped       []TreeSkip `json:"skipped"`
+	// Unfit lists each file the search read and its dialect filter admits
+	// for which UnfitSyntax holds, with reason unfit-syntax, whether or
+	// not Max cut the matches short (LX-53b N-D5). Its matches are listed,
+	// but the reader may have missed declarations in it. Omitted when empty.
+	Unfit []TreeSkip `json:"unfit,omitempty"`
+}
+    FindSummaryRow is the last row of find.
+
+func (s FindSummaryRow) MarshalJSON() ([]byte, error)
+    MarshalJSON keeps raw skip identity for names JSON cannot represent.
+
+type FindSymbolRow struct {
+	SchemaVersion int         `json:"schema_version"`
+	Row           string      `json:"row"`
+	Path          string      `json:"path"`
+	Dialect       string      `json:"dialect"`
+	Match         string      `json:"match"`
+	Symbol        lang.Symbol `json:"symbol"`
+}
+    FindSymbolRow is one match row of find.
 
 type HeaderRow struct {
 	RowsVersion   int
@@ -588,6 +661,18 @@ func (d OutlineDoc) Text() string
     those of the whole Result and omitted appears only when MaxNodes dropped
     nodes, so a truncated outline always says so on its last line.
 
+type OutlineFile struct {
+	Path    string      `json:"path"`
+	Error   string      `json:"error"`
+	Outline *OutlineDoc `json:"outline"`
+}
+    OutlineFile is one file of the outline document. Outline is null when the
+    file could not be read.
+
+func OutlineEntry(shown, errText string, res *lang.Result, opts OutlineOptions) OutlineFile
+    OutlineEntry outlines one read file. A nil result is an entry with an error
+    and no outline.
+
 type OutlineNode struct {
 	Key       string `json:"key"`
 	Name      string `json:"name"`
@@ -615,6 +700,15 @@ type OutlineOptions struct {
 	DocSpan string
 }
     OutlineOptions bounds an outline.
+
+type OutlineReport struct {
+	SchemaVersion int           `json:"schema_version"`
+	Files         []OutlineFile `json:"files"`
+}
+    OutlineReport is the outline document.
+
+func NewOutlineReport(files []OutlineFile) OutlineReport
+    NewOutlineReport wraps the files in the outline document.
 
 type ReviewAttrClass struct {
 	Path        string `json:"path"`
@@ -1054,6 +1148,16 @@ type TreeSkip struct {
     TreeSkip identifies a path the tree read could not finish. Subtree means the
     inventory could not or deliberately did not enumerate that directory.
 
+type TreeSkipWire struct {
+	TreeSkip
+	PathBytes []byte `json:"path_bytes,omitempty"`
+}
+    TreeSkipWire is a TreeSkip as JSON carries it: a path that is not UTF-8 is
+    quoted, with its bytes beside it.
+
+func TreeSkipDisplay(skipped []TreeSkip) []TreeSkipWire
+    TreeSkipDisplay is the wire form of skipped. A nil list stays nil.
+
 type VersionFile struct {
 	Path    string
 	Dialect string
@@ -1062,6 +1166,22 @@ type VersionFile struct {
 }
     VersionFile is one file of a tree. Dialect is the reader's answer, "" when
     it has none. Err names why Src could not be read.
+
+type WindowAnswer struct {
+	Path  string      `json:"path"`
+	Line  int         `json:"line"`
+	Size  int         `json:"size"`
+	Lines int         `json:"lines"`
+	Plan  *WindowPlan `json:"plan"`
+	Error string      `json:"error"`
+}
+    WindowAnswer is one query of the window document. Plan is null when there is
+    no plan (an unreadable file, a line past the end of the file). Lines is the
+    number of lines of the file, 0 when it could not be counted.
+
+func AnswerWindow(shown string, line, size, lines int, ix *Index, errText string) WindowAnswer
+    AnswerWindow plans size lines around line of one file of lines lines.
+    A file with no Index has no plan and carries errText.
 
 type WindowPlan struct {
 	// Line and Size are the request.
@@ -1108,4 +1228,13 @@ func (p WindowPlan) Clamp(lines int) (WindowPlan, bool)
     Otherwise End is at most lines. A centered plan whose End was cut moves
     Start up so the window keeps its size where the file allows; a symbol plan
     keeps its Start.
+
+type WindowReport struct {
+	SchemaVersion int            `json:"schema_version"`
+	Queries       []WindowAnswer `json:"queries"`
+}
+    WindowReport is the window document.
+
+func NewWindowReport(answers []WindowAnswer) WindowReport
+    NewWindowReport wraps the answers in the window document.
 

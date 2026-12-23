@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/serve.schema.json",
+  "title": "fathom-lang serve response line (provisional)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/AnswerLine"
+    },
+    {
+      "$ref": "#/$defs/DescriptionLine"
+    },
+    {
+      "$ref": "#/$defs/FailureLine"
+    }
+  ],
+  "$defs": {
+    "AnswerLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ],
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "result": {
+          "$ref": "#/$defs/Answer"
+        }
+      }
+    },
+    "DescriptionLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ],
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "result": {
+          "$ref": "#/$defs/Description"
+        }
+      }
+    },
+    "FailureLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jsonrpc",
+        "id",
+        "error"
+      ],
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/Error"
+        }
+      }
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tree",
+        "exit",
+        "output"
+      ],
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/Digest"
+        },
+        "exit": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "output": {
+          "type": "string"
+        },
+        "error": {
+          "const": "verb_failed"
+        }
+      }
+    },
+    "Description": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tree",
+        "methods"
+      ],
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/Digest"
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tools": {
+          "type": "object"
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

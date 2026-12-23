@@ -99,7 +99,7 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate|dialects|keys]
+                    deps-rows|needs|occurrences|annotate|dialects|keys|serve]
 fathom-lang keys
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
@@ -258,7 +258,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects|keys]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects|keys|serve]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -344,6 +344,8 @@ change requires matching written heading text, and every ancestor must pass the
 same identity check. Each document carries a `<document>` residual for text
 outside its sections. A populated side needs at least one exact section, and
 text in a supplied empty body is checked from the bytes.
+
+`fathom-lang serve -root DIR` (provisional) answers `at`, `closure`, `find`, `outline`, `window` and `describe` as JSON-RPC 2.0 over standard input and output, one object per line. Every verb request names the tree digest that `describe` returns. A Go embedder gets the same protocol from `supervise.ServeStdio` and the same documents from `pkg/lang/view` (`AnswerAt`, `AnswerWindow`, `OutlineEntry`, `Find`). See the cookbook recipe.
 
 For paired Go and Python occurrences, the door compares the exact-node
 signature and body fingerprints with the authored context digest. A change in grouped
@@ -672,4 +674,4 @@ file reading starts. The usual Ctrl-C behavior resumes before the command writes
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, closure, cycles, paths, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

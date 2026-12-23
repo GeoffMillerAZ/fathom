@@ -14,28 +14,14 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// atVersion is the schema_version of at's output. Provisional (CH-D6).
-const atVersion = 1
-
 // atRequest is one PATH:LINE[-END] argument.
 type atRequest struct {
 	path       string
 	start, end int
 }
 
-// atAnswer is one entry of at's output. Enclosing is null when there is no
-// candidate symbol (none, a skipped file, an unreadable file); Touched is an
-// empty array, never null.
-type atAnswer struct {
-	Path      string        `json:"path"`
-	Start     int           `json:"start"`
-	End       int           `json:"end"`
-	Status    view.Status   `json:"status"`
-	Enclosing *lang.Symbol  `json:"enclosing"`
-	Touched   []lang.Symbol `json:"touched"`
-	Complete  bool          `json:"complete"`
-	Error     string        `json:"error"`
-}
+// atAnswer is one entry of at's output, built by pkg/lang/view.
+type atAnswer = view.AtAnswer
 
 // parseAtQuery reads PATH:LINE or PATH:LINE-END. The split is at the last colon.
 func parseAtQuery(arg string) (atRequest, error) {
@@ -139,35 +125,13 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 	answers := make([]atAnswer, 0, len(queries))
 	for _, q := range queries {
 		_, shown, _ := resolvePath(rootAbs, q.path)
-		answers = append(answers, answerAt(shown, q, reads[shown].ix, reads[shown].err))
+		answers = append(answers, view.AnswerAt(shown, q.start, q.end, reads[shown].ix, reads[shown].err))
 	}
-	if err := writeJSON(out, struct {
-		SchemaVersion int        `json:"schema_version"`
-		Queries       []atAnswer `json:"queries"`
-	}{atVersion, answers}); err != nil {
+	if err := writeJSON(out, view.NewAtReport(answers)); err != nil {
 		return err
 	}
 	if unreadable {
 		return errUnreadable
 	}
 	return nil
-}
-
-// answerAt answers one query from its file's Index. A file with no Index is unknown.
-func answerAt(shown string, q atRequest, ix *view.Index, errText string) atAnswer {
-	a := atAnswer{Path: shown, Start: q.start, End: q.end, Status: view.StatusUnknown, Touched: []lang.Symbol{}, Error: errText}
-	if ix == nil {
-		return a
-	}
-	enc, st := ix.EnclosingRange(q.start, q.end)
-	a.Status = st
-	if st == view.StatusFound || (st == view.StatusUnknown && enc != (lang.Symbol{})) {
-		a.Enclosing = &enc
-	}
-	touched, complete := ix.Touched(q.start, q.end)
-	if touched != nil {
-		a.Touched = touched
-	}
-	a.Complete = complete
-	return a
 }

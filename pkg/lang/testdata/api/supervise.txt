@@ -59,6 +59,13 @@ func Serve[T any](ctx context.Context, memory uint64, in io.Reader, out io.Write
     per line until standard input ends. It exits the process with a status of
     its own once the process holds more than memory bytes.
 
+func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) error
+    ServeStdio digests o.Tree, then answers one request per line of in until it
+    ends. Requests run one at a time. A request that does not name that digest
+    is refused, and so is one for which the tree no longer has it, before or
+    after the verb ran. The tree is not copied: a change that is undone while a
+    verb runs is not seen. Notifications get no response and run nothing.
+
 
 TYPES
 
@@ -109,6 +116,31 @@ type Options struct {
 }
     Options choose the entry point and the limits. The zero value of a limit is
     its default.
+
+type ServeAnswer struct {
+	Exit   int
+	Output []byte
+	Error  string
+}
+    ServeAnswer is what a verb printed: its exit status, its standard output and
+    the typed reason of a failure.
+
+type ServeMethod func(ctx context.Context, args []string) (ServeAnswer, error)
+    ServeMethod answers one verb from its arguments. A *ServeRefusal or any
+    other error is invalid params.
+
+type ServeOptions struct {
+	Tree    fs.FS
+	Tools   []byte
+	Methods map[string]ServeMethod
+}
+    ServeOptions is one session: the base tree it opens, the tool table describe
+    returns and the verbs.
+
+type ServeRefusal struct{ Reason string }
+    ServeRefusal is arguments a method will not run, with a typed reason.
+
+func (r *ServeRefusal) Error() string
 
 type Supervised struct {
 	// Has unexported fields.

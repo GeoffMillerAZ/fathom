@@ -1,8 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Thirty jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-one jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `serve`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
@@ -714,6 +714,18 @@ Supply the Go executable and an output outside the consumer root. The preparer r
 ```sh recipe=prepare-package-record
 d=$(mktemp -d) && d=$(cd "$d" && pwd -P) && mkdir -p "$d/consumer/lib" && printf 'module example.com/app\ngo 1.26\nrequire example.com/lib v0.0.0\nreplace example.com/lib => ./lib\n' > "$d/consumer/go.mod" && printf 'module example.com/lib\ngo 1.26\n' > "$d/consumer/lib/go.mod" && printf 'package lib\n' > "$d/consumer/lib/lib.go" && printf 'package app\nimport _ "example.com/lib"\n' > "$d/consumer/app.go" && GOENV=off GOFLAGS= GOPROXY=off GOSUMDB=off GONOPROXY=none GOAUTH=off fathom-lang prepare-package-record -root "$d/consumer" -provider lib -go "$(command -v go)" -out "$d/package-record.json" && fathom-lang needs -root "$d/consumer" -provider lib -package-record "$d/package-record.json"; code=$?; rm -rf "$d"; exit $code
 ```
+
+## 31. Ask several questions in one session
+
+`serve` (provisional) reads JSON-RPC 2.0 requests on standard input, one object per line, and answers one line each, over one `-root`. The methods are `at`, `closure`, `find`, `outline`, `window` and `describe`.
+
+```sh recipe=serve
+printf '{"jsonrpc":"2.0","id":1,"method":"describe"}\n' | fathom-lang serve
+```
+
+`describe` returns the tree digest, the method names and the tool table. Every other request names that digest and gives the verb's arguments without `-root`, as `{"jsonrpc":"2.0","id":2,"method":"find","params":{"tree":"<digest>","args":["A"]}}`. The result holds `exit` and `output`, the bytes the one-shot verb prints. Each line validates against `fathom-lang schema serve`.
+
+**Unknown here.** A request that names another digest is refused with error code -32001 and `data.reason` `unknown_tree`. A tree that changed since the session opened gives `tree_changed`: start a new session. The tree is not copied, so a change undone while a verb runs is not seen. A path that leaves the tree and a second `-root` are refused with code -32602.
 
 ## Maintained
 

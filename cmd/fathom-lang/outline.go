@@ -12,15 +12,8 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// outlineVersion is the schema_version of outline's JSON output. Provisional (CH-D6).
-const outlineVersion = 1
-
-// outlineFile is one entry of outline's JSON output. Outline is null when the file could not be read.
-type outlineFile struct {
-	Path    string           `json:"path"`
-	Error   string           `json:"error"`
-	Outline *view.OutlineDoc `json:"outline"`
-}
+// outlineFile is one entry of outline's JSON output, built by pkg/lang/view.
+type outlineFile = view.OutlineFile
 
 // cmdOutline prints the shape of each PATH: its symbols nested by span containment, as text or JSON. It reads on
 // extract's read path (supervised unless -in-process) and adds no text the read does not carry.
@@ -81,22 +74,15 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	}
 	entries := make([]outlineFile, 0, len(files))
 	for _, f := range files {
-		e := outlineFile{Path: f.Path, Error: f.Error}
+		o := opts
 		if f.Result != nil {
-			o := opts
 			o.DocSpan = states[f.Result.Dialect]
-			d := view.Outline(f.Path, *f.Result, o)
-			e.Outline = &d
-		} else if e.Error == "" {
-			e.Error = "no result"
 		}
+		e := view.OutlineEntry(f.Path, f.Error, f.Result, o)
 		entries = append(entries, e)
 	}
 	if *format == "json" {
-		err = writeJSON(out, struct {
-			SchemaVersion int           `json:"schema_version"`
-			Files         []outlineFile `json:"files"`
-		}{outlineVersion, entries})
+		err = writeJSON(out, view.NewOutlineReport(entries))
 	} else {
 		err = writeOutlineText(out, entries, *skeleton)
 	}
