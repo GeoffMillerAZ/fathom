@@ -102,10 +102,11 @@ fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tru
 fathom-lang stoppers [-root DIR] [-reverse] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE] PATH[#KEY]...
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve|mentions|bisect]
+                    deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve|mentions|bisect|mutants]
 fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-deadline D] [-max-memory SIZE] [-in-process] ADDRESS
 fathom-lang mentions [-root DIR]
 fathom-lang bisect DIR...
+fathom-lang mutants [-root DIR] FILE
 fathom-lang keys [-check FILE]
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
@@ -274,7 +275,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|needs-target|occurrences|annotate|dialects|keys|serve|stoppers|resolve|mentions|bisect]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|needs-target|occurrences|annotate|dialects|keys|serve|stoppers|resolve|mentions|bisect|mutants]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -501,6 +502,15 @@ and Helm files under a `templates`, `tasks`, `handlers`, `defaults`, `vars`, `me
 `host_vars` or `inventory` directory, and every CUE file. `-strict` passes over these files: an
 unobserved file is never a strict finding, so run `check` without `-strict` to list them.
 See the ring 1 reading for each dialect's measured scope.
+
+## Mutants of a workflow or a Dockerfile
+
+```sh
+fathom-lang mutants -root ./source-tree Dockerfile
+fathom-lang schema mutants
+```
+
+`mutants` (provisional) lists one edit per commit pin, base image digest and `read` grant, with the fact change to expect. Nothing is written. A site with no safe edit is listed with a reason. The Go SDK equivalent is `change.ListMutants`.
 
 ## Setup & notes
 

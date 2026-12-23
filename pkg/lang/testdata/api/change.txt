@@ -3,6 +3,16 @@ package change // import "github.com/geoffmilleraz/fathom/pkg/lang/change"
 Package change is provisional: operators that need both the views of two trees
 and their composed graphs.
 
+CONSTANTS
+
+const (
+	MutantPinToBranch = "pin-to-branch"
+	MutantDropDigest  = "drop-digest"
+	MutantRaiseGrant  = "raise-grant"
+)
+    The mutation operators. Provisional.
+
+
 TYPES
 
 type Answer string
@@ -152,6 +162,48 @@ func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTask
     ListMaskTasks lists the functions under fsys that a Test function of the
     same directory names. It reads Go and go.mod files and writes nothing.
     It does not follow test helpers. Provisional.
+
+type Mutant struct {
+	Operator  string         `json:"operator"`
+	Line      int            `json:"line"`
+	Edit      *MutantEdit    `json:"edit,omitempty"`
+	Expect    []MutantChange `json:"expect,omitempty"`
+	Direction string         `json:"direction,omitempty"`
+	Refused   string         `json:"refused,omitempty"`
+}
+    Mutant is one site. It has an Edit and the change to Expect, or the reason
+    it was Refused. Direction says what the edit does to the protection:
+    a pin is "weakened" and a grant is "widened". Provisional.
+
+type MutantChange struct {
+	Template string `json:"template"`
+	Change   string `json:"change"`
+}
+    MutantChange is one row view.DiffFacts reports for the edited file.
+    Provisional.
+
+type MutantEdit struct {
+	Start       int    `json:"start"`
+	End         int    `json:"end"`
+	Replacement string `json:"replacement"`
+}
+    MutantEdit replaces the bytes [Start,End) of the file with Replacement.
+    Provisional.
+
+type Mutants struct {
+	Mutants []Mutant `json:"mutants"`
+	Unknown []string `json:"unknown"`
+}
+    Mutants is the sites of one file, by line. An empty list means there is no
+    site only when Unknown is empty too. Provisional.
+
+func ListMutants(ctx context.Context, reader *lang.Reader, file lang.File) (Mutants, error)
+    ListMutants lists one edit per site of a workflow or a Dockerfile:
+    a commit pin turned into a branch, a base image digest dropped and a read
+    grant raised to write. Nothing is written. Every edit is applied to a copy
+    and read again, and one that view.DiffFacts does not report as expected is
+    refused. The reader withholds a workflow with a YAML alias, so such a file
+    reads unknown. Provisional.
 
 type Predicate struct {
 	Name  string

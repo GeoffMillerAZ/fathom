@@ -401,7 +401,7 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
-	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
+	"mutants": "mutants", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config",
 }
@@ -765,6 +765,11 @@ exit "$rc"
 		"agent-config": {0, "agent-config", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"class":"floating"`) || !strings.Contains(out, `"form":"reference"`) || strings.Contains(out, "demo-server") {
 				t.Errorf("agent config listing: %s", out)
+			}
+		}},
+		"mutants": {0, "mutants", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"unknown": []`) {
+				t.Errorf("mutants listing: %s", out)
 			}
 		}},
 		"lockfile": {0, "lockfile", "json", func(t *testing.T, out, _ string) {

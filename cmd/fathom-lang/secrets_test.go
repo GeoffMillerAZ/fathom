@@ -286,6 +286,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"mentions":     {r("mentions", "-root", root)},
 		"tasks":        {r("tasks", "-root", root)},
 		"bisect":       {r("bisect", root, root)},
+		"mutants":      {r("mutants", "-root", root, "Dockerfile"), r("mutants", "-root", root, ".github/workflows/ci.yml")},
 		"treedelta":    {r("treedelta", "-list-unchanged", old, root), r("treedelta", "-graph", old, root)},
 		"review":       {r("review", old, root), r("review", "-graph", old, root)},
 		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written"), r("needs", "-root", root, "-target", "web/index.js")},
