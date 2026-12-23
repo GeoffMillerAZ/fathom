@@ -22,7 +22,7 @@ const (
 	InterfaceBreaking   InterfaceClass = "breaking"
 )
 
-// InterfaceChange is one change to one input or output. Path and Line are the declaration in the newer version,
+// InterfaceChange is one change to one input, output, or provider or Terraform version requirement. Path and Line are the declaration in the newer version,
 // or in the older one for a removal.
 type InterfaceChange struct {
 	Kind   string         `json:"kind"`
@@ -87,8 +87,8 @@ func shapeOf(src []byte, b *hclsyntax.Block) inputShape {
 	}
 }
 
-// DiffModuleInterface says whether the change from base to head breaks a caller of base. It compares only the
-// variable and output blocks. A nil interface reads unknown.
+// DiffModuleInterface says whether the change from base to head breaks a caller of base. It compares the variable
+// and output blocks, provider blocks by name, configuration_aliases, required_providers and required_version. A nil interface reads unknown.
 func DiffModuleInterface(base, head *ModuleInterface) *InterfaceDiff {
 	d := &InterfaceDiff{Class: InterfaceCompatible, Changes: []InterfaceChange{}, BasePartial: []InterfaceGap{}, Partial: []InterfaceGap{}}
 	if base == nil || head == nil {
@@ -99,6 +99,7 @@ func DiffModuleInterface(base, head *ModuleInterface) *InterfaceDiff {
 	d.Partial = append(d.Partial, head.Partial...)
 	diffInputs(d, base.Inputs, head.Inputs)
 	diffOutputs(d, base.Outputs, head.Outputs)
+	diffNeeds(d, base.needs, head.needs)
 	partial := len(d.BasePartial)+len(d.Partial) > 0
 	if partial {
 		d.Class = InterfaceUnknown
@@ -197,5 +198,28 @@ func diffOutputs(d *InterfaceDiff, base, head []ModuleOutput) {
 	}
 	for _, out := range old {
 		d.Changes = append(d.Changes, InterfaceChange{"output", out.Name, "removed", InterfaceBreaking, out.Path, out.Line})
+	}
+}
+
+// diffNeeds reads a new configuration alias as breaking: every caller must pass it. Any other difference depends on
+// the caller, so it reads unknown.
+func diffNeeds(d *InterfaceDiff, base, head map[needKey]need) {
+	add := func(k needKey, n need, change string, class InterfaceClass) {
+		d.Changes = append(d.Changes, InterfaceChange{k.kind, k.name, change, class, n.path, n.line})
+	}
+	for k, n := range head {
+		switch was, ok := base[k]; {
+		case !ok && k.kind == kindAlias:
+			add(k, n, "added", InterfaceBreaking)
+		case !ok:
+			add(k, n, "added", InterfaceUnknown)
+		case !slices.Equal(n.digests, was.digests) && k.kind != kindProviderBlock:
+			add(k, n, "changed", InterfaceUnknown)
+		}
+	}
+	for k, n := range base {
+		if _, ok := head[k]; !ok {
+			add(k, n, "removed", InterfaceUnknown)
+		}
 	}
 }

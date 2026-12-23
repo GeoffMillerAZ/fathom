@@ -61,7 +61,7 @@ func TestInterfaceBaseVerb(t *testing.T) {
 		}
 	}
 	write("old/main.tf", "variable \"a\" {\n  type    = string\n  default = \"SEEDDEFAULT\"\n}\n")
-	write("modules/new/main.tf", "variable \"a\" {\n  type = object({ SEEDATTR = string })\n  # SEEDCOMMENT\n  validation {\n    condition     = var.a != \"SEEDVALUE\"\n    error_message = \"SEEDMESSAGE\"\n  }\n}\n")
+	write("modules/new/main.tf", "variable \"a\" {\n  type = object({ SEEDATTR = string })\n  # SEEDCOMMENT\n  validation {\n    condition     = var.a != \"SEEDVALUE\"\n    error_message = \"SEEDMESSAGE\"\n  }\n}\nterraform {\n  required_version = \"SEEDTFVERSION\"\n  required_providers {\n    aws = { source = \"SEEDSOURCE\", version = \"SEEDCONSTRAINT\", configuration_aliases = [aws.replica] }\n  }\n}\nprovider \"aws\" { region = \"SEEDREGION\" }\n")
 	write("p/main.tf", "")
 	write("p/override.tf", "")
 

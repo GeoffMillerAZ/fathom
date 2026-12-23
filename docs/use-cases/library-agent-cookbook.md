@@ -969,7 +969,7 @@ The output validates against `fathom-lang schema resolve`.
 fathom-lang interface -base infra-old infra
 ```
 
-`-base` names the folder that holds the older version. The `class` is `breaking` when an input or output was removed, a required input was added or an input lost its default. It is `compatible` when nothing a caller passes or reads is affected. A changed type, `nullable` or validation is `unknown`, because the answer depends on the value the caller passes. So is a changed `sensitive` output. A partial interface on either side is `unknown` and the command exits 1. Only variable and output blocks are compared, not providers or required versions.
+`-base` names the folder that holds the older version. The `class` is `breaking` when an input or output was removed, a required input was added or an input lost its default. It is `compatible` when nothing a caller passes or reads is affected. A changed type, `nullable` or validation is `unknown`, because the answer depends on the value the caller passes. So is a changed `sensitive` output. A partial interface on either side is `unknown` and the command exits 1. A new `configuration_aliases` entry is `breaking`, because every caller must pass it. A removed alias, a new or removed provider block and a changed `required_version` or `required_providers` entry are `unknown`. The contents of a provider block are not compared.
 
 The output validates against `fathom-lang schema interface-diff`.
 

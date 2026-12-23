@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
@@ -59,6 +60,52 @@ func TestDiffModuleInterfaceClassesEachChange(t *testing.T) {
 		}
 		if got.Class != c.class || !reflect.DeepEqual(changes, c.changes) {
 			t.Errorf("%s: %s %q, want %s %q", c.name, got.Class, changes, c.class, c.changes)
+		}
+	}
+}
+
+func TestDiffModuleInterfaceClassesProviderRequirements(t *testing.T) {
+	const v = "variable \"a\" {}\n"
+	const req = "terraform {\n  required_version = \">= 1.3\"\n  required_providers {\n    aws = {\n      source = \"hashicorp/aws\"\n      version = \"~> 5.0\"\n      configuration_aliases = [aws.replica]\n    }\n  }\n}\nprovider \"google\" {\n  alias = \"west\"\n}\n"
+	const moved = "provider \"google\" { alias = \"west\" }\nterraform {\n  required_providers {\n    aws = { configuration_aliases = [ aws.replica ], version = \"~> 5.0\", source = \"hashicorp/aws\" } # c\n  }\n}\nterraform { required_version = \">= 1.3\" }\n"
+	entry := func(body string) string {
+		return "terraform {\n  required_providers {\n    aws = " + body + "\n  }\n}\n"
+	}
+	for _, c := range []struct {
+		name, base, head string
+		class            iac.InterfaceClass
+		changes          []string
+	}{
+		{"reformatted and moved", req, moved, "compatible", []string{}},
+		{"alias added", entry(`{ source = "hashicorp/aws" }`), entry(`{ source = "hashicorp/aws", configuration_aliases = [aws.replica] }`), "breaking", []string{"configuration-alias aws.replica added breaking"}},
+		{"alias removed", entry(`{ configuration_aliases = [aws.a, aws.b] }`), entry(`{ configuration_aliases = [aws.a] }`), "unknown", []string{"configuration-alias aws.b removed unknown"}},
+		{"entry with alias added", "", entry(`{ source = "hashicorp/aws", configuration_aliases = [aws.replica] }`), "breaking", []string{"configuration-alias aws.replica added breaking", "required-provider aws added unknown"}},
+		{"entry removed", entry(`"~> 5.0"`), "", "unknown", []string{"required-provider aws removed unknown"}},
+		{"constraint changed", entry(`{ version = "~> 5.0" }`), entry(`{ version = "~> 6.0" }`), "unknown", []string{"required-provider aws changed unknown"}},
+		{"constraint added", entry(`{ source = "hashicorp/aws" }`), entry(`{ source = "hashicorp/aws", version = "~> 6.0" }`), "unknown", []string{"required-provider aws changed unknown"}},
+		{"source changed", entry(`{ source = "hashicorp/aws" }`), entry(`{ source = "example/aws" }`), "unknown", []string{"required-provider aws changed unknown"}},
+		{"legacy constraint changed", entry(`"~> 5.0"`), entry(`"~> 6.0"`), "unknown", []string{"required-provider aws changed unknown"}},
+		{"provider block added", "", "provider \"aws\" { region = \"us-east-1\" }\n", "unknown", []string{"provider-block aws added unknown"}},
+		{"provider block removed", "provider \"aws\" {}\nprovider \"aws\" { alias = \"b\" }\n", "provider \"aws\" {}\n", "unknown", []string{"provider-block aws.b removed unknown"}},
+		{"required_version added", "", "terraform { required_version = \">= 1.5\" }\n", "unknown", []string{"required-version terraform added unknown"}},
+		{"required_version changed", "terraform { required_version = \">= 1.3\" }\n", "terraform { required_version = \">= 1.5\" }\n", "unknown", []string{"required-version terraform changed unknown"}},
+	} {
+		got := diffSource(t, v+c.base, v+c.head)
+		changes := []string{}
+		for _, ch := range got.Changes {
+			changes = append(changes, ch.Kind+" "+ch.Name+" "+ch.Change+" "+string(ch.Class))
+		}
+		if got.Class != c.class || !reflect.DeepEqual(changes, c.changes) {
+			t.Errorf("%s: %s %q, want %s %q", c.name, got.Class, changes, c.class, c.changes)
+		}
+		out, err := json.Marshal(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range []string{"1.3", "1.5", "5.0", "6.0", "hashicorp", "example/", "us-east-1"} {
+			if strings.Contains(string(out), text) {
+				t.Errorf("%s: output holds %q: %s", c.name, text, out)
+			}
 		}
 	}
 }

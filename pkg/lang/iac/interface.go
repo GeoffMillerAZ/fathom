@@ -74,6 +74,8 @@ type ModuleInterface struct {
 	Inputs  []ModuleInput  `json:"inputs"`
 	Outputs []ModuleOutput `json:"outputs"`
 	Partial []InterfaceGap `json:"partial"`
+	// needs holds what the module asks of a caller's providers and of Terraform itself, for DiffModuleInterface.
+	needs map[needKey]need
 }
 
 // ErrNoModule is returned for a directory that holds no Terraform or OpenTofu configuration file.
@@ -162,7 +164,7 @@ func readInterface(fsys fs.FS, dir string) (*ModuleInterface, error) {
 	if len(names) > iacfacts.MaxModuleFiles {
 		return nil, fmt.Errorf("%w: %s: %d files, over %d", ErrLimit, dir, len(names), iacfacts.MaxModuleFiles)
 	}
-	got := &ModuleInterface{Inputs: []ModuleInput{}, Outputs: []ModuleOutput{}, Partial: []InterfaceGap{}}
+	got := &ModuleInterface{Inputs: []ModuleInput{}, Outputs: []ModuleOutput{}, Partial: []InterfaceGap{}, needs: map[needKey]need{}}
 	seen := map[string]bool{}
 	total := 0
 	for _, n := range names {
@@ -205,7 +207,11 @@ func readInterface(fsys fs.FS, dir string) (*ModuleInterface, error) {
 			continue
 		}
 		for _, b := range body.Blocks {
-			if b.Type != "variable" && b.Type != "output" {
+			if b.Type == "terraform" {
+				got.readRequirements(src, p, b)
+				continue
+			}
+			if b.Type != "variable" && b.Type != "output" && b.Type != "provider" {
 				continue
 			}
 			if len(b.Labels) != 1 {
@@ -213,6 +219,10 @@ func readInterface(fsys fs.FS, dir string) (*ModuleInterface, error) {
 				continue
 			}
 			name, line := b.Labels[0], b.TypeRange.Start.Line
+			if b.Type == "provider" {
+				got.readProvider(p, b)
+				continue
+			}
 			if key := b.Type + "." + name; seen[key] {
 				gap(GapDuplicateName)
 				continue
@@ -238,6 +248,115 @@ func readInterface(fsys fs.FS, dir string) (*ModuleInterface, error) {
 	})
 	got.Partial = slices.Compact(got.Partial)
 	return got, nil
+}
+
+// The kinds of a need, as InterfaceChange.Kind names them.
+const (
+	kindAlias            = "configuration-alias"
+	kindProviderBlock    = "provider-block"
+	kindRequiredProvider = "required-provider"
+	kindRequiredVersion  = "required-version"
+)
+
+type needKey struct{ kind, name string }
+
+// need is where something is first declared, with sorted digests of its constraints, never their text.
+type need struct {
+	path    string
+	line    int
+	digests []string
+}
+
+func (m *ModuleInterface) addNeed(kind, name, path string, line int, digest string) {
+	k := needKey{kind, name}
+	n, ok := m.needs[k]
+	if !ok {
+		n = need{path: path, line: line}
+	}
+	n.digests = append(n.digests, digest)
+	slices.Sort(n.digests)
+	m.needs[k] = n
+}
+
+func (m *ModuleInterface) readProvider(p string, b *hclsyntax.Block) {
+	name := b.Labels[0]
+	if a := b.Body.Attributes["alias"]; a != nil {
+		if v, diags := a.Expr.Value(nil); !diags.HasErrors() && v.Type() == cty.String && v.IsKnown() && !v.IsNull() {
+			name += "." + v.AsString()
+		}
+	}
+	m.addNeed(kindProviderBlock, name, p, b.TypeRange.Start.Line, "")
+}
+
+// readRequirements reads required_version and required_providers of one terraform block.
+func (m *ModuleInterface) readRequirements(src []byte, p string, b *hclsyntax.Block) {
+	if a := b.Body.Attributes["required_version"]; a != nil {
+		m.addNeed(kindRequiredVersion, "terraform", p, a.NameRange.Start.Line, exprDigest(src, a))
+	}
+	for _, inner := range b.Body.Blocks {
+		if inner.Type != "required_providers" {
+			continue
+		}
+		for name, a := range inner.Body.Attributes {
+			m.readRequiredProvider(src, p, name, a)
+		}
+	}
+}
+
+// readRequiredProvider records one entry. An object's source, version and other keys are digested one by one, so
+// their order does not count. A bare constraint string is the same as an object that holds only a version.
+func (m *ModuleInterface) readRequiredProvider(src []byte, p, name string, a *hclsyntax.Attribute) {
+	line := a.NameRange.Start.Line
+	digest := func(key string, e hcl.Expression) string {
+		x, ok := e.(hclsyntax.Expression)
+		if !ok {
+			return key
+		}
+		return key + "=" + exprDigest(src, &hclsyntax.Attribute{Expr: x})
+	}
+	pairs, diags := hcl.ExprMap(a.Expr)
+	if diags.HasErrors() {
+		m.addNeed(kindRequiredProvider, name, p, line, digest("version", a.Expr))
+		return
+	}
+	parts := []string{}
+	for _, kv := range pairs {
+		key := hcl.ExprAsKeyword(kv.Key)
+		if v, d := kv.Key.Value(nil); key == "" && !d.HasErrors() && v.Type() == cty.String && v.IsKnown() && !v.IsNull() {
+			key = v.AsString()
+		}
+		if key == "configuration_aliases" && m.readAliases(p, kv.Value) {
+			continue
+		}
+		parts = append(parts, digest(key, kv.Value))
+	}
+	slices.Sort(parts)
+	m.addNeed(kindRequiredProvider, name, p, line, strings.Join(parts, "\x00"))
+}
+
+// readAliases records a list of provider addresses such as [aws.replica]. It reports false, and records nothing,
+// for any other expression.
+func (m *ModuleInterface) readAliases(p string, e hcl.Expression) bool {
+	items, diags := hcl.ExprList(e)
+	if diags.HasErrors() {
+		return false
+	}
+	names := []string{}
+	for _, item := range items {
+		t, diags := hcl.AbsTraversalForExpr(item)
+		if diags.HasErrors() || len(t) != 2 {
+			return false
+		}
+		attr, ok := t[1].(hcl.TraverseAttr)
+		if !ok {
+			return false
+		}
+		names = append(names, t.RootName()+"."+attr.Name)
+	}
+	for i, name := range names {
+		m.addNeed(kindAlias, name, p, items[i].Range().Start.Line, "")
+	}
+	return true
 }
 
 // readRegular reads at most one byte past MaxFileBytes. It returns nil bytes and no error for a link that does not

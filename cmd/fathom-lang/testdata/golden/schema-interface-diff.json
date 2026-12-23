@@ -59,7 +59,11 @@
         "kind": {
           "enum": [
             "input",
-            "output"
+            "output",
+            "configuration-alias",
+            "provider-block",
+            "required-provider",
+            "required-version"
           ]
         },
         "name": {
@@ -71,6 +75,7 @@
             "added",
             "added-required",
             "added-optional",
+            "changed",
             "default-removed",
             "default-added",
             "type-changed",
