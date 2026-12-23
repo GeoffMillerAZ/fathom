@@ -33,6 +33,7 @@ var goldenCases = []struct {
 }{
 	// main.go reaches lib/ (a directory), where the graph stops: the directory is not expanded.
 	{"graph-closure.json", []string{"closure", "-root", graphRoot, "-trust-unmeasured", "go", "main.go"}, 0},
+	{"graph-closure-rows.jsonl", []string{"closure", "-root", graphRoot, "-rows", "-trust-unmeasured", "go", "main.go"}, 0},
 	{"graph-closure.dot", []string{"closure", "-root", graphRoot, "-trust-unmeasured", "go", "-format", "dot", "main.go"}, 0},
 	{"graph-closure-reverse.json", []string{"closure", "-root", graphRoot, "-reverse", "-trust-unmeasured", "go", "lib/lib.go"}, 0},
 	{"graph-closure-depth.json", []string{"closure", "-root", graphRoot, "-depth", "1", "ts/index.ts"}, 0},
@@ -234,6 +235,7 @@ func TestGraphVerbsExitCodes(t *testing.T) {
 		{"empty kind", []string{"closure", "-root", graphRoot, "-kinds", "", "main.go"}, 2},
 		{"negative depth", []string{"closure", "-root", graphRoot, "-depth", "-1", "main.go"}, 2},
 		{"dot on closure ok", []string{"closure", "-root", graphRoot, "-format", "dot", "main.go"}, 0},
+		{"rows with dot", []string{"closure", "-root", graphRoot, "-rows", "-format", "dot", "main.go"}, 2},
 		{"unknown format", []string{"closure", "-root", graphRoot, "-format", "svg", "main.go"}, 2},
 		{"dot on cycles", []string{"cycles", "-root", graphRoot, "-format", "dot"}, 2},
 		{"dot on paths", []string{"paths", "-root", graphRoot, "-format", "dot", "main.go", "go.mod"}, 2},
@@ -263,7 +265,7 @@ func TestGraphVerbsSchemas(t *testing.T) {
 	}
 	for _, c := range goldenCases {
 		verb := c.args[0]
-		if strings.HasSuffix(c.golden, ".dot") {
+		if strings.HasSuffix(c.golden, ".dot") || strings.HasSuffix(c.golden, ".jsonl") {
 			continue
 		}
 		out, _, _ := runGraph(t, c.args...)
@@ -310,7 +312,7 @@ func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	out, _, _ := runGraph(t, "help")
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
-		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|\n                      deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]",
+		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|\n                      deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]",
 		"proven unconditional Go directories", "Other directory dependencies carry directory-dependency",
 	} {
 		if !strings.Contains(out, want) {

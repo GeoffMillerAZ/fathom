@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/closure-rows.schema.json",
+  "title": "fathom-lang closure -rows line (provisional)",
+  "description": "One line of closure -rows: a header, then node, arc, stopper and coverage rows. A node with no node row is shown unreached, over the followed kinds, only when the coverage state is vouched.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/HeaderRow"
+    },
+    {
+      "$ref": "#/$defs/NodeRow"
+    },
+    {
+      "$ref": "#/$defs/ArcRow"
+    },
+    {
+      "$ref": "#/$defs/StopperRow"
+    },
+    {
+      "$ref": "#/$defs/CoverageRow"
+    }
+  ],
+  "$defs": {
+    "HeaderRow": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "header"
+        },
+        "rows_version": {
+          "const": 1
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "reverse": {
+          "type": "boolean"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deps_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "go_config": {
+          "type": "string"
+        },
+        "trusted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "row",
+        "rows_version",
+        "schema_version",
+        "reverse",
+        "depth",
+        "kinds",
+        "deps_kinds",
+        "trusted"
+      ],
+      "additionalProperties": false
+    },
+    "NodeRow": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "node"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "root": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "row",
+        "i",
+        "id",
+        "kind",
+        "path",
+        "key",
+        "name",
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "ArcRow": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "arc"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "row",
+        "i",
+        "from",
+        "to",
+        "kind",
+        "detail",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "StopperRow": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "stopper"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "may",
+            "cannot"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "inward": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row",
+        "i",
+        "id",
+        "class",
+        "code",
+        "line",
+        "reason",
+        "inward"
+      ],
+      "additionalProperties": false
+    },
+    "CoverageRow": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "const": "coverage"
+        },
+        "i": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "const": "tree"
+        },
+        "family": {
+          "const": "closure"
+        },
+        "state": {
+          "enum": [
+            "vouched",
+            "partial",
+            "unvouched"
+          ]
+        },
+        "grounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "tree_complete": {
+          "type": "boolean"
+        },
+        "depth_cut": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row",
+        "i",
+        "scope",
+        "family",
+        "state",
+        "grounds",
+        "complete",
+        "tree_complete",
+        "depth_cut"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -16,7 +16,7 @@ import (
 
 const closureUsage = `usage:
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
-                      [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE]
+                      [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE]
                       [-go-config GOOS/GOARCH/cgo0|cgo1] PATH[#KEY]...
   fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...
 
@@ -25,6 +25,11 @@ print the reached set as JSON, or as Graphviz DOT with -format dot. The set is a
 lower bound unless "complete" is true: every stopper lists a node whose arcs the
 reader could not see. -reverse walks to what depends on the seeds, and then only
 an inward stop counts (see class). -depth N stops at N arcs (0 is unbounded).
+-rows (provisional) prints the JSON answer as JSON Lines instead: a header with
+the walk's flags, then node, arc, stopper (one row per stop) and coverage rows
+(schema closure-rows). The one coverage row covers the walk. A node with no node
+row is shown unreached, over the followed kinds, only when its state is vouched.
+-rows leaves out provenance, files_read and skipped, and refuses -format dot.
 -kinds picks the arc sources (default deps). -deps-kinds picks the deps edge
 kinds followed (import, embed, config-ref, build-input, include, exec; default
 import, embed, build-input, the load arcs; config-ref, include and exec are
@@ -183,6 +188,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	depth := flags.Int("depth", 0, "stop at this many arcs from a seed (0 is unbounded)")
 	format := flags.String("format", "json", "json or dot")
 	goConfig := flags.String("go-config", "", "Go build configuration: GOOS/GOARCH/cgo0 or cgo1")
+	rows := flags.Bool("rows", false, "print JSON Lines graph rows (provisional)")
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
 	}
@@ -193,6 +199,8 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		return usageError{errors.New("-depth must not be negative")}
 	case *format != "json" && *format != "dot":
 		return usageError{fmt.Errorf("-format %q: want json or dot", *format)}
+	case *rows && *format == "dot":
+		return usageError{errors.New("-rows does not apply to -format dot")}
 	}
 	run, err := common.run()
 	if err != nil {
@@ -249,6 +257,20 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 			}
 		}
 		if err := depgraph.WriteDOTLabeled(out, reach, labels); err != nil {
+			return err
+		}
+	} else if *rows {
+		report := newClosureReport(b, tree, run.kinds, seeds, *reverse, *depth, reach)
+		answer := compose.GraphAnswer{
+			SchemaVersion: report.SchemaVersion, Reverse: report.Reverse, Depth: report.Depth,
+			Kinds: report.Kinds, DepsKinds: report.DepsKinds, Trusted: report.Trusted,
+			Nodes: report.Nodes, Arcs: report.Arcs, Stoppers: report.Stoppers,
+			Complete: report.Complete, TreeComplete: report.TreeComplete, DepthCut: report.DepthCut,
+		}
+		if run.goConfig != nil {
+			answer.GoConfig = string(*run.goConfig)
+		}
+		if err := compose.WriteGraphRows(out, answer); err != nil {
 			return err
 		}
 	} else {

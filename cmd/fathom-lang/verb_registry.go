@@ -21,7 +21,7 @@ type verbRecord struct {
 var verbs = map[string]verbRecord{}
 
 // fixedSchemas are the schema names of the verbs that main.go dispatches itself.
-var fixedSchemas = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "occurrences", "annotate", "dialects", "keys"}
+var fixedSchemas = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "occurrences", "annotate", "dialects", "keys"}
 
 // schemaFiles is where cmdSchema reads from.
 var schemaFiles fs.ReadFileFS = schemaFS

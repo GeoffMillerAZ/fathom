@@ -5,6 +5,15 @@ Package compose is provisional: it composes the dependency feeders of a tree
 graph of pkg/depgraph, and rolls file edges up to unit edges. It imports
 pkg/lang/view, so view never imports compose.
 
+CONSTANTS
+
+const GraphCoverageFamily coverage.Family = "closure"
+    GraphCoverageFamily is the fact family of a walk's coverage record.
+
+const GraphRowsVersion = 1
+    GraphRowsVersion is the version of the graph row shape. Provisional.
+
+
 FUNCTIONS
 
 func DepsKindNames() []string
@@ -21,6 +30,14 @@ func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, e
 
 func ValidRootName(name string) bool
     ValidRootName reports whether a name may name a root.
+
+func WriteGraphRows(w io.Writer, a GraphAnswer) error
+    WriteGraphRows writes a closure answer as JSON Lines: the header, then the
+    node, arc, stopper and coverage rows. Provisional.
+
+    The one coverage record speaks for the whole walk. A node absent from the
+    node rows is proven unreached over the followed kinds only when its state is
+    vouched.
 
 
 TYPES
@@ -90,6 +107,24 @@ func (b *Graph) Trusted() []string
 func (b *Graph) Unread(id string) bool
     Unread says a node was never read: absent from the graph, or stopped by
     not-read.
+
+type GraphAnswer struct {
+	SchemaVersion int
+	Reverse       bool
+	Depth         int
+	Kinds         []string
+	DepsKinds     []string
+	GoConfig      string
+	Trusted       []string
+	Nodes         []NodeOut
+	Arcs          []ArcOut
+	Stoppers      []StopperOut
+	Complete      bool
+	TreeComplete  bool
+	DepthCut      bool
+}
+    GraphAnswer is the closure answer the graph rows are written from. Its
+    slices are in the order of the nested closure document.
 
 type InputError struct{ Err error }
     InputError is a refusal of what the caller asked for, not of the tree.

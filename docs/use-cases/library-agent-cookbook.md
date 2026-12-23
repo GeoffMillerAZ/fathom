@@ -430,7 +430,7 @@ Trust a dialect for a question when its capability for that question is `proven`
 fathom-lang schema inventory
 ```
 
-The names `fathom-lang schema` prints are `at`, `check`, `closure`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
+The names `fathom-lang schema` prints are `at`, `check`, `closure`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
 
 **Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
 
@@ -556,6 +556,74 @@ the walk follows only the requested kinds. A directory whose membership depends
 on a dotted build tag keeps its stopper.
 
 **Unknown here.** Never conclude "nothing depends on this" or "this loads nothing else" from a set with `complete` false. Exit 0 means the question was answered, complete or not. Exit 1 says the tree read was incomplete or a seed was never read.
+
+### The same walk as rows, for recursive SQL
+
+`closure -rows` (provisional) prints the walk as JSON Lines: a header, then node, arc, stopper and coverage rows.
+
+```sh recipe=closure-rows
+fathom-lang closure -rows web/index.ts
+```
+
+Load each line as one `doc` of `graph_rows (doc TEXT)`. The views below run on SQLite and DuckDB.
+
+```sql recipe=sql-graph-setup
+CREATE VIEW graph_node AS SELECT doc->>'$.id' AS id, CAST(doc->>'$.depth' AS INTEGER) AS depth FROM graph_rows WHERE (doc->>'$.row') = 'node';
+CREATE VIEW graph_arc AS SELECT doc->>'$.from' AS src, doc->>'$.to' AS dst FROM graph_rows WHERE (doc->>'$.row') = 'arc';
+CREATE VIEW graph_coverage AS SELECT doc->>'$.family' AS family, doc->>'$.state' AS state FROM graph_rows WHERE (doc->>'$.row') = 'coverage';
+```
+
+Closure: walk the arcs from the seeds, which are the nodes at depth 0.
+
+```sql recipe=sql-graph-closure
+WITH RECURSIVE walk(id) AS (
+  SELECT id FROM graph_node WHERE depth = 0
+  UNION
+  SELECT a.dst FROM walk w JOIN graph_arc a ON a.src = w.id
+)
+SELECT id FROM walk ORDER BY id;
+```
+
+Reverse closure, over the rows of `closure -reverse -rows`: walk the arcs backwards.
+
+```sql recipe=sql-graph-reverse
+WITH RECURSIVE walk(id) AS (
+  SELECT id FROM graph_node WHERE depth = 0
+  UNION
+  SELECT a.src FROM walk w JOIN graph_arc a ON a.dst = w.id
+)
+SELECT id FROM walk ORDER BY id;
+```
+
+A node id is `f:PATH` for a file. Paths: every node on a shortest path between two files, over the rows of a forward walk from the first one. `step` is its distance from that file. No rows means the export holds no path, which is not proof that none exists.
+
+```sql recipe=sql-graph-path
+WITH RECURSIVE
+walk(id, step) AS (
+  SELECT id, 0 FROM graph_node WHERE id = 'f:web/index.ts'
+  UNION
+  SELECT a.dst, w.step + 1 FROM walk w JOIN graph_arc a ON a.src = w.id
+  WHERE w.step < (SELECT count(*) FROM graph_node)
+),
+dist AS (SELECT id, MIN(step) AS step FROM walk GROUP BY id),
+back(id, step) AS (
+  SELECT id, step FROM dist WHERE id = 'f:web/lib.ts'
+  UNION
+  SELECT d.id, d.step FROM back b JOIN graph_arc a ON a.dst = b.id JOIN dist d ON d.id = a.src AND d.step = b.step - 1
+)
+SELECT step, id FROM back ORDER BY step, id;
+```
+
+A negative answer ("X is not reached") must join the coverage row. Without a vouched row the answer is `unknown`.
+
+```sql recipe=sql-graph-not-reached
+SELECT CASE WHEN n.id IS NOT NULL THEN 'reached' WHEN c.state = 'vouched' THEN 'not reached' ELSE 'unknown' END AS answer
+FROM (SELECT 'f:pkg/a.go' AS id) AS q
+LEFT JOIN graph_node n ON n.id = q.id
+LEFT JOIN graph_coverage c ON c.family = 'closure';
+```
+
+**Unknown here.** `not reached` covers the followed kinds that the header names, from the seeds of this walk, within the claim `fathom-lang closure -h` states. It is not a claim about other kinds.
 
 ## 23. Is there an import cycle
 

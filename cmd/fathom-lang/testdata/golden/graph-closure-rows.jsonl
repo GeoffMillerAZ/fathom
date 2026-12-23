@@ -1,0 +1,6 @@
+{"row":"header","rows_version":1,"schema_version":1,"reverse":false,"depth":0,"kinds":["deps"],"deps_kinds":["build-input","embed","import"],"trusted":[]}
+{"row":"node","i":0,"id":"d:lib/","kind":"directory","path":"lib","key":"","name":"lib","depth":1}
+{"row":"node","i":1,"id":"f:main.go","kind":"file","path":"main.go","key":"","name":"main.go","depth":0}
+{"row":"arc","i":0,"from":"f:main.go","to":"d:lib/","kind":"deps","detail":"import","line":3}
+{"row":"stopper","i":0,"id":"d:lib/","class":"may","code":"directory-dependency","line":0,"reason":"the dependency names a directory: the graph ends here and does not read the files in it","inward":true}
+{"row":"coverage","i":0,"scope":"tree","family":"closure","state":"unvouched","grounds":["directory-dependency","incomplete"],"complete":false,"tree_complete":false,"depth_cut":false}

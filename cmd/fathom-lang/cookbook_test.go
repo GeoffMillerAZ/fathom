@@ -401,7 +401,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve",
+	"closure": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -650,6 +650,7 @@ exit "$rc"
 		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"rows":         {0, "rows", "jsonl", nil},
 		"deps-rows":    {0, "deps-rows", "jsonl", nil},
+		"closure-rows": {0, "closure-rows", "jsonl", nil},
 		"check-file": {0, "check", "json", func(t *testing.T, out, _ string) {
 			var doc struct {
 				Files []checkFile `json:"files"`
@@ -784,7 +785,8 @@ exit "$rc"
 		}},
 	}
 	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target",
-		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided", "sql-readability-setup", "sql-readability", "sql-readability-unread"}
+		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided", "sql-readability-setup", "sql-readability", "sql-readability-unread",
+		"sql-graph-setup", "sql-graph-closure", "sql-graph-reverse", "sql-graph-path", "sql-graph-not-reached"}
 
 	for _, v := range slices.Sorted(maps.Keys(verbTests)) {
 		for name, rc := range verbTests[v].Cases {
