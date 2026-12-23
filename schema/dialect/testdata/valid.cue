@@ -317,6 +317,7 @@ obsDoc: #Doc & {
 	]
 	facts: [
 		{from: "Route", select: "$.receiver", key: "receiver"},
+		{from: "Route", select: "$", key: "match.kinds", match: "kyverno"},
 		{from: "Route", select: "$.labels", key: "labels", map: true},
 	]
 }

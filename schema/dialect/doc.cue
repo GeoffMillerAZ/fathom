@@ -255,6 +255,9 @@ package dialect
 	select: #DocSelector
 	key:    string & !=""
 	map?:   bool
+	// match names the reader of an admission policy's target block, in place of
+	// a plain select. internal/extractor/matchfacts.go holds the same two names.
+	match?: "kyverno" | "gatekeeper"
 }
 
 #DocLabels: {
