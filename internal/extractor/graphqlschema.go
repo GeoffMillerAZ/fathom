@@ -80,6 +80,7 @@ type GraphQLDirective struct {
 type GraphQLSchema struct {
 	Types      map[string]*GraphQLType
 	Directives map[string]*GraphQLDirective
+	Applied    map[string]bool // the names of the directives the document applies, defined or not
 }
 
 type graphqlNode struct {
@@ -171,8 +172,11 @@ func ReadGraphQLSchema(ctx context.Context, src []byte) (*GraphQLSchema, string)
 			open = append(open, n)
 		}
 	}
-	r := graphqlReader{src: src, schema: &GraphQLSchema{Types: map[string]*GraphQLType{}, Directives: map[string]*GraphQLDirective{}}}
+	r := graphqlReader{src: src, schema: &GraphQLSchema{Types: map[string]*GraphQLType{}, Directives: map[string]*GraphQLDirective{}, Applied: map[string]bool{}}}
 	r.definitions(root)
+	for _, d := range root.all("directive") {
+		r.schema.Applied[r.name(d).Name] = true
+	}
 	if len(r.schema.Types)+len(r.schema.Directives) == 0 && r.operations && !r.typeSystem {
 		return nil, GraphQLOperationsOnly
 	}

@@ -742,10 +742,10 @@ type GraphQLDiff struct {
 
 func DiffGraphQLSchema(ctx context.Context, before, after []byte) GraphQLDiff
     DiffGraphQLSchema compares two GraphQL schema documents and classes each
-    change by the rules of graphql-js. A change that touches a type its document
-    uses and does not define is unknown, because a schema may span files.
-    Descriptions, applied directives and the schema's root operation types are
-    not compared.
+    change by the rules of graphql-js. A change that touches a type or a
+    directive its document uses and does not define is unknown, because a schema
+    may span files. Descriptions, applied directives and the schema's root
+    operation types are not compared.
 
 type GraphQLUnread struct {
 	Side   string `json:"side"`

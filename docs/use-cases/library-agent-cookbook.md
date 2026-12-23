@@ -516,7 +516,7 @@ old=$(mktemp) && printf 'type Query { a: Int b: Int }\n' > "$old"
 printf 'type Query { a: String }\n' | fathom-lang delta -schema -path schema.graphql "$old" -
 ```
 
-Each change names its `type` and `field` with `old_line` and `new_line`, and never a default's value. A change that touches a type its document uses and does not define is `unknown`, because a schema may span files. A syntax error makes `state` unknown with `changes` null and exits 1. Descriptions, applied directives and the schema's root operation types are not compared. The pinned grammar does not read `DIRECTIVE_DEFINITION` as a directive location, so such a file is a syntax error. The output validates against `fathom-lang schema delta-graphql`.
+Each change names its `type` and `field` with `old_line` and `new_line`, and never a default's value. A change that touches a type or a directive its document uses and does not define is `unknown`, because a schema may span files. A syntax error makes `state` unknown with `changes` null and exits 1. Descriptions, applied directives and the schema's root operation types are not compared. The pinned grammar does not read `DIRECTIVE_DEFINITION` as a directive location, so such a file is a syntax error. The output validates against `fathom-lang schema delta-graphql`.
 
 ## One document to write a policy check from
 

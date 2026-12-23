@@ -64,6 +64,22 @@ func TestDiffGraphQLSchemaUnknownForUndefinedTypes(t *testing.T) {
 	}
 }
 
+func TestDiffGraphQLSchemaUnknownForUndefinedDirectives(t *testing.T) {
+	const gone = "directive @auth(role: String) on FIELD_DEFINITION\n"
+	for _, c := range []struct{ before, after, want string }{
+		{gone + "type Query { a: Int @auth }", "type Query { a: Int @auth }", "unknown DIRECTIVE_REMOVED @auth    undefined_directive"},
+		{gone + "type Query { a: Int }", "type Query { a: Int }\nschema @auth { query: Query }", "unknown DIRECTIVE_REMOVED @auth    undefined_directive"},
+		{gone + "type Query { a: Int }", "type Query { a(x: Int @auth): Int }", "unknown DIRECTIVE_REMOVED @auth    undefined_directive"},
+		{gone + "type Query { a: Int @auth }", "type Query { a: Int }", "breaking DIRECTIVE_REMOVED @auth    "},
+		{"type Query { a: Int @auth }", gone + "type Query { a: Int @auth }", "unknown DIRECTIVE_ADDED @auth    undefined_directive"},
+	} {
+		rows := graphqlRows(graphqlDiff(c.before, c.after))
+		if !slices.ContainsFunc(rows, func(r string) bool { return r == c.want }) {
+			t.Errorf("%q to %q: got %q, want %q", c.before, c.after, rows, c.want)
+		}
+	}
+}
+
 func TestDiffGraphQLSchemaRepeatedFieldAndEscapes(t *testing.T) {
 	const once = `type Query { "say \"hi\"" a(x: String = "a\nb"): Int }`
 	got := graphqlDiff(once, `type Query { """a \""" quote""" a(x: String = """

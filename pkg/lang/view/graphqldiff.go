@@ -59,8 +59,11 @@ type graphqlSide struct {
 	used map[string]int
 }
 
-// open says that the document uses a type it does not define.
+// open says that the document uses a type, or applies a directive written "@name", that it does not define.
 func (s graphqlSide) open(name string) bool {
+	if directive, ok := strings.CutPrefix(name, "@"); ok {
+		return s.Applied[directive] && s.Directives[directive] == nil
+	}
 	if _, ok := s.used[name]; !ok || slices.Contains(graphqlScalars, name) {
 		return false
 	}
@@ -152,8 +155,8 @@ func graphqlBuiltinDirectives() []*extractor.GraphQLDirective {
 }
 
 // DiffGraphQLSchema compares two GraphQL schema documents and classes each change by the rules of graphql-js. A
-// change that touches a type its document uses and does not define is unknown, because a schema may span files.
-// Descriptions, applied directives and the schema's root operation types are not compared.
+// change that touches a type or a directive its document uses and does not define is unknown, because a schema may
+// span files. Descriptions, applied directives and the schema's root operation types are not compared.
 func DiffGraphQLSchema(ctx context.Context, before, after []byte) GraphQLDiff {
 	old, oldReason := readGraphQLSide(ctx, before)
 	new, newReason := readGraphQLSide(ctx, after)
@@ -182,11 +185,14 @@ type graphqlDiffer struct {
 	changes  []GraphQLChange
 }
 
-// add records a change that touches the named types.
+// add records a change that touches the named types and directives.
 func (d *graphqlDiffer) add(c GraphQLChange, types ...string) {
 	for _, name := range types {
 		if name = graphqlBase(name); d.old.open(name) || d.new.open(name) {
 			c.Class, c.Reason = GraphQLUnknown, "undefined_type"
+			if strings.HasPrefix(name, "@") {
+				c.Reason = "undefined_directive"
+			}
 		}
 	}
 	d.changes = append(d.changes, c)
@@ -374,10 +380,10 @@ func (d *graphqlDiffer) directives() {
 	all := func(s graphqlSide) []*extractor.GraphQLDirective { return slices.Collect(maps.Values(s.Directives)) }
 	removed, both, added := graphqlPairs(all(d.old), all(d.new), func(v *extractor.GraphQLDirective) string { return v.Name })
 	for _, v := range removed {
-		d.add(GraphQLChange{Kind: "DIRECTIVE_REMOVED", Class: GraphQLBreaking, Type: "@" + v.Name, OldLine: v.Line})
+		d.add(GraphQLChange{Kind: "DIRECTIVE_REMOVED", Class: GraphQLBreaking, Type: "@" + v.Name, OldLine: v.Line}, "@"+v.Name)
 	}
 	for _, v := range added {
-		d.add(GraphQLChange{Kind: "DIRECTIVE_ADDED", Class: GraphQLSafe, Type: "@" + v.Name, NewLine: v.Line})
+		d.add(GraphQLChange{Kind: "DIRECTIVE_ADDED", Class: GraphQLSafe, Type: "@" + v.Name, NewLine: v.Line}, "@"+v.Name)
 	}
 	for _, p := range both {
 		was, is := p[0], p[1]

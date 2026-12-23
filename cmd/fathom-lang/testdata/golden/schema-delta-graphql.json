@@ -114,6 +114,7 @@
         "reason": {
           "enum": [
             "undefined_type",
+            "undefined_directive",
             "no_rule"
           ]
         }
