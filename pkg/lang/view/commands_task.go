@@ -140,7 +140,7 @@ type taskWalk struct {
 // taskContext is what the includes above a file give its tasks.
 type taskContext struct {
 	namespace []string
-	internal  bool
+	hidden    bool
 }
 
 // taskLeaf is a task with its directory still relative to an include.
@@ -195,7 +195,7 @@ func (w *taskWalk) file(name string, members [][2]*yaml.Node, context taskContex
 			key, value := pair[0], yamlTarget(pair[1])
 			command := Command{
 				Tool: ToolTask, Entry: w.entry.Path, File: name, Line: key.Line,
-				Namespace: strings.Join(context.namespace, ":"), Callable: !context.internal,
+				Namespace: strings.Join(context.namespace, ":"), Callable: !context.hidden,
 			}
 			if strings.Contains(key.Value, "{{") {
 				command.NameUnknown = "variable"
@@ -304,7 +304,7 @@ func (w *taskWalk) include(from string, key, value *yaml.Node, context taskConte
 			base = taskDir{path: path.Dir(from), rooted: true}.join(taskDir{path: writtenDir})
 		}
 	}
-	next := taskContext{namespace: slices.Clone(context.namespace), internal: context.internal || internal}
+	next := taskContext{namespace: slices.Clone(context.namespace), hidden: context.hidden || internal}
 	if !flatten {
 		if strings.Contains(key.Value, "{{") {
 			w.gap(from, line, "variable-namespace")
