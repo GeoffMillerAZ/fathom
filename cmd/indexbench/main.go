@@ -32,6 +32,7 @@
 // lang-tracker (docs/languages.md rendered from the queue and readings),
 // lang-next (the open queue items, eligible or blocked, §13.0 step 2),
 // cell-next (the open cells of a band, profile and state, language-bringup §6),
+// cell-grade (one cell's evidence tests and level comparison),
 // lang-disclosure (the connector's unsupported-language table, LB-F25) and
 // lang-react (the React kinds of the TS/JS dialects, LB-F379).
 //
@@ -112,6 +113,9 @@ func mainRun(args []string, stdout, stderr io.Writer) int {
 	}
 	if len(args) > 0 && args[0] == "cell-next" {
 		return cmdCellNext(args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "cell-grade" {
+		return cmdCellGrade(args[1:], stdout, stderr)
 	}
 	if len(args) > 0 && args[0] == "lang-pin" {
 		return cmdLangPin(args[1:], stdout, stderr)
