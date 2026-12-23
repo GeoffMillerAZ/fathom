@@ -1,0 +1,102 @@
+{
+  "MODULE.bazel": [
+    {
+      "line": 5,
+      "rule": "http_file",
+      "name": "used",
+      "integrity": "none"
+    },
+    {
+      "line": 7,
+      "rule": "archive_override",
+      "name": "a",
+      "integrity": "integrity"
+    },
+    {
+      "line": 9,
+      "rule": "git_override",
+      "name": "g",
+      "integrity": "commit"
+    }
+  ],
+  "deps.bzl": [
+    {
+      "line": 8,
+      "rule": "http_archive",
+      "name": "pinned",
+      "integrity": "sha256"
+    },
+    {
+      "line": 13,
+      "rule": "http_archive",
+      "name": "sri",
+      "integrity": "integrity"
+    },
+    {
+      "line": 14,
+      "rule": "http_archive",
+      "name": "empty",
+      "integrity": "none"
+    },
+    {
+      "line": 15,
+      "rule": "http_file",
+      "name": "variable",
+      "integrity": "expression"
+    },
+    {
+      "line": 20,
+      "rule": "http_jar",
+      "name": "renamed",
+      "integrity": "none"
+    },
+    {
+      "line": 21,
+      "rule": "http_archive",
+      "name": "splat",
+      "integrity": "unknown"
+    },
+    {
+      "line": 22,
+      "rule": "http_archive",
+      "name": "splat_pinned",
+      "integrity": "sha256"
+    },
+    {
+      "line": 23,
+      "rule": "http_archive",
+      "name": "",
+      "integrity": "expression"
+    },
+    {
+      "line": 24,
+      "rule": "git_repository",
+      "name": "both",
+      "integrity": "commit"
+    },
+    {
+      "line": 25,
+      "rule": "git_repository",
+      "name": "tagged",
+      "integrity": "none"
+    },
+    {
+      "line": 26,
+      "rule": "git_repository",
+      "name": "branch",
+      "integrity": "none"
+    },
+    {
+      "line": 27,
+      "rule": "git_repository",
+      "name": "param",
+      "integrity": "expression"
+    },
+    {
+      "line": 28,
+      "rule": "http_file",
+      "name": "none_value",
+      "integrity": "none"
+    }
+  ]
+}

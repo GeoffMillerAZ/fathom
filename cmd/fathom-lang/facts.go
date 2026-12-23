@@ -116,13 +116,14 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	files, skipped, count := readTreeFiles(ctx, repo, limits, memory)
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 	for i, file := range files {
-		if file.Err != "" || file.Result.Dialect != "generic-json" || file.Result.Skipped != "" {
+		if file.Err != "" || file.Result.Language != "bazel" && (file.Result.Dialect != "generic-json" || file.Result.Skipped != "") {
 			continue
 		}
 		if src, err := budget.readFile(repo, file.Path); err != nil {
 			files[i].Result.Incomplete = true
 		} else {
 			discloseJSONManifest(&files[i].Result, src)
+			discloseBazelFetches(file.Path, &files[i].Result, src)
 		}
 	}
 	report, inputs := projectFacts(files, matrix)
@@ -231,6 +232,7 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 		for _, unknown := range result.Unresolved {
 			if admittedPolicyFact(result.Dialect, unknown.Edge) || result.Dialect == "dockerfile" && unknown.Edge == "docker.from" ||
 				result.Dialect == "dockerfile" && (unknown.Edge == "docker.add" || unknown.Edge == "docker.run") ||
+				result.Dialect == "bazel" && unknown.Edge == "bazel.fetch" ||
 				result.Dialect == "generic-json" && unknown.Edge == "k8s.env" {
 				row.Unresolved = append(row.Unresolved, factsUnknown{unknown.From, unknown.Edge, unknown.Reason, unknown.Line})
 			}
@@ -256,6 +258,9 @@ func admittedPolicyFact(dialect, key string) bool {
 	}
 	if strings.HasPrefix(key, "docker.add.") || strings.HasPrefix(key, "docker.download.") {
 		return dialect == "dockerfile"
+	}
+	if strings.HasPrefix(key, "bazel.fetch.") {
+		return dialect == "bazel"
 	}
 	if strings.HasPrefix(key, "k8s.env.") || strings.HasPrefix(key, "k8s.envfrom.") {
 		return dialect == "kubernetes"

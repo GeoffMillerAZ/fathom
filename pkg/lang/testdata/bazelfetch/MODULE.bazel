@@ -1,0 +1,2 @@
+archive_override(module_name = "a", urls = [])
+git_override(module_name = "g", tag = "v1")

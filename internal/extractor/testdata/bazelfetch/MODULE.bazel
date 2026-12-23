@@ -1,0 +1,11 @@
+module(name = "m")
+
+fetch = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+fetch(name = "used", url = "https://example.test/u")
+
+archive_override(module_name = "a", integrity = "sha256-AAAA", urls = [])
+
+git_override(module_name = "g", commit = "2222222222222222222222222222222222222222", remote = "https://example.test/g.git")
+
+single_version_override(module_name = "s", version = "1")

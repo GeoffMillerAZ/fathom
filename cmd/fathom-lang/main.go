@@ -663,6 +663,7 @@ func readOneSource(ctx context.Context, r *lang.Reader, rootAbs string, sibs []s
 		return fileResult{Path: shown, Error: err.Error()}, nil, nil
 	}
 	discloseJSONManifest(&got, src)
+	discloseBazelFetches(shown, &got, src)
 	return fileResult{Path: shown, Result: &got}, src, nil
 }
 

@@ -1,0 +1,15 @@
+[
+  {"subject": "grpc-grpc", "repository": "grpc/grpc", "revision": "3252a89f10d8e92997862167ca7d095ecda85973"},
+  {"subject": "bazelbuild-rules_go", "repository": "bazelbuild/rules_go", "revision": "d8f65021c8677051eb4478ed644b61d9fbc55e2f"},
+  {"subject": "bazelbuild-rules_foreign_cc", "repository": "bazelbuild/rules_foreign_cc", "revision": "aa554e6002e686a95ef08d93f2f205c4d299c8e0"},
+  {"subject": "bazelbuild-rules_python", "repository": "bazelbuild/rules_python", "revision": "4dda51d39c0ed164b4010b9130d840d23f088bd2"},
+  {"subject": "envoyproxy-envoy", "repository": "envoyproxy/envoy", "revision": "e213f464e20bf2aef2a3adff10e59657b4db3c4f"},
+  {"subject": "protocolbuffers-protobuf", "repository": "protocolbuffers/protobuf", "revision": "7387f0236a926e0abef385adf4e4f5582fa60840"},
+  {"subject": "bazelbuild-examples", "repository": "bazelbuild/examples", "revision": "51f2529d32622bc99e8fee425b8b54b39dc382c1"},
+  {"subject": "bazelbuild-rules_java", "repository": "bazelbuild/rules_java", "revision": "2de80881565d0eaf56e683e85cfd2aabaf3c7b97"},
+  {"subject": "bazelbuild-rules_scala", "repository": "bazelbuild/rules_scala", "revision": "ce436061f31534eb468dcf4e173a07efdc4ed439"},
+  {"subject": "bazelbuild-rules_nodejs", "repository": "bazelbuild/rules_nodejs", "revision": "ebc3586744d23f30007fdf11dcfbb12543fb4879"},
+  {"subject": "bazelbuild-bazel", "repository": "bazelbuild/bazel", "revision": "857efc94bb6ef074278095a9c5588b577c00e6c9"},
+  {"subject": "google-ai-edge-mediapipe", "repository": "google-ai-edge/mediapipe", "revision": "1d6adcb9e6270c3345c21b32f059ebdeaa2c5a6a"},
+  {"subject": "tensorflow-serving", "repository": "tensorflow/serving", "revision": "a4ffde3d2b5ba89a2eaabfd9d13e217d6c89012d"}
+]

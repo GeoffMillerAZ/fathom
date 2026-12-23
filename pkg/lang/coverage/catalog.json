@@ -1,5 +1,8 @@
 {"schema_version": 1, "keys": [
 {"template": "annotations.{name...}", "surface": "fact", "dialects": ["prometheus"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["unmeasured-reader"]}},
+{"template": "bazel.fetch[].integrity", "surface": "fact", "dialects": ["bazel"], "tier": "provisional", "domain": {"kind": "set", "values": ["commit", "expression", "integrity", "none", "sha256", "unknown"]}, "absent": {"meaning": "not_present", "grounds": []}},
+{"template": "bazel.fetch[].name", "surface": "fact", "dialects": ["bazel"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression"]}},
+{"template": "bazel.fetch[].rule", "surface": "fact", "dialects": ["bazel"], "tier": "provisional", "domain": {"kind": "set", "values": ["archive_override", "git_override", "git_repository", "http_archive", "http_file", "http_jar"]}, "absent": {"meaning": "not_present", "grounds": []}},
 {"template": "compose.build.context", "surface": "fact", "dialects": ["docker-compose"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression", "unsupported-form"]}},
 {"template": "compose.build.context_class", "surface": "fact", "dialects": ["docker-compose"], "tier": "provisional", "domain": {"kind": "class", "values": ["defaulted", "expression", "literal", "unknown"]}, "absent": {"meaning": "not_present", "grounds": []}},
 {"template": "compose.build.dockerfile", "surface": "fact", "dialects": ["docker-compose"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression", "unsupported-form"]}},
