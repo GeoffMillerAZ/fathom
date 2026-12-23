@@ -332,6 +332,18 @@ func (f *pyFile) use(n *pyNode, member string, bound, called bool, args []callAr
 	f.uses = append(f.uses, use)
 }
 
+// isOS reports an expression that names the os module itself.
+func (f *pyFile) isOS(n *pyNode, scope *pyScope) (bound, ok bool) {
+	for n.kind == "parenthesized_expression" && len(n.kids) == 1 {
+		n = n.kids[0]
+	}
+	if n.kind != "identifier" {
+		return false, false
+	}
+	value, bound, ok := f.lookup(scope, f.text(n))
+	return bound, ok && value == pyOS
+}
+
 // read records the uses. store marks a target of an assignment or a deletion.
 func (f *pyFile) read(n *pyNode, scope *pyScope, store bool) {
 	if inner := f.scopes[n]; inner != nil && n.kind != "function_definition" && n.kind != "class_definition" {
@@ -396,6 +408,11 @@ func (f *pyFile) read(n *pyNode, scope *pyScope, store bool) {
 			}
 		}
 		return
+	case "named_expression":
+		for i, kid := range n.kids {
+			f.read(kid, scope, i == 0)
+		}
+		return
 	case "delete_statement", "as_pattern_target":
 		store = true
 	case "pattern_list", "tuple_pattern", "list_pattern", "tuple", "list", "list_splat_pattern",
@@ -435,7 +452,15 @@ func (f *pyFile) read(n *pyNode, scope *pyScope, store bool) {
 			return
 		}
 		if n.kind == "attribute" && len(n.kids) == 2 {
-			f.read(n.kids[0], scope, false)
+			// A named member of os is not the environment.
+			if _, ok := f.isOS(n.kids[0], scope); !ok {
+				f.read(n.kids[0], scope, false)
+			}
+			return
+		}
+		// os passed on as a value may have its environ read where this reader does not follow.
+		if _, ok := f.isOS(n, scope); ok && !store {
+			f.use(n, pyEnviron, false, false, nil)
 		}
 		return
 	default:

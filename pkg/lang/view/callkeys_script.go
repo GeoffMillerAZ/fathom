@@ -384,6 +384,72 @@ func (f *jsFile) process(n *pyNode, scope *jsScope) (bound, ok bool) {
 	return false, false
 }
 
+// escapes reports an expression whose value is the process. A name that only local declarations
+// bind is some other thing.
+func (f *jsFile) escapes(n *pyNode, scope *jsScope) bool {
+	n = bare(n)
+	if n.kind != "identifier" && n.kind != "shorthand_property_identifier" {
+		_, ok := f.process(n, scope)
+		return ok
+	}
+	if f.declared[n] {
+		return false
+	}
+	name := f.text(n)
+	for s := scope; s != nil; s = s.parent {
+		if values := s.names[name]; len(values) > 0 {
+			return slices.Contains(values, jsProcess)
+		}
+	}
+	return name == jsProcess
+}
+
+// tested gives the operands of a node whose value is only examined, never passed on.
+func (f *jsFile) tested(n *pyNode) []*pyNode {
+	if len(n.kids) == 0 {
+		return nil
+	}
+	switch n.kind {
+	case "unary_expression":
+		// delete writes its operand, which target reads.
+		if strings.HasPrefix(f.text(n), "delete") {
+			break
+		}
+		return n.kids[:1]
+	case "if_statement", "while_statement", "ternary_expression":
+		return n.kids[:1]
+	case "do_statement":
+		return n.kids[len(n.kids)-1:]
+	case "binary_expression":
+		if len(n.kids) != 2 {
+			break
+		}
+		switch strings.TrimSpace(string(f.source[n.kids[0].end:n.kids[1].start])) {
+		case "==", "===", "!=", "!==", "instanceof", "in":
+			return n.kids
+		case "&&":
+			return n.kids[:1]
+		}
+	}
+	return nil
+}
+
+// examine reads an operand that is only tested. Both sides of a tested && or || are tested too.
+func (f *jsFile) examine(n *pyNode, scope *jsScope) {
+	if f.escapes(n, scope) {
+		return
+	}
+	if b := bare(n); b.kind == "binary_expression" && len(b.kids) == 2 {
+		switch strings.TrimSpace(string(f.source[b.kids[0].end:b.kids[1].start])) {
+		case "&&", "||":
+			f.examine(b.kids[0], scope)
+			f.examine(b.kids[1], scope)
+			return
+		}
+	}
+	f.read(n, scope)
+}
+
 // env reports an expression that names the whole environment.
 func (f *jsFile) env(n *pyNode, scope *jsScope) (bound, ok bool) {
 	n = bare(n)
@@ -413,9 +479,9 @@ func (f *jsFile) target(n *pyNode, scope *jsScope) {
 	}
 	switch n.kind {
 	case "member_expression", "subscript_expression":
-		for _, kid := range parts(n) {
-			// An item of env is stored through, not read.
-			if _, ok := f.env(kid, scope); !ok {
+		for i, kid := range parts(n) {
+			// An item of env or a member of process is stored through, not read.
+			if _, ok := f.env(kid, scope); !ok && (i > 0 || !f.escapes(kid, scope)) {
 				f.read(kid, scope)
 			}
 		}
@@ -477,10 +543,47 @@ func (f *jsFile) pull(pattern, source *pyNode, scope *jsScope) bool {
 		if kid.kind == "pair_pattern" && len(kid.kids) == 2 && f.key(kid.kids[0]).value == jsEnv && kid.kids[1].kind == "object_pattern" {
 			f.destructure(kid.kids[1], bound, scope)
 		} else {
+			if f.escapes(source, scope) && f.losesEnv(kid, scope) {
+				f.use(kid, "env", false)
+			}
 			f.read(kid, scope)
 		}
 	}
 	return true
+}
+
+// losesEnv reports an entry of a pattern over process that may take env into a name the reader
+// does not follow.
+func (f *jsFile) losesEnv(kid *pyNode, scope *jsScope) bool {
+	name := kid
+	switch kid.kind {
+	case "rest_pattern":
+		return true
+	case "pair_pattern":
+		if len(kid.kids) != 2 {
+			return false
+		}
+		if key := f.key(kid.kids[0]); key.literal && key.value != jsEnv {
+			return false
+		}
+		name = kid.kids[1]
+	case "object_assignment_pattern":
+		if len(kid.kids) != 2 {
+			return false
+		}
+		name = kid.kids[0]
+		if f.text(name) != jsEnv {
+			return false
+		}
+	case "shorthand_property_identifier_pattern":
+		if f.text(name) != jsEnv {
+			return false
+		}
+	default:
+		return false
+	}
+	value, _, ok := f.lookup(scope, f.text(name))
+	return !ok || value != jsEnv
 }
 
 // read records the uses of the environment under a node.
@@ -495,6 +598,20 @@ func (f *jsFile) read(n *pyNode, scope *jsScope) {
 	if typeOnly(n.kind) {
 		return
 	}
+	if f.escapes(n, scope) {
+		f.use(bare(n), "env", false)
+		return
+	}
+	if tested := f.tested(n); tested != nil {
+		for _, kid := range n.kids {
+			if slices.Contains(tested, kid) {
+				f.examine(kid, scope)
+			} else {
+				f.read(kid, scope)
+			}
+		}
+		return
+	}
 	switch n.kind {
 	case "import_statement", "export_specifier":
 		return
@@ -502,6 +619,16 @@ func (f *jsFile) read(n *pyNode, scope *jsScope) {
 		if object, key, ok := f.member(n); ok {
 			if bound, ok := f.env(object, scope); ok {
 				f.use(n, "env[]", bound, key)
+				if n.kind == "subscript_expression" {
+					f.read(parts(n)[1], scope)
+				}
+				return
+			}
+			if f.escapes(object, scope) {
+				// A computed member of process may be env. A named one is not.
+				if !key.literal {
+					f.use(n, "env", false)
+				}
 				if n.kind == "subscript_expression" {
 					f.read(parts(n)[1], scope)
 				}
