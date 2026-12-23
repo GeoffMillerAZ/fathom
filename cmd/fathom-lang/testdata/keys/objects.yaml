@@ -90,3 +90,8 @@ apiVersion: "v1"
 kind: "Pod"
 metadata: {"name": "env-bad"}
 spec: {"containers": [{"name": "c", "image": "example.com/a:1", "envFrom": [{"configMapRef": {"name": "$(C)"}}]}]}
+---
+apiVersion: "v1"
+kind: "Pod"
+metadata: {"name": "env-literal"}
+spec: {"containers": [{"name": "c", "image": "example.com/a:1", "env": [{"name": "DB_PASSWORD", "value": "example"}]}]}
