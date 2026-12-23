@@ -196,6 +196,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			measured = []string{"links"}
 		case "syntax_check":
 			measured = []string{"check"}
+		case "unit_directories":
+			measured = []string{"unit"}
 		default:
 			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
 		}
@@ -234,6 +236,8 @@ func resolve(read readSource, r rule) (fact, error) {
 				return f, readErr
 			}
 			f.Coverage, f.State, f.Reason, err = resolveSyntaxCheck(b, receipt, r.Dialects, f.Reason)
+		case "unit_directories":
+			f.Coverage, err = unitCoverage(b, r.CountMatch)
 		case "resolved_link_sites":
 			var residue string
 			f.Coverage, residue, err = resolvedLinkSitesCoverage(b, r.CountMatch)
@@ -350,6 +354,21 @@ func fileCoverage(b []byte, pattern string) (*coverage, error) {
 		return nil, fmt.Errorf("invalid B4 counts")
 	}
 	return &coverage{"complete_files", n, d, float64(n) / float64(d), ""}, nil
+}
+
+// unitCoverage is the share of the directories a reading looked at whose unit
+// members agreed with the native listing. A directory the reader left
+// incomplete is in the total and not in the share.
+func unitCoverage(b []byte, pattern string) (*coverage, error) {
+	counts, err := namedCounts(b, pattern, "agreed", "directories")
+	if err != nil {
+		return nil, err
+	}
+	n, d := counts[0], counts[1]
+	if d <= 0 || n > d {
+		return nil, fmt.Errorf("invalid unit membership counts")
+	}
+	return &coverage{"unit_directories", n, d, float64(n) / float64(d), ""}, nil
 }
 
 func fingerprintEligibleSymbolsCoverage(b []byte, pattern string) (*coverage, error) {

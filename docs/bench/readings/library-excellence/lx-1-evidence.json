@@ -145,6 +145,24 @@
   ],
   "evidence": [
     {
+      "dialects": ["go"],
+      "name": "unit",
+      "state": "partial",
+      "reason": "Go package and test unit members equal go list on the graded directories. A directory with a build line, a target suffix, a cgo import, a package clause conflict or an unread header reads incomplete and is not graded.",
+      "scope": "282 directories and 6 go.mod files of six public modules, one host, default build.",
+      "reading": "unit_directories",
+      "count_match": "(?m)^\\| Directories whose members agree \\| (?P<agreed>[0-9]+) \\| (?P<directories>[0-9]+) \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md"
+        },
+        {
+          "path": "pkg/depgraph/compose/rollup_native_test.go",
+          "test": "TestRollupNativeGoList"
+        }
+      ]
+    },
+    {
       "dialects": [
         "cmake"
       ],
@@ -2458,6 +2476,7 @@
     }
   ],
   "view_evidence": [
+    {"view": "rollup", "dialect": "go", "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md", "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."},
     {
       "view": "review",
       "dialect": "go",

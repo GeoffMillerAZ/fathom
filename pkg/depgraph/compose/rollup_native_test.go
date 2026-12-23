@@ -82,6 +82,9 @@ func TestRollupNativeGoList(t *testing.T) {
 	}
 	t.Logf("K1 %d/%d packages (rule 6 excluded %d, rule 8 excluded %d, no native answer %d); K2 %d/%d go.mod; %s",
 		summary.PackagesAgree, summary.Packages, summary.RuleSix, summary.RuleEight, summary.NoAnswer, summary.ModulesAgree, summary.Modules, summary.Toolchain)
+	if len(subjects) != 0 && summary.Packages == 0 {
+		t.Error("no package directory was graded")
+	}
 	for _, s := range summary.Subjects {
 		for _, m := range append(slices.Clone(s.PackageMisses), s.ModuleMisses...) {
 			t.Errorf("%s: %s", s.Name, m)

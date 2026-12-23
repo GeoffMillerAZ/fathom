@@ -163,11 +163,6 @@
   },
   {
     "dialect": "go",
-    "capability": "unit",
-    "row": "LX-41"
-  },
-  {
-    "dialect": "go",
     "capability": "unresolved",
     "row": "LX-12"
   },

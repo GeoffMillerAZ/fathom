@@ -2212,8 +2212,24 @@
       },
       {
         "name": "unit",
-        "state": "unmeasured",
-        "reason": "No unit membership is proven against a native listing for this dialect."
+        "state": "partial",
+        "reason": "Go package and test unit members equal go list on the graded directories. A directory with a build line, a target suffix, a cgo import, a package clause conflict or an unread header reads incomplete and is not graded.",
+        "scope": "282 directories and 6 go.mod files of six public modules, one host, default build.",
+        "coverage": {
+          "measure": "unit_directories",
+          "numerator": 282,
+          "denominator": 341,
+          "share": 0.8269794721407625
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md"
+          },
+          {
+            "path": "pkg/depgraph/compose/rollup_native_test.go",
+            "test": "TestRollupNativeGoList"
+          }
+        ]
       },
       {
         "name": "unresolved",
@@ -5145,6 +5161,11 @@
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reread on the admitted Go reader found zero M3 misses and 1,005 shared-item files on the forward direct-import and embed check, which supplies no cycles or paths grade.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "rollup",
+        "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md",
+        "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."
       },
       {
         "view": "review",
