@@ -1087,7 +1087,7 @@ Each row names one file, its role and the rule that decided it. Read `source` ro
 fathom-lang callkeys -table env
 ```
 
-Each site has its file, span, table row and class. Only a `literal` site prints its key. `looked_for` names the callees the table matches. The table covers Go, Python, TypeScript and JavaScript. Assigning or deleting a key in `os.environ` or `process.env` is not a read. Destructuring `process.env` reads each named key, and a rest element or a bare `process.env` reads the whole environment. `import.meta.env` is not read.
+Each site has its file, span, table row and class. Only a `literal` site prints its key. `looked_for` names the callees the table matches. The table covers Go, Python, TypeScript and JavaScript. In Go, `os.ExpandEnv` reads each name its literal writes, one site per name, and `syscall.Getenv` and `syscall.Environ` read as their `os` namesakes. `os.Expand` with another function is not read. Assigning or deleting a key in `os.environ` or `process.env` is not a read. Destructuring `process.env` reads each named key, and a rest element or a bare `process.env` reads the whole environment. `import.meta.env` is not read.
 
 The output validates against `fathom-lang schema callkeys`.
 

@@ -2,6 +2,7 @@ package view_test
 
 import (
 	"context"
+	"fmt"
 	"go/ast"
 	"go/importer"
 	"go/parser"
@@ -91,7 +92,7 @@ func TestReadCallKeysNamesWhatItDidNotRead(t *testing.T) {
 	for _, c := range got.LookedFor {
 		callees = append(callees, c.Callee)
 	}
-	if want := []string{"os.Environ", "os.Getenv", "os.LookupEnv", "process.env", "process.env[]", "os.environ", "os.environ.get", "os.environ[]", "os.getenv"}; !reflect.DeepEqual(callees, want) {
+	if want := []string{"os.Environ", "os.ExpandEnv", "os.Getenv", "os.LookupEnv", "syscall.Environ", "syscall.Getenv", "process.env", "process.env[]", "os.environ", "os.environ.get", "os.environ[]", "os.getenv"}; !reflect.DeepEqual(callees, want) {
 		t.Fatalf("looked for %q", callees)
 	}
 	if _, err := view.ReadCallKeys(context.Background(), fstest.MapFS{}, "nope", view.TreeOptions{}); err == nil {
@@ -197,5 +198,22 @@ func TestGoCallKeysAgreeWithTypeChecker(t *testing.T) {
 	}
 	if len(want) < 15 || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
+	}
+}
+
+func TestReadCallKeysReadsTheNamesOfAnExpandedTemplate(t *testing.T) {
+	got := readEnv(t, fstest.MapFS{"a.go": {Data: []byte("package p\nimport (\n\"os\"\n\"syscall\"\n)\nfunc f(s string) {\n" +
+		"os.ExpandEnv(\"$HOME/${CACHE}/$HOME/$1\")\nos.ExpandEnv(\"plain\")\nos.ExpandEnv(s)\n" +
+		"syscall.Getenv(\"SYS\")\nsyscall.Environ()\n}\n")}})
+	var seen []string
+	for _, s := range got.Sites {
+		seen = append(seen, fmt.Sprintf("%d %s %s %s", s.Range.Line, s.Row, s.Class, s.Key))
+	}
+	want := []string{
+		"7 go-os-expandenv literal HOME", "7 go-os-expandenv literal CACHE", "7 go-os-expandenv withheld ",
+		"9 go-os-expandenv computed ", "10 go-syscall-getenv literal SYS", "11 go-syscall-environ whole ",
+	}
+	if !slices.Equal(seen, want) {
+		t.Fatalf("got %q", seen)
 	}
 }

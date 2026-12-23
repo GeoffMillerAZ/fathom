@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"slices"
@@ -24,7 +25,7 @@ const (
 )
 
 // callRow is one row of a call table. A "key" form names its key in the argument KeyArg.
-// A "whole" form reads every key.
+// A "whole" form reads every key. A "template" form names keys inside the literal in KeyArg.
 type callRow struct {
 	ID      string `json:"id"`
 	Family  string `json:"family"`
@@ -138,6 +139,18 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 	return out, nil
 }
 
+// templateNames are the variables os.ExpandEnv looks up in template, each once,
+// in the order it first writes them.
+func templateNames(template string) (names []string) {
+	os.Expand(template, func(name string) string {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+		return ""
+	})
+	return names
+}
+
 // matchCallRows is the language-neutral engine. Sites come out in source order.
 func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse) []CallKeySite {
 	slices.SortFunc(uses, func(a, b callUse) int { return a.start - b.start })
@@ -158,6 +171,16 @@ func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse
 				site.Class = CallKeyWhole
 			case !use.called || row.KeyArg >= len(use.args) || !use.args[row.KeyArg].literal:
 				site.Class = CallKeyComputed
+			case row.Form == "template":
+				// The literal writes the names it reads: one site for each.
+				for _, name := range templateNames(use.args[row.KeyArg].value) {
+					named := site
+					if named.Class = CallKeyWithheld; printableKey(name) {
+						named.Class, named.Key = CallKeyLiteral, name
+					}
+					sites = append(sites, named)
+				}
+				continue
 			case !printableKey(use.args[row.KeyArg].value):
 				site.Class = CallKeyWithheld
 			default:
