@@ -351,6 +351,10 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		return nil, "target-not-in-tree"
 	}
 	var matches []LinkEnd
+	// identities holds, beside each match, the object it declares, and is empty
+	// for a Namespace, which many trees declare more than once.
+	var identities []string
+	declared := map[string]int{}
 	// A selected pod with no namespace lands wherever it is applied.
 	var unplaced bool
 	// A selected pod whose Namespace is not in the tree may or may not match.
@@ -415,6 +419,9 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if unavailable {
 			return nil, "needs-render"
 		}
+		identity := strings.Join([]string{candidate.fields["group"], candidate.fields["kind"], candidateNS, candidate.fields["name"]}, "/")
+		declared[identity]++
+		identities = append(identities, identity)
 		matches = append(matches, candidate.end)
 	}
 	if len(matches) == 0 && unplaced {
@@ -423,9 +430,24 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 	if len(matches) == 0 && namespaceAbsent {
 		return nil, "target-not-in-tree"
 	}
+	// Two declarations of one object cannot both be in a cluster, so neither
+	// is the one selected.
+	var single []LinkEnd
+	for i, identity := range identities {
+		if declared[identity] == 1 {
+			single = append(single, matches[i])
+		}
+	}
+	ambiguous := len(single) < len(identities)
+	if ambiguous {
+		matches = single
+	}
 	// A custom kind that matches is named unknown beside the pods that do.
 	if custom {
 		return matches, "not-read"
+	}
+	if ambiguous {
+		return matches, "ambiguous"
 	}
 	return matches, ""
 }
