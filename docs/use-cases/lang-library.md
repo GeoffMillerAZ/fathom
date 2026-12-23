@@ -381,6 +381,7 @@ holdout. See the [development reading](../bench/readings/library-excellence/lx-5
 
 ```sh
 fathom-lang delta before.go after.go
+fathom-lang delta -parameters before.py after.py
 git show HEAD^:app.go | fathom-lang delta -path app.go - app.go
 ```
 

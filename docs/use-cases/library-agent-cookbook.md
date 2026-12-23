@@ -503,6 +503,8 @@ git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
 
 **Unknown here.** `residuals` counts what the exact comparison could not cover, with the side counts (`reference`, `fact` and `unresolved` records are `outside-exact-scope`, here 2 references before and 3 after), so a count is an observation and not a claim of change. `partial` true means a snapshot was incomplete or skipped and the symbols were not compared (`partial-input`). Two snapshots in different dialects are `dialect-changed`, with no entries. Other dialects are not measured.
 
+`delta -parameters OLD NEW` (experimental) adds `parameters` for Python: in `functions`, each function or method present on both sides with the parameters `added`, `removed`, `moved`, `kind_changed`, `default_changed`, `annotation_changed`, `made_required` or `made_optional`. It prints names, positions and lines, never a default or an annotation. `absorbed_by` marks a removed parameter that `*args` or `**kwargs` still accepts and `compatible` marks a kind change that keeps earlier calls. `unknown` names what was not compared and why: `overload`, `rebound`, `decorator`, `decorator-changed`, `generated-init`, or a whole file with `functions` null.
+
 `delta -schema` (provisional) compares two GraphQL schema documents instead, and classes each change `breaking`, `dangerous`, `safe` or `unknown` by the rules of graphql-js. Here the old document comes from a temporary file and the new one from standard input.
 
 ```sh recipe=delta-graphql

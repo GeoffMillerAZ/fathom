@@ -20,14 +20,16 @@ type deltaInput struct {
 	Logical string
 	Stdin   []byte
 	Schema  bool
+	Params  bool
 }
 
 type deltaReport struct {
 	SchemaVersion int `json:"schema_version"`
 	view.DeltaDoc
-	BeforeError string `json:"before_error,omitempty"`
-	AfterError  string `json:"after_error,omitempty"`
-	Error       string `json:"error,omitempty"`
+	Parameters  *view.PythonParameterDoc `json:"parameters,omitempty"`
+	BeforeError string                   `json:"before_error,omitempty"`
+	AfterError  string                   `json:"after_error,omitempty"`
+	Error       string                   `json:"error,omitempty"`
 }
 
 type deltaChildResult struct {
@@ -41,6 +43,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	root := fs.String("root", ".", "directory the paths are relative to")
 	logical := fs.String("path", "", "logical path for stdin")
 	schema := fs.Bool("schema", false, "compare two GraphQL schema documents")
+	parameters := fs.Bool("parameters", false, "also compare the parameters of Python functions")
 	child := fs.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
@@ -56,6 +59,9 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *child {
 		return runDeltaChild(ctx, rootAbs, memory, in, out)
 	}
+	if *schema && *parameters {
+		return usageError{errors.New("use -schema or -parameters, not both")}
+	}
 	if fs.NArg() != 2 {
 		return usageError{errors.New("delta needs OLD and NEW")}
 	}
@@ -64,7 +70,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if (old == "-" && new == "-") || fromStdin != (*logical != "") {
 		return usageError{errors.New("use -path with exactly one stdin snapshot")}
 	}
-	input := deltaInput{Paths: [2]string{old, new}, Logical: new, Schema: *schema}
+	input := deltaInput{Paths: [2]string{old, new}, Logical: new, Schema: *schema, Params: *parameters}
 	if fromStdin {
 		input.Logical = *logical
 		input.Stdin, err = io.ReadAll(io.LimitReader(in, lang.DefaultMaxFileBytes+1))
@@ -173,6 +179,13 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 			}
 			report := deltaReport{SchemaVersion: schemaVersion, BeforeError: oldError, AfterError: newError,
 				DeltaDoc: view.Delta(shown, before, after, view.Sources{Before: oldSrc, After: newSrc})}
+			if input.Params {
+				doc := view.DiffPythonParameters(ctx, before, after, view.Sources{Before: oldSrc, After: newSrc})
+				report.Parameters = &doc
+				if ctx.Err() != nil {
+					return entry[*deltaChildResult]{}, ctx.Err()
+				}
+			}
 			result := &deltaChildResult{Report: report,
 				Abandoned: abandoned(fileResult{Result: &before}) || abandoned(fileResult{Result: &after})}
 			return entry[*deltaChildResult]{Path: shown, Result: result}, nil

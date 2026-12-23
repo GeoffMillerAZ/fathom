@@ -1271,6 +1271,55 @@ const (
 )
     The closed set of Precondition values.
 
+type PythonFunctionChange struct {
+	Name       string                  `json:"name"`
+	BeforeLine int                     `json:"before_line"`
+	AfterLine  int                     `json:"after_line"`
+	Changes    []PythonParameterChange `json:"changes"`
+}
+    PythonFunctionChange lists the parameter changes of one function, named by
+    its class path.
+
+type PythonFunctionUnknown struct {
+	Name       string `json:"name,omitempty"`
+	BeforeLine int    `json:"before_line,omitempty"`
+	AfterLine  int    `json:"after_line,omitempty"`
+	Reason     string `json:"reason"`
+}
+    PythonFunctionUnknown is a function, or with no name a whole file, whose
+    parameter changes are unknown.
+
+type PythonParameterChange struct {
+	Change         string `json:"change"`
+	Name           string `json:"name"`
+	BeforeLine     int    `json:"before_line,omitempty"`
+	AfterLine      int    `json:"after_line,omitempty"`
+	BeforePosition int    `json:"before_position,omitempty"`
+	AfterPosition  int    `json:"after_position,omitempty"`
+	BeforeKind     string `json:"before_kind,omitempty"`
+	AfterKind      string `json:"after_kind,omitempty"`
+	Required       bool   `json:"required,omitempty"`
+	AbsorbedBy     string `json:"absorbed_by,omitempty"`
+	Compatible     bool   `json:"compatible,omitempty"`
+}
+    PythonParameterChange is one change of one parameter. Positions count
+    written parameters from one. AbsorbedBy is the variadic kind that still
+    accepts a removed parameter's arguments. Compatible marks a kind change that
+    keeps every earlier call form.
+
+type PythonParameterDoc struct {
+	Functions []PythonFunctionChange  `json:"functions"`
+	Unknown   []PythonFunctionUnknown `json:"unknown"`
+}
+    PythonParameterDoc is the experimental comparison of the written parameters
+    of the functions and methods present in both snapshots of a file. A nil
+    Functions means nothing was compared and Unknown says why.
+
+func DiffPythonParameters(ctx context.Context, before, after lang.Result, src Sources) PythonParameterDoc
+    DiffPythonParameters compares the written parameters of the Python functions
+    and methods present on both sides. A function is paired by class path and
+    name.
+
 type Region struct {
 	Kind  string   `json:"kind"`
 	Name  string   `json:"name"`

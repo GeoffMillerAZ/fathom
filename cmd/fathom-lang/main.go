@@ -96,7 +96,7 @@ const usage = `usage:
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR]
-  fathom-lang delta [-root DIR] [-path PATH] [-schema] OLD NEW
+  fathom-lang delta [-root DIR] [-path PATH] [-parameters | -schema] OLD NEW
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
@@ -139,6 +139,9 @@ const usage = `usage:
 
 delta compares exact Go and Python symbol fingerprints and Markdown sections in OLD and NEW. Use -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
+-parameters (experimental) adds the parameters of Python functions and methods present on both sides that were added,
+removed, moved, changed in kind, default or annotation, made required or made optional. Names, positions and lines
+only. A signature that may differ from the written one is listed as unknown with its reason.
 With -schema (provisional) OLD and NEW are GraphQL schema documents, and each change reads breaking, dangerous, safe
 or unknown by the rules of graphql-js. An unread document makes the whole answer unknown and exits 1.
 

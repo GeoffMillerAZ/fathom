@@ -185,3 +185,23 @@ func TestMarkdownDeltaExactPathsAndStdin(t *testing.T) {
 		}
 	}
 }
+
+func TestDeltaParametersGolden(t *testing.T) {
+	root := t.TempDir()
+	for name, src := range map[string]string{
+		"old.py": "def f(a, b=\"old-source-canary\"): pass\n@wraps(g)\ndef h(a): pass\n",
+		"new.py": "def f(b=\"new-source-canary\", *, a): pass\n@wraps(g)\ndef h(): pass\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, stderr, code := runCmd(t, "delta", "-parameters", "-root", root, "old.py", "new.py")
+	if code != 0 || strings.Contains(out, "source-canary") {
+		t.Fatalf("delta -parameters exit %d: %s\n%s", code, stderr, out)
+	}
+	checkGolden(t, "delta-parameters.json", []byte(out))
+	if _, _, code := runCmd(t, "delta", "-parameters", "-schema", "-root", root, "old.py", "new.py"); code == 0 {
+		t.Error("-parameters with -schema was accepted")
+	}
+}

@@ -358,7 +358,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"prepare-package-record": {{args: []string{"prepare-package-record", "-root", root, "-provider", "dep", "-go", goTool, "-out", record}, outFile: record}},
 	}
 	for _, p := range []string{"lib/lib.go", "app/main.py", "README.md"} {
-		runs["delta"] = append(runs["delta"], r("delta", "-root", root, filepath.Join(old, p), filepath.Join(root, p)))
+		runs["delta"] = append(runs["delta"], r("delta", "-root", root, filepath.Join(old, p), filepath.Join(root, p)), r("delta", "-parameters", "-root", root, filepath.Join(old, p), filepath.Join(root, p)))
 	}
 	runs["deps"] = append(runs["deps"], r("deps", "-tree", "-root", root, "-companion", filepath.Join(work, "companion.json")))
 	runs["deps"][len(runs["deps"])-1].outFile = filepath.Join(work, "companion.json")
