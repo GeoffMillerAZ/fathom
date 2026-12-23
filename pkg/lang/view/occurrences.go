@@ -51,18 +51,22 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
 // Python, Java, TypeScript, JavaScript and Terraform sources and reports files outside its lexical scope as skips.
 // In Terraform a dotted name such as var.x or module.m.out matches the references of expressions, and a name is
-// scoped to the directory of its file.
+// scoped to the directory of its file. A context name such as secrets.X or needs.J.outputs.O also matches the
+// expressions of GitHub Actions workflows and action files, without case.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
+	asContext := actionsName(name)
 	skipFile := func(name string) string {
-		if occurrenceDialect(name) == "" {
+		if searchedDialect(name, asContext) == "" {
 			return SkipUnmeasuredDialect
 		}
 		return ""
 	}
 	scanned := scanTree(ctx, fsys, opts, skipFile, func() (treeReader[OccurrenceResult], func(), error) {
 		return func(ctx context.Context, file lang.File) (*OccurrenceResult, string) {
-			switch occurrenceDialect(file.Path) {
+			switch searchedDialect(file.Path, asContext) {
+			case "github-actions":
+				return readActionsOccurrences(file.Src, name)
 			case "python":
 				return readPythonOccurrences(ctx, file.Src, name)
 			case "java":
@@ -84,10 +88,19 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 	}
 	for _, file := range scanned.files {
 		if file.result != nil {
-			result.Files = append(result.Files, OccurrenceFile{Path: file.path, Dialect: occurrenceDialect(file.path), OccurrenceResult: *file.result})
+			result.Files = append(result.Files, OccurrenceFile{Path: file.path, Dialect: searchedDialect(file.path, asContext), OccurrenceResult: *file.result})
 		}
 	}
 	return result
+}
+
+// searchedDialect is the dialect that reads a path for one search. Workflow and action files answer only a context
+// name such as secrets.X.
+func searchedDialect(name string, asContext []string) string {
+	if asContext != nil && actionsFile(name) {
+		return "github-actions"
+	}
+	return occurrenceDialect(name)
 }
 
 func occurrenceDialect(name string) string {

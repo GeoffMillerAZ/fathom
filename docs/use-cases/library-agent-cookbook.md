@@ -818,6 +818,8 @@ Comment and string matches count separately. In this tree the rows name the decl
 
 In a Terraform or OpenTofu tree, `fathom-lang occurrences var.region` lists the expressions that read the variable, and `local.NAME`, `module.NAME.OUTPUT`, `data.TYPE.NAME` and `TYPE.NAME` work the same way. A name belongs to the directory of its file. **Unknown here.** A row's `unknown` entries use the whole object, such as `values(module.net)` for `module.net.vpc_id`, so they may read the name, or a computed key such as `local.tags[var.env]`. The addresses in `moved`, `import` and `removed` blocks are not reads.
 
+In GitHub Actions workflows and action files, `fathom-lang occurrences secrets.TOKEN` lists the expressions that read a secret, and `vars.NAME`, `inputs.NAME`, `env.NAME`, `matrix.NAME`, `steps.ID.outputs.NAME` and `needs.JOB.outputs.NAME` work the same way, without case. `needs.JOB` also lists the `needs` entries that depend on the job. Shell text that reads a variable without an expression is not a read here. **Unknown here.** `unknown` entries are computed keys such as `secrets[matrix.key]`, whole contexts such as `toJSON(secrets)` and `secrets: inherit`.
+
 The output validates against `fathom-lang schema occurrences`.
 
 ## Read before you change a line

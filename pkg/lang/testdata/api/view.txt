@@ -1093,8 +1093,10 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
     Python, Java, TypeScript, JavaScript and Terraform sources and reports
     files outside its lexical scope as skips. In Terraform a dotted name such
     as var.x or module.m.out matches the references of expressions, and a name
-    is scoped to the directory of its file. The tree uses the same inventory,
-    time and data bounds as ReadTree.
+    is scoped to the directory of its file. A context name such as secrets.X or
+    needs.J.outputs.O also matches the expressions of GitHub Actions workflows
+    and action files, without case. The tree uses the same inventory, time and
+    data bounds as ReadTree.
 
 type OccurrenceUnknown struct {
 	Range  lang.SourceRange `json:"range"`

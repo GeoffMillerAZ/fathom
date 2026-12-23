@@ -26,7 +26,7 @@
           "minLength": 1
         },
         "dialect": {
-          "enum": ["go", "java", "javascript", "python", "terraform", "typescript"]
+          "enum": ["github-actions", "go", "java", "javascript", "python", "terraform", "typescript"]
         },
         "ranges": {
           "type": "array",
@@ -52,7 +52,7 @@
                 "$ref": "#/$defs/SourceRange"
               },
               "reason": {
-                "enum": ["computed-access", "whole-value"]
+                "enum": ["computed-access", "secrets-inherit", "unclosed-expression", "unplaced", "whole-value"]
               }
             },
             "required": ["range", "reason"],
