@@ -164,6 +164,25 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		group := factGroup{gap.Entity, factReference}
 		return gap.Reason == "tag-or-branch" && slices.EqualFunc(sides[0][group], sides[1][group], sameValue)
 	})
+	// A slot whose class was read leaves only its other keys unread, so the
+	// gap says something only where a side holds one of them.
+	gaps = slices.DeleteFunc(gaps, func(gap FactUnknown) bool {
+		slot, ok := strings.CutSuffix(gap.Template, ".*")
+		// Only an absent value is known to hide nothing. Every other reason
+		// may hide a name that changed.
+		if !ok || gap.Reason != "value-unavailable" {
+			return false
+		}
+		if _, ok := d.catalog.Lookup(coverage.SurfaceFact, dialectOf(pair), strings.ReplaceAll(slot, "[]", ".0")+".value_class"); !ok {
+			return false
+		}
+		for group := range groups {
+			if covered([]FactUnknown{gap}, group) {
+				return false
+			}
+		}
+		return true
+	})
 	d.out.Unknown = append(d.out.Unknown, gaps...)
 	// Where both sides leave as many stages unread, the stages that were read
 	// are still compared. factGroups holds the unread ones out.
@@ -179,7 +198,7 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		before, after := sides[0][group], sides[1][group]
 		template := group.key
 		if group.key != imageGroup {
-			entry, ok := d.catalog.Lookup(coverage.SurfaceFact, dialectOf(pair), strings.ReplaceAll(group.key, "[]", "0"))
+			entry, ok := d.catalog.Lookup(coverage.SurfaceFact, dialectOf(pair), strings.ReplaceAll(group.key, "[]", ".0"))
 			if !ok {
 				d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, "", "unlisted-key"})
 				continue
@@ -314,11 +333,7 @@ func factGroups(result lang.Result) map[factGroup][]factValue {
 			images[group][fact.Line] = append(images[group][fact.Line], fact.Key+"\x01"+fact.Value)
 			continue
 		}
-		key := fact.Key
-		for listIndex.MatchString(key) {
-			key = listIndex.ReplaceAllString(key, "[]$1")
-		}
-		group := factGroup{entity, key}
+		group := factGroup{entity, collapseIndexes(fact.Key)}
 		out[group] = append(out[group], factValue{fact.Value, fact.Line})
 	}
 	for group, lines := range images {
@@ -333,6 +348,14 @@ func factGroups(result lang.Result) map[factGroup][]factValue {
 		})
 	}
 	return out
+}
+
+// collapseIndexes writes each list index of a key as "[]".
+func collapseIndexes(key string) string {
+	for listIndex.MatchString(key) {
+		key = listIndex.ReplaceAllString(key, "[]$1")
+	}
+	return key
 }
 
 // unreadStageLines is the lines of the Dockerfile stages whose base was not
@@ -402,10 +425,40 @@ func (d *factDiffer) gaps(path string, result lang.Result) []FactUnknown {
 		default:
 			if entry, ok := d.catalog.Lookup(coverage.SurfaceFact, result.Dialect, u.Edge); ok {
 				add(entry.Template)
+			} else if edge := collapseIndexes(u.Edge); d.parentOfKeys(result.Dialect, edge) {
+				// A map, list or slot that was not read hides every key under it.
+				add(edge + ".*")
 			}
 		}
 	}
 	return out
+}
+
+// parentOfKeys reports whether a fact template of the dialect lies under the
+// edge, which has its list indexes collapsed. A "{...}" segment matches any
+// one segment, and one ending in "...}" everything from there.
+func (d *factDiffer) parentOfKeys(dialect, edge string) bool {
+	parts := strings.Split(edge, ".")
+	return slices.ContainsFunc(d.catalog.Keys, func(key coverage.FactKey) bool {
+		if key.Surface != coverage.SurfaceFact || !slices.Contains(key.Dialects, dialect) {
+			return false
+		}
+		segments := strings.Split(strings.ReplaceAll(key.Template, ".{index}", "[]"), ".")
+		for i, part := range parts {
+			if i >= len(segments) {
+				return false
+			}
+			if strings.HasSuffix(segments[i], "...}") {
+				return true
+			}
+			want, list := strings.CutSuffix(segments[i], "[]")
+			got, indexed := strings.CutSuffix(part, "[]")
+			if indexed && !list || got != want && !strings.HasPrefix(want, "{") {
+				return false
+			}
+		}
+		return len(parts) < len(segments)
+	})
 }
 
 // covered reports whether an unknown row speaks for the group.
@@ -414,8 +467,10 @@ func covered(gaps []FactUnknown, group factGroup) bool {
 		if gap.Entity != "" && gap.Entity != group.entity {
 			return false
 		}
-		if under, ok := strings.CutSuffix(gap.Template, "*"); ok && gap.Template != imageGroup {
-			return strings.HasPrefix(group.key, under)
+		if under, ok := strings.CutSuffix(gap.Template, ".*"); ok && gap.Template != imageGroup {
+			rest, ok := strings.CutPrefix(group.key, under)
+			// The class of a slot that is itself unread is still a read fact.
+			return ok && rest != ".value_class" && (strings.HasPrefix(rest, ".") || strings.HasPrefix(rest, "[]"))
 		}
 		return gap.Template == group.key
 	})

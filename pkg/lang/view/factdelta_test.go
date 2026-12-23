@@ -53,6 +53,21 @@ func TestDiffFacts(t *testing.T) {
 	action := func(name, use string) string {
 		return "name: " + name + "\ndescription: d\nruns:\n  using: composite\n  steps:\n    - uses: " + use + "\n"
 	}
+	compose := func(env string) string {
+		return "services:\n  w:\n    image: nginx:1\n    environment:\n" + env
+	}
+	pod := func(env string) string {
+		return "apiVersion: v1\nkind: Pod\nmetadata: {name: p}\nspec:\n  containers:\n    - name: c\n      env:\n" + env
+	}
+	envFrom := func(name string) string {
+		return "apiVersion: v1\nkind: Pod\nmetadata: {name: p}\nspec:\n  containers:\n    - name: c\n      envFrom: [{secretRef: {name: " + name + "}}]\n"
+	}
+	stepped := func(field, value string) string {
+		return "on: push\njobs:\n  b:\n    runs-on: x\n    steps:\n      - run: x\n        " + field + ": " + value + "\n"
+	}
+	jobEnv := func(value string) string {
+		return "on: push\njobs:\n  b:\n    runs-on: x\n    env: " + value + "\n"
+	}
 	for _, tc := range []struct{ name, path, old, new, want string }{
 		{"equal facts", wf, job(read, "a/b@v1"), "# c\n" + job(read, "a/b@v1"), ""},
 		{"head insert", wf, job(read, "a/b@v1", "c/d@v1"), job(read, "e/f@v1", "a/b@v1", "c/d@v1"),
@@ -75,6 +90,22 @@ func TestDiffFacts(t *testing.T) {
 			"changed  image.tag 2 2\nunknown  image.* build-arg-value\n"},
 		{"tag bump", "Dockerfile", "FROM a:1\n", "FROM a:2\n", "changed  image.tag 1 1\n"},
 		{"build argument", "Dockerfile", "FROM a:1\n", "ARG B\nFROM $B\n", "added  docker.arg.B.value_class 0 1\nunknown  image.* build-arg-value\n"},
+		{"compose env added", "compose.yaml", compose("      A: x\n"), compose("      A: x\n      B: x\n"),
+			"added compose.w compose.env[].B.value_class 0 6\n"},
+		{"kubernetes env added", "p.yaml", pod("      - name: A\n        value: x\n"), pod("      - name: A\n        value: x\n      - name: B\n        value: x\n"),
+			"added p.Pod/p k8s.env.containers.c[].B.value_class 0 10\n"},
+		{"step with added", wf, stepped("with", "{A: x}"), stepped("with", "{A: x, B: x}"),
+			"added a.b gha.step[].with.B.value_class 0 7\n"},
+		{"step env expression", wf, stepped("env", "{A: x}"), stepped("env", "${{ fromJSON(vars.E) }}"),
+			"unknown a.b gha.step[].env.* env-expression\n"},
+		{"job env expression", wf, jobEnv("{A: x}"), jobEnv("${{ fromJSON(vars.E) }}"),
+			"unknown a.b gha.job.env.* env-expression\n"},
+		{"workflow env expression", wf, "on: push\nenv: {A: x}\njobs: {}\n", "on: push\nenv: ${{ fromJSON(vars.E) }}\njobs: {}\n",
+			"unknown  gha.workflow.env.* env-expression\n"},
+		{"envFrom name withheld", "p.yaml", envFrom("Bad_A"), envFrom("Bad_B"),
+			"changed p.Pod/p k8s.reference.incumbent[][].target.name 7 7\nunknown p.Pod/p k8s.envfrom.containers.c[].* name-withheld\n"},
+		{"computed secret", wf, jobEnv("{A: '${{ secrets.S }}'}"), jobEnv("{A: '${{ secrets[matrix.s] }}'}"),
+			"changed a.b gha.job.env.A.value_class 5 5\nunknown a.b gha.job.env.A.* computed-secret-name\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := view.DiffFacts(factFiles(t, reader, tc.path, tc.old), factFiles(t, reader, tc.path, tc.new))
