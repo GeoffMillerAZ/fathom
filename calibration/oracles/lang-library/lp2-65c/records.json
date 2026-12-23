@@ -1,0 +1,138 @@
+{
+  "validator": "validate.py",
+  "reference": "in-toto-attestation==0.9.3",
+  "statements": [
+    {
+      "name": "fixture-00",
+      "sha256": "41dc7cfe138bc5dad4f10733cf8d24d909cb60ff16e6c3199eaa0dc9e6ec64ec",
+      "subjects_sha256": "3126c4c30236afc1215b0f2ddeeb1f30e13322f3bc35ac5784d0588c172763fe"
+    },
+    {
+      "name": "fixture-01",
+      "sha256": "550572a73ef6f78e4fdb3ec9e8a8fe16edacb67fda7afbaaa4ff1541ee2f655c",
+      "subjects_sha256": "d3b0d7bdc51b27650ba9db3d5ac2e337b6c951b4ac596a3b40ed95d5e65b4edb"
+    },
+    {
+      "name": "fixture-02",
+      "sha256": "33f1a2e7ae73ded94d9c6c8db134d04c8a881a7f73b8b8b8648e995ac3560e89",
+      "subjects_sha256": "a2406617d52b19ddffcf0e1f4f936142cfd3bf44e058d1e7a09ed22a5869994f"
+    },
+    {
+      "name": "fixture-03",
+      "sha256": "bbaaa43535458c8f73b2106334569b5b30d942af6e279f0f256166a594a548b1",
+      "subjects_sha256": "03f14391ed8b6619952f46f241b7a0c7da40376e8741131381b40bd23e240776"
+    },
+    {
+      "name": "fixture-04",
+      "sha256": "68b32d64cc2ae12d8fa2c56ef38d0c217ec3a8eaf318fa208fbded808627e728",
+      "subjects_sha256": "3b651f33c71a088b1ec386a746e0371b5670f54060d1e936c02ddb183f09fa64"
+    },
+    {
+      "name": "fixture-05",
+      "sha256": "612393acb21c107200b49fbb02fad5bbb7fffa158e33b42e603e19b18350c6d8",
+      "subjects_sha256": "90457684a42fe37071c74913514bd7fea7a65e50c88d193dfba5b3f2d32955a9"
+    },
+    {
+      "name": "fixture-06",
+      "sha256": "1f5b9ee3ae5a88661c63ee86f8ff128b403c265272b97458b8946c1987b0c0ce",
+      "subjects_sha256": "bfec7ac287137c36b468c43cd0dc755e2698c7d4cec1dcc1656a104f6888a31d"
+    },
+    {
+      "name": "fixture-07",
+      "sha256": "800b255dc300849ec98738688c6614a80fab7c5ff3f2dce50ee0bdbbbcee7e3d",
+      "subjects_sha256": "f8343b6467eabb59673be10dd813f02e702559455cae6b1a874b9e8857c9b8b5"
+    },
+    {
+      "name": "fixture-08",
+      "sha256": "47d118091471e52aaa95b85bb1c755fc85503054cebf8cea1ffe202706b8cea6",
+      "subjects_sha256": "72c552711cf8ec411a83453aa6f701cc48ea7f193fd70d69328d40bf64b71d83"
+    },
+    {
+      "name": "fixture-09",
+      "sha256": "435259d28af065ed24f3bfd9cae5b433244dec22e87bf69fa650e70e3d4903dd",
+      "subjects_sha256": "c2523261e7e207e661cc89eab1303f054f9b9f09946b172a8b529b37c355d613"
+    },
+    {
+      "name": "fixture-10",
+      "sha256": "1d57a5368849a83135e3c93ec513e41158a52eacbb43b6e557a962e27adaecf2",
+      "subjects_sha256": "bdcbea9eca24f71acdd9c4397f9c72d29b7900db19bd7b243955e2ddc74ea8fa"
+    },
+    {
+      "name": "fixture-11",
+      "sha256": "d3e8b06850afeac9efe53b4f34539a368345ca9a42b1b21e70e43412527ab7d7",
+      "subjects_sha256": "7f13d025b8e42d128766ece55c8288235662fd38946b9d04213e20cb5fd0c1f0"
+    },
+    {
+      "name": "fixture-12",
+      "sha256": "cf5cab354d1e95d44ed6aee4a7745e3f082148f63fd8da445f7d51b6da573d90",
+      "subjects_sha256": "e5cf726ff6d51c8e8cdac7f57ecd1f3b6f74d6fc7063007e4ad4ab00cbe122c5"
+    },
+    {
+      "name": "fixture-13",
+      "sha256": "8e008a7a17aae32e02edbf43fc96e6a6cf1adf405920013a51be4165e649fecc",
+      "subjects_sha256": "3b5deb372512b3e3189945330561a9652c431719a3418e79ac28eb451add6fbc"
+    },
+    {
+      "name": "fixture-14",
+      "sha256": "1d493680f1dbce6b707313f06c6e4500ddf5ffcce1d1bd0470dc75b5e9125e4b",
+      "subjects_sha256": "0851bb19d0bd3bb1251343655c1d1bafb648406c68b9d74f7da8e6a925e93a78"
+    },
+    {
+      "name": "fixture-15",
+      "sha256": "1b6fad1ad136bd5b29c54b8545d9f46af8df58def6a086d8e1f5b955e0629f10",
+      "subjects_sha256": "8431d01b30b3d1f6f87cd64bc74d1b1f4d8b4ac06b6f46591047909c37cc017c"
+    },
+    {
+      "name": "fixture-16",
+      "sha256": "5681ef06d9e5966f53cc6f3d513b463081473c43616bdac9393b2cb2e87c33b8",
+      "subjects_sha256": "23ab617003e0bf0c21afc75eaf714b139d8dcad1b20f5d2e2ee09912aaa01607"
+    },
+    {
+      "name": "fixture-17",
+      "sha256": "67cf04a1c201f8ea0e81a9a0201a3097a9d4c0a8cd651047468aba6022fa8fa5",
+      "subjects_sha256": "436f058f66a37251222d104e41bad674896eae5f0171cdc7ee19994d8cfdd92a"
+    },
+    {
+      "name": "fixture-18",
+      "sha256": "fd29cc11e3819ab32068e37ec9a4b7aef1f8959b13e8f665333e9809013c0b79",
+      "subjects_sha256": "e3ec47b0a3b2e58dc58cfad3375794bd1f62ce6fd2075cdbdac54352697c0fbe"
+    },
+    {
+      "name": "fixture-19",
+      "sha256": "d392701e8fc51289021f90467b38640b1e64687b5d0106e79e03fe0d146df185",
+      "subjects_sha256": "7d188922a957fca3946afdda4f55f94d4757bd12ad8b04285374107cc3a6a2e0"
+    }
+  ],
+  "faults": [
+    {
+      "field": "_type",
+      "rejected": true,
+      "by": "reference"
+    },
+    {
+      "field": "subject",
+      "rejected": true,
+      "by": "reference"
+    },
+    {
+      "field": "subject.name",
+      "rejected": true,
+      "by": "local-check"
+    },
+    {
+      "field": "subject.digest.sha256",
+      "rejected": true,
+      "by": "reference"
+    },
+    {
+      "field": "predicateType",
+      "rejected": true,
+      "by": "reference"
+    },
+    {
+      "field": "predicate",
+      "rejected": true,
+      "by": "reference"
+    }
+  ]
+}

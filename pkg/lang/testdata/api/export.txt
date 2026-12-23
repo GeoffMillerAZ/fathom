@@ -17,6 +17,12 @@ const KindOpen = "open"
     such as unknown coverage.
 
 
+VARIABLES
+
+var ErrNoSubject = errors.New("no-subject: no input file was read")
+    ErrNoSubject refuses a Statement with no subject: no input file was read.
+
+
 FUNCTIONS
 
 func SafePath(path string) string
@@ -33,6 +39,15 @@ func WriteSARIF(w io.Writer, run Run) error
     WriteSARIF writes run as a SARIF 2.1.0 log with one run. A run with no
     results has an empty results array, so it differs from a run that did not
     happen. It writes nothing when Properties cannot be encoded.
+
+func WriteStatement(w io.Writer, subjects []Subject, predicate []byte) error
+    WriteStatement writes an in-toto v1 Statement whose subjects are the
+    input files and whose predicate is the document in predicate, unchanged.
+    The trailing newline of predicate is framing and is not kept. The output is
+    unsigned and says nothing about who made it.
+
+    It writes nothing when it refuses: no subject, a subject path the credential
+    check withholds, or a digest that is not 64 lowercase hex digits.
 
 
 TYPES
@@ -171,4 +186,18 @@ type Run struct {
 	Results    []Result
 }
     Run is one SARIF run. Every empty field but Tool and Results is left out.
+
+type Subject struct {
+	Path   string
+	SHA256 string
+}
+    Subject is one input file: its path and the lowercase hex SHA-256 of its
+    bytes.
+
+type SubjectWithheldError struct{ Count int }
+    SubjectWithheldError refuses a Statement because the credential check
+    withheld the path of one or more subjects. It carries the count only,
+    so the refusal never names a withheld path.
+
+func (e SubjectWithheldError) Error() string
 

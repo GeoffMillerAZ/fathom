@@ -506,7 +506,7 @@ Each key has a `domain` (`set`, `class`, `range`, `span` or `digest`) and an `ab
 
 ## 21. Which third-party components does this tree declare
 
-`sbom` (provisional) writes the inventory's external inputs as a CycloneDX 1.6 document: a container image or an action is a component with the line that wrote it, and the document says which files it could not cover.
+`sbom` (provisional) writes the inventory's external inputs as a CycloneDX 1.6 document: a container image or an action is a component with the line that wrote it, and the document says which files it could not cover. `sbom -statement` wraps the same document in an unsigned in-toto v1 Statement whose subjects are the files read, each with its SHA-256. It prints nothing and names its reason when a subject path is withheld or no file was read.
 
 ```sh recipe=sbom
 fathom-lang sbom

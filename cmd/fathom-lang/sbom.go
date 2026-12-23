@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/export"
@@ -14,10 +16,14 @@ import (
 )
 
 const sbomUsage = `usage:
-  fathom-lang sbom [-root DIR]
+  fathom-lang sbom [-root DIR] [-statement]
 
 Emit CycloneDX 1.6 JSON for external inputs the inventory observes. Each
 component carries written evidence. The composition names coverage stops.
+
+With -statement, wrap the document in an unsigned in-toto v1 Statement whose
+subjects are the files read, each with its SHA-256. A refusal prints nothing
+and names its reason: no-subject, subject-withheld or subject-unknown.
 `
 
 // sbomProperty names the writer's property type for the provenance test, which builds one.
@@ -27,6 +33,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("sbom", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
+	statement := flags.Bool("statement", false, "wrap the document in an in-toto Statement")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			_, err := fmt.Fprint(out, sbomUsage)
@@ -68,6 +75,13 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// The subjects are read before the bill redacts the paths, so the writer sees each one and refuses it.
+	var subjects []export.Subject
+	if *statement {
+		if subjects, err = statementSubjects(header.Trees); err != nil {
+			return err
+		}
+	}
 	// The bill withholds a credential-shaped path, so its input list does too.
 	for _, tree := range header.Trees {
 		if tree.Inputs != nil {
@@ -83,10 +97,35 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	input.Provenance = string(data)
-	if err := export.WriteCycloneDX(out, input); err != nil {
+	if !*statement {
+		if err := export.WriteCycloneDX(out, input); err != nil {
+			return err
+		}
+		return treeReadExit(skipped, "sbom tree read incomplete; see metadata properties")
+	}
+	var doc bytes.Buffer
+	if err := export.WriteCycloneDX(&doc, input); err != nil {
+		return err
+	}
+	if err := export.WriteStatement(out, subjects, doc.Bytes()); err != nil {
 		return err
 	}
 	return treeReadExit(skipped, "sbom tree read incomplete; see metadata properties")
+}
+
+// statementSubjects lists every input file the header covers, with its digest. A tree with no input list leaves
+// its files unknown, so the caller refuses the Statement rather than write it short.
+func statementSubjects(trees []provenanceTree) ([]export.Subject, error) {
+	var subjects []export.Subject
+	for _, tree := range trees {
+		if tree.Inputs == nil {
+			return nil, errors.New("subject-unknown: a tree's input files are unknown")
+		}
+		for _, in := range *tree.Inputs {
+			subjects = append(subjects, export.Subject{Path: in.Path, SHA256: strings.TrimPrefix(in.Digest, "sha256:")})
+		}
+	}
+	return subjects, nil
 }
 
 // sbomInput converts the tree read into the writer's input. The verb decides which paths the read did not
