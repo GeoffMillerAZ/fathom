@@ -42,6 +42,22 @@ type packSummaryRow struct {
 	Unheld        int    `json:"unheld"`
 }
 
+type packFrameRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	change.TraceFrame
+}
+
+type packTraceRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	Read          int    `json:"read"`
+	Frames        int    `json:"frames"`
+	External      int    `json:"external"`
+	Ambiguous     int    `json:"ambiguous"`
+	Stale         int    `json:"stale"`
+}
+
 // packAnchors collects repeated -at flags.
 type packAnchors []change.PackAnchor
 
@@ -61,13 +77,14 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	root := flags.String("root", ".", "directory to read")
 	budget := flags.Int("budget", packDefaultBudget, "the most bytes of source the spans may hold")
 	diff := flags.String("diff", "", "unified diff whose new side is the tree, in place of -at")
+	trace := flags.String("trace", "", "Go panic, Python traceback or Node stack of the tree, in place of -at")
 	var anchors packAnchors
 	flags.Var(&anchors, "at", "PATH:LINE or PATH:LINE-END the change is at; may repeat")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	if flags.NArg() != 0 || (*diff == "") == (len(anchors) == 0) {
-		return usageError{errors.New("pack takes -at PATH:LINE[-END] flags or -diff FILE, and no other argument")}
+	if flags.NArg() != 0 || btoi(*diff != "")+btoi(*trace != "")+btoi(len(anchors) != 0) != 1 {
+		return usageError{errors.New("pack takes -at PATH:LINE[-END] flags, -diff FILE or -trace FILE, and no other argument")}
 	}
 	if *budget < 1 {
 		return usageError{errors.New("-budget must be 1 or more")}
@@ -89,6 +106,18 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
+	var traced *change.TraceResult
+	if *trace != "" {
+		data, err := readRegular(*trace, change.PackTraceMaxBytes)
+		if err != nil {
+			return errors.New("pack: the -trace file is unreadable")
+		}
+		result, err := change.ReadTraceAnchors(ctx, repo.FS(), data)
+		if err != nil {
+			return err
+		}
+		traced, anchors, dropped = &result, result.Anchors, result.Gaps
+	}
 	plan, err := change.PlanPack(ctx, repo, anchors, *budget)
 	if err != nil {
 		return err
@@ -99,6 +128,13 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	})
 	plan.Unheld = slices.Compact(plan.Unheld)
 	writer := json.NewEncoder(out)
+	if traced != nil {
+		for _, f := range traced.Frames {
+			if err := writer.Encode(packFrameRow{schemaVersion, "frame", f}); err != nil {
+				return err
+			}
+		}
+	}
 	for _, list := range []struct {
 		row   string
 		spans []change.PackSpan
@@ -119,6 +155,11 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 			}
 		}
 	}
+	if traced != nil {
+		if err := writer.Encode(packTraceRow{schemaVersion, "trace", traced.Read, len(traced.Frames), traced.External, traced.Ambiguous, traced.Stale}); err != nil {
+			return err
+		}
+	}
 	if err := writer.Encode(packSummaryRow{
 		SchemaVersion: schemaVersion, Row: "summary", Budget: plan.Budget, Used: plan.Used,
 		FilesRead: plan.FilesRead, Spans: len(plan.Spans), Omitted: len(plan.Omitted),
@@ -135,4 +176,11 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 		}
 	}
 	return nil
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

@@ -2462,7 +2462,16 @@ export interface Owners_unsupported_item {
   "reason": string;
 }
 
-export type Pack = Pack_Span | Pack_Gap | Pack_Summary;
+export type Pack = Pack_Span | Pack_Gap | Pack_Summary | Pack_Frame | Pack_Trace;
+
+export interface Pack_Frame {
+  "format": "go" | "python" | "node";
+  "line": number;
+  "path": string;
+  "row": "frame";
+  "schema_version": 1;
+  "trace_line": number;
+}
 
 export interface Pack_Gap {
   "line": number;
@@ -2503,6 +2512,16 @@ export interface Pack_Summary {
   "unheld": number;
   "unread": number;
   "used": number;
+}
+
+export interface Pack_Trace {
+  "ambiguous": number;
+  "external": number;
+  "frames": number;
+  "read": number;
+  "row": "trace";
+  "schema_version": 1;
+  "stale": number;
 }
 
 export interface Paths {

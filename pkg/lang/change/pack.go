@@ -34,10 +34,12 @@ const (
 	packNoDeclaration = "no-declaration"
 )
 
-// PackAnchor is lines Line to EndLine of one tree file. Provisional.
+// PackAnchor is lines Line to EndLine of one tree file. Declarations of a lower
+// Rank fill the budget first. Provisional.
 type PackAnchor struct {
 	Path          string
 	Line, EndLine int
+	Rank          int
 }
 
 // PackSpan is whole lines of one file. Candidate says that a name match chose
@@ -332,10 +334,10 @@ func (f *packFile) split(d *packDecl, brace token.Pos) {
 	}
 }
 
-// anchored is the declarations that hold a line of an anchor, in path and
+// anchored is the declarations that hold a line of an anchor, in rank, path and
 // line order.
 func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
-	seen := map[*packDecl]bool{}
+	rank := map[*packDecl]int{}
 	var out []*packDecl
 	for _, a := range anchors {
 		gap := func(reason string) {
@@ -358,9 +360,11 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		for _, d := range f.decls {
 			if d.line <= a.EndLine && d.endLine >= a.Line {
 				found = true
-				if !seen[d] {
-					seen[d] = true
+				if old, ok := rank[d]; !ok {
+					rank[d] = a.Rank
 					out = append(out, d)
+				} else {
+					rank[d] = min(old, a.Rank)
 				}
 			}
 		}
@@ -369,7 +373,7 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		}
 	}
 	slices.SortFunc(out, func(a, b *packDecl) int {
-		return cmp.Or(cmp.Compare(a.file.path, b.file.path), cmp.Compare(a.start, b.start))
+		return cmp.Or(cmp.Compare(rank[a], rank[b]), cmp.Compare(a.file.path, b.file.path), cmp.Compare(a.start, b.start))
 	})
 	return out
 }

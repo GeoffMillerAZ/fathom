@@ -2465,7 +2465,16 @@ Owners_unsupported_item = TypedDict("Owners_unsupported_item", {
     "reason": str,
 })
 
-Pack: TypeAlias = Union["Pack_Span", "Pack_Gap", "Pack_Summary"]
+Pack: TypeAlias = Union["Pack_Span", "Pack_Gap", "Pack_Summary", "Pack_Frame", "Pack_Trace"]
+
+Pack_Frame = TypedDict("Pack_Frame", {
+    "format": Literal["go", "python", "node"],
+    "line": int,
+    "path": str,
+    "row": Literal["frame"],
+    "schema_version": Literal[1],
+    "trace_line": int,
+})
 
 Pack_Gap = TypedDict("Pack_Gap", {
     "line": int,
@@ -2506,6 +2515,16 @@ Pack_Summary = TypedDict("Pack_Summary", {
     "unheld": int,
     "unread": int,
     "used": int,
+})
+
+Pack_Trace = TypedDict("Pack_Trace", {
+    "ambiguous": int,
+    "external": int,
+    "frames": int,
+    "read": int,
+    "row": Literal["trace"],
+    "schema_version": Literal[1],
+    "stale": int,
 })
 
 Paths = TypedDict("Paths", {

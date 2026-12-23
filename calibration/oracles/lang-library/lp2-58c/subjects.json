@@ -1,0 +1,11 @@
+[
+  {"subject": "caddy", "language": "go", "repository": "caddyserver/caddy", "revision": "5e8b49ad6fd12e6509f48b92b66b8c1416917f09"},
+  {"subject": "gin", "language": "go", "repository": "gin-gonic/gin", "revision": "fb80bbdcf8d22f4e2fdc49adaae49ea2b58509f7"},
+  {"subject": "prometheus", "language": "go", "repository": "prometheus/prometheus", "revision": "21d90f7532e3c6e6ad77ef7d89a5fc78af362a83"},
+  {"subject": "click", "language": "python", "repository": "pallets/click", "revision": "656c391b60c93f2cb052967f7e9c66a8d678900d"},
+  {"subject": "flask", "language": "python", "repository": "pallets/flask", "revision": "49943b5a94413a530761350f04e896f76e8d620e"},
+  {"subject": "jinja", "language": "python", "repository": "pallets/jinja", "revision": "b09c8735acaa4c2672efd24a254c417c161c0ded"},
+  {"subject": "express", "language": "node", "repository": "expressjs/express", "revision": "43fca52d28a422c8be48fd489cbd4f2d6152bab6", "test": ["npx", "mocha", "--require", "test/support/env", "--exit", "test/", "test/acceptance/"]},
+  {"subject": "ws", "language": "node", "repository": "websockets/ws", "revision": "3a8b9b9eda836eeaf96149b123d6fae52eec4bb0", "test": ["npx", "mocha", "--throw-deprecation", "--exit", "test/*.test.js"]},
+  {"subject": "koa", "language": "node", "repository": "koajs/koa", "revision": "87a110705c2e108d30cc87bb8e4468eb34904e45", "test": ["node", "--test"]}
+]

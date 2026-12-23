@@ -39,6 +39,7 @@
 //	fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
 //	fathom-lang schema NAME
 //	fathom-lang schema -compat DIR
+//	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE | -trace FILE)
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -136,6 +137,7 @@ const usage = `usage:
   fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
   fathom-lang schema NAME
   fathom-lang schema -compat DIR
+  fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE | -trace FILE)
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -328,6 +330,11 @@ Exit 0 on success, 1 when a file could not be read or the diff does not match th
 fathom-lang align (provisional) says which symbols of one Go or Python file two sides changed from a base. Each
 symbol and gap is unchanged, ours, theirs, same, both or removed_changed, with byte ranges and no file text. Pass
 /dev/null for an absent side. Exit 0 on success, 1 when a file is unread or the answer is unknown, 2 on misuse.
+A name match is a candidate. -trace reads a Go panic, Python traceback or Node stack and anchors on its frames in
+the tree, nearest the failure first, naming ambiguous and stale frames. It prints no text of the trace and refuses
+one with no readable frame. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
+Exit 0 on success, 1 when a file could not be read or the diff does not match the tree
+or the trace is refused, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript, JavaScript and bash identifier ranges in JSON Lines.
 In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or

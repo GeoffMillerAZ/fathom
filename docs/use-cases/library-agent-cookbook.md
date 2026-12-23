@@ -832,6 +832,8 @@ fathom-lang pack -at pkg/a.go:7
 
 Each `span` row is whole lines of one file, in the order to read them: `anchor`, `header`, `body`, `referrer`. A span with `candidate` true was chosen by a name match, which proves nothing about what the name means. `omitted` rows did not fit `-budget` and give their size. A diff entry with no new lines to read (`deleted`, `binary`, `renamed-only`, `no-hunk`) is an `unheld` row on line 0. Read the `unread`, `stop` and `unheld` rows before trusting that nothing else matters.
 
+`-trace FILE` takes the failure itself in place of `-at`: a Go panic, a Python traceback (for pytest, run with `--tb=native`) or a Node stack. A frame matches a tree file by its longest whole-segment suffix, with the file name and one directory at least unless the file sits at the root. `frame` rows come nearest the failure first, and chained Python errors keep their order. A frame two files match is one `unheld` row per file with reason `ambiguous`, and a line past the end of its file reads `stale`. The `trace` row counts the frames read, in the tree, external, ambiguous and stale. Spans come from Go files only, so a Python or Node frame has its `frame` row and an `unheld` `not-go` row. Go `created by` lines are not frames. No text of the trace is printed, and a trace with no readable frame is refused.
+
 The output validates against `fathom-lang schema pack`.
 
 ## Which symbols contain search hits

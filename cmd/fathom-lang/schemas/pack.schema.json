@@ -3,7 +3,7 @@
   "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/pack.schema.json",
   "title": "fathom-lang pack row (provisional)",
-  "oneOf": [{"$ref": "#/$defs/Span"}, {"$ref": "#/$defs/Gap"}, {"$ref": "#/$defs/Summary"}],
+  "oneOf": [{"$ref": "#/$defs/Span"}, {"$ref": "#/$defs/Gap"}, {"$ref": "#/$defs/Summary"}, {"$ref": "#/$defs/Frame"}, {"$ref": "#/$defs/Trace"}],
   "$defs": {
     "Span": {
       "type": "object",
@@ -30,6 +30,35 @@
         "reason": {"type": "string", "minLength": 1}
       },
       "required": ["schema_version", "row", "path", "line", "reason"],
+      "additionalProperties": false
+    },
+    "Frame": {
+      "description": "A frame of the -trace file that is in the tree, nearest the failure first.",
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"const": "frame"},
+        "path": {"type": "string", "minLength": 1},
+        "line": {"type": "integer", "minimum": 1},
+        "format": {"enum": ["go", "python", "node"]},
+        "trace_line": {"type": "integer", "minimum": 1, "description": "The line of the trace file that writes the frame."}
+      },
+      "required": ["schema_version", "row", "path", "line", "format", "trace_line"],
+      "additionalProperties": false
+    },
+    "Trace": {
+      "description": "Counts of the frames of the -trace file. read is the other four together.",
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"const": "trace"},
+        "read": {"type": "integer", "minimum": 1},
+        "frames": {"type": "integer", "minimum": 0},
+        "external": {"type": "integer", "minimum": 0},
+        "ambiguous": {"type": "integer", "minimum": 0},
+        "stale": {"type": "integer", "minimum": 0}
+      },
+      "required": ["schema_version", "row", "read", "frames", "external", "ambiguous", "stale"],
       "additionalProperties": false
     },
     "Summary": {

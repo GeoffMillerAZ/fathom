@@ -282,6 +282,11 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 			hits = append(hits, fmt.Sprintf("%s:%d:%s", p, i+1, text))
 		}
 	}
+	var trace []string
+	for _, h := range hits {
+		parts := strings.SplitN(h, ":", 3)
+		trace = append(trace, "Error: "+parts[2], fmt.Sprintf("  File %q, line %s, in f", parts[0], parts[1]))
+	}
 	windows := []string{"window", "-root", root}
 	for _, h := range hits {
 		parts := strings.SplitN(h, ":", 3)
@@ -330,23 +335,24 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 	}
 
 	runs := map[string][]secretRun{
-		"extract":      {with([]string{"extract", "-walk", "-root", root}), with([]string{"extract", "-rows", "-root", root})},
-		"check":        {with([]string{"check", "-root", root}), with([]string{"check", "-strict", "-root", root})},
-		"at":           {{args: append([]string{"at", "-root", root}, lines...)}},
-		"window":       {{args: windows}},
-		"outline":      {with([]string{"outline", "-root", root}), with([]string{"outline", "-skeleton", "-root", root}), with([]string{"outline", "-format", "json", "-root", root})},
-		"links":        {r("links", "-root", root)},
-		"inventory":    {r("inventory", "-root", root)},
-		"dossier":      {r("dossier", "-root", root)},
-		"facts":        {r("facts", "-root", root), r("facts", "-values", "-root", root)},
-		"sbom":         {r("sbom", "-root", root)},
-		"delta":        {},
-		"annotate":     {{args: []string{"annotate", "-root", root}, stdin: strings.Join(hits, "\n") + "\n"}},
-		"find":         {r("find", "-root", root, "*"), r("find", "-root", root, "-kind", "function", "*")},
-		"gitlab":       {r("gitlab", "-root", root)},
-		"interface":    {r("interface", "-root", root, "infra"), r("interface", "-root", root, "-base", "infra", "infra")},
-		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
-		"pack":         {r("pack", "-root", root, "-at", "F:1"), r("pack", "-root", root, "-at", "f:1")},
+		"extract":   {with([]string{"extract", "-walk", "-root", root}), with([]string{"extract", "-rows", "-root", root})},
+		"check":     {with([]string{"check", "-root", root}), with([]string{"check", "-strict", "-root", root})},
+		"at":        {{args: append([]string{"at", "-root", root}, lines...)}},
+		"window":    {{args: windows}},
+		"outline":   {with([]string{"outline", "-root", root}), with([]string{"outline", "-skeleton", "-root", root}), with([]string{"outline", "-format", "json", "-root", root})},
+		"links":     {r("links", "-root", root)},
+		"inventory": {r("inventory", "-root", root)},
+		"dossier":   {r("dossier", "-root", root)},
+		"facts":     {r("facts", "-root", root), r("facts", "-values", "-root", root)},
+		"sbom":      {r("sbom", "-root", root)},
+		"delta":     {},
+		"annotate":  {{args: []string{"annotate", "-root", root}, stdin: strings.Join(hits, "\n") + "\n"}},
+		"find":      {r("find", "-root", root, "*"), r("find", "-root", root, "-kind", "function", "*")},
+		"gitlab":    {r("gitlab", "-root", root)},
+		"interface": {r("interface", "-root", root, "infra"), r("interface", "-root", root, "-base", "infra", "infra")},
+		"resolve":   {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
+		"pack": {r("pack", "-root", root, "-at", "F:1"), r("pack", "-root", root, "-at", "f:1"),
+			r("pack", "-root", root, "-trace", write("trace.txt", strings.Join(trace, "\n")+"\n"))},
 		"callkeys":     {r("callkeys", "-table", "env", "-root", root)},
 		"agent-config": {r("agent-config", "-root", root)},
 		"owners":       {r("owners", "-root", root, "main.go", "lib/lib.go")},
