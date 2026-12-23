@@ -347,6 +347,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"mentions":     {r("mentions", "-root", root)},
 		"tasks":        {r("tasks", "-root", root)},
 		"bisect":       {r("bisect", root, root)},
+		"receipt":      {r("receipt", old, root), r("receipt", "-declare", "main.go", old, root)},
 		"mutants":      {r("mutants", "-root", root, "Dockerfile"), r("mutants", "-root", root, ".github/workflows/ci.yml")},
 		"treedelta":    {r("treedelta", "-list-unchanged", old, root), r("treedelta", "-graph", old, root)},
 		"review":       {r("review", old, root), r("review", "-graph", old, root)},

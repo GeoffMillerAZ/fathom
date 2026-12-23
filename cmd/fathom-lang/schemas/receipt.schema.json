@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/receipt.schema.json",
+  "title": "fathom-lang receipt document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": 1},
+    "answer": {"enum": ["inside", "outside", "unknown"]},
+    "unknown": {
+      "description": "What could not be read. An undeclared region still reads outside.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Unknown"}
+    },
+    "regions": {"type": "array", "items": {"$ref": "#/$defs/Region"}},
+    "moved": {
+      "description": "Regions whose equal bytes changed their order in their file. Both sides of a swap are listed. They do not change the answer.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Region"}
+    }
+  },
+  "required": ["schema_version", "answer", "unknown", "regions", "moved"],
+  "additionalProperties": false,
+  "$defs": {
+    "Unknown": {
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["path", "reason"],
+      "additionalProperties": false
+    },
+    "Region": {
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["symbol", "gap", "file"]},
+        "addresses": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "change": {"enum": ["added", "removed", "changed", "mode", "moved"]},
+        "declared": {"type": "boolean"},
+        "old_bytes": {"type": "integer", "minimum": 0},
+        "new_bytes": {"type": "integer", "minimum": 0},
+        "old": {"type": "array", "items": {"$ref": "#/$defs/Span"}},
+        "new": {"type": "array", "items": {"$ref": "#/$defs/Span"}}
+      },
+      "required": ["path", "kind", "addresses", "change", "declared", "old_bytes", "new_bytes", "old", "new"],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "properties": {
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 0}
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    }
+  }
+}

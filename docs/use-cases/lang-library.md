@@ -110,6 +110,8 @@ fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-deadline D] [-max-memory
 fathom-lang mentions [-root DIR]
 fathom-lang bisect DIR...
 fathom-lang mutants [-root DIR] FILE
+fathom-lang receipt [-declare ADDR]... OLD NEW
+fathom-lang receipt [-declare ADDR]... -base DIR -diff FILE
 fathom-lang keys [-check FILE]
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]

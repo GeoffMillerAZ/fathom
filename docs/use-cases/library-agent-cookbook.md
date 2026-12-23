@@ -1165,6 +1165,17 @@ fathom-lang affected web/lib.ts
 `core` is `web/index.ts` and `web/lib.ts`. `stoppers` names each file or directory that may hide an arc to the change, with its codes. `widened` holds those files and what reaches them. Each file has its `role`, and a test file reads `test`. A generated or vendored test has that role instead.
 
 **Unknown here.** The answer covers the followed arcs. `unvouched_kinds` names the followed kinds that could miss an arc with no stopper: only `import` can be vouched. `unfollowed_kinds` names the kinds that were left out and by which a file outside both lists names a file in them, such as `config-ref` for `go.mod`: add them with `-deps-kinds`. `unread_feeders` names the arc sources that `-kinds` did not select, such as `links`. No arc of theirs was read. A test that reads a file at run time leaves no arc. A changed file that is not in the tree makes the superset every file, with exit 1. For a deleted file, run the verb on the tree before the change too.
+## Did an edit stay inside what it declared
+
+```sh recipe=receipt
+fathom-lang receipt . .
+```
+
+`receipt` (provisional) compares two trees, or a `-base DIR -diff FILE` patch, with the addresses given by `-declare`. `PATH` declares a whole file, `PATH#KEY` a symbol and `PATH##NAME` a gap. `<file>` is the gap name of the lines that belong to no symbol. The answer is `inside`, `outside` or `unknown`. Each region whose bytes differ is listed with its byte counts and whether it was declared. Equal bytes that changed place are under `moved`. Exit 1 means `outside` or `unknown`. The recipe gives one tree twice, so nothing differs.
+
+**Unknown here.** `unknown` names what was not read, such as `no-segment-reader` for a changed file of a language without regions. Declare that file whole to accept it. A file mode change is undeclared unless the file is declared whole. A new symbol adds its blank line to the `<file>` gap, so declare that gap too.
+
+The output validates against `fathom-lang schema receipt`.
 
 ## Maintained
 

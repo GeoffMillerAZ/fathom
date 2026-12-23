@@ -19,6 +19,7 @@ var cookbookVerbRecipes = map[string]string{
 	"keys":                   "keys",
 	"lockfile":               "lockfile",
 	"mutants":                "mutants",
+	"receipt":                "receipt",
 	"agent-config":           "agent-config",
 	"owners":                 "owners",
 	"ignored":                "ignored",

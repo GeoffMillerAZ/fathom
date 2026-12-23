@@ -164,6 +164,7 @@ var schemaNames = []string{
 	"serve",
 	"dossier",
 	"mutants",
+	"receipt",
 	"archive",
 	"catalog-diff",
 	"callkeys",

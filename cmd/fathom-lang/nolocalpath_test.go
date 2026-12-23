@@ -94,6 +94,7 @@ var localPathReads = map[string][]localPathRead{
 	"contract":               {opened("-catalog X")},
 	"catalog":                {opened("diff X X"), opened("import -dir OUT v1=X"), {"import -dir OUT -region us-east-1 X", "missing.go: no such file", "locked.go: permission denied"}},
 	"lockfile":               {opened("X")},
+	"receipt":                {opened("-base tree -diff X")},
 	"mutants":                {opened("-root ROOT X")},
 	"interface":              {opened("-root ROOT X")},
 	"gitlab":                 {opened("-root ROOT X")},

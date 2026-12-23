@@ -1,0 +1,5 @@
+[
+  {"subject": "cobra", "repository": "spf13/cobra", "revision": "7e347144575b042e329f09a3d14110197f6d293a"},
+  {"subject": "chi", "repository": "go-chi/chi", "revision": "7a71d40988a63728d8a700c0667325ed29fd3933"},
+  {"subject": "prometheus", "repository": "prometheus/prometheus", "revision": "9ec59baffb547e24f1468a53eb82901e58feabd8"}
+]

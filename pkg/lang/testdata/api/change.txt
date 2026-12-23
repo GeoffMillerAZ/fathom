@@ -34,6 +34,28 @@ const (
 )
     Limits of one diff.
 
+const (
+	ReceiptInside  = "inside"
+	ReceiptOutside = "outside"
+	ReceiptUnknown = "unknown"
+)
+    The Answer values of a Receipt.
+
+const (
+	ReceiptSymbol = "symbol"
+	ReceiptGap    = "gap"
+	// ReceiptFile is the file itself: its mode, its kind, or bytes no region stands for.
+	ReceiptFile = "file"
+)
+    The Kind values of a ReceiptRegion.
+
+const (
+	ReceiptMode  = "mode"
+	ReceiptMoved = "moved"
+)
+    The Change values of a ReceiptRegion, with view.DeltaAdded,
+    view.DeltaRemoved and view.DeltaChanged.
+
 const ComponentFolderUnread = "folder-unread"
     ComponentFolderUnread is the Err of a folder whose files are not known,
     so every kind is partial. Provisional.
@@ -409,6 +431,60 @@ type Reading struct {
 }
     Reading is a predicate's answer for one written site of a file. Name is
     empty where the name itself was not read. Provisional.
+
+type Receipt struct {
+	Answer  string             `json:"answer"`
+	Unknown []ReceiptGapReason `json:"unknown"`
+	Regions []ReceiptRegion    `json:"regions"`
+	Moved   []ReceiptRegion    `json:"moved"`
+}
+    Receipt says whether an edit stayed inside what it declared. Regions holds
+    every region whose bytes differ, Moved the regions whose equal bytes changed
+    their order in their file. Neither changes order between reruns and no list
+    is nil.
+
+func ReadReceipt(ctx context.Context, reader *lang.Reader, oldFS, newFS fs.FS, declared []string, opts view.TreeOptions) (Receipt, error)
+    ReadReceipt compares two trees and says whether every byte that differs
+    stands in a declared address, provisional. An address is PATH for a whole
+    file, PATH#KEY[~DISAMBIGUATOR] for a symbol and PATH##NAME for a gap,
+    spelled as lang.FormatSymbolAddress spells them. PATH#KEY names every
+    symbol of that key in the file. Regions are view.SegmentFile of each side,
+    paired by symbol and by gap name. An undeclared region makes the answer
+    outside. With none, anything unread makes it unknown. A changed file with no
+    segment reader is unread unless it is declared whole, and only a whole file
+    declaration covers a mode change. The error is a malformed address.
+
+func UnreadReceipt(reason string) Receipt
+    UnreadReceipt is the receipt of an edit whose new side was never built.
+
+type ReceiptGapReason struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    ReceiptGapReason is something the answer could not read. Path is "." for a
+    whole tree.
+
+type ReceiptRegion struct {
+	Path      string        `json:"path"`
+	Kind      string        `json:"kind"`
+	Addresses []string      `json:"addresses"`
+	Change    string        `json:"change"`
+	Declared  bool          `json:"declared"`
+	OldBytes  int           `json:"old_bytes"`
+	NewBytes  int           `json:"new_bytes"`
+	Old       []ReceiptSpan `json:"old"`
+	New       []ReceiptSpan `json:"new"`
+}
+    ReceiptRegion is one region whose bytes differ, or one that moved. Addresses
+    names it: PATH#KEY for a symbol, PATH##NAME for a gap and PATH for a file.
+    Several addresses share one region when whole lines cannot separate them,
+    and each must be declared.
+
+type ReceiptSpan struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+    ReceiptSpan is the bytes Start to End of one side of a file, End excluded.
 
 type Replacement struct {
 	Class    HazardClass         `json:"class"`

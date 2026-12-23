@@ -402,6 +402,7 @@ func checkOutline(t *testing.T, out string) {
 // `extract` document.
 var schemaVerb = map[string]string{
 	"mutants":             "mutants",
+	"receipt":             "receipt",
 	"archive":             "extract",
 	"dialects":            "dialects",
 	"extract":             "extract",
@@ -831,6 +832,11 @@ exit "$rc"
 		"mutants": {0, "mutants", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"unknown": []`) {
 				t.Errorf("mutants listing: %s", out)
+			}
+		}},
+		"receipt": {0, "receipt", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"answer": "inside"`) {
+				t.Errorf("receipt: %s", out)
 			}
 		}},
 		"owners": {0, "owners", "json", func(t *testing.T, out, _ string) {
