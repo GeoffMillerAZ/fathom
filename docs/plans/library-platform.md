@@ -29,6 +29,7 @@ Goal: the standalone library (`pkg/lang` with its `deps`, `iac`, `cue` and `view
 | Closure budget | A row that adds a package re-reads the closure budget by the LL-M1 method under T19 in the same bundle, appends the stripped size to the closure reading, and adds the package to the closure test (`pkg/lang/closure_test.go`) with its own allowed set. |
 | Go twin | A verb parses flags and calls a package function. No verb logic stays only in package main. |
 | Move | A row that moves a function re-anchors, in the same landing, every row in `docs/plans/*.md` whose `symbol` and `package` name it, or keeps a same-name wrapper in the old package that the product still calls. Strict `fathom verify` passes on every plan file it touches. |
+| Breadth first | A row lands when its own proof passes, and its surface is marked experimental. The (op) readings, further dialects and the smaller review notes (`docs/plans/library-tuning.md`) of a wave are worked in one tuning pass after the wave's rows are in place. Nothing is promoted without its reading (ADR-121 LV-D17). |
 | Cut | A surface below its bar for two releases, or with a maintenance cost recorded in a decision, is cut (LP2-70). |
 
 ## Ranking

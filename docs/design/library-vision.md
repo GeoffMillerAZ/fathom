@@ -559,6 +559,7 @@ ADR-121, landing with this document, carries these, each with its Revisit when. 
 | LV-D14 | A census share below 20 percent no longer blocks a joiner whose precision bar passes. It ships partial with the share first | ADR-118 LX-D2 (T18) | none beyond LV-D1 |
 | LV-D15 | Depth is worked from the first day in bands with target profiles, through a harness built in W1, instead of beside the waves without order | The depth track's place | Lanes on roadmap rows wait on capacity the harness holds |
 | LV-D16 | Support is stated per version cohort. A file that declares a version newer than the newest proven cohort reads partial with a ground, never whole | Levels stated without a version | A dialect needs semantics per patch release |
+| LV-D17 | Breadth before polish. A row lands when its own proof passes, marked experimental. Corpus readings, more dialects and smaller review notes of a wave are done in one tuning pass once its rows are in place | Readings in the same row as the code | A tuning pass finds that more than one row in four needs a redesign |
 
 ## Decision models
 

@@ -7998,6 +7998,7 @@ C37 to C39 were added after scoring and carry no score.
     and the share leading its reading.
 15. LV-D15 *Depth is worked from the first day.* Dialects are brought to named profiles in bands, through a harness whose grader decides and whose runner starts the cheapest model that suits the cell (`docs/design/language-bringup.md`). The harness is repository tooling. Fathom still never schedules or places work.
 16. LV-D16 *Support is stated per version cohort.* A file that declares a version newer than the newest proven cohort reads partial with the ground `version-unmeasured`.
+17. LV-D17 *Breadth before polish.* A row lands on main when its own proof passes, marked experimental where it is used. The corpus readings, more dialects and the reviewers' smaller notes of a wave are done together in one tuning pass once the wave's rows are in place. A surface leaves experimental only with its reading at bar, so LV-D1's admission rule is unchanged.
 
 *Clause map.* "Amended" names the new reading. Clauses the map does not list are kept. Some kept clauses are listed
 where this record relies on them.
@@ -8005,7 +8006,7 @@ where this record relies on them.
 | Record | Clause | Ruling |
 |---|---|---|
 | P20 | the library-family sentence | Amended: the understanding library builds ahead of named consumers under LV-D1. Other family members keep ADR-115. |
-| I69 | whole invariant | Amended (LV-D5): "MCP" reads as `internal/mcp`, and only `pkg/lang/supervise` may hold the stdio MCP mode generated from the verb table. No package the door imports may. |
+| Invariant I69 | whole invariant | Amended (LV-D5): "MCP" reads as `internal/mcp`, and only `pkg/lang/supervise` may hold the stdio MCP mode generated from the verb table. No package the door imports may. |
 | Vision 46 §7 | clause 5 and the paragraph after it | Amended: clause 5 is met by LV-D1. Use counts are recorded and never cut. |
 | Vision 46 §7 | clause 3 | Kept, read for the library as LV-D9: a new `fathom-lang` verb adds no tool to the product's default surface. |
 | Vision 46 §7 | clause 4 | Kept. LV-D1 (a) requires an oracle fathom does not own. |
