@@ -46,6 +46,8 @@ To use that reading without the rest of fathom, import `pkg/lang` from Go or run
 (JSON, stdlib flags only; release archives and `task deploy` carry it beside `fathom`). `extract` reads in a supervised
 child process, so a file that hangs, overflows the stack or allocates without bound costs that file's result (`Incomplete`,
 a `read-killed:` note) and not the batch; `-deadline`, `-max-memory` and `-in-process` tune it.
+A `wasip1` build cannot start a process, so there the same reads run in the calling process and one line on standard
+error says so. The host's instance is then the only memory cap, and only the host can end a stuck read.
 Guide: [use-cases/lang-library.md](use-cases/lang-library.md).
 
 ---

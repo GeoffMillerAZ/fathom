@@ -113,7 +113,7 @@ func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, i
 // serveChild is the child's half for every command (supervise.Serve).
 func serveChild[T any](ctx context.Context, memory uint64, in io.Reader, out io.Writer,
 	open func(hdr childHeader) (read func(context.Context, string) (entry[T], error), done func(), err error)) error {
-	return supervise.Serve(ctx, memory, in, out, open)
+	return supervise.Serve(ctx, watched(ctx, memory), in, out, open)
 }
 
 // task is what differs between the commands that read in a supervised child: the arguments that start the child, the
@@ -188,6 +188,7 @@ type supervisor[T any] struct {
 	task     task[T]
 
 	child *supervise.Supervised
+	local *inProcessChild // the child of a host that cannot start a process
 }
 
 // read asks the child for one path. A file whose read ends the child, or passes its time, is a result that reads
@@ -197,6 +198,9 @@ func (s *supervisor[T]) read(ctx context.Context, p string) (entry[T], error) {
 }
 
 func (s *supervisor[T]) readInput(ctx context.Context, input, shown string) (entry[T], error) {
+	if processless(hostOS) {
+		return s.readInProcess(ctx, input, shown)
+	}
 	if s.child == nil {
 		child, err := supervise.NewSupervised(supervise.Options{
 			Command: func(ctx context.Context) (*exec.Cmd, error) {
@@ -218,6 +222,7 @@ func (s *supervisor[T]) readInput(ctx context.Context, input, shown string) (ent
 
 // kill ends the child and reaps it.
 func (s *supervisor[T]) kill() {
+	s.endInProcess(false)
 	if s.child != nil {
 		s.child.Kill()
 	}
@@ -225,6 +230,7 @@ func (s *supervisor[T]) kill() {
 
 // stop ends the child at the end of a run.
 func (s *supervisor[T]) stop() {
+	s.endInProcess(false)
 	if s.child != nil {
 		s.child.End()
 	}

@@ -254,7 +254,9 @@ ends the child (a fatal stack overflow, any other death) or whose read takes the
 child past -max-memory (default 4GiB) is a result that reads Incomplete, with a
 note that says why, and the batch goes on in a new child. -in-process turns this
 off and reads in this process; its output is the same for a batch that does not
-fault.
+fault. A wasip1 build cannot start a process: its supervised reads run in this
+process, one line on standard error says so, -max-memory is not enforced and only
+the host ends a stuck read.
 resources reads the Terraform, OpenTofu, CloudFormation and Pulumi YAML files it is
 given, and with -module DIR one Terraform directory as a module, and prints
 {"schema_version":1,"files":[{"path":...,"error":...,"result":...}]} with the
