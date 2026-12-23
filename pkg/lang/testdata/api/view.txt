@@ -616,6 +616,51 @@ type InputSite struct {
 }
     InputSite identifies the fact that anchors one written input occurrence.
 
+type InstructionFile struct {
+	Path     string               `json:"path"`
+	Status   string               `json:"status"` // read or unknown
+	Reason   string               `json:"reason,omitempty"`
+	Mentions []InstructionMention `json:"mentions,omitzero"`
+}
+    InstructionFile is one instruction file in the tree. Mentions is nil unless
+    Status is "read". A row for a folder says its instruction files could not be
+    listed.
+
+func ReadInstructionPaths(fsys fs.FS) []InstructionFile
+    ReadInstructionPaths reads AGENTS.md, CLAUDE.md, GEMINI.md,
+    .github/copilot-instructions.md and .cursor/rules/*.mdc under fsys and
+    checks the paths they name against the names in fsys: link targets, @path
+    imports and code spans shaped like a path. A missing path is a candidate for
+    a stale instruction and not an error.
+
+    A code span is shaped like a path when it has no space and either is a file
+    name in the tree or has a slash. A span with a slash that is not in the
+    tree must also start with ./, ../, / or ~, end with a slash, hold a pattern
+    character, have a last part with a lower case extension, or start with a
+    folder that is in the tree.
+
+    An @path import that is not in the tree has a slash or the extension of a
+    text file, so that a decorator name is not one. A code span that is not in
+    the tree reads missing only when its last part has a lower case extension
+    or it ends with a slash, and the folder that would hold it is in the tree.
+    Otherwise it reads unknown: it can be a module specifier or a path in
+    another system.
+
+    Provisional: see the package comment.
+
+type InstructionMention struct {
+	Line   int    `json:"line"`
+	Form   string `json:"form"`   // link, import or code
+	Status string `json:"status"` // present, missing, pattern, outside or unknown
+	// From says where a present path was found: from the file's folder or from the root.
+	From string `json:"from,omitempty"`
+	Path string `json:"path,omitempty"`
+	// Reason says why unknown: skipped-path, name-elsewhere, no-extension or folder-not-found.
+	Reason string `json:"reason,omitempty"`
+}
+    InstructionMention is one place an instruction file names a path. It holds
+    the written text only through Path, which is set for a present path alone.
+
 type InventoryEntry struct {
 	Kind       InputKind `json:"kind"`
 	Reference  string    `json:"reference"`

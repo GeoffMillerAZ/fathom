@@ -14,6 +14,8 @@ type agentConfigReport struct {
 	SchemaVersion int             `json:"schema_version"`
 	Files         []view.MCPFile  `json:"files"`
 	OpenFiles     []view.OpenFile `json:"open_files"`
+	// InstructionFiles are the instruction files and the paths they name.
+	InstructionFiles []view.InstructionFile `json:"instruction_files"`
 }
 
 var errIncompleteAgentConfig = errors.New("agent-config read incomplete; see the files that read unknown")
@@ -40,7 +42,7 @@ func cmdAgentConfig(_ context.Context, args []string, _ io.Reader, out, _ io.Wri
 		return err
 	}
 	defer repo.Close()
-	report := agentConfigReport{SchemaVersion: schemaVersion, Files: view.ReadMCPServers(repo.FS()), OpenFiles: view.ReadOpenCommands(repo.FS())}
+	report := agentConfigReport{SchemaVersion: schemaVersion, Files: view.ReadMCPServers(repo.FS()), OpenFiles: view.ReadOpenCommands(repo.FS()), InstructionFiles: view.ReadInstructionPaths(repo.FS())}
 	if err := json.NewEncoder(out).Encode(report); err != nil {
 		return err
 	}
@@ -50,6 +52,11 @@ func cmdAgentConfig(_ context.Context, args []string, _ io.Reader, out, _ io.Wri
 		}
 	}
 	for _, file := range report.OpenFiles {
+		if file.Status != "read" {
+			return errIncompleteAgentConfig
+		}
+	}
+	for _, file := range report.InstructionFiles {
 		if file.Status != "read" {
 			return errIncompleteAgentConfig
 		}

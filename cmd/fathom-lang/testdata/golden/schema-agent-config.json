@@ -2,13 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/agent-config.schema.json",
   "title": "fathom-lang agent-config (provisional)",
-  "description": "The MCP servers a repository asks an agent to start or to reach, and what runs by itself when it is opened (provisional). No command, argument, URL or value is printed.",
+  "description": "The MCP servers a repository asks an agent to start or to reach, what runs by itself when it is opened, and the paths its instruction files name (provisional). No command, argument, URL or value is printed. A path is printed only when it is in the tree.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
     "files",
-    "open_files"
+    "open_files",
+    "instruction_files"
   ],
   "properties": {
     "schema_version": {
@@ -324,6 +325,87 @@
           },
           "hooks_disabled": {
             "const": true
+          }
+        }
+      }
+    },
+    "instruction_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "read",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "unreadable",
+              "not-a-regular-file",
+              "too-large",
+              "inventory-limit"
+            ]
+          },
+          "mentions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "form",
+                "status"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "form": {
+                  "enum": [
+                    "link",
+                    "import",
+                    "code"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "present",
+                    "missing",
+                    "pattern",
+                    "outside",
+                    "unknown"
+                  ]
+                },
+                "from": {
+                  "enum": [
+                    "file",
+                    "root"
+                  ]
+                },
+                "path": {
+                  "type": "string"
+                },
+                "reason": {
+                  "enum": [
+                    "skipped-path",
+                    "name-elsewhere",
+                    "no-extension",
+                    "folder-not-found"
+                  ]
+                }
+              }
+            }
           }
         }
       }

@@ -1,0 +1,31 @@
+{
+  "Parsers": "commonmark.js 0.31.2, git ls-tree",
+  "Entries": [
+    ".github/copilot-instructions.md read",
+    ".github/copilot-instructions.md:3 code present root docs/a.md",
+    "AGENTS.md read",
+    "AGENTS.md:3 link missing",
+    "AGENTS.md:3 link missing",
+    "AGENTS.md:3 link present file docs/a.md",
+    "AGENTS.md:4 code present file docs",
+    "AGENTS.md:4 code present file docs/a.md",
+    "AGENTS.md:4 code present file src/deep.go",
+    "AGENTS.md:4 code unknown  name-elsewhere",
+    "AGENTS.md:6 code outside",
+    "AGENTS.md:6 code pattern",
+    "AGENTS.md:7 code unknown  skipped-path",
+    "AGENTS.md:7 link outside",
+    "AGENTS.md:7 link present file docs/a.md",
+    "AGENTS.md:9 import missing",
+    "AGENTS.md:9 import present file LICENSE",
+    "AGENTS.md:9 import present file docs/a.md",
+    "sub/.cursor/rules/x.mdc read",
+    "sub/.cursor/rules/x.mdc:5 code present root LICENSE",
+    "sub/.cursor/rules/x.mdc:5 import present file sub/here.md",
+    "sub/CLAUDE.md read",
+    "sub/CLAUDE.md:1 code present file sub/here.md",
+    "sub/CLAUDE.md:1 code present root docs/a.md",
+    "sub/CLAUDE.md:3 link missing",
+    "sub/CLAUDE.md:4 code missing"
+  ]
+}

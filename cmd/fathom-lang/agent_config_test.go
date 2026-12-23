@@ -36,3 +36,18 @@ func TestAgentConfig(t *testing.T) {
 		t.Errorf("an argument: exit %d", code)
 	}
 }
+
+func TestAgentConfigInstructionPaths(t *testing.T) {
+	root := t.TempDir()
+	body := "[a](AGENTS.md)\n`gone-name.md/`\n"
+	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := runCmd(t, "agent-config", "-root", root)
+	if err := validateRows(validator(t, "agent-config"), out); err != nil {
+		t.Error(err)
+	}
+	if code != 0 || !strings.Contains(out, `"path":"AGENTS.md"`) || !strings.Contains(out, `{"line":2,"form":"code","status":"missing"}`) || strings.Contains(out, "gone-name") {
+		t.Errorf("exit %d: %s", code, out)
+	}
+}

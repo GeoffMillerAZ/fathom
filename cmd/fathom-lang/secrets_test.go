@@ -576,6 +576,7 @@ func TestSeededSecretsInAgentConfig(t *testing.T) {
 		".devcontainer.json":    `{"image":"` + token + `","initializeCommand":"` + key + `","postCreateCommand":{"` + token + `":["` + password + `"]}}`,
 		".vscode/tasks.json":    `{"tasks":[{"label":"` + token + `","command":"` + key + `","args":["` + password + `"],"runOptions":{"runOn":"folderOpen"}}]}`,
 		".claude/settings.json": `{"hooks":{"` + token + `":[{"matcher":"` + key + `","hooks":[{"type":"command","command":"` + password + `"}]}]}}`,
+		"AGENTS.md":             "`docs/" + key + ".md` [a](" + token + ".md) @x/" + password + ".md `" + key + "/*` `~/" + token + "`\n",
 	}
 	for name, content := range open {
 		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o755); err != nil {
