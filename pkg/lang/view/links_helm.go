@@ -44,7 +44,7 @@ func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []L
 			defines[chart] = helmDefines(chart, files, parsed)
 		}
 		w := &helmWalk{file: file.Path, src: file.Src, defines: defines[chart], seen: map[helmSite]bool{}, walked: map[helmVisit]int{}}
-		w.values, w.declared, w.reason = helmValues(path.Join(chart, "values.yaml"), byPath)
+		w.valuesFile, w.declared, w.reason = helmValues(path.Join(chart, "values.yaml"), byPath)
 		switch {
 		case file.Err != "":
 			w.add(0, "", "unreadable")
@@ -139,17 +139,17 @@ type helmSite struct {
 }
 
 type helmWalk struct {
-	file     string
-	src      []byte
-	values   string
-	declared map[string]bool
-	reason   string // why no key of values can be looked up
-	seen     map[helmSite]bool
-	defines  map[string][]*parse.Tree
-	stack    []string          // the defines being followed
-	at       int               // the line of the include being followed, or 0
-	walked   map[helmVisit]int // the least depth each body was walked at
-	out      []Link
+	file       string
+	src        []byte
+	valuesFile string
+	declared   map[string]bool
+	reason     string // why no key of values can be looked up
+	seen       map[helmSite]bool
+	defines    map[string][]*parse.Tree
+	stack      []string          // the defines being followed
+	at         int               // the line of the include being followed, or 0
+	walked     map[helmVisit]int // the least depth each body was walked at
+	out        []Link
 }
 
 // add records one link. An empty reason asks for the key to be looked up.
@@ -179,7 +179,7 @@ func (w *helmWalk) add(line int, key, reason string) {
 		link.Strategy = "template-include"
 	}
 	if reason == "" {
-		link.Status, link.To = "candidate", &LinkEnd{Path: w.values, Key: key}
+		link.Status, link.To = "candidate", &LinkEnd{Path: w.valuesFile, Key: key}
 	}
 	w.out = append(w.out, link)
 }
