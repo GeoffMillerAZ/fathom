@@ -57,10 +57,12 @@ type MentionResult struct {
 	Skipped   []TreeSkip `json:"skipped"`
 }
 
-// mentionFile is one read: the spans of a Markdown file or the symbols of a code file.
+// mentionFile is one read: the spans of a Markdown file or the symbols of a code file. A partial code file has
+// syntax errors, so it may declare more than names lists.
 type mentionFile struct {
-	spans []mentionSpan
-	names map[string][]MentionSymbol
+	spans   []mentionSpan
+	names   map[string][]MentionSymbol
+	partial bool
 }
 
 type mentionSpan struct {
@@ -68,8 +70,8 @@ type mentionSpan struct {
 	name string
 }
 
-// ResolveMentions joins each inline code span of the .md and .markdown files of a bounded tree to the Go, Python
-// and TypeScript symbols it may name. A span matches when its whole text, less one trailing call, is a symbol's
+// ResolveMentions joins each inline code span of the .md and .markdown files of a bounded tree to the Go, Python,
+// TypeScript and JavaScript symbols it may name. A span matches when its whole text, less one trailing call, is a symbol's
 // name or a dotted owner and name, where the owner is the type, the class or the package or module. Every match
 // is listed and none is chosen. The tree uses the same inventory, time and data bounds as ReadTree.
 func ResolveMentions(ctx context.Context, fsys fs.FS, opts TreeOptions) MentionResult {
@@ -95,7 +97,8 @@ func ResolveMentions(ctx context.Context, fsys fs.FS, opts TreeOptions) MentionR
 			if reason != "" {
 				return nil, reason
 			}
-			return &mentionFile{names: mentionNames(file.Path, result.Symbols)}, ""
+			partial := result.SyntaxErrorCount > 0 && (result.Dialect == "typescript" || result.Dialect == "javascript")
+			return &mentionFile{names: mentionNames(file.Path, result.Symbols), partial: partial}, ""
 		}, closeReader, nil
 	})
 	out := MentionResult{Mentions: []Mention{}, FilesRead: scanned.filesRead, Skipped: scanned.skipped}
@@ -103,6 +106,7 @@ func ResolveMentions(ctx context.Context, fsys fs.FS, opts TreeOptions) MentionR
 	names := map[string][]MentionSymbol{}
 	for _, file := range scanned.files {
 		if file.result != nil {
+			unread = unread || file.result.partial
 			for name, symbols := range file.result.names {
 				names[name] = append(names[name], symbols...)
 			}
@@ -138,17 +142,26 @@ func mentionDocument(name string) bool {
 
 func mentionCode(name string) bool {
 	switch occurrenceDialect(name) {
-	case "go", "python", "typescript":
+	case "go", "python", "typescript", "javascript":
 		return true
 	}
 	return false
+}
+
+// mentionUnreadDialect says whether name is a file of a programming language that ResolveMentions does not read.
+func mentionUnreadDialect(name string) bool {
+	return strings.EqualFold(path.Ext(name), ".pyw") || uncomparedName(name) && !mentionCode(name)
 }
 
 // mentionCodeUnread says whether a skip may hide a code file. The walk does not follow a link, so an entry that is
 // not a regular file counts unless its target is known not to be a directory.
 func mentionCodeUnread(fsys fs.FS, skip TreeSkip) bool {
 	switch {
-	case skip.Reason == "vcs-metadata" || skip.Reason == SkipUnmeasuredDialect:
+	case skip.Reason == "vcs-metadata":
+		return false
+	case mentionUnreadDialect(skip.Path):
+		return true
+	case skip.Reason == SkipUnmeasuredDialect:
 		return false
 	case skip.Subtree || mentionCode(skip.Path):
 		return true

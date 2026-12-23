@@ -1087,11 +1087,11 @@ type MentionResult struct {
 
 func ResolveMentions(ctx context.Context, fsys fs.FS, opts TreeOptions) MentionResult
     ResolveMentions joins each inline code span of the .md and .markdown files
-    of a bounded tree to the Go, Python and TypeScript symbols it may name.
-    A span matches when its whole text, less one trailing call, is a symbol's
-    name or a dotted owner and name, where the owner is the type, the class or
-    the package or module. Every match is listed and none is chosen. The tree
-    uses the same inventory, time and data bounds as ReadTree.
+    of a bounded tree to the Go, Python, TypeScript and JavaScript symbols it
+    may name. A span matches when its whole text, less one trailing call, is a
+    symbol's name or a dotted owner and name, where the owner is the type, the
+    class or the package or module. Every match is listed and none is chosen.
+    The tree uses the same inventory, time and data bounds as ReadTree.
 
 type MentionSymbol struct {
 	Address string `json:"address"`

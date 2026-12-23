@@ -38,11 +38,11 @@ func spanLines(tree fstest.MapFS, got view.MentionResult) []string {
 
 func TestMentionsMatchWholeSpans(t *testing.T) {
 	tree := mentionTree(map[string]string{
-		"a/a.go":    "package a\n\ntype T struct{ F int }\n\nfunc (t *T) Do() {}\n\nfunc Run() {}\n",
-		"b/b.go":    "package b\n\nfunc Run() {}\n",
-		"m.py":      "class C:\n    def go(self): pass\n",
-		"w.ts":      "export class W { open() {} }\nexport const limit = 1;\n",
-		"skip.java": "class Run {}\n",
+		"a/a.go":   "package a\n\ntype T struct{ F int }\n\nfunc (t *T) Do() {}\n\nfunc Run() {}\n",
+		"b/b.go":   "package b\n\nfunc Run() {}\n",
+		"m.py":     "class C:\n    def go(self): pass\n",
+		"w.ts":     "export class W { open() {} }\nexport const limit = 1;\n",
+		"skip.txt": "class Run {}\n",
 		"doc.md": "Run and `Run` and `Run()`\n" + // 1
 			"`a.Run` `a.Run(ctx, f(1))` `T.Do` `Do` `T.F`\n" + // 2
 			"``C.go()`` ` limit ` `W.open`\n" + // 3
@@ -78,7 +78,7 @@ func TestMentionsMatchWholeSpans(t *testing.T) {
 	if lines := spanLines(tree, got); !reflect.DeepEqual(lines, want) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
 	}
-	if got.FilesRead != 6 || len(got.Skipped) != 1 || got.Skipped[0] != (view.TreeSkip{Path: "skip.java", Reason: view.SkipUnmeasuredDialect}) {
+	if got.FilesRead != 6 || len(got.Skipped) != 1 || got.Skipped[0] != (view.TreeSkip{Path: "skip.txt", Reason: view.SkipUnmeasuredDialect}) {
 		t.Errorf("%d files read, skipped %+v", got.FilesRead, got.Skipped)
 	}
 	if again := view.ResolveMentions(context.Background(), tree, view.TreeOptions{Workers: 1}); !reflect.DeepEqual(again, got) {
@@ -89,6 +89,13 @@ func TestMentionsMatchWholeSpans(t *testing.T) {
 // A span with no candidate, and a candidate list that may be short, both say a code file was not read.
 func TestMentionsUnreadCodeIsUnknown(t *testing.T) {
 	for name, extra := range map[string]*fstest.MapFile{
+		"a.java":   {Data: []byte("class Gone {}\n")},
+		"a.RS":     {Data: []byte("fn Gone() {}\n")},
+		"a.pyw":    {Data: []byte("def Gone(): pass\n")},
+		"link.c":   {Mode: fs.ModeSymlink, Data: []byte("a.go")},
+		"broke.js": {Data: []byte("function (\n")},
+		"broke.ts": {Data: []byte("function (\n")},
+		"a.sh":     {Data: []byte("Gone() { :; }\n")},
 		"big.go":   {Data: []byte("package a\n" + strings.Repeat("// filler\n", 100))},
 		"bin.py":   {Data: []byte("a\x00b")},
 		"link.ts":  {Mode: fs.ModeSymlink},
@@ -121,5 +128,24 @@ func TestMentionsUnreadCodeIsUnknown(t *testing.T) {
 	}
 	if got := view.ResolveMentions(context.Background(), nil, view.TreeOptions{}); got.Mentions == nil || len(got.Skipped) != 1 {
 		t.Errorf("a refused tree reads %+v", got)
+	}
+}
+
+// JavaScript is read as TypeScript is, so its symbols are candidates.
+func TestMentionsReadJavaScript(t *testing.T) {
+	tree := mentionTree(map[string]string{
+		"doc.md": "Call `startServer` and `Widget`.\n",
+		"a.js":   "export function startServer() {}\n",
+		"w.jsx":  "export class Widget {}\n",
+		"m.mjs":  "export function startServer() {}\n",
+		"c.cjs":  "class Widget {}\n",
+	})
+	got := view.ResolveMentions(context.Background(), tree, view.TreeOptions{})
+	want := []string{
+		"doc.md:1:7 startServer candidate  a.js#a.startServer@1 m.mjs#m.startServer@1",
+		"doc.md:1:25 Widget candidate  c.cjs#c.Widget@1 w.jsx#w.Widget@1",
+	}
+	if lines := spanLines(tree, got); !reflect.DeepEqual(lines, want) || len(got.Skipped) != 0 {
+		t.Errorf("got %q, skipped %+v", lines, got.Skipped)
 	}
 }

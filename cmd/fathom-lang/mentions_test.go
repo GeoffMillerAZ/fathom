@@ -46,7 +46,7 @@ func TestMentions(t *testing.T) {
 	}
 	write("a.go", "package a\n\nfunc Run() {}\n")
 	write("doc.md", "`Run()` `private-words` `Private`\n")
-	write("other.rb", "x = 1\n")
+	write("other.txt", "x = 1\n")
 	run := func(wantCode int, wants ...string) {
 		t.Helper()
 		out, stderr, code := runCmd(t, "mentions", "-root", root)
