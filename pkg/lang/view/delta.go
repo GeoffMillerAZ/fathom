@@ -125,6 +125,9 @@ type deltaObservation struct {
 	// candidate marks an exact Markdown section on a side read in part whose
 	// path or ancestors change once container headings count (T148-R3).
 	candidate bool
+	// block is the text of a stage or service, and merged says it takes text from elsewhere in a changed file.
+	block  string
+	merged bool
 }
 
 type deltaMarkdownAncestor struct {
@@ -147,7 +150,8 @@ type deltaCounts struct{ before, after int }
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
 // Delta compares exact Go, Python and Markdown fingerprints supplied by the
-// door. Go occurrence positions come from source bytes. Python compares unique
+// door, and the lines of Dockerfile stages, global build arguments and Compose
+// services. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
 // source-attested heading paths when section spans tile the document from the
 // first heading on, so text before it may be a preamble or front matter. The
@@ -168,11 +172,12 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	doc.residual("unresolved", "outside-exact-scope", len(before.Unresolved), len(after.Unresolved))
 	python := pythonDeltaDocument(path, before.Dialect, after.Dialect)
 	markdown := markdownDeltaDocument(path, before.Dialect, after.Dialect)
+	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
 	record := ""
 	switch {
 	case python:
 		record = "<module>"
-	case markdown:
+	case markdown, blocks:
 		record = "<document>"
 	}
 	if record != "" {
@@ -192,6 +197,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.comparePython(before, after, src)
 	case markdown:
 		doc.compareMarkdown(before, after, src)
+	case blocks:
+		doc.compareBlocks(before, after, src)
 	default:
 		doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
 	}
@@ -400,6 +407,11 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}
+		// Stages with one name match by order, which says nothing once one of them came or went.
+		if id.Dialect == "dockerfile" && len(old) != len(new) && len(old) > 0 && len(new) > 0 {
+			add("unknown-occurrence", len(old), len(new))
+			return
+		}
 		name := deltaName{id.Owner, id.Name}
 		oldContext, oldName := before.names[name]
 		newContext, newName := after.names[name]
@@ -464,6 +476,10 @@ func compareDeltaOccurrence(id DeltaIdentity, before, after *deltaObservation) (
 		entry.Kind = "removed"
 	case id.Dialect == "markdown":
 		return compareMarkdownDeltaPair(entry, before, after)
+	case before.block != after.block:
+		entry.Kind = "changed"
+	case before.merged || after.merged:
+		return DeltaDocEntry{}, "merged-configuration"
 	case before.hasContext() != after.hasContext():
 		return DeltaDocEntry{}, "context-unavailable"
 	case entry.Before.SignatureFingerprint != entry.After.SignatureFingerprint ||

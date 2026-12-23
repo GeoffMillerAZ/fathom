@@ -1,8 +1,47 @@
 {
   "path": "compose.yaml",
   "partial": false,
-  "entries": [],
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "docker-compose",
+        "kind": "ComposeService",
+        "name": "app",
+        "owner": "",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "compose.app",
+        "name": "app",
+        "package": "compose",
+        "kind": "ComposeService",
+        "canonical": "service",
+        "line": 2,
+        "end_line": 3,
+        "signature": "",
+        "tier": "verified"
+      },
+      "after": {
+        "key": "compose.app",
+        "name": "app",
+        "package": "compose",
+        "kind": "ComposeService",
+        "canonical": "service",
+        "line": 2,
+        "end_line": 3,
+        "signature": "",
+        "tier": "verified"
+      }
+    }
+  ],
   "residuals": [
+    {
+      "record": "\u003cdocument\u003e",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
+    },
     {
       "record": "fact",
       "reason": "outside-exact-scope",
@@ -14,12 +53,6 @@
       "reason": "outside-exact-scope",
       "before": 1,
       "after": 1
-    },
-    {
-      "record": "symbol",
-      "reason": "no-fingerprint",
-      "before": 2,
-      "after": 2
     }
   ]
 }
