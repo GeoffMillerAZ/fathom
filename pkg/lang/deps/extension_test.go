@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"io/fs"
 	"reflect"
 	"slices"
@@ -190,5 +191,33 @@ func TestDependencyPackResolver(t *testing.T) {
 	}
 	if e := got.Edges[0]; e.To != "target.txt" || e.Provenance != deps.ProvenanceExtension {
 		t.Errorf("pack resolver edge: %+v", e)
+	}
+}
+
+// A pack file the engine could not parse reads partial, with the syntax error as a ground, through ReadFile.
+func TestProjectFileCoveragePackRead(t *testing.T) {
+	engine, err := lang.New(lang.WithDialects(packFS()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = engine.Close() })
+	reader, err := deps.New(deps.WithPack(engine, "task-spec", map[string]deps.Kind{"loads": deps.KindImport}),
+		deps.TrustUnmeasured("task-spec"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := deps.Input{Path: "app.task.json", Dialect: "task-spec"}
+	got, err := reader.ReadFile(t.Context(), fstest.MapFS{}, in, []byte(`{"name": "a" "other": 1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := deps.ProjectFileCoverage(got)
+	if len(records) == 0 {
+		t.Fatal("no coverage record")
+	}
+	for _, r := range records {
+		if r.State != coverage.Partial || !slices.Contains(r.Grounds, coverage.CodeSyntaxError) {
+			t.Errorf("%s: %q %q, want partial with syntax-error", r.Family, r.State, r.Grounds)
+		}
 	}
 }

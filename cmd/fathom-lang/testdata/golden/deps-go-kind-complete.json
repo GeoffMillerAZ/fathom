@@ -54,6 +54,52 @@
             "toolchain"
           ]
         }
+      ],
+      "coverage": [
+        {
+          "scope": "file",
+          "family": "build-input",
+          "state": "partial",
+          "grounds": [
+            "unsupported-construct"
+          ]
+        },
+        {
+          "scope": "file",
+          "family": "config-ref",
+          "state": "partial",
+          "grounds": [
+            "unsupported-construct"
+          ]
+        },
+        {
+          "scope": "file",
+          "family": "embed",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "exec",
+          "state": "partial",
+          "grounds": [
+            "unsupported-construct"
+          ]
+        },
+        {
+          "scope": "file",
+          "family": "import",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "include",
+          "state": "partial",
+          "grounds": [
+            "unsupported-construct"
+          ]
+        }
       ]
     }
   ]

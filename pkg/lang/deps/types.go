@@ -3,6 +3,8 @@
 // are incomplete. The package performs no toolchain calls, closure or hashing.
 package deps
 
+import "github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+
 // Kind is the dependency construct.
 type Kind string
 
@@ -123,6 +125,9 @@ type FileDeps struct {
 	Unknowns      []Unknown `json:"unknowns"`
 	// SuppliedResolver reports that the read invoked a consumer resolver.
 	SuppliedResolver bool `json:"supplied_resolver,omitempty"`
+	// engineGrounds holds what a pack reader's engine said it did not read. ProjectFileCoverage reads it. It is
+	// not part of the JSON document.
+	engineGrounds []coverage.Code
 }
 
 // Input names a repository-relative file. A blank Dialect infers the reader

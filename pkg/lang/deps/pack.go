@@ -49,6 +49,7 @@ func WithPack(reader *lang.Reader, dialect string, kinds map[string]Kind) Option
 
 func readPackDependencies(ctx context.Context, repo repositoryFS, src []byte, pack dependencyPack, resolver Resolver, out *result) {
 	got, err := pack.reader.Extract(ctx, lang.File{Path: out.Path, Src: src})
+	out.engineGrounds = engineGrounds(got, err)
 	switch {
 	case err != nil || got.Skipped == lang.SkipBinary:
 		out.addUnknown(Unknown{Code: UnknownParseError})

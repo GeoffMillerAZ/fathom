@@ -97,6 +97,9 @@ func fill(t *testing.T, v reflect.Value) {
 	t.Helper()
 	for i := 0; i < v.NumField(); i++ {
 		f := v.Field(i)
+		if !v.Type().Field(i).IsExported() {
+			continue
+		}
 		switch f.Kind() {
 		case reflect.String:
 			f.SetString("x")

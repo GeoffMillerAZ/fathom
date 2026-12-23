@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/deps.schema.json",
   "title": "fathom-lang deps, the nested document (provisional)",
-  "description": "The output of fathom-lang deps without -rows or -export. Provisional: the shape may change in a minor release. Every field of an unknown is required, and so is every field of an edge except the optional implied, and every field of a file except the two optional ones, supplied_resolver and complete_kinds.",
+  "description": "The output of fathom-lang deps without -rows or -export. Provisional: the shape may change in a minor release. Every field of an unknown is required, and so is every field of an edge except the optional implied, and every field of a file except supplied_resolver and complete_kinds, which are optional. coverage is always written and the schema does not require it.",
   "type": "object",
   "properties": {
     "schema_version": {
@@ -68,6 +68,13 @@
             "$ref": "#/$defs/Unknown"
           }
         },
+        "coverage": {
+          "description": "One record per edge kind, sorted by family.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Coverage"
+          }
+        },
         "supplied_resolver": {
           "description": "True only when the read invoked a consumer-supplied resolver. Absent otherwise.",
           "type": "boolean"
@@ -81,6 +88,46 @@
         "complete",
         "edges",
         "unknowns"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "description": "The coverage of one edge kind of the file (provisional). vouched: nothing that was not read can hide an edge of the kind. partial: an edge may be hidden. unvouched: no claim about absence. grounds are the sorted reason codes.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "const": "file"
+        },
+        "family": {
+          "enum": [
+            "build-input",
+            "config-ref",
+            "embed",
+            "exec",
+            "import",
+            "include"
+          ]
+        },
+        "state": {
+          "enum": [
+            "vouched",
+            "partial",
+            "unvouched"
+          ]
+        },
+        "grounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "scope",
+        "family",
+        "state",
+        "grounds"
       ],
       "additionalProperties": false
     },

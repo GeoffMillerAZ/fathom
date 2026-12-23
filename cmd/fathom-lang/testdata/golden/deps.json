@@ -19,7 +19,45 @@
           "provenance": "builtin"
         }
       ],
-      "unknowns": []
+      "unknowns": [],
+      "coverage": [
+        {
+          "scope": "file",
+          "family": "build-input",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "config-ref",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "embed",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "exec",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "import",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "include",
+          "state": "vouched",
+          "grounds": []
+        }
+      ]
     },
     {
       "path": "main.go",
@@ -49,7 +87,45 @@
           "provenance": "builtin"
         }
       ],
-      "unknowns": []
+      "unknowns": [],
+      "coverage": [
+        {
+          "scope": "file",
+          "family": "build-input",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "config-ref",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "embed",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "exec",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "import",
+          "state": "vouched",
+          "grounds": []
+        },
+        {
+          "scope": "file",
+          "family": "include",
+          "state": "vouched",
+          "grounds": []
+        }
+      ]
     }
   ]
 }

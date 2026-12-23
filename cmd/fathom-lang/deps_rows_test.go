@@ -3,13 +3,17 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/internal/langrowtest"
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -42,7 +46,7 @@ func TestGoScopedCompletenessDepsAndFacts(t *testing.T) {
 	if code != 0 || stderr != "" {
 		t.Fatalf("deps -rows exit %d: %s", code, stderr)
 	}
-	rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows))
+	rebuilt, err := rebuildDeps(depsRowLines(rows))
 	if err != nil || string(rebuilt) != nested {
 		t.Fatalf("rows did not preserve scoped evidence: %v\n%s", err, rows)
 	}
@@ -57,7 +61,17 @@ func TestGoScopedCompletenessDepsAndFacts(t *testing.T) {
 	if err := json.Unmarshal([]byte(wire), &report); err != nil {
 		t.Fatal(err)
 	}
-	assertFactsSection(t, "files", report.Dependencies, "deps", "-root", root, "p.go", "p_linux.go")
+	// facts carries the dependency files without coverage, which only deps writes.
+	explicit, _, _ := runCmd(t, "deps", "-root", root, "p.go", "p_linux.go")
+	var doc struct {
+		Files []deps.FileDeps `json:"files"`
+	}
+	if err := json.Unmarshal([]byte(explicit), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(report.Dependencies, doc.Files) {
+		t.Errorf("facts files section differs from deps: %+v want %+v", report.Dependencies, doc.Files)
+	}
 }
 
 // Without -rows the output remains the nested document. The declared export carries only edges.
@@ -77,7 +91,7 @@ func TestDepsWithoutRowsUnchanged(t *testing.T) {
 	}
 }
 
-// -rows re-shapes the nested output of the same run: the lines are the header and deps.Rows of each file.
+// -rows re-shapes the nested output of the same run: the lines are the header, then deps.Rows and deps.CoverageRows of each file.
 func TestDepsRowsEqualDepsRowsOfNested(t *testing.T) {
 	args := []string{"-root", depsRoot, "-dialect", "go", "lib/lib.go", "main.go"}
 	nested, _, code := runCmd(t, append([]string{"deps"}, args...)...)
@@ -108,7 +122,7 @@ func TestDepsRowsEqualDepsRowsOfNested(t *testing.T) {
 func flatRows(files []deps.FileDeps) []deps.Row {
 	var rows []deps.Row
 	for _, f := range files {
-		rows = append(rows, deps.Rows(f)...)
+		rows = append(append(rows, deps.Rows(f)...), deps.CoverageRows(f)...)
 	}
 	return rows
 }
@@ -125,7 +139,7 @@ func TestDepsRowsLossless(t *testing.T) {
 		if code != rcode {
 			t.Errorf("%s: exit %d without -rows, %d with", name, code, rcode)
 		}
-		rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows))
+		rebuilt, err := rebuildDeps(depsRowLines(rows))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -139,7 +153,7 @@ func TestDepsRowsLossless(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, _, _ := runCmd(t, "deps", "-rows", "-root", depsRoot, "-dialect", "go", "lib/lib.go", "main.go")
-	rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows))
+	rebuilt, err := rebuildDeps(depsRowLines(rows))
 	if err != nil || !bytes.Equal(rebuilt, golden) {
 		t.Errorf("the golden deps.json is not rebuilt from its rows (%v)", err)
 	}
@@ -241,10 +255,14 @@ func TestDepsSchemasCarryOptionalEvidence(t *testing.T) {
 			Unknowns: []deps.Unknown{},
 		},
 	}
-	nested, err := langrowtest.DepsNested(schemaVersion, files)
-	if err != nil {
+	var doc bytes.Buffer
+	if err := writeJSON(&doc, struct {
+		SchemaVersion int        `json:"schema_version"`
+		Files         []depsFile `json:"files"`
+	}{schemaVersion, depsFiles(files)}); err != nil {
 		t.Fatal(err)
 	}
+	nested := doc.Bytes()
 	if err := validator(t, "deps")(nested); err != nil {
 		t.Fatalf("optional nested evidence: %v", err)
 	}
@@ -255,7 +273,7 @@ func TestDepsSchemasCarryOptionalEvidence(t *testing.T) {
 	if err := validateRows(validator(t, "deps-rows"), rows.String()); err != nil {
 		t.Fatalf("optional row evidence: %v", err)
 	}
-	rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows.String()))
+	rebuilt, err := rebuildDeps(depsRowLines(rows.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +341,11 @@ func TestDepsSchemasCoverEveryJSONTag(t *testing.T) {
 		tags  []string
 		src   map[string]bool // tags the def's own Go struct marks omitempty or omitzero
 	}{
-		{"deps", nested, "File", fileTags, optionalOf(deps.FileDeps{})},
+		{"deps", nested, "File", append([]string{"coverage"}, fileTags...), optionalOf(deps.FileDeps{}, struct {
+			C bool `json:"coverage,omitempty"`
+		}{})},
+		{"deps", nested, "Coverage", jsonTags(coverage.Record{}), nil},
+		{"deps-rows", rowsDoc, "CoverageRow", append(append([]string{}, rowKey...), jsonTags(coverage.Record{})...), nil},
 		{"deps", nested, "Edge", edgeTags, optionalOf(deps.Edge{})},
 		{"deps", nested, "Unknown", unknownTags, optionalOf(deps.Unknown{})},
 		{"deps-rows", rowsDoc, "FileRow", append([]string{"row"}, scalars...), optionalOf(deps.FileRow{})},
@@ -459,7 +481,7 @@ func TestDepsSchemasCompleteKinds(t *testing.T) {
 	if err := validateRows(validator(t, "deps-rows"), rows); err != nil {
 		t.Errorf("deps -rows with complete_kinds does not validate: %v", err)
 	}
-	rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows))
+	rebuilt, err := rebuildDeps(depsRowLines(rows))
 	if err != nil || string(rebuilt) != out {
 		t.Errorf("rows of a JSON file do not rebuild the nested output (%v)", err)
 	}
@@ -488,7 +510,7 @@ func TestDepsRowsCarryImplied(t *testing.T) {
 	if err := validateRows(validator(t, "deps-rows"), rows); err != nil {
 		t.Errorf("deps -rows with implied does not validate: %v", err)
 	}
-	rebuilt, err := langrowtest.DepsRebuild(depsRowLines(rows))
+	rebuilt, err := rebuildDeps(depsRowLines(rows))
 	if err != nil || string(rebuilt) != out {
 		t.Errorf("rows with implied edges do not rebuild the nested output (%v)", err)
 	}
@@ -511,5 +533,63 @@ func TestDepsRowsCarryImplied(t *testing.T) {
 		if err := validator(t, "deps-rows")([]byte(row)); (err == nil) != c.ok {
 			t.Errorf("deps-rows schema, edge row %q: err %v, want ok %v", c.mark, err, c.ok)
 		}
+	}
+}
+
+// rebuildDeps rebuilds the nested document from rows. The coverage rows are left out of the shared rebuild and
+// compared with the projection of the rebuilt files, so a lost or changed coverage row is an error.
+func rebuildDeps(lines []string) ([]byte, error) {
+	var rest, got, want []string
+	for _, line := range lines {
+		if strings.HasPrefix(line, `{"row":"coverage",`) {
+			got = append(got, line)
+		} else {
+			rest = append(rest, line)
+		}
+	}
+	version, files, err := langrowtest.DepsFiles(rest)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		for _, r := range deps.CoverageRows(f) {
+			b, err := r.MarshalJSON()
+			if err != nil {
+				return nil, err
+			}
+			want = append(want, string(b))
+		}
+	}
+	if !slices.Equal(got, want) {
+		return nil, fmt.Errorf("coverage rows are %v, want %v", got, want)
+	}
+	var b bytes.Buffer
+	err = writeJSON(&b, struct {
+		SchemaVersion int        `json:"schema_version"`
+		Files         []depsFile `json:"files"`
+	}{version, depsFiles(files)})
+	return b.Bytes(), err
+}
+
+// LP2-11: every coverage row validates, and a state outside the closed set does not.
+func TestDepsCoverageRowsSchema(t *testing.T) {
+	out, _, code := runCmd(t, "deps", "-rows", "-root", depsRoot, "-dialect", "go", "lib/lib.go", "main.go")
+	validate := validator(t, "deps-rows")
+	seen := 0
+	for _, line := range depsRowLines(out) {
+		if !strings.HasPrefix(line, `{"row":"coverage",`) {
+			continue
+		}
+		seen++
+		if err := validate([]byte(line)); err != nil {
+			t.Errorf("%s: %v", line, err)
+		}
+		bad := regexp.MustCompile(`"state":"[a-z]+"`).ReplaceAllString(line, `"state":"full"`)
+		if validate([]byte(bad)) == nil {
+			t.Errorf("the schema accepted %s", bad)
+		}
+	}
+	if code != 0 || seen != 12 {
+		t.Errorf("exit %d with %d coverage rows, want 12", code, seen)
 	}
 }

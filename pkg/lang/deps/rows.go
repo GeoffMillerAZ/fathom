@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -21,6 +22,8 @@ const (
 	RowEdge    RowKind = "edge"
 	RowUnknown RowKind = "unknown"
 	RowSkip    RowKind = "skip"
+	// RowCoverage is a coverage record of a file, from CoverageRows.
+	RowCoverage RowKind = "coverage"
 )
 
 // HeaderRow is the first row of an export.
@@ -31,7 +34,7 @@ type HeaderRow struct {
 
 // Row is one line of the dependency row export. Kind says which of the other fields it holds: Header for
 // RowHeader; Path and File for RowFile; Path, I and Edge or Unknown for the rest. I is the zero-based position
-// in the file's array. File has no arrays: they are the edge and unknown rows. Its JSON form is MarshalJSON's.
+// in the file's array, or among its coverage records. File has no arrays: they are the edge and unknown rows. Its JSON form is MarshalJSON's.
 type Row struct {
 	Kind    RowKind
 	Path    string
@@ -41,6 +44,8 @@ type Row struct {
 	Edge    Edge
 	Unknown Unknown
 	Skip    view.TreeSkip
+	// Coverage is the record of a RowCoverage row.
+	Coverage coverage.Record
 }
 
 // SkipRow is one tree path that was not read. It is identical to a tree
@@ -118,6 +123,12 @@ type (
 		I    int     `json:"i"`
 		Unknown
 	}
+	coverageLine struct {
+		Row  RowKind `json:"row"`
+		Path string  `json:"path"`
+		I    int     `json:"i"`
+		coverage.Record
+	}
 )
 
 // MarshalJSON is the stable encoding of a row: one compact JSON object whose fields come in the order of the
@@ -136,6 +147,8 @@ func (r Row) MarshalJSON() ([]byte, error) {
 			u.DecidableBy = []DecidableBy{}
 		}
 		return json.Marshal(unknownLine{r.Kind, r.Path, r.I, u})
+	case RowCoverage:
+		return json.Marshal(coverageLine{r.Kind, r.Path, r.I, r.Coverage})
 	case RowSkip:
 		return json.Marshal(SkipRow{r.Kind, r.Skip.Path, r.Skip.Reason, r.Skip.Subtree})
 	}

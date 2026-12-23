@@ -134,6 +134,14 @@ func NeedsModuleProvider(fsys fs.FS, provider string) (string, error)
     decides whether the manifest is supported. The offline reader still applies
     its own toolchain and replacement stoppers.
 
+func ProjectFileCoverage(f FileDeps) []coverage.Record
+    ProjectFileCoverage states a file's dependency coverage: one record of file
+    scope per edge kind, in wire value order, with the kind as its family.
+    A kind the file proves complete has no ground. Any other kind has the codes
+    of the file's unknowns as grounds, with the skip, stop, incomplete and
+    syntax error results of a pack reader's engine, and CodeIncomplete when an
+    incomplete file names no unknown. Provisional.
+
 func ReadPackageURL(to, version string) (url, withheld string)
     ReadPackageURL reads the package URL of one external target and its pinned
     version. Exactly one result is set. The URL claims the name and version of
@@ -209,6 +217,8 @@ type FileDeps struct {
 	Unknowns      []Unknown `json:"unknowns"`
 	// SuppliedResolver reports that the read invoked a consumer resolver.
 	SuppliedResolver bool `json:"supplied_resolver,omitempty"`
+
+	// Has unexported fields.
 }
     FileDeps holds a file's sorted edges and unknowns, including empty arrays.
     Complete covers every edge kind and requires passing admission (Measured) or
@@ -736,12 +746,19 @@ type Row struct {
 	Edge    Edge
 	Unknown Unknown
 	Skip    view.TreeSkip
+	// Coverage is the record of a RowCoverage row.
+	Coverage coverage.Record
 }
     Row is one line of the dependency row export. Kind says which of the other
     fields it holds: Header for RowHeader; Path and File for RowFile; Path,
     I and Edge or Unknown for the rest. I is the zero-based position in the
-    file's array. File has no arrays: they are the edge and unknown rows.
-    Its JSON form is MarshalJSON's.
+    file's array, or among its coverage records. File has no arrays: they are
+    the edge and unknown rows. Its JSON form is MarshalJSON's.
+
+func CoverageRows(f FileDeps) []Row
+    CoverageRows returns a file's coverage rows, one for each record of
+    ProjectFileCoverage. Rows does not hold them: a writer appends them after
+    it. Provisional.
 
 func Header(schemaVersion int) Row
     Header returns the first row of an export. schemaVersion is the
@@ -771,6 +788,8 @@ const (
 	RowEdge    RowKind = "edge"
 	RowUnknown RowKind = "unknown"
 	RowSkip    RowKind = "skip"
+	// RowCoverage is a coverage record of a file, from CoverageRows.
+	RowCoverage RowKind = "coverage"
 )
     The closed set of dependency row kinds. Header and file are the extract
     rows' names.

@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -26,7 +27,8 @@ const depsUsage = `usage:
                    -companion FILE [-commit ID]
 
 Read direct dependencies from repository-relative slash paths. Output is a
-JSON document with per-file edges and unknowns. -export prints only the
+JSON document with per-file edges, unknowns and coverage (provisional): one
+record per edge kind, vouched, partial or unvouched, with its grounds. -export prints only the
 array of declared unit pairs. A pair no statement wrote, such as a Python
 package initializer, carries "implied": true; leave those out with jq
 'map(select(.implied | not))'. The default root is the working directory.
@@ -36,8 +38,8 @@ unpinned, ecosystem-unmeasured or target-shape. The URL names no registry.
 -rows (provisional: the row shape may change in a minor release) prints JSON
 Lines in place of the document, from the same reads, with the same flags and
 exit codes: a header row, then per file a file row (every field of the
-nested file except its two arrays) followed by its edge rows and its unknown rows, each with
-path and i. A file that is not complete has an edge list that is a floor, so
+nested file except its two arrays) followed by its edge rows, its unknown rows and its coverage
+rows, each with path and i. A file that is not complete has an edge list that is a floor, so
 no edge row is not "no dependency" unless its file row says complete.
 -rows has no meaning with -export, which prints no rows: that is exit 2.
 -tree reads the plain repository dependency tree once. It refuses PATH,
@@ -118,9 +120,9 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	var document any = struct {
-		SchemaVersion int             `json:"schema_version"`
-		Files         []deps.FileDeps `json:"files"`
-	}{schemaVersion, files}
+		SchemaVersion int        `json:"schema_version"`
+		Files         []depsFile `json:"files"`
+	}{schemaVersion, depsFiles(files)}
 	if *export {
 		document = declaredPairs(files)
 	}
@@ -128,6 +130,20 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		return errors.New("cannot write dependency JSON")
 	}
 	return err
+}
+
+// depsFile is one file of the nested document: its dependencies and their coverage.
+type depsFile struct {
+	deps.FileDeps
+	Coverage []coverage.Record `json:"coverage"`
+}
+
+func depsFiles(files []deps.FileDeps) []depsFile {
+	out := make([]depsFile, len(files))
+	for i, f := range files {
+		out[i] = depsFile{f, deps.ProjectFileCoverage(f)}
+	}
+	return out
 }
 
 type depsTreeCommit struct {
@@ -192,9 +208,9 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 		}
 	} else {
 		if err := writeJSON(&transport, struct {
-			SchemaVersion int             `json:"schema_version"`
-			Files         []deps.FileDeps `json:"files"`
-		}{schemaVersion, files}); err != nil {
+			SchemaVersion int        `json:"schema_version"`
+			Files         []depsFile `json:"files"`
+		}{schemaVersion, depsFiles(files)}); err != nil {
 			return errors.New("cannot write dependency JSON")
 		}
 	}
@@ -281,8 +297,8 @@ func boolInt(b bool) int {
 }
 
 // writeDepsRows prints deps' files as JSON Lines: the header, then deps.Rows of each file in the order the nested
-// document lists them. It is the one place the binary shapes dependency rows, so a Go consumer of deps.Rows gets
-// the same lines. view.WriteLines is the writer extract -rows uses.
+// document lists them, then its deps.CoverageRows. It is the one place the binary shapes dependency rows, so a Go
+// consumer of those two calls gets the same lines. view.WriteLines is the writer extract -rows uses.
 func writeDepsRows(out io.Writer, files []deps.FileDeps) error {
 	return writeDepsTreeRows(out, files, nil)
 }
@@ -290,7 +306,7 @@ func writeDepsRows(out io.Writer, files []deps.FileDeps) error {
 func writeDepsTreeRows(out io.Writer, files []deps.FileDeps, skips []linkSkip) error {
 	rows := []deps.Row{deps.Header(schemaVersion)}
 	for _, f := range files {
-		rows = append(rows, deps.Rows(f)...)
+		rows = append(append(rows, deps.Rows(f)...), deps.CoverageRows(f)...)
 	}
 	for _, skip := range skips {
 		rows = append(rows, deps.Row{Kind: deps.RowSkip, Path: skip.Path, Skip: skip})

@@ -14,7 +14,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/geoffmilleraz/fathom/internal/langrowtest"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -295,7 +294,7 @@ func TestDepsTreeRowsCarryCompanionSkipsAndRebuild(t *testing.T) {
 	if !reflect.DeepEqual(gotSkips, companion.Skipped) {
 		t.Fatalf("skip rows differ from companion: %v != %v", gotSkips, companion.Skipped)
 	}
-	rebuilt, err := langrowtest.DepsRebuild(lines)
+	rebuilt, err := rebuildDeps(lines)
 	if err != nil {
 		t.Fatalf("skip rows prevented nested rebuild: %v", err)
 	}
