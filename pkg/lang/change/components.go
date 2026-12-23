@@ -89,7 +89,7 @@ func ListComponents(files []ComponentFile) Components {
 	unread := map[string][]string{}
 	list := []Component{}
 	ends := map[view.LinkEnd]Component{}
-	mains, modules := map[string]bool{}, map[string]string{}
+	mains, modules := map[string]int{}, map[string]string{} // mains is the list index of a folder's main
 	var results []view.FileResult
 	moduleDirs, charts := map[string]bool{}, map[string]bool{}
 	for _, file := range files {
@@ -143,11 +143,18 @@ func ListComponents(files []ComponentFile) Components {
 			switch {
 			case file.Err != "" || !ok:
 				gap(ComponentGoMain)
-			case main.line != 0 && !mains[path.Dir(file.Path)]:
-				mains[path.Dir(file.Path)] = true
+			case main.line != 0:
 				if main.generated && origin == "" {
 					origin = "generated"
 				}
+				// The first file names the folder, unless a later one is by hand and it is not.
+				if i, seen := mains[path.Dir(file.Path)]; seen {
+					if list[i].Origin == "generated" && origin == "" {
+						list[i].Path, list[i].Line, list[i].Origin = file.Path, main.line, ""
+					}
+					continue
+				}
+				mains[path.Dir(file.Path)] = len(list)
 				name, unknown := path.Base(path.Dir(file.Path)), ""
 				if name == "." {
 					if name = moduleName(modules["."]); name == "." {
