@@ -3,6 +3,7 @@ package deps
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -83,6 +84,7 @@ const tsjsJavaScriptQuery = `
 `
 
 const tsjsTSQuery = `
+[(type_annotation) (type_alias_declaration) (interface_declaration) (type_arguments)] @type-context
 ([(required_parameter pattern: (identifier) @shadow)
   (optional_parameter pattern: (identifier) @shadow)]
  (#eq? @shadow "require"))
@@ -94,6 +96,8 @@ type tsjsRequest struct {
 	raw  string
 	line int
 	mode tsjsMode
+	// typeOnly marks an operand that never loads at run time.
+	typeOnly bool
 }
 
 type tsjsSite struct {
@@ -225,6 +229,7 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 	var comments []tsengine.Node
 	followers := make(map[uint32]tsjsDocFollower)
 	shadowed := false
+	var typeContexts []tsjsSite
 	for _, match := range matches {
 		var kind string
 		var node, args, operand, loader, index, doc tsengine.Node
@@ -255,7 +260,11 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			if existing == nil {
 				existing = g.fileSpecs(src)
 			}
+			before := len(syntax.requests)
 			g.addRequest(&syntax, src, operand, node.Line(), mode, existing)
+			if len(syntax.requests) > before {
+				syntax.requests[before].typeOnly = tsjsTypeOnly(node.Text(src))
+			}
 			if kind == "static" && operand.EndByte < node.EndByte {
 				tail := strings.TrimSpace(string(src[operand.EndByte:node.EndByte]))
 				if tail != "" && tail != ";" {
@@ -308,6 +317,8 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			syntax.esm = true
 		case "jsx":
 			syntax.jsx = true
+		case "type-context":
+			typeContexts = append(typeContexts, tsjsSite{node.StartByte, node.EndByte})
 		case "comment":
 			comment := node.Text(src)
 			if g.out.Dialect == "javascript" {
@@ -327,7 +338,14 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 		if shadowed && call.mode == tsjsRequire {
 			continue
 		}
+		before := len(syntax.requests)
 		g.addRequest(&syntax, src, call.operand, call.line, call.mode, nil)
+		if len(syntax.requests) > before {
+			// import() inside a type is erased before the program runs.
+			syntax.requests[before].typeOnly = slices.ContainsFunc(typeContexts, func(c tsjsSite) bool {
+				return c.start <= key.start && key.end <= c.end
+			})
+		}
 		if call.operand.EndByte != 0 && call.args.EndByte > call.operand.EndByte &&
 			!tsjsCallTail(src[call.operand.EndByte:call.args.EndByte]) {
 			g.unknown(UnknownUnsupportedConstruct, "", call.line, DecideToolchain, DecideObservation)
@@ -393,7 +411,7 @@ func (g *tsjsRead) addRequest(s *tsjsSyntax, src []byte, operand tsengine.Node, 
 	if spelling := existing[tsjsRequest{raw: raw, line: stmtLine, mode: tsjsStatic}]; spelling != "" {
 		raw = spelling
 	}
-	s.requests = append(s.requests, tsjsRequest{raw, operand.Line(), mode})
+	s.requests = append(s.requests, tsjsRequest{raw: raw, line: operand.Line(), mode: mode})
 }
 
 func (g *tsjsRead) comment(comment string, line int) {

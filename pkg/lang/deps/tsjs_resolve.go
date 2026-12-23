@@ -70,6 +70,7 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 		}
 		to, code := g.localTarget(base, extensions, true)
 		g.finishTarget(r, to, code)
+		g.runtimeSibling(r, base, to)
 		return
 	}
 	if strings.HasPrefix(raw, "#") {
@@ -90,6 +91,7 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 	}
 	if to, code := g.alias(raw, extensions); to != "" || code != "" {
 		g.finishTarget(r, to, code)
+		g.runtimeSibling(r, "", to)
 		return
 	}
 	pkg, sub := tsjsPackageName(raw)
@@ -100,6 +102,7 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 	if pkg == g.sourceManifest.name && len(g.sourceManifest.raw.Exports) != 0 && g.config.resolution != "node10" {
 		to, code := g.packageExport(path.Dir(g.sourceManifest.file), g.sourceManifest.raw.Exports, sub, require)
 		g.finishTarget(r, to, code)
+		g.runtimeSibling(r, "", to)
 		return
 	}
 	// In a Node context these names can bind the runtime independently of

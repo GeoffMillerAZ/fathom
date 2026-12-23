@@ -165,7 +165,7 @@ func (g *tsjsRead) jsdocComment(syntax *tsjsSyntax, parser *tsjsDocParser, body 
 			delete(pending, keyword)
 			line += bytes.Count(body[lastOperand:operand], []byte{'\n'})
 			lastOperand = operand
-			syntax.requests = append(syntax.requests, tsjsRequest{raw, line, tsjsStatic})
+			syntax.requests = append(syntax.requests, tsjsRequest{raw: raw, line: line, mode: tsjsStatic, typeOnly: true})
 		}
 	}
 	return len(pending) == 0

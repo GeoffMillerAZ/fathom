@@ -174,6 +174,7 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 			if len(p.raw.Exports) != 0 && g.config.resolution != "node10" {
 				to, code := g.packageExport(base, p.raw.Exports, sub, require)
 				g.finishTarget(r, to, code)
+				g.runtimeSibling(r, "", to)
 				return
 			}
 			if len(p.raw.TypesVersions) != 0 {
@@ -182,6 +183,7 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 			}
 			to, code := g.localTarget(path.Join(base, sub), true, true)
 			g.finishTarget(r, to, code)
+			g.runtimeSibling(r, path.Join(base, sub), to)
 			return
 		}
 		if dir == "." {
