@@ -99,6 +99,8 @@ func TestLX22ComposeMatchesPinnedConfig(t *testing.T) {
 					{root, "compose.layered.compose.layered.yaml", "unknown", "compose.merge", "merged-configuration"},
 					{root, "compose.layered.worker", "reference", "extends", "stack/layers/compose.base.yaml"},
 					{root, "compose.layered.worker", "unknown", "compose.merge", "merged-configuration"},
+					{root, "compose.layered.worker", "unknown", "compose.env", "merged-configuration"},
+					{root, "compose.layered.worker", "unknown", "compose.envfile", "merged-configuration"},
 					{root, "compose.layered.worker", "fact", "compose.extends.file", "./layers/compose.base.yaml"},
 					{root, "compose.layered.worker", "fact", "compose.extends.file_class", "literal"},
 					{root, "compose.layered.worker", "fact", "compose.extends.service", "template"},
@@ -379,6 +381,9 @@ services:
 		"compose.number-map": "unreadable",
 	}
 	for _, link := range links {
+		if link.Family != "docker-compose" { // the image family reports the same services
+			continue
+		}
 		outcome := link.Reason
 		if link.To != nil {
 			outcome = link.To.Path + "|" + link.To.Key
@@ -448,6 +453,9 @@ func TestLX22DockerfileNamesArePathsWithinTheirBuildContext(t *testing.T) {
 		"compose.outside":      {15, "", "target-not-in-tree"},
 	}
 	for _, link := range links {
+		if link.Family != "docker-compose" { // the image family reports the same services
+			continue
+		}
 		expected, ok := wantLinks[link.From.Key]
 		target, status := "", "unknown"
 		if link.To != nil {

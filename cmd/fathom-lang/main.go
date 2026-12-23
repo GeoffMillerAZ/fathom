@@ -83,13 +83,13 @@ import (
 const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
-  fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
-                      [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
   fathom-lang check [-root DIR] [-strict] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
   fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
   fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
                       [-max-memory SIZE] [-in-process] PATH...
+  fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
+                      [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
   fathom-lang links [-root DIR] [-family ID]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
@@ -117,7 +117,8 @@ const usage = `usage:
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]
+                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
+                      occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -148,7 +149,8 @@ disk. A link, a special file, a "..", absolute or duplicate name, or more than -
 tarball. Several tarballs are named NAME=TAR and rows are keyed by root name. The output is JSON Lines: a header with
 each tree's digest, one row per file in root then path order whatever -shards is, and a footer with the counts and the
 digest of every line before it, so a cut stream is detectable. With -out FILE a rerun keeps the complete rows FILE
-holds and reads only the rest, byte-equal to one run, and refuses a FILE from other inputs, settings or builds of fathom-lang.
+holds and reads only the rest, byte-equal to one run, and refuses a FILE from other
+inputs, settings or builds of fathom-lang.
 fathom-lang at (provisional: its JSON shape may change in a minor release) reads each distinct
 PATH once, as extract does, and answers each PATH:LINE or PATH:LINE-END with {"path","start","end",
 "status","enclosing","touched","complete","error"} in {"schema_version":1,"queries":[...]}, in argument
@@ -210,12 +212,13 @@ fathom-lang rows (provisional) prints a SQL load script and views for this expor
 with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
-fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects, tier, value domain and absence meaning,
-and a digest. -check FILE (provisional) validates a stored facts output against it.
+fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects, tier, value domain and
+absence meaning, and a digest. -check FILE (provisional) validates a stored facts output against it.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 Its coverage (provisional) says per resource file whether a missing resource may be stated.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
-fathom-lang sbom (provisional) exports observed inventory inputs and directly imported packages as CycloneDX 1.6 with source lines and coverage.
+fathom-lang sbom (provisional) exports observed inventory inputs and directly imported
+packages as CycloneDX 1.6 with source lines and coverage.
 With -sarif (provisional) review and boundaries print SARIF 2.1.0, what they could not decide as kind "open".
 With -base DIR -diff FILE (provisional) review applies a unified diff to DIR in memory and reviews the result, so a
 patch is checked before it touches the tree. Nothing is written. A hunk applies only at its stated line with its
@@ -273,7 +276,8 @@ PATH or PATH#KEY (a symbol) along dependency arcs, or with -reverse to what depe
 set as JSON (or Graphviz DOT with -format dot). Its set is a lower bound unless "complete" is true: every stopper is
 a node whose arcs the reader could not see, with the code that says why. closure -rows (provisional) prints
 node, arc, stopper and coverage rows as JSON Lines. closure -reverse -go-packages (provisional) prints the Go
-packages a change to a Go file can reach, from the written imports of every Go file. In reverse only a stop that may name a tree
+packages a change to a Go file can reach, from the written imports of every
+Go file. In reverse only a stop that may name a tree
 file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order.
 -deps-kinds picks the deps edge kinds (default import, embed, build-input; config-ref, include and exec are
 opt-in), and every answer states the kinds followed. Forward dependency-only closure with import and optional
@@ -298,7 +302,8 @@ with the exact transport digest, inventory, skips and dependency reader dialects
 the caller supplies -commit. No Go build configuration is applied.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
 -rows), at, window, outline (the JSON form), links, inventory, check, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, needs, needs-target, occurrences, pack,
+deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, needs, needs-target,
+occurrences, pack,
 or annotate, embedded in the binary.
 The same files are under
 docs/schema/fathom-lang in the source tree.

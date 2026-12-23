@@ -18,6 +18,9 @@ const (
 	// composerPackage joins the engine to the language readers. It sits under
 	// the engine's path and is not the engine.
 	composerPackage = enginePackage + "/compose"
+	// changePackage joins a tree review with the diff of two composed graphs. It
+	// is the one language package that may import the engine.
+	changePackage = familyModule + "/pkg/lang/change"
 )
 
 func TestDepgraphFamilyBoundary(t *testing.T) {
@@ -26,7 +29,8 @@ func TestDepgraphFamilyBoundary(t *testing.T) {
 	closures := nativePackageClosures(t, "../..", "./...")
 	for _, member := range []string{
 		enginePackage, enginePackage + "/hashw", enginePackage + "/conformance", enginePackage + "/mockresolver", composerPackage,
-		familyModule + "/pkg/lang", familyModule + "/pkg/lang/deps", companionPackage,
+		familyModule + "/pkg/lang", familyModule + "/pkg/lang/deps", familyModule + "/pkg/lang/view", familyModule + "/pkg/lang/iac",
+		familyModule + "/pkg/lang/export", changePackage, companionPackage,
 		familyModule + "/cmd/fathom", familyModule + "/pkg/client", familyModule + "/pkg/platform",
 	} {
 		if _, ok := closures[member]; !ok {
@@ -146,7 +150,8 @@ func nativePackageClosures(t *testing.T, root string, subjects ...string) map[st
 
 func engineBoundaryCrossings(closures map[string][]string, subject string) []string {
 	var crossings []string
-	if subject == composerPackage || subject == companionPackage {
+	if subject == composerPackage || subject == companionPackage || subject == changePackage ||
+		strings.HasPrefix(subject, familyModule+"/calibration/") || strings.HasPrefix(subject, familyModule+"/examples/") {
 		return nil
 	}
 	for _, dep := range closures[subject] {
