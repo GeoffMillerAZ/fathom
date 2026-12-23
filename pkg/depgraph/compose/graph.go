@@ -663,6 +663,19 @@ func (b *Graph) Seed(arg string) (string, error) {
 	if b.roots != nil {
 		return b.seedRoot(arg)
 	}
+	// A node id of a file the graph read names that node. Any other id keeps
+	// its path meaning, so a file whose name looks like an id still works.
+	if n, err := ParseNodeID(arg); err == nil && b.files[n.Path] && (n.Kind == nodeFile || n.Kind == nodeSymbol) {
+		if b.files[arg] {
+			return "", InputError{fmt.Errorf("%q is ambiguous: it names a read file of that name and the node id of %q", arg, n.Path)}
+		}
+		switch n.Kind {
+		case nodeFile:
+			return b.fileRef(n.Path), nil
+		case nodeSymbol:
+			return b.Seed(arg[len(nodeSymbol)+1:])
+		}
+	}
 	invalid := InputError{fmt.Errorf("invalid path %q: want a repository-relative slash path, optionally with #KEY", arg)}
 	type spelling struct{ path, key string }
 	var known []spelling

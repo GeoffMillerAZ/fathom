@@ -166,6 +166,25 @@ type LoadOptions struct {
 }
     LoadOptions is ReadOptions and what a graph adds to a tree read.
 
+type NodeID struct {
+	Kind          string
+	Path          string
+	Key           string
+	Disambiguator string
+	Name          string
+}
+    NodeID is one parsed node id. Path holds the file, directory or symbol path,
+    Key the symbol's qualified name, Disambiguator its ~ suffix, and Name the
+    text after the prefix of an external or rollup id.
+
+func ParseNodeID(id string) (NodeID, error)
+    ParseNodeID reads a node id. It fails on an unknown kind, an empty name,
+    a path that is not a clean relative slash path, and any spelling that is not
+    the canonical one String writes.
+
+func (n NodeID) String() string
+    String spells the id. ParseNodeID(n.String()) returns n for every parsed n.
+
 type NodeOut struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`

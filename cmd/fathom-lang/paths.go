@@ -13,7 +13,7 @@ const pathsUsage = `usage:
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID] [-max-memory SIZE]
                     A B
 
-Print the shortest path from A to B (each PATH or PATH#KEY; a "%" or "#" in a symbol node id is written %25 or %23, a key shared in one file needs ~DISAMBIGUATOR, and a spelling that names two nodes is refused, exit 2) through the tree's
+Print the shortest path from A to B (each PATH or PATH#KEY, or the node id f:PATH or s:ADDRESS of a file the graph read; a "%" or "#" in a symbol node id is written %25 or %23, a key shared in one file needs ~DISAMBIGUATOR, and a spelling that names two nodes is refused, exit 2) through the tree's
 dependency graph: among the shortest, the one whose node IDs sort first, and
 between parallel arcs the smallest (kind, line). "found" says a path exists. "complete" says nothing
 the reader could not see can change the answer. Found: a stopper on the target or
