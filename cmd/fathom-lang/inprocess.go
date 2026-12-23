@@ -123,6 +123,7 @@ func (s *supervisor[T]) startInProcess(ctx context.Context) (*inProcessChild, er
 	}
 	args := s.task.childArgs(s.root, s.memory)
 	childCtx := context.WithValue(ctx, inProcessKey{}, true)
+	//fathom:tenancy-allow bare-go one reader for one CLI command, and closing the pipes ends it
 	go func() {
 		defer close(c.done)
 		defer outW.Close()
