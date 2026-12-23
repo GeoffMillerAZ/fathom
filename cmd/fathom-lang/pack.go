@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"path"
 	"slices"
@@ -80,7 +81,7 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	if *diff != "" {
 		data, err := readRegular(*diff, change.PackDiffMaxBytes)
 		if err != nil {
-			return errors.New("pack: the -diff file is unreadable")
+			return fmt.Errorf("pack: the -diff file is unreadable: %w", err)
 		}
 		if anchors, dropped, err = change.DiffAnchors(repo.FS(), data); err != nil {
 			return err

@@ -223,6 +223,15 @@ func LoadCohorts() (map[string][]Cohort, error)
     each oldest first. A dialect with no table has no key, and its state is
     CohortUnmeasured. Provisional.
 
+func PublicReadError(root string, err error) error
+    PublicReadError turns an open or read error into one that holds no local
+    path the caller did not type. The fs.PathError in err is printed as its path
+    under root and the class of the error, never the operating system's text.
+    A relative path stays as it is and an absolute one outside root is named
+    by its last element, because the way there would spell local directories.
+    Text that wraps it is kept. An error that holds no fs.PathError is returned
+    as it is, and errors.Is and errors.As still reach the cause.
+
 func ReadVisibility(symbols []Symbol, marks []string)
     ReadVisibility sets each symbol's Visibility and VisibilityUnknown (LP2-40).
     A Go symbol is read from its name. Any other is read from its reader's mark

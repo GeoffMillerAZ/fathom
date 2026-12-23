@@ -207,16 +207,16 @@ func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, 
 			beforeRead(shown)
 		}
 		if err := refuseLinkOut(root, file); err != nil {
-			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)
+			return lang.Result{Incomplete: true}, nil, classified, lang.PublicReadError(root, err).Error()
 		}
 		f, err := os.Open(file)
 		if err != nil {
-			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)
+			return lang.Result{Incomplete: true}, nil, classified, lang.PublicReadError(root, err).Error()
 		}
 		defer f.Close()
 		src, err = io.ReadAll(io.LimitReader(f, lang.DefaultMaxFileBytes+1))
 		if err != nil {
-			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)
+			return lang.Result{Incomplete: true}, nil, classified, lang.PublicReadError(root, err).Error()
 		}
 	}
 	result, src, err := extractDeltaSnapshot(ctx, reader, classified, src)

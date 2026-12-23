@@ -90,11 +90,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	repo, err := os.OpenRoot(*root)
 	if err != nil {
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			err = pathErr.Err
-		}
-		return fmt.Errorf("opening links root: %w", err)
+		return fmt.Errorf("opening links root: %w", lang.PublicReadError(*root, err))
 	}
 	defer repo.Close()
 	ctx, stop := supervisedInterrupt(ctx)

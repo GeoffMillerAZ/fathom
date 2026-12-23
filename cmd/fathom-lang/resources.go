@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 )
 
@@ -160,7 +161,7 @@ func readResources(ctx context.Context, cfg resourcesConfig, rootAbs, item strin
 		var src []byte
 		src, err = os.ReadFile(readPath)
 		if err != nil {
-			return resourceResult{Path: shown, Error: err.Error()}, nil
+			return resourceResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
 		}
 		set, err = iac.ReadFile(ctx, classified, src, cfg.options()...)
 	}
@@ -168,7 +169,7 @@ func readResources(ctx context.Context, cfg resourcesConfig, rootAbs, item strin
 		if ctx.Err() != nil {
 			return resourceResult{}, fmt.Errorf("%s: %w", shown, err) // the run was cancelled: stop
 		}
-		return resourceResult{Path: shown, Error: err.Error()}, nil
+		return resourceResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
 	}
 	return resourceResult{Path: shown, Result: set}, nil
 }

@@ -103,7 +103,7 @@ func cmdPathFilters(ctx context.Context, args []string, out io.Writer) error {
 		return usageError{errors.New("coverage map exceeds 1 MiB")}
 	}
 	if err != nil {
-		return errors.New("cannot read coverage map")
+		return fmt.Errorf("cannot read coverage map: %w", err)
 	}
 	scopes, err := parsePathFilterMap(src)
 	if err != nil {

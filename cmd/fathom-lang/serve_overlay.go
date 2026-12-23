@@ -37,7 +37,9 @@ func (s sentSource) load(string) ([]byte, error) {
 // of the same read of a directory on disk. irregular is the error text for a directory.
 func overlaySource(tree fs.FS, rootAbs, p string, limit int, irregular func(readPath string) error) sentSource {
 	readPath, shown, _ := resolvePath(rootAbs, p)
-	fail := func(err error) sentSource { return sentSource{Path: p, Error: err.Error()} }
+	fail := func(err error) sentSource {
+		return sentSource{Path: p, Error: lang.PublicReadError(rootAbs, err).Error()}
+	}
 	info, err := fs.Stat(tree, shown)
 	switch {
 	case err != nil:

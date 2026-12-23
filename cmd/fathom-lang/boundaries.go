@@ -149,7 +149,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 func readBoundaryRules(file string) (boundaries.Rules, error) {
 	src, err := os.Open(file)
 	if err != nil {
-		return boundaries.Rules{}, errors.New("cannot open boundary rules")
+		return boundaries.Rules{}, fmt.Errorf("cannot open boundary rules: %w", err)
 	}
 	defer src.Close()
 	rules, err := boundaries.ParseRules(src)

@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 )
 
@@ -62,14 +63,14 @@ func readPolicies(ctx context.Context, cfg resourcesConfig, rootAbs, item string
 	}
 	src, err := os.ReadFile(readPath)
 	if err != nil {
-		return policyResult{Path: shown, Error: err.Error()}, nil
+		return policyResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
 	}
 	set, err := iac.ReadPolicyStatements(ctx, classified, src, cfg.options()...)
 	if err != nil {
 		if ctx.Err() != nil {
 			return policyResult{}, fmt.Errorf("%s: %w", shown, err)
 		}
-		return policyResult{Path: shown, Error: err.Error()}, nil
+		return policyResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
 	}
 	return policyResult{Path: shown, Result: set}, nil
 }

@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/internal/needrecord"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -39,7 +40,12 @@ func cmdPreparePackageRecord(ctx context.Context, args []string) error {
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, *deadline)
 	defer cancel()
-	return preparePackageRecord(ctx, *root, filepath.ToSlash(*provider), *goTool, *output)
+	// A relative -root or -out reads under the working directory, so an error names its path from there.
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	return lang.PublicReadError(cwd, preparePackageRecord(ctx, *root, filepath.ToSlash(*provider), *goTool, *output))
 }
 
 func canonicalDir(name string) (string, error) {

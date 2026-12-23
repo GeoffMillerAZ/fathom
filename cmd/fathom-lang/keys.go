@@ -50,7 +50,7 @@ func cmdKeys(args []string, out io.Writer) error {
 func checkFacts(path string, out io.Writer) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return usageError{errors.New("keys -check cannot read FILE")}
+		return usageError{fmt.Errorf("keys -check cannot read FILE: %w", err)}
 	}
 	result, err := coverage.ValidateFacts(data)
 	if err != nil {

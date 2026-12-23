@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 )
 
@@ -55,15 +56,19 @@ func cmdInterface(ctx context.Context, args []string, _ io.Reader, out, _ io.Wri
 	if err != nil {
 		return err
 	}
+	rootAbs, err := filepath.Abs(*root)
+	if err != nil {
+		return err
+	}
 	defer repo.Close()
 	got, err := iac.ReadModuleInterface(ctx, repo.FS(), dir)
 	if err != nil {
-		return err
+		return lang.PublicReadError(rootAbs, err)
 	}
 	if *base != "" {
 		was, err := iac.ReadModuleInterface(ctx, repo.FS(), older)
 		if err != nil {
-			return fmt.Errorf("-base: %w", err)
+			return lang.PublicReadError(rootAbs, fmt.Errorf("-base: %w", err))
 		}
 		diff := iac.DiffModuleInterface(was, got)
 		if err := writeJSON(out, interfaceDiffReport{SchemaVersion: schemaVersion, Base: older, Dir: dir, InterfaceDiff: *diff}); err != nil {

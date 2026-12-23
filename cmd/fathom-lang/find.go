@@ -7,12 +7,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -94,11 +94,7 @@ func openTreeRoot(root string) (*os.Root, error) {
 	}
 	repo, err := os.OpenRoot(written)
 	if err != nil {
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			err = pathErr.Err
-		}
-		return nil, fmt.Errorf("opening tree root: %w", err)
+		return nil, fmt.Errorf("opening tree root: %w", lang.PublicReadError(root, err))
 	}
 	return repo, nil
 }

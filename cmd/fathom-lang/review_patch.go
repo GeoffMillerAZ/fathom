@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -67,12 +68,12 @@ func (s reviewSource) delta(ctx context.Context, oldPath string) view.DeltaResul
 func readPatchFile(name string) ([]byte, error) {
 	f, err := os.Open(name)
 	if err != nil {
-		return nil, errors.New("review: the -diff file is unreadable")
+		return nil, fmt.Errorf("review: the -diff file is unreadable: %w", err)
 	}
 	defer f.Close()
 	diff, err := io.ReadAll(io.LimitReader(f, view.PatchMaxBytes+1))
 	if err != nil {
-		return nil, errors.New("review: the -diff file is unreadable")
+		return nil, fmt.Errorf("review: the -diff file is unreadable: %w", err)
 	}
 	return diff, nil
 }

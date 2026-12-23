@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -297,11 +297,7 @@ func runNeedsChild(ctx context.Context, root string, memory uint64, in io.Reader
 	) {
 		repo, err := os.OpenRoot(root)
 		if err != nil {
-			var pathErr *fs.PathError
-			if errors.As(err, &pathErr) {
-				err = pathErr.Err
-			}
-			return nil, nil, fmt.Errorf("opening needs root: %w", err)
+			return nil, nil, fmt.Errorf("opening needs root: %w", lang.PublicReadError(root, err))
 		}
 		read := func(ctx context.Context, payload string) (entry[*needsReport], error) {
 			var req needsRequest
@@ -313,7 +309,7 @@ func runNeedsChild(ctx context.Context, root string, memory uint64, in io.Reader
 			fsys := repo.FS()
 			rep, err := deps.Needs(ctx, fsys, req.Options)
 			if err != nil {
-				return entry[*needsReport]{Path: ".", Error: err.Error()}, nil
+				return entry[*needsReport]{Path: ".", Error: lang.PublicReadError(root, err).Error()}, nil
 			}
 			rep.Limits.MaxMemoryBytes = memory
 			if rep.Consumer == nil {

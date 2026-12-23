@@ -185,7 +185,7 @@ signature, and a Markdown heading with an HTML or MDX comment an empty name. An 
 deadline makes the file unreadable (a read-deadline entry, exit 1),
 and while GOMAXPROCS abandoned acquisitions are running no new file is acquired (read-busy); while
 GOMAXPROCS abandoned extractions are running a file is still acquired and then not parsed (read-busy), so
-a file that cannot be acquired, a missing path, keeps its filesystem error.
+a file that cannot be acquired, a missing path, keeps its own open error.
 Flags may follow PATH:LINE (window PATH:LINE -size N); "--" ends the flags, so a PATH starting with "-"
 follows it. Unlike extract, window refuses a nonregular input (a FIFO, a device) and a file over the read
 limit as unreadable, not as a skipped result. A line past the end of the file, or an unreadable file, has a
@@ -414,6 +414,8 @@ const schemaVersion = 1
 // usageError is misuse of the command line: a bad flag, a missing PATH.
 type usageError struct{ error }
 
+func (e usageError) Unwrap() error { return e.error }
+
 // errUnreadable is the error of a run whose JSON was printed but in which a
 // file could not be read.
 var errUnreadable = errors.New("one or more files could not be read; see their error fields")
@@ -527,7 +529,10 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
-		fmt.Fprintln(errw, "fathom-lang:", err)
+		// Every verb's error is printed here. A relative path in it is one the caller typed and stays as it is. An
+		// absolute one is named from the working directory. A failed Getwd leaves only the file's own name.
+		cwd, _ := os.Getwd()
+		fmt.Fprintln(errw, "fathom-lang:", lang.PublicReadError(cwd, err))
 		var ue usageError
 		if errors.As(err, &ue) {
 			return 2
@@ -624,7 +629,10 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	case *siblings != "":
 		readSiblings = func() ([]string, error) { return readList(*siblings, in) }
 	case *walk:
-		readSiblings = func() ([]string, error) { return walkRoot(*root) }
+		readSiblings = func() ([]string, error) {
+			paths, err := walkRoot(*root)
+			return paths, lang.PublicReadError(*root, err)
+		}
 	}
 	var sibs []string
 	if readSiblings != nil {
@@ -777,14 +785,14 @@ func readLoaded(ctx context.Context, r fileReader, rootAbs string, sibs []string
 	}
 	src, err := load(readPath)
 	if err != nil {
-		return fileResult{Path: shown, Error: err.Error()}, nil, nil
+		return fileResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil, nil
 	}
 	got, err := r.Extract(ctx, lang.File{Path: classified, Src: src, Siblings: sibs})
 	if err != nil {
 		if ctx.Err() != nil {
 			return fileResult{}, nil, fmt.Errorf("%s: %w", shown, err) // the run was cancelled: stop
 		}
-		return fileResult{Path: shown, Error: err.Error()}, nil, nil
+		return fileResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil, nil
 	}
 	discloseJSONManifest(&got, src)
 	discloseBazelFetches(shown, &got, src)

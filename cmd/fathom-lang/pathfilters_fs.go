@@ -105,7 +105,10 @@ func openCheckoutFile(repo *os.Root, name string, limit int64) (*os.File, error)
 		}
 	}
 	info, err := repo.Lstat(name)
-	if err != nil || !info.Mode().IsRegular() {
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
 		return nil, errors.New("expected regular checkout file")
 	}
 	if info.Size() > limit {

@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -106,11 +106,7 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 	}
 	repo, err := os.OpenRoot(run.root)
 	if err != nil {
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			err = pathErr.Err
-		}
-		return graphLoaded{}, fmt.Errorf("opening graph root: %w", err)
+		return graphLoaded{}, fmt.Errorf("opening graph root: %w", lang.PublicReadError(run.root, err))
 	}
 	defer repo.Close()
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)

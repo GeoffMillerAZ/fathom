@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -236,11 +235,7 @@ func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadlin
 	case out == readlimit.DeadlineExceeded:
 		return windowEntry{Path: shown, Error: fmt.Sprintf("read-deadline: reading the file passed its %v deadline", deadline)}, nil
 	case err != nil:
-		var pathErr *fs.PathError
-		if len(derive) > 0 && errors.As(err, &pathErr) {
-			err = pathErr.Err // segment's output holds no absolute path
-		}
-		return windowEntry{Path: shown, Error: err.Error()}, nil
+		return windowEntry{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
 	}
 	if afterWindowRead != nil {
 		afterWindowRead(readPath)
@@ -275,7 +270,7 @@ func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadlin
 		if ctx.Err() != nil {
 			return windowEntry{}, fmt.Errorf("%s: %w", shown, err)
 		}
-		return windowEntry{Path: shown, Error: err.Error()}, nil
+		return windowEntry{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
 	}
 	// A window is positions only, so it carries no signature digest (LP2-45c).
 	for i := range got.Symbols {

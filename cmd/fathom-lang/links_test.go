@@ -184,13 +184,8 @@ func TestLinksDeadlineDisclosesStalledParser(t *testing.T) {
 
 func TestLinksRootErrorOmitsHostPath(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "missing-root")
-	_, err := os.OpenRoot(root)
-	var pathErr *fs.PathError
-	if !errors.As(err, &pathErr) {
-		t.Fatalf("root fixture: %v", err)
-	}
 	out, stderr, code := runCmd(t, "links", "-root", root)
-	if code != 1 || out != "" || strings.Contains(stderr, root) || !strings.Contains(stderr, pathErr.Err.Error()) {
+	if code != 1 || out != "" || strings.Contains(stderr, root) || !strings.Contains(stderr, "open .: no such file\n") {
 		t.Fatalf("links exit %d: %s\n%s", code, stderr, out)
 	}
 }

@@ -125,7 +125,7 @@
     },
     {
       "path": "missing.go",
-      "error": "open <root>/missing.go: no such file or directory",
+      "error": "open missing.go: no such file",
       "outline": null
     }
   ]
