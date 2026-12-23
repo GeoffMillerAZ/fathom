@@ -1,0 +1,1922 @@
+[
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-admin-basic-info-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-admin-basic-info-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-admin-order-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-admin-order-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-admin-route-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-admin-route-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-admin-travel-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-admin-travel-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-admin-user-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-admin-user-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-assurance-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-assurance-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-basic-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-basic-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-cancel-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-cancel-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-config-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-config-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-consign-price-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-consign-price-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-consign-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-consign-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-contacts-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-contacts-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-execute-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-execute-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-food-map-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-food-map-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-food-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-food-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-inside-payment-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-inside-payment-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-login-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-login-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-news-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-news-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-notification-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-notification-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-order-other-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-order-other-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-order-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-order-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-payment-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-payment-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-preserve-other-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-preserve-other-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-preserve-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-preserve-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-price-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-price-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-rebook-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-rebook-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-register-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-register-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-route-plan-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-route-plan-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-route-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-route-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-seat-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-seat-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-security-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-security-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-sso-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-sso-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-station-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-station-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-ticket-office-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-ticket-office-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-ticketinfo-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-ticketinfo-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-train-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-train-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-travel-plan-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-travel-plan-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-travel-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-travel-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-travel2-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-travel2-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-ui-dashboard",
+  "consumer": "10.141.212.25:5555/cluster-ts-ui-dashboard",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-verification-code-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-verification-code-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/cluster-ts-voucher-service",
+  "consumer": "10.141.212.25:5555/cluster-ts-voucher-service",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-1",
+  "consumer": "10.141.212.25:5555/my-rest-service-1",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-2",
+  "consumer": "10.141.212.25:5555/my-rest-service-2",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-3",
+  "consumer": "10.141.212.25:5555/my-rest-service-3",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-4",
+  "consumer": "10.141.212.25:5555/my-rest-service-4",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-5",
+  "consumer": "10.141.212.25:5555/my-rest-service-5",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-6",
+  "consumer": "10.141.212.25:5555/my-rest-service-6",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "10.141.212.25:5555/my-rest-service-end",
+  "consumer": "10.141.212.25:5555/my-rest-service-end",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "acme/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "acme/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "atlantiplex-flask:latest",
+  "consumer": "atlantiplex-flask:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "atlantiplex-stage:latest",
+  "consumer": "atlantiplex-stage:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "bigsidhu/airflow-local",
+  "consumer": "bigsidhu/airflow-local:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "deathstarbench/hotel-reservation:latest",
+  "consumer": "deathstarbench/hotel-reservation:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "acme/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/acme/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/bsnt/splitzy-backend:latest",
+  "consumer": "docker.io/bsnt/splitzy-backend:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/bsnt/splitzy-frontend:latest",
+  "consumer": "docker.io/bsnt/splitzy-frontend:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/fax4ever/caption:1.0.0-SNAPSHOT",
+  "consumer": "docker.io/fax4ever/caption:1.0.0-SNAPSHOT",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/fax4ever/gallery:1.0.0-SNAPSHOT",
+  "consumer": "docker.io/fax4ever/gallery:1.0.0-SNAPSHOT",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/fax4ever/infinispan-client:1.0.0-SNAPSHOT",
+  "consumer": "docker.io/fax4ever/infinispan-client:1.0.0-SNAPSHOT",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/fax4ever/users:1.0.0-SNAPSHOT",
+  "consumer": "docker.io/fax4ever/users:1.0.0-SNAPSHOT",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/fax4ever/webapp:1.0.0-SNAPSHOT",
+  "consumer": "docker.io/fax4ever/webapp:1.0.0-SNAPSHOT",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "docker.io/library/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "docker.io/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-accounts-service:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-accounts-service:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-exercises-service:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-exercises-service:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-gateway:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-gateway:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-plans-service:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-plans-service:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-rpe-service:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-rpe-service:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-user-max-service:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-user-max-service:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/oleksiikomarychev/workoutapp-workouts-service:latest",
+  "consumer": "docker.io/oleksiikomarychev/workoutapp-workouts-service:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "docker.io/library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "docker.io/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "docker.io/wuttinanhi/rustforum:latest",
+  "consumer": "docker.io/wuttinanhi/rustforum:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "dockersamples/wordsmith-api",
+  "consumer": "dockersamples/wordsmith-api",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "dockersamples/wordsmith-web",
+  "consumer": "dockersamples/wordsmith-web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/library/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "ghcr.io/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "ghcr.io/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "docker.io/library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "docker.io/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "index.docker.io/library/web:latest",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "kc-loadtest/locust:latest",
+  "consumer": "kc-loadtest/locust:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "docker.io/library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "docker.io/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "library/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "library/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "library/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "localhost/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "localhost:5000/ubuntu_kernel_dev",
+  "consumer": "localhost:5000/ubuntu_kernel_dev",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "localhost:5000/ubuntu_kernel_test",
+  "consumer": "localhost:5000/ubuntu_kernel_test",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "myregistry/simplest-lab:simplestdb",
+  "consumer": "myregistry/simplest-lab:simplestdb",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "openegiz/example-mine:local",
+  "consumer": "openegiz/example-mine:local",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "openegiz/example-opcua:local",
+  "consumer": "openegiz/example-opcua:local",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "pellnode:latest",
+  "consumer": "pellnode:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "reg.example:5000/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "registry-1.docker.io/library/web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "test",
+  "consumer": "test",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "vhiveease/onlineshop-adservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-adservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-cartservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-cartservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-cartservice:latest",
+  "consumer": "vhiveease/onlineshop-cartservice:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "vhiveease/onlineshop-checkoutservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-checkoutservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-currencyservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-currencyservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-currencyservice:latest",
+  "consumer": "vhiveease/onlineshop-currencyservice:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "vhiveease/onlineshop-emailservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-emailservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-emailservice:latest",
+  "consumer": "vhiveease/onlineshop-emailservice:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "vhiveease/onlineshop-paymentservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-paymentservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-paymentservice:latest",
+  "consumer": "vhiveease/onlineshop-paymentservice:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+  "consumer": "vhiveease/onlineshop-productcatalogservice:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "vhiveease/onlineshop-recommendationservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-recommendationservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vhiveease/onlineshop-shippingservice:latest",
+  "consumer": "docker.io/vhiveease/onlineshop-shippingservice:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "vitess-lite:local",
+  "consumer": "vitess-lite:local",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "web",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "docker.io/library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "docker.io/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web",
+  "consumer": "library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "web",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "web",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "web:1",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "web:1",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:1",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "docker.io/library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "docker.io/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "library/web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "web",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "web:latest",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/acme/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/library/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": "default-registry"
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "docker.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "ghcr.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "ghcr.io/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "index.docker.io/library/web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "localhost/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "reg.example:5000/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "registry-1.docker.io/library/web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:1",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:latest",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": ""
+ },
+ {
+  "producer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "consumer": "web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "woodpecker-quickstart-client:local",
+  "consumer": "woodpecker-quickstart-client:local",
+  "strategy": "written-name"
+ },
+ {
+  "producer": "xmlking/ngxapi:latest",
+  "consumer": "xmlking/ngxapi:latest",
+  "strategy": "written-name"
+ }
+]

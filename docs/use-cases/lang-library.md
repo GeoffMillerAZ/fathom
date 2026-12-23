@@ -444,6 +444,21 @@ path is evaluated from its declared build context. Inline Dockerfiles
 have no separate file endpoint. Links to unreadable or absent files carry
 an unknown reason.
 
+## Image names from build to run (provisional)
+
+Use `fathom-lang links -family container-image -root .` to find where the
+tree runs an image name that a Compose service builds. The producer is a
+service with `build` and a written `image`. A consumer is a Kubernetes
+container, a GitHub Actions job or service container, or a Compose service
+without `build`. Every match is a `candidate`, because an equal name does
+not show which build made the image. `written-name` means both names are
+written the same. `default-registry` means they are equal only after
+Docker's default registry, `library/` prefix and `latest` tag are applied.
+A name with an expression, a build without `image` and a service whose
+build may be merged in have an unknown link with a reason.
+An incomplete file still gives the names it did read. The report lists the
+file under `skipped`.
+
 ## GitHub Actions declarations and reusable links
 
 Use `fathom-lang extract .github/workflows/ci.yml` for declared workflow

@@ -1,0 +1,2727 @@
+[
+ {
+  "subject": "0xPellNetwork__aegis",
+  "builds": 27,
+  "builds_with_consumer": 12,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 12,
+    "tool": 12,
+    "agreement": 12
+   }
+  },
+  "pairs": [
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-import-data.yml",
+    "service": "pellclient0",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-import-data.yml",
+    "service": "pellclient1",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-import-data.yml",
+    "service": "pellcore0",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-import-data.yml",
+    "service": "pellcore1",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-stresstest.yml",
+    "service": "pellclient2",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-stresstest.yml",
+    "service": "pellclient3",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-stresstest.yml",
+    "service": "pellcore2",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose-stresstest.yml",
+    "service": "pellcore3",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose.yml",
+    "service": "pellclient0",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose.yml",
+    "service": "pellclient1",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose.yml",
+    "service": "pellcore0",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "contrib/localnet/docker-compose-import-data.yml",
+    "from_name": "rosetta",
+    "consumer": "pellnode:latest",
+    "family": "compose",
+    "to": "contrib/localnet/docker-compose.yml",
+    "service": "pellcore1",
+    "producer": "pellnode:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "Ashton-Sidhu__docker-images",
+  "builds": 3,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 2,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "default-registry": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "airflow/k8s/airflow.yaml",
+    "from_name": "Deployment/airflow-scheduler",
+    "consumer": "bigsidhu/airflow-local:latest",
+    "family": "kubernetes",
+    "to": "airflow/docker-compose-LocalExecutor.yml",
+    "service": "webserver",
+    "producer": "bigsidhu/airflow-local",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "airflow/k8s/airflow.yaml",
+    "from_name": "Deployment/web",
+    "consumer": "bigsidhu/airflow-local:latest",
+    "family": "kubernetes",
+    "to": "airflow/docker-compose-LocalExecutor.yml",
+    "service": "webserver",
+    "producer": "bigsidhu/airflow-local",
+    "strategy": "default-registry"
+   }
+  ]
+ },
+ {
+  "subject": "MESH-Research__knowledge-commons-profiles",
+  "builds": 12,
+  "builds_with_consumer": 2,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "loadtest/docker-compose.loadtest-driver.yml",
+    "from_name": "locust-worker",
+    "consumer": "kc-loadtest/locust:latest",
+    "family": "compose",
+    "to": "loadtest/docker-compose.loadtest-driver.yml",
+    "service": "locust-master",
+    "producer": "kc-loadtest/locust:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "loadtest/docker-compose.loadtest-driver.yml",
+    "from_name": "locust-worker",
+    "consumer": "kc-loadtest/locust:latest",
+    "family": "compose",
+    "to": "loadtest/docker-compose.loadtest-worker.yml",
+    "service": "locust-worker",
+    "producer": "kc-loadtest/locust:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "PacktPublishing__Containers-for-Developers-Handbook",
+  "builds": 6,
+  "builds_with_consumer": 2,
+  "cross_family_pairs": 2,
+  "native_unloaded_compose_files": 1,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "Chapter9/kubernetes/bd.statefulset.yaml",
+    "from_name": "Statefulset/db",
+    "consumer": "myregistry/simplest-lab:simplestdb",
+    "family": "kubernetes",
+    "to": "Chapter5/simplestlab/docker-compose.yaml",
+    "service": "db",
+    "producer": "myregistry/simplest-lab:simplestdb",
+    "strategy": "written-name"
+   },
+   {
+    "from": "Chapter9/kubernetes/bd.statefulset.yaml",
+    "from_name": "Statefulset/db",
+    "consumer": "myregistry/simplest-lab:simplestdb",
+    "family": "kubernetes",
+    "to": "Chapter7/simplestlab/docker-compose.yaml",
+    "service": "db",
+    "producer": "myregistry/simplest-lab:simplestdb",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "chzigotzky__kernels",
+  "builds": 8,
+  "builds_with_consumer": 4,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 4,
+    "tool": 4,
+    "agreement": 4
+   }
+  },
+  "pairs": [
+   {
+    "from": "compose_local_registry.yaml",
+    "from_name": "ubuntu_kernel_dev",
+    "consumer": "localhost:5000/ubuntu_kernel_dev",
+    "family": "compose",
+    "to": "compose.yaml",
+    "service": "ubuntu_kernel_dev",
+    "producer": "localhost:5000/ubuntu_kernel_dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "compose_local_registry.yaml",
+    "from_name": "ubuntu_kernel_dev",
+    "consumer": "localhost:5000/ubuntu_kernel_dev",
+    "family": "compose",
+    "to": "compose_git_version.yaml",
+    "service": "ubuntu_kernel_dev",
+    "producer": "localhost:5000/ubuntu_kernel_dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "compose_local_registry.yaml",
+    "from_name": "ubuntu_kernel_test",
+    "consumer": "localhost:5000/ubuntu_kernel_test",
+    "family": "compose",
+    "to": "compose.yaml",
+    "service": "ubuntu_kernel_test",
+    "producer": "localhost:5000/ubuntu_kernel_test",
+    "strategy": "written-name"
+   },
+   {
+    "from": "compose_local_registry.yaml",
+    "from_name": "ubuntu_kernel_test",
+    "consumer": "localhost:5000/ubuntu_kernel_test",
+    "family": "compose",
+    "to": "compose_git_version.yaml",
+    "service": "ubuntu_kernel_test",
+    "producer": "localhost:5000/ubuntu_kernel_test",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "delimitrou__DeathStarBench",
+  "builds": 12,
+  "builds_with_consumer": 8,
+  "cross_family_pairs": 64,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 64,
+    "tool": 64,
+    "agreement": 64
+   }
+  },
+  "pairs": [
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/frontend/frontend-deployment.yaml",
+    "from_name": "Deployment/frontend",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/geo/geo-deployment.yaml",
+    "from_name": "Deployment/geo",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/profile/profile-deployment.yaml",
+    "from_name": "Deployment/profile",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/rate/rate-deployment.yaml",
+    "from_name": "Deployment/rate",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reccomend/recommendation-deployment.yaml",
+    "from_name": "Deployment/recommendation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/reserve/reservation-deployment.yaml",
+    "from_name": "Deployment/reservation",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/search/search-deployment.yaml",
+    "from_name": "Deployment/search",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "frontend",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "geo",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "profile",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "rate",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "recommendation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "reservation",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "search",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "hotelReservation/kubernetes/user/user-deployment.yaml",
+    "from_name": "Deployment/user",
+    "consumer": "deathstarbench/hotel-reservation:latest",
+    "family": "kubernetes",
+    "to": "hotelReservation/docker-compose.yml",
+    "service": "user",
+    "producer": "deathstarbench/hotel-reservation:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "dockersamples__wordsmith",
+  "builds": 2,
+  "builds_with_consumer": 2,
+  "cross_family_pairs": 2,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "k8s-manifests/api.yaml",
+    "from_name": "Deployment/api",
+    "consumer": "dockersamples/wordsmith-api",
+    "family": "kubernetes",
+    "to": "docker-compose.yml",
+    "service": "api",
+    "producer": "dockersamples/wordsmith-api",
+    "strategy": "written-name"
+   },
+   {
+    "from": "k8s-manifests/web.yaml",
+    "from_name": "Deployment/web",
+    "consumer": "dockersamples/wordsmith-web",
+    "family": "kubernetes",
+    "to": "docker-compose.yml",
+    "service": "web",
+    "producer": "dockersamples/wordsmith-web",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "fax4ever__image-caption-generation",
+  "builds": 4,
+  "builds_with_consumer": 4,
+  "cross_family_pairs": 4,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 4,
+    "tool": 4,
+    "agreement": 4
+   }
+  },
+  "pairs": [
+   {
+    "from": "kubernetes.yaml",
+    "from_name": "Deployment/caption",
+    "consumer": "docker.io/fax4ever/caption:1.0.0-SNAPSHOT",
+    "family": "kubernetes",
+    "to": "compose.yaml",
+    "service": "caption",
+    "producer": "docker.io/fax4ever/caption:1.0.0-SNAPSHOT",
+    "strategy": "written-name"
+   },
+   {
+    "from": "kubernetes.yaml",
+    "from_name": "Deployment/gallery",
+    "consumer": "docker.io/fax4ever/gallery:1.0.0-SNAPSHOT",
+    "family": "kubernetes",
+    "to": "compose.yaml",
+    "service": "gallery",
+    "producer": "docker.io/fax4ever/gallery:1.0.0-SNAPSHOT",
+    "strategy": "written-name"
+   },
+   {
+    "from": "kubernetes.yaml",
+    "from_name": "Deployment/users",
+    "consumer": "docker.io/fax4ever/users:1.0.0-SNAPSHOT",
+    "family": "kubernetes",
+    "to": "compose.yaml",
+    "service": "users",
+    "producer": "docker.io/fax4ever/users:1.0.0-SNAPSHOT",
+    "strategy": "written-name"
+   },
+   {
+    "from": "kubernetes.yaml",
+    "from_name": "Deployment/webapp",
+    "consumer": "docker.io/fax4ever/webapp:1.0.0-SNAPSHOT",
+    "family": "kubernetes",
+    "to": "compose.yaml",
+    "service": "webapp",
+    "producer": "docker.io/fax4ever/webapp:1.0.0-SNAPSHOT",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "fax4ever__infinispan-demo",
+  "builds": 2,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 1,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 1,
+    "tool": 1,
+    "agreement": 1
+   }
+  },
+  "pairs": [
+   {
+    "from": "infinispan-15-tracing/kubernetes.yaml",
+    "from_name": "Deployment/infinispan-client",
+    "consumer": "docker.io/fax4ever/infinispan-client:1.0.0-SNAPSHOT",
+    "family": "kubernetes",
+    "to": "infinispan-15-tracing/compose.yaml",
+    "service": "infinispan-client",
+    "producer": "docker.io/fax4ever/infinispan-client:1.0.0-SNAPSHOT",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "kubernetes__kompose",
+  "builds": 19,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "script/test/fixtures/unused/merge-multiple-compose/service-merge-concat-base.yml",
+    "from_name": "server",
+    "consumer": "test",
+    "family": "compose",
+    "to": "script/test/fixtures/unused/merge-multiple-compose/compose-port-base.yml",
+    "service": "server",
+    "producer": "test",
+    "strategy": "written-name"
+   },
+   {
+    "from": "script/test/fixtures/unused/merge-multiple-compose/service-merge-concat-override.yml",
+    "from_name": "server",
+    "consumer": "test",
+    "family": "compose",
+    "to": "script/test/fixtures/unused/merge-multiple-compose/compose-port-base.yml",
+    "service": "server",
+    "producer": "test",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "manticore22__atlantiplex-hub",
+  "builds": 12,
+  "builds_with_consumer": 2,
+  "cross_family_pairs": 2,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "k8s/05-node-deployments.yaml",
+    "from_name": "Deployment/atlantiplex/stage-server",
+    "consumer": "atlantiplex-stage:latest",
+    "family": "kubernetes",
+    "to": "docker-compose.test.yml",
+    "service": "stage-server",
+    "producer": "atlantiplex-stage:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "k8s/06-flask-deployment.yaml",
+    "from_name": "Deployment/atlantiplex/flask-backend",
+    "consumer": "atlantiplex-flask:latest",
+    "family": "kubernetes",
+    "to": "docker-compose.test.yml",
+    "service": "flask-backend",
+    "producer": "atlantiplex-flask:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "microcosmx__workspace_microservices",
+  "builds": 110,
+  "builds_with_consumer": 49,
+  "cross_family_pairs": 75,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 14,
+  "grades": {
+   "written-name": {
+    "native": 75,
+    "tool": 75,
+    "agreement": 75
+   }
+  },
+  "pairs": [
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-1",
+    "consumer": "10.141.212.25:5555/my-rest-service-1",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-1",
+    "producer": "10.141.212.25:5555/my-rest-service-1",
+    "strategy": "written-name"
+   },
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-2",
+    "consumer": "10.141.212.25:5555/my-rest-service-2",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-2",
+    "producer": "10.141.212.25:5555/my-rest-service-2",
+    "strategy": "written-name"
+   },
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-3",
+    "consumer": "10.141.212.25:5555/my-rest-service-3",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-3",
+    "producer": "10.141.212.25:5555/my-rest-service-3",
+    "strategy": "written-name"
+   },
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-4",
+    "consumer": "10.141.212.25:5555/my-rest-service-4",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-4",
+    "producer": "10.141.212.25:5555/my-rest-service-4",
+    "strategy": "written-name"
+   },
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-5",
+    "consumer": "10.141.212.25:5555/my-rest-service-5",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-5",
+    "producer": "10.141.212.25:5555/my-rest-service-5",
+    "strategy": "written-name"
+   },
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-6",
+    "consumer": "10.141.212.25:5555/my-rest-service-6",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-6",
+    "producer": "10.141.212.25:5555/my-rest-service-6",
+    "strategy": "written-name"
+   },
+   {
+    "from": "1-services/k8s-cluster-apps.yaml",
+    "from_name": "Deployment/rest-service-end",
+    "consumer": "10.141.212.25:5555/my-rest-service-end",
+    "family": "kubernetes",
+    "to": "1-services/docker-compose-swarm.yml",
+    "service": "rest-service-end",
+    "producer": "10.141.212.25:5555/my-rest-service-end",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-admin-basic-info-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-basic-info-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-basic-info-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-basic-info-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-admin-order-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-order-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-order-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-order-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-admin-route-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-route-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-route-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-route-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-admin-travel-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-travel-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-travel-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-travel-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-admin-user-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-user-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-user-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-user-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-assurance-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-assurance-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-assurance-service",
+    "producer": "10.141.212.25:5555/cluster-ts-assurance-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-basic-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-basic-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-basic-service",
+    "producer": "10.141.212.25:5555/cluster-ts-basic-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-cancel-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-cancel-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-cancel-service",
+    "producer": "10.141.212.25:5555/cluster-ts-cancel-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-config-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-config-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-config-service",
+    "producer": "10.141.212.25:5555/cluster-ts-config-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-consign-price-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-consign-price-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-consign-price-service",
+    "producer": "10.141.212.25:5555/cluster-ts-consign-price-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-consign-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-consign-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-consign-service",
+    "producer": "10.141.212.25:5555/cluster-ts-consign-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-contacts-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-contacts-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-contacts-service",
+    "producer": "10.141.212.25:5555/cluster-ts-contacts-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-execute-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-execute-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-execute-service",
+    "producer": "10.141.212.25:5555/cluster-ts-execute-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-food-map-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-food-map-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-food-map-service",
+    "producer": "10.141.212.25:5555/cluster-ts-food-map-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-food-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-food-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-food-service",
+    "producer": "10.141.212.25:5555/cluster-ts-food-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-inside-payment-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-inside-payment-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-inside-payment-service",
+    "producer": "10.141.212.25:5555/cluster-ts-inside-payment-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-login-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-login-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-login-service",
+    "producer": "10.141.212.25:5555/cluster-ts-login-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-news-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-news-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-news-service",
+    "producer": "10.141.212.25:5555/cluster-ts-news-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-notification-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-notification-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-notification-service",
+    "producer": "10.141.212.25:5555/cluster-ts-notification-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-order-other-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-order-other-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-order-other-service",
+    "producer": "10.141.212.25:5555/cluster-ts-order-other-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-order-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-order-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-order-service",
+    "producer": "10.141.212.25:5555/cluster-ts-order-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-payment-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-payment-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-payment-service",
+    "producer": "10.141.212.25:5555/cluster-ts-payment-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-preserve-other-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-preserve-other-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-preserve-other-service",
+    "producer": "10.141.212.25:5555/cluster-ts-preserve-other-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-preserve-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-preserve-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-preserve-service",
+    "producer": "10.141.212.25:5555/cluster-ts-preserve-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-price-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-price-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-price-service",
+    "producer": "10.141.212.25:5555/cluster-ts-price-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-1.yml",
+    "from_name": "Deployment/ts-rebook-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-rebook-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-rebook-service",
+    "producer": "10.141.212.25:5555/cluster-ts-rebook-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-register-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-register-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-register-service",
+    "producer": "10.141.212.25:5555/cluster-ts-register-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-route-plan-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-route-plan-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-route-plan-service",
+    "producer": "10.141.212.25:5555/cluster-ts-route-plan-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-route-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-route-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-route-service",
+    "producer": "10.141.212.25:5555/cluster-ts-route-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-seat-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-seat-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-seat-service",
+    "producer": "10.141.212.25:5555/cluster-ts-seat-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-security-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-security-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-security-service",
+    "producer": "10.141.212.25:5555/cluster-ts-security-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-sso-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-sso-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-sso-service",
+    "producer": "10.141.212.25:5555/cluster-ts-sso-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-station-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-station-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-station-service",
+    "producer": "10.141.212.25:5555/cluster-ts-station-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-ticket-office-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-ticket-office-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-ticket-office-service",
+    "producer": "10.141.212.25:5555/cluster-ts-ticket-office-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-ticketinfo-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-ticketinfo-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-ticketinfo-service",
+    "producer": "10.141.212.25:5555/cluster-ts-ticketinfo-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-train-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-train-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-train-service",
+    "producer": "10.141.212.25:5555/cluster-ts-train-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-travel-plan-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-travel-plan-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-travel-plan-service",
+    "producer": "10.141.212.25:5555/cluster-ts-travel-plan-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-travel-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-travel-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-travel-service",
+    "producer": "10.141.212.25:5555/cluster-ts-travel-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-travel2-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-travel2-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-travel2-service",
+    "producer": "10.141.212.25:5555/cluster-ts-travel2-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-verification-code-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-verification-code-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-verification-code-service",
+    "producer": "10.141.212.25:5555/cluster-ts-verification-code-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part2-2.yml",
+    "from_name": "Deployment/ts-voucher-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-voucher-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-voucher-service",
+    "producer": "10.141.212.25:5555/cluster-ts-voucher-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment-part3.yml",
+    "from_name": "Deployment/ts-ui-dashboard",
+    "consumer": "10.141.212.25:5555/cluster-ts-ui-dashboard",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-ui-dashboard",
+    "producer": "10.141.212.25:5555/cluster-ts-ui-dashboard",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-admin-basic-info-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-basic-info-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-basic-info-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-basic-info-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-admin-order-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-order-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-order-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-order-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-admin-route-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-route-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-route-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-route-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-admin-travel-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-travel-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-travel-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-travel-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-admin-user-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-admin-user-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-admin-user-service",
+    "producer": "10.141.212.25:5555/cluster-ts-admin-user-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-assurance-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-assurance-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-assurance-service",
+    "producer": "10.141.212.25:5555/cluster-ts-assurance-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-basic-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-basic-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-basic-service",
+    "producer": "10.141.212.25:5555/cluster-ts-basic-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-cancel-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-cancel-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-cancel-service",
+    "producer": "10.141.212.25:5555/cluster-ts-cancel-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-config-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-config-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-config-service",
+    "producer": "10.141.212.25:5555/cluster-ts-config-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-consign-price-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-consign-price-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-consign-price-service",
+    "producer": "10.141.212.25:5555/cluster-ts-consign-price-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-consign-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-consign-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-consign-service",
+    "producer": "10.141.212.25:5555/cluster-ts-consign-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-contacts-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-contacts-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-contacts-service",
+    "producer": "10.141.212.25:5555/cluster-ts-contacts-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-execute-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-execute-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-execute-service",
+    "producer": "10.141.212.25:5555/cluster-ts-execute-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-food-map-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-food-map-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-food-map-service",
+    "producer": "10.141.212.25:5555/cluster-ts-food-map-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-food-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-food-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-food-service",
+    "producer": "10.141.212.25:5555/cluster-ts-food-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-inside-payment-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-inside-payment-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-inside-payment-service",
+    "producer": "10.141.212.25:5555/cluster-ts-inside-payment-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-login-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-login-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-login-service",
+    "producer": "10.141.212.25:5555/cluster-ts-login-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-news-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-news-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-news-service",
+    "producer": "10.141.212.25:5555/cluster-ts-news-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-notification-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-notification-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-notification-service",
+    "producer": "10.141.212.25:5555/cluster-ts-notification-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-order-other-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-order-other-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-order-other-service",
+    "producer": "10.141.212.25:5555/cluster-ts-order-other-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-order-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-order-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-order-service",
+    "producer": "10.141.212.25:5555/cluster-ts-order-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-payment-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-payment-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-payment-service",
+    "producer": "10.141.212.25:5555/cluster-ts-payment-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-preserve-other-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-preserve-other-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-preserve-other-service",
+    "producer": "10.141.212.25:5555/cluster-ts-preserve-other-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-preserve-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-preserve-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-preserve-service",
+    "producer": "10.141.212.25:5555/cluster-ts-preserve-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-price-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-price-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-price-service",
+    "producer": "10.141.212.25:5555/cluster-ts-price-service",
+    "strategy": "written-name"
+   },
+   {
+    "from": "ts-deployment.yml",
+    "from_name": "Deployment/ts-rebook-service",
+    "consumer": "10.141.212.25:5555/cluster-ts-rebook-service",
+    "family": "kubernetes",
+    "to": "docker-compose-swarm.yml",
+    "service": "ts-rebook-service",
+    "producer": "10.141.212.25:5555/cluster-ts-rebook-service",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "oleksiikomarychev__athletic-performance-server",
+  "builds": 15,
+  "builds_with_consumer": 7,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 9,
+    "tool": 9,
+    "agreement": 9
+   }
+  },
+  "pairs": [
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "accounts-service",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-accounts-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "accounts-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-accounts-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "exercises-service",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-exercises-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "exercises-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-exercises-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "gateway",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-gateway:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "gateway",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-gateway:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "plans-celery-worker",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-plans-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "plans-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-plans-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "plans-service",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-plans-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "plans-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-plans-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "rpe-service",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-rpe-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "rpe-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-rpe-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "user-max-service",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-user-max-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "user-max-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-user-max-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "workouts-celery-worker",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-workouts-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "workouts-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-workouts-service:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "workouts-service",
+    "consumer": "docker.io/oleksiikomarychev/workoutapp-workouts-service:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "workouts-service",
+    "producer": "docker.io/oleksiikomarychev/workoutapp-workouts-service:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "openegiz-io__openegiz",
+  "builds": 6,
+  "builds_with_consumer": 2,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 2,
+    "tool": 2,
+    "agreement": 2
+   }
+  },
+  "pairs": [
+   {
+    "from": "examples/mine/compose.yml",
+    "from_name": "mine-simulator",
+    "consumer": "openegiz/example-mine:local",
+    "family": "compose",
+    "to": "examples/mine/compose.yml",
+    "service": "mine-setup",
+    "producer": "openegiz/example-mine:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/opcua/compose.yml",
+    "from_name": "opcua-simulator",
+    "consumer": "openegiz/example-opcua:local",
+    "family": "compose",
+    "to": "examples/opcua/compose.yml",
+    "service": "opcua-setup",
+    "producer": "openegiz/example-opcua:local",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "the-bsnt__Splitzy",
+  "builds": 2,
+  "builds_with_consumer": 2,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 4,
+    "tool": 4,
+    "agreement": 4
+   }
+  },
+  "pairs": [
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "api",
+    "consumer": "docker.io/bsnt/splitzy-backend:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "api",
+    "producer": "docker.io/bsnt/splitzy-backend:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.prod.yml",
+    "from_name": "frontend",
+    "consumer": "docker.io/bsnt/splitzy-frontend:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "app",
+    "producer": "docker.io/bsnt/splitzy-frontend:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.test.yml",
+    "from_name": "api",
+    "consumer": "docker.io/bsnt/splitzy-backend:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "api",
+    "producer": "docker.io/bsnt/splitzy-backend:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.test.yml",
+    "from_name": "frontend",
+    "consumer": "docker.io/bsnt/splitzy-frontend:latest",
+    "family": "compose",
+    "to": "docker-compose.yml",
+    "service": "app",
+    "producer": "docker.io/bsnt/splitzy-frontend:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "vhive-serverless__vSwarm",
+  "builds": 16,
+  "builds_with_consumer": 16,
+  "cross_family_pairs": 32,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "default-registry": {
+    "native": 21,
+    "tool": 21,
+    "agreement": 21
+   },
+   "written-name": {
+    "native": 11,
+    "tool": 11,
+    "agreement": 11
+   }
+  },
+  "pairs": [
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-adservice.yaml",
+    "from_name": "Service/default/adservice",
+    "consumer": "docker.io/vhiveease/onlineshop-adservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-adservice.yaml",
+    "service": "adservice",
+    "producer": "vhiveease/onlineshop-adservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-cartservice.yaml",
+    "from_name": "Service/default/cartservice",
+    "consumer": "docker.io/vhiveease/onlineshop-cartservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-cartservice.yaml",
+    "service": "cartservice",
+    "producer": "vhiveease/onlineshop-cartservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-cartservice.yaml",
+    "from_name": "Service/default/cartservice",
+    "consumer": "docker.io/vhiveease/onlineshop-cartservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "cartservice",
+    "producer": "vhiveease/onlineshop-cartservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice",
+    "consumer": "docker.io/vhiveease/onlineshop-checkoutservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "checkoutservice",
+    "producer": "vhiveease/onlineshop-checkoutservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-cart",
+    "consumer": "vhiveease/onlineshop-cartservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-cartservice.yaml",
+    "service": "cartservice",
+    "producer": "vhiveease/onlineshop-cartservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-cart",
+    "consumer": "vhiveease/onlineshop-cartservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "cartservice",
+    "producer": "vhiveease/onlineshop-cartservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-currency",
+    "consumer": "vhiveease/onlineshop-currencyservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "currencyservice",
+    "producer": "vhiveease/onlineshop-currencyservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-currency",
+    "consumer": "vhiveease/onlineshop-currencyservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-currencyservice.yaml",
+    "service": "currencyservice",
+    "producer": "vhiveease/onlineshop-currencyservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-email",
+    "consumer": "vhiveease/onlineshop-emailservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "emailservice",
+    "producer": "vhiveease/onlineshop-emailservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-email",
+    "consumer": "vhiveease/onlineshop-emailservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-emailservice.yaml",
+    "service": "emailservice",
+    "producer": "vhiveease/onlineshop-emailservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-payment",
+    "consumer": "vhiveease/onlineshop-paymentservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "paymentservice",
+    "producer": "vhiveease/onlineshop-paymentservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-payment",
+    "consumer": "vhiveease/onlineshop-paymentservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-paymentservice.yaml",
+    "service": "paymentservice",
+    "producer": "vhiveease/onlineshop-paymentservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-prodcat",
+    "consumer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-prodcat",
+    "consumer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-productcatalogservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-prodcat",
+    "consumer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-recommendationservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "written-name"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-shipping",
+    "consumer": "docker.io/vhiveease/onlineshop-shippingservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "shippingservice",
+    "producer": "vhiveease/onlineshop-shippingservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-checkoutservice.yaml",
+    "from_name": "Service/default/checkoutservice-shipping",
+    "consumer": "docker.io/vhiveease/onlineshop-shippingservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-shippingservice.yaml",
+    "service": "shippingservice",
+    "producer": "vhiveease/onlineshop-shippingservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-currencyservice.yaml",
+    "from_name": "Service/default/currencyservice",
+    "consumer": "docker.io/vhiveease/onlineshop-currencyservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "currencyservice",
+    "producer": "vhiveease/onlineshop-currencyservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-currencyservice.yaml",
+    "from_name": "Service/default/currencyservice",
+    "consumer": "docker.io/vhiveease/onlineshop-currencyservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-currencyservice.yaml",
+    "service": "currencyservice",
+    "producer": "vhiveease/onlineshop-currencyservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-emailservice.yaml",
+    "from_name": "Service/default/emailservice",
+    "consumer": "docker.io/vhiveease/onlineshop-emailservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "emailservice",
+    "producer": "vhiveease/onlineshop-emailservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-emailservice.yaml",
+    "from_name": "Service/default/emailservice",
+    "consumer": "docker.io/vhiveease/onlineshop-emailservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-emailservice.yaml",
+    "service": "emailservice",
+    "producer": "vhiveease/onlineshop-emailservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-paymentservice.yaml",
+    "from_name": "Service/default/paymentservice",
+    "consumer": "docker.io/vhiveease/onlineshop-paymentservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "paymentservice",
+    "producer": "vhiveease/onlineshop-paymentservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-paymentservice.yaml",
+    "from_name": "Service/default/paymentservice",
+    "consumer": "docker.io/vhiveease/onlineshop-paymentservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-paymentservice.yaml",
+    "service": "paymentservice",
+    "producer": "vhiveease/onlineshop-paymentservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-productcatalogservice.yaml",
+    "from_name": "Service/default/productcatalogservice",
+    "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-productcatalogservice.yaml",
+    "from_name": "Service/default/productcatalogservice",
+    "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-productcatalogservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-productcatalogservice.yaml",
+    "from_name": "Service/default/productcatalogservice",
+    "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-recommendationservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-recommendationservice.yaml",
+    "from_name": "Service/default/recommendationservice",
+    "consumer": "docker.io/vhiveease/onlineshop-recommendationservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-recommendationservice.yaml",
+    "service": "recommendationservice",
+    "producer": "vhiveease/onlineshop-recommendationservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-recommendationservice.yaml",
+    "from_name": "Service/default/recommendationservice-prodcat",
+    "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-recommendationservice.yaml",
+    "from_name": "Service/default/recommendationservice-prodcat",
+    "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-productcatalogservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-recommendationservice.yaml",
+    "from_name": "Service/default/recommendationservice-prodcat",
+    "consumer": "docker.io/vhiveease/onlineshop-productcatalogservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-recommendationservice.yaml",
+    "service": "productcatalogservice",
+    "producer": "vhiveease/onlineshop-productcatalogservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-shippingservice.yaml",
+    "from_name": "Service/default/shippingservice",
+    "consumer": "docker.io/vhiveease/onlineshop-shippingservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-checkoutservice.yaml",
+    "service": "shippingservice",
+    "producer": "vhiveease/onlineshop-shippingservice:latest",
+    "strategy": "default-registry"
+   },
+   {
+    "from": "benchmarks/online-shop/yamls/knative/kn-shippingservice.yaml",
+    "from_name": "Service/default/shippingservice",
+    "consumer": "docker.io/vhiveease/onlineshop-shippingservice:latest",
+    "family": "kubernetes",
+    "to": "benchmarks/online-shop/yamls/docker-compose/dc-shippingservice.yaml",
+    "service": "shippingservice",
+    "producer": "vhiveease/onlineshop-shippingservice:latest",
+    "strategy": "default-registry"
+   }
+  ]
+ },
+ {
+  "subject": "vitessio__vitess",
+  "builds": 1,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 16,
+    "tool": 16,
+    "agreement": 16
+   }
+  },
+  "pairs": [
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vtadmin",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vtctld",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vtgate",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vtorc",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet100",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet101",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet102",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet200",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet201",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet202",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet300",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet301",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet302",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet400",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet401",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   },
+   {
+    "from": "examples/compose/docker-compose.yml",
+    "from_name": "vttablet402",
+    "consumer": "vitess-lite:local",
+    "family": "compose",
+    "to": "examples/compose/docker-compose.yml",
+    "service": "vitess-lite",
+    "producer": "vitess-lite:local",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "wuttinanhi__rust-forum",
+  "builds": 1,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 1,
+    "tool": 1,
+    "agreement": 1
+   }
+  },
+  "pairs": [
+   {
+    "from": "docker-compose.yml",
+    "from_name": "rustforum",
+    "consumer": "docker.io/wuttinanhi/rustforum:latest",
+    "family": "compose",
+    "to": "docker-compose.build.yml",
+    "service": "rustforum",
+    "producer": "docker.io/wuttinanhi/rustforum:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "xmlking__ngx-starter-kit",
+  "builds": 2,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 1,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 1,
+    "tool": 1,
+    "agreement": 1
+   }
+  },
+  "pairs": [
+   {
+    "from": ".deploy/api/manual/04-ngxapi-deployment.yaml",
+    "from_name": "Deployment/ngxapi",
+    "consumer": "xmlking/ngxapi:latest",
+    "family": "kubernetes",
+    "to": "docker-compose.yml",
+    "service": "api",
+    "producer": "xmlking/ngxapi:latest",
+    "strategy": "written-name"
+   }
+  ]
+ },
+ {
+  "subject": "zilliztech__woodpecker",
+  "builds": 1,
+  "builds_with_consumer": 1,
+  "cross_family_pairs": 1,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 1,
+    "tool": 1,
+    "agreement": 1
+   }
+  },
+  "pairs": [
+   {
+    "from": "docs/quickstart/kubernetes-job.yaml",
+    "from_name": "Job/wp-quickstart/quickstart-client",
+    "consumer": "woodpecker-quickstart-client:local",
+    "family": "kubernetes",
+    "to": "docs/quickstart/compose.yaml",
+    "service": "client",
+    "producer": "woodpecker-quickstart-client:local",
+    "strategy": "written-name"
+   }
+  ]
+ }
+]

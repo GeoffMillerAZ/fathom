@@ -1,0 +1,22 @@
+[
+ {"subject": "0xPellNetwork__aegis", "repository": "0xPellNetwork/aegis", "revision": "c524778c5b02f523fb89c6c31feac29c74309c22"},
+ {"subject": "Ashton-Sidhu__docker-images", "repository": "Ashton-Sidhu/docker-images", "revision": "2a335120f6df1d23c2fce9cd859733cb7d8524ea"},
+ {"subject": "MESH-Research__knowledge-commons-profiles", "repository": "MESH-Research/knowledge-commons-profiles", "revision": "9ea918be91d1ed3d9d1c99ecc7d479cd0fe8de74"},
+ {"subject": "PacktPublishing__Containers-for-Developers-Handbook", "repository": "PacktPublishing/Containers-for-Developers-Handbook", "revision": "e01be896e32aa8aa78e278f2635341979bae117d"},
+ {"subject": "chzigotzky__kernels", "repository": "chzigotzky/kernels", "revision": "fb138568f94374a1f30a08b5525f964d61784a98"},
+ {"subject": "delimitrou__DeathStarBench", "repository": "delimitrou/DeathStarBench", "revision": "6ecb09706140f8730b5385c08f1386c654c3c526"},
+ {"subject": "dockersamples__wordsmith", "repository": "dockersamples/wordsmith", "revision": "23c61bba9a4c163e5011a7072cbdfd07128acec0"},
+ {"subject": "fax4ever__image-caption-generation", "repository": "fax4ever/image-caption-generation", "revision": "1adb0e02892907995c76b399f2bae426522cc1c9"},
+ {"subject": "fax4ever__infinispan-demo", "repository": "fax4ever/infinispan-demo", "revision": "cba20f191d389b90f2e0a27a7e2434cff2f372e9"},
+ {"subject": "kubernetes__kompose", "repository": "kubernetes/kompose", "revision": "f90c0f540a858977af465b2ddea5d0126eb875c4"},
+ {"subject": "manticore22__atlantiplex-hub", "repository": "manticore22/atlantiplex-hub", "revision": "18461df82603393845c8ed9e62aabf81663c1ed8"},
+ {"subject": "microcosmx__workspace_microservices", "repository": "microcosmx/workspace_microservices", "revision": "666a1f999eba688e2313f64f72d565b338edde71"},
+ {"subject": "oleksiikomarychev__athletic-performance-server", "repository": "oleksiikomarychev/athletic-performance-server", "revision": "dbf15463d5468b65c771a27161b992d5d3b3dccc"},
+ {"subject": "openegiz-io__openegiz", "repository": "openegiz-io/openegiz", "revision": "a5840ebc34ab89d40fcf0fb941bc72cc8899e5c8"},
+ {"subject": "the-bsnt__Splitzy", "repository": "the-bsnt/Splitzy", "revision": "437c48be9db4c21fc6335910ea4b915b0461722a"},
+ {"subject": "vhive-serverless__vSwarm", "repository": "vhive-serverless/vSwarm", "revision": "c91a381ec98caf116cac131300ce96d448c50cc6"},
+ {"subject": "vitessio__vitess", "repository": "vitessio/vitess", "revision": "19ce3155766c935c9055793683f1e7b2547ff036"},
+ {"subject": "wuttinanhi__rust-forum", "repository": "wuttinanhi/rust-forum", "revision": "de37c955ff5ec984a835adf22cd37bef6800efbf"},
+ {"subject": "xmlking__ngx-starter-kit", "repository": "xmlking/ngx-starter-kit", "revision": "10fb4d30259ced9a2675de63e1fccf613a1f193e"},
+ {"subject": "zilliztech__woodpecker", "repository": "zilliztech/woodpecker", "revision": "630391a895a486416777dc8d0aed65ca89b69745"}
+]

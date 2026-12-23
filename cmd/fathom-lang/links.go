@@ -42,7 +42,7 @@ func defaultTreeLimits() linkLimits {
 func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("links", flag.ContinueOnError)
 	root := flags.String("root", ".", "repository root")
-	family := flags.String("family", "", "only emit links from one implemented dialect")
+	family := flags.String("family", "", "only emit links of one implemented family (provisional)")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process (internal)")
 	if err := flags.Parse(args); err != nil {
