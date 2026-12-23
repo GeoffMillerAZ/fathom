@@ -140,6 +140,10 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 FUNCTIONS
 
+func AddressPath(address string) (string, error)
+    AddressPath returns the path a symbol address names, or an error when the
+    address is not spelled as lang.FormatSymbolAddress spells one.
+
 func DeclaresVersions(name, dialect string) bool
     DeclaresVersions reports whether ReadDeclaredVersions reads the bytes of
     this file. A caller need not load the others.
@@ -890,6 +894,81 @@ type PatchRefusal struct {
     of the diff or of the tree.
 
 func (r *PatchRefusal) Error() string
+
+type Precondition string
+    Precondition says what became of the expected fingerprint.
+
+const (
+	// PreconditionNone: no fingerprint was given.
+	PreconditionNone Precondition = "none"
+	// PreconditionHeld: the symbol found has the expected fingerprint.
+	PreconditionHeld Precondition = "held"
+	// PreconditionRefused: no symbol was shown to have the expected fingerprint.
+	PreconditionRefused Precondition = "refused"
+	// PreconditionNotApplied: the dialect has no proven fingerprint, so the expected one was not compared.
+	PreconditionNotApplied Precondition = "not-applied"
+)
+    The closed set of Precondition values.
+
+type Resolution struct {
+	Address      string           `json:"address"`
+	Status       ResolveStatus    `json:"status"`
+	Reason       string           `json:"reason,omitempty"`
+	Dialect      string           `json:"dialect,omitempty"`
+	Precondition Precondition     `json:"precondition"`
+	Symbol       *ResolvedSymbol  `json:"symbol,omitempty"`
+	Candidates   []ResolvedSymbol `json:"candidates"`
+}
+    Resolution is the answer for one address. Symbol is set only when Status is
+    found. Candidates holds the symbols an ambiguous or stale address may mean,
+    in line order, and is never null.
+
+func RefuseAddress(address, expected string, status ResolveStatus, reason string) Resolution
+    RefuseAddress is the refusal of an address whose file gave no Result.
+
+func ResolveAddress(address, expected string, r lang.Result) (Resolution, error)
+    ResolveAddress finds the symbol that address names in r, the current read
+    of the address's file. It answers for Go, Python, TypeScript, Java and Rust.
+    The expected fingerprint is a ResolvedSymbol.Fingerprint from an earlier
+    read, or empty. It is compared only for a dialect with a proven fingerprint
+    (Go and Python), and it does not cover the symbol's authored context,
+    such as its decorators.
+
+    An address with an ordinal is ambiguous without a fingerprint that picks
+    one twin, because a twin added or removed above renumbers the rest.
+    PATH#KEY names the only symbol of its key, and is ambiguous in the same
+    way when the key has several, also when one of them has no fingerprint.
+    A read that is incomplete, skipped or has syntax errors is unread, also when
+    it holds a matching symbol. The error is for a malformed argument only.
+
+type ResolveStatus string
+    ResolveStatus is the answer class of ResolveAddress.
+
+const (
+	// ResolveFound: the address names the one symbol in Symbol.
+	ResolveFound ResolveStatus = "found"
+	// ResolveNotFound: the file was read complete and does not declare the address, or there is no such file.
+	ResolveNotFound ResolveStatus = "not-found"
+	// ResolveAmbiguous: the address alone does not tell which candidate it was given for.
+	ResolveAmbiguous ResolveStatus = "ambiguous"
+	// ResolveStale: the fingerprint in the address or the expected one differs from every candidate's.
+	ResolveStale ResolveStatus = "stale"
+	// ResolveUnread: the answer rests on something that was not read.
+	ResolveUnread ResolveStatus = "unread"
+)
+    The closed set of ResolveStatus values. All but ResolveFound are refusals.
+
+type ResolvedSymbol struct {
+	Address     string            `json:"address"`
+	Line        int               `json:"line"`
+	EndLine     int               `json:"end_line"`
+	Node        *lang.SourceRange `json:"node,omitempty"`
+	Fingerprint string            `json:"fingerprint"`
+}
+    ResolvedSymbol is where one symbol is now. Address is its current address.
+    Fingerprint is the value to give as the expected fingerprint later:
+    the body fingerprint, or the signature fingerprint of a symbol with no body.
+    It is empty when it is unknown or the dialect has no proven fingerprint.
 
 type ReviewAttrClass struct {
 	Path        string `json:"path"`

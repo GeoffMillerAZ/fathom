@@ -1,0 +1,18 @@
+[
+  {
+    "commit": "ef623469693424cea05d042086495d8981720366",
+    "path": "cmd/fathom/console_work.go"
+  },
+  {
+    "commit": "ef623469693424cea05d042086495d8981720366",
+    "path": "internal/mcp/nav_tools.go"
+  },
+  {
+    "commit": "f4ba713ec7d8888fc0d9fc3b594d37cc95fe0b2b",
+    "path": "internal/semantic/ruleeffectiveness_test.go"
+  },
+  {
+    "commit": "82a3a31330c28f35472a657472918aa9f2795c36",
+    "path": "internal/mcp/ingest_exclusions_test.go"
+  }
+]

@@ -101,7 +101,8 @@ fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tru
 fathom-lang stoppers [-root DIR] [-reverse] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE] PATH[#KEY]...
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers]
+                    deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve]
+fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-deadline D] [-max-memory SIZE] [-in-process] ADDRESS
 fathom-lang keys [-check FILE]
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
@@ -270,7 +271,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -515,6 +516,8 @@ fathom-lang stoppers -root . src/a.py src/b.py
 ```
 
 `stoppers` (provisional) runs one closure per PATH and ranks the files that keep those verdicts incomplete. Each row has its stop `codes`, `blocks` (the verdicts it is a stopper of) and `unblocks` (the verdicts only it blocks). In Go, call `compose.RankStoppers`.
+
+`resolve` (provisional) prints the current span of one symbol address, or refuses it with exit 1 as `not-found`, `ambiguous`, `stale` or `unread`. `-expect` takes the `fingerprint` of an earlier answer. In Go, call `view.ResolveAddress`.
 
 `paths` also answers whether A reaches B, in `reach` (provisional): `yes` with a shortest `witness`, `no`, or `unknown` with `stoppers`. `no` needs every file with no known path to B to have vouched coverage for each followed kind, which only `import` can have. An endpoint can be a Go package, written `d:DIR/`. In Go, call `compose.FindReachWitness`.
 

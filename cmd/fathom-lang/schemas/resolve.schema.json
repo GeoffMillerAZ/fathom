@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/resolve.schema.json",
+  "title": "fathom-lang resolve document (provisional)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Found"
+    },
+    {
+      "$ref": "#/$defs/Refused"
+    }
+  ],
+  "$defs": {
+    "Found": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "const": "found"
+        },
+        "dialect": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precondition": {
+          "enum": [
+            "none",
+            "held",
+            "not-applied"
+          ]
+        },
+        "symbol": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "address",
+        "status",
+        "dialect",
+        "precondition",
+        "symbol",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "Refused": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "not-found",
+            "ambiguous",
+            "stale",
+            "unread"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dialect": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precondition": {
+          "enum": [
+            "none",
+            "refused",
+            "not-applied"
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "address",
+        "status",
+        "reason",
+        "precondition",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "Symbol": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "node": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^(v1:sha256:[0-9a-f]{64})?$",
+          "description": "Empty when it is unknown or the dialect has no proven fingerprint."
+        }
+      },
+      "required": [
+        "address",
+        "line",
+        "end_line",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRange": {
+      "type": "object",
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "col",
+        "end_line",
+        "end_col"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Agent Cookbook for the Language Library
 
-Thirty-five jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-six jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
 The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
@@ -865,6 +865,22 @@ A package is `exact` when one version is written, or a full commit id for a git 
 
 **Unknown here.** A file with a syntax error, a repeated key or more than 1 MiB reads `unknown` with its `reason`, has no `servers` list and makes the exit 1. A command written as a whole line, a flag the reader does not know and a variable in a package or path give `unknown` with a reason. A missing file means the path is not in the tree. It can be a build output. Relative paths are read from `-root` or the written `cwd`. Settings outside these four files are not read.
 
+## 36. Find a symbol again after the file changed
+
+`resolve` (provisional) takes a symbol address and prints where that symbol is now, for Go, Python, TypeScript, Java and Rust. Use it before an edit, when the file may have changed since the address was read.
+
+```sh recipe=resolve
+fathom-lang resolve 'ver/ver.go#ver.Version'
+```
+
+`symbol` holds the current `address`, the lines and, where known, the exact byte range in `node`. For Go and Python it also holds a `fingerprint`. Give that value back with `-expect` and the symbol is refused as `stale` when its body changed. `precondition` then reads `held` or `refused`. For the other three languages no fingerprint is proven, so `-expect` is not compared and `precondition` reads `not-applied`.
+
+Every answer but `found` is a refusal with exit 1. `not-found` means the file was read complete and does not declare the address. `ambiguous` lists the `candidates`. An address that ends in an ordinal, such as `~2`, is always ambiguous without a fingerprint, because a twin added above it renumbers the rest. So is `PATH#KEY` when the file declares the key more than once. `stale` also covers a Go or Python address whose signature fingerprint no longer matches.
+
+**Unknown here.** A file that was not read complete, has syntax errors or is in another language reads `unread`, also when the symbol seems to be there. The fingerprint does not cover decorators, directives or comments. A rename reads `not-found`, and the verb does not guess the new name. Java overloads share a key and have no fingerprint, so they read `ambiguous`.
+
+The output validates against `fathom-lang schema resolve`.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog and stoppers, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers and resolve, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
