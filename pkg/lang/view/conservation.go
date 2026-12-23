@@ -8,12 +8,16 @@ import (
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-// GoTest is one top-level Test function of a Go source file.
+// GoTest is one top-level Test function of a Go source file. Test
+// conservation also reads fuzz targets, examples and suite methods as GoTest.
 type GoTest struct {
 	Name string
 	Line int
@@ -24,6 +28,9 @@ type GoTest struct {
 	Assertions int
 	// Skips is true when the body calls a Skip method or testing.Short.
 	Skips bool
+
+	// output is an example's output comment, which is part of what it checks.
+	output string
 }
 
 // GoTestFile is what one Go source file holds for test conservation.
@@ -32,6 +39,13 @@ type GoTestFile struct {
 	// BuildTag is true when a build constraint comment precedes the package
 	// clause.
 	BuildTag bool
+
+	// others are what go test or a suite runner also runs: fuzz targets,
+	// examples with an output comment, and suite methods, named TYPE.TestX.
+	others []GoTest
+	// unrun maps an example without an output comment, which is compiled
+	// and not run, to its line.
+	unrun map[string]int
 }
 
 // ReadGoTests parses src as one Go file. path only names it. ok is false when
@@ -55,14 +69,156 @@ func ReadGoTests(path string, src []byte) (file GoTestFile, ok bool) {
 	}
 	for _, decl := range f.Decls {
 		fn, isFunc := decl.(*ast.FuncDecl)
-		if !isFunc || fn.Recv != nil || fn.Body == nil || !strings.HasPrefix(fn.Name.Name, "Test") {
+		if !isFunc || fn.Body == nil {
 			continue
 		}
-		test := GoTest{Name: fn.Name.Name, Line: fset.Position(fn.Pos()).Line, Decl: fn}
+		name, params := fn.Name.Name, fn.Type.Params.List
+		bare := fn.Recv == nil && fn.Type.Results == nil
+		method := fn.Recv != nil && len(fn.Recv.List) == 1 && fn.Type.Results == nil && strings.HasPrefix(name, "Test") && goSuiteParams(params)
+		list, output := &file.others, ""
+		switch {
+		case fn.Recv == nil && strings.HasPrefix(name, "Test"):
+			list = &file.Tests
+		case bare && goTestName(name, "Fuzz") && len(params) == 1:
+		case bare && goTestName(name, "Example") && len(params) == 0:
+			if output = goOutput(f, fn); output == "" {
+				if file.unrun == nil {
+					file.unrun = map[string]int{}
+				}
+				file.unrun[name] = fset.Position(fn.Pos()).Line
+				continue
+			}
+		case method && goReceiver(fn) != "":
+			name = goReceiver(fn) + "." + name
+		default:
+			continue
+		}
+		test := GoTest{Name: name, Line: fset.Position(fn.Pos()).Line, Decl: fn, output: output}
 		test.Assertions, test.Skips = goTestBody(fn.Body)
-		file.Tests = append(file.Tests, test)
+		if method {
+			test.Assertions += goSuiteAssertions(fn)
+		}
+		*list = append(*list, test)
 	}
 	return file, true
+}
+
+// goTestName says whether go test reads name as one of prefix's functions.
+func goTestName(name, prefix string) bool {
+	rest, ok := strings.CutPrefix(name, prefix)
+	if !ok || rest == "" {
+		return ok
+	}
+	first, _ := utf8.DecodeRuneInString(rest)
+	return !unicode.IsLower(first)
+}
+
+// goSuiteParams says whether a method's parameters are a suite's: none, as
+// testify has them, or one *C, as gocheck has them.
+func goSuiteParams(params []*ast.Field) bool {
+	if len(params) == 0 {
+		return true
+	}
+	star, ok := params[0].Type.(*ast.StarExpr)
+	if !ok || len(params) != 1 || len(params[0].Names) > 1 {
+		return false
+	}
+	switch t := star.X.(type) {
+	case *ast.Ident:
+		return t.Name == "C"
+	case *ast.SelectorExpr:
+		return t.Sel.Name == "C"
+	}
+	return false
+}
+
+func goReceiver(fn *ast.FuncDecl) string {
+	t := fn.Recv.List[0].Type
+	if star, ok := t.(*ast.StarExpr); ok {
+		t = star.X
+	}
+	switch generic := t.(type) {
+	case *ast.IndexExpr:
+		t = generic.X
+	case *ast.IndexListExpr:
+		t = generic.X
+	}
+	if ident, ok := t.(*ast.Ident); ok {
+		return ident.Name
+	}
+	return ""
+}
+
+var goOutputComment = regexp.MustCompile(`(?i)^[[:space:]]*(unordered )?output:`)
+
+// goOutput returns the last comment of an example's body when it is an output
+// comment, which is when go test runs the example, and "" otherwise.
+func goOutput(f *ast.File, fn *ast.FuncDecl) string {
+	var last *ast.CommentGroup
+	for _, group := range f.Comments {
+		if group.Pos() > fn.Body.Lbrace && group.End() <= fn.Body.Rbrace {
+			last = group
+		}
+	}
+	if last == nil || !goOutputComment.MatchString(last.Text()) {
+		return ""
+	}
+	return last.Text()
+}
+
+// goAssertions are the assertion methods a testify suite inherits. Each also
+// has a formatting form with an f suffix.
+var goAssertions = func() map[string]bool {
+	out := map[string]bool{}
+	for _, name := range strings.Fields("Condition Contains DirExists ElementsMatch Empty Equal EqualExportedValues " +
+		"EqualError EqualValues Eventually EventuallyWithT Exactly False FileExists Greater GreaterOrEqual HTTPBodyContains " +
+		"HTTPBodyNotContains HTTPError HTTPRedirect HTTPStatusCode HTTPSuccess Implements InDelta InDeltaMapValues InDeltaSlice " +
+		"InEpsilon InEpsilonSlice IsDecreasing IsIncreasing IsNonDecreasing IsNonIncreasing IsNotType IsType JSONEq Len " +
+		"Less LessOrEqual Negative Never Nil NoDirExists NoError NoFileExists NotContains NotElementsMatch NotEmpty " +
+		"NotEqual NotEqualValues NotErrorAs NotErrorIs NotImplements NotNil NotPanics NotRegexp NotSame NotSubset NotZero Panics " +
+		"PanicsWithError PanicsWithValue Positive Regexp Same Subset True WithinDuration WithinRange YAMLEq Zero") {
+		out[name], out[name+"f"] = true, true
+	}
+	return out
+}()
+
+// goSuiteAssertions counts the assertions a suite method makes that
+// goTestBody does not see: s.Equal and s.Require().Equal through its receiver,
+// and c.Assert and c.Check on a gocheck *C. Names that begin Error, Fail or
+// Fatal are counted there.
+func goSuiteAssertions(fn *ast.FuncDecl) (n int) {
+	named := func(fields []*ast.Field) func(ast.Expr) bool {
+		return func(x ast.Expr) bool {
+			ident, ok := x.(*ast.Ident)
+			return ok && len(fields) == 1 && len(fields[0].Names) == 1 && ident.Name == fields[0].Names[0].Name
+		}
+	}
+	receiver, check := named(fn.Recv.List), named(fn.Type.Params.List)
+	ast.Inspect(fn.Body, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if check(sel.X) && (sel.Sel.Name == "Assert" || sel.Sel.Name == "Check") {
+			n++
+		}
+		if !goAssertions[sel.Sel.Name] || strings.HasPrefix(sel.Sel.Name, "Error") {
+			return true
+		}
+		if receiver(sel.X) {
+			n++
+		} else if inner, ok := sel.X.(*ast.CallExpr); ok {
+			if via, ok := inner.Fun.(*ast.SelectorExpr); ok && (via.Sel.Name == "Require" || via.Sel.Name == "Assert") && receiver(via.X) {
+				n++
+			}
+		}
+		return true
+	})
+	return n
 }
 
 func goTestBody(body *ast.BlockStmt) (assertions int, skips bool) {
@@ -174,6 +330,9 @@ func GoBodyHash(src []byte, fn *ast.FuncDecl) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// run is every test of the file.
+func (f GoTestFile) run() []GoTest { return slices.Concat(f.Tests, f.others) }
+
 // Reasons a test file is unknown to test conservation, beside a read's own.
 const (
 	// TestsUnparsed is a side that was read and does not parse as Go.
@@ -277,8 +436,8 @@ func ReadTestConservation(sources []TestSource) TestConservation {
 		if side == nil {
 			continue
 		}
-		for _, t := range side.file.Tests {
-			hash := GoBodyHash(side.src, t.Decl)
+		for _, t := range side.file.run() {
+			hash := GoBodyHash(side.src, t.Decl) + t.output
 			if _, ok := bodies[hash]; !ok {
 				bodies[hash] = TestPosition{sources[i].Path, t.Line, t.Name}
 			}
@@ -291,16 +450,23 @@ func ReadTestConservation(sources []TestSource) TestConservation {
 			continue
 		}
 		path, moveUnread := sources[i].Path, false
-		for _, was := range old.file.Tests {
+		var kept []GoTest
+		if news[i] != nil {
+			kept = news[i].file.run()
+		}
+		for _, was := range old.file.run() {
 			var now *GoTest
-			if news[i] != nil {
-				if n := slices.IndexFunc(news[i].file.Tests, func(t GoTest) bool { return t.Name == was.Name }); n >= 0 {
-					now = &news[i].file.Tests[n]
-				}
+			if n := slices.IndexFunc(kept, func(t GoTest) bool { return t.Name == was.Name }); n >= 0 {
+				now = &kept[n]
+			}
+			if now == nil && news[i] != nil && news[i].file.unrun[was.Name] != 0 {
+				// The example is still there and go test no longer runs it.
+				out.Skipped = append(out.Skipped, TestPosition{path, news[i].file.unrun[was.Name], was.Name})
+				continue
 			}
 			if now == nil {
 				from := TestPosition{path, was.Line, was.Name}
-				switch to, ok := bodies[GoBodyHash(old.src, was.Decl)]; {
+				switch to, ok := bodies[GoBodyHash(old.src, was.Decl)+was.output]; {
 				case ok:
 					out.Renamed = append(out.Renamed, TestMove{Old: from, New: to})
 				case newUnread:

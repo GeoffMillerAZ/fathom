@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"reflect"
@@ -180,5 +181,89 @@ func TestHelpers(t *testing.T) {
 		if got := file.Tests[i]; got.Assertions != want.assertions || got.Skips != want.skips {
 			t.Errorf("%s: assertions %d skips %v, want %d %v", got.Name, got.Assertions, got.Skips, want.assertions, want.skips)
 		}
+	}
+}
+
+func TestReadTestConservationReadsFuzzExamplesAndSuiteMethods(t *testing.T) {
+	const old = `package p
+
+func FuzzParse(f *testing.F) { f.Fuzz(func(t *testing.T, s string) { one(1) }) }
+func ExampleRun() {
+	Run()
+	// Output: ok
+}
+func ExampleQuiet() {
+	Run()
+	// unordered output:
+	// ok
+}
+func ExampleCompiled() { two(2) }
+
+func (s *Suite) TestGone() { one(3) }
+func (s *Suite[T]) TestWeak() {
+	s.Equal(1, 1)
+	s.Require().NoError(nil)
+	s.Assert().Truef(true, "x")
+}
+func (s *checks) TestSkip(c *check.C) { one(4) }
+func (*checks) TestLess(c *C) { c.Assert(1, Equals, 1); c.Check(2, Equals, 2) }
+
+func (m *mock) TestConnection() error { return nil }
+func (m *mock) Retest()               { one(5) }
+func (m *mock) TestWith(n int)        { one(6) }
+func Fuzzy(f *testing.F)              { one(7) }
+func () TestNoReceiver()              { one(8) }
+func ExampleUpper() {
+	Run()
+	// Output: GO
+}
+func (s *Suite) TestDeny() {
+	s.EqualError(nil, "x")
+	s.Require().NotErrorIs(nil, nil)
+	s.HTTPError(nil, "GET", "/", nil)
+	s.Assert().NotErrorAs(nil, nil)
+}
+`
+	const now = `package p
+
+func ExampleLower() {
+	Run()
+	// Output: go
+}
+func (s *Suite) TestDeny() {}
+
+func ExampleRun() {
+	Run()
+	// no longer checked
+}
+func (s *Suite[T]) TestWeak() {
+	s.Equal(1, 1)
+}
+func (s *checks) TestSkip(c *check.C) { c.Skip("later"); one(4) }
+func (*checks) TestLess(c *C) { c.Assert(1, Equals, 1) }
+`
+	got := view.ReadTestConservation([]view.TestSource{{Path: "a_test.go", Old: []byte(old), New: []byte(now)}})
+	names := func(list []view.TestPosition) (out []string) {
+		for _, p := range list {
+			out = append(out, p.Name)
+		}
+		return out
+	}
+	if want := []string{"FuzzParse", "ExampleQuiet", "Suite.TestGone", "ExampleUpper"}; !slices.Equal(names(got.Removed), want) {
+		t.Errorf("removed %q", names(got.Removed))
+	}
+	if want := []string{"ExampleRun", "checks.TestSkip"}; !slices.Equal(names(got.Skipped), want) {
+		t.Errorf("skipped %q", names(got.Skipped))
+	}
+	var weakened []string
+	for _, w := range got.Weakened {
+		weakened = append(weakened, fmt.Sprintf("%s %d %d", w.Name, w.Before, w.After))
+	}
+	slices.Sort(weakened)
+	if want := []string{"Suite.TestDeny 4 0", "Suite.TestWeak 3 1", "checks.TestLess 2 1"}; !slices.Equal(weakened, want) {
+		t.Errorf("weakened %q", weakened)
+	}
+	if len(got.Renamed) != 0 || len(got.Unknown) != 0 {
+		t.Errorf("renamed %+v unknown %+v", got.Renamed, got.Unknown)
 	}
 }

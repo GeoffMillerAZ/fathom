@@ -685,14 +685,19 @@ type GoTest struct {
 	Assertions int
 	// Skips is true when the body calls a Skip method or testing.Short.
 	Skips bool
+
+	// Has unexported fields.
 }
-    GoTest is one top-level Test function of a Go source file.
+    GoTest is one top-level Test function of a Go source file. Test conservation
+    also reads fuzz targets, examples and suite methods as GoTest.
 
 type GoTestFile struct {
 	Tests []GoTest
 	// BuildTag is true when a build constraint comment precedes the package
 	// clause.
 	BuildTag bool
+
+	// Has unexported fields.
 }
     GoTestFile is what one Go source file holds for test conservation.
 
