@@ -1,0 +1,46 @@
+[
+  {
+    "type": "autoscaling/v1/HorizontalPodAutoscaler",
+    "name": "web",
+    "bounds": {
+      "spec.maxReplicas": 4,
+      "spec.minReplicas": 1
+    }
+  },
+  {
+    "type": "autoscaling/v2/HorizontalPodAutoscaler",
+    "name": "api",
+    "bounds": {
+      "spec.maxReplicas": 10,
+      "spec.minReplicas": 2
+    }
+  },
+  {
+    "type": "autoscaling/v2/HorizontalPodAutoscaler",
+    "name": "templated",
+    "bounds": {
+      "spec.maxReplicas": 8
+    }
+  },
+  {
+    "type": "autoscaling/v2/HorizontalPodAutoscaler",
+    "name": "worker",
+    "bounds": {
+      "spec.maxReplicas": 5
+    }
+  },
+  {
+    "type": "policy/v1/PodDisruptionBudget",
+    "name": "api",
+    "bounds": {
+      "spec.minAvailable": "50%"
+    }
+  },
+  {
+    "type": "policy/v1/PodDisruptionBudget",
+    "name": "queue",
+    "bounds": {
+      "spec.maxUnavailable": 1
+    }
+  }
+]

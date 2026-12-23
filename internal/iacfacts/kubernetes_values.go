@@ -39,6 +39,10 @@ var kubernetesValues = map[kubeValueKey]kubeValueRule{
 	{"metadata", "generateName"}:                                      {kind: kubeString},
 	{"metadata", "labels.*"}:                                          {kind: kubeString},
 	{"scale", "replicas"}:                                             {kind: kubeInt},
+	{"autoscaler", "minReplicas"}:                                     {kind: kubeInt},
+	{"autoscaler", "maxReplicas"}:                                     {kind: kubeInt},
+	{"disruption", "minAvailable"}:                                    {kind: kubeIntOrString},
+	{"disruption", "maxUnavailable"}:                                  {kind: kubeIntOrString},
 	{"selector", "matchLabels.*"}:                                     {kind: kubeString},
 	{"selector", "matchExpressions[*].key"}:                           {kind: kubeString},
 	{"selector", "matchExpressions[*].operator"}:                      {kubeEnum, "In NotIn Exists DoesNotExist"},
@@ -241,6 +245,8 @@ func kubeDisclosedType(resourceType, path string) kubeValueRule {
 		if rel, ok := strings.CutPrefix(path, "spec."); ok {
 			return kubernetesValues[kubeValueKey{"service", rel}]
 		}
+	case "autoscaling/v1/HorizontalPodAutoscaler", "autoscaling/v2/HorizontalPodAutoscaler", "policy/v1/PodDisruptionBudget":
+		return kubeScalingRule(resourceType, path)
 	case "rbac.authorization.k8s.io/v1/Role", "rbac.authorization.k8s.io/v1/ClusterRole":
 		return kubernetesValues[kubeValueKey{"role", path}]
 	case "networking.k8s.io/v1/Ingress":

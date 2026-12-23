@@ -11,15 +11,17 @@ import (
 func TestKubernetesValueDisclosureTable(t *testing.T) {
 	type family struct{ version, kind, prefix string }
 	families := map[string]family{
-		"resource":  {"v1", "Pod", ""},
-		"metadata":  {"v1", "Pod", "metadata."},
-		"scale":     {"apps/v1", "Deployment", "spec."},
-		"selector":  {"apps/v1", "Deployment", "spec.selector."},
-		"pod":       {"v1", "Pod", "spec."},
-		"container": {"v1", "Pod", "spec.containers[*]."},
-		"service":   {"v1", "Service", "spec."},
-		"role":      {"rbac.authorization.k8s.io/v1", "Role", ""},
-		"ingress":   {"networking.k8s.io/v1", "Ingress", "spec."},
+		"resource":   {"v1", "Pod", ""},
+		"metadata":   {"v1", "Pod", "metadata."},
+		"scale":      {"apps/v1", "Deployment", "spec."},
+		"selector":   {"apps/v1", "Deployment", "spec.selector."},
+		"pod":        {"v1", "Pod", "spec."},
+		"container":  {"v1", "Pod", "spec.containers[*]."},
+		"service":    {"v1", "Service", "spec."},
+		"role":       {"rbac.authorization.k8s.io/v1", "Role", ""},
+		"ingress":    {"networking.k8s.io/v1", "Ingress", "spec."},
+		"autoscaler": {"autoscaling/v2", "HorizontalPodAutoscaler", "spec."},
+		"disruption": {"policy/v1", "PodDisruptionBudget", "spec."},
 	}
 	for key, rule := range kubernetesValues {
 		t.Run(key.scope+"/"+key.path, func(t *testing.T) {
