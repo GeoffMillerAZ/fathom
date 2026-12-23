@@ -24,14 +24,34 @@
     "segment": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "dialect", "status", "reasons", "size", "regions"],
+      "required": ["path", "dialect", "status", "reasons", "size", "regions", "lexical"],
       "properties": {
         "path": {"type": "string"},
         "dialect": {"type": "string"},
         "status": {"enum": ["complete", "partial"]},
         "reasons": {"type": "array", "items": {"anyOf": [{"enum": ["unadmitted-dialect", "skipped", "incomplete", "syntax-errors", "span-unknown"]}, {"type": "string", "pattern": "^span-unplaced:."}]}},
         "size": {"type": "integer", "minimum": 0},
-        "regions": {"type": "array", "items": {"$ref": "#/$defs/region"}}
+        "regions": {"type": "array", "items": {"$ref": "#/$defs/region"}},
+        "lexical": {"$ref": "#/$defs/lexical"}
+      }
+    },
+    "lexical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spans"],
+      "properties": {
+        "reason": {"enum": ["unadmitted-dialect", "skipped", "syntax-error", "unreadable", "read-limit"]},
+        "spans": {"type": "array", "items": {"$ref": "#/$defs/span"}}
+      }
+    },
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "start", "end"],
+      "properties": {
+        "class": {"enum": ["code", "comment", "string", "unknown"]},
+        "start": {"type": "integer", "minimum": 0, "description": "Byte offset."},
+        "end": {"type": "integer", "minimum": 1, "description": "Byte offset, exclusive."}
       }
     },
     "region": {

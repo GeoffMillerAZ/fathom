@@ -1069,6 +1069,8 @@ fathom-lang segment pkg/a.go
 
 Each region is whole lines, with byte offsets `start` and `end`, and `end` is exclusive. The regions are in order and cover every byte, so their slices of your file join back to it. A `symbol` region includes its doc block. A container's own lines around its members are a `gap` with the container's name. Symbols that share lines are one region, with the others in `also`. The output validates against `fathom-lang schema segment`.
 
+`lexical.spans` cuts the same bytes into `code`, `comment` and `string` runs, for Go, Python and TypeScript. Quotes and prefixes belong to the string. The expressions inside f-strings and template literals are `code`. A file with a syntax error or another dialect is one `unknown` span, with `lexical.reason`. It is never read as code.
+
 **Unknown here.** `status` `partial` means a region may hide a symbol, and `reasons` says why: `unadmitted-dialect`, `skipped`, `incomplete`, `syntax-errors` or `span-unknown`. A symbol with no known span is a `gap` with its name, never a `symbol` region. One that starts on no line of the file is named in a `span-unplaced:NAME` reason.
 
 ## Tell source from tests and generated files

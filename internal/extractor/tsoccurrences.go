@@ -13,6 +13,9 @@ import (
 // string literal text of one TypeScript or JavaScript file, in source order.
 type ScriptLexical struct {
 	Names, Comments, Strings [][2]int
+	// Literals are whole string and template literals, quotes included. Holes are the
+	// template substitutions inside them, from "${" through "}".
+	Literals, Holes [][2]int
 }
 
 // Why a script file has no lexical read.
@@ -30,7 +33,10 @@ const scriptNamesQuery = `
  (private_property_identifier) (undefined)] @name
 (meta_property ["meta" "target"] @name)
 (comment) @comment
+(hash_bang_line) @comment
 (string_fragment) @string
+[(string) (template_string)] @literal
+(template_substitution) @hole
 (class_body (method_definition name: (property_identifier) @constructor))
 (class_body (method_definition ["get" "set" "*"] name: (property_identifier) @member))
 `
@@ -44,6 +50,8 @@ const plainNamesQuery = `
 
 // The type forms the JavaScript grammar does not have.
 const typedNamesQuery = `
+(template_literal_type) @literal
+(template_type) @hole
 (type_identifier) @name
 [(required_parameter pattern: (this) @name) (optional_parameter pattern: (this) @name)]
 (as_expression "const" @name)
@@ -136,6 +144,10 @@ func scriptSpans(src []byte, matches []tsengine.Match) ScriptLexical {
 				out.Comments = append(out.Comments, span)
 			case "string":
 				out.Strings = append(out.Strings, span)
+			case "literal":
+				out.Literals = append(out.Literals, span)
+			case "hole":
+				out.Holes = append(out.Holes, span)
 			case "constructor":
 				constructors[span] = string(src[span[0]:span[1]]) == "constructor"
 			case "member":

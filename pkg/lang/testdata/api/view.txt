@@ -53,6 +53,16 @@ const (
     implementation, graphql-js.
 
 const (
+	LexicalCode    = "code"
+	LexicalComment = "comment"
+	// LexicalString is string and character literal text, quotes and prefixes included.
+	LexicalString = "string"
+	// LexicalUnknown is a file that was not read. Lexical.Reason says why.
+	LexicalUnknown = "unknown"
+)
+    The Class values of a LexicalSpan.
+
+const (
 	// LicenceWritten is a file with at least one SPDX tag.
 	LicenceWritten = "written"
 	// LicenceNoneWritten is a file read whole with no tag. It never says that the file has no licence.
@@ -881,6 +891,28 @@ func Inventory(files []FileResult) []InventoryEntry
     Inventory projects written external inputs from standalone file results.
     It preserves occurrence multiplicity and the source of every entry. When
     facts on the same source line cannot be paired, each entry reads unknown.
+
+type Lexical struct {
+	Reason string        `json:"reason,omitempty"`
+	Spans  []LexicalSpan `json:"spans"`
+}
+    Lexical partitions one file by lexical class. Spans are in order, touch each
+    other, cover the whole file and are never nil. A file that could not be read
+    is one unknown span, and Reason is not empty.
+
+func ReadLexicalSpans(ctx context.Context, path string, src []byte, r lang.Result) Lexical
+    ReadLexicalSpans classes the bytes of src, the bytes r was read from,
+    as code, comment or string, for Go, Python and TypeScript. The expressions
+    of f-strings and template literals are code. A file with a syntax error,
+    another dialect or a skipped read is unknown, never code. It returns
+    positions only. Provisional.
+
+type LexicalSpan struct {
+	Class string `json:"class"`
+	Start int    `json:"start"`
+	End   int    `json:"end"`
+}
+    LexicalSpan is one run of bytes of one class: Start to End, End excluded.
 
 type LicenceExpression struct {
 	Expression string           `json:"expression,omitempty"`
@@ -1807,6 +1839,8 @@ type Segmentation struct {
 	Reasons []string `json:"reasons"`
 	Size    int      `json:"size"`
 	Regions []Region `json:"regions"`
+	// Lexical is ReadLexicalSpans of the same bytes. SegmentFile leaves it nil.
+	Lexical *Lexical `json:"lexical,omitempty"`
 }
     Segmentation partitions one file. Regions are in order, touch each other
     and cover all Size bytes. Status is partial when Reasons is not empty,

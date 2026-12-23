@@ -282,6 +282,11 @@ with exclusive ends, and the regions cover the whole file. `status` is
 `partial`, with reasons, when a region may hide a symbol. The Go SDK
 equivalent is `view.SegmentFile`.
 
+Each file also carries `lexical.spans`, the same bytes cut into `code`, `comment`
+and `string` runs for Go, Python and TypeScript. A file that could not be read
+that way is one `unknown` span with a reason. The Go SDK equivalent is
+`view.ReadLexicalSpans`.
+
 ### Find written symbol names
 
 `find` reports symbols with exact or prefix name matches, or uses a shell-style glob when you pass a quoted pattern such as `'Build*'`. It can filter by canonical kind and dialect. Each JSON line names the logical path and carries the source symbol, including its span and signature. The final summary reports files read, skipped entries with their reasons, and whether matching symbols were omitted by `-max` (default 1000). A skipped name with invalid UTF-8 includes an escaped display path and base64 path_bytes. Find emits written name matches from complete file reads. Incomplete files remain in the skip summary. A TypeScript, TSX or JavaScript file whose grammar could not fit part of it keeps its matches and is listed under `unfit` with reason `unfit-syntax` (omitted when empty), whatever `-max` cut, when the `-dialect` filter admits it: a name missing there is not shown absent, and the run exits 1 (LX-53b). Check skipped paths and the dialect evidence before relying on coverage. Exit 1 indicates a failed or interrupted tree read, or a complete read that listed a file under `unfit`. The stream is provisional.

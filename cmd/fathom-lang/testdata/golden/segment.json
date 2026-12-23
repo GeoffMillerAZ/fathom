@@ -83,7 +83,91 @@
             "start": 421,
             "end": 436
           }
-        ]
+        ],
+        "lexical": {
+          "spans": [
+            {
+              "class": "comment",
+              "start": 0,
+              "end": 63
+            },
+            {
+              "class": "code",
+              "start": 63,
+              "end": 78
+            },
+            {
+              "class": "comment",
+              "start": 78,
+              "end": 100
+            },
+            {
+              "class": "code",
+              "start": 100,
+              "end": 101
+            },
+            {
+              "class": "comment",
+              "start": 101,
+              "end": 143
+            },
+            {
+              "class": "code",
+              "start": 143,
+              "end": 167
+            },
+            {
+              "class": "comment",
+              "start": 167,
+              "end": 193
+            },
+            {
+              "class": "code",
+              "start": 193,
+              "end": 219
+            },
+            {
+              "class": "comment",
+              "start": 219,
+              "end": 249
+            },
+            {
+              "class": "code",
+              "start": 249,
+              "end": 253
+            },
+            {
+              "class": "comment",
+              "start": 253,
+              "end": 277
+            },
+            {
+              "class": "code",
+              "start": 277,
+              "end": 319
+            },
+            {
+              "class": "string",
+              "start": 319,
+              "end": 327
+            },
+            {
+              "class": "code",
+              "start": 327,
+              "end": 340
+            },
+            {
+              "class": "comment",
+              "start": 340,
+              "end": 399
+            },
+            {
+              "class": "code",
+              "start": 399,
+              "end": 436
+            }
+          ]
+        }
       }
     },
     {
@@ -120,7 +204,17 @@
             "start": 47,
             "end": 63
           }
-        ]
+        ],
+        "lexical": {
+          "reason": "unadmitted-dialect",
+          "spans": [
+            {
+              "class": "unknown",
+              "start": 0,
+              "end": 63
+            }
+          ]
+        }
       }
     },
     {
@@ -157,7 +251,26 @@
             "start": 140,
             "end": 189
           }
-        ]
+        ],
+        "lexical": {
+          "spans": [
+            {
+              "class": "code",
+              "start": 0,
+              "end": 15
+            },
+            {
+              "class": "comment",
+              "start": 15,
+              "end": 57
+            },
+            {
+              "class": "code",
+              "start": 57,
+              "end": 189
+            }
+          ]
+        }
       }
     },
     {
@@ -218,7 +331,26 @@
             "start": 146,
             "end": 177
           }
-        ]
+        ],
+        "lexical": {
+          "spans": [
+            {
+              "class": "code",
+              "start": 0,
+              "end": 136
+            },
+            {
+              "class": "string",
+              "start": 136,
+              "end": 143
+            },
+            {
+              "class": "code",
+              "start": 143,
+              "end": 177
+            }
+          ]
+        }
       }
     },
     {
@@ -301,7 +433,46 @@
             "start": 160,
             "end": 200
           }
-        ]
+        ],
+        "lexical": {
+          "spans": [
+            {
+              "class": "code",
+              "start": 0,
+              "end": 18
+            },
+            {
+              "class": "string",
+              "start": 18,
+              "end": 21
+            },
+            {
+              "class": "code",
+              "start": 21,
+              "end": 24
+            },
+            {
+              "class": "comment",
+              "start": 24,
+              "end": 41
+            },
+            {
+              "class": "code",
+              "start": 41,
+              "end": 74
+            },
+            {
+              "class": "string",
+              "start": 74,
+              "end": 77
+            },
+            {
+              "class": "code",
+              "start": 77,
+              "end": 200
+            }
+          ]
+        }
       }
     }
   ]

@@ -320,7 +320,9 @@ example, docs or source) and the id of the rule that decided it. A file whose ro
 not read carries unknown with the reason instead. The final row reports skips.
 fathom-lang segment (provisional) partitions Go, Python, TypeScript and Markdown files into header, symbol and gap
 regions of whole lines, as byte offsets with exclusive ends that cover the whole file. status is partial, with
-reasons, when a region may hide a symbol. It prints names and positions, never file text.
+reasons, when a region may hide a symbol. For Go, Python and TypeScript, lexical.spans also cuts the file into code,
+comment and string bytes. A file not read that way is one unknown span with a reason. It prints names and positions,
+never file text.
 
 fathom-lang needs -target (provisional) lists the tree files a TypeScript or JavaScript file needs, each with a
 reason and one shortest chain. Exit 0 when the set is complete, 1 when it is unproven, 2 on misuse.
@@ -707,12 +709,14 @@ func (c cachedReader) Extract(ctx context.Context, f lang.File) (lang.Result, er
 }
 
 // derive is what a window read computes from a file's bytes besides its Result and line count.
-func (c readConfig) derive() []func(string, []byte, *windowRead) {
+func (c readConfig) derive(ctx context.Context) []func(string, []byte, *windowRead) {
 	if !c.segment {
 		return nil
 	}
 	return []func(string, []byte, *windowRead){func(path string, src []byte, w *windowRead) {
 		s := view.SegmentFile(path, src, *w.Result)
+		lex := view.ReadLexicalSpans(ctx, path, src, *w.Result)
+		s.Lexical = &lex
 		w.Segment = &s
 	}}
 }

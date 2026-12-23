@@ -46,6 +46,8 @@ type Segmentation struct {
 	Reasons []string `json:"reasons"`
 	Size    int      `json:"size"`
 	Regions []Region `json:"regions"`
+	// Lexical is ReadLexicalSpans of the same bytes. SegmentFile leaves it nil.
+	Lexical *Lexical `json:"lexical,omitempty"`
 }
 
 // SegmentAdmits reports whether SegmentFile partitions files of dialect by symbol.

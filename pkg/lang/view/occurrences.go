@@ -172,7 +172,7 @@ func scanGoTokens(source []byte, visit func(token.Token, int, int)) error {
 				return errors.New("Go source could not be lexed")
 			}
 			return nil
-		case token.IDENT, token.COMMENT, token.STRING:
+		case token.IDENT, token.COMMENT, token.STRING, token.CHAR:
 			start := file.Offset(pos)
 			end := start + goTokenLength(source[start:], kind, written)
 			if end > start && end <= len(source) {

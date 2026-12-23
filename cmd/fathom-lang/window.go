@@ -301,7 +301,7 @@ func windowInProcess(ctx context.Context, cfg readConfig, rootAbs string, paths 
 	files := []windowEntry{}
 	unreadable := false
 	for _, p := range paths {
-		fr, err := readWindowOne(ctx, r, rootAbs, cfg.deadline, p, cfg.derive()...)
+		fr, err := readWindowOne(ctx, r, rootAbs, cfg.deadline, p, cfg.derive(ctx)...)
 		if err != nil {
 			return nil, false, err
 		}
@@ -355,13 +355,13 @@ func runWindowChild(ctx context.Context, cfg readConfig, root string, memory uin
 		}
 		read := func(ctx context.Context, p string) (windowEntry, error) {
 			if !sent {
-				return readWindowOne(ctx, r, rootAbs, cfg.deadline, p, cfg.derive()...)
+				return readWindowOne(ctx, r, rootAbs, cfg.deadline, p, cfg.derive(ctx)...)
 			}
 			s, err := parseSent(p)
 			if err != nil {
 				return windowEntry{}, err
 			}
-			return readWindowFrom(ctx, r, rootAbs, cfg.deadline, s.Path, s.load, cfg.derive()...)
+			return readWindowFrom(ctx, r, rootAbs, cfg.deadline, s.Path, s.load, cfg.derive(ctx)...)
 		}
 		return read, func() { r.Close() }, nil
 	})
