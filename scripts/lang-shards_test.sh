@@ -159,6 +159,10 @@ print "PASS\n";
 PERL
 chmod +x "$scratch/signal.test"
 export FATHOM_TEST_SHARDS_BIN="$scratch/signal.test" SHARD_SIGNALS="$scratch/signals"
+# Some shells start a background job with SIGINT at its default, others
+# ignore it. Both runs below start from a parent that ignores SIGINT, so the
+# shim is needed, and its absence shows, on every host.
+ignoring_interrupt() { (trap '' INT; exec "$@"); }
 check_default_signals() {
   [ "$(wc -l <"$SHARD_SIGNALS" | tr -d ' ')" = 4 ] &&
     [ "$(awk '$1 == "DEFAULT"' "$SHARD_SIGNALS" | wc -l | tr -d ' ')" = 4 ]
@@ -169,7 +173,7 @@ for pkg in cmd/fathom cmd/fathom-lang; do
     [ "$mode" != json ] || jsondir="$scratch/signal-json"
     : >"$SHARD_SIGNALS"
     FATHOM_TEST_SHARDS_WEIGHTS="$scratch/${pkg##*/}.tsv" FATHOM_TEST_SHARDS_JSON_DIR="$jsondir" \
-      bash "$scripts/test-shards.sh" "$pkg" >"$scratch/signal.out" 2>&1 ||
+      ignoring_interrupt bash "$scripts/test-shards.sh" "$pkg" >"$scratch/signal.out" 2>&1 ||
       fail "$pkg $mode signal run failed: $(cat "$scratch/signal.out")"
     check_default_signals || fail "$pkg $mode expected four default SIGINT dispositions: $(cat "$SHARD_SIGNALS")"
   done
@@ -183,7 +187,7 @@ awk '
 # The real runner now uses the array for exec. The mutated assignment restores
 # the old direct invocation while preserving the rest of the runner.
 : >"$SHARD_SIGNALS"
-FATHOM_TEST_SHARDS_JSON_DIR= bash "$scratch/bad-plan/scripts/test-shards.sh" cmd/fathom-lang >"$scratch/ignored.out" 2>&1 ||
+FATHOM_TEST_SHARDS_JSON_DIR= ignoring_interrupt bash "$scratch/bad-plan/scripts/test-shards.sh" cmd/fathom-lang >"$scratch/ignored.out" 2>&1 ||
   fail "signal negative twin failed to run: $(cat "$scratch/ignored.out")"
 [ "$(awk '$1 == "IGNORE"' "$SHARD_SIGNALS" | wc -l | tr -d ' ')" = 4 ] ||
   fail "the old launcher did not reproduce four ignored dispositions: $(cat "$SHARD_SIGNALS")"
