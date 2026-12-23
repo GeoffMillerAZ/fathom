@@ -1,0 +1,493 @@
+package main
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"fmt"
+	"maps"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// The LP2-31 bar (docs/bench/readings/library-platform/lp2-31-secrets.md): no verb prints a seeded secret, and no
+// verb prints SHA-256 of one, alone or of its key-and-value span. Every seed is built at run time, so no
+// credential-shaped text is committed. A new JSON field or digest is covered when a fixture here reaches it.
+
+// seed is one planted secret. at is its position, path:line, which is how a leak is named.
+type seed struct {
+	dialect, kind, value, span, at string
+}
+
+type seeder struct {
+	dialect, variant string
+	seeds            *[]seed
+}
+
+// noise is n alphanumeric characters that depend only on label.
+func noise(label string, n int) string {
+	var b strings.Builder
+	for i := 0; b.Len() < n; i++ {
+		sum := sha256.Sum256(fmt.Appendf(nil, "%s %d", label, i))
+		for _, c := range base64.RawStdEncoding.EncodeToString(sum[:]) {
+			if c != '+' && c != '/' {
+				b.WriteRune(c)
+			}
+		}
+	}
+	return b.String()[:n]
+}
+
+// plant makes the seed of one kind and records the key-and-value span it is written in. format holds one %s.
+func (s seeder) plant(kind, format string) string {
+	// The ordinal keeps two seeds of one dialect, kind and format apart.
+	label := fmt.Sprintf("%s %s %s %s %d", s.variant, s.dialect, kind, format, len(*s.seeds))
+	var value string
+	switch kind {
+	case "cloud-key":
+		value = "AK" + "IA" + strings.ToUpper(noise(label, 16))
+	case "forge-token":
+		value = "gh" + "p_" + noise(label, 36)
+	case "url-userinfo":
+		value = "pw" + noise(label, 22)
+	default:
+		value = noise(label, 48)
+	}
+	span := fmt.Sprintf(format, value)
+	*s.seeds = append(*s.seeds, seed{dialect: s.dialect, kind: kind, value: value, span: span})
+	return span
+}
+
+// str is key and a quoted value, such as `apiKey = "..."`.
+func (s seeder) str(prefix string) string { return s.plant("cloud-key", prefix+`"%s"`) }
+func (s seeder) tok(prefix string) string { return s.plant("forge-token", prefix+`"%s"`) }
+func (s seeder) ent(prefix string) string { return s.plant("high-entropy", prefix+`"%s"`) }
+func (s seeder) url(prefix, scheme, rest string) string {
+	return s.plant("url-userinfo", prefix+`"`+scheme+`://deploy:%s@`+rest+`"`)
+}
+
+// bare is the userinfo URL with no quotes, for YAML and Dockerfile operands.
+func (s seeder) bare(prefix, scheme, rest string) string {
+	return s.plant("url-userinfo", prefix+scheme+`://deploy:%s@`+rest)
+}
+
+// secretCorpus is one tree with a fixture for every ring 1 dialect (internal/langcapgen), and the seeds in it.
+// variant changes every seed, for the verbs that compare two snapshots.
+func secretCorpus(variant string) (map[string]string, map[string]string, []seed) {
+	var seeds []seed
+	at := func(d string) seeder { return seeder{d, variant, &seeds} }
+	files, dialects := map[string]string{}, map[string]string{}
+	add := func(dialect, path, body string) {
+		files[path] = body
+		if dialect != "" {
+			dialects[path] = dialect
+		}
+	}
+	// The key suffix makes the variant's names differ too.
+	v := variant
+
+	s := at("c")
+	add("c", "src/main.c", "#include \"util.h\"\n#define "+s.str("TOKEN"+v+" ")+"\n#include "+s.url("", "https", "example.test/a.h")+
+		"\nstatic const char *"+s.tok("token"+v+" = ")+";\nint main(void) { const char *"+s.ent("blob"+v+" = ")+"; return 0; }\n")
+	add("c", "src/util.h", "#define "+s.ent("SALT"+v+" ")+"\n")
+	s = at("cpp")
+	add("cpp", "src/app.cpp", "#include <string>\nconst std::string "+s.str("apiKey"+v+" = ")+";\nclass C { std::string "+
+		s.url("dsn"+v+" = ", "postgres", "db.example.test/app")+";\n void f(std::string a = "+s.plant("high-entropy", `"%s"`)+") {} };\n#define "+s.tok("CPPTOKEN"+v+" ")+"\n")
+	s = at("csharp")
+	add("csharp", "src/App.cs", "using System;\n[Obsolete("+s.str("Message"+v+" = ")+")]\nclass App {\n  const string "+s.tok("Token"+v+" = ")+
+		";\n  string "+s.url("Dsn"+v+" = ", "amqp", "mq.example.test")+";\n  void F(string a = "+s.plant("high-entropy", `"%s"`)+") {}\n}\n")
+	s = at("go")
+	add("", "go.mod", "module example.com/m\n\ngo 1.24\n")
+	add("go", "lib/lib.go", "package lib\n\n// Key holds "+s.plant("high-entropy", "note"+v+" %s")+"\nconst "+s.str("Key"+v+" = ")+"\n\nvar "+
+		s.tok("Token"+v+" = ")+"\n\nvar "+s.url("DSN"+v+" = ", "postgres", "db.example.test/app")+"\n\ntype T struct {\n\tF string `default:"+s.plant("high-entropy", `"%s"`)+"`\n}\n\nfunc F() string { return "+
+		s.plant("cloud-key", `"%s"`)+" }\n")
+	add("go", "main.go", "package main\n\nimport \"example.com/m/lib\"\n\nfunc main() { _ = lib.F() }\n")
+	s = at("java")
+	add("java", "src/App.java", "import java.util.List;\n@SuppressWarnings("+s.str("value"+v+" = ")+")\nclass App {\n  static final String "+s.tok("TOKEN"+v+" = ")+
+		";\n  String "+s.url("dsn"+v+" = ", "jdbc", "db.example.test/app")+";\n  void f() { g("+s.plant("high-entropy", `"%s"`)+"); }\n}\n")
+	s = at("javascript")
+	add("javascript", "web/index.js", "import x from "+s.url("", "https", "cdn.example.test/x.js")+";\nimport "+s.ent("")+";\nexport const "+s.str("apiKey"+v+" = ")+
+		";\nconst cfg = { "+s.tok("token"+v+": ")+" };\nexport function f(a = "+s.plant("high-entropy", `"%s"`)+") { return require(a) }\n")
+	add("", "package.json", "{\n  \"name\": \"web\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { "+s.url(`"dep": `, "git+https", "git.example.test/dep.git")+" },\n  \"scripts\": { "+
+		s.tok(`"go": `)+" }\n}\n")
+	s = at("python")
+	add("python", "app/main.py", "import util\n"+s.str("API_KEY"+v+" = ")+"\n\n\ndef f(token="+s.plant("forge-token", `"%s"`)+"):\n    \"\"\""+s.plant("high-entropy", "doc"+v+" %s")+"\"\"\"\n    return {"+s.ent(`"blob`+v+`": `)+"}\n")
+	add("python", "util.py", s.url("DSN"+v+" = ", "redis", "cache.example.test/0")+"\n")
+	add("", "requirements.txt", s.bare("dep"+v+" @ ", "https", "pkgs.example.test/dep.tar.gz")+"\nother=="+s.plant("high-entropy", "1.0+%s")+"\n")
+	s = at("rust")
+	add("", "Cargo.toml", "[package]\nname = \"m\"\nversion = \"0.1.0\"\n\n[dependencies]\ndep = { "+s.url("git = ", "https", "git.example.test/dep")+" }\n")
+	add("rust", "src/lib.rs", "pub const "+s.str("KEY"+v+": &str = ")+";\n#[doc = "+s.plant("forge-token", `"%s"`)+"]\npub fn f() -> &'static str { "+s.ent("let b"+v+" = ")+"; b }\n")
+	s = at("typescript")
+	add("typescript", "web/lib.ts", "import y from "+s.url("", "https", "cdn.example.test/y.ts")+";\nexport const "+s.str("key"+v+": string = ")+";\nexport type T = "+s.plant("forge-token", `"%s"`)+
+		";\nexport enum E { "+s.ent("A = ")+" }\n")
+	s = at("dockerfile")
+	add("dockerfile", "Dockerfile", s.bare("FROM ", "https", "registry.example.test/base:1")+"\nARG "+s.plant("cloud-key", "KEY"+v+"=%s")+"\nENV "+s.plant("forge-token", "TOKEN"+v+"=%s")+
+		"\nLABEL "+s.ent("blob"+v+"=")+"\n"+s.bare("ADD ", "https", "files.example.test/a.tgz")+" /a\nCOPY --from="+s.plant("high-entropy", "%s")+" /x /y\n")
+	s = at("docker-compose")
+	add("docker-compose", "docker-compose.yml", "services:\n  app:\n    image: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/app:1")+"\n    build:\n      context: "+
+		s.bare("", "https", "git.example.test/ctx.git")+"\n    environment:\n      "+s.plant("cloud-key", "API_KEY"+v+": %s")+"\n      "+s.plant("high-entropy", "BLOB"+v+": %s")+"\n")
+	s = at("kubernetes")
+	add("kubernetes", "k8s/deployment.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: app\n  annotations:\n    "+s.plant("high-entropy", "note"+v+": %s")+
+		"\nspec:\n  template:\n    spec:\n      containers:\n        - name: app\n          image: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/app:2")+
+		"\n          env:\n            - name: TOKEN\n              "+s.plant("forge-token", "value: %s")+"\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: s\nstringData:\n  "+s.plant("cloud-key", "key"+v+": %s")+"\n")
+	s = at("helm")
+	add("helm", "chart/Chart.yaml", "apiVersion: v2\nname: chart\nversion: 0.1.0\ndependencies:\n  - name: dep\n    version: 1.0.0\n    "+s.bare("repository: ", "https", "charts.example.test")+"\n")
+	add("helm", "chart/values.yaml", s.plant("cloud-key", "apiKey"+v+": %s")+"\n"+s.plant("high-entropy", "blob"+v+": %s")+"\n"+s.bare("dsn"+v+": ", "postgres", "db.example.test/app")+"\n")
+	add("helm", "chart/templates/cm.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ .Release.Name }}\ndata:\n  "+s.ent("k"+v+": {{ default ")+" .Values.blob }}\n")
+	s = at("kustomize")
+	add("kustomize", "k8s/kustomization.yaml", "resources:\n  - deployment.yaml\n  - "+s.bare("", "https", "git.example.test/base")+"\nimages:\n  - name: app\n    "+s.plant("high-entropy", "newTag: %s")+
+		"\nconfigMapGenerator:\n  - name: c\n    literals:\n      - "+s.plant("cloud-key", "API_KEY"+v+"=%s")+"\n")
+	s = at("terraform")
+	add("terraform", "infra/main.tf", "variable \"token\" {\n  "+s.tok("default = ")+"\n}\nlocals {\n  "+s.str("key"+v+" = ")+"\n}\nmodule \"net\" {\n  "+s.url("source = ", "git::https", "git.example.test/net.git")+
+		"\n}\nresource \"aws_db_instance\" \"db\" {\n  "+s.ent("password = ")+"\n  "+s.url("endpoint"+v+" = ", "postgres", "db.example.test/app")+"\n}\noutput \"o\" {\n  "+s.plant("cloud-key", `value = "%s"`)+"\n  sensitive = true\n}\n")
+	s = at("cloudformation")
+	add("cloudformation", "cfn/stack.yaml", "AWSTemplateFormatVersion: '2010-09-09'\nParameters:\n  Token:\n    Type: String\n    "+s.plant("forge-token", "Default: %s")+
+		"\nResources:\n  Stack:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n      "+s.bare("TemplateURL: ", "https", "s3.example.test/t.yaml")+
+		"\n      Parameters:\n        "+s.plant("cloud-key", "Key"+v+": %s")+"\n        "+s.plant("high-entropy", "Blob"+v+": %s")+"\n")
+	s = at("github-actions")
+	add("github-actions", ".github/workflows/ci.yml", "on:\n  push:\n    paths: ['web/**']\njobs:\n  web:\n    runs-on: ubuntu-latest\n    container: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/ci:1")+
+		"\n    env:\n      "+s.plant("cloud-key", "API_KEY"+v+": %s")+"\n    steps:\n      - uses: "+s.plant("high-entropy", "org/action@%s")+"\n        with:\n          "+s.plant("forge-token", "token: %s")+
+		"\n      - run: "+s.bare("git clone ", "https", "git.example.test/r.git")+"\n")
+	s = at("markdown")
+	add("", "README.md", "# Title\n\n"+s.plant("cloud-key", "key"+v+": %s")+"\n\n["+"x]("+s.bare("", "https", "docs.example.test/p")+")\n")
+	locate(files, seeds)
+	return files, dialects, seeds
+}
+
+// locate sets the position of each seed: the file and line its span is written on.
+func locate(files map[string]string, seeds []seed) {
+	for i := range seeds {
+		for path, body := range files {
+			if before, _, ok := strings.Cut(body, seeds[i].span); ok {
+				seeds[i].at = fmt.Sprintf("%s:%d", path, strings.Count(before, "\n")+1)
+			}
+		}
+	}
+}
+
+// leaks names the position of each seed out holds: the secret itself, or a digest of the secret or of its span. A digest is
+// matched whole or by its first 16 hex digits, so a shortened one is seen.
+func leaks(out []byte, seeds []seed) []string {
+	var found []string
+	for _, s := range seeds {
+		if bytes.Contains(out, []byte(s.value)) {
+			found = append(found, s.at)
+		}
+		for _, d := range []struct{ what, text string }{{"value digest", s.value}, {"span digest", s.span}} {
+			sum := sha256.Sum256([]byte(d.text))
+			forms := []string{hex.EncodeToString(sum[:8]), strings.ToUpper(hex.EncodeToString(sum[:8])),
+				base64.RawStdEncoding.EncodeToString(sum[:]), base64.RawURLEncoding.EncodeToString(sum[:])}
+			if slices.ContainsFunc(forms, func(f string) bool { return bytes.Contains(out, []byte(f)) }) {
+				found = append(found, s.at+" "+d.what)
+			}
+		}
+	}
+	return found
+}
+
+const secretExport = `{"format_version":"1.0","provider_schemas":{"registry.opentofu.org/example/widget":{
+ "resource_schemas":{"widget_thing":{"version":1,"block":{"attributes":{
+  "name":{"type":"string","required":true,%s}}}}}}}}`
+
+// secretRuns is every dispatched verb with the calls that exercise it. A verb with no entry fails
+// TestSeededSecretsAcrossVerbs, so a new verb joins the reading in the change that adds it.
+type secretRun struct {
+	args    []string
+	stdin   string
+	outFile string // a file the call writes, read with its output
+}
+
+func secretRuns(t *testing.T, root, old string, files map[string]string, exportFile string) map[string][]secretRun {
+	t.Helper()
+	var paths []string
+	for p := range files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	r := func(args ...string) secretRun { return secretRun{args: args} }
+	with := func(args []string) secretRun { return secretRun{args: append(args, paths...)} }
+	var lines, hits []string
+	for _, p := range paths {
+		n := strings.Count(files[p], "\n")
+		lines = append(lines, fmt.Sprintf("%s:1-%d", p, n))
+		for i, text := range strings.Split(strings.TrimSuffix(files[p], "\n"), "\n") {
+			hits = append(hits, fmt.Sprintf("%s:%d:%s", p, i+1, text))
+		}
+	}
+	windows := []string{"window", "-root", root}
+	for _, h := range hits {
+		parts := strings.SplitN(h, ":", 3)
+		windows = append(windows, parts[0]+":"+parts[1])
+	}
+	work := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(work, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	rules := write("rules.json", `{"schema_version":1,"rules":[{"id":"web","from":["web/**"],"deny":["app/**"],"reason":"r"},{"id":"app","from":["app/**"],"deny":["util.py"],"reason":"r"}]}`)
+	// The map is repository-relative, so it is written into the tree.
+	if err := os.WriteFile(filepath.Join(root, "coverage.json"), []byte(`{"schema_version":1,"coverage":[{"workflow":".github/workflows/ci.yml","job":"web","entries":["web/index.js"]}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	catalog := filepath.Join(work, "catalog")
+	record := filepath.Join(work, "record.json")
+	imported, errw, code := runCmd(t, "catalog", "import", "-dir", catalog, "-version", "1.0.0", exportFile)
+	var built struct{ Catalog struct{ Path string } }
+	cookbookDecode(t, "catalog import", imported, &built)
+	if code != 0 || built.Catalog.Path == "" {
+		t.Fatalf("catalog import exit %d: %s%s", code, imported, errw)
+	}
+	cat := built.Catalog.Path
+	if !filepath.IsAbs(cat) {
+		cat = filepath.Join(catalog, cat)
+	}
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	runs := map[string][]secretRun{
+		"extract":      {with([]string{"extract", "-walk", "-root", root}), with([]string{"extract", "-rows", "-root", root})},
+		"check":        {with([]string{"check", "-root", root}), with([]string{"check", "-strict", "-root", root})},
+		"at":           {{args: append([]string{"at", "-root", root}, lines...)}},
+		"window":       {{args: windows}},
+		"outline":      {with([]string{"outline", "-root", root}), with([]string{"outline", "-skeleton", "-root", root}), with([]string{"outline", "-format", "json", "-root", root})},
+		"links":        {r("links", "-root", root)},
+		"inventory":    {r("inventory", "-root", root)},
+		"facts":        {r("facts", "-root", root), r("facts", "-values", "-root", root)},
+		"sbom":         {r("sbom", "-root", root)},
+		"delta":        {},
+		"annotate":     {{args: []string{"annotate", "-root", root}, stdin: strings.Join(hits, "\n") + "\n"}},
+		"find":         {r("find", "-root", root, "*"), r("find", "-root", root, "-kind", "function", "*")},
+		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
+		"treedelta":    {r("treedelta", "-list-unchanged", old, root)},
+		"review":       {r("review", old, root)},
+		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written")},
+		"closure":      {r("closure", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("closure", "-format", "dot", "-root", root, "main.go", "web/index.js")},
+		"cycles":       {r("cycles", "-root", root)},
+		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go")},
+		"schema":       {r("schema", "extract")},
+		"rows":         {r("rows")},
+		"dialects":     {r("dialects")},
+		"capabilities": {r("capabilities")},
+		"resources": {r("resources", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-declarations", "-root", root, "infra/main.tf"),
+			r("resources", "-values", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-root", root, "-module", "infra")},
+		"deps":        {with([]string{"deps", "-root", root}), with([]string{"deps", "-rows", "-root", root}), with([]string{"deps", "-export", "-root", root})},
+		"rollup":      {r("rollup", "-root", root)},
+		"pathfilters": {r("pathfilters", "--map", "coverage.json", "--root", root)},
+		"boundaries":  {r("boundaries", "--rules", rules, "--root", root)},
+		"catalog":     {r("catalog", "import", "-dir", filepath.Join(work, "again"), "-version", "1.0.0", exportFile)},
+		"contract": {r("contract", "-catalog", cat), r("contract", "-catalog", cat, "widget_thing"),
+			r("contract", "-catalog", cat, "widget_thing", "name")},
+		"prepare-package-record": {{args: []string{"prepare-package-record", "-root", root, "-provider", "dep", "-go", goTool, "-out", record}, outFile: record}},
+	}
+	for _, p := range []string{"lib/lib.go", "app/main.py", "README.md"} {
+		runs["delta"] = append(runs["delta"], r("delta", "-root", root, filepath.Join(old, p), filepath.Join(root, p)))
+	}
+	runs["deps"] = append(runs["deps"], r("deps", "-tree", "-root", root, "-companion", filepath.Join(work, "companion.json")))
+	runs["deps"][len(runs["deps"])-1].outFile = filepath.Join(work, "companion.json")
+	return runs
+}
+
+// secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
+// LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
+var secretLeaks = map[string]string{
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14 Cargo.toml:6 Dockerfile:1,2,3,4,5,6 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,22 k8s/kustomization.yaml:3,6,10 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
+	"at":                ".github/workflows/ci.yml:11",
+	"boundaries":        "web/index.js:2",
+	"closure":           "web/index.js:2",
+	"deps":              "Dockerfile:6 web/index.js:2",
+	"deps -export":      "web/index.js:2",
+	"deps -rows":        "Dockerfile:6 web/index.js:2",
+	"deps -tree":        "Dockerfile:6 web/index.js:2",
+	"extract":           ".github/workflows/ci.yml:11",
+	"extract -rows":     ".github/workflows/ci.yml:11",
+	"facts":             ".github/workflows/ci.yml:11 Dockerfile:6 web/index.js:2",
+	"facts -values":     ".github/workflows/ci.yml:11 Dockerfile:6 cfn/stack.yaml:10,12,13 infra/main.tf:8,11,12 web/index.js:2",
+	"inventory":         ".github/workflows/ci.yml:11",
+	"outline":           ".github/workflows/ci.yml:11",
+	"outline -skeleton": ".github/workflows/ci.yml:11",
+	"pathfilters":       "web/index.js:2",
+	"resources -values": "cfn/stack.yaml:10,12,13 infra/main.tf:8,11,12",
+	"sbom":              ".github/workflows/ci.yml:11",
+	"window":            ".github/workflows/ci.yml:11",
+}
+
+func TestSeededSecretsAcrossVerbs(t *testing.T) {
+	files, dialects, seeds := secretCorpus("")
+	oldFiles, _, oldSeeds := secretCorpus("Old")
+	// prepare-package-record needs a local replacement in the consumer module.
+	for _, tree := range []map[string]string{files, oldFiles} {
+		tree["go.mod"] += "\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n"
+		tree["dep/go.mod"] = "module example.com/dep\n\ngo 1.24\n"
+		tree["dep/dep.go"] = "package dep\n"
+		tree["dep.go"] = "package main\n\nimport _ \"example.com/dep\"\n"
+	}
+	// The catalog export is a JSON input of its own: the seed is an attribute description.
+	cat := seeder{"catalog", "", &seeds}
+	exportDir := t.TempDir()
+	exportFile := filepath.Join(exportDir, "export.json")
+	export := fmt.Sprintf(secretExport, cat.str(`"description":`))
+	if err := os.WriteFile(exportFile, []byte(export), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	seeds[len(seeds)-1].at = "export.json:1"
+	seeds = append(seeds, oldSeeds...)
+	root, old := writeTree(t, files), writeTree(t, oldFiles)
+	t.Setenv("GOENV", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOSUMDB", "off")
+
+	// A value or a position held by two seeds would let one seed's pinned leak cover the other's.
+	values, positions := map[string]bool{}, map[string]bool{}
+	for i, s := range seeds {
+		// The old snapshot's seeds repeat the positions of the new one's.
+		if i == len(seeds)-len(oldSeeds) {
+			clear(positions)
+		}
+		if s.at == "" || values[s.value] || positions[s.at] {
+			t.Fatalf("seed %d (%s %s) at %q is in no fixture or shares a value or a position", i, s.dialect, s.kind, s.at)
+		}
+		values[s.value], positions[s.at] = true, true
+	}
+
+	runs := secretRuns(t, root, old, files, exportFile)
+	src, err := os.ReadFile("main.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	verbs := dispatchVerbs(string(src))
+	slices.Sort(verbs)
+	if len(verbs) == 0 {
+		t.Fatal("no verb found in main.go's dispatch switch")
+	}
+	found := map[string]bool{}
+	for _, verb := range verbs {
+		if len(runs[verb]) == 0 {
+			t.Errorf("verb %q has no call in secretRuns", verb)
+		}
+		for _, c := range runs[verb] {
+			var out, errw bytes.Buffer
+			code := run(context.Background(), c.args, strings.NewReader(c.stdin), &out, &errw)
+			// A call that printed nothing read nothing, so it proves nothing.
+			written := out.Len()
+			if c.outFile != "" {
+				b, err := os.ReadFile(c.outFile)
+				if err != nil {
+					t.Errorf("%s wrote no file (exit %d): %s", verb, code, errw.String())
+				}
+				written += len(b)
+				out.Write(b)
+			}
+			if code == 2 || written == 0 {
+				t.Errorf("%s %v: exit %d with %d bytes: %.400s", verb, c.args[1:min(len(c.args), 4)], code, written, errw.String())
+			}
+			out.Write(errw.Bytes())
+			for _, l := range leaks(out.Bytes(), seeds) {
+				found[verb+flagNote(c.args)+": "+l] = true
+			}
+		}
+	}
+	// Every ring 1 fixture was read as its own dialect.
+	out, errw, _ := runCmd(t, append([]string{"extract", "-walk", "-rows", "-root", root}, sortedPaths(dialects)...)...)
+	for path, dialect := range dialects {
+		if !hasFileRow(out, path, dialect) {
+			t.Errorf("%s was not read as %s: %.200s", path, dialect, errw)
+		}
+	}
+	got := leakTable(found)
+	if !maps.Equal(got, secretLeaks) {
+		var lines strings.Builder
+		for _, verb := range sortedPaths(got) {
+			fmt.Fprintf(&lines, "%q: %q,\n", verb, got[verb])
+		}
+		t.Errorf("leaks differ from secretLeaks:\n%s", lines.String())
+	}
+}
+
+// leakTable folds "verb: path:line [what]" lines into the shape of secretLeaks.
+func leakTable(found map[string]bool) map[string]string {
+	lines := map[string]map[string][]string{}
+	for l := range found {
+		verb, rest, _ := strings.Cut(l, ": ")
+		at, what, digest := strings.Cut(rest, " ")
+		path, line, _ := strings.Cut(at, ":")
+		if digest {
+			line += "(" + what + ")"
+		}
+		if lines[verb] == nil {
+			lines[verb] = map[string][]string{}
+		}
+		lines[verb][path] = append(lines[verb][path], line)
+	}
+	out := map[string]string{}
+	for verb, paths := range lines {
+		var parts []string
+		for _, path := range sortedPaths(paths) {
+			slices.SortFunc(paths[path], func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+			parts = append(parts, path+":"+strings.Join(paths[path], ","))
+		}
+		out[verb] = strings.Join(parts, " ")
+	}
+	return out
+}
+
+func flagNote(args []string) string {
+	for _, f := range []string{"-values", "-rows", "-tree", "-export", "-declarations", "-skeleton"} {
+		if slices.Contains(args, f) {
+			return " " + f
+		}
+	}
+	return ""
+}
+
+func sortedPaths[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for p := range m {
+		out = append(out, p)
+	}
+	slices.Sort(out)
+	return out
+}
+
+func hasFileRow(rows, path, dialect string) bool {
+	for _, line := range strings.Split(rows, "\n") {
+		if strings.Contains(line, `"row":"file"`) && strings.Contains(line, `"path":"`+path+`"`) {
+			return strings.Contains(line, `"dialect":"`+dialect+`"`)
+		}
+	}
+	return false
+}
+
+// TestSeededSecretsScanner: the scanner finds a value and each digest form, so an empty finding is not blindness.
+func TestSeededSecretsScanner(t *testing.T) {
+	var seeds []seed
+	seeder{"go", "", &seeds}.str("key = ")
+	seeds[0].at = "a.go:1"
+	s := seeds[0]
+	value, span := sha256.Sum256([]byte(s.value)), sha256.Sum256([]byte(s.span))
+	for text, want := range map[string]string{
+		"x " + s.value + " y":                       "a.go:1",
+		"sha256:" + hex.EncodeToString(value[:]):    "a.go:1 value digest",
+		hex.EncodeToString(span[:8]):                "a.go:1 span digest",
+		base64.StdEncoding.EncodeToString(span[:]):  "a.go:1 span digest",
+		base64.URLEncoding.EncodeToString(value[:]): "a.go:1 value digest",
+		"nothing planted here, only key = withheld": "",
+	} {
+		if got := strings.Join(leaks([]byte(text), seeds), ","); got != want {
+			t.Errorf("scanner read %q, want %q", got, want)
+		}
+	}
+}
