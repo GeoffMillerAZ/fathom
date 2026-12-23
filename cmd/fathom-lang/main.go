@@ -306,7 +306,7 @@ declarations whose names they write, then those bodies, then the headers of the 
 A name match is a candidate. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
 Exit 0 on success, 1 when a file could not be read or the diff does not match the tree, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
-TypeScript and JavaScript identifier ranges in JSON Lines.
+TypeScript, JavaScript and bash identifier ranges in JSON Lines.
 In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or
 aws_s3_bucket.logs matches the references of expressions. Such a name belongs to the directory of its file. A
 reference to the whole object holding NAME, or one with a computed key that may be a part of NAME, is listed in

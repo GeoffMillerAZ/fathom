@@ -448,7 +448,7 @@ fathom-lang occurrences -root ./source-tree handler
 fathom-lang schema occurrences
 ```
 
-The lexical view reads Go, Python, Java, TypeScript and JavaScript. It emits a JSON Lines file row for each path with a
+The lexical view reads Go, Python, Java, TypeScript, JavaScript and bash. It emits a JSON Lines file row for each path with a
 matching identifier, comment or string. Every identifier range points
 into the authored bytes. Byte offsets start at zero. Lines and UTF-8 byte
 columns start at one. An exclusive end marks the first byte after the token.
@@ -483,6 +483,15 @@ Unicode escape outside a comment or literal, or one that stands for a quote,
 backslash, line break, `*` or `/`, skips the file as `unicode-escape`. A file
 with a grammar recovery is skipped as `syntax-error`. The grammar refuses some
 files that JavaParser accepts.
+
+Bash files are `.sh` and `.bash`. A file without one of these extensions is
+not read. A name is a function definition, a written command name, a literal
+`trap` or `complete -F` handler, or a variable: an assignment, an expansion, an
+arithmetic operand or a name given to a builtin such as `local`, `read` or
+`unset`. Every other written word counts in `string_matches`, so check that
+count for uses through `eval`, a quoted handler or a callback argument. A file
+with a grammar recovery is skipped as `syntax-error`. So is a file where the
+grammar joins a line that opens with a backslash to the line before it.
 
 Read the final summary for the number of files examined and skipped.
 Other dialects appear with reason `unmeasured-dialect`. An unreadable or

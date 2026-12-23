@@ -49,10 +49,11 @@ type OccurrenceTreeResult struct {
 const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
-// Python, Java, TypeScript, JavaScript and Terraform sources and reports files outside its lexical scope as skips.
-// In Terraform a dotted name such as var.x or module.m.out matches the references of expressions, and a name is
-// scoped to the directory of its file. A context name such as secrets.X or needs.J.outputs.O also matches the
-// expressions of GitHub Actions workflows and action files, without case.
+// Python, Java, TypeScript, JavaScript, bash and Terraform sources and reports files outside its
+// lexical scope as skips. In Terraform a dotted name such as var.x or module.m.out matches the
+// references of expressions, and a name is scoped to the directory of its file. A context name such
+// as secrets.X or needs.J.outputs.O also matches the expressions of GitHub Actions workflows and
+// action files, without case.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	asContext := actionsName(name)
@@ -67,6 +68,8 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 			switch searchedDialect(file.Path, asContext) {
 			case "github-actions":
 				return readActionsOccurrences(file.Src, name)
+			case "bash":
+				return readBashOccurrences(ctx, file.Src, name)
 			case "python":
 				return readPythonOccurrences(ctx, file.Src, name)
 			case "java":
@@ -111,6 +114,8 @@ func occurrenceDialect(name string) string {
 		return "python"
 	case ".java":
 		return "java"
+	case ".sh", ".bash":
+		return "bash"
 	case ".ts", ".tsx", ".mts", ".cts":
 		return "typescript"
 	case ".js", ".jsx", ".mjs", ".cjs":
