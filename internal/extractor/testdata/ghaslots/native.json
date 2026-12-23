@@ -1,0 +1,126 @@
+{
+  ".github/workflows/ci.yml": [
+    {
+      "entity": "ci",
+      "slot": "gha.workflow.env.REGION",
+      "class": "literal"
+    },
+    {
+      "entity": "ci",
+      "slot": "gha.workflow.env.TOKEN",
+      "class": "secret-reference"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.DB_PASSWORD",
+      "class": "literal"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.EMPTY_SECRET",
+      "class": "literal"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.COUNT",
+      "class": "literal"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.FLAG",
+      "class": "literal"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.NOTHING",
+      "class": "literal"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.HEADER",
+      "class": "secret-reference"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.AUTO",
+      "class": "secret-reference"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.AUTO_INDEX",
+      "class": "secret-reference"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.BOTH",
+      "class": "secret-reference"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.EXPR",
+      "class": "expression"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.JOINED",
+      "class": "expression"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.QUOTED",
+      "class": "expression"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.WHOLE",
+      "class": "unknown"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.STAR",
+      "class": "unknown"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.COMPUTED",
+      "class": "unknown"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.GITHUB_ALL",
+      "class": "unknown"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.job.env.EVENT",
+      "class": "expression"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.step.0.with.token",
+      "class": "secret-reference"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.step.0.with.path",
+      "class": "literal"
+    },
+    {
+      "entity": "build",
+      "slot": "gha.step.1.env.TOKEN",
+      "class": "literal"
+    }
+  ],
+  "act/action.yml": [
+    {
+      "entity": "act",
+      "slot": "gha.step.0.env.KEY",
+      "class": "expression"
+    },
+    {
+      "entity": "act",
+      "slot": "gha.step.1.with.key",
+      "class": "literal"
+    }
+  ]
+}

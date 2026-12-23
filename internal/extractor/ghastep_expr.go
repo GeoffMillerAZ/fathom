@@ -10,20 +10,29 @@ var ghaStepToken = regexp.MustCompile(`^(?:[A-Za-z_][A-Za-z_0-9-]*|'(?:[^']|'')*
 // Composite step expression validation only establishes that a written
 // expression has a supported syntax and context. It never computes its value.
 func validGHAStepExpression(source string, condition bool) bool {
-	if len(source) > 21000 {
+	tokens, ok := ghaStepTokens(source)
+	if !ok {
 		return false
+	}
+	parser := ghaStepExpression{tokens: tokens, condition: condition}
+	return parser.expression(0) && len(parser.tokens) == 0
+}
+
+// ghaStepTokens splits an expression, false when a part of it is no token.
+func ghaStepTokens(source string) ([]string, bool) {
+	if len(source) > 21000 {
+		return nil, false
 	}
 	var tokens []string
 	for rest := strings.TrimSpace(source); rest != ""; {
 		token := ghaStepToken.FindString(rest)
 		if token == "" {
-			return false
+			return nil, false
 		}
 		tokens = append(tokens, token)
 		rest = strings.TrimSpace(rest[len(token):])
 	}
-	parser := ghaStepExpression{tokens: tokens, condition: condition}
-	return parser.expression(0) && len(parser.tokens) == 0
+	return tokens, true
 }
 
 func validGHAStepInterpolations(source string, condition bool) bool {
@@ -51,6 +60,9 @@ func validGHAStepInterpolations(source string, condition bool) bool {
 type ghaStepExpression struct {
 	tokens    []string
 	condition bool
+	// scan, when set, reads the grammar only: any context and any call
+	// parses, and the contexts read are collected.
+	scan *ghaContextScan
 }
 
 func (e *ghaStepExpression) peek() string {
@@ -108,6 +120,8 @@ func (e *ghaStepExpression) operand(depth int) bool {
 			if !e.call(token, depth+1) {
 				return false
 			}
+		case e.scan != nil:
+			e.scan.context(token, e.tokens)
 		default:
 			switch strings.ToLower(token) {
 			case "github", "inputs", "strategy", "matrix", "steps", "job", "runner", "env":
@@ -156,6 +170,9 @@ func (e *ghaStepExpression) call(name string, depth int) bool {
 				return false
 			}
 		}
+	}
+	if e.scan != nil {
+		return true
 	}
 	switch strings.ToLower(name) {
 	case "always", "cancelled", "failure", "success":

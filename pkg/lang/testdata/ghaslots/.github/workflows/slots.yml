@@ -1,0 +1,19 @@
+name: slots
+on: push
+env:
+  API_TOKEN: example
+  JOINED: x-${{ secrets.EXAMPLE }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      API_TOKEN: example
+      JOINED: x-${{ secrets.EXAMPLE }}
+    steps:
+      - uses: example/action@v1
+        env:
+          API_TOKEN: example
+          JOINED: x-${{ secrets.EXAMPLE }}
+        with:
+          token: example
+          header: x-${{ secrets.EXAMPLE }}

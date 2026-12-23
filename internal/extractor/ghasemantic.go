@@ -215,19 +215,21 @@ func addGitHubActionsFacts(result *DocResult, src []byte) ghaUseOccurrences {
 		return nil
 	}
 	uses := make(ghaUseOccurrences)
+	slots := &ghaSlotReader{out: result}
 	if workflow != "" {
+		readGHASlots(slots, workflow, "gha.workflow.env", ghaField(doc, "env"))
 		readGHAPermissions(result, workflow, "gha.workflow.permissions", ghaField(doc, "permissions"))
 		if !readGHACall(result, workflow, ghaField(doc, "on")) {
 			result.Incomplete = "unsupported reusable workflow declaration shape"
 		}
 		for key, job := range ghaMappings(ghaField(doc, "jobs")) {
 			if jobs[key.Value] {
-				readGHAJob(result, key.Value, job, uses)
+				readGHAJob(result, key.Value, job, uses, slots)
 			}
 		}
 	}
 	if action != "" {
-		readGHAAction(result, action, doc, uses)
+		readGHAAction(result, action, doc, uses, slots)
 	}
 	return uses
 }
@@ -350,14 +352,14 @@ func ghaWorkflowCall(on *yaml.Node) *yaml.Node {
 	}
 }
 
-func readGHAAction(result *DocResult, owner string, doc *yaml.Node, uses ghaUseOccurrences) {
+func readGHAAction(result *DocResult, owner string, doc *yaml.Node, uses ghaUseOccurrences, slots *ghaSlotReader) {
 	runs := ghaField(doc, "runs")
 	using := ghaField(runs, "using")
 	description := ghaField(doc, "description")
 	steps := ghaField(runs, "steps")
 	// A malformed action cannot serve as a target. Its written source
 	// occurrences are still part of the standalone inventory.
-	readGHASteps(result, owner, steps, uses)
+	readGHASteps(result, owner, steps, uses, slots)
 	valid := ghaNonemptyString(using) && description != nil && description.Tag == "!!str"
 	if valid {
 		switch using.Value {
@@ -556,7 +558,8 @@ func readGHACall(result *DocResult, owner string, on *yaml.Node) bool {
 	return true
 }
 
-func readGHAJob(result *DocResult, owner string, job *yaml.Node, uses ghaUseOccurrences) {
+func readGHAJob(result *DocResult, owner string, job *yaml.Node, uses ghaUseOccurrences, slots *ghaSlotReader) {
+	readGHASlots(slots, owner, "gha.job.env", ghaField(job, "env"))
 	readGHAPermissions(result, owner, "gha.job.permissions", ghaField(job, "permissions"))
 	if container := ghaField(job, "container"); container != nil {
 		if container.Kind == yaml.MappingNode {
@@ -590,10 +593,10 @@ func readGHAJob(result *DocResult, owner string, job *yaml.Node, uses ghaUseOccu
 			}
 		}
 	}
-	readGHASteps(result, owner, ghaField(job, "steps"), uses)
+	readGHASteps(result, owner, ghaField(job, "steps"), uses, slots)
 }
 
-func readGHASteps(result *DocResult, owner string, nodes *yaml.Node, uses ghaUseOccurrences) {
+func readGHASteps(result *DocResult, owner string, nodes *yaml.Node, uses ghaUseOccurrences, slots *ghaSlotReader) {
 	if nodes == nil || nodes.Kind != yaml.SequenceNode {
 		return
 	}
@@ -601,7 +604,8 @@ func readGHASteps(result *DocResult, owner string, nodes *yaml.Node, uses ghaUse
 		if key, use := ghaEntry(step, "uses"); use != nil {
 			readGHAUse(result, owner, use, key.Line, false, uses)
 		}
-		readGHASteps(result, owner, ghaField(step, "parallel"), uses)
+		slots.step(owner, step)
+		readGHASteps(result, owner, ghaField(step, "parallel"), uses, slots)
 	}
 }
 

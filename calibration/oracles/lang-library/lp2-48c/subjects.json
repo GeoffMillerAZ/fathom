@@ -1,0 +1,6 @@
+[
+  {"subject": "cli-cli", "repository": "cli/cli", "revision": "fdd9e7646b7b8ce1d77f738e412ffc608c2f0545"},
+  {"subject": "pytorch-pytorch", "repository": "pytorch/pytorch", "revision": "ba56102387ef21a3b04b357e5b183d48f0afefc7"},
+  {"subject": "open-telemetry-opentelemetry-demo", "repository": "open-telemetry/opentelemetry-demo", "revision": "312df1f4dd3e8e32800bf1be195d85057e0daf20"},
+  {"subject": "actions-starter-workflows", "repository": "actions/starter-workflows", "revision": "e3c451d60f119b71caebf13c98ac45da6e15b4b7"}
+]

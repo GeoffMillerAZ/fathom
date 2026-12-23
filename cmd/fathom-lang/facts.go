@@ -248,6 +248,11 @@ func admittedPolicyFact(dialect, key string) bool {
 	case "gha.uses.reference", "gha.uses.pin_class", "gha.workflow.permissions", "gha.job.permissions":
 		return dialect == "github-actions"
 	}
+	for _, prefix := range []string{"gha.workflow.env", "gha.job.env", "gha.step."} {
+		if strings.HasPrefix(key, prefix) {
+			return dialect == "github-actions"
+		}
+	}
 	if strings.HasPrefix(key, "k8s.env.") || strings.HasPrefix(key, "k8s.envfrom.") {
 		return dialect == "kubernetes"
 	}

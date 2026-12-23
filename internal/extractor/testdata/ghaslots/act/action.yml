@@ -1,0 +1,12 @@
+name: act
+description: act
+runs:
+  using: composite
+  steps:
+    - run: make
+      shell: bash
+      env:
+        KEY: ${{ inputs.key }}
+    - uses: actions/cache@v4
+      with:
+        key: WITHHELD_key
