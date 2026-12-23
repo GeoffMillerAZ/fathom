@@ -37,6 +37,22 @@ var ghaUntrusted = []string{
 	"github.head_ref",
 }
 
+// ghaWorkflowRunUntrusted are fields of a workflow_run event that the author of
+// the triggering run writes. actionlint's list does not carry them.
+var ghaWorkflowRunUntrusted = []string{
+	"github.event.workflow_run.display_title",
+	"github.event.workflow_run.head_branch",
+	"github.event.workflow_run.head_commit.author.email",
+	"github.event.workflow_run.head_commit.author.name",
+	"github.event.workflow_run.head_commit.committer.email",
+	"github.event.workflow_run.head_commit.committer.name",
+	"github.event.workflow_run.head_commit.message",
+	"github.event.workflow_run.head_repository.default_branch",
+	"github.event.workflow_run.head_repository.description",
+}
+
+var ghaOutsideWritable = slices.Concat(ghaUntrusted, ghaWorkflowRunUntrusted)
+
 // readGHAScriptExpressions classifies each expression pasted into a run script
 // or a github-script input, for job steps and composite action steps. The fact
 // carries the line and the class. No expression text leaves the reader.
@@ -181,7 +197,7 @@ func (e *ghaScriptExpression) consume(value ghaScriptValue) {
 	}
 	found, parent := false, false
 	for _, prefix := range value.prefixes {
-		if slices.Contains(ghaUntrusted, prefix) {
+		if slices.Contains(ghaOutsideWritable, prefix) {
 			e.untrusted, found = append(e.untrusted, prefix), true
 		} else {
 			parent = true
@@ -325,7 +341,7 @@ func (e *ghaScriptExpression) arguments(name string, depth int) bool {
 // ghaUntrustedChildren lists the prefixes one segment under prefix.
 func ghaUntrustedChildren(prefix string) []string {
 	var out []string
-	for _, entry := range ghaUntrusted {
+	for _, entry := range ghaOutsideWritable {
 		if rest, ok := strings.CutPrefix(entry, prefix+"."); ok {
 			name, _, _ := strings.Cut(rest, ".")
 			if child := prefix + "." + name; !slices.Contains(out, child) {

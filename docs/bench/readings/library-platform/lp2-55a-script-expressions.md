@@ -82,3 +82,9 @@ least one native untrusted site is pinned, one commit each. The table lists them
 - A file the reader skips as generated is not graded.
 - A parent object such as `toJSON(github)` reads unknown. actionlint reports nothing for it.
 - A computed key on an object above a listed field reads unknown.
+
+## Added after this reading
+
+The reader also marks the branch, commit message, commit author and committer, title and head repository fields of `github.event.workflow_run` as untrusted.
+actionlint does not list them, so this comparison does not cover them. A run on the pinned commits may now differ at
+such a site.
