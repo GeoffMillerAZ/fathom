@@ -1,0 +1,115 @@
+package main
+
+import (
+	"archive/tar"
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
+)
+
+func writeTar(t *testing.T, files ...string) string {
+	t.Helper()
+	var buf bytes.Buffer
+	w := tar.NewWriter(&buf)
+	for i := 0; i < len(files); i += 2 {
+		if err := w.WriteHeader(&tar.Header{Name: files[i], Mode: 0o644, Size: int64(len(files[i+1])), Typeflag: tar.TypeReg}); err != nil {
+			t.Fatal(err)
+		}
+		w.Write([]byte(files[i+1]))
+	}
+	w.Close()
+	p := filepath.Join(t.TempDir(), "src.tar")
+	if err := os.WriteFile(p, buf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func extractRun(args ...string) (string, string, int) {
+	var out, errw bytes.Buffer
+	code := run(context.Background(), append([]string{"extract"}, args...), strings.NewReader(""), &out, &errw)
+	return out.String(), errw.String(), code
+}
+
+func TestExtractArchiveWritesAValidResumableStream(t *testing.T) {
+	src := writeTar(t, "b.go", "package a\n\nfunc G() {}\n", "a.go", "package a\n\nfunc F() {}\n", "infra/main.tf", "resource \"x\" \"y\" {}\n")
+	full, errw, code := extractRun("-archive", src, "-shards", "2")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	if sum, err := supervise.ValidateArchive(strings.NewReader(full)); err != nil || sum.Files != 3 {
+		t.Fatalf("%+v %v\n%s", sum, err, full)
+	}
+	raw, err := os.ReadFile(filepath.Join("schemas", "archive.schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := schemaChecker(t, "archive", raw)
+	for _, line := range strings.Split(strings.TrimSuffix(full, "\n"), "\n") {
+		if err := valid([]byte(line)); err != nil {
+			t.Errorf("%v: %s", err, line)
+		}
+	}
+	out := filepath.Join(t.TempDir(), "out.jsonl")
+	if err := os.WriteFile(out, []byte(full[:len(full)/2]), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stdout, errw, code := extractRun("-archive", src, "-out", out)
+	got, err := os.ReadFile(out)
+	if code != 0 || stdout != "" || err != nil || string(got) != full {
+		t.Fatalf("resume exit %d %v %s\n%s", code, err, errw, got)
+	}
+	if _, errw, code := extractRun("-archive", src, "-out", out, "-deadline", "1s"); code != 1 {
+		t.Errorf("resume under another deadline: exit %d %s", code, errw)
+	}
+	named, errw, code := extractRun("-archive", "web="+src, "-archive", "api="+src)
+	if sum, err := supervise.ValidateArchive(strings.NewReader(named)); code != 0 || err != nil || sum.Files != 6 ||
+		strings.Index(named, `"root":"api","path"`) > strings.Index(named, `"root":"web","path"`) {
+		t.Errorf("named roots exit %d %s: %+v %v", code, errw, sum, err)
+	}
+}
+
+func TestExtractArchiveKilledReadIsAnIncompleteRow(t *testing.T) {
+	src := writeTar(t, "fault-stack.txt", "x\n", "ok.go", "package a\n")
+	out, errw, code := extractRun("-archive", src)
+	sum, err := supervise.ValidateArchive(strings.NewReader(out))
+	if code != 0 || err != nil || sum.Files != 2 || sum.Incomplete != 1 || !strings.Contains(out, `"stop":"`+supervise.StopDied+`"`) {
+		t.Errorf("exit %d %s %+v %v\n%s", code, errw, sum, err, out)
+	}
+}
+
+func TestExtractArchiveRefusals(t *testing.T) {
+	src := writeTar(t, "a.go", "package a\n")
+	bad := writeTar(t, "../a.go", "package a\n")
+	out := filepath.Join(t.TempDir(), "out")
+	for name, c := range map[string]struct {
+		args []string
+		code int
+	}{
+		"hostile":          {[]string{"-archive", bad, "-out", out}, 1},
+		"too large":        {[]string{"-archive", src, "-max-tree-bytes", "4B"}, 1},
+		"path":             {[]string{"-archive", src, "a.go"}, 2},
+		"root":             {[]string{"-archive", src, "-root", "."}, 2},
+		"rows":             {[]string{"-archive", src, "-rows"}, 2},
+		"in process":       {[]string{"-archive", src, "-in-process"}, 2},
+		"two unnamed":      {[]string{"-archive", src, "-archive", src}, 2},
+		"name twice":       {[]string{"-archive", "a=" + src, "-archive", "a=" + src}, 2},
+		"shards":           {[]string{"-archive", src, "-shards", "0"}, 2},
+		"out alone":        {[]string{"-out", out, "a.go"}, 2},
+		"shards alone":     {[]string{"-shards", "2", "a.go"}, 2},
+		"tree bytes alone": {[]string{"-max-tree-bytes", "1G", "a.go"}, 2},
+	} {
+		stdout, errw, code := extractRun(c.args...)
+		if code != c.code || stdout != "" {
+			t.Errorf("%s: exit %d, want %d: %s%s", name, code, c.code, stdout, errw)
+		}
+	}
+	if _, err := os.Stat(out); err == nil {
+		t.Error("a refused archive left an output file")
+	}
+}

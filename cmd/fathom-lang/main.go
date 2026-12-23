@@ -28,7 +28,7 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
-//	    occurrences|annotate|dialects|keys|delta-graphql]
+//	    occurrences|annotate|dialects|keys|delta-graphql|archive]
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -81,6 +81,8 @@ import (
 const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+  fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
+                      [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
   fathom-lang check [-root DIR] [-strict] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
   fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
@@ -112,7 +114,7 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys|delta-graphql]
+                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys|delta-graphql|archive]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -137,6 +139,12 @@ extract reads each PATH (absolute, or relative to -root, default the working
 directory) and prints {"schema_version":1,"files":[{"path":...,"error":...,
 "result":...}]} as JSON. A file that cannot be read has an error and a null
 result, and the other files are still read.
+With -archive (provisional) extract reads each file of a tarball, gzipped or not, in memory: nothing is extracted to
+disk. A link, a special file, a "..", absolute or duplicate name, or more than -max-tree-bytes refuses the whole
+tarball. Several tarballs are named NAME=TAR and rows are keyed by root name. The output is JSON Lines: a header with
+each tree's digest, one row per file in root then path order whatever -shards is, and a footer with the counts and the
+digest of every line before it, so a cut stream is detectable. With -out FILE a rerun keeps the complete rows FILE
+holds and reads only the rest, byte-equal to one run, and refuses a FILE from other inputs, settings or builds of fathom-lang.
 fathom-lang at (provisional: its JSON shape may change in a minor release) reads each distinct
 PATH once, as extract does, and answers each PATH:LINE or PATH:LINE-END with {"path","start","end",
 "status","enclosing","touched","complete","error"} in {"schema_version":1,"queries":[...]}, in argument
@@ -488,6 +496,12 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	rows := fs.Bool("rows", false, "print JSON Lines rows (provisional) in place of the nested document")
+	var archive archiveFlags
+	fs.Var(&archive.tars, "archive", "read a tarball in place of PATHs, as TAR or NAME=TAR; repeatable (provisional)")
+	fs.StringVar(&archive.out, "out", "", "with -archive: write to this file, and resume what an earlier run left there")
+	fs.IntVar(&archive.shards, "shards", defaultShards, "with -archive: how many supervised children read at once")
+	fs.StringVar(&archive.maxTree, "max-tree-bytes", defaultMaxTreeBytes, "with -archive: the most file bytes one tarball may hold")
+	archiveChild := fs.Bool("archive-child", false, "with -supervised-child: read files sent by -archive (internal)")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
@@ -506,7 +520,29 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 				return err
 			}
 		}
+		if *archiveChild {
+			return runArchiveChild(ctx, cfg, memory, in, out)
+		}
 		return runChild(ctx, cfg, *root, memory, in, out)
+	}
+	given := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	if given["archive"] {
+		for _, name := range []string{"root", "siblings", "walk", "rows", "in-process"} {
+			if given[name] {
+				return usageError{fmt.Errorf("-%s does not apply with -archive", name)}
+			}
+		}
+		if fs.NArg() != 0 {
+			return usageError{errors.New("extract -archive takes no PATH")}
+		}
+		archive.cache, archive.memory = *cache, memory
+		return extractArchive(ctx, cfg, archive, out)
+	}
+	for _, name := range []string{"out", "shards", "max-tree-bytes"} {
+		if given[name] {
+			return usageError{fmt.Errorf("-%s needs -archive", name)}
+		}
 	}
 	if fs.NArg() == 0 {
 		return usageError{errors.New("extract needs at least one PATH")}

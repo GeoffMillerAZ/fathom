@@ -56,7 +56,7 @@ type Options struct {
 	// Command builds the command of a child that serves its caller's own protocol with Serve and is read with
 	// Ask. It replaces Hook and Binary. Extract does not use it.
 	Command func(ctx context.Context) (*exec.Cmd, error)
-	// Siblings is sent in the Header to a Command child.
+	// Siblings is sent in the Header to the child. A file sent with none of its own is read with these.
 	Siblings []string
 	// Deadline is the time one read may take. With no Command it may only be lowered from lang.DefaultReadDeadline.
 	Deadline time.Duration
@@ -180,14 +180,7 @@ func (s *Supervised) Extract(ctx context.Context, f lang.File) (lang.Result, err
 	}
 	path := filepath.ToSlash(f.Path)
 	got, err := Ask(ctx, s, string(input), path, Task[*lang.Result]{
-		Killed: func(shown, stop, why string) Entry[*lang.Result] {
-			return Entry[*lang.Result]{Path: shown, Result: &lang.Result{
-				Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{},
-				Incomplete: true,
-				Stop:       stop,
-				Notes:      []string{killedNotePrefix + why + ", so none of its facts are returned"},
-			}}
-		},
+		Killed:    killedEntry,
 		Abandoned: abandoned,
 	})
 	switch {
@@ -199,6 +192,16 @@ func (s *Supervised) Extract(ctx context.Context, f lang.File) (lang.Result, err
 		return lang.Result{}, errors.New("supervise: the reader process returned no result")
 	}
 	return *got.Result, nil
+}
+
+// killedEntry is the entry of a file the child could not finish.
+func killedEntry(shown, stop, why string) Entry[*lang.Result] {
+	return Entry[*lang.Result]{Path: shown, Result: &lang.Result{
+		Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{},
+		Incomplete: true,
+		Stop:       stop,
+		Notes:      []string{killedNotePrefix + why + ", so none of its facts are returned"},
+	}}
 }
 
 // abandoned reports whether the child answered by abandoning a parser, which keeps running in it.
@@ -288,7 +291,7 @@ func Hook() {
 }
 
 func serveLibrary(ctx context.Context, memory uint64, deadline time.Duration) error {
-	return Serve(ctx, memory, os.Stdin, os.Stdout, func(Header) (func(context.Context, string) (Entry[*lang.Result], error), func(), error) {
+	return Serve(ctx, memory, os.Stdin, os.Stdout, func(hdr Header) (func(context.Context, string) (Entry[*lang.Result], error), func(), error) {
 		r, err := lang.New(lang.WithLimits(lang.Limits{ReadDeadline: deadline}))
 		if err != nil {
 			return nil, nil, err
@@ -297,6 +300,9 @@ func serveLibrary(ctx context.Context, memory uint64, deadline time.Duration) er
 			var f lang.File
 			if err := json.Unmarshal([]byte(input), &f); err != nil {
 				return Entry[*lang.Result]{}, errors.New("invalid read request")
+			}
+			if f.Siblings == nil {
+				f.Siblings = hdr.Siblings // a batch sends the list once
 			}
 			if beforeRead != nil {
 				beforeRead(f.Path)

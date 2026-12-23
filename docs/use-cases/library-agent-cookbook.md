@@ -218,6 +218,13 @@ git ls-files -z -- '*.go' '*.py' '*.ts' | xargs -0 fathom-lang extract -walk -ro
 fathom-lang extract pkg/a.go util.py
 ```
 
+`extract -archive` (provisional) reads a tarball without extracting it. The output is JSON Lines with a header, one row per file and a footer that counts the rows and digests every line before it, so a cut stream is detectable. It validates against `fathom-lang schema archive`. With `-out FILE` a rerun resumes a partial FILE to the same bytes. Name several tarballs as `-archive NAME=TAR`.
+
+```sh recipe=extract-archive
+tar -cf "${TMPDIR:-/tmp}/cookbook-src.tar" pkg/a.go util.py
+fathom-lang extract -archive "${TMPDIR:-/tmp}/cookbook-src.tar"
+```
+
 Load each line into a table with one text column, `rows(doc TEXT)`, with any loader that puts one line in one row. For a very large tree `xargs` splits the list into several runs, and each prints its own `header` row, which the views below ignore. The views read the row kinds out of that column with SQLite's JSON functions:
 
 ```sql recipe=sql-setup
@@ -441,7 +448,7 @@ Trust a dialect for a question when its capability for that question is `proven`
 fathom-lang schema inventory
 ```
 
-The names `fathom-lang schema` prints are `at`, `check`, `closure`, `closure-go-packages`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
+The names `fathom-lang schema` prints are `archive`, `at`, `check`, `closure`, `closure-go-packages`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
 
 **Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
 

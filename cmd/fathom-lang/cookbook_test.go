@@ -401,7 +401,7 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
-	"mutants": "mutants", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
+	"mutants": "mutants", "archive": "extract", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta",
 }
@@ -646,13 +646,14 @@ exit "$rc"
 				t.Errorf("at-range answer (no one symbol holds a range that spans A and B, and both are touched): %+v", d.Queries)
 			}
 		}},
-		"diff-symbols": {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
-		"deps":         {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
-		"deps-tree":    {0, "deps-tree", "json", nil},
-		"boundaries":   {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
-		"rows":         {0, "rows", "jsonl", nil},
-		"deps-rows":    {0, "deps-rows", "jsonl", nil},
-		"closure-rows": {0, "closure-rows", "jsonl", nil},
+		"diff-symbols":    {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
+		"deps":            {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
+		"deps-tree":       {0, "deps-tree", "json", nil},
+		"boundaries":      {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
+		"rows":            {0, "rows", "jsonl", nil},
+		"deps-rows":       {0, "deps-rows", "jsonl", nil},
+		"closure-rows":    {0, "closure-rows", "jsonl", nil},
+		"extract-archive": {0, "archive", "jsonl", nil},
 		"closure-go-packages": {0, "closure-go-packages", "json", func(t *testing.T, out, _ string) {
 			var doc goPackageReport
 			if err := json.Unmarshal([]byte(out), &doc); err != nil {

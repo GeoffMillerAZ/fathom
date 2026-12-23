@@ -17,11 +17,23 @@ import (
 // markEnv names the file a hooked child writes before it hangs on hang.go.
 const markEnv = "FATHOM_SUPERVISE_TEST_MARK"
 
+// dieEnv makes a hooked child end itself while it reads d/c.go: once, leaving the named file, or "always".
+const dieEnv = "FATHOM_SUPERVISE_TEST_DIE"
+
 func TestMain(m *testing.M) {
 	beforeRead = func(path string) {
 		if mark := os.Getenv(markEnv); mark != "" && path == "hang.go" {
 			os.WriteFile(mark, nil, 0o600)
 			time.Sleep(time.Hour)
+		}
+		if die := os.Getenv(dieEnv); die != "" && path == "d/c.go" {
+			if die == "always" {
+				os.Exit(9)
+			}
+			if f, err := os.OpenFile(die, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600); err == nil {
+				f.Close()
+				os.Exit(9)
+			}
 		}
 	}
 	Hook()

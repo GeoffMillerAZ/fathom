@@ -31,9 +31,20 @@ const (
     The Stop values of a lang.Result whose child was killed. Its Incomplete is
     true and it holds no facts.
 
+const ArchiveSchemaVersion = 1
+    ArchiveSchemaVersion is the shape of the rows WriteArchive writes.
+
 
 VARIABLES
 
+var (
+	// ErrTruncated means a stream ends before its footer.
+	ErrTruncated = errors.New("supervise: the stream is truncated")
+	// ErrCorrupt means a stream's rows do not agree with its header or footer.
+	ErrCorrupt = errors.New("supervise: the stream does not match its header and footer")
+	// ErrResume means a file is not a partial output of this run, so it is left as it is.
+	ErrResume = errors.New("supervise: the file is not a partial output of this run")
+)
 var (
 	// ErrNoSupervisor means there is no entry point: Hook was not called and no pinned binary was given.
 	ErrNoSupervisor = errors.New("supervise: no supervisor: call supervise.Hook in main or give a binary and its digest")
@@ -75,6 +86,89 @@ func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions
 
 TYPES
 
+type Archive struct {
+	// Has unexported fields.
+}
+    Archive is a tarball's tree as an fs.FS.
+
+func OpenArchive(r io.Reader, limits ArchiveLimits) (*Archive, error)
+    OpenArchive reads a tar stream, gzipped or not, into memory.
+
+func (a *Archive) Open(name string) (fs.File, error)
+    Open opens a file or a directory of the tree.
+
+func (a *Archive) ReadDir(name string) ([]fs.DirEntry, error)
+    ReadDir lists a directory sorted by name.
+
+type ArchiveError struct {
+	Reason string
+	Entry  int // the 1-based position of the entry in the tarball
+}
+    ArchiveError is why OpenArchive refused a tarball. Reason is one
+    of absolute-name, unsafe-name, link, special-file, duplicate-name,
+    name-too-long, too-large, too-many-entries or malformed.
+
+func (e *ArchiveError) Error() string
+
+type ArchiveFile interface {
+	io.ReadWriteSeeker
+	Truncate(size int64) error
+}
+    ArchiveFile is what a resume rewrites the end of. An *os.File is one.
+
+type ArchiveLimits struct {
+	// Bytes is the most file content one tree may hold, 1 GiB by default.
+	Bytes int64
+	// Entries is the most entries the tarball may hold, and the most files and directories its tree may hold,
+	// parents it only implies among them. 200000 by default.
+	Entries int
+}
+    ArchiveLimits caps one tree. A zero field is its default.
+
+type ArchiveOptions struct {
+	// Options make each shard's child, as for NewSupervised. Siblings is set to the tree's files. A Command
+	// child is sent each file as the JSON of a lang.File without siblings.
+	Options Options
+	// Shards is how many children read at once, 1 by default. It does not change the output.
+	Shards int
+	// Settings names what else decides the output. It is printed in the header, so a resume under other
+	// settings is refused.
+	Settings string
+	// Reader names the build that reads. It is printed in the header, so a resume by another build is refused.
+	// By default it is Options.Digest, or else the digest of the running executable, which is what a child
+	// started from it runs. A Command that runs another program must set it.
+	Reader string
+}
+    ArchiveOptions say how a batch is read.
+
+type ArchiveRoot struct {
+	Name string
+	Tree *Archive
+}
+    ArchiveRoot is one tree of a batch. Name keys its rows and may be "" for a
+    batch of one.
+
+type ArchiveSummary struct {
+	Files      int `json:"files"`
+	Errors     int `json:"errors"`     // rows with an error
+	Incomplete int `json:"incomplete"` // rows whose result is incomplete
+}
+    ArchiveSummary counts a batch's rows.
+
+func ResumeArchive(ctx context.Context, f ArchiveFile, roots []ArchiveRoot, o ArchiveOptions) (ArchiveSummary, error)
+    ResumeArchive writes the stream into f, keeping the complete rows an earlier
+    run of the same batch left there and reading only the files after them.
+    The result is byte-equal to one WriteArchive. A file that holds the whole
+    stream is left alone.
+
+func ValidateArchive(r io.Reader) (ArchiveSummary, error)
+    ValidateArchive checks a stream against its own header and footer.
+
+func WriteArchive(ctx context.Context, w io.Writer, roots []ArchiveRoot, o ArchiveOptions) (ArchiveSummary, error)
+    WriteArchive reads every file of every root through supervised children and
+    writes the whole stream to w. The error is for a batch that cannot go on.
+    What w then holds has no footer.
+
 type Entry[T any] struct {
 	Path   string `json:"path"`
 	Error  string `json:"error"`
@@ -107,7 +201,7 @@ type Options struct {
 	// Command builds the command of a child that serves its caller's own protocol with Serve and is read with
 	// Ask. It replaces Hook and Binary. Extract does not use it.
 	Command func(ctx context.Context) (*exec.Cmd, error)
-	// Siblings is sent in the Header to a Command child.
+	// Siblings is sent in the Header to the child. A file sent with none of its own is read with these.
 	Siblings []string
 	// Deadline is the time one read may take. With no Command it may only be lowered from lang.DefaultReadDeadline.
 	Deadline time.Duration
