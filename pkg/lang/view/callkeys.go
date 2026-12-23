@@ -78,8 +78,8 @@ type CallKeyResult struct {
 	Skipped   []TreeSkip      `json:"skipped"`
 }
 
-// ReadCallKeys reads the call sites of one built-in table in a bounded tree. The env table reads Go
-// and Python environment reads. Files of other dialects are reported as skips. It fails only on an unknown table.
+// ReadCallKeys reads the call sites of one built-in table in a bounded tree. The env table reads Go,
+// Python, TypeScript and JavaScript environment reads. Files of other dialects are reported as skips. It fails only on an unknown table.
 // Provisional.
 func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error) {
 	if table != "env" {
@@ -90,7 +90,7 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 		return CallKeyResult{}, err
 	}
 	skipFile := func(name string) string {
-		if ext := path.Ext(name); ext != ".go" && ext != ".py" {
+		if ext := path.Ext(name); ext != ".go" && ext != ".py" && scriptGrammar(ext) == "" {
 			return SkipUnmeasuredDialect
 		}
 		return ""
@@ -99,6 +99,13 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 		return func(ctx context.Context, file lang.File) (*[]CallKeySite, string) {
 			if path.Ext(file.Path) == ".py" {
 				sites, reason := readPythonCallSites(ctx, rows, file.Src)
+				if sites == nil {
+					return nil, reason
+				}
+				return &sites, reason
+			}
+			if scriptGrammar(path.Ext(file.Path)) != "" {
+				sites, reason := readScriptCallSites(ctx, rows, file.Path, file.Src)
 				if sites == nil {
 					return nil, reason
 				}

@@ -6,6 +6,7 @@ func TestCallKeysVerb(t *testing.T) {
 	root := writeTree(t, map[string]string{
 		"m.go":      "package m\n\nimport \"os\"\n\nfunc f(k string) { os.Getenv(\"PORT\"); os.Getenv(k); os.Environ() }\n",
 		"README.md": "guide\n",
+		"m.ts":      "const { A, ...rest } = process.env;\nprocess.env.B;\n",
 	})
 	out, stderr, code := runCmd(t, "callkeys", "-table", "env", "-root", root)
 	if code != 0 {

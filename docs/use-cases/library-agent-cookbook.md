@@ -1047,17 +1047,17 @@ A `status` is `owned`, `no-rule`, `rule-without-owner` or `unknown`. Handles are
 
 **Unknown here.** A line with syntax that is not evaluated, such as `!`, `[...]` or a backslash, makes a path `unknown` unless a later rule matches it. So does a rule that matches and has an owner that is neither a handle nor an address. GitHub does not say whether `src/x*` owns the files under a directory it matches, so those read `unknown`. Any unknown path makes the exit 1. Whether a handle exists or has write access is not checked.
 
-## 45. Which environment variables the Go and Python code reads
+## 45. Which environment variables the code reads
 
 ```sh recipe=callkeys
 fathom-lang callkeys -table env
 ```
 
-Each site has its file, span, table row and class. Only a `literal` site prints its key. `looked_for` names the callees the table matches. Assigning or deleting a key in `os.environ` is not a read.
+Each site has its file, span, table row and class. Only a `literal` site prints its key. `looked_for` names the callees the table matches. The table covers Go, Python, TypeScript and JavaScript. Assigning or deleting a key in `os.environ` or `process.env` is not a read. Destructuring `process.env` reads each named key, and a rest element or a bare `process.env` reads the whole environment. `import.meta.env` is not read.
 
 The output validates against `fathom-lang schema callkeys`.
 
-**Unknown here.** A key that is absent is not proven unused. A `computed` site reads a key that is not written there, a `whole` site reads every key, a `withheld` site has a literal that is not a safe variable name and an `unresolved` site writes a name the file does not bind, rebinds or may take from a star import. A Python file with a syntax error keeps its sites and is also in `skipped`. `skipped` names the files that were not read. Reads through other functions or other languages are not looked for.
+**Unknown here.** A key that is absent is not proven unused. A `computed` site reads a key that is not written there, a `whole` site reads every key, a `withheld` site has a literal that is not a safe variable name and an `unresolved` site writes a name the file does not bind, rebinds or may take from a star import. A shadowed `process` and `globalThis.process.env` are also `unresolved`. A Python, TypeScript or JavaScript file with a syntax error keeps its sites and is also in `skipped`. `skipped` names the files that were not read. Reads through other functions or other languages are not looked for.
 
 ## Maintained
 

@@ -91,7 +91,7 @@ func TestReadCallKeysNamesWhatItDidNotRead(t *testing.T) {
 	for _, c := range got.LookedFor {
 		callees = append(callees, c.Callee)
 	}
-	if want := []string{"os.Environ", "os.Getenv", "os.LookupEnv", "os.environ", "os.environ.get", "os.environ[]", "os.getenv"}; !reflect.DeepEqual(callees, want) {
+	if want := []string{"os.Environ", "os.Getenv", "os.LookupEnv", "process.env", "process.env[]", "os.environ", "os.environ.get", "os.environ[]", "os.getenv"}; !reflect.DeepEqual(callees, want) {
 		t.Fatalf("looked for %q", callees)
 	}
 	if _, err := view.ReadCallKeys(context.Background(), fstest.MapFS{}, "nope", view.TreeOptions{}); err == nil {

@@ -27,7 +27,7 @@ func readPythonCallSites(ctx context.Context, rows []callRow, source []byte) ([]
 	return matchCallRows(rows, "python", source, file.uses), reason
 }
 
-// pyNode is a named node of the syntax tree. Comments are left out.
+// pyNode is a named node of the syntax tree. Comments are left out. Python and script adapters share it.
 type pyNode struct {
 	kind       string
 	start, end int
@@ -35,16 +35,21 @@ type pyNode struct {
 }
 
 func parsePythonNodes(ctx context.Context, source []byte) (*pyNode, error) {
-	lease, err := tsengine.AcquireParser(ctx, "callkeys-python", "python", "tree_sitter_python")
+	root, _, err := parseCallNodes(ctx, "python", "tree_sitter_python", source)
+	return root, err
+}
+
+func parseCallNodes(ctx context.Context, grammar, entry string, source []byte) (root *pyNode, broken bool, err error) {
+	lease, err := tsengine.AcquireParser(ctx, "callkeys:"+entry, grammar, entry)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer lease.Release()
 	parser := lease.Parser()
 	query, ok := parser.Cached("callkeys").(*tsengine.Query)
 	if !ok {
-		if query, err = parser.CompileQuery(`(_) @node`); err != nil {
-			return nil, err
+		if query, err = parser.CompileQuery(`(_) @node [(ERROR) (MISSING)] @error`); err != nil {
+			return nil, false, err
 		}
 		query.CaptureNodeTypes()
 		parser.SetCached("callkeys", query)
@@ -52,18 +57,22 @@ func parsePythonNodes(ctx context.Context, source []byte) (*pyNode, error) {
 	tree, err := parser.Parse(source)
 	if err != nil {
 		lease.Discard()
-		return nil, err
+		return nil, false, err
 	}
 	defer tree.Close()
 	matches, err := query.Run(tree)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	// Matches come parent first, so containment gives the tree.
-	root := &pyNode{end: len(source)}
+	root = &pyNode{end: len(source)}
 	stack := []*pyNode{root}
 	for _, match := range matches {
 		capture := match.Captures[0]
+		if capture.Name == "error" {
+			broken = true
+			continue
+		}
 		if capture.Type == "comment" {
 			continue
 		}
@@ -75,7 +84,7 @@ func parsePythonNodes(ctx context.Context, source []byte) (*pyNode, error) {
 		top.kids = append(top.kids, node)
 		stack = append(stack, node)
 	}
-	return root, nil
+	return root, broken, nil
 }
 
 // What a name is bound to. Anything else is pyOther.

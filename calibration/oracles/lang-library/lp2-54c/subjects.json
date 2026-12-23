@@ -1,0 +1,5 @@
+[
+  {"subject": "vite", "repository": "vitejs/vite", "revision": "46e06b19a2c4052e51b7a40f60644c0a1e2eccda"},
+  {"subject": "vitest", "repository": "vitest-dev/vitest", "revision": "6dcac14e55bd7143081a03f0d3fedf1c67d515e3"},
+  {"subject": "netlify-cli", "repository": "netlify/cli", "revision": "34fe1e88e763ebfd2e7b879b029e3af53014db45"}
+]
