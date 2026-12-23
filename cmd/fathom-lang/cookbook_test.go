@@ -396,7 +396,7 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
-	"extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
+	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check",
 }
@@ -678,7 +678,7 @@ exit "$rc"
 		"pathfilters":                {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
 		"catalog-contract":           {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
 		"capabilities":               {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
-		"dialects":                   {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
+		"dialects":                   {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
 		"readability-rows":           {0, "rows", "jsonl", nil},
 		"schema":                     {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
 		"rollup-dependents":          {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},

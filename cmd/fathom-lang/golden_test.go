@@ -120,6 +120,8 @@ func shapeOfDialects(t *testing.T, raw []byte) []byte {
 		Matches      any    `json:"matches"`
 		Level        any    `json:"level"`
 		Grade        any    `json:"grade"`
+		CohortState  any    `json:"cohort_state"`
+		Cohorts      any    `json:"cohorts,omitempty"`
 		Capabilities any    `json:"capabilities"`
 	}
 	var doc struct {
@@ -139,6 +141,10 @@ func shapeOfDialects(t *testing.T, raw []byte) []byte {
 		}
 		d.Matches, d.Level, d.Grade = jsonType(d.Matches), jsonType(d.Level), jsonType(d.Grade)
 		d.Capabilities = jsonType(d.Capabilities)
+		d.CohortState = jsonType(d.CohortState)
+		if d.Cohorts != nil {
+			d.Cohorts = jsonType(d.Cohorts)
+		}
 		out = append(out, d)
 	}
 	if len(out) != len(keep) {

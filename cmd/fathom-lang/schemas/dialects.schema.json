@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/dialects.schema.json",
+  "title": "fathom-lang dialects document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "dialects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Dialect"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "dialects"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Dialect": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "level": {
+          "type": "string"
+        },
+        "grade": {
+          "type": "string"
+        },
+        "cohort_state": {
+          "enum": [
+            "unmeasured",
+            "proven"
+          ]
+        },
+        "cohorts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cohort"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "engine",
+        "matches",
+        "level",
+        "grade",
+        "cohort_state",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "Cohort": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "constructs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "oracle": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "unmeasured",
+            "proven"
+          ]
+        },
+        "reading": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "constructs",
+        "oracle",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "Capability": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "state",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "measure": {
+          "type": "string"
+        },
+        "numerator": {
+          "type": "integer"
+        },
+        "denominator": {
+          "type": "integer"
+        },
+        "share": {
+          "type": "number"
+        },
+        "oracle_tier": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "measure",
+        "numerator",
+        "denominator",
+        "share"
+      ],
+      "additionalProperties": false
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

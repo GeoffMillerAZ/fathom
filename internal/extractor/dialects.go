@@ -18,7 +18,7 @@ import (
 // (docs/design/language-breadth.md §2.1, ADR-048). Fixtures and goldens under
 // testdata/ are test inputs and are not embedded.
 //
-//go:embed dialects/*/*.json dialects/*/*.scm
+//go:embed dialects/*/dialect.json dialects/*/doc.json dialects/*/*.scm
 var dialectFS embed.FS
 
 // Dialect is one internal/extractor/dialects/<id>/dialect.json (§2.2). The

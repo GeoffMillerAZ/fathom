@@ -72,6 +72,12 @@ default. Without it the package writes no file.
 CONSTANTS
 
 const (
+	CohortUnmeasured = "unmeasured"
+	CohortProven     = "proven"
+)
+    Cohort states. No reading is CohortUnmeasured, never a claim of support.
+
+const (
 	PackEmpty      = "empty"      // the pack holds no dialect
 	PackManifest   = "manifest"   // a manifest is unreadable or breaks the dialect rules
 	PackConflict   = "conflict"   // an id, source kind, extension or basename is already taken
@@ -157,6 +163,11 @@ var ErrClosed = errors.New("lang: reader is closed")
 
 FUNCTIONS
 
+func CohortState(cohorts []Cohort) string
+    CohortState is the state of one dialect's table: CohortProven only when
+    there is a table and every range in it is proven, else CohortUnmeasured.
+    Provisional.
+
 func EnableCompilationCache(dir string) error
     EnableCompilationCache turns on wazero's on-disk compilation cache for the
     process, under dir. It is off by default. The cache holds machine code the
@@ -166,6 +177,11 @@ func EnableCompilationCache(dir string) error
     with mode 0700. It must be called before the first Reader is built, because
     the runtime is made once, and it errors on a second, different directory.
     Calling it again with the same directory is a no-op.
+
+func LoadCohorts() (map[string][]Cohort, error)
+    LoadCohorts reads the embedded cohort tables, keyed by dialect id,
+    each oldest first. A dialect with no table has no key, and its state is
+    CohortUnmeasured. Provisional.
 
 
 TYPES
@@ -212,6 +228,23 @@ type CapabilityView struct {
     (shipped or planned). Every fact in Needs must hold. Each group in AnyOf
     also needs at least one applicable member, and takes the lowest state among
     its applicable members.
+
+type Cohort struct {
+	ID string `json:"id"`
+	// From and To are the first and last release of the range, dotted numbers, both inclusive. A release outside every
+	// range, older or newer, is in no cohort and reads CohortUnmeasured.
+	From string `json:"from"`
+	To   string `json:"to"`
+	// Constructs names the syntax the range introduced.
+	Constructs []string `json:"constructs"`
+	// Oracle names the tool that can measure the range.
+	Oracle string `json:"oracle"`
+	// State is CohortUnmeasured or CohortProven.
+	State string `json:"state"`
+	// Reading is the committed reading that proves the range, set only when State is CohortProven.
+	Reading string `json:"reading,omitempty"`
+}
+    Cohort is a range of releases of a dialect that share syntax. Provisional.
 
 type DialectCapabilities struct {
 	ID           string           `json:"id"`

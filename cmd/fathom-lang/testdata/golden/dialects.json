@@ -8,6 +8,8 @@
       "matches": "<array>",
       "level": "<string>",
       "grade": "<string>",
+      "cohort_state": "<string>",
+      "cohorts": "<array>",
       "capabilities": "<array>"
     },
     {
@@ -17,6 +19,8 @@
       "matches": "<array>",
       "level": "<string>",
       "grade": "<string>",
+      "cohort_state": "<string>",
+      "cohorts": "<array>",
       "capabilities": "<array>"
     },
     {
@@ -26,6 +30,8 @@
       "matches": "<array>",
       "level": "<string>",
       "grade": "<string>",
+      "cohort_state": "<string>",
+      "cohorts": "<array>",
       "capabilities": "<array>"
     }
   ]

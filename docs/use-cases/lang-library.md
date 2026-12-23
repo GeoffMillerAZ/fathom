@@ -98,8 +98,8 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate]
-fathom-lang dialects [-pack DIR]
+                    deps-rows|needs|occurrences|annotate|dialects]
+fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
@@ -112,6 +112,8 @@ fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
 ```
 
 `extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, `dialects` prints `{"schema_version":1,"dialects":[...]}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
+
+In the `dialects` output each dialect also carries `cohort_state` and, when it has a table, `cohorts` (provisional): ranges of releases that share syntax, each with `id`, `from`, `to`, `constructs`, `oracle` and `state`. `lang.LoadCohorts` returns the same tables and `lang.CohortState` the dialect state. `lang.DialectInfo` does not carry them. A dialect with no table, or with any range not yet proven, reads `unmeasured`, which is not a claim of support. A release outside every range, older than the first `from` or newer than the last `to`, is in no cohort and reads `unmeasured`. `schema dialects` prints the schema.
 
 `fathom-lang capabilities` prints a provisional JSON document with
 `schema_version: 1`, the fact names, rollout rings, view declarations and
@@ -252,7 +254,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'

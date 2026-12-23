@@ -1,0 +1,12 @@
+{
+  "cohorts": [
+    {"id": "typescript-2.8", "from": "2.8", "to": "3.6", "constructs": ["conditional_type"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-3.7", "from": "3.7", "to": "3.7", "constructs": ["optional_chaining", "nullish_coalescing"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-3.8", "from": "3.8", "to": "3.9", "constructs": ["type_only_import"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-4.0", "from": "4.0", "to": "4.0", "constructs": ["variadic_tuple"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-4.1", "from": "4.1", "to": "4.8", "constructs": ["template_literal_type"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-4.9", "from": "4.9", "to": "4.9", "constructs": ["satisfies_operator"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-5.0", "from": "5.0", "to": "5.1", "constructs": ["const_type_parameter"], "oracle": "tsc", "state": "unmeasured"},
+    {"id": "typescript-5.2", "from": "5.2", "to": "5.9", "constructs": ["using_declaration"], "oracle": "tsc", "state": "unmeasured"}
+  ]
+}

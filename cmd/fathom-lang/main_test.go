@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/internal/langlevelsgen"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
 func write(t *testing.T, root, rel, body string) {
@@ -351,5 +353,63 @@ func TestInstallPathsCarryFathomLang(t *testing.T) {
 		if !strings.Contains(deploy, want) {
 			t.Errorf("task deploy lacks %q", want)
 		}
+	}
+}
+
+func TestDialectsPrintsCohorts(t *testing.T) {
+	out, errw, code := runCmd(t, "dialects")
+	if code != 0 {
+		t.Fatalf("dialects exit %d: %s", code, errw)
+	}
+	var got struct {
+		Dialects []struct {
+			ID          string        `json:"id"`
+			CohortState string        `json:"cohort_state"`
+			Cohorts     []lang.Cohort `json:"cohorts"`
+		} `json:"dialects"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	tables, err := lang.LoadCohorts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, d := range got.Dialects {
+		// Nothing is measured yet, with or without a table.
+		if d.CohortState != lang.CohortUnmeasured {
+			t.Errorf("%s: cohort state %q", d.ID, d.CohortState)
+		}
+		if !reflect.DeepEqual(d.Cohorts, tables[d.ID]) {
+			t.Errorf("%s: cohorts differ from the table", d.ID)
+		}
+		if d.Cohorts != nil {
+			seen++
+		}
+	}
+	if seen != len(tables) {
+		t.Errorf("%d dialects carry a table, want %d", seen, len(tables))
+	}
+}
+
+func TestDialectsAcceptsJSONFlag(t *testing.T) {
+	bare, _, _ := runCmd(t, "dialects")
+	out, errw, code := runCmd(t, "dialects", "-json")
+	if code != 0 || out != bare {
+		t.Fatalf("dialects -json exit %d, same output %t: %s", code, out == bare, errw)
+	}
+	if help, _, _ := runCmd(t, "help"); !strings.Contains(help, "fathom-lang dialects [-pack DIR] [-json]") {
+		t.Error("usage does not name dialects -json")
+	}
+}
+
+func TestDialectsOutputMatchesSchema(t *testing.T) {
+	out, errw, code := runCmd(t, "dialects")
+	if code != 0 {
+		t.Fatalf("dialects exit %d: %s", code, errw)
+	}
+	if err := validator(t, "dialects")([]byte(out)); err != nil {
+		t.Error(err)
 	}
 }

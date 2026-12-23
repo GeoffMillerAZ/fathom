@@ -1,0 +1,12 @@
+{
+  "cohorts": [
+    {"id": "java-10", "from": "10", "to": "13", "constructs": ["local_variable_type_inference"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-14", "from": "14", "to": "14", "constructs": ["switch_expression"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-15", "from": "15", "to": "15", "constructs": ["text_block"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-16", "from": "16", "to": "16", "constructs": ["record_declaration", "instanceof_pattern"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-17", "from": "17", "to": "20", "constructs": ["sealed_interface"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-21", "from": "21", "to": "21", "constructs": ["record_pattern", "switch_pattern"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-22", "from": "22", "to": "24", "constructs": ["unnamed_variable"], "oracle": "javac", "state": "unmeasured"},
+    {"id": "java-25", "from": "25", "to": "25", "constructs": ["compact_source_file"], "oracle": "javac", "state": "unmeasured"}
+  ]
+}

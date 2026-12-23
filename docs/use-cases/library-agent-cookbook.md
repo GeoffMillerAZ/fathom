@@ -378,7 +378,7 @@ The answer says `widget_thing.old` is optional and deprecated at provider versio
 
 ## 15. Which dialects and capabilities can I trust in this tree
 
-`capabilities` is the matrix of what each dialect can do and how well that is shown. Each capability is `proven` (a committed test or reading shows it), `partial`, `unmeasured` (nobody has measured it), `ceiling` (the reader cannot decide it without a tool it does not run) or `not-applicable`. `dialects` adds the level and grade. Join them with the per-file read of the tree and the answer is which of this tree's **tracked** files a dialect reads whole: the recipe selects files with `git ls-files`, so a file Git does not track (a new file, or an ignored one) is not in the count, whether or not a dialect could read it.
+`capabilities` is the matrix of what each dialect can do and how well that is shown. Each capability is `proven` (a committed test or reading shows it), `partial`, `unmeasured` (nobody has measured it), `ceiling` (the reader cannot decide it without a tool it does not run) or `not-applicable`. `dialects` adds the level and grade, and the provisional `cohort_state` and `cohorts` say which language releases are measured (`unmeasured` is not support). Join them with the per-file read of the tree and the answer is which of this tree's **tracked** files a dialect reads whole: the recipe selects files with `git ls-files`, so a file Git does not track (a new file, or an ignored one) is not in the count, whether or not a dialect could read it.
 
 ```sh recipe=capabilities
 fathom-lang capabilities

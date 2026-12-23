@@ -1,0 +1,7 @@
+{
+  "cohorts": [
+    {"id": "docker-compose-1", "from": "1", "to": "1", "constructs": ["top_level_service"], "oracle": "docker-compose config (Compose v1)", "state": "unmeasured"},
+    {"id": "docker-compose-2.0", "from": "2.0", "to": "2.4", "constructs": ["services_key"], "oracle": "docker compose config", "state": "unmeasured"},
+    {"id": "docker-compose-3.0", "from": "3.0", "to": "3.9", "constructs": ["deploy_key"], "oracle": "docker compose config", "state": "unmeasured"}
+  ]
+}

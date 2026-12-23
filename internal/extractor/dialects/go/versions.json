@@ -1,0 +1,12 @@
+{
+  "cohorts": [
+    {"id": "go-1.0", "from": "1.0", "to": "1.8", "constructs": ["go_statement"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.9", "from": "1.9", "to": "1.12", "constructs": ["type_alias"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.13", "from": "1.13", "to": "1.17", "constructs": ["binary_literal"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.18", "from": "1.18", "to": "1.21", "constructs": ["type_parameters"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.22", "from": "1.22", "to": "1.22", "constructs": ["range_over_int"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.23", "from": "1.23", "to": "1.23", "constructs": ["range_over_func"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.24", "from": "1.24", "to": "1.25", "constructs": ["generic_type_alias"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"},
+    {"id": "go-1.26", "from": "1.26", "to": "1.26", "constructs": ["new_expression"], "oracle": "go/types with Config.GoVersion", "state": "unmeasured"}
+  ]
+}

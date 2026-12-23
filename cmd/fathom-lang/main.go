@@ -26,8 +26,8 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|deps-tree|needs|
-//	    occurrences|annotate]
-//	fathom-lang dialects [-pack DIR]
+//	    occurrences|annotate|dialects]
+//	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
 //	    [-in-process] PATH...
@@ -106,9 +106,9 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                      deps-rows|deps-tree|needs|occurrences|annotate]
+                      deps-rows|deps-tree|needs|occurrences|annotate|dialects]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
-  fathom-lang dialects [-pack DIR]
+  fathom-lang dialects [-pack DIR] [-json]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
                         [-in-process] PATH...
@@ -236,7 +236,7 @@ deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree co
 or annotate, embedded in the binary.
 The same files are under
 docs/schema/fathom-lang in the source tree.
-dialects prints {"schema_version":1,"dialects":[...]} with every dialect and
+dialects (cohort_state and cohorts are provisional) prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
 capabilities prints the provisional JSON capability matrix (schema_version 1),
 including fact evidence, rollout rings, and view prerequisites and delivery.
@@ -602,6 +602,7 @@ func resolvePath(rootAbs, p string) (readPath, shown, classified string) {
 func cmdDialects(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("dialects", flag.ContinueOnError)
 	pack := fs.String("pack", "", "directory of a dialect pack to add")
+	fs.Bool("json", true, "print JSON, the only form")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -613,10 +614,23 @@ func cmdDialects(args []string, out io.Writer) error {
 		return err
 	}
 	defer r.Close()
+	cohorts, err := lang.LoadCohorts()
+	if err != nil {
+		return err
+	}
+	type dialect struct {
+		lang.DialectInfo
+		CohortState string        `json:"cohort_state"`
+		Cohorts     []lang.Cohort `json:"cohorts,omitempty"`
+	}
+	dialects := []dialect{}
+	for _, d := range r.Dialects() {
+		dialects = append(dialects, dialect{d, lang.CohortState(cohorts[d.ID]), cohorts[d.ID]})
+	}
 	return writeJSON(out, struct {
-		SchemaVersion int                `json:"schema_version"`
-		Dialects      []lang.DialectInfo `json:"dialects"`
-	}{schemaVersion, r.Dialects()})
+		SchemaVersion int       `json:"schema_version"`
+		Dialects      []dialect `json:"dialects"`
+	}{schemaVersion, dialects})
 }
 
 // packOptions is the option that adds the pack in dir, none for "".

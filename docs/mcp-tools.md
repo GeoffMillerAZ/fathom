@@ -46,6 +46,8 @@ See [architecture.md](architecture.md) for how the tool groups map to the three-
 The [standalone language CLI](use-cases/lang-library.md#from-a-shell) documents
 `fathom-lang pathfilters`, `fathom-lang links`, `fathom-lang inventory`, `fathom-lang rows`, `fathom-lang facts`, `fathom-lang sbom`, `fathom-lang delta`, `fathom-lang treedelta`, `fathom-lang window` and other commands that run without the daemon.
 
+`fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.
+
 For Well-Architected and production-readiness evidence, inventory consumers and
 review/investigation packets, see [platform engineering](use-cases/platform-engineering.md).
 It records scratch-store demonstrations of the lookup, source, obligations,
