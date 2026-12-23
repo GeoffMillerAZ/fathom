@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -56,7 +57,11 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	}
 	defer repo.Close()
 	limits := defaultTreeLimits()
-	report := view.ReadTree(ctx, repo.FS(), view.TreeOptions{
+	tree := supervise.OverlayTree(ctx)
+	if tree == nil {
+		tree = repo.FS()
+	}
+	report := view.ReadTree(ctx, tree, view.TreeOptions{
 		Workers: 1, MaxEntries: limits.entries, MaxFiles: limits.files,
 		MaxBytes: limits.bytes, MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
 	})

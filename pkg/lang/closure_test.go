@@ -117,7 +117,7 @@ func TestIacClosure(t *testing.T) {
 
 // LP2-33: the process boundary is a package of its own. It adds only itself to the door's closure beyond the
 // standard library, so it holds the same forbidden set, and pkg/lang never reaches it. Its direct imports are
-// pkg/lang, the read limiter and the standard library.
+// pkg/lang, pkg/lang/view (the overlay's patch), the read limiter and the standard library.
 func TestSuperviseClosure(t *testing.T) {
 	const door = "github.com/geoffmilleraz/fathom/pkg/lang"
 	const self = door + "/supervise"
@@ -134,7 +134,7 @@ func TestSuperviseClosure(t *testing.T) {
 		t.Error("pkg/lang reaches pkg/lang/supervise: the plain Reader must start no process")
 	}
 	for _, p := range pkgs {
-		if p.ImportPath != self && !p.Standard && !inDoor[p.ImportPath] {
+		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && !p.Standard && !inDoor[p.ImportPath] {
 			t.Errorf("pkg/lang/supervise reaches %s, which pkg/lang does not", p.ImportPath)
 		}
 	}
@@ -145,7 +145,7 @@ func TestSuperviseClosure(t *testing.T) {
 		t.Fatalf("go list ./supervise: %v", err)
 	}
 	for _, imp := range strings.Fields(string(out)) {
-		if imp != door && imp != "github.com/geoffmilleraz/fathom/internal/readlimit" && strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {
+		if imp != door && imp != door+"/view" && imp != "github.com/geoffmilleraz/fathom/internal/readlimit" && strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {
 			t.Errorf("pkg/lang/supervise imports %s: it is not in the allowed set", imp)
 		}
 	}

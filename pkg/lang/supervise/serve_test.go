@@ -42,7 +42,7 @@ func TestServeStdioProtocol(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		`{"jsonrpc":"2.0","id":1,"result":{"tree":"` + digest + `","methods":["describe","echo"],"tools":{"tools":[]}}}`,
+		`{"jsonrpc":"2.0","id":1,"result":{"tree":"` + digest + `","methods":["describe","echo","overlay"],"tools":{"tools":[]}}}`,
 		`{"jsonrpc":"2.0","id":2,"result":{"tree":"` + digest + `","exit":0,"output":"x y\n"}}`,
 		`{"jsonrpc":"2.0","id":3,"error":{"code":-32001,"message":"request refused","data":{"reason":"unknown_tree"}}}`,
 		`{"jsonrpc":"2.0","id":4,"error":{"code":-32001,"message":"request refused","data":{"reason":"unknown_tree"}}}`,

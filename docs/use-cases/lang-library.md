@@ -386,6 +386,8 @@ text in a supplied empty body is checked from the bytes.
 
 `fathom-lang serve -root DIR` (provisional) answers `at`, `closure`, `find`, `outline`, `window` and `describe` as JSON-RPC 2.0 over standard input and output, one object per line. Every verb request names the tree digest that `describe` returns. A Go embedder gets the same protocol from `supervise.ServeStdio` and the same documents from `pkg/lang/view` (`AnswerAt`, `AnswerWindow`, `OutlineEntry`, `Find`). See the cookbook recipe. `serve -mcp` speaks MCP over the same session (`supervise.ServeMCP`), with the agent tool table as its tool list.
 
+The `overlay` method (provisional) takes `tree` and either `files` (path to base64 bytes) with `delete` (paths), or a unified `diff`. It applies them in memory and returns a new tree digest that later requests of the session may name. An overlay is never written to disk and ends with the session. A change that does not apply is refused with a typed reason such as `context-mismatch`. `closure` refuses an overlay with `overlay-unsupported`. The Go form is `supervise.ApplyOverlay`. MCP mode has no overlays.
+
 For paired Go and Python occurrences, the door compares the exact-node
 signature and body fingerprints with the authored context digest. A change in grouped
 const position or effective expression, or in an admitted directive,

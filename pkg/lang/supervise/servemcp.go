@@ -132,7 +132,7 @@ func (o ServeOptions) call(ctx context.Context, base string, tools []mcpTool, ra
 	if err != nil {
 		return nil, invalidParams("malformed")
 	}
-	got, refusal := o.answer(ctx, base, serveRequest{Method: command[1], Params: encoded})
+	got, refusal := o.answer(ctx, base, nil, serveRequest{Method: command[1], Params: encoded})
 	if refusal != nil {
 		return nil, refusal
 	}

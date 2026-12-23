@@ -10,6 +10,9 @@
       "$ref": "#/$defs/DescriptionLine"
     },
     {
+      "$ref": "#/$defs/OverlayLine"
+    },
+    {
       "$ref": "#/$defs/FailureLine"
     }
   ],
@@ -59,6 +62,30 @@
         },
         "result": {
           "$ref": "#/$defs/Description"
+        }
+      }
+    },
+    "OverlayLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ],
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "result": {
+          "$ref": "#/$defs/Overlay"
         }
       }
     },
@@ -138,6 +165,18 @@
         }
       }
     },
+    "Overlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tree"
+      ],
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    },
     "Error": {
       "type": "object",
       "additionalProperties": false,
@@ -160,7 +199,29 @@
           ],
           "properties": {
             "reason": {
-              "type": "string"
+              "enum": [
+                "arguments",
+                "beyond-symlink",
+                "binary",
+                "context-mismatch",
+                "exists",
+                "flag_not_served",
+                "malformed",
+                "missing",
+                "mode-mismatch",
+                "named-twice",
+                "output_not_utf8",
+                "outside-root",
+                "outside_tree",
+                "overlay-unsupported",
+                "too-large",
+                "tree_changed",
+                "unknown_tool",
+                "unknown_tree",
+                "unreadable",
+                "unsupported",
+                "usage"
+              ]
             }
           }
         }

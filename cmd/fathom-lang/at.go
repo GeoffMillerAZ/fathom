@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -100,7 +101,9 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 	cfg := readConfig{deadline: *deadline}
 	var files []fileResult
 	var unreadable bool
-	if *inProcess {
+	if tree := supervise.OverlayTree(ctx); tree != nil {
+		files, unreadable, err = extractOverlay(ctx, cfg, tree, rootAbs, memory, *inProcess, paths)
+	} else if *inProcess {
 		files, unreadable, err = extractInProcess(ctx, cfg, rootAbs, nil, paths)
 	} else {
 		ctx, stop := supervisedInterrupt(ctx)

@@ -8,7 +8,6 @@ import (
 	"flag"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -22,6 +21,9 @@ var agentTools []byte
 
 // verbFailed is the typed reason of a verb that exited 1. Its error text is not sent: it may name a local path.
 const verbFailed = "verb_failed"
+
+// overlayUnsupported is the typed reason of a method that cannot answer over an overlay.
+const overlayUnsupported = "overlay-unsupported"
 
 var _ = registerVerb(verbRecord{
 	Name:        "serve",
@@ -61,7 +63,14 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 	methods := map[string]supervise.ServeMethod{}
 	for name, run := range verbRuns {
 		methods[name] = func(ctx context.Context, args []string) (supervise.ServeAnswer, error) {
-			if err := confineArgs(repo, name, args); err != nil {
+			tree := supervise.OverlayTree(ctx)
+			if tree == nil {
+				tree = repo.FS()
+			} else if name == "closure" {
+				// closure reads the directory, not a tree it can be handed.
+				return supervise.ServeAnswer{}, &supervise.ServeRefusal{Reason: overlayUnsupported}
+			}
+			if err := confineArgs(tree, name, args); err != nil {
 				return supervise.ServeAnswer{}, err
 			}
 			var buf bytes.Buffer
@@ -78,7 +87,8 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 			return supervise.ServeAnswer{Output: buf.Bytes()}, nil
 		}
 	}
-	options := supervise.ServeOptions{Tree: os.DirFS(*root), Tools: agentTools, Methods: methods}
+	// The root's own FS keeps an overlay's reads of unchanged files inside the tree.
+	options := supervise.ServeOptions{Tree: repo.FS(), Tools: agentTools, Methods: methods}
 	if *mcp {
 		return supervise.ServeMCP(ctx, in, out, options)
 	}
@@ -88,7 +98,7 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 // confineArgs refuses arguments that would read outside the served tree, whose digest would then not name what was
 // read: a second -root, and for every verb but find a path that is absolute or leaves the tree, directly or through
 // a symlink. -supervised-child would read the request stream.
-func confineArgs(repo *os.Root, verb string, args []string) error {
+func confineArgs(tree fs.FS, verb string, args []string) error {
 	flagsEnded := false
 	for _, a := range args {
 		if !flagsEnded && a == "--" {
@@ -117,7 +127,7 @@ func confineArgs(repo *os.Root, verb string, args []string) error {
 		if !filepath.IsLocal(p) {
 			return &supervise.ServeRefusal{Reason: "outside_tree"}
 		}
-		if _, err := repo.Stat(filepath.Clean(p)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if _, err := fs.Stat(tree, filepath.ToSlash(filepath.Clean(p))); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return &supervise.ServeRefusal{Reason: "outside_tree"}
 		}
 	}

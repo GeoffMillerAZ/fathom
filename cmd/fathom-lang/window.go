@@ -15,6 +15,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/internal/readlimit"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -63,6 +64,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
+	sent := fs.Bool(sentFlag, false, "with -supervised-child: the parent sends each source (internal)")
 	positional, err := parseFlagsAnywhere(fs, args)
 	if err != nil {
 		return err
@@ -78,7 +80,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return usageError{err}
 	}
 	if *child {
-		return runWindowChild(ctx, readConfig{deadline: *deadline}, *root, memory, in, out)
+		return runWindowChild(ctx, readConfig{deadline: *deadline}, *root, memory, *sent, in, out)
 	}
 	if len(positional) == 0 {
 		return usageError{errors.New("window needs at least one PATH:LINE")}
@@ -111,7 +113,9 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	cfg := readConfig{deadline: *deadline}
 	var files []windowEntry
 	var unreadable bool
-	if *inProcess {
+	if tree := supervise.OverlayTree(ctx); tree != nil {
+		files, unreadable, err = windowOverlay(ctx, cfg, tree, rootAbs, memory, *inProcess, paths)
+	} else if *inProcess {
 		files, unreadable, err = windowInProcess(ctx, cfg, rootAbs, paths)
 	} else {
 		files, unreadable, err = windowSupervised(ctx, cfg, rootAbs, memory, paths)
@@ -195,6 +199,13 @@ func readRegular(path string, limit int) ([]byte, error) {
 // the line count and the extraction from those bytes. A file that cannot be read is an entry of its own; the error
 // returned is only for a cancelled run.
 func readWindowOne(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string) (windowEntry, error) {
+	return readWindowFrom(ctx, r, rootAbs, deadline, p, func(readPath string) ([]byte, error) {
+		return readRegular(readPath, lang.DefaultMaxFileBytes)
+	})
+}
+
+// readWindowFrom is readWindowOne over the bytes load gives.
+func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string, load func(string) ([]byte, error)) (windowEntry, error) {
 	readPath, shown, classified := resolvePath(rootAbs, p)
 	if beforeRead != nil {
 		beforeRead(shown)
@@ -207,7 +218,7 @@ func readWindowOne(ctx context.Context, r *lang.Reader, rootAbs string, deadline
 		if windowAcquire != nil {
 			windowAcquire(shown)
 		}
-		return readRegular(readPath, lang.DefaultMaxFileBytes)
+		return load(readPath)
 	})
 	switch {
 	case out == readlimit.Canceled:
@@ -316,7 +327,7 @@ func windowSupervised(ctx context.Context, cfg readConfig, rootAbs string, memor
 }
 
 // runWindowChild is window's child half: answer one path per line until standard input ends.
-func runWindowChild(ctx context.Context, cfg readConfig, root string, memory uint64, in io.Reader, out io.Writer) error {
+func runWindowChild(ctx context.Context, cfg readConfig, root string, memory uint64, sent bool, in io.Reader, out io.Writer) error {
 	return serveChild(ctx, memory, in, out, func(childHeader) (func(context.Context, string) (windowEntry, error), func(), error) {
 		rootAbs, err := filepath.Abs(root)
 		if err != nil {
@@ -327,7 +338,14 @@ func runWindowChild(ctx context.Context, cfg readConfig, root string, memory uin
 			return nil, nil, err
 		}
 		read := func(ctx context.Context, p string) (windowEntry, error) {
-			return readWindowOne(ctx, r, rootAbs, cfg.deadline, p)
+			if !sent {
+				return readWindowOne(ctx, r, rootAbs, cfg.deadline, p)
+			}
+			s, err := parseSent(p)
+			if err != nil {
+				return windowEntry{}, err
+			}
+			return readWindowFrom(ctx, r, rootAbs, cfg.deadline, s.Path, s.load)
 		}
 		return read, func() { r.Close() }, nil
 	})

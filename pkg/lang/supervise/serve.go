@@ -77,6 +77,10 @@ type serveResult struct {
 	Error  string `json:"error,omitempty"`
 }
 
+type serveOverlay struct {
+	Tree string `json:"tree"`
+}
+
 type serveDescription struct {
 	Tree    string          `json:"tree"`
 	Methods []string        `json:"methods"`
@@ -95,12 +99,16 @@ func invalidParams(reason string) *serveError {
 // A request that does not name that digest is refused, and so is one for which the tree no longer has it, before
 // or after the verb ran. The tree is not copied: a change that is undone while a verb runs is not seen.
 // Notifications get no response and run nothing.
+//
+// The built-in overlay method applies OverlayChanges to the tree it names and returns the digest of the result,
+// which later requests of this session may name (OverlayTree).
 func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) error {
 	base, err := lang.DigestTree(o.Tree)
 	if err != nil {
 		return err
 	}
-	return serveLines(ctx, in, out, func(req serveRequest) (any, *serveError) { return o.answer(ctx, base, req) })
+	overlays := map[string]fs.FS{}
+	return serveLines(ctx, in, out, func(req serveRequest) (any, *serveError) { return o.answer(ctx, base, overlays, req) })
 }
 
 // serveLines answers each request line of in with handle until in ends.
@@ -137,19 +145,24 @@ func serveLines(ctx context.Context, in io.Reader, out io.Writer, handle func(se
 	return lines.Err()
 }
 
-func (o ServeOptions) answer(ctx context.Context, base string, req serveRequest) (any, *serveError) {
+func (o ServeOptions) answer(ctx context.Context, base string, overlays map[string]fs.FS, req serveRequest) (any, *serveError) {
 	if req.Method == describeMethod {
 		methods := append(slices.Collect(maps.Keys(o.Methods)), describeMethod)
+		if overlays != nil {
+			methods = append(methods, overlayMethod)
+		}
 		slices.Sort(methods)
 		return serveDescription{base, methods, o.Tools}, nil
 	}
 	method, ok := o.Methods[req.Method]
-	if !ok {
+	overlaying := overlays != nil && req.Method == overlayMethod
+	if !ok && !overlaying {
 		return nil, &serveError{Code: -32601, Message: "method not found"}
 	}
 	var params struct {
 		Tree string   `json:"tree"`
 		Args []string `json:"args"`
+		OverlayChanges
 	}
 	if len(req.Params) != 0 {
 		dec := json.NewDecoder(bytes.NewReader(req.Params))
@@ -158,7 +171,13 @@ func (o ServeOptions) answer(ctx context.Context, base string, req serveRequest)
 			return nil, invalidParams("malformed")
 		}
 	}
-	if params.Tree != base {
+	c := params.OverlayChanges
+	changes := c.Files != nil || c.Delete != nil || c.Diff != ""
+	if overlaying && params.Args != nil || !overlaying && changes {
+		return nil, invalidParams("malformed")
+	}
+	tree := overlays[params.Tree]
+	if params.Tree != base && tree == nil {
 		return nil, refused("unknown_tree")
 	}
 	unchanged := func() bool {
@@ -167,6 +186,29 @@ func (o ServeOptions) answer(ctx context.Context, base string, req serveRequest)
 	}
 	if !unchanged() {
 		return nil, refused("tree_changed")
+	}
+	if overlaying {
+		if tree == nil {
+			tree = o.Tree
+		}
+		next, err := ApplyOverlay(tree, c)
+		if err != nil {
+			return nil, overlayError(err)
+		}
+		digest, err := lang.DigestTree(next)
+		if !unchanged() {
+			return nil, refused("tree_changed")
+		}
+		if err != nil {
+			return nil, overlayError(err)
+		}
+		if digest != base {
+			overlays[digest] = next
+		}
+		return serveOverlay{digest}, nil
+	}
+	if tree != nil {
+		ctx = context.WithValue(ctx, overlayKey{}, tree)
 	}
 	got, err := method(ctx, params.Args)
 	if !unchanged() {
@@ -181,5 +223,5 @@ func (o ServeOptions) answer(ctx context.Context, base string, req serveRequest)
 	case !utf8.Valid(got.Output):
 		return nil, &serveError{Code: -32603, Message: "internal error", Data: &serveErrorData{"output_not_utf8"}}
 	}
-	return serveResult{base, got.Exit, string(got.Output), got.Error}, nil
+	return serveResult{params.Tree, got.Exit, string(got.Output), got.Error}, nil
 }

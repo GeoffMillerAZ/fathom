@@ -54,10 +54,21 @@ var (
 
 FUNCTIONS
 
+func ApplyOverlay(base fs.FS, c OverlayChanges) (fs.FS, error)
+    ApplyOverlay returns base with c applied, in memory. Nothing is written.
+    Files and deletions become a diff, so every change is held to the rules
+    of view.PatchTree. A refusal is a *view.PatchRefusal and applies nothing.
+    The result reads unchanged files from base.
+
 func Hook()
     Hook is the one line an embedder puts first in main. In a process started
     as a supervised child it serves reads and exits. In any other process it
     records the entry point and returns.
+
+func OverlayTree(ctx context.Context) fs.FS
+    OverlayTree is the overlay a ServeMethod was asked about, and nil when the
+    request names the session's tree. A method must read this tree in place of
+    its own, or refuse.
 
 func OwnsInterrupt(ctx context.Context) context.Context
     OwnsInterrupt marks a context whose caller catches SIGINT, so a child
@@ -82,6 +93,10 @@ func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions
     is refused, and so is one for which the tree no longer has it, before or
     after the verb ran. The tree is not copied: a change that is undone while a
     verb runs is not seen. Notifications get no response and run nothing.
+
+    The built-in overlay method applies OverlayChanges to the tree it names and
+    returns the digest of the result, which later requests of this session may
+    name (OverlayTree).
 
 
 TYPES
@@ -216,6 +231,14 @@ type Options struct {
 }
     Options choose the entry point and the limits. The zero value of a limit is
     its default.
+
+type OverlayChanges struct {
+	Files  map[string][]byte `json:"files"`
+	Delete []string          `json:"delete"`
+	Diff   string            `json:"diff"`
+}
+    OverlayChanges is what an overlay does to its base: either whole files and
+    deletions, or one unified diff.
 
 type ServeAnswer struct {
 	Exit   int

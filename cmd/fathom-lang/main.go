@@ -512,6 +512,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	fs.StringVar(&archive.maxTree, "max-tree-bytes", defaultMaxTreeBytes, "with -archive: the most file bytes one tarball may hold")
 	archiveChild := fs.Bool("archive-child", false, "with -supervised-child: read files sent by -archive (internal)")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
+	sent := fs.Bool(sentFlag, false, "with -supervised-child: the parent sends each source (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -532,7 +533,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		if *archiveChild {
 			return runArchiveChild(ctx, cfg, memory, in, out)
 		}
-		return runChild(ctx, cfg, *root, memory, in, out)
+		return runChild(ctx, cfg, *root, memory, *sent, in, out)
 	}
 	given := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
@@ -653,14 +654,25 @@ func readOne(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string,
 	return f, err
 }
 
+// readSent is readOne for a source the parent read.
+func readSent(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, s sentSource) (fileResult, error) {
+	f, _, err := readLoaded(ctx, r, rootAbs, sibs, s.Path, s.load)
+	return f, err
+}
+
 // readOneSource is readOne and the bytes it read, so a second reading of the same
 // file works from what the first one saw.
 func readOneSource(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string) (fileResult, []byte, error) {
+	return readLoaded(ctx, r, rootAbs, sibs, p, os.ReadFile)
+}
+
+// readLoaded reads one PATH from the bytes load gives for it.
+func readLoaded(ctx context.Context, r *lang.Reader, rootAbs string, sibs []string, p string, load func(string) ([]byte, error)) (fileResult, []byte, error) {
 	readPath, shown, classified := resolvePath(rootAbs, p)
 	if beforeRead != nil {
 		beforeRead(shown)
 	}
-	src, err := os.ReadFile(readPath)
+	src, err := load(readPath)
 	if err != nil {
 		return fileResult{Path: shown, Error: err.Error()}, nil, nil
 	}

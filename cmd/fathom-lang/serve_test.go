@@ -13,10 +13,11 @@ import (
 
 type serveLine struct {
 	Result *struct {
-		Exit   int             `json:"exit"`
-		Output string          `json:"output"`
-		Tree   string          `json:"tree"`
-		Tools  json.RawMessage `json:"tools"`
+		Exit    int             `json:"exit"`
+		Output  string          `json:"output"`
+		Tree    string          `json:"tree"`
+		Tools   json.RawMessage `json:"tools"`
+		Methods []string        `json:"methods"`
 	} `json:"result"`
 	Error *struct {
 		Code int `json:"code"`

@@ -93,7 +93,7 @@ type (
 )
 
 // runChild is extract's child half: build the Reader, say so, and answer one path per line until standard input ends.
-func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, in io.Reader, out io.Writer) error {
+func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, sent bool, in io.Reader, out io.Writer) error {
 	return serveChild(ctx, memory, in, out, func(hdr childHeader) (func(context.Context, string) (fileResult, error), func(), error) {
 		rootAbs, err := filepath.Abs(root)
 		if err != nil {
@@ -104,7 +104,14 @@ func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, i
 			return nil, nil, err
 		}
 		read := func(ctx context.Context, p string) (fileResult, error) {
-			return readOne(ctx, r, rootAbs, hdr.Siblings, p)
+			if !sent {
+				return readOne(ctx, r, rootAbs, hdr.Siblings, p)
+			}
+			s, err := parseSent(p)
+			if err != nil {
+				return fileResult{}, err
+			}
+			return readSent(ctx, r, rootAbs, hdr.Siblings, s)
 		}
 		return read, func() { r.Close() }, nil
 	})
