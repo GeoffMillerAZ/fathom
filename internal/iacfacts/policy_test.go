@@ -7,7 +7,7 @@ import (
 
 func TestPolicyDocumentReadsClassesAndKeys(t *testing.T) {
 	src := `{"Version":"2012-10-17","Statement":{"Effect":"Deny","NotAction":["s3:Get*","*","nonsense"],
-"Resource":["*","arn:aws:s3:::b","arn:aws:s3:::b/*"],"Principal":{"AWS":"arn:aws:iam::111122223333:root"},
+"Resource":["*","arn:aws:s3:::b","arn:aws:s3:::b/*"],"Principal":{"AWS":"arn:aws:iam::123456789012:root"},
 "Condition":{"StringEquals":{"aws:PrincipalTag/team":"v","idp.example.com:sub":"v","aws:SourceIp":"v"}}}}`
 	set, err := ReadPolicyFile("p.json", []byte(src))
 	if err != nil {

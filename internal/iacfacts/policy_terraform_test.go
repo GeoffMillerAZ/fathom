@@ -53,7 +53,7 @@ func TestReadTerraformPoliciesDataSource(t *testing.T) {
     not_resources = var.arns
     not_principals {
       type        = "AWS"
-      identifiers = ["arn:aws:iam::111122223333:root", var.role]
+      identifiers = ["arn:aws:iam::123456789012:root", var.role]
     }
   }
 }
