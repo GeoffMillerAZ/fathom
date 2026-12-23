@@ -27,6 +27,9 @@ const (
 	ReviewNotRegular        = "not-regular"
 	ReviewUnreadable        = "unreadable"
 	ReviewDialectUnmeasured = "dialect-unmeasured"
+	// ReviewAbsenceUnmeasured names a path whose symbol entries are listed,
+	// while what has no entry is not shown to be kept (Python).
+	ReviewAbsenceUnmeasured = "absence-unmeasured"
 	ReviewPartialInput      = "partial-input"
 	// ReviewResourcesFailed and ReviewResourcesIncomplete are why E8 did not
 	// compare a path whose door read was complete: the resource reader
@@ -711,13 +714,26 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 	case len(unread) != 0:
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, unread[0].Reason})
-	case dialect != "go" || (oldSide != nil && oldSide.Dialect != "go") || (newSide != nil && newSide.Dialect != "go"):
+	case (dialect != "go" && dialect != "python") || (oldSide != nil && oldSide.Dialect != dialect) || (newSide != nil && newSide.Dialect != dialect):
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewDialectUnmeasured})
 	default:
+		// A Python entry is a change delta found. That nothing else changed is
+		// not measured: an import or an assignment can add a name delta does
+		// not compare. So a Python file never helps a property read yes.
+		if dialect == "python" {
+			st.covered = false
+			doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewAbsenceUnmeasured})
+		}
 		before, after := reviewSnapshot(oldRead), reviewSnapshot(newRead)
 		sources := Sources{Before: before.Source, After: after.Source}
 		delta := Delta(path, before.Result, after.Result, sources)
+		if dialect == "python" {
+			// A Python signature holds the comments written inside its brackets.
+			for i, e := range delta.Entries {
+				delta.Entries[i].Before, delta.Entries[i].After = unsigned(e.Before), unsigned(e.After)
+			}
+		}
 		if len(delta.Entries) != 0 {
 			doc.Symbols.Files = append(doc.Symbols.Files, ReviewSymbolFile{Path: path, Entries: delta.Entries})
 		}
@@ -828,6 +844,16 @@ func reviewSide(doc *ReviewDoc, path, side string, id *FileIdentity, read *Revie
 		return skip(read.Result.Skipped, read.Result.Dialect)
 	}
 	return &ReviewSide{Dialect: read.Result.Dialect, Complete: !read.Result.Incomplete && read.Source != nil, FileClass: class}, read
+}
+
+// unsigned is the symbol without its signature text.
+func unsigned(s *lang.Symbol) *lang.Symbol {
+	if s == nil {
+		return nil
+	}
+	c := *s
+	c.Signature = ""
+	return &c
 }
 
 // reviewSnapshot is a side's read, or the attested empty snapshot of a side

@@ -149,6 +149,9 @@ const (
 	ReviewNotRegular        = "not-regular"
 	ReviewUnreadable        = "unreadable"
 	ReviewDialectUnmeasured = "dialect-unmeasured"
+	// ReviewAbsenceUnmeasured names a path whose symbol entries are listed,
+	// while what has no entry is not shown to be kept (Python).
+	ReviewAbsenceUnmeasured = "absence-unmeasured"
 	ReviewPartialInput      = "partial-input"
 	// ReviewResourcesFailed and ReviewResourcesIncomplete are why E8 did not
 	// compare a path whose door read was complete: the resource reader

@@ -141,12 +141,78 @@ func TestReviewMeasuresDefaultGoDependencyChange(t *testing.T) {
 }
 
 func TestReviewUncoveredDialectReadsUnknown(t *testing.T) {
-	rep, _, _ := runReview(t, map[string]string{"m.py": "def a():\n    pass\n"}, map[string]string{"m.py": "def b():\n    pass\n"})
+	rep, _, _ := runReview(t, map[string]string{"m.ts": "function a() {}\n"}, map[string]string{"m.ts": "function b() {}\n"})
 	if len(rep.Symbols.Unknown) != 1 || rep.Symbols.Unknown[0].Reason != view.ReviewDialectUnmeasured {
 		t.Fatalf("unknown %+v", rep.Symbols.Unknown)
 	}
 	if rep.Properties.SymbolSet != "unknown" || rep.Properties.SignatureText != "unknown" {
 		t.Errorf("properties %+v", rep.Properties)
+	}
+}
+
+func TestReviewListsPythonSymbolChanges(t *testing.T) {
+	old := "def gone():\n    return 1\n\n\ndef keep(a):\n    return a\n"
+	new := "def added():\n    return 1\n\n\ndef keep(a, b=1):\n    return a\n"
+	rep, _, _ := runReview(t, map[string]string{"m.py": old}, map[string]string{"m.py": new})
+	if len(rep.Symbols.Files) != 1 || rep.Symbols.Files[0].Path != "m.py" {
+		t.Fatalf("symbol files %+v", rep.Symbols.Files)
+	}
+	var got []string
+	for _, e := range rep.Symbols.Files[0].Entries {
+		got = append(got, e.Kind+" "+e.Identity.Name)
+	}
+	slices.Sort(got)
+	if want := []string{"added added", "changed keep", "removed gone"}; !slices.Equal(got, want) {
+		t.Errorf("entries %q, want %q", got, want)
+	}
+	if p := rep.Properties; p.SymbolSet != "no" || p.SignatureText != "no" {
+		t.Errorf("properties %+v", p)
+	}
+	// What a Python change keeps is not decided, so the path is still named.
+	if want := []view.ReviewUnknownFile{{Path: "m.py", Reason: view.ReviewAbsenceUnmeasured}}; !slices.Equal(rep.Symbols.Unknown, want) {
+		t.Errorf("unknown %+v", rep.Symbols.Unknown)
+	}
+}
+
+func TestReviewNeverSaysPythonSymbolsAreKept(t *testing.T) {
+	for name, c := range map[string]struct{ old, new string }{
+		"body":   {"def a():\n    return 1\n", "def a():\n    return 2\n"},
+		"import": {"def a():\n    return 1\n", "from os import sep\n\n\ndef a():\n    return 1\n"},
+		// A definition that moves under a condition is still there.
+		"conditional": {"def a():\n    return 1\n", "if x:\n    def a():\n        return 1\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rep, _, _ := runReview(t, map[string]string{"m.py": c.old}, map[string]string{"m.py": c.new})
+			if p := rep.Properties; p.SymbolSet != "unknown" || p.SignatureText != "unknown" {
+				t.Errorf("properties %+v", p)
+			}
+			if want := []view.ReviewUnknownFile{{Path: "m.py", Reason: view.ReviewAbsenceUnmeasured}}; !slices.Equal(rep.Symbols.Unknown, want) {
+				t.Errorf("unknown %+v", rep.Symbols.Unknown)
+			}
+			for _, f := range rep.Symbols.Files {
+				for _, e := range f.Entries {
+					if e.Kind == "removed" {
+						t.Errorf("a kept definition reads removed: %+v", e.Identity)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestReviewEmptyPythonFileNeverReadsSymbolsKept(t *testing.T) {
+	// An empty file has no residual, so only the dialect rule keeps it unknown.
+	rep, _, _ := runReview(t, map[string]string{"a.txt": "a\n"}, map[string]string{"a.txt": "a\n", "p/__init__.py": ""})
+	if p := rep.Properties; p.SymbolSet != "unknown" || p.SignatureText != "unknown" {
+		t.Errorf("properties %+v residual %+v", p, rep.Symbols.Residual)
+	}
+}
+
+func TestReviewPrintsNoCommentOfAPythonHeader(t *testing.T) {
+	const def = "def a(x,  # ZZCOMMENT\n      y):\n    return "
+	rep, raw, _ := runReview(t, map[string]string{"m.py": def + "1\n"}, map[string]string{"m.py": def + "2\n"})
+	if len(rep.Symbols.Files) != 1 || bytes.Contains(raw, []byte("ZZCOMMENT")) {
+		t.Errorf("symbol files %+v, comment printed %t", rep.Symbols.Files, bytes.Contains(raw, []byte("ZZCOMMENT")))
 	}
 }
 

@@ -935,8 +935,11 @@ func checkCookbookReview(t *testing.T, root, out string) {
 	if len(d.Files.Moved) != 0 || len(d.Files.Groups) != 0 || len(d.Files.Residuals) != 0 {
 		t.Errorf("no move, group or residual expected: %v %v %v", d.Files.Moved, d.Files.Groups, d.Files.Residuals)
 	}
-	if len(d.Symbols.Residual) != 0 {
-		t.Errorf("symbols.residual must be empty on this fixture (every symbol compared exactly), got %s", d.Symbols.Residual)
+	// A Python module has no exact node, so the two changed Python files each leave one symbol out. Go leaves none.
+	wantResidual := `[{"reason":"no-fingerprint","before":2,"after":2}]`
+	residual, err := json.Marshal(d.Symbols.Residual)
+	if err != nil || string(residual) != wantResidual {
+		t.Errorf("symbols.residual %s, oracle %s (%v)", residual, wantResidual, err)
 	}
 
 	// Changed files: one row per changed path in path order, the side that exists and its dialect from the extension.
@@ -983,7 +986,12 @@ func checkCookbookReview(t *testing.T, root, out string) {
 	var wantUnknown []string
 	for _, p := range all {
 		if dialect(p) != "go" {
-			wantUnknown = append(wantUnknown, p)
+			// Every other changed file is named: a Python one for what has no entry, the rest as not compared.
+			reason := "dialect-unmeasured"
+			if dialect(p) == "python" {
+				reason = "absence-unmeasured"
+			}
+			wantUnknown = append(wantUnknown, p+" "+reason)
 			continue
 		}
 		var oldTok, newTok map[string]string
@@ -1012,12 +1020,19 @@ func checkCookbookReview(t *testing.T, root, out string) {
 	if len(want) != 4 {
 		t.Fatalf("oracle: want symbols A and B changed, C added and Run removed, got %v", want)
 	}
+	// The one edited line of app.py is in Greeter.hello, so the method and its class changed. util.py lost a comment.
+	want[reviewSymbolKey("app.py", "changed", "Greeter")] = [2]int{4, 6}
+	want[reviewSymbolKey("app.py", "changed", "Greeter.hello")] = [2]int{5, 6}
+	// A Python entry carries no signature text.
+	oldSigs["app.py"], newSigs["app.py"] = map[string]string{}, map[string]string{}
 	got := map[string][2]int{}
 	for _, f := range d.Symbols.Files {
 		for _, e := range f.Entries {
 			k := reviewSymbolKey(f.Path, e.Kind, e.Identity.Name)
-			if _, dup := got[k]; dup || e.Identity.Dialect != "go" || e.Identity.Kind != "GoFunc" {
-				t.Errorf("symbol entry %s repeated or not a Go func: %+v", k, e.Identity)
+			goFunc := e.Identity.Dialect == "go" && e.Identity.Kind == "GoFunc"
+			python := e.Identity.Dialect == "python" && f.Path == "app.py"
+			if _, dup := got[k]; dup || !goFunc && !python {
+				t.Errorf("symbol entry %s repeated or not a Go func or a Python symbol of app.py: %+v", k, e.Identity)
 			}
 			side := e.After
 			if e.Kind == "removed" {
@@ -1048,10 +1063,7 @@ func checkCookbookReview(t *testing.T, root, out string) {
 	}
 	var gotUnknown []string
 	for _, u := range d.Symbols.Unknown {
-		if u.Reason != "dialect-unmeasured" {
-			t.Errorf("unknown file %s: reason %q, want dialect-unmeasured", u.Path, u.Reason)
-		}
-		gotUnknown = append(gotUnknown, u.Path)
+		gotUnknown = append(gotUnknown, u.Path+" "+u.Reason)
 	}
 	if !reflect.DeepEqual(gotUnknown, wantUnknown) {
 		t.Errorf("unknown_files %v, oracle %v (every changed non-Go file is counted, none dropped)", gotUnknown, wantUnknown)
