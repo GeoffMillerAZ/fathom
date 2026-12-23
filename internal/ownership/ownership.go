@@ -23,108 +23,32 @@
 package ownership
 
 import (
-	"bufio"
-	"bytes"
-	"path"
 	"sort"
-	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 )
 
-// rule is a single parsed CODEOWNERS entry.
-type rule struct {
-	pattern string   // original pattern token (after stripping inline comments)
-	owners  []string // e.g. ["@alice", "@bob"]
-}
-
-// Unsupported is a CODEOWNERS line whose syntax this package does not
-// evaluate. It matches nothing; it is named rather than approximated.
-type Unsupported struct {
-	Line   int    // 1-based line in the CODEOWNERS file
-	Text   string // the line, trimmed, inline comment removed
-	Reason string // what is not supported
-}
+// Unsupported is a CODEOWNERS line whose syntax is not evaluated. It matches
+// nothing; it is named rather than approximated.
+type Unsupported = pathrules.Unsupported
 
 // Owners holds the parsed rules from a CODEOWNERS file.
 // The zero value is not useful; always obtain via Parse.
-type Owners struct {
-	rules       []rule // rules in file order; last match wins
-	unsupported []Unsupported
-}
+type Owners struct{ file *pathrules.File }
 
-// Parse parses a CODEOWNERS file from content.
-//
-// Lines beginning with # (after trimming whitespace) are treated as comments.
-// Blank lines are skipped.  Inline comments (text from # onward, after owners)
-// are stripped from rule lines.
+// Parse parses a CODEOWNERS file from content. See pkg/lang/pathrules.
 //
 // Parse never returns a non-nil error for syntactically valid CODEOWNERS files;
 // the error return is reserved for future strict-mode use.
 func Parse(content []byte) (*Owners, error) {
-	o := &Owners{}
-	if len(content) == 0 {
-		return o, nil
-	}
-
-	scanner := bufio.NewScanner(bytes.NewReader(content))
-	lineNo := 0
-	for scanner.Scan() {
-		lineNo++
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-
-		// Strip inline comment.  A '#' that appears after at least one
-		// space separating it from the preceding token is treated as a
-		// comment delimiter.
-		if idx := strings.Index(line, " #"); idx >= 0 {
-			line = strings.TrimSpace(line[:idx])
-		}
-		if line == "" {
-			continue
-		}
-
-		fields := strings.Fields(line)
-		if len(fields) == 0 {
-			continue
-		}
-		if reason := unsupportedReason(fields[0]); reason != "" {
-			o.unsupported = append(o.unsupported, Unsupported{Line: lineNo, Text: line, Reason: reason})
-			continue
-		}
-		r := rule{
-			pattern: fields[0],
-		}
-		if len(fields) > 1 {
-			r.owners = fields[1:]
-		}
-		o.rules = append(o.rules, r)
-	}
-
-	return o, nil
+	return &Owners{file: pathrules.Parse(content)}, nil
 }
 
 // Unsupported returns the lines Parse skipped because their syntax is not
 // evaluated (negation, character ranges, backslash escapes, GitLab section
 // headers), in file order. The slice is a copy.
 func (o *Owners) Unsupported() []Unsupported {
-	return append([]Unsupported(nil), o.unsupported...)
-}
-
-// unsupportedReason names why the first token of a rule line is not a
-// pattern this package evaluates, or returns "" when it is.
-func unsupportedReason(token string) string {
-	switch {
-	case strings.HasPrefix(token, "[") || strings.HasPrefix(token, "^["):
-		return "GitLab section header"
-	case strings.HasPrefix(token, "!"):
-		return "negation (!) is not supported by CODEOWNERS"
-	case strings.Contains(token, "\\"):
-		return "backslash escapes are not supported by CODEOWNERS"
-	case strings.Contains(token, "["):
-		return "character ranges ([...]) are not supported by CODEOWNERS"
-	}
-	return ""
+	return o.file.Unsupported()
 }
 
 // For returns the owners for the given file path according to CODEOWNERS
@@ -132,22 +56,11 @@ func unsupportedReason(token string) string {
 //
 // Returns an empty (non-nil) slice when no rule matches.
 func (o *Owners) For(filePath string) []string {
-	// Normalise the path: remove leading "./" or "/" if present, use forward slashes.
-	filePath = strings.TrimPrefix(strings.TrimPrefix(filePath, "./"), "/")
-
-	var matched []string
-	for _, r := range o.rules {
-		if matchPattern(r.pattern, filePath) {
-			matched = r.owners
-		}
-	}
-	if matched == nil {
+	rule, _ := o.file.For(filePath)
+	if rule.Owners == nil {
 		return []string{}
 	}
-	// Return a copy so callers cannot mutate internal state.
-	out := make([]string, len(matched))
-	copy(out, matched)
-	return out
+	return rule.Owners
 }
 
 // Rollup returns a map from owner to the number of rules in which that owner
@@ -158,10 +71,10 @@ func (o *Owners) For(filePath string) []string {
 // should sort the keys themselves.
 func (o *Owners) Rollup() map[string]int {
 	result := make(map[string]int)
-	for _, r := range o.rules {
+	for _, r := range o.file.Rules() {
 		// Use a local set so a repeated owner in one rule is counted once per rule.
-		seen := make(map[string]struct{}, len(r.owners))
-		for _, owner := range r.owners {
+		seen := make(map[string]struct{}, len(r.Owners))
+		for _, owner := range r.Owners {
 			if _, dup := seen[owner]; dup {
 				continue
 			}
@@ -184,90 +97,8 @@ func (o *Owners) SortedOwners() []string {
 	return keys
 }
 
-// ─── pattern matching ─────────────────────────────────────────────────────────
-
-// matchPattern reports whether filePath (repo-relative, slash-separated, a
-// file) is matched by pattern under GitHub's CODEOWNERS semantics; see the
-// package comment for the rules.
-//
-// The pattern is split into segments, each matched with path.Match; "**" is
-// a segment of its own that spans any number of directories. An unanchored
-// pattern (no leading or inner slash) is the same pattern behind "**/", so
-// it matches at any depth. A pattern that is spent while path segments
-// remain matched a directory, and owns what is under it — unless its last
-// segment is a wildcard and it has no trailing slash ("docs/*"), which owns
-// that level's files only, as GitHub documents.
+// matchPattern reports whether filePath is matched by pattern under GitHub's
+// CODEOWNERS semantics; see pathrules.Match.
 func matchPattern(pattern, filePath string) bool {
-	segs, dirOnly := compilePattern(pattern)
-	return matchSegments(segs, pathSegments(filePath), dirOnly, cascades(segs, dirOnly))
-}
-
-// compilePattern returns pattern's segments (anchored patterns as written,
-// unanchored ones behind a leading "**") and whether it named a directory
-// by a trailing slash.
-func compilePattern(pattern string) (segs []string, dirOnly bool) {
-	dirOnly = strings.HasSuffix(pattern, "/")
-	body := strings.Trim(pattern, "/")
-	anchored := strings.HasPrefix(pattern, "/") || strings.Contains(body, "/")
-	for _, s := range strings.Split(body, "/") {
-		if s == "" || (s == "**" && len(segs) > 0 && segs[len(segs)-1] == "**") {
-			continue
-		}
-		segs = append(segs, s)
-	}
-	if !anchored && len(segs) > 0 {
-		segs = append([]string{"**"}, segs...)
-	}
-	return segs, dirOnly
-}
-
-// cascades reports whether a pattern that matched a directory owns the
-// files under it: a trailing slash or a literal last segment does, a
-// wildcard last segment does not.
-func cascades(segs []string, dirOnly bool) bool {
-	if dirOnly || len(segs) == 0 {
-		return true
-	}
-	return !strings.ContainsAny(segs[len(segs)-1], "*?")
-}
-
-// matchSegments matches the pattern segments ps against the path segments
-// xs, the pattern anchored at xs[0].
-func matchSegments(ps, xs []string, dirOnly, cascade bool) bool {
-	if len(ps) == 0 {
-		if len(xs) > 0 {
-			return cascade // the pattern named a directory above the file
-		}
-		return !dirOnly // the pattern named the file itself
-	}
-	if ps[0] == "**" {
-		if len(ps) == 1 {
-			return len(xs) > 0 // "docs/**": everything inside
-		}
-		for i := 0; i <= len(xs); i++ {
-			if matchSegments(ps[1:], xs[i:], dirOnly, cascade) {
-				return true
-			}
-		}
-		return false
-	}
-	if len(xs) == 0 {
-		return false
-	}
-	if ok, _ := path.Match(ps[0], xs[0]); !ok {
-		return false
-	}
-	return matchSegments(ps[1:], xs[1:], dirOnly, cascade)
-}
-
-// pathSegments splits a slash-separated path into non-empty segments.
-func pathSegments(p string) []string {
-	parts := strings.Split(p, "/")
-	out := make([]string, 0, len(parts))
-	for _, s := range parts {
-		if s != "" {
-			out = append(out, s)
-		}
-	}
-	return out
+	return pathrules.Match(pattern, filePath)
 }

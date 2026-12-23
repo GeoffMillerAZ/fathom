@@ -357,3 +357,13 @@ func TestUsecasesClosure(t *testing.T) {
 		}
 	}
 }
+
+// LP2-57a: pkg/lang/pathrules is a leaf: it imports the standard library only.
+func TestPathrulesClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
+	for _, p := range goListDeps(t, "./pathrules", self) {
+		if !p.Standard && p.ImportPath != self {
+			t.Errorf("pkg/lang/pathrules reaches %s: only the standard library is allowed", p.ImportPath)
+		}
+	}
+}

@@ -1,0 +1,121 @@
+package pathrules // import "github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
+
+Package pathrules is provisional: it matches GitHub CODEOWNERS patterns against
+repository paths and says which rule wins. It imports the standard library only.
+
+Patterns follow GitHub's CODEOWNERS semantics, which are gitignore's anchoring
+rules:
+  - A leading slash anchors the pattern at the repository root: "/docs/" is the
+    root docs directory and nothing nested.
+  - A slash inside the pattern anchors it too: "docs/*" and
+    "internal/auth/token.go" match from the root only.
+  - A pattern with no slash, or only a trailing one, matches at any depth:
+    "*.go", "README.md", "apps/" (a directory named apps anywhere).
+  - A trailing slash (or a literal name) owns everything under that directory.
+    A trailing wildcard segment ("docs/*") owns that level only.
+  - "**" matches any run of directories: "docs/**", "a/**/b.txt".
+  - "*" alone matches every path.
+
+Syntax GitHub does not honor (a "!" negation, "[...]" character ranges,
+backslash escapes) and GitLab's "[Section]" headers is not approximated:
+the line is reported by Unsupported with its line number.
+
+Inline comments and full-line comments are skipped.
+
+CONSTANTS
+
+const (
+	StatusOwned        = "owned"
+	StatusNoRule       = "no-rule"
+	StatusWithoutOwner = "rule-without-owner"
+	StatusUnknown      = "unknown"
+)
+    The statuses of an Answer.
+
+
+FUNCTIONS
+
+func Match(pattern, filePath string) bool
+    Match reports whether filePath (repo-relative, slash-separated, a file) is
+    matched by pattern. See the package comment for the rules.
+
+    The pattern is split into segments, each matched with path.Match. "**" is
+    a segment of its own that spans any number of directories. An unanchored
+    pattern (no leading or inner slash) is the same pattern behind "**/", so it
+    matches at any depth. A pattern that is spent while path segments remain
+    matched a directory, and owns what is under it, unless its last segment is a
+    wildcard and it has no trailing slash ("docs/*").
+
+
+TYPES
+
+type Answer struct {
+	Path   string  `json:"path"`
+	Status string  `json:"status"`
+	Line   int     `json:"line,omitempty"` // the winning line, or the line behind an unknown
+	Owners []Owner `json:"owners,omitempty"`
+	Reason string  `json:"reason,omitempty"` // why the status is unknown
+}
+    Answer says who owns one path.
+
+type File struct {
+	// Has unexported fields.
+}
+    File holds the parsed lines of a CODEOWNERS file.
+
+func Parse(content []byte) *File
+    Parse parses the content of a CODEOWNERS file.
+
+func (f *File) For(filePath string) (Rule, bool)
+    For returns the last rule that matches filePath, and false when none does.
+    It does not look at unsupported lines. MatchOwners does.
+
+func (f *File) Rules() []Rule
+    Rules returns the evaluated rules in file order. The slice is a copy.
+
+func (f *File) Unsupported() []Unsupported
+    Unsupported returns the lines that are not evaluated, in file order.
+    The slice is a copy.
+
+type Owner struct {
+	Kind   string `json:"kind"`             // "handle" or "email"
+	Handle string `json:"handle,omitempty"` // "@user" or "@org/team"
+}
+    Owner is one owner of a winning rule. An email owner has no handle:
+    the address is not kept.
+
+type OwnersReport struct {
+	File        string    `json:"file,omitempty"` // the CODEOWNERS file used
+	Ignored     []string  `json:"ignored"`        // later files GitHub does not read
+	Reason      string    `json:"reason,omitempty"`
+	Unsupported []Skipped `json:"unsupported"`
+	Paths       []Answer  `json:"paths"`
+}
+    OwnersReport is the answer of MatchOwners.
+
+func MatchOwners(tree fs.FS, paths ...string) OwnersReport
+    MatchOwners reads the CODEOWNERS file of tree and answers for each path,
+    sorted and without repeats. An answer is unknown when the file, the path,
+    or a line that could have won was not read.
+
+type Rule struct {
+	Line    int // 1-based
+	Pattern string
+	Owners  []string // as written
+}
+    Rule is one CODEOWNERS entry. A rule with no owner clears ownership.
+
+type Skipped struct {
+	Line   int    `json:"line"`
+	Reason string `json:"reason"`
+}
+    Skipped is a line that is not evaluated.
+
+type Unsupported struct {
+	Line   int    // 1-based line in the CODEOWNERS file
+	Text   string // the line, trimmed, inline comment removed
+	Reason string // what is not supported
+}
+    Unsupported is a CODEOWNERS line whose syntax is not evaluated. It matches
+    nothing. It is named rather than approximated.
+

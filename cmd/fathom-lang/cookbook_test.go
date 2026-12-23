@@ -403,7 +403,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"mutants": "mutants", "archive": "extract", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "pack": "pack", "dossier": "dossier", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta", "catalog-diff": "catalog",
+	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta", "catalog-diff": "catalog", "owners": "owners",
 	"callkeys": "callkeys",
 }
 
@@ -782,6 +782,11 @@ exit "$rc"
 		"mutants": {0, "mutants", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"unknown": []`) {
 				t.Errorf("mutants listing: %s", out)
+			}
+		}},
+		"owners": {0, "owners", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"status":"owned","line":2`) || !strings.Contains(out, `{"kind":"email"}`) || strings.Contains(out, "example.com") {
+				t.Errorf("owners: %s", out)
 			}
 		}},
 		"lockfile": {0, "lockfile", "json", func(t *testing.T, out, _ string) {

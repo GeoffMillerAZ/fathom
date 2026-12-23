@@ -1,0 +1,8 @@
+[
+  {"repository": "Azure/azure-sdk-for-python", "revision": "ebd919251c6dbf9a869b5076c9f4b98fca8c0f5e"},
+  {"repository": "DataDog/datadog-agent", "revision": "4cb74e2bb628879e7f8ed3f4fd53e7619f3b9314"},
+  {"repository": "apache/airflow", "revision": "7a8db2f268e38845f391ca637078eab6cc642804"},
+  {"repository": "envoyproxy/envoy", "revision": "8a0ed245e7c806aa1c782f6870886b9a55264170"},
+  {"repository": "home-assistant/core", "revision": "baf3d84acfeaf09d37bfd7fe1a646589c7e203d3"},
+  {"repository": "open-telemetry/opentelemetry-collector-contrib", "revision": "06dac77468b450876c67e2e21ff21b674a540dc6"}
+]

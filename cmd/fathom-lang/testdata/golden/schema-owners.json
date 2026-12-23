@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/owners.schema.json",
+  "title": "fathom-lang owners (provisional)",
+  "description": "Who owns a path under GitHub's CODEOWNERS rules (provisional). The last matching rule wins. Handles are printed. An email address is not.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "ignored", "unsupported", "paths"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "file": {"type": "string", "description": "The CODEOWNERS file used. Absent when the tree has none."},
+    "ignored": {"type": "array", "items": {"type": "string"}, "description": "Later CODEOWNERS files GitHub does not read."},
+    "reason": {"type": "string", "description": "Why the file was not read."},
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["line", "reason"],
+        "properties": {"line": {"type": "integer", "minimum": 1}, "reason": {"type": "string"}}
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "status"],
+        "properties": {
+          "path": {"type": "string"},
+          "status": {"enum": ["owned", "no-rule", "rule-without-owner", "unknown"]},
+          "line": {"type": "integer", "minimum": 1, "description": "The winning line, or the line behind an unknown."},
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {"kind": {"enum": ["handle", "email"]}, "handle": {"type": "string"}}
+            }
+          },
+          "reason": {"type": "string", "description": "Why the status is unknown."}
+        }
+      }
+    }
+  }
+}

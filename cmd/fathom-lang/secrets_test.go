@@ -324,6 +324,8 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
 		"pack":         {r("pack", "-root", root, "-at", "F:1"), r("pack", "-root", root, "-at", "f:1")},
 		"callkeys":     {r("callkeys", "-table", "env", "-root", root)},
+		"agent-config": {r("agent-config", "-root", root)},
+		"owners":       {r("owners", "-root", root, "main.go", "lib/lib.go")},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"licences":     {r("licences", "-root", root)},
 		"mentions":     {r("mentions", "-root", root)},
@@ -669,5 +671,28 @@ func TestSeededSecretsInSignatureShape(t *testing.T) {
 		if strings.Contains(out, "signature_shape_fingerprint") || !strings.Contains(out, "signature_fingerprint") {
 			t.Errorf("%s: %s", name, out)
 		}
+	}
+}
+
+// The owners verb is registered from its own file, so it has its reading here. Handles are printed. An email
+// address, a comment and a line that is not read are not.
+func TestSeededSecretsInOwners(t *testing.T) {
+	var seeds []seed
+	s := seeder{"owners", "", &seeds}
+	key, token, password := s.plant("cloud-key", "%s"), s.plant("forge-token", "%s"), s.plant("url-userinfo", "%s")
+	for i := range seeds {
+		seeds[i].at = fmt.Sprintf("CODEOWNERS:%d", i+1)
+	}
+	body := "a " + key + "@example.test # " + password + "\n!" + token + " @a\nb " + token + ":" + password + "\n"
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "CODEOWNERS"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, _ := runCmd(t, "owners", "-root", root, "a", "b", "c")
+	if err := validateRows(validator(t, "owners"), out); err != nil {
+		t.Error(err)
+	}
+	if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
+		t.Errorf("leaked: %v", got)
 	}
 }
