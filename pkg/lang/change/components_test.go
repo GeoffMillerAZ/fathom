@@ -1,0 +1,162 @@
+package change
+
+import (
+	"io/fs"
+	"os"
+	"path"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+func componentFiles(t *testing.T, root string) []ComponentFile {
+	t.Helper()
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	tree := os.DirFS(root)
+	var files []ComponentFile
+	err = fs.WalkDir(tree, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		src, err := fs.ReadFile(tree, name)
+		if err != nil {
+			return err
+		}
+		f := ComponentFile{FileResult: view.FileResult{Path: name}}
+		if path.Ext(name) == ".go" {
+			f.Source = src
+		} else {
+			if f.Result, err = reader.Extract(t.Context(), lang.File{Path: name, Src: src}); err != nil {
+				return err
+			}
+		}
+		files = append(files, f)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+// native.tsv is what go list, npm query, cargo metadata, compose-go and the
+// Kubernetes decoder list for the tree: kind, folder and name. A Go name is
+// not compared, and the workspace root is not in npm query.
+func TestComponentsAgreeWithNativeListings(t *testing.T) {
+	record, err := os.ReadFile("testdata/components/native.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Split(strings.TrimRight(string(record), "\n"), "\n")
+	var got []string
+	for _, c := range ListComponents(componentFiles(t, "testdata/components/tree")).Components {
+		if c.Line == 0 || c.Path == "" {
+			t.Errorf("%s in %s has no source line", c.Kind, c.Folder)
+		}
+		name := c.Name
+		switch {
+		case c.Kind == ComponentGoMain:
+			name = ""
+		case c.Kind == ComponentNPM && c.Folder == ".":
+			continue
+		case c.Unknown == "expression":
+			name = "${EXTRA}"
+		}
+		got = append(got, c.Kind+"\t"+c.Folder+"\t"+name)
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestListComponents(t *testing.T) {
+	list := ListComponents(componentFiles(t, "testdata/components/tree"))
+	for _, k := range list.Kinds {
+		if k.Partial {
+			t.Errorf("%s is partial: %v", k.Kind, k.Unread)
+		}
+	}
+	if len(list.Candidates) != 1 || list.Candidates[0].From.Name != "Deployment/api" || list.Candidates[0].To.Name != "api" {
+		t.Errorf("candidates %+v", list.Candidates)
+	}
+	var lines []int
+	for _, c := range list.Components {
+		if c.Kind == ComponentGoMain {
+			lines = append(lines, c.Line)
+		}
+	}
+	if !slices.Equal(lines, []int{1, 2}) {
+		t.Errorf("Go lines %v", lines)
+	}
+}
+
+func TestListComponentsReadsAHelmTemplateAsUnknown(t *testing.T) {
+	read := func(name string, symbols ...lang.Symbol) ComponentFile {
+		return ComponentFile{FileResult: view.FileResult{Path: name, Result: lang.Result{Symbols: symbols}}}
+	}
+	list := ListComponents([]ComponentFile{read("c/Chart.yaml"),
+		read("c/templates/d.yaml", lang.Symbol{Kind: "K8sWorkload", Name: "Deployment/web", Line: 3}),
+		read("t/testdata/go.mod"),
+		{FileResult: view.FileResult{Path: "t/testdata/m.go"}, Source: []byte("package main\n")}})
+	if len(list.Components) != 2 || list.Components[1].Unknown != "helm-template" || list.Components[1].Line != 3 {
+		t.Errorf("components %+v", list.Components)
+	}
+}
+
+func TestListComponentsBrokenYAMLMayHideAService(t *testing.T) {
+	for _, result := range []lang.Result{
+		{Dialect: "generic-yaml", Incomplete: true},
+		{Dialect: "kubernetes", Incomplete: true, SyntaxErrorCount: 1},
+	} {
+		list := ListComponents([]ComponentFile{{FileResult: view.FileResult{Path: "compose.yaml", Result: result}}})
+		for _, k := range list.Kinds {
+			if want := k.Kind == ComponentCompose || k.Kind == ComponentKubernetes; k.Partial != want {
+				t.Errorf("%s: %s partial %v", result.Dialect, k.Kind, k.Partial)
+			}
+		}
+	}
+}
+
+func TestListComponentsNamesARootMainWithoutItsMajorVersion(t *testing.T) {
+	for module, want := range map[string]string{"example.com/tool/v2": "tool", "example.com/tool": "tool", "example.com/v1": "v1"} {
+		list := ListComponents([]ComponentFile{
+			{FileResult: view.FileResult{Path: "go.mod", Result: lang.Result{Symbols: []lang.Symbol{{Kind: "GoModule", Name: module}}}}},
+			{FileResult: view.FileResult{Path: "main.go"}, Source: []byte("package main\n")},
+		})
+		if len(list.Components) != 1 || list.Components[0].Name != want {
+			t.Errorf("%s: %+v", module, list.Components)
+		}
+	}
+}
+
+func TestListComponentsSaysWhatItDidNotRead(t *testing.T) {
+	gone := func(name string) ComponentFile {
+		return ComponentFile{FileResult: view.FileResult{Path: name, Err: "unreadable"}}
+	}
+	list := ListComponents([]ComponentFile{gone("a/package.json"), gone("b.yaml"), gone("vendor/x/Cargo.toml"),
+		{FileResult: view.FileResult{Path: "c.go"}, Source: []byte("not go")},
+		{FileResult: view.FileResult{Path: "vendor/m/m.go"}, Source: []byte("package main\n")},
+		{FileResult: view.FileResult{Path: "g/m.go"}, Source: []byte("// Code generated by x. DO NOT EDIT.\n\npackage main\n")}})
+	got := map[string]ComponentKind{}
+	for _, k := range list.Kinds {
+		got[k.Kind] = k
+	}
+	for kind, partial := range map[string]bool{ComponentNPM: true, ComponentCompose: true, ComponentKubernetes: true,
+		ComponentGoMain: true, ComponentCargo: false} {
+		if got[kind].Partial != partial {
+			t.Errorf("%s partial %v", kind, got[kind].Partial)
+		}
+	}
+	if k := got[ComponentGoMain]; k.Count != 0 || k.Vendored != 1 || k.Generated != 1 {
+		t.Errorf("counted %+v", k)
+	}
+}

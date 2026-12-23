@@ -403,7 +403,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"mutants": "mutants", "archive": "extract", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "pack": "pack", "dossier": "dossier", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta",
+	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta", "catalog-diff": "catalog",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -691,13 +691,18 @@ exit "$rc"
 				}
 			}
 		}},
-		"links":             {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
-		"link-operands":     {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
-		"inventory":         {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
-		"treedelta":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
-		"resources":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
-		"pathfilters":       {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
-		"catalog-contract":  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
+		"links":            {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
+		"link-operands":    {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
+		"inventory":        {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
+		"treedelta":        {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
+		"resources":        {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
+		"pathfilters":      {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
+		"catalog-contract": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
+		"catalog-diff": {0, "catalog-diff", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"size"`) {
+				t.Errorf("catalog diff: %s", out)
+			}
+		}},
 		"capabilities":      {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
 		"dialects":          {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
 		"readability-rows":  {0, "rows", "jsonl", nil},
@@ -784,7 +789,7 @@ exit "$rc"
 			}
 		}},
 		"serve": {0, "serve", "jsonl", func(t *testing.T, out, _ string) {
-			if !strings.Contains(out, `"methods":["at","closure","describe","find","outline","window"]`) {
+			if !strings.Contains(out, `"methods":["at","closure","describe","find","outline","overlay","window"]`) {
 				t.Errorf("serve describe: %s", out)
 			}
 		}},
@@ -800,7 +805,7 @@ exit "$rc"
 		}},
 		"dossier": {0, "dossier", "json", func(t *testing.T, out, _ string) {
 			var doc dossierTestDoc
-			if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Sections) != 5 {
+			if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Sections) != 6 {
 				t.Errorf("dossier: %v", err)
 			}
 		}},

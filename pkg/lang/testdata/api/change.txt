@@ -6,6 +6,15 @@ and their composed graphs.
 CONSTANTS
 
 const (
+	ComponentGoMain     = "go-main"
+	ComponentNPM        = "npm"
+	ComponentCargo      = "cargo"
+	ComponentCompose    = "compose-service"
+	ComponentKubernetes = "kubernetes-workload"
+)
+    The kinds of a component. Provisional.
+
+const (
 	MutantPinToBranch = "pin-to-branch"
 	MutantDropDigest  = "drop-digest"
 	MutantRaiseGrant  = "raise-grant"
@@ -24,6 +33,10 @@ const (
 	PackDiffMaxBytes = 16 << 20
 )
     Limits of one diff.
+
+const ComponentFolderUnread = "folder-unread"
+    ComponentFolderUnread is the Err of a folder whose files are not known,
+    so every kind is partial. Provisional.
 
 
 FUNCTIONS
@@ -53,6 +66,61 @@ const (
 	Unknown Answer = "unknown"
 )
     The answers. Provisional.
+
+type Component struct {
+	Kind    string `json:"kind"`
+	Name    string `json:"name"`
+	Unknown string `json:"unknown,omitempty"`
+	Folder  string `json:"folder"`
+	Path    string `json:"path"`
+	Line    int    `json:"line"`
+	Origin  string `json:"origin,omitempty"`
+}
+    Component is one thing the tree declares. Name is empty when Unknown
+    says why. Origin is generated or vendored, and empty for any other file.
+    Provisional.
+
+type ComponentFile struct {
+	view.FileResult
+	Source []byte
+}
+    ComponentFile is one file already read. A Go file gives its Source. Any
+    other file gives the Result of its read, or why there is none in Result.Err.
+    Provisional.
+
+type ComponentKind struct {
+	Kind      string   `json:"kind"`
+	Partial   bool     `json:"partial"`
+	Count     int      `json:"count"`
+	Generated int      `json:"generated"`
+	Vendored  int      `json:"vendored"`
+	Unread    []string `json:"unread"`
+}
+    ComponentKind counts one kind. Count leaves out generated and vendored
+    components. A partial kind names the files that were not all read, and may
+    lack components. Provisional.
+
+type ComponentMatch struct {
+	From     Component `json:"from"`
+	To       Component `json:"to"`
+	Strategy string    `json:"strategy"`
+	Line     int       `json:"line"`
+}
+    ComponentMatch says that From may run what To builds. An equal image name
+    does not prove it. Provisional.
+
+type Components struct {
+	SchemaVersion int              `json:"schema_version"`
+	Kinds         []ComponentKind  `json:"kinds"`
+	Components    []Component      `json:"components"`
+	Candidates    []ComponentMatch `json:"candidates"`
+}
+    Components is the list of a tree. Provisional.
+
+func ListComponents(files []ComponentFile) Components
+    ListComponents lists the Go main packages, npm and Cargo packages,
+    Compose services and Kubernetes workloads of files, with the container-image
+    candidates between them. It reads nothing. Provisional.
 
 type Doc struct {
 	view.ReviewDoc

@@ -1,0 +1,6 @@
+services:
+  api:
+    build: .
+    image: registry.example/demo/api:1
+  "${EXTRA}":
+    image: busybox

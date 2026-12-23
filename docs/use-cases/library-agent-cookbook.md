@@ -398,7 +398,16 @@ fathom-lang catalog import -dir "$d/cat" -version 1.2.0 "$d/export.json" >/dev/n
 
 The answer says `widget_thing.old` is optional and deprecated at provider version 1.2.0.
 
-`catalog diff A[@VERSION] B[@VERSION]` (provisional) compares two imported versions of one provider. It lists added and removed types and attributes, and what became required, deprecated or sensitive. A `replacement_unknown` row means the catalog states no replacement fact. It never means the change is made in place.
+`catalog diff A[@VERSION] B[@VERSION]` (provisional) compares two imported versions of one provider. It lists added and removed types and attributes, and what became required, deprecated or sensitive. A `replacement_unknown` row means the catalog states no replacement fact. It never means the change is made in place. The output validates against `fathom-lang schema catalog-diff`.
+
+```sh recipe=catalog-diff
+d=$(mktemp -d)
+export_of() { printf '{"format_version":"1.0","provider_schemas":{"registry.opentofu.org/example/widget":{"provider":{"version":0,"block":{"attributes":{}}},"resource_schemas":{"widget_thing":{"version":1,"block":{"attributes":{%s}}}},"data_source_schemas":{}}}}\n' "$1"; }
+export_of '"name":{"type":"string","required":true}' > "$d/a.json"
+export_of '"name":{"type":"string","required":true},"size":{"type":"number","optional":true}' > "$d/b.json"
+cat="$d/cat/registry.opentofu.org_example_widget.v1.iaccat.zip"
+fathom-lang catalog import -dir "$d/cat" -version 1.0.0 "$d/a.json" >/dev/null && fathom-lang catalog import -dir "$d/cat" -version 1.1.0 "$d/b.json" >/dev/null && fathom-lang catalog diff "$cat@1.0.0" "$cat@1.1.0"; code=$?; rm -rf "$d"; exit $code
+```
 
 **Unknown here.** A catalog built from an export carries attributes, required, sensitive, deprecated and upgrade impact, and `replacement_facts` is `absent`: a deprecated attribute has no named replacement (`replacement` is null), which is not a proof there is none. The contract is for the versions in the catalog only: another version, or a type the export did not include, is an error, not a default.
 
@@ -1020,7 +1029,7 @@ The output validates against `fathom-lang schema mutants`.
 fathom-lang dossier
 ```
 
-The command (provisional) joins the `facts`, `sbom`, `inventory`, `check` and `cycles` reports. Each section holds its report as that verb prints it. It lists every file as `read`, `skipped` with a reason or `not_applicable`.
+The command (provisional) joins the `facts`, `sbom`, `inventory`, `check` and `cycles` reports. Each of those sections holds its report as that verb prints it. The `components` section lists Go main packages, npm and Cargo packages, Compose services and Kubernetes workloads with the line that declares each, and candidate image matches between them. A kind marked `partial` may lack components. It lists every file as `read`, `skipped` with a reason or `not_applicable`.
 
 **Unknown here.** A section's `coverage.state` is `unvouched` when any file was skipped, and `grounds` says why. A section with `unknown` has no report, and its files are all skipped. The command exits 1 when a read was incomplete.
 

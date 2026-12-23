@@ -1,0 +1,9 @@
+compose-service	.	${EXTRA}
+compose-service	.	api
+go-main	.	
+go-main	cmd/tool	
+kubernetes-workload	deploy	Deployment/api
+kubernetes-workload	deploy	Job/seed
+npm	libs/a	@demo/a
+npm	libs/b	
+cargo	crate	demo-crate

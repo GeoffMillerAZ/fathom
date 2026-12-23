@@ -10,13 +10,16 @@
     "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}}
   },
   "$defs": {
+    "componentKind": {"enum": ["go-main", "npm", "cargo", "compose-service", "kubernetes-workload"]},
+    "component": {"type": "object", "required": ["kind", "name", "folder", "path", "line"], "additionalProperties": false, "properties": {"kind": {"$ref": "#/$defs/componentKind"}, "name": {"type": "string"}, "unknown": {"type": "string"}, "folder": {"type": "string"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "origin": {"enum": ["generated", "vendored"]}}},
+    "components": {"type": "object", "required": ["schema_version", "kinds", "components", "candidates"], "additionalProperties": false, "properties": {"schema_version": {"const": 1}, "kinds": {"type": "array", "items": {"type": "object", "required": ["kind", "partial", "count", "generated", "vendored", "unread"], "additionalProperties": false, "properties": {"kind": {"$ref": "#/$defs/componentKind"}, "partial": {"type": "boolean"}, "count": {"type": "integer", "minimum": 0}, "generated": {"type": "integer", "minimum": 0}, "vendored": {"type": "integer", "minimum": 0}, "unread": {"type": "array", "items": {"type": "string"}}}}}, "components": {"type": "array", "items": {"$ref": "#/$defs/component"}}, "candidates": {"type": "array", "items": {"type": "object", "required": ["from", "to", "strategy", "line"], "additionalProperties": false, "properties": {"from": {"$ref": "#/$defs/component"}, "to": {"$ref": "#/$defs/component"}, "strategy": {"enum": ["written-name", "default-registry"]}, "line": {"type": "integer", "minimum": 1}}}}}},
     "paths": {"type": "array", "items": {"type": "string"}},
     "section": {
       "type": "object",
       "required": ["name", "schema", "coverage", "read", "skipped", "not_applicable", "report"],
       "additionalProperties": false,
       "properties": {
-        "name": {"enum": ["facts", "sbom", "inventory", "check", "cycles"]},
+        "name": {"enum": ["facts", "sbom", "inventory", "check", "cycles", "components"]},
         "schema": {"type": "string"},
         "coverage": {
           "type": "object",
@@ -42,7 +45,9 @@
         },
         "not_applicable": {"$ref": "#/$defs/paths"},
         "report": {"type": ["object", "null"]}
-      }
+      },
+      "if": {"properties": {"name": {"const": "components"}}},
+      "then": {"properties": {"report": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/components"}]}}}
     }
   }
 }

@@ -76,6 +76,9 @@ func TestDossierSectionsAreTheVerbsOutput(t *testing.T) {
 		if !slices.Equal(got, all) || s.Unknown != "" {
 			t.Errorf("%s counts %v, unknown %q", s.Name, got, s.Unknown)
 		}
+		if s.Name == "components" { // no verb of its own
+			continue
+		}
 		args := []string{s.Name, "-root", root}
 		if s.Name == "check" {
 			args = append(args, "--", "Dockerfile", "a.go", "bin.dat", "notes.xyz", "sub/b.py")
@@ -85,7 +88,7 @@ func TestDossierSectionsAreTheVerbsOutput(t *testing.T) {
 			t.Errorf("%s section differs from its verb:\n%s\n%s", s.Name, s.Report, own)
 		}
 	}
-	if want := []string{"facts", "sbom", "inventory", "check", "cycles"}; !slices.Equal(names, want) {
+	if want := []string{"facts", "sbom", "inventory", "check", "cycles", "components"}; !slices.Equal(names, want) {
 		t.Errorf("sections %v", names)
 	}
 	if bytes.Contains([]byte(out), []byte(root)) {
@@ -111,7 +114,8 @@ func TestDossierSectionsSayWhatEachReaderDid(t *testing.T) {
 		"facts": tree, "sbom": tree, "inventory": tree,
 		"check": "read=[a.go sub/b.py] skipped=[Dockerfile=not-checked bin.dat=not-checked " + links +
 			" notes.xyz=not-checked] na=[]",
-		"cycles": "read=[Dockerfile a.go sub/b.py] skipped=[" + links + "] na=[bin.dat notes.xyz]",
+		"cycles":     "read=[Dockerfile a.go sub/b.py] skipped=[" + links + "] na=[bin.dat notes.xyz]",
+		"components": "read=[a.go] skipped=[" + links + "] na=[Dockerfile bin.dat notes.xyz sub/b.py]",
 	} {
 		if got[name] != want {
 			t.Errorf("%s: %s, want %s", name, got[name], want)
@@ -189,5 +193,31 @@ func TestDossierIsTheSameElsewhereAndChangesWithAFile(t *testing.T) {
 	less, out := dossierOf(t, root)
 	if less.Provenance.Trees[0].TreeDigest == doc.Provenance.Trees[0].TreeDigest || out == one {
 		t.Error("removing a file left the tree digest or the document")
+	}
+}
+
+func TestDossierComponentsMatchTheirSchema(t *testing.T) {
+	root := dossierTree(t)
+	for name, body := range map[string]string{
+		"go.mod": "module example.com/demo\n", "cmd/x/main.go": "package main\n\nfunc main() {}\n",
+		"package.json": "{}\n", "compose.yaml": "services:\n  web:\n    image: busybox\n",
+	} {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	doc, out := dossierOf(t, root)
+	report := doc.Sections[len(doc.Sections)-1].Report
+	if err := validator(t, "dossier")([]byte(out)); err != nil {
+		t.Error(err)
+	}
+	for _, kind := range []string{`"go-main","name":"x"`, `"npm","name":""`, `"compose-service","name":"web"`} {
+		if !bytes.Contains(report, []byte(`"kind":`+kind)) {
+			t.Errorf("no %s in %s", kind, report)
+		}
 	}
 }

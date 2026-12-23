@@ -24,7 +24,7 @@ import (
 )
 
 const dossierUsage = `  fathom-lang dossier [-root DIR]
-      (provisional) one JSON document of the facts, sbom, inventory, check and cycles reports of the tree.
+      (provisional) one JSON document of the facts, sbom, inventory, check and cycles reports of the tree, and its components.
       Each section counts every file as read, skipped with a reason or not applicable, and carries its coverage.
       A report that failed reads unknown.
       A credential-shaped path is counted as skipped, path-withheld, and not listed. Exit 0 when every read was complete, 1 when one was not, 2 on misuse.`
@@ -119,6 +119,11 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 		return cmdCheck(ctx, slices.Concat(dir, []string{"--"}, regular), nil, w)
 	})
 	cycles := read("cycles", "cycles", func(w io.Writer) error { return cmdCycles(ctx, dir, w) })
+	components, partial, err := dossierComponents(ctx, repo, files)
+	if err != nil {
+		return err
+	}
+	incomplete = incomplete || partial
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -137,7 +142,7 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 	if err := dossierCycles(&cycles, regular, admitted); err != nil {
 		return err
 	}
-	doc, err := change.ComposeDossier(head, files, []change.DossierInput{facts, sbom, inventory, check, cycles})
+	doc, err := change.ComposeDossier(head, files, []change.DossierInput{facts, sbom, inventory, check, cycles, components})
 	if err != nil {
 		return err
 	}
