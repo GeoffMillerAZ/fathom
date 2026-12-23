@@ -74,7 +74,9 @@ func ReadNativeSyntax(e Extractor, dialect, relPath string, src []byte, readErr 
 	// These native routes read a YAML document even when dispatch or a
 	// manifest-specific decoder controls which symbols are returned.
 	switch dialect {
-	case "kubernetes", "docker-compose", "github-actions", "helm":
+	case "kubernetes":
+		return yamlSyntaxWith(src, collectionKeyLine)
+	case "docker-compose", "github-actions", "helm":
 		return yamlSyntax(src)
 	default:
 		return SyntaxReport{}
@@ -153,7 +155,11 @@ func syntaxPoint(src []byte, offset int) (line, column int) {
 // can refer to an authored key and is never carried into the syntax report.
 var yamlErrorLine = regexp.MustCompile(`^yaml: line ([0-9]+):`)
 
-func yamlSyntax(src []byte) SyntaxReport {
+func yamlSyntax(src []byte) SyntaxReport { return yamlSyntaxWith(src, nil) }
+
+// yamlSyntaxWith also reports the line refused names in a parsed document, or
+// 0 for none.
+func yamlSyntaxWith(src []byte, refused func(*yaml.Node) int) SyntaxReport {
 	r := cleanSyntax()
 	dec := yaml.NewDecoder(bytes.NewReader(src))
 	for {
@@ -170,7 +176,39 @@ func yamlSyntax(src []byte) SyntaxReport {
 			r.addError(line, 0, line)
 			return r
 		}
+		if refused == nil {
+			continue
+		}
+		if line := refused(&doc); line != 0 {
+			r.addError(line, 0, line)
+		}
 	}
+}
+
+// collectionKeyLine is the first line that uses a mapping or a sequence as a
+// key. YAML allows it and the Kubernetes decoder refuses the document. The
+// walk does not follow aliases, so each node is seen once.
+func collectionKeyLine(node *yaml.Node) int {
+	first := 0
+	stack := []*yaml.Node{node}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		for i, child := range n.Content {
+			stack = append(stack, child)
+			if n.Kind != yaml.MappingNode || i%2 != 0 {
+				continue
+			}
+			key := child
+			if key.Kind == yaml.AliasNode && key.Alias != nil {
+				key = key.Alias
+			}
+			if (key.Kind == yaml.MappingNode || key.Kind == yaml.SequenceNode) && (first == 0 || child.Line < first) {
+				first = child.Line
+			}
+		}
+	}
+	return first
 }
 
 func tomlSyntax(src []byte) SyntaxReport {
