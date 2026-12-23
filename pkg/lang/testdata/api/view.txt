@@ -22,6 +22,15 @@ from the bytes the caller supplies.
 CONSTANTS
 
 const (
+	TraceNoEqualTokens = "no-equal-tokens" // no symbol of the new tree is equal
+	TraceTie           = "tie"             // more than one holder of the body and signature
+	TraceNoBody        = "no-body"         // the declaration has no body value
+	TraceNoFingerprint = "no-fingerprint"  // the signature or context value is absent
+	TraceUnreadFile    = "unread-file"     // a file of the dialect was not read in full
+)
+    Unknown reasons of SymbolTrace: a closed set.
+
+const (
 	ReviewYes     = "yes"
 	ReviewNo      = "no"
 	ReviewUnknown = "unknown"
@@ -1107,6 +1116,51 @@ const (
 	StatusUnknown Status = "unknown"
 )
     The closed set of Status values.
+
+type SymbolMove struct {
+	From SymbolPosition `json:"from"`
+	To   SymbolPosition `json:"to"`
+}
+    SymbolMove claims equal tokens in another file, never intent.
+
+type SymbolPosition struct {
+	Identity DeltaIdentity `json:"identity"`
+	Path     string        `json:"path"`
+	Line     int           `json:"line"`
+	EndLine  int           `json:"end_line"`
+}
+    SymbolPosition is one declaration: its identity and where it is.
+
+type SymbolTrace struct {
+	// Same and Changed count symbols their file still declares. Uncompared
+	// counts those with a value absent on either side.
+	Same       int             `json:"same"`
+	Changed    int             `json:"changed"`
+	Uncompared int             `json:"uncompared"`
+	Moved      []SymbolMove    `json:"moved"`
+	Unknown    []SymbolUnknown `json:"unknown"`
+	// Unread names what was not read in full. Symbols only there are not listed.
+	Unread []SymbolUnread `json:"unread"`
+}
+    SymbolTrace says which Go and Python symbols moved between files of two
+    trees. It never reads a symbol as deleted.
+
+func TraceMovedSymbols(old, new []FileResult) SymbolTrace
+    TraceMovedSymbols traces the symbols of old that their file in new no longer
+    declares. Each side is the reading of a whole tree, unread paths included.
+
+type SymbolUnknown struct {
+	From   SymbolPosition `json:"from"`
+	Reason string         `json:"reason"`
+}
+    SymbolUnknown is a symbol gone from its old file with no proven new place.
+
+type SymbolUnread struct {
+	Side   string `json:"side"`
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    SymbolUnread is a path of one side, "old" or "new", that was not read.
 
 type TreeOptions struct {
 	Workers      int

@@ -20,6 +20,7 @@ type treeDeltaReport struct {
 	SchemaVersion int         `json:"schema_version"`
 	TreeDigests   treeDigests `json:"tree_digests"`
 	view.DeltaResult
+	Symbols *view.SymbolTrace `json:"symbols,omitempty"`
 }
 
 // treeDigests names each root by lang.DigestTree. A side with no digest
@@ -42,6 +43,7 @@ var errTreeDeltaIncomplete = errors.New("tree delta incomplete; see refused, ski
 func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("treedelta", flag.ContinueOnError)
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
+	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -50,6 +52,13 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	}
 	result, digests := treeDeltaRead(ctx, flags.Arg(0), flags.Arg(1), *listUnchanged, 0, true)
 	report := treeDeltaReport{SchemaVersion: schemaVersion, TreeDigests: digests, DeltaResult: result}
+	if *symbols {
+		trace, err := traceTreeSymbols(ctx, flags.Arg(0), flags.Arg(1), result)
+		if err != nil {
+			return err
+		}
+		report.Symbols = &trace
+	}
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
@@ -57,6 +66,32 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 		return errTreeDeltaIncomplete
 	}
 	return nil
+}
+
+// traceTreeSymbols reads both trees and traces the symbols that moved. A root
+// the delta refused is not read again and stays unread.
+func traceTreeSymbols(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (view.SymbolTrace, error) {
+	memory, err := parseSize(defaultMaxMemory)
+	if err != nil {
+		return view.SymbolTrace{}, err
+	}
+	ctx, stop := supervisedInterrupt(ctx)
+	defer stop()
+	read := func(path, refused string) []view.FileResult {
+		var root *os.Root
+		if refused == "" {
+			root, refused = openDeltaRoot(path)
+		}
+		if refused != "" {
+			return []view.FileResult{{Path: ".", Err: refused}}
+		}
+		defer root.Close()
+		ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+		defer cancel()
+		files, _, _ := readTreeFiles(ctx, root, defaultTreeLimits(), memory)
+		return files
+	}
+	return view.TraceMovedSymbols(read(oldPath, delta.Old.Refused), read(newPath, delta.New.Refused)), nil
 }
 
 // treeDelta opens both roots and compares them; zero workers takes the
