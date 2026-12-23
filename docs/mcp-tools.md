@@ -49,6 +49,8 @@ The [standalone language CLI](use-cases/lang-library.md#from-a-shell) documents
 
 The `facts`, `review`, `sbom` and `closure` outputs carry a provisional provenance header. It names the reader identity and the tree and input digests. `fathom-lang review -sarif` and `fathom-lang boundaries --sarif` (provisional) print SARIF 2.1.0 with that header in the run properties and unknowns as result kind `open`.
 
+`fathom-lang review -graph OLD NEW` (provisional) adds the diff of the two dependency graphs to the review. It has no MCP tool.
+
 `fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It joins Go and npm packages by ecosystem and written name, and marks each such arc `version_match: unknown`. It has no MCP tool. `fathom-lang closure -rows` (provisional) prints the walk as JSON Lines rows, also with no MCP tool.
 
 `fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.

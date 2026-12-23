@@ -253,6 +253,41 @@ func TestComposeClosure(t *testing.T) {
 	}
 }
 
+// LP2-44: pkg/lang/change sits above compose and view. It imports those two
+// outside the standard library and links nothing they do not link.
+func TestChangeClosure(t *testing.T) {
+	const module = "github.com/geoffmilleraz/fathom/"
+	const self = module + "pkg/lang/change"
+	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang/view"}
+	pkgs := goListDeps(t, "./change", self)
+	forbidden, _ := forbiddenProblems(pkgs)
+	for _, problem := range forbidden {
+		t.Error(problem)
+	}
+	linked := map[string]bool{self: true}
+	for _, dep := range []struct{ dir, path string }{{"../depgraph/compose", allowed[0]}, {"./view", allowed[1]}} {
+		for _, p := range goListDeps(t, dep.dir, dep.path) {
+			linked[p.ImportPath] = true
+		}
+	}
+	for _, p := range pkgs {
+		if !linked[p.ImportPath] {
+			t.Errorf("pkg/lang/change reaches %s, which no allowed import does", p.ImportPath)
+		}
+	}
+	cmd := exec.Command("go", "list", "-e", "-f", "{{join .Imports \"\\n\"}}", "./change")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("go list ./change: %v", err)
+	}
+	for _, imp := range strings.Fields(string(out)) {
+		if strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") && !slices.Contains(allowed, imp) {
+			t.Errorf("pkg/lang/change imports %s: not in its allowed set", imp)
+		}
+	}
+}
+
 // pkg/lang/coverage is a leaf: it imports the standard library only.
 func TestCoverageClosure(t *testing.T) {
 	const self = "github.com/geoffmilleraz/fathom/pkg/lang/coverage"

@@ -18,7 +18,7 @@
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
 //	    [-deadline DURATION] [-max-memory SIZE]
-//	fathom-lang review [-old-label L] [-new-label L] OLD NEW
+//	fathom-lang review [-old-label L] [-new-label L] [-graph] OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
 //	fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
@@ -100,7 +100,7 @@ const usage = `usage:
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
   fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE]   (provisional)
-  fathom-lang review [-old-label L] [-new-label L] [-sarif] OLD NEW
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] OLD NEW
   fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE] PATH[#KEY]...
@@ -212,6 +212,8 @@ path with its reason), files (added, removed, changed, moved), changed_files (di
 symbols (exact Go token changes, residual counts, files not compared), inputs (pin class changes and weakening),
 resources (attribute class changes, unranked) and properties (yes, no or unknown each). It reads no version control,
 no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.
+With -graph (provisional) review adds "graph", the same section treedelta -graph prints, and exits 1 when it is
+unknown. It takes OLD and NEW only, without -sarif, -base or -diff.
 fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and
 prints {"schema_version":1,"complete",...} with paths, SHA-256 digests and reason codes, never file text. A path
 is added, removed or changed by its identity: kind, executable bit and the digest of its bytes or of a symlink's

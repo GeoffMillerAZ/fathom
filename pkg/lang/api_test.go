@@ -26,6 +26,7 @@ func TestLangAPISnapshot(t *testing.T) {
 		{"./view", "view.txt"},
 		{"./supervise", "supervise.txt"},
 		{"../depgraph/compose", "compose.txt"},
+		{"./change", "change.txt"},
 		{"./coverage", "factcoverage.txt"},
 		{"./export", "export.txt"},
 		{"../../examples/usecases", "usecases.txt"},

@@ -1,0 +1,33 @@
+package change // import "github.com/geoffmilleraz/fathom/pkg/lang/change"
+
+Package change is provisional: operators that need both the views of two trees
+and their composed graphs.
+
+TYPES
+
+type Doc struct {
+	view.ReviewDoc
+	Graph *Graph `json:"graph"`
+}
+    Doc is view's review document with what changed in the graphs. Provisional.
+
+func ReviewTrees(in Trees) (Doc, error)
+    ReviewTrees returns view.Review of the two trees joined with
+    compose.DiffGraphs of their graphs. It reads nothing. Provisional.
+
+type Graph struct {
+	*compose.GraphDelta
+	Unknown string `json:"unknown,omitempty"`
+}
+    Graph is what changed in the graphs of two trees. When a tree's graph was
+    not built it has no rows, and Unknown gives the reason. Provisional.
+
+type Trees struct {
+	Review       view.ReviewInput
+	Old, New     *compose.Graph
+	GraphUnknown string
+}
+    Trees is what ReviewTrees joins: the view review input of two trees and
+    their graphs, built with the same options. GraphUnknown says why a graph was
+    not built. Provisional.
+

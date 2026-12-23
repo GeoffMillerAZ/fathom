@@ -14,6 +14,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/internal/repofacts"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -23,7 +24,8 @@ import (
 type reviewReport struct {
 	SchemaVersion int `json:"schema_version"`
 	view.ReviewDoc
-	Provenance *provenance `json:"provenance,omitempty"`
+	Graph      *change.Graph `json:"graph,omitempty"`
+	Provenance *provenance   `json:"provenance,omitempty"`
 }
 
 var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
@@ -42,6 +44,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0 instead of JSON (provisional)")
 	base := flags.String("base", "", "tree a unified diff applies to, with -diff, in place of OLD and NEW (provisional)")
 	diff := flags.String("diff", "", "unified diff file applied to -base in memory; nothing is written (provisional)")
+	graph := flags.Bool("graph", false, "also compare the dependency graphs of OLD and NEW (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -54,6 +57,8 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	}
 	patched := *base != "" || *diff != ""
 	switch {
+	case *graph && (patched || *sarif):
+		return usageError{errors.New("review -graph takes OLD and NEW and prints JSON, without -sarif, -base or -diff")}
 	case patched && (*base == "" || *diff == "" || flags.NArg() != 0):
 		return usageError{errors.New("review -base DIR -diff FILE takes both flags and no OLD or NEW")}
 	case !patched && flags.NArg() != 2:
@@ -77,7 +82,18 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		refusal = newSource.refusal
 	}
 	defer newSource.close()
-	doc, err := reviewFrom(ctx, oldPath, newSource, *oldLabel, *newLabel, memory)
+	in2, err := reviewFrom(ctx, oldPath, newSource, *oldLabel, *newLabel, memory)
+	var doc view.ReviewDoc
+	var graphed *change.Graph
+	switch {
+	case err != nil:
+	case *graph:
+		var joined change.Doc
+		joined, err = reviewGraph(ctx, oldPath, newPath, in2)
+		doc, graphed = joined.ReviewDoc, joined.Graph
+	default:
+		doc = view.Review(in2)
+	}
 	var header *provenance
 	if err == nil {
 		header, err = newProvenance(ctx, flags, provenanceSource{name: "old", dir: oldPath},
@@ -93,7 +109,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if *sarif {
 		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc))
 	} else {
-		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc, Provenance: header})
+		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc, Graph: graphed, Provenance: header})
 	}
 	if err != nil {
 		return err
@@ -102,7 +118,19 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		// The message carries the file section and diff line.
 		return fmt.Errorf("%w: %w", errReviewIncomplete, refusal)
 	}
+	if graphed != nil && graphed.Unknown != "" {
+		return errReviewIncomplete
+	}
 	return reviewExit(doc)
+}
+
+// reviewGraph joins the review with the diff of the two roots' graphs.
+func reviewGraph(ctx context.Context, oldPath, newPath string, in view.ReviewInput) (change.Doc, error) {
+	graphs, unknown, err := loadTreeGraphs(ctx, oldPath, newPath, in.Delta)
+	if err != nil {
+		return change.Doc{}, err
+	}
+	return change.ReviewTrees(change.Trees{Review: in, Old: graphs[0], New: graphs[1], GraphUnknown: unknown})
 }
 
 // reviewExit is the verb's exit: 1 when the delta was incomplete, a limit
@@ -239,26 +267,30 @@ func reviewKilledReason(why string) string {
 }
 
 func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
-	return reviewFrom(ctx, oldPath, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
+	in, err := reviewFrom(ctx, oldPath, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
+	if err != nil {
+		return view.ReviewDoc{}, err
+	}
+	return view.Review(in), nil
 }
 
 // reviewFrom reviews the OLD directory against the NEW side.
-func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
+func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewInput, error) {
 	if memory == 0 {
 		var err error
 		if memory, err = parseSize(defaultMaxMemory); err != nil {
-			return view.ReviewDoc{}, err
+			return view.ReviewInput{}, err
 		}
 	}
-	refused := func(side, reason string) (view.ReviewDoc, error) {
-		return view.Review(view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot(side, reason)}), nil
+	refused := func(side, reason string) (view.ReviewInput, error) {
+		return view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot(side, reason)}, nil
 	}
 	if newSource.refused != "" {
 		return refused("new", newSource.refused)
 	}
 	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: newSource.delta(ctx, oldPath)}
 	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
-		return view.Review(in), nil
+		return in, nil
 	}
 	oldRoot, reason := openDeltaRoot(oldPath)
 	if reason != "" {
@@ -275,7 +307,7 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 	}
 	depsReader, err := deps.New()
 	if err != nil {
-		return view.ReviewDoc{}, err
+		return view.ReviewInput{}, err
 	}
 	measured := map[string]bool{}
 	for _, d := range depsReader.Dialects() {
@@ -331,7 +363,7 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 		reviewBeforeSecond()
 	}
 	reviewSecondReadings(&in, oldSide, newSide)
-	return view.Review(in), nil
+	return in, nil
 }
 
 // reviewBeforeSecond is a test seam that runs before E3's second readings.

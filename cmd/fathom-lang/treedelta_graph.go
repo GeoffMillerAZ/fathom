@@ -4,27 +4,37 @@ import (
 	"context"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// graphSection is what changed in the dependency graphs of two trees. When a
-// root was not read it has no rows, and Unknown gives the reason.
-type graphSection struct {
-	*compose.GraphDelta
-	Unknown string `json:"unknown,omitempty"`
-}
-
-// diffTreeGraphs builds the graph closure walks by default for each root and
-// compares the two.
-func diffTreeGraphs(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (*graphSection, error) {
-	memory, err := parseSize(defaultMaxMemory)
+// diffTreeGraphs compares the dependency graphs of the two roots.
+func diffTreeGraphs(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (*change.Graph, error) {
+	graphs, unknown, err := loadTreeGraphs(ctx, oldPath, newPath, delta)
 	if err != nil {
 		return nil, err
 	}
-	reader, err := deps.New()
+	if unknown != "" {
+		return &change.Graph{Unknown: unknown}, nil
+	}
+	out, err := compose.DiffGraphs(graphs[0], graphs[1])
 	if err != nil {
 		return nil, err
+	}
+	return &change.Graph{GraphDelta: &out}, nil
+}
+
+// loadTreeGraphs builds the graph closure walks by default for each root. When
+// a root was not read it gives the reason in place of the graphs.
+func loadTreeGraphs(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (graphs [2]*compose.Graph, unknown string, err error) {
+	memory, err := parseSize(defaultMaxMemory)
+	if err != nil {
+		return graphs, "", err
+	}
+	reader, err := deps.New()
+	if err != nil {
+		return graphs, "", err
 	}
 	load := func(path string) (*compose.Graph, string, error) {
 		root, refused := openDeltaRoot(path)
@@ -46,20 +56,15 @@ func diffTreeGraphs(ctx context.Context, oldPath, newPath string, delta view.Del
 		}
 		return graph, "", nil
 	}
-	var graphs [2]*compose.Graph
 	for i, side := range [2]struct{ path, refused string }{{oldPath, delta.Old.Refused}, {newPath, delta.New.Refused}} {
 		if side.refused == "" {
 			if graphs[i], side.refused, err = load(side.path); err != nil {
-				return nil, err
+				return graphs, "", err
 			}
 		}
 		if side.refused != "" {
-			return &graphSection{Unknown: side.refused}, nil
+			return [2]*compose.Graph{}, side.refused, nil
 		}
 	}
-	out, err := compose.DiffGraphs(graphs[0], graphs[1])
-	if err != nil {
-		return nil, err
-	}
-	return &graphSection{GraphDelta: &out}, nil
+	return graphs, "", nil
 }

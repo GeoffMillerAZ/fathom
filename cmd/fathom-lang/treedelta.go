@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -23,7 +24,7 @@ type treeDeltaReport struct {
 	Symbols *view.SymbolTrace `json:"symbols,omitempty"`
 	Facts   *view.FactDelta   `json:"facts,omitempty"`
 	Locks   *lockSection      `json:"locks,omitempty"`
-	Graph   *graphSection     `json:"graph,omitempty"`
+	Graph   *change.Graph     `json:"graph,omitempty"`
 }
 
 // treeDigests names each root by lang.DigestTree. A side with no digest

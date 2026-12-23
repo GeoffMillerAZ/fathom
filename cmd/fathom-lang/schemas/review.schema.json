@@ -16,11 +16,27 @@
     "resources": { "type": "array", "items": { "$ref": "#/$defs/Resource" } },
     "resources_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
     "syntax": { "type": "array", "items": { "$ref": "#/$defs/SyntaxEntry" } },
-    "properties": { "$ref": "#/$defs/Properties" }
+    "properties": { "$ref": "#/$defs/Properties" },
+    "graph": { "$ref": "#/$defs/Graph" }
   },
   "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties"],
   "additionalProperties": false,
   "$defs": {
+    "Graph": {
+      "type": "object",
+      "description": "With -graph (provisional), what changed in the dependency graphs of the two trees. A tree whose graph was not built gives unknown and no rows.",
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/GraphNode" } },
+        "arcs": { "type": "array", "items": { "$ref": "#/$defs/GraphArc" } },
+        "coverage": { "type": "array", "items": { "$ref": "#/$defs/GraphCoverage" } },
+        "unknown": { "type": "string", "minLength": 1 }
+      },
+      "oneOf": [{ "required": ["nodes", "arcs", "coverage"] }, { "required": ["unknown"] }],
+      "additionalProperties": false
+    },
+    "GraphNode": {"type": "object", "properties": {"id": {"type": "string"}, "change": {"enum": ["added", "removed", "unknown"]}, "side": {"enum": ["old", "new"]}, "reasons": {"type": "array", "items": {"type": "string"}}}, "required": ["id", "change", "side"], "additionalProperties": false},
+    "GraphArc": {"type": "object", "properties": {"from": {"type": "string"}, "to": {"type": "string"}, "kind": {"type": "string"}, "detail": {"type": "string"}, "line": {"type": "integer", "minimum": 0}, "change": {"enum": ["added", "removed", "unknown"]}, "side": {"enum": ["old", "new"]}, "reasons": {"type": "array", "items": {"type": "string"}}}, "required": ["from", "to", "kind", "detail", "line", "change", "side"], "additionalProperties": false},
+    "GraphCoverage": {"type": "object", "properties": {"scope": {"type": "string"}, "family": {"type": "string"}, "state": {"type": "string"}, "grounds": {"type": ["array", "null"], "items": {"type": "string"}}}, "required": ["scope", "family", "state", "grounds"], "additionalProperties": false},
     "Provenance": {"type": "object", "properties": {"reader_identity": {"$ref": "#/$defs/ReaderIdentity"}, "binary_digest": {"type": "string"}, "binary_digest_unknown": {"type": "string"}, "trees": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceTree"}}}, "required": ["reader_identity", "trees"], "additionalProperties": false},
     "ReaderIdentity": {"type": "object", "properties": {"library_version": {"type": "string"}, "capability_matrix_digest": {"type": "string"}, "catalog_digest": {"type": "string"}, "options_digest": {"type": "string"}, "digest": {"type": "string"}, "unknown": {"type": "string"}}, "additionalProperties": false},
     "ProvenanceTree": {"type": "object", "properties": {"name": {"type": "string"}, "tree_digest": {"type": "string"}, "unknown": {"type": "string"}, "inputs": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceInput"}}}, "additionalProperties": false},
