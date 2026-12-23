@@ -614,6 +614,10 @@ type Link struct {
 	// the link has no local operand (a remote reference) or the family
 	// records none (Kubernetes, Kustomize).
 	Operands []LinkOperand `json:"operands,omitempty"`
+	// Range is the whole link as written, and Fragment reports a fragment in
+	// its destination without the text. Only the markdown family sets them.
+	Range    *lang.SourceRange `json:"range,omitempty"`
+	Fragment bool              `json:"fragment,omitempty"`
 }
     Link is a cross-file candidate supported by the supplied source results.
     An unknown has a nil To and carries a reason. A linked or candidate link

@@ -6,6 +6,7 @@ import (
 	"html"
 	"net/url"
 	"path"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/yuin/goldmark"
 	goldast "github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
@@ -392,6 +394,134 @@ func mdHTMLLinks(links []mdLink, src []byte, start int, seg []byte) []mdLink {
 		links = append(links, mdLink{dest: html.UnescapeString(dest), line: 1 + bytes.Count(src[:start+m[0]], []byte{'\n'})})
 	}
 	return links
+}
+
+// MarkdownLocalLink is one local link that is not an image: a destination
+// with no scheme that names a path. Start and End are the byte offsets of the
+// link as written. Target is repository-relative and unescaped, "" when
+// Outside: the destination leaves the repository. Slash reports a written
+// trailing slash, which names a directory.
+type MarkdownLocalLink struct {
+	Start, End               int
+	Target                   string
+	Fragment, Outside, Slash bool
+}
+
+var mdHTMLImg = regexp.MustCompile(`(?i)<img\s[^>]*?\bsrc\s*=`)
+
+// mdEndRecorder is goldmark's link parser, noting where each link ends.
+type mdEndRecorder struct {
+	parser.InlineParser
+	ends map[goldast.Node]int
+}
+
+func (r mdEndRecorder) Parse(parent goldast.Node, block text.Reader, pc parser.Context) goldast.Node {
+	n := r.InlineParser.Parse(parent, block, pc)
+	if link, ok := n.(*goldast.Link); ok {
+		_, at := block.Position()
+		r.ends[link] = at.Start
+	}
+	return n
+}
+
+// CloseBlock forwards to the wrapped parser, which drops its open labels.
+func (r mdEndRecorder) CloseBlock(parent goldast.Node, block text.Reader, pc parser.Context) {
+	if c, ok := r.InlineParser.(parser.CloseBlocker); ok {
+		c.CloseBlock(parent, block, pc)
+	}
+}
+
+// MarkdownLocalLinks is every local link of one Markdown file in source
+// order, and the number of image destinations, which are not read.
+func MarkdownLocalLinks(relPath string, src []byte) ([]MarkdownLocalLink, int) {
+	src = blankFrontMatter(src)
+	ends := map[goldast.Node]int{}
+	inline := parser.DefaultInlineParsers()
+	linkType := reflect.TypeOf(parser.NewLinkParser())
+	for i, p := range inline {
+		if reflect.TypeOf(p.Value) == linkType {
+			inline[i].Value = mdEndRecorder{p.Value.(parser.InlineParser), ends}
+		}
+	}
+	doc := parser.NewParser(
+		parser.WithBlockParsers(parser.DefaultBlockParsers()...),
+		parser.WithInlineParsers(inline...),
+		parser.WithParagraphTransformers(parser.DefaultParagraphTransformers()...),
+	).Parse(text.NewReader(src))
+
+	var out []MarkdownLocalLink
+	images := 0
+	add := func(dest string, start, end int) {
+		if l, ok := markdownLocalTarget(relPath, dest); ok {
+			l.Start, l.End = start, end
+			out = append(out, l)
+		}
+	}
+	readHTML := func(segments *text.Segments) {
+		inComment := false
+		for i := 0; i < segments.Len(); i++ {
+			seg := segments.At(i)
+			var masked []byte
+			masked, inComment = mdMaskComments(seg.Value(src), inComment)
+			images += len(mdHTMLImg.FindAll(masked, -1))
+			for _, m := range mdHTMLHref.FindAllSubmatchIndex(masked, -1) {
+				from, to := m[2], m[3]
+				if from < 0 {
+					from, to = m[4], m[5]
+				}
+				add(html.UnescapeString(string(masked[from:to])), seg.Start+m[0], seg.Start+m[1])
+			}
+		}
+	}
+	goldast.Walk(doc, func(n goldast.Node, entering bool) (goldast.WalkStatus, error) {
+		if !entering {
+			return goldast.WalkContinue, nil
+		}
+		switch v := n.(type) {
+		case *goldast.Image:
+			images++
+		case *goldast.Link:
+			add(string(v.Destination), v.Pos(), ends[v])
+		case *goldast.HTMLBlock:
+			readHTML(v.Lines())
+		case *goldast.RawHTML:
+			readHTML(v.Segments)
+		}
+		return goldast.WalkContinue, nil
+	}) //nolint:errcheck — the walker func returns no error
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Start < out[j].Start })
+	return out, images
+}
+
+// markdownLocalTarget reads one destination. ok is false for a destination
+// with a scheme or a host, and for one that names no path (empty, or only a
+// fragment or query of the file itself).
+func markdownLocalTarget(relPath, dest string) (MarkdownLocalLink, bool) {
+	var l MarkdownLocalLink
+	p := strings.TrimSpace(dest)
+	if strings.HasPrefix(p, "//") || mdScheme.MatchString(p) {
+		return l, false
+	}
+	p, _, l.Fragment = strings.Cut(p, "#")
+	p, _, _ = strings.Cut(p, "?")
+	if u, err := url.PathUnescape(p); err == nil {
+		p = u
+	}
+	if p == "" {
+		return l, false
+	}
+	l.Slash = strings.HasSuffix(p, "/")
+	if strings.HasPrefix(p, "/") {
+		p = path.Clean(strings.TrimLeft(p, "/"))
+	} else {
+		p = path.Join(path.Dir(relPath), p)
+	}
+	if p == ".." || strings.HasPrefix(p, "../") {
+		l.Outside = true
+	} else {
+		l.Target = p
+	}
+	return l, true
 }
 
 var mdScheme = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)

@@ -44,6 +44,10 @@ type Link struct {
 	// the link has no local operand (a remote reference) or the family
 	// records none (Kubernetes, Kustomize).
 	Operands []LinkOperand `json:"operands,omitempty"`
+	// Range is the whole link as written, and Fragment reports a fragment in
+	// its destination without the text. Only the markdown family sets them.
+	Range    *lang.SourceRange `json:"range,omitempty"`
+	Fragment bool              `json:"fragment,omitempty"`
 }
 
 // LinkOperand is one operand of a link. Role is path (an include, an
@@ -100,6 +104,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: "github-actions", join: githubActionsLinks},
 	{family: "kubernetes", join: kubernetesLinks},
 	{family: "kustomize", join: kustomizeLinks},
+	{family: "markdown", joinTree: markdownLinks},
 }
 
 // LinkFamilies lists the implemented family joiners.
@@ -145,8 +150,16 @@ func compareLinks(a, b Link) int {
 		cmp.Compare(a.Status, b.Status), cmp.Compare(a.Reason, b.Reason),
 		cmp.Compare(at.Path, bt.Path), cmp.Compare(at.Key, bt.Key),
 		slices.CompareFunc(a.Checks, b.Checks, compareLinkChecks),
-		compareFirstOperand(a.Operands, b.Operands),
+		compareFirstOperand(a.Operands, b.Operands), compareStart(a.Range, b.Range),
 	)
+}
+
+// compareStart orders two links of one line by their first byte.
+func compareStart(a, b *lang.SourceRange) int {
+	if a == nil || b == nil {
+		return 0
+	}
+	return cmp.Compare(a.StartByte, b.StartByte)
 }
 
 // compareFirstOperand breaks a tie on the first operand's start byte, then

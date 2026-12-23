@@ -119,6 +119,24 @@ type Result struct {
 	// decoded from JSON, or built by hand, has none. Nil when the Reader
 	// did not compute it.
 	Joins *Joins `json:"-"`
+	// MarkdownLinks is every local link of a Markdown file that is not an
+	// image, in source order, and MarkdownImages the number of image
+	// destinations, which are not read. Neither is serialized: a Result that
+	// crossed a process as JSON has lost both.
+	MarkdownLinks  []MarkdownLink `json:"-"`
+	MarkdownImages int            `json:"-"`
+}
+
+// MarkdownLink is one local Markdown link. Target is repository-relative and
+// unescaped, "" when Outside: the destination leaves the repository.
+// Fragment reports a fragment without its text, and TrailingSlash a written
+// trailing slash, which names a directory.
+type MarkdownLink struct {
+	Range         SourceRange `json:"range"`
+	Target        string      `json:"target,omitempty"`
+	Outside       bool        `json:"outside,omitempty"`
+	Fragment      bool        `json:"fragment,omitempty"`
+	TrailingSlash bool        `json:"trailing_slash,omitempty"`
 }
 
 // SyntaxError is a parser observation with 1-based positions. A zero

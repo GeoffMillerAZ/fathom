@@ -21,11 +21,37 @@ import (
 
 type linkSkip = view.TreeSkip
 
+// linkChildResult is what the links child sends: the result and the fields
+// its JSON form leaves out.
+type linkChildResult struct {
+	lang.Result
+	MarkdownLinks  []lang.MarkdownLink `json:"markdown_links,omitempty"`
+	MarkdownImages int                 `json:"markdown_images,omitempty"`
+}
+
+func linkChildEntry(path string, r *lang.Result) entry[*linkChildResult] {
+	if r == nil {
+		return entry[*linkChildResult]{Path: path}
+	}
+	return entry[*linkChildResult]{Path: path, Result: &linkChildResult{*r, r.MarkdownLinks, r.MarkdownImages}}
+}
+
+func (e *linkChildResult) result() *lang.Result {
+	if e == nil {
+		return nil
+	}
+	r := e.Result
+	r.MarkdownLinks, r.MarkdownImages = e.MarkdownLinks, e.MarkdownImages
+	return &r
+}
+
 type linksReport struct {
 	SchemaVersion int         `json:"schema_version"`
 	Links         []view.Link `json:"links"`
 	FilesRead     int         `json:"files_read"`
 	Skipped       []linkSkip  `json:"skipped"`
+	// MarkdownImages counts the image destinations, which are not joined.
+	MarkdownImages int `json:"markdown_images,omitempty"`
 }
 
 type linkLimits struct {
@@ -81,6 +107,11 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		links = slices.DeleteFunc(links, func(link view.Link) bool { return link.Family != *family })
 	}
 	report := linksReport{SchemaVersion: schemaVersion, Links: links, FilesRead: filesRead, Skipped: skipped}
+	if *family == "" || *family == "markdown" {
+		for _, file := range results {
+			report.MarkdownImages += file.Result.MarkdownImages
+		}
+	}
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
@@ -111,22 +142,22 @@ type linkSource struct {
 }
 
 func serveLinksChild(ctx context.Context, memory uint64, in io.Reader, out io.Writer) error {
-	return serveChild(ctx, memory, in, out, func(header childHeader) (func(context.Context, string) (fileResult, error), func(), error) {
+	return serveChild(ctx, memory, in, out, func(header childHeader) (func(context.Context, string) (entry[*linkChildResult], error), func(), error) {
 		reader, err := lang.New()
 		if err != nil {
 			return nil, nil, err
 		}
-		read := func(ctx context.Context, request string) (fileResult, error) {
+		read := func(ctx context.Context, request string) (entry[*linkChildResult], error) {
 			var src linkSource
 			if err := json.Unmarshal([]byte(request), &src); err != nil || !fs.ValidPath(src.Path) ||
 				len(src.Src) > lang.DefaultMaxFileBytes {
-				return fileResult{}, errors.New("invalid supervised links input")
+				return entry[*linkChildResult]{}, errors.New("invalid supervised links input")
 			}
 			if beforeRead != nil {
 				beforeRead(src.Path)
 			}
 			result, err := reader.Extract(ctx, lang.File{Path: src.Path, Src: src.Src, Siblings: header.Siblings})
-			return fileResult{Path: src.Path, Result: &result}, err
+			return linkChildEntry(src.Path, &result), err
 		}
 		return read, func() { reader.Close() }, nil
 	})
@@ -137,14 +168,19 @@ func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory
 	return readTreeFilesFrom(ctx, repo, paths, skipped, limits, memory)
 }
 
-func newTreeSupervisor(memory uint64, siblings []string) supervisor[*lang.Result] {
-	return supervisor[*lang.Result]{
+func newTreeSupervisor(memory uint64, siblings []string) supervisor[*linkChildResult] {
+	return supervisor[*linkChildResult]{
 		deadline: linksDeadline, memory: memory, sibs: siblings,
-		task: task[*lang.Result]{
+		task: task[*linkChildResult]{
 			childArgs: func(_ string, memory uint64) []string {
 				return []string{"links", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
 			},
-			killed: killedResult, abandoned: abandoned,
+			killed: func(path, why string) entry[*linkChildResult] {
+				return linkChildEntry(path, killedResult(path, why).Result)
+			},
+			abandoned: func(e entry[*linkChildResult]) bool {
+				return abandoned(fileResult{Path: e.Path, Result: e.Result.result()})
+			},
 		},
 	}
 }
@@ -195,7 +231,7 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 	return results, skippedPaths, filesRead
 }
 
-func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*lang.Result]) (*lang.Result, string) {
+func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, string) {
 	src, err := budget.readFile(repo, name)
 	switch {
 	case ctx.Err() != nil:
@@ -215,7 +251,7 @@ func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *lin
 	if err != nil && ctx.Err() != nil {
 		return nil, treeContextReason(ctx)
 	}
-	return linkReadReason(entry, err)
+	return linkReadReason(fileResult{Path: entry.Path, Error: entry.Error, Result: entry.Result.result()}, err)
 }
 
 // linkReadReason is the result a tree read keeps for one supervised read and the reason it lists the path under

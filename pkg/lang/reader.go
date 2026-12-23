@@ -381,6 +381,9 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		res.fillSyntax(syntax)
 	}
 	res.withhold(r.dialectKind(res.Dialect))
+	if _, isMarkdown := ex.Extractor.(*extractor.MarkdownExtractor); isMarkdown {
+		res.fillMarkdownLinks(path, f.Src)
+	}
 	if _, isGo := ex.Extractor.(*extractor.GoExtractor); isGo {
 		res.refineGoTypes(f.Src)
 		res.bindGoDocs(f.Src)
@@ -389,6 +392,19 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	res.addSiblingNote(path, f.Siblings)
 	res.setJoins(seed, res.sort())
 	return res, nil
+}
+
+func (res *Result) fillMarkdownLinks(path string, src []byte) {
+	links, images := extractor.MarkdownLocalLinks(path, src)
+	res.MarkdownImages = images
+	index := NewSourceIndex(src)
+	for _, l := range links {
+		if at, ok := index.Range(l.Start, l.End); ok {
+			res.MarkdownLinks = append(res.MarkdownLinks, MarkdownLink{
+				Range: at, Target: l.Target, Outside: l.Outside, Fragment: l.Fragment, TrailingSlash: l.Slash,
+			})
+		}
+	}
 }
 
 // treeSitterDoorSyntax is the tree-sitter door's syntax report for the read,
