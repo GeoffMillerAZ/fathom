@@ -17,12 +17,15 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/gittree"
 )
 
-const bisectUsage = `  fathom-lang bisect DIR...
-  fathom-lang bisect -git DIR OLD..NEW
+const bisectUsage = `  fathom-lang bisect [-predicate pinned|exported] DIR...
+  fathom-lang bisect [-predicate pinned|exported] -git DIR OLD..NEW
 
 bisect reads the trees in the order given, one step each, and prints each step where a predicate flips. The
-predicate is pinned: a workflow step or a base image is pinned to a commit or a digest. It reads workflow files,
-action files and Dockerfiles. A step number counts from 0 in the directories as written. A flip is exact when at is
+predicate pinned, the default, is: a workflow step or a base image is pinned to a commit or a digest. It reads
+workflow files, action files and Dockerfiles. The predicate exported is: this name is part of the file's public
+surface. It reads Go and Python files, a site is a path and a name, a name absent from a file read whole is no,
+and a file with a syntax error or a computed __all__ is unknown. A name is not followed to another file, and each
+of its flips says so. A step number counts from 0 in the directories as written. A flip is exact when at is
 after+1, and a window otherwise. A step that gives no answer is listed in unknown and is never skipped.
 
 With -git the steps are commits read from the object store of DIR, with no git binary: OLD as step 0, then its
@@ -98,12 +101,21 @@ func (d stepDir) Open(name string) (fs.File, error) {
 func cmdBisect(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("bisect", flag.ContinueOnError)
 	repo := flags.String("git", "", "repository whose commit range OLD..NEW gives the steps")
+	name := flags.String("predicate", "pinned", "pinned or exported")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
 	dirs := flags.Args()
 	if len(dirs) == 0 || slices.ContainsFunc(dirs, func(d string) bool { return d == "" || !utf8.ValidString(d) }) {
 		return usageError{errors.New("bisect needs one or more directories")}
+	}
+	predicate := change.Pinned()
+	switch *name {
+	case predicate.Name:
+	case change.Exported().Name:
+		predicate = change.Exported()
+	default:
+		return usageError{errors.New("bisect -predicate is pinned or exported")}
 	}
 	writer := json.NewEncoder(out)
 	var steps []change.Step
@@ -132,7 +144,6 @@ func cmdBisect(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer
 		}
 		dirs = commits
 	}
-	predicate := change.Pinned()
 	found := change.FindFlips(ctx, steps, predicate)
 	summary := bisectSummaryRow{
 		SchemaVersion: schemaVersion, Row: "summary", Predicate: predicate.Name, Steps: dirs, Sites: len(found.Sites),

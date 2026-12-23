@@ -264,7 +264,9 @@ func TestComposeClosure(t *testing.T) {
 func TestChangeClosure(t *testing.T) {
 	const module = "github.com/geoffmilleraz/fathom/"
 	const self = module + "pkg/lang/change"
-	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang", module + "pkg/lang/view", module + "pkg/lang/coverage", module + "pkg/lang/deps", module + "pkg/lang/iac"}
+	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang", module + "pkg/lang/view", module + "pkg/lang/coverage", module + "pkg/lang/deps", module + "pkg/lang/iac",
+		// LP2-63c reads assignment targets; pkg/lang already links the parser.
+		module + "internal/extractor/tsengine"}
 	pkgs := goListDeps(t, "./change", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {

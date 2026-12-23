@@ -42,12 +42,20 @@ type Reading struct {
 
 // Predicate picks the files it needs and reads their sites. Read also returns
 // the reason a part of the file, or all of it, was not read. As is the path
-// the reader is given, for a name it would not classify. Provisional.
+// the reader is given, for a name it would not classify. Amend, when set, sees
+// the file's bytes before Read: it may add what the reader left out, or give
+// the reason the file is not to be read. AbsentIsNo says that a
+// site absent from a path read whole answers no. FlipNote is stated on every
+// flip. Provisional.
 type Predicate struct {
 	Name  string
 	Match func(path string) bool
 	As    func(path string) string
 	Read  func(path string, read view.ReviewRead) ([]Reading, string)
+
+	Amend      func(path string, src []byte, read *view.ReviewRead) string
+	AbsentIsNo bool
+	FlipNote   string
 }
 
 // Flip is one change of a site's known answer. It happened after step After
@@ -59,6 +67,7 @@ type Flip struct {
 	After int    `json:"after"`
 	At    int    `json:"at"`
 	Line  int    `json:"line"`
+	Note  string `json:"note,omitempty"`
 }
 
 // UnknownSpan is a run of steps with no answer for one reason. Both ends are
@@ -171,21 +180,24 @@ func findFlips(ctx context.Context, steps []Step, p Predicate, kept map[fileKey]
 		return cmp.Or(cmp.Compare(a.path, b.path), cmp.Compare(a.entity, b.entity),
 			cmp.Compare(a.name, b.name), cmp.Compare(a.occurrence, b.occurrence))
 	}) {
-		out.Sites = append(out.Sites, follow(key, reads))
+		out.Sites = append(out.Sites, follow(key, reads, p))
 	}
 	return out
 }
 
 // follow reads one site across the steps.
-func follow(key siteKey, reads []stepRead) Site {
+func follow(key siteKey, reads []stepRead, p Predicate) Site {
 	site := Site{Path: key.path, Entity: key.entity, Name: key.name, Occurrence: key.occurrence,
 		LastKnown: Unknown, Flips: []Flip{}, Unknown: []UnknownSpan{}}
 	known := 0
 	for i, read := range reads {
 		at, ok := read.sites[key]
+		if !ok && p.AbsentIsNo && read.why(key.path) == reasonSiteAbsent {
+			at, ok = Reading{Answer: No}, true
+		}
 		if ok && at.Answer != Unknown {
 			if site.LastKnown != Unknown && site.LastKnown != at.Answer {
-				site.Flips = append(site.Flips, Flip{From: site.LastKnown, To: at.Answer, After: known, At: i, Line: at.Line})
+				site.Flips = append(site.Flips, Flip{From: site.LastKnown, To: at.Answer, After: known, At: i, Line: at.Line, Note: p.FlipNote})
 			}
 			site.LastKnown, known = at.Answer, i
 			continue
@@ -294,7 +306,13 @@ func (r *flipReader) file(tree fs.FS, name string, out *stepRead) {
 			out.gaps[name] = reasonUnreadable
 			return
 		}
-		got.sites, got.reason = r.p.Read(name, view.ReviewRead{Result: result})
+		read, refused := view.ReviewRead{Result: result}, ""
+		if r.p.Amend != nil {
+			refused = r.p.Amend(name, content, &read)
+		}
+		if got.sites, got.reason = r.p.Read(name, read); got.reason == "" && refused != "" {
+			got = fileReading{reason: refused}
+		}
 		r.out.FilesRead++
 		// A read cut short by time is not what these bytes say.
 		if result.Skipped != lang.SkipDeadline {

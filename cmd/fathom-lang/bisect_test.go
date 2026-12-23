@@ -65,6 +65,14 @@ func TestBisectGolden(t *testing.T) {
 		!strings.Contains(out, `{"from":"no","to":"yes","after":0,"at":2,"line":6}`) {
 		t.Errorf("exit %d:\n%s", code, out)
 	}
+	code, out, errw = runBisect("-predicate", "exported", "testdata/bisect-exported/1", "testdata/bisect-exported/2")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	checkGolden(t, "bisect-exported.jsonl", []byte(out))
+	if code, _, _ := runBisect("-predicate", "none", "testdata/bisect/1"); code != 2 {
+		t.Errorf("unknown predicate: exit %d, want 2", code)
+	}
 	if code, _, _ := runBisect(); code != 2 {
 		t.Errorf("no directory: exit %d, want 2", code)
 	}

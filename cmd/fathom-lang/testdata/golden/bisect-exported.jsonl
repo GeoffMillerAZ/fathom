@@ -1,0 +1,4 @@
+{"schema_version":1,"row":"site","path":"api.go","entity":"","name":"Open","occurrence":1,"last_known":"no","flips":[{"from":"yes","to":"no","after":0,"at":1,"line":0,"note":"name-not-followed"}],"unknown":[]}
+{"schema_version":1,"row":"site","path":"api.py","entity":"","name":"dump","occurrence":1,"last_known":"yes","flips":[{"from":"no","to":"yes","after":0,"at":1,"line":8,"note":"name-not-followed"}],"unknown":[]}
+{"schema_version":1,"row":"site","path":"api.py","entity":"","name":"load","occurrence":1,"last_known":"no","flips":[{"from":"yes","to":"no","after":0,"at":1,"line":0,"note":"name-not-followed"}],"unknown":[]}
+{"schema_version":1,"row":"summary","predicate":"exported","steps":["testdata/bisect-exported/1","testdata/bisect-exported/2"],"sites":3,"flips":3,"gaps":0,"files_read":4,"files_reused":0}

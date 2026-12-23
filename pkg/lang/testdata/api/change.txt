@@ -240,6 +240,7 @@ type Flip struct {
 	After int    `json:"after"`
 	At    int    `json:"at"`
 	Line  int    `json:"line"`
+	Note  string `json:"note,omitempty"`
 }
     Flip is one change of a site's known answer. It happened after step After
     and no later than step At. It is exact when At is After+1, and a window
@@ -470,10 +471,25 @@ type Predicate struct {
 	Match func(path string) bool
 	As    func(path string) string
 	Read  func(path string, read view.ReviewRead) ([]Reading, string)
+
+	Amend      func(path string, src []byte, read *view.ReviewRead) string
+	AbsentIsNo bool
+	FlipNote   string
 }
     Predicate picks the files it needs and reads their sites. Read also returns
     the reason a part of the file, or all of it, was not read. As is the path
-    the reader is given, for a name it would not classify. Provisional.
+    the reader is given, for a name it would not classify. Amend, when set,
+    sees the file's bytes before Read: it may add what the reader left out,
+    or give the reason the file is not to be read. AbsentIsNo says that a site
+    absent from a path read whole answers no. FlipNote is stated on every flip.
+    Provisional.
+
+func Exported() Predicate
+    Exported is the predicate "this name is part of the file's public surface",
+    for Go and Python. A site is a path and a name the file declares. A name is
+    in the surface when LP2-40 reads it public and every type or class around it
+    is public too. An imported name is not declared by the file. A name absent
+    from a file read whole is no. Provisional.
 
 func Pinned() Predicate
     Pinned is the predicate "this workflow step or base image is pinned to a

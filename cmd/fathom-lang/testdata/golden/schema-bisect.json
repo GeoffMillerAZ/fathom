@@ -102,6 +102,9 @@
         "line": {
           "type": "integer",
           "minimum": 0
+        },
+        "note": {
+          "const": "name-not-followed"
         }
       },
       "required": [
@@ -174,7 +177,10 @@
           "const": "summary"
         },
         "predicate": {
-          "const": "pinned"
+          "enum": [
+            "pinned",
+            "exported"
+          ]
         },
         "steps": {
           "type": "array",
@@ -271,6 +277,9 @@
         "line": {
           "type": "integer",
           "minimum": 0
+        },
+        "note": {
+          "const": "name-not-followed"
         },
         "after_commit": {
           "type": "string",

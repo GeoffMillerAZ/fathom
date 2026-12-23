@@ -457,6 +457,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if tag == "manifest" && s.def == "File" && which == "licences" || tag != "state" && s.def == "Manifest" && which == "licences" {
 					optional = true
 				}
+				// LP2-63c: only the exported predicate states a note on a flip.
+				if tag == "note" && (s.def == "Flip" || s.def == "GitFlip") && which == "bisect" {
+					optional = true
+				}
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}

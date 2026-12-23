@@ -1037,6 +1037,16 @@ Each directory is one step, in the order given, such as a checkout of each commi
 
 The output validates against `fathom-lang schema bisect`.
 
+## When a public name appeared or went away
+
+```sh
+fathom-lang bisect -predicate exported old new
+```
+
+Give one directory per step. A `site` row is a Go or Python `path` and `name`, and its `flips` say at which step the name entered or left the public surface of that file. A name moved to another file or renamed flips to `no` here. Each flip says `name-not-followed`.
+
+**Unknown here.** A step with a syntax error or a computed `__all__` is listed in `unknown` and widens a flip to a window. A name that a file only imports is not in its surface, even when `__all__` lists it.
+
 ## Which one-line edits weaken a workflow or a Dockerfile
 
 ```sh recipe=mutants

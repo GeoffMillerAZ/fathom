@@ -1,0 +1,11 @@
+{
+ "files_per_project": 8,
+ "projects": [
+  {"name": "cobra", "language": "go", "url": "https://github.com/spf13/cobra", "license": "Apache-2.0", "commit": "7e347144575b042e329f09a3d14110197f6d293a"},
+  {"name": "logrus", "language": "go", "url": "https://github.com/sirupsen/logrus", "license": "MIT", "commit": "4d34fabd0cbaa2c5a8b0d2cb21ad7adc7ffc23f8"},
+  {"name": "chi", "language": "go", "url": "https://github.com/go-chi/chi", "license": "MIT", "commit": "7a71d40988a63728d8a700c0667325ed29fd3933"},
+  {"name": "flask", "language": "python", "url": "https://github.com/pallets/flask", "license": "BSD-3-Clause", "commit": "49943b5a94413a530761350f04e896f76e8d620e"},
+  {"name": "requests", "language": "python", "url": "https://github.com/psf/requests", "license": "Apache-2.0", "commit": "76dfda3dbbe33933fa68700320ad889a3b97aa6a"},
+  {"name": "attrs", "language": "python", "url": "https://github.com/python-attrs/attrs", "license": "MIT", "commit": "71bcb936281a8649cc2fd29caa3c89bd5666af77"}
+ ]
+}
