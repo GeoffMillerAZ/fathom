@@ -1,0 +1,268 @@
+{
+  "_note": "Bands and profiles of docs/design/language-bringup.md sections 3 and 5. Facts name rows of pkg/lang/capabilities.json.",
+  "bands": [
+    {
+      "id": "A",
+      "name": "Product code",
+      "job": "Review and refactor product code",
+      "first_target": "full",
+      "dialects": [
+        "go",
+        "java",
+        "javascript",
+        "python",
+        "typescript"
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Deployment",
+      "job": "Change what is deployed",
+      "first_target": "full",
+      "dialects": [
+        "docker-compose",
+        "dockerfile",
+        "github-actions",
+        "helm",
+        "kubernetes",
+        "kustomize",
+        "terraform"
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Systems and second languages",
+      "job": "Systems and second languages",
+      "first_target": "review",
+      "dialects": [
+        "bash",
+        "c",
+        "cpp",
+        "csharp",
+        "kotlin",
+        "php",
+        "ruby",
+        "rust",
+        "sql",
+        "swift"
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Contracts, pipelines and tasks",
+      "job": "Contracts, pipelines and tasks",
+      "first_target": "review",
+      "dialects": [
+        "ansible",
+        "cloudformation",
+        "gitlab-ci",
+        "jenkinsfile",
+        "justfile",
+        "makefile",
+        "openapi",
+        "protobuf",
+        "taskfile"
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Policy, platform and observability",
+      "job": "Policy, platform and observability",
+      "first_target": "relate",
+      "dialects": [
+        "alertmanager",
+        "argo",
+        "crossplane",
+        "envoy",
+        "flux",
+        "gatekeeper",
+        "kyverno",
+        "nginx",
+        "otel-collector",
+        "prometheus",
+        "rego",
+        "traefik"
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Everything else that reads today",
+      "job": "Everything else that reads today",
+      "first_target": "structure",
+      "dialects": [
+        "ada",
+        "arm-templates",
+        "astro",
+        "aws-cdk",
+        "aws-iam-policy",
+        "azure-pipelines",
+        "azure-policy",
+        "bazel",
+        "bicep",
+        "caddyfile",
+        "cargo",
+        "checkov-policies",
+        "circleci",
+        "cloud-custodian",
+        "cmake",
+        "commonlisp",
+        "compile-commands",
+        "composer",
+        "conan",
+        "css",
+        "cuda",
+        "cue",
+        "dart",
+        "elixir",
+        "emacs-lisp",
+        "fathom-concerns",
+        "fathom-config",
+        "fathom-layer-packs",
+        "fathom-plan-rows",
+        "git-hooks-config",
+        "glsl",
+        "go-mod",
+        "gradle",
+        "grafana-dashboard",
+        "graphql",
+        "haproxy",
+        "hcl-tools",
+        "hlsl",
+        "html",
+        "jinja2",
+        "json-schema",
+        "jupyter",
+        "kong",
+        "lua",
+        "luau",
+        "markdown",
+        "matlab",
+        "maven",
+        "meson",
+        "msbuild",
+        "nix",
+        "objective-c",
+        "package-json",
+        "perl",
+        "pgbouncer",
+        "powershell",
+        "prisma",
+        "proxysql",
+        "pulumi-yaml",
+        "python-packaging",
+        "r",
+        "scala",
+        "scss",
+        "serverless",
+        "simulink",
+        "solidity",
+        "svelte",
+        "tcl",
+        "templ",
+        "terragrunt",
+        "thrift",
+        "tiltfile",
+        "timoni",
+        "unity-asmdef",
+        "vcpkg",
+        "vhdl",
+        "vimscript",
+        "vue",
+        "wgsl"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "name": "structure",
+      "facts": [
+        "read",
+        "span",
+        "refline",
+        "module"
+      ]
+    },
+    {
+      "name": "relate",
+      "facts": [
+        "read",
+        "span",
+        "refline",
+        "module",
+        "deps",
+        "links",
+        "unit",
+        "unresolved",
+        "inputs"
+      ]
+    },
+    {
+      "name": "review",
+      "facts": [
+        "read",
+        "span",
+        "refline",
+        "module",
+        "deps",
+        "links",
+        "unit",
+        "unresolved",
+        "inputs",
+        "check",
+        "docspan",
+        "signature",
+        "fingerprint"
+      ],
+      "untracked": [
+        "roles",
+        "waivers",
+        "version-cohorts"
+      ]
+    },
+    {
+      "name": "full",
+      "facts": [
+        "read",
+        "span",
+        "refline",
+        "module",
+        "deps",
+        "links",
+        "unit",
+        "unresolved",
+        "inputs",
+        "check",
+        "docspan",
+        "signature",
+        "fingerprint",
+        "resources"
+      ],
+      "untracked": [
+        "roles",
+        "waivers",
+        "version-cohorts",
+        "occurrences",
+        "infrastructure-values",
+        "reverse-completeness"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "replay",
+      "start_rung": "haiku"
+    },
+    {
+      "name": "reader",
+      "start_rung": "sonnet"
+    },
+    {
+      "name": "resolver",
+      "start_rung": "opus"
+    }
+  ],
+  "resolver_facts": [
+    "links",
+    "unresolved"
+  ]
+}
