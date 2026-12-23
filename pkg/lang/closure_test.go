@@ -256,12 +256,12 @@ func TestComposeClosure(t *testing.T) {
 	}
 }
 
-// LP2-44: pkg/lang/change sits above compose and view. It imports those two
-// outside the standard library and links nothing they do not link.
+// LP2-44: pkg/lang/change sits above compose and view. It imports those two,
+// and pkg/lang for LP2-63a, and links nothing they do not link.
 func TestChangeClosure(t *testing.T) {
 	const module = "github.com/geoffmilleraz/fathom/"
 	const self = module + "pkg/lang/change"
-	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang/view"}
+	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang", module + "pkg/lang/view"}
 	pkgs := goListDeps(t, "./change", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {

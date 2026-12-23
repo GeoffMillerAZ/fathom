@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/bisect.schema.json",
+  "title": "fathom-lang bisect row (provisional)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Site"
+    },
+    {
+      "$ref": "#/$defs/Gap"
+    },
+    {
+      "$ref": "#/$defs/Summary"
+    }
+  ],
+  "$defs": {
+    "Site": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "site"
+        },
+        "path": {
+          "type": "string"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "last_known": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "flips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Flip"
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Span"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "path",
+        "entity",
+        "name",
+        "occurrence",
+        "last_known",
+        "flips",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "Flip": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "to": {
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "after",
+        "at",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "properties": {
+        "first": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "first",
+        "last",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Gap": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "gap"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "step",
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "summary"
+        },
+        "predicate": {
+          "const": "pinned"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flips": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_reused": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "predicate",
+        "steps",
+        "sites",
+        "flips",
+        "gaps",
+        "files_read",
+        "files_reused"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

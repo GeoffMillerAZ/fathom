@@ -1,0 +1,14 @@
+histories.json.gz holds versions of workflow files and Dockerfiles from the projects in
+calibration/oracles/lang-library/lp2-63a/subjects.json, at the commits named there. All are licensed under
+Apache-2.0 (LICENSE.Apache-2.0). The notices of the projects that ship one follow.
+
+Trivy
+Copyright 2019-2020 Aqua Security Software Ltd. 
+
+This product includes software developed by Aqua Security (https://aquasec.com).
+
+Kyverno
+Copyright The Kyverno Authors
+
+This product includes software developed by the Kyverno project
+(https://kyverno.io) and its contributors.

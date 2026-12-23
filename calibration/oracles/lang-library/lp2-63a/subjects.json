@@ -1,0 +1,90 @@
+{
+ "projects": [
+  {
+   "name": "cosign",
+   "url": "https://github.com/sigstore/cosign",
+   "license": "Apache-2.0",
+   "commit": "f3f035b91096657a55e06b250a0c60218b92c76d",
+   "paths": [
+    ".github/workflows/conformance.yml",
+    ".github/workflows/depsreview.yml",
+    ".github/workflows/tests.yaml"
+   ]
+  },
+  {
+   "name": "distroless",
+   "url": "https://github.com/GoogleContainerTools/distroless",
+   "license": "Apache-2.0",
+   "commit": "6e0856fa61503fea861c0dbd87278c1ccca3a51e",
+   "paths": [
+    ".github/workflows/scorecards-analysis.yml"
+   ]
+  },
+  {
+   "name": "flux2",
+   "url": "https://github.com/fluxcd/flux2",
+   "license": "Apache-2.0",
+   "commit": "9cc17d9339616a8589e1e97108466bbd5dfacfd1",
+   "paths": [
+    ".github/workflows/release.yaml",
+    ".github/workflows/scan.yaml",
+    "Dockerfile"
+   ]
+  },
+  {
+   "name": "grype",
+   "url": "https://github.com/anchore/grype",
+   "license": "Apache-2.0",
+   "commit": "6b0f2cddd74bdd45a7381c2466465ecccfacb768",
+   "paths": [
+    ".github/workflows/validations.yaml",
+    ".github/workflows/release.yaml",
+    "test/install/environments/Dockerfile-alpine-3.6",
+    "Dockerfile.dev"
+   ]
+  },
+  {
+   "name": "kyverno",
+   "url": "https://github.com/kyverno/kyverno",
+   "license": "Apache-2.0",
+   "commit": "58ee1d3aa677f14b21bca0422aa3e87f4394d2ed",
+   "paths": [
+    ".github/workflows/image.yaml",
+    ".github/workflows/image-build.yaml",
+    ".github/workflows/reuse.yaml"
+   ]
+  },
+  {
+   "name": "scorecard",
+   "url": "https://github.com/ossf/scorecard",
+   "license": "Apache-2.0",
+   "commit": "c138c5e688a98b67da39a3bbd54c3289513d4f95",
+   "paths": [
+    ".github/workflows/slsa-goreleaser.yml",
+    ".github/workflows/scorecard-analysis.yml",
+    ".github/workflows/goreleaser.yaml"
+   ]
+  },
+  {
+   "name": "syft",
+   "url": "https://github.com/anchore/syft",
+   "license": "Apache-2.0",
+   "commit": "ce24ad3ac1e0b91f355d244b00e66d25d6b2c866",
+   "paths": [
+    "test/install/environments/Dockerfile-alpine-3.6",
+    "Dockerfile",
+    "Dockerfile.debug"
+   ]
+  },
+  {
+   "name": "trivy",
+   "url": "https://github.com/aquasecurity/trivy",
+   "license": "Apache-2.0",
+   "commit": "9d934e0de7e5dc30e6ae9512bbc7d2dd285c52d5",
+   "paths": [
+    ".github/workflows/publish-chart.yaml",
+    "Dockerfile"
+   ]
+  }
+ ]
+}
