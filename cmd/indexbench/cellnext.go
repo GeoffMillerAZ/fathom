@@ -100,8 +100,9 @@ type CapabilityMatrix struct {
 
 // CellCapability is one fact's state for one dialect.
 type CellCapability struct {
-	Name  string `json:"name"`
-	State string `json:"state"`
+	Name   string `json:"name"`
+	State  string `json:"state"`
+	Reason string `json:"reason"`
 }
 
 // UnknownCell is a cell cell-next cannot state, with the reason. An empty Fact
