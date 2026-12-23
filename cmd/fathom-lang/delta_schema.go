@@ -42,6 +42,9 @@ func readGraphQLDelta(ctx context.Context, root, shown string, input deltaInput)
 		if beforeRead != nil {
 			beforeRead(seen)
 		}
+		if err := refuseLinkOut(root, file); err != nil {
+			return nil, pathlessError(err)
+		}
 		f, err := os.Open(file)
 		if err != nil {
 			return nil, pathlessError(err)

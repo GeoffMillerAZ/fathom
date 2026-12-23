@@ -63,3 +63,48 @@ func TestSegmentSupervisedAndMisuse(t *testing.T) {
 		t.Errorf("no PATH: exit %d", code)
 	}
 }
+
+// A path written inside the root that a link takes out of it is not read, as resolve refuses it. A path written
+// outside the root is read as given.
+func TestSegmentAndDeltaRefuseALinkOutOfTheRoot(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "root")
+	for name, body := range map[string]string{
+		"root/in.go": "package p\n", "out/o.go": "package p\n\nfunc Outside() {}\n",
+	} {
+		if err := os.MkdirAll(filepath.Join(base, filepath.Dir(name)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(base, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for link, target := range map[string]string{"file.go": "../out/o.go", "dir": "../out", "inner.go": "in.go"} {
+		if err := os.Symlink(target, filepath.Join(root, link)); err != nil {
+			t.Skip(err)
+		}
+	}
+	for _, path := range []string{"file.go", "dir/o.go"} {
+		for _, args := range [][]string{
+			{"segment", "-root", root, path},
+			{"segment", "-in-process", "-root", root, path},
+			{"delta", "-root", root, "in.go", path},
+			{"delta", "-root", root, path, "in.go"},
+		} {
+			out, stderr, code := runCmd(t, args...)
+			if code == 0 || strings.Contains(out, "Outside") || !strings.Contains(out, "escapes") {
+				t.Errorf("%v: exit %d %s %s", args, code, out, stderr)
+			}
+		}
+	}
+	for _, args := range [][]string{
+		{"segment", "-root", root, "inner.go"},
+		{"segment", "-root", root, "../out/o.go"},
+		{"segment", "-root", root, filepath.Join(base, "out", "o.go")},
+		{"delta", "-root", root, "in.go", "../out/o.go"},
+	} {
+		if out, stderr, code := runCmd(t, args...); code != 0 {
+			t.Errorf("%v: exit %d %s %s", args, code, out, stderr)
+		}
+	}
+}

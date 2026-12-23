@@ -206,6 +206,9 @@ func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, 
 		if beforeRead != nil {
 			beforeRead(shown)
 		}
+		if err := refuseLinkOut(root, file); err != nil {
+			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)
+		}
 		f, err := os.Open(file)
 		if err != nil {
 			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)

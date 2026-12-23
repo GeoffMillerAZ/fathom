@@ -204,6 +204,12 @@ func readRegular(path string, limit int) ([]byte, error) {
 // returned is only for a cancelled run.
 func readWindowOne(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string, derive ...func(string, []byte, *windowRead)) (windowEntry, error) {
 	return readWindowFrom(ctx, r, rootAbs, deadline, p, func(readPath string) ([]byte, error) {
+		// Only segment derives. window keeps reading what at reads.
+		if len(derive) > 0 {
+			if err := refuseLinkOut(rootAbs, readPath); err != nil {
+				return nil, err
+			}
+		}
 		return readRegular(readPath, lang.DefaultMaxFileBytes)
 	}, derive...)
 }
