@@ -24,10 +24,11 @@ const mutantBranch = "refs/heads/fathom-mutant"
 
 // Why a site has no edit, beside the reader's own reasons.
 const (
-	refusedOffLine  = "operand-not-on-line"
-	refusedTwice    = "operand-not-unique"
-	refusedNoWrite  = "scope-has-no-write"
-	refusedRereadAs = "reread-differs"
+	refusedOffLine    = "operand-not-on-line"
+	refusedTwice      = "operand-not-unique"
+	refusedNoWrite    = "scope-has-no-write"
+	refusedEveryScope = "grant-of-every-scope"
+	refusedRereadAs   = "reread-differs"
 )
 
 // MutantEdit replaces the bytes [Start,End) of the file with Replacement.
@@ -213,6 +214,10 @@ func (s *mutantSites) pins(result lang.Result) {
 
 func (s *mutantSites) grants(result lang.Result) {
 	for _, fact := range result.Facts {
+		// One word grants a read of every scope. No native record proves an edit of it, so it is refused, not left out.
+		if (fact.Key == "gha.workflow.permissions" || fact.Key == "gha.job.permissions") && fact.Value == "read-all" {
+			s.refuse(MutantRaiseGrant, fact.Line, refusedEveryScope)
+		}
 		key, ok := strings.CutSuffix(fact.Key, ".grant")
 		level, scope, found := strings.Cut(key, ".permissions.")
 		if !ok || !found || fact.Value != "read" {

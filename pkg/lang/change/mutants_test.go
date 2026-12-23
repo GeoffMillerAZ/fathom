@@ -60,6 +60,11 @@ func TestListMutants(t *testing.T) {
 			"on: push\npermissions:\n  models: read\n  contents:\n    read\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: true\n",
 			[]string{"raise-grant ||| refused scope-has-no-write", "raise-grant |||| refused operand-not-on-line"},
 		},
+		"a read of every scope": {
+			".github/workflows/a.yml",
+			"on: push\npermissions: read-all\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: true\n",
+			[]string{"raise-grant || refused grant-of-every-scope"},
+		},
 		"digests": {
 			"Dockerfile",
 			"ARG BASE=img@" + digest + "\nFROM alpine:3@" + digest + " AS a\nFROM ${BASE}\nFROM a\nFROM ${NOPE}\n",
