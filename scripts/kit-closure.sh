@@ -120,7 +120,9 @@ case "${kit}" in
     ROOT_FILES=(AGENTS.md CLAUDE.md LICENSE.md README.md .vendor-commit go.mod.upstream go.sum.upstream)
     RENAMED=(go.mod go.sum)
     CITED=()
-    SCAN_EXCLUDE=()
+    SCAN_EXCLUDE=(
+      "pkg/lang/view/testdata/conservation/removals.tsv|a record of removed tests names their old paths as data"
+    )
     TEST_READS=()
     ;;
   agentic-kit)

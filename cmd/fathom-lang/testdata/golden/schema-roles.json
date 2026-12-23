@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/roles.schema.json",
+  "title": "fathom-lang roles row (provisional)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/File"
+    },
+    {
+      "$ref": "#/$defs/Summary"
+    }
+  ],
+  "$defs": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "file"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "generated",
+            "vendored",
+            "test",
+            "fixture",
+            "example",
+            "docs",
+            "source"
+          ]
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unknown": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "path"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "role",
+            "rule"
+          ],
+          "not": {
+            "required": [
+              "unknown"
+            ]
+          }
+        },
+        {
+          "required": [
+            "unknown"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "role"
+                ]
+              },
+              {
+                "required": [
+                  "rule"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "summary"
+        },
+        "files_read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "files_read",
+        "files_skipped",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "path_bytes": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Original pathname bytes when path uses an escaped display for invalid UTF-8."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

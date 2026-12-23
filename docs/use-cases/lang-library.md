@@ -101,8 +101,7 @@ fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tru
                   [-max-memory SIZE] A B
 fathom-lang stoppers [-root DIR] [-reverse] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE] PATH[#KEY]...
-fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate|dialects|keys|catalog-diff|serve|stoppers|resolve|mentions|bisect|mutants]
+fathom-lang schema NAME
 fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-deadline D] [-max-memory SIZE] [-in-process] ADDRESS
 fathom-lang mentions [-root DIR]
 fathom-lang bisect DIR...
@@ -270,6 +269,19 @@ reading any file. A written `..` component in that suffix yields
 `unwitnessed-path`. Repeated hits on the same root-relative file reuse its read.
 The command exits 1 if any row is unresolved.
 
+### Partition a file
+
+```sh
+fathom-lang segment -root ./source-tree pkg/a.go
+fathom-lang schema segment
+```
+
+`segment` (provisional) cuts a Go, Python, TypeScript or Markdown file into
+header, symbol and gap regions of whole lines. Offsets are bytes from zero
+with exclusive ends, and the regions cover the whole file. `status` is
+`partial`, with reasons, when a region may hide a symbol. The Go SDK
+equivalent is `view.SegmentFile`.
+
 ### Find written symbol names
 
 `find` reports symbols with exact or prefix name matches, or uses a shell-style glob when you pass a quoted pattern such as `'Build*'`. It can filter by canonical kind and dialect. Each JSON line names the logical path and carries the source symbol, including its span and signature. The final summary reports files read, skipped entries with their reasons, and whether matching symbols were omitted by `-max` (default 1000). A skipped name with invalid UTF-8 includes an escaped display path and base64 path_bytes. Find emits written name matches from complete file reads. Incomplete files remain in the skip summary. A TypeScript, TSX or JavaScript file whose grammar could not fit part of it keeps its matches and is listed under `unfit` with reason `unfit-syntax` (omitted when empty), whatever `-max` cut, when the `-dialect` filter admits it: a name missing there is not shown absent, and the run exits 1 (LX-53b). Check skipped paths and the dialect evidence before relying on coverage. Exit 1 indicates a failed or interrupted tree read, or a complete read that listed a file under `unfit`. The stream is provisional.
@@ -282,7 +294,9 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|needs-target|occurrences|annotate|dialects|keys|catalog-diff|serve|stoppers|resolve|mentions|bisect|mutants]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema NAME` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. `fathom-lang help` lists the names. The same files are under `docs/schema/fathom-lang/`.
+`roles [-root DIR]` (provisional) prints one JSON line per file with one role of `generated`, `vendored`, `test`, `fixture`, `example`, `docs` or `source`, and the id of the rule that decided it. A file no rule claims is `source` with `default-source`. A file whose role needs something that was not read has `unknown` and no role. Only `.gitattributes` files inside the tree are read. `.git/info/attributes`, `core.attributesFile`, the global attributes file and `core.ignorecase` are not. The library call is `view.ClassifyFiles`.
+
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -832,4 +846,4 @@ file reading starts. The usual Ctrl-C behavior resumes before the command writes
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-result-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

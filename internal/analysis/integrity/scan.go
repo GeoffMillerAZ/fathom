@@ -1,8 +1,8 @@
 package integrity
 
 // scan.go — the one Go-source scanner GuardedTests, Check and
-// NormalizedBodyHash all share: parse a file once (go/parser, comments
-// kept), then extract, per top-level Test* function, exactly the facts
+// NormalizedBodyHash all share: parse a file once through
+// view.ReadGoTests, then extract, per top-level Test* function, exactly the facts
 // design §1.2/§1.3 need (certifies marker text, assertion-call count, skip/
 // build-tag guards, testdata/ paths referenced, and the *ast.FuncDecl
 // itself for NormalizedBodyHash). One scan serves every caller so a file is
@@ -10,11 +10,12 @@ package integrity
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 // scannedTest is everything scan.go's walk recovers about one top-level
@@ -52,47 +53,19 @@ type scannedTest struct {
 // is false when src does not parse as Go at all (never a fatal error to a
 // caller scanning many files, one of which might be malformed mid-edit).
 func scanGoFile(path string, src []byte) (tests []scannedTest, hasBuildTag bool, ok bool) {
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, path, src, parser.ParseComments)
-	if err != nil {
+	file, ok := view.ReadGoTests(path, src)
+	if !ok {
 		return nil, false, false
 	}
-	for _, cg := range f.Comments {
-		// A build-constraint comment must precede the package clause to be
-		// legal Go; f.Comments is already only the file's comment groups,
-		// so checking "starts before Package" is exactly that test without
-		// a second parse pass.
-		if cg.Pos() >= f.Package {
-			continue
+	for _, t := range file.Tests {
+		st := scannedTest{Name: t.Name, File: path, Line: t.Line, Decl: t.Decl,
+			AssertCount: t.Assertions, HasSkip: t.Skips, GoldenPaths: goldenPaths(t.Decl.Body)}
+		if t.Decl.Doc != nil {
+			st.CertifiesMarker = certifiesMarkerText(t.Decl.Doc)
 		}
-		for _, c := range cg.List {
-			t := strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
-			if strings.HasPrefix(t, "go:build") || strings.HasPrefix(t, "+build") {
-				hasBuildTag = true
-			}
-		}
-	}
-	for _, decl := range f.Decls {
-		fn, isFunc := decl.(*ast.FuncDecl)
-		if !isFunc || fn.Recv != nil || fn.Body == nil {
-			continue // only top-level, non-method funcs with a body — same convention certify/compile.go's testSymbolsByBareName uses
-		}
-		if !strings.HasPrefix(fn.Name.Name, "Test") {
-			continue
-		}
-		st := scannedTest{
-			Name: fn.Name.Name,
-			File: path,
-			Line: fset.Position(fn.Pos()).Line,
-			Decl: fn,
-		}
-		if fn.Doc != nil {
-			st.CertifiesMarker = certifiesMarkerText(fn.Doc)
-		}
-		st.AssertCount, st.HasSkip, st.GoldenPaths = scanBody(fn.Body)
 		tests = append(tests, st)
 	}
-	return tests, hasBuildTag, true
+	return tests, file.BuildTag, true
 }
 
 // certifiesMarkerRe-equivalent: a doc-comment line of the form
@@ -111,65 +84,25 @@ func certifiesMarkerText(doc *ast.CommentGroup) string {
 	return ""
 }
 
-// assertSelectors is the design §1.3 "t.Error*, t.Fatal*, t.Fail*"
-// family: a CallExpr's SelectorExpr.Sel.Name starting with one of these
-// (covers Error/Errorf, Fatal/Fatalf, Fail/FailNow) on ANY receiver name —
-// tests routinely call their *testing.T under "t", "tt", "st" (subtests)
-// or a helper's own parameter name, so the receiver's spelling is never
-// part of the match.
-var assertSelectorPrefixes = []string{"Error", "Fatal", "Fail"}
-
-// assertPackages is design §1.3's "assert.*, require.*, cmp.*, is.*"
-// family: any call whose receiver/package qualifier is one of these idents
-// counts as an assertion call regardless of which method — e.g.
-// assert.Equal, require.NoError, cmp.Diff, is.True (github.com/matryer/is).
-var assertPackages = map[string]bool{"assert": true, "require": true, "cmp": true, "is": true}
-
-// skipSelectors is design §1.3's "t.Skip*" family.
-var skipSelectorPrefixes = []string{"Skip"}
-
-// scanBody walks body once and returns the assertion-call count, whether a
-// skip guard (t.Skip*/testing.Short()) is present, and every distinct
-// "testdata/…" path substring referenced in a string literal — the three
-// per-function body facts design §1.3's kind table needs beyond the
-// normalized hash itself.
-func scanBody(body *ast.BlockStmt) (assertCount int, hasSkip bool, goldenPaths []string) {
+// goldenPaths returns every distinct "testdata/…" path named by a string
+// literal of body, sorted.
+func goldenPaths(body *ast.BlockStmt) (paths []string) {
 	golden := map[string]bool{}
 	ast.Inspect(body, func(n ast.Node) bool {
-		switch v := n.(type) {
-		case *ast.CallExpr:
-			if sel, ok := v.Fun.(*ast.SelectorExpr); ok {
-				if x, isIdent := sel.X.(*ast.Ident); isIdent {
-					if x.Name == "testing" && sel.Sel.Name == "Short" {
-						hasSkip = true
-					}
-					if assertPackages[x.Name] {
-						assertCount++
-					}
-				}
-				if hasPrefixAny(sel.Sel.Name, assertSelectorPrefixes) {
-					assertCount++
-				}
-				if hasPrefixAny(sel.Sel.Name, skipSelectorPrefixes) {
-					hasSkip = true
-				}
-			}
-		case *ast.BasicLit:
-			if v.Kind == token.STRING {
-				if s, err := strconv.Unquote(v.Value); err == nil {
-					if p := goldenPathIn(s); p != "" {
-						golden[p] = true
-					}
+		if v, ok := n.(*ast.BasicLit); ok && v.Kind == token.STRING {
+			if s, err := strconv.Unquote(v.Value); err == nil {
+				if p := goldenPathIn(s); p != "" {
+					golden[p] = true
 				}
 			}
 		}
 		return true
 	})
 	for p := range golden {
-		goldenPaths = append(goldenPaths, p)
+		paths = append(paths, p)
 	}
-	sort.Strings(goldenPaths)
-	return assertCount, hasSkip, goldenPaths
+	sort.Strings(paths)
+	return paths
 }
 
 // goldenPathIn returns the "testdata/…" substring of s starting at its
@@ -191,13 +124,4 @@ func goldenPathIn(s string) string {
 		return ""
 	}
 	return s[i:]
-}
-
-func hasPrefixAny(s string, prefixes []string) bool {
-	for _, p := range prefixes {
-		if strings.HasPrefix(s, p) {
-			return true
-		}
-	}
-	return false
 }

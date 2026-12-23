@@ -342,6 +342,8 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"schema":       {r("schema", "extract")},
 		"rows":         {r("rows")},
 		"keys":         {r("keys"), r("keys", "-check", stored)},
+		"segment":      {with([]string{"segment", "-root", root})},
+		"roles":        {r("roles", "-root", root)},
 		"dialects":     {r("dialects")},
 		"capabilities": {r("capabilities")},
 		"resources": {r("resources", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-declarations", "-root", root, "infra/main.tf"),

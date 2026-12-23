@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -65,6 +66,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
 	sent := fs.Bool(sentFlag, false, "with -supervised-child: the parent sends each source (internal)")
+	segment := fs.Bool("segment", false, "with -supervised-child, answer segment's reads (internal)")
 	positional, err := parseFlagsAnywhere(fs, args)
 	if err != nil {
 		return err
@@ -80,7 +82,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return usageError{err}
 	}
 	if *child {
-		return runWindowChild(ctx, readConfig{deadline: *deadline}, *root, memory, *sent, in, out)
+		return runWindowChild(ctx, readConfig{deadline: *deadline, segment: *segment}, *root, memory, *sent, in, out)
 	}
 	if len(positional) == 0 {
 		return usageError{errors.New("window needs at least one PATH:LINE")}
@@ -159,6 +161,8 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 type windowRead struct {
 	Result *lang.Result `json:"result"`
 	Lines  int          `json:"lines"`
+	// Segment is set only for segment, from the same bytes.
+	Segment *view.Segmentation `json:"segment,omitempty"`
 }
 
 type windowEntry = entry[*windowRead]
@@ -198,14 +202,14 @@ func readRegular(path string, limit int) ([]byte, error) {
 // readWindowOne reads one PATH for window: the bytes once, bounded by the read deadline and the size limit, then
 // the line count and the extraction from those bytes. A file that cannot be read is an entry of its own; the error
 // returned is only for a cancelled run.
-func readWindowOne(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string) (windowEntry, error) {
+func readWindowOne(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string, derive ...func(string, []byte, *windowRead)) (windowEntry, error) {
 	return readWindowFrom(ctx, r, rootAbs, deadline, p, func(readPath string) ([]byte, error) {
 		return readRegular(readPath, lang.DefaultMaxFileBytes)
-	})
+	}, derive...)
 }
 
 // readWindowFrom is readWindowOne over the bytes load gives.
-func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string, load func(string) ([]byte, error)) (windowEntry, error) {
+func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadline time.Duration, p string, load func(string) ([]byte, error), derive ...func(string, []byte, *windowRead)) (windowEntry, error) {
 	readPath, shown, classified := resolvePath(rootAbs, p)
 	if beforeRead != nil {
 		beforeRead(shown)
@@ -226,6 +230,10 @@ func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadlin
 	case out == readlimit.DeadlineExceeded:
 		return windowEntry{Path: shown, Error: fmt.Sprintf("read-deadline: reading the file passed its %v deadline", deadline)}, nil
 	case err != nil:
+		var pathErr *fs.PathError
+		if len(derive) > 0 && errors.As(err, &pathErr) {
+			err = pathErr.Err // segment's output holds no absolute path
+		}
 		return windowEntry{Path: shown, Error: err.Error()}, nil
 	}
 	if afterWindowRead != nil {
@@ -267,7 +275,11 @@ func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadlin
 	for i := range got.Symbols {
 		got.Symbols[i].SignatureShapeFingerprint = ""
 	}
-	return windowEntry{Path: shown, Result: &windowRead{Result: &got, Lines: countLines(src)}}, nil
+	read := &windowRead{Result: &got, Lines: countLines(src)}
+	for _, d := range derive {
+		d(shown, src, read)
+	}
+	return windowEntry{Path: shown, Result: read}, nil
 }
 
 // hasDeadlineNote reports whether the reader's notes say the read passed its deadline.
@@ -289,7 +301,7 @@ func windowInProcess(ctx context.Context, cfg readConfig, rootAbs string, paths 
 	files := []windowEntry{}
 	unreadable := false
 	for _, p := range paths {
-		fr, err := readWindowOne(ctx, r, rootAbs, cfg.deadline, p)
+		fr, err := readWindowOne(ctx, r, rootAbs, cfg.deadline, p, cfg.derive()...)
 		if err != nil {
 			return nil, false, err
 		}
@@ -304,7 +316,11 @@ func windowInProcess(ctx context.Context, cfg readConfig, rootAbs string, paths 
 func windowTask(cfg readConfig) task[*windowRead] {
 	return task[*windowRead]{
 		childArgs: func(root string, memory uint64) []string {
-			return []string{"window", "-supervised-child", "-root", root, "-deadline", cfg.deadline.String(), "-max-memory", strconv.FormatUint(memory, 10)}
+			args := []string{"window", "-supervised-child", "-root", root, "-deadline", cfg.deadline.String(), "-max-memory", strconv.FormatUint(memory, 10)}
+			if cfg.segment {
+				args = append(args, "-segment")
+			}
+			return args
 		},
 		killed: func(path, why string) windowEntry {
 			return windowEntry{Path: path, Error: killedNotePrefix + why + ", so none of its facts are returned"}
@@ -339,13 +355,13 @@ func runWindowChild(ctx context.Context, cfg readConfig, root string, memory uin
 		}
 		read := func(ctx context.Context, p string) (windowEntry, error) {
 			if !sent {
-				return readWindowOne(ctx, r, rootAbs, cfg.deadline, p)
+				return readWindowOne(ctx, r, rootAbs, cfg.deadline, p, cfg.derive()...)
 			}
 			s, err := parseSent(p)
 			if err != nil {
 				return windowEntry{}, err
 			}
-			return readWindowFrom(ctx, r, rootAbs, cfg.deadline, s.Path, s.load)
+			return readWindowFrom(ctx, r, rootAbs, cfg.deadline, s.Path, s.load, cfg.derive()...)
 		}
 		return read, func() { r.Close() }, nil
 	})

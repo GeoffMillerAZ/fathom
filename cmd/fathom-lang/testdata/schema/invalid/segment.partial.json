@@ -1,0 +1,1 @@
+{"schema_version":1,"files":[{"path":"a.go","error":"","segment":{"path":"a.go","dialect":"go","status":"partial","reasons":["incomplete"],"size":3,"regions":[{"kind":"gap","name":"","start":0,"end":3}]}}]}

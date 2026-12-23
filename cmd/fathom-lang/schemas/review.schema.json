@@ -18,9 +18,10 @@
     "syntax": { "type": "array", "items": { "$ref": "#/$defs/SyntaxEntry" } },
     "properties": { "$ref": "#/$defs/Properties" },
     "hazards": { "$ref": "#/$defs/Hazards" },
-    "graph": { "$ref": "#/$defs/Graph" }
+    "graph": { "$ref": "#/$defs/Graph" },
+    "tests": { "$ref": "#/$defs/Tests" }
   },
-  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties", "hazards"],
+  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties", "hazards", "tests"],
   "additionalProperties": false,
   "$defs": {
     "Hazards": {
@@ -62,6 +63,45 @@
     "ReaderIdentity": {"type": "object", "properties": {"library_version": {"type": "string"}, "capability_matrix_digest": {"type": "string"}, "catalog_digest": {"type": "string"}, "options_digest": {"type": "string"}, "digest": {"type": "string"}, "unknown": {"type": "string"}}, "additionalProperties": false},
     "ProvenanceTree": {"type": "object", "properties": {"name": {"type": "string"}, "tree_digest": {"type": "string"}, "unknown": {"type": "string"}, "inputs": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceInput"}}}, "additionalProperties": false},
     "ProvenanceInput": {"type": "object", "properties": {"path": {"type": "string"}, "path_unknown": {"type": "string"}, "digest": {"type": "string"}}, "required": ["digest"], "additionalProperties": false},
+    "TestPosition": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string" }
+      },
+      "required": ["path", "line", "name"],
+      "additionalProperties": false
+    },
+    "Tests": {
+      "type": "object",
+      "description": "Go test conservation over the _test.go paths of the change. removed positions are in OLD, the others in NEW. renamed is a test gone from its file whose body another test of the change has. The lists are complete only when unknown is empty.",
+      "properties": {
+        "removed": { "type": "array", "items": { "$ref": "#/$defs/TestPosition" } },
+        "renamed": { "type": "array", "items": {
+          "type": "object",
+          "properties": { "old": { "$ref": "#/$defs/TestPosition" }, "new": { "$ref": "#/$defs/TestPosition" } },
+          "required": ["old", "new"],
+          "additionalProperties": false
+        } },
+        "skipped": { "type": "array", "items": { "$ref": "#/$defs/TestPosition" } },
+        "weakened": { "type": "array", "items": {
+          "type": "object",
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "line": { "type": "integer", "minimum": 1 },
+            "name": { "type": "string" },
+            "before": { "type": "integer", "minimum": 0 },
+            "after": { "type": "integer", "minimum": 0 }
+          },
+          "required": ["path", "line", "name", "before", "after"],
+          "additionalProperties": false
+        } },
+        "unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } }
+      },
+      "required": ["removed", "renamed", "skipped", "weakened", "unknown"],
+      "additionalProperties": false
+    },
     "Verdict": { "enum": ["yes", "no", "unknown"] },
     "Tree": {
       "type": "object",
@@ -93,7 +133,7 @@
     },
     "SectionUnknown": {
       "type": "object",
-      "description": "A path E7 or E8 did not compare, because a present side was not read complete or its resource read failed or was incomplete. No row is built for it.",
+      "description": "A path inputs, resources or tests did not compare, because a present side was not read complete, its resource read failed or was incomplete, or a removed test may sit in an unread file.",
       "properties": {
         "path": { "type": "string" },
         "side": { "enum": ["old", "new"] },

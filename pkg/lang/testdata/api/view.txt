@@ -31,6 +31,15 @@ const (
     The classes of a call site. Only a literal site carries its key.
 
 const (
+	// TestsUnparsed is a side that was read and does not parse as Go.
+	TestsUnparsed = "parse-failed"
+	// TestsMoveUnread is an old side whose missing test may sit in a new
+	// side that was not read.
+	TestsMoveUnread = "move-target-unread"
+)
+    Reasons a test file is unknown to test conservation, beside a read's own.
+
+const (
 	GraphQLBreaking  = "breaking"
 	GraphQLDangerous = "dangerous"
 	GraphQLSafe      = "safe"
@@ -163,6 +172,33 @@ const (
     The cases of an E3 entry.
 
 const (
+	RoleGenerated = "generated"
+	RoleVendored  = "vendored"
+	RoleTest      = "test"
+	RoleFixture   = "fixture"
+	RoleExample   = "example"
+	RoleDocs      = "docs"
+	RoleSource    = "source"
+)
+    The closed set of roles.
+
+const (
+	// RegionHeader is what stands before the first symbol of the file.
+	RegionHeader = "header"
+	// RegionSymbol is the lines of a symbol that holds no other symbol, its doc block included.
+	RegionSymbol = "symbol"
+	// RegionGap is every other line: between symbols, or a container's own text around its members.
+	RegionGap = "gap"
+)
+    The Kind values of a Region.
+
+const (
+	SegmentComplete = "complete"
+	SegmentPartial  = "partial"
+)
+    The Status values of a Segmentation.
+
+const (
 	DeltaAdded   = "added"
 	DeltaRemoved = "removed"
 	DeltaChanged = "changed"
@@ -217,6 +253,11 @@ func DeclaresVersions(name, dialect string) bool
     DeclaresVersions reports whether ReadDeclaredVersions reads the bytes of
     this file. A caller need not load the others.
 
+func GoBodyHash(src []byte, fn *ast.FuncDecl) string
+    GoBodyHash is a rename-insensitive SHA-256 of fn's body in src, the file fn
+    was parsed from. Identifiers are numbered by first appearance. Literals are
+    kept.
+
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
 
@@ -244,6 +285,10 @@ func ReviewWeakened(kind InputKind, before, after string) string
     ReviewWeakened compares two pin classes of one input family: yes when the
     new class ranks below the old one, no when it does not, unknown when either
     class is unknown or the family is unranked.
+
+func SegmentAdmits(dialect string) bool
+    SegmentAdmits reports whether SegmentFile partitions files of dialect by
+    symbol.
 
 func Slice(src []byte, s lang.Symbol) ([]byte, bool)
     Slice returns the bytes of lines s.Line to s.EndLine of src, with their line
@@ -552,6 +597,16 @@ type FileResult struct {
     FileResult is the outcome of reading a repository-relative path. Err is
     empty when the reader returned Result, including a skipped or partial read.
 
+type FileRole struct {
+	Path    string `json:"path"`
+	Role    string `json:"role,omitempty"`
+	Rule    string `json:"rule,omitempty"`
+	Unknown string `json:"unknown,omitempty"`
+}
+    FileRole is the role of one file and the id of the rule that decided it.
+    Role and Rule are empty when something a higher rule needs was not read,
+    and Unknown then says what.
+
 type FileRow struct {
 	Error            string
 	Dialect          string
@@ -616,6 +671,31 @@ type FindSymbolRow struct {
 	Symbol        lang.Symbol `json:"symbol"`
 }
     FindSymbolRow is one match row of find.
+
+type GoTest struct {
+	Name string
+	Line int
+	// Decl is the parsed function, with its doc comment.
+	Decl *ast.FuncDecl
+	// Assertions counts t.Error, t.Fatal and t.Fail family calls and calls
+	// through assert, require, cmp and is.
+	Assertions int
+	// Skips is true when the body calls a Skip method or testing.Short.
+	Skips bool
+}
+    GoTest is one top-level Test function of a Go source file.
+
+type GoTestFile struct {
+	Tests []GoTest
+	// BuildTag is true when a build constraint comment precedes the package
+	// clause.
+	BuildTag bool
+}
+    GoTestFile is what one Go source file holds for test conservation.
+
+func ReadGoTests(path string, src []byte) (file GoTestFile, ok bool)
+    ReadGoTests parses src as one Go file. path only names it. ok is false when
+    src does not parse, so its tests are unread, not absent.
 
 type GraphQLChange struct {
 	Kind     string `json:"kind"`
@@ -1191,6 +1271,18 @@ const (
 )
     The closed set of Precondition values.
 
+type Region struct {
+	Kind  string   `json:"kind"`
+	Name  string   `json:"name"`
+	Also  []string `json:"also,omitempty"`
+	Start int      `json:"start"`
+	End   int      `json:"end"`
+}
+    Region is one run of whole lines: the bytes Start to End, End excluded. Name
+    is never empty: the symbol, the container a gap belongs to, or "<file>".
+    Also lists the other symbols the lines may belong to, which whole lines or
+    an unknown span cannot separate.
+
 type Resolution struct {
 	Address      string           `json:"address"`
 	Status       ResolveStatus    `json:"status"`
@@ -1305,6 +1397,7 @@ type ReviewDoc struct {
 	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
 	Syntax           []ReviewSyntaxEntry    `json:"syntax"`
 	Properties       ReviewProperties       `json:"properties"`
+	Tests            TestConservation       `json:"tests"`
 }
     ReviewDoc is the review of a change, schema version 1. Each section is the
     output of a source view: the files from TreeDelta, symbols from Delta,
@@ -1553,6 +1646,21 @@ type ReviewUnknownFile struct {
 }
     ReviewUnknownFile is a changed path whose symbols were not compared.
 
+type RolesResult struct {
+	Files     []FileRole `json:"files"`
+	FilesRead int        `json:"files_read"`
+	Skipped   []TreeSkip `json:"skipped"`
+}
+    RolesResult carries one row per listed file in path order, and the skips of
+    the tree read.
+
+func ClassifyFiles(ctx context.Context, fsys fs.FS, opts TreeOptions) RolesResult
+    ClassifyFiles gives every file of a bounded tree one role. The rules are
+    tried in the order generated, vendored, fixture, test, example, docs,
+    and the first that fires decides. A file no rule claims is source with
+    rule default-source. Only .gitattributes files inside the tree are read,
+    and patterns match case-sensitively.
+
 type Row struct {
 	Kind        RowKind
 	Path        string
@@ -1621,6 +1729,27 @@ const (
 	KindSyntaxError RowKind = "syntax_error"
 )
     The closed set of row kinds.
+
+type Segmentation struct {
+	Path    string   `json:"path"`
+	Dialect string   `json:"dialect"`
+	Status  string   `json:"status"`
+	Reasons []string `json:"reasons"`
+	Size    int      `json:"size"`
+	Regions []Region `json:"regions"`
+}
+    Segmentation partitions one file. Regions are in order, touch each other
+    and cover all Size bytes. Status is partial when Reasons is not empty,
+    and a symbol may then be missing from the regions. Neither slice is nil.
+
+func SegmentFile(path string, src []byte, r lang.Result) Segmentation
+    SegmentFile partitions src, the bytes r was read from, into header,
+    symbol and gap regions built on the symbol spans Outline nests. It returns
+    positions and names only. A module symbol is the file itself and makes no
+    region. A skipped read and a dialect SegmentAdmits refuses give one gap.
+    A symbol whose span is unknown or runs past the file gives a gap with its
+    name, never a symbol region. One that starts on no line of the file is named
+    in the reason "span-unplaced:NAME". Provisional.
 
 type SiteRow struct {
 	Reference int
@@ -1693,6 +1822,55 @@ type SymbolUnread struct {
 	Reason string `json:"reason"`
 }
     SymbolUnread is a path of one side, "old" or "new", that was not read.
+
+type TestAssertions struct {
+	TestPosition
+	Before int `json:"before"`
+	After  int `json:"after"`
+}
+    TestAssertions is a test kept in its file with fewer assertion calls.
+
+type TestConservation struct {
+	Removed  []TestPosition         `json:"removed"`
+	Renamed  []TestMove             `json:"renamed"`
+	Skipped  []TestPosition         `json:"skipped"`
+	Weakened []TestAssertions       `json:"weakened"`
+	Unknown  []ReviewSectionUnknown `json:"unknown"`
+}
+    TestConservation is what a change did to the Go tests of the _test.go paths
+    given. Positions are in the new tree, except Removed, which is in the old.
+    The lists are complete only when Unknown is empty.
+
+func ReadTestConservation(sources []TestSource) TestConservation
+    ReadTestConservation compares the Go tests of the old and new side of each
+    _test.go path. A test is looked for in the same path first. A test gone from
+    it is renamed when a test of any new side has the same body, and removed
+    otherwise. The search covers only the sources given.
+
+type TestMove struct {
+	Old TestPosition `json:"old"`
+	New TestPosition `json:"new"`
+}
+    TestMove is a test gone from its file whose body another test of the change
+    has, under this or another name.
+
+type TestPosition struct {
+	Path string `json:"path"`
+	Line int    `json:"line"`
+	Name string `json:"name"`
+}
+    TestPosition is one test of a change at a position.
+
+type TestSource struct {
+	Path                 string
+	Old, New             []byte
+	OldUnread, NewUnread string
+}
+    TestSource is one path of a change. A side the tree lacks has a nil source
+    and no reason. A side that exists and was not read names why in its
+    Unread field. A path that is not a Go file and was not read because it is
+    unreadable, a nested repository or an invalid name can be a directory that
+    holds tests.
 
 type TreeOptions struct {
 	Workers      int

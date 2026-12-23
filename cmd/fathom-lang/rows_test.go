@@ -127,7 +127,48 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"interface", "interface-diff", "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-go-packages", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "needs-target", "occurrences", "pack", "annotate", "dialects", "keys", "delta-graphql", "lockfile", "agent-config", "owners", "serve", "dossier", "mutants", "archive", "catalog-diff", "callkeys"}
+var schemaNames = []string{
+	"interface",
+	"interface-diff",
+	"extract",
+	"rows",
+	"at",
+	"window",
+	"outline",
+	"links",
+	"inventory",
+	"check",
+	"find",
+	"facts",
+	"closure",
+	"closure-go-packages",
+	"closure-rows",
+	"cycles",
+	"paths",
+	"deps",
+	"deps-rows",
+	"deps-tree",
+	"review",
+	"needs",
+	"needs-target",
+	"occurrences",
+	"pack",
+	"annotate",
+	"dialects",
+	"keys",
+	"delta-graphql",
+	"lockfile",
+	"agent-config",
+	"owners",
+	"serve",
+	"dossier",
+	"mutants",
+	"archive",
+	"catalog-diff",
+	"callkeys",
+	"segment",
+	"roles",
+}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -185,7 +226,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
 	out, _, _ := runCmd(t, "help")
-	for _, want := range []string{"-rows", "fathom-lang schema [extract|rows|", "deps-rows|"} {
+	for _, want := range []string{"-rows", "fathom-lang schema NAME", "\n  deps-rows\n", "\n  roles\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}

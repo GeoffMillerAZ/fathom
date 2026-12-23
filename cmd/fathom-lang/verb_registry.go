@@ -21,7 +21,39 @@ type verbRecord struct {
 var verbs = map[string]verbRecord{}
 
 // fixedSchemas are the schema names of the verbs that main.go dispatches itself.
-var fixedSchemas = []string{"extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-go-packages", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "needs-target", "occurrences", "pack", "annotate", "dialects", "keys", "delta-graphql", "archive", "catalog-diff"}
+var fixedSchemas = []string{
+	"extract",
+	"rows",
+	"at",
+	"window",
+	"outline",
+	"links",
+	"inventory",
+	"check",
+	"find",
+	"facts",
+	"closure",
+	"closure-go-packages",
+	"closure-rows",
+	"cycles",
+	"paths",
+	"deps",
+	"deps-rows",
+	"deps-tree",
+	"review",
+	"needs",
+	"needs-target",
+	"occurrences",
+	"pack",
+	"annotate",
+	"dialects",
+	"keys",
+	"delta-graphql",
+	"archive",
+	"catalog-diff",
+	"segment",
+	"roles",
+}
 
 // schemaFiles is where cmdSchema reads from.
 var schemaFiles fs.ReadFileFS = schemaFS
@@ -64,7 +96,7 @@ func usageText() string {
 			text += "\nfathom-lang " + v.Name + " (provisional: its output may change in a minor release)"
 		}
 	}
-	return text
+	return text + "\nschema names:\n  " + strings.Join(schemaNameList(), "\n  ")
 }
 
 // schemaNameList is the fixed schema names followed by each record's.

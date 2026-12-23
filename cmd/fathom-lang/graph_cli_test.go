@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -311,15 +310,17 @@ func TestGraphVerbsDeterministicGOMAXPROCS(t *testing.T) {
 
 func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	out, _, _ := runGraph(t, "help")
-	unwrapped := regexp.MustCompile(`\|\n +`).ReplaceAllString(out, "|")
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
-		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]",
 		"proven unconditional Go directories", "Other directory dependencies carry directory-dependency",
 	} {
-		if !strings.Contains(unwrapped, want) && !strings.Contains(out, want) {
+		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
+	}
+	_, listed, _ := strings.Cut(out, "\nschema names:\n")
+	if got, want := strings.Fields(listed), schemaNameList(); !slices.Equal(got, want) {
+		t.Errorf("usage lists the schemas %v, want %v", got, want)
 	}
 	for _, verb := range []string{"closure", "cycles", "paths"} {
 		out, _, code := runGraph(t, verb, "-h")

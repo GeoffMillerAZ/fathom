@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -904,5 +905,60 @@ func TestReviewCanceledExits(t *testing.T) {
 	}
 	if code != 1 || !rep.Header.Canceled {
 		t.Fatalf("exit %d header %+v", code, rep.Header)
+	}
+}
+
+// reviewTestsOf runs review over two trees and returns its tests section.
+func reviewTestsOf(t *testing.T, oldFiles, newFiles map[string]string) view.TestConservation {
+	t.Helper()
+	rep, _, _ := runReview(t, oldFiles, newFiles)
+	return rep.Tests
+}
+
+func TestReviewTestConservationSection(t *testing.T) {
+	const moved = "package p\n\nfunc TestMoved(t *testing.T) { check(t, 1) }\n"
+	got := reviewTestsOf(t, map[string]string{
+		"a_test.go":    "package p\n\nfunc TestGone(t *testing.T) { check(t, 2) }\n\nfunc TestSkip(t *testing.T) { check(t, 3) }\n\nfunc TestWeak(t *testing.T) { t.Error(1); t.Error(2) }\n",
+		"from_test.go": moved,
+	}, map[string]string{
+		"a_test.go":  "package p\n\nfunc TestSkip(t *testing.T) { t.Skip(); check(t, 3) }\n\nfunc TestWeak(t *testing.T) { t.Error(1) }\n",
+		"to_test.go": moved,
+	})
+	want := view.TestConservation{
+		Removed: []view.TestPosition{{Path: "a_test.go", Line: 3, Name: "TestGone"}},
+		Renamed: []view.TestMove{{Old: view.TestPosition{Path: "from_test.go", Line: 3, Name: "TestMoved"},
+			New: view.TestPosition{Path: "to_test.go", Line: 3, Name: "TestMoved"}}},
+		Skipped:  []view.TestPosition{{Path: "a_test.go", Line: 3, Name: "TestSkip"}},
+		Weakened: []view.TestAssertions{{TestPosition: view.TestPosition{Path: "a_test.go", Line: 5, Name: "TestWeak"}, Before: 2, After: 1}},
+		Unknown:  []view.ReviewSectionUnknown{},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v\nwant %+v", got, want)
+	}
+}
+
+// A test missing from its file is not stated as removed while a new side that
+// could hold it was not read: a file, or a directory the delta did not enter.
+func TestReviewTestConservationUnreadHome(t *testing.T) {
+	const gone = "package p\n\nfunc TestGone(t *testing.T) { check(t, 1) }\n"
+	for name, c := range map[string]struct {
+		files   map[string]string
+		unknown []view.ReviewSectionUnknown
+	}{
+		"symlink side": {
+			map[string]string{"b_test.go": "->elsewhere"},
+			[]view.ReviewSectionUnknown{{Path: "a_test.go", Side: "old", Reason: view.TestsMoveUnread},
+				{Path: "b_test.go", Side: "new", Reason: view.ReviewNotRegular}},
+		},
+		"nested repository": {
+			map[string]string{"d/.git/HEAD": "ref: refs/heads/main\n", "d/a_test.go": gone},
+			[]view.ReviewSectionUnknown{{Path: "a_test.go", Side: "old", Reason: view.TestsMoveUnread},
+				{Path: "d", Side: "new", Reason: view.ResidualNestedRepo}},
+		},
+	} {
+		got := reviewTestsOf(t, map[string]string{"a_test.go": gone}, c.files)
+		if len(got.Removed) != 0 || !slices.Equal(got.Unknown, c.unknown) {
+			t.Errorf("%s: removed %v, unknown %v, want %v", name, got.Removed, got.Unknown, c.unknown)
+		}
 	}
 }

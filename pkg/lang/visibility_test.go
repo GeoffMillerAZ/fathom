@@ -232,7 +232,7 @@ func pythonOracle(t *testing.T) {
 			t.Fatal(err)
 		}
 		var got, want, seen []string
-		unknown := 0
+		unknown, unparsed := 0, 0
 		for _, s := range readVisibility(t, mod+".py", src) {
 			// Only direct module statements are in the native listing.
 			if !slices.Contains(m.Defined, s.Name) {
@@ -244,7 +244,19 @@ func pythonOracle(t *testing.T) {
 				got = append(got, s.Name)
 			case lang.VisibilityUnknown:
 				unknown++
+				if s.VisibilityUnknown == "syntax-error" {
+					unparsed++
+				}
 			}
+		}
+		// The installed Python may use syntax newer than the pinned grammar, such as the lazy imports of 3.15.
+		// Every name of such a file must read unknown, and none is compared.
+		if unparsed != 0 {
+			if unparsed != len(seen) {
+				t.Errorf("%s: a syntax error left %d of %d names with a value", mod, len(seen)-unparsed, len(seen))
+			}
+			t.Logf("%s: not compared, the grammar does not read this Python's syntax", mod)
+			continue
 		}
 		if m.Computed {
 			if len(got) != 0 {

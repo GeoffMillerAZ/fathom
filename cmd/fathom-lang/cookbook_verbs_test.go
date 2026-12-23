@@ -29,6 +29,8 @@ var cookbookVerbRecipes = map[string]string{
 	"occurrences":            "occurrences",
 	"dossier":                "dossier",
 	"pack":                   "pack",
+	"roles":                  "roles",
+	"segment":                "segment",
 	"treedelta":              "treedelta",
 	"schema":                 "schema",
 	"rows":                   "rows-sql-kit",
@@ -346,22 +348,14 @@ func TestDispatchVerbsReader(t *testing.T) {
 	}
 }
 
-// numberWords is the cookbook intro's count of jobs.
-var numberWords = map[int]string{8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty", 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four", 25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven", 28: "Twenty-eight", 29: "Twenty-nine", 30: "Thirty", 31: "Thirty-one", 32: "Thirty-two", 33: "Thirty-three", 34: "Thirty-four", 35: "Thirty-five", 36: "Thirty-six", 37: "Thirty-seven", 38: "Thirty-eight", 39: "Thirty-nine", 40: "Forty", 41: "Forty-one", 42: "Forty-two", 43: "Forty-three", 44: "Forty-four", 45: "Forty-five"}
-
-func TestCookbookIntroCountsItsJobs(t *testing.T) {
+// TestCookbookRecipesAreNamed: rows are written in parallel, so a recipe has a name and never a number or a count.
+func TestCookbookRecipesAreNamed(t *testing.T) {
 	b, err := os.ReadFile(cookbookDoc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := string(b)
-	n := len(regexp.MustCompile(`(?m)^## \d+\. `).FindAllString(text, -1))
-	word, ok := numberWords[n]
-	if !ok {
-		t.Fatalf("%d numbered recipes: extend numberWords", n)
-	}
-	if !strings.Contains(text, "\n"+word+" jobs a coding agent does") {
-		t.Errorf("the intro does not say %q jobs, and the cookbook has %d numbered recipes", word, n)
+	if m := regexp.MustCompile(`(?m)^## \d+\..*|\brecipes? \d+`).FindAllString(string(b), -1); len(m) > 0 {
+		t.Errorf("the cookbook numbers its recipes, name them by their recipe= mark instead: %q", m)
 	}
 }
 

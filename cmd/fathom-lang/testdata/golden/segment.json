@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "path": "doc.go",
+      "error": "",
+      "segment": {
+        "path": "doc.go",
+        "dialect": "go",
+        "status": "complete",
+        "reasons": [],
+        "size": 436,
+        "regions": [
+          {
+            "kind": "header",
+            "name": "\u003cfile\u003e",
+            "start": 0,
+            "end": 78
+          },
+          {
+            "kind": "gap",
+            "name": "Greeter",
+            "start": 78,
+            "end": 166
+          },
+          {
+            "kind": "symbol",
+            "name": "Greeter.Name",
+            "start": 166,
+            "end": 207
+          },
+          {
+            "kind": "gap",
+            "name": "Greeter",
+            "start": 207,
+            "end": 208
+          },
+          {
+            "kind": "symbol",
+            "name": "Greeter.Count",
+            "start": 208,
+            "end": 250
+          },
+          {
+            "kind": "gap",
+            "name": "Greeter",
+            "start": 250,
+            "end": 252
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 252,
+            "end": 253
+          },
+          {
+            "kind": "symbol",
+            "name": "Greeter.Hello",
+            "start": 253,
+            "end": 339
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 339,
+            "end": 401
+          },
+          {
+            "kind": "symbol",
+            "name": "Detached",
+            "start": 401,
+            "end": 420
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 420,
+            "end": 421
+          },
+          {
+            "kind": "symbol",
+            "name": "Bare",
+            "start": 421,
+            "end": 436
+          }
+        ]
+      }
+    },
+    {
+      "path": "guide.md",
+      "error": "",
+      "segment": {
+        "path": "guide.md",
+        "dialect": "markdown",
+        "status": "complete",
+        "reasons": [],
+        "size": 63,
+        "regions": [
+          {
+            "kind": "header",
+            "name": "\u003cfile\u003e",
+            "start": 0,
+            "end": 13
+          },
+          {
+            "kind": "symbol",
+            "name": "First",
+            "start": 13,
+            "end": 29
+          },
+          {
+            "kind": "symbol",
+            "name": "Nested",
+            "start": 29,
+            "end": 47
+          },
+          {
+            "kind": "symbol",
+            "name": "Second",
+            "start": 47,
+            "end": 63
+          }
+        ]
+      }
+    },
+    {
+      "path": "multi.go",
+      "error": "",
+      "segment": {
+        "path": "multi.go",
+        "dialect": "go",
+        "status": "complete",
+        "reasons": [],
+        "size": 189,
+        "regions": [
+          {
+            "kind": "header",
+            "name": "\u003cfile\u003e",
+            "start": 0,
+            "end": 15
+          },
+          {
+            "kind": "symbol",
+            "name": "Run",
+            "start": 15,
+            "end": 139
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 139,
+            "end": 140
+          },
+          {
+            "kind": "symbol",
+            "name": "Runner",
+            "start": 140,
+            "end": 189
+          }
+        ]
+      }
+    },
+    {
+      "path": "nest.py",
+      "error": "",
+      "segment": {
+        "path": "nest.py",
+        "dialect": "python",
+        "status": "complete",
+        "reasons": [],
+        "size": 177,
+        "regions": [
+          {
+            "kind": "gap",
+            "name": "Shape",
+            "start": 0,
+            "end": 13
+          },
+          {
+            "kind": "gap",
+            "name": "Shape.area",
+            "start": 13,
+            "end": 33
+          },
+          {
+            "kind": "symbol",
+            "name": "helper",
+            "start": 33,
+            "end": 76
+          },
+          {
+            "kind": "gap",
+            "name": "Shape.area",
+            "start": 76,
+            "end": 100
+          },
+          {
+            "kind": "gap",
+            "name": "Shape",
+            "start": 100,
+            "end": 101
+          },
+          {
+            "kind": "symbol",
+            "name": "Shape.name",
+            "start": 101,
+            "end": 144
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 144,
+            "end": 146
+          },
+          {
+            "kind": "symbol",
+            "name": "make",
+            "start": 146,
+            "end": 177
+          }
+        ]
+      }
+    },
+    {
+      "path": "shape.ts",
+      "error": "",
+      "segment": {
+        "path": "shape.ts",
+        "dialect": "typescript",
+        "status": "complete",
+        "reasons": [],
+        "size": 200,
+        "regions": [
+          {
+            "kind": "header",
+            "name": "\u003cfile\u003e",
+            "start": 0,
+            "end": 24
+          },
+          {
+            "kind": "gap",
+            "name": "Greeter",
+            "start": 24,
+            "end": 65
+          },
+          {
+            "kind": "symbol",
+            "name": "Greeter.name",
+            "start": 65,
+            "end": 79
+          },
+          {
+            "kind": "gap",
+            "name": "Greeter",
+            "start": 79,
+            "end": 80
+          },
+          {
+            "kind": "symbol",
+            "name": "Greeter.greet",
+            "start": 80,
+            "end": 99
+          },
+          {
+            "kind": "gap",
+            "name": "Greeter",
+            "start": 99,
+            "end": 101
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 101,
+            "end": 102
+          },
+          {
+            "kind": "symbol",
+            "name": "over",
+            "start": 102,
+            "end": 134
+          },
+          {
+            "kind": "symbol",
+            "name": "over",
+            "start": 134,
+            "end": 159
+          },
+          {
+            "kind": "gap",
+            "name": "\u003cfile\u003e",
+            "start": 159,
+            "end": 160
+          },
+          {
+            "kind": "symbol",
+            "name": "Pair",
+            "also": [
+              "Pair.a",
+              "Pair.b"
+            ],
+            "start": 160,
+            "end": 200
+          }
+        ]
+      }
+    }
+  ]
+}

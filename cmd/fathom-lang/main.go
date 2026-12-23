@@ -28,8 +28,9 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
-//	    occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]
+//	fathom-lang roles [-root DIR]
+//	fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
+//	fathom-lang schema NAME
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -78,6 +79,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 const usage = `usage:
@@ -116,9 +118,9 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
-                      occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]
+  fathom-lang roles [-root DIR]
+  fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
+  fathom-lang schema NAME
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -231,6 +233,8 @@ path with its reason), files (added, removed, changed, moved), changed_files (di
 symbols (exact Go token changes, residual counts, files not compared), inputs (pin class changes and weakening),
 resources (attribute class changes, unranked), properties (yes, no or unknown each) and hazards (permission-widened
 and pin-weakened findings with both lines, unknowns with reasons, and new jobs). It reads no version control,
+resources (attribute class changes, unranked), tests (Go tests removed, renamed, newly skipped or with fewer assertion
+calls, and what was unread) and properties (yes, no or unknown each). It reads no version control,
 no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.
 With -catalog FILE (experimental), a CloudFormation catalog made by catalog import -region, hazards.replacements
 reads each changed property as replaces, may-replace, in-place or unknown, with the schema field that says so. No
@@ -294,17 +298,22 @@ fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript and JavaScript identifier ranges in JSON Lines.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
+fathom-lang roles (provisional) prints one JSON line per file with its role (generated, vendored, test, fixture,
+example, docs or source) and the id of the rule that decided it. A file whose role needs something that was
+not read carries unknown with the reason instead. The final row reports skips.
+fathom-lang segment (provisional) partitions Go, Python, TypeScript and Markdown files into header, symbol and gap
+regions of whole lines, as byte offsets with exclusive ends that cover the whole file. status is partial, with
+reasons, when a region may hide a symbol. It prints names and positions, never file text.
+
 fathom-lang needs -target (provisional) lists the tree files a TypeScript or JavaScript file needs, each with a
 reason and one shortest chain. Exit 0 when the set is complete, 1 when it is unproven, 2 on misuse.
 
 fathom-lang deps -tree (provisional) reads dependencies from one bounded tree inventory and writes a companion
 with the exact transport digest, inventory, skips and dependency reader dialects. Its commit is unknown unless
 the caller supplies -commit. No Go build configuration is applied.
-fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
--rows), at, window, outline (the JSON form), links, inventory, check, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, needs, needs-target,
-occurrences, pack,
-or annotate, embedded in the binary.
+fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) that one form of output follows, embedded in
+the binary. The names are listed at the end. extract is the nested document, rows is one line of extract -rows,
+deps-rows is one line of deps -rows, deps-tree is the deps -tree companion, and outline is the JSON form.
 The same files are under
 docs/schema/fathom-lang in the source tree.
 dialects (cohort_state and cohorts are provisional) prints {"schema_version":1,"dialects":[...]} with every dialect and
@@ -417,10 +426,14 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdFind(ctx, args[1:], out)
 	case "pack":
 		err = cmdPack(ctx, args[1:], out)
+	case "roles":
+		err = cmdRoles(ctx, args[1:], out)
 	case "occurrences":
 		err = cmdOccurrences(ctx, args[1:], out)
 	case "window":
 		err = cmdWindow(ctx, args[1:], in, out)
+	case "segment":
+		err = cmdSegment(ctx, args[1:], out)
 	case "annotate":
 		err = cmdAnnotate(ctx, args[1:], in, out)
 	case "outline":
@@ -641,6 +654,7 @@ type readConfig struct {
 	pack     string
 	deadline time.Duration
 	results  string // -result-cache, "" when off
+	segment  bool   // the window read also partitions the bytes it read
 }
 
 // reader is r, answering from the result cache when one is asked for. A build
@@ -672,6 +686,17 @@ type cachedReader struct {
 
 func (c cachedReader) Extract(ctx context.Context, f lang.File) (lang.Result, error) {
 	return c.cache.Extract(ctx, c.reader, f)
+}
+
+// derive is what a window read computes from a file's bytes besides its Result and line count.
+func (c readConfig) derive() []func(string, []byte, *windowRead) {
+	if !c.segment {
+		return nil
+	}
+	return []func(string, []byte, *windowRead){func(path string, src []byte, w *windowRead) {
+		s := view.SegmentFile(path, src, *w.Result)
+		w.Segment = &s
+	}}
 }
 
 func (c readConfig) options() []lang.Option {

@@ -401,9 +401,45 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
-	"mutants": "mutants", "archive": "extract", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "pack": "pack", "dossier": "dossier", "interface": "interface", "interface-diff": "interface",
-	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta", "catalog-diff": "catalog", "owners": "owners",
+	"mutants": "mutants",
+	"archive": "extract",
+	"dialects": "dialects",
+	"extract": "extract",
+	"rows": "extract",
+	"at": "at",
+	"window": "window",
+	"outline": "outline",
+	"find": "find",
+	"occurrences": "occurrences",
+	"pack": "pack",
+	"dossier": "dossier",
+	"interface": "interface",
+	"interface-diff": "interface",
+	"segment": "segment",
+	"roles": "roles",
+	"deps": "deps",
+	"deps-rows": "deps",
+	"deps-tree": "deps",
+	"links": "links",
+	"inventory": "inventory",
+	"facts": "facts",
+	"closure": "closure",
+	"closure-go-packages": "closure",
+	"closure-rows": "closure",
+	"cycles": "cycles",
+	"paths": "paths",
+	"review": "review",
+	"needs": "needs",
+	"needs-target": "needs",
+	"annotate": "annotate",
+	"check": "check",
+	"keys": "keys",
+	"serve": "serve",
+	"lockfile": "lockfile",
+	"agent-config": "agent-config",
+	"delta-graphql": "delta",
+	"catalog-diff": "catalog",
+	"owners": "owners",
 	"callkeys": "callkeys",
 }
 
@@ -809,6 +845,7 @@ exit "$rc"
 				t.Errorf("callkeys: %s", out)
 			}
 		}},
+		"segment": {0, "segment", "json", nil},
 		"interface": {0, "interface", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"partial": []`) {
 				t.Errorf("interface: %s", out)
@@ -825,6 +862,11 @@ exit "$rc"
 				if !strings.Contains(out, want) {
 					t.Errorf("pack lacks %s: %s", want, out)
 				}
+			}
+		}},
+		"roles": {0, "roles", "jsonl", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"path":"pkg/a.go","role":"source","rule":"default-source"`) {
+				t.Errorf("unexpected roles: %s", out)
 			}
 		}},
 		"occurrences": {0, "occurrences", "jsonl", func(t *testing.T, out, _ string) {

@@ -216,6 +216,7 @@ type ReviewDoc struct {
 	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
 	Syntax           []ReviewSyntaxEntry    `json:"syntax"`
 	Properties       ReviewProperties       `json:"properties"`
+	Tests            TestConservation       `json:"tests"`
 }
 
 // ReviewSyntaxEntry is E3, one file whose new side has a syntax error the old
@@ -539,6 +540,7 @@ func Review(in ReviewInput) ReviewDoc {
 		}
 	}
 	doc.Syntax = ReviewSyntax(in)
+	doc.Tests = reviewTests(in)
 	st := reviewState{doc: &doc, residual: map[string][2]int{}, covered: true, inputsKnown: true}
 	edgesDiffer := false
 	for _, e := range d.Entries {
