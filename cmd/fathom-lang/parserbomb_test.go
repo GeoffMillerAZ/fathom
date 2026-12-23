@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
 
 // parserBombs are hostile files generated here, so none is committed. Each deep.* bomb is just under the
@@ -98,6 +99,43 @@ func TestParserBomb(t *testing.T) {
 			}
 			if after := files[1].Result; after.Incomplete || len(after.Symbols) != 1 {
 				t.Errorf("the file after %s did not read: %+v", name, files[1])
+			}
+		})
+	}
+}
+
+// LP2-33: the LP2-32 corpus through the library API, under the same bar and the same recorded gaps.
+func TestSupervisedLibraryParserBomb(t *testing.T) {
+	after := lang.File{Path: "after.go", Src: []byte("package p\n\nfunc F() {}\n")}
+	for name, src := range parserBombs() {
+		t.Run(name, func(t *testing.T) {
+			deadline := 5 * time.Second
+			if name == "balanced.js" {
+				deadline = time.Second
+			}
+			s, err := supervise.NewSupervised(supervise.Options{Deadline: deadline, MaxMemory: 512 << 20})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close()
+			start := time.Now()
+			r, err := s.Extract(t.Context(), lang.File{Path: name, Src: []byte(src)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want, gap := parserBombGaps[name]; gap {
+				if r.Incomplete || r.Skipped != want {
+					t.Errorf("%s reads incomplete=%t skipped=%q, want the recorded gap %q", name, r.Incomplete, r.Skipped, want)
+				}
+			} else if !r.Incomplete {
+				t.Errorf("%s does not read Incomplete (skipped=%q)", name, r.Skipped)
+			}
+			next, err := s.Extract(t.Context(), after)
+			if err != nil || next.Incomplete || len(next.Symbols) != 1 {
+				t.Errorf("the file after %s did not read: %v", name, err)
+			}
+			if took := time.Since(start); took > 15*time.Second {
+				t.Errorf("%s took %v", name, took)
 			}
 		})
 	}

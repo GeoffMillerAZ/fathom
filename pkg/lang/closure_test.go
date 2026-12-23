@@ -115,6 +115,42 @@ func TestIacClosure(t *testing.T) {
 	}
 }
 
+// LP2-33: the process boundary is a package of its own. It adds only itself to the door's closure beyond the
+// standard library, so it holds the same forbidden set, and pkg/lang never reaches it. Its direct imports are
+// pkg/lang, the read limiter and the standard library.
+func TestSuperviseClosure(t *testing.T) {
+	const door = "github.com/geoffmilleraz/fathom/pkg/lang"
+	const self = door + "/supervise"
+	pkgs := goListDeps(t, "./supervise", self)
+	forbidden, _ := forbiddenProblems(pkgs)
+	for _, problem := range forbidden {
+		t.Error(problem)
+	}
+	inDoor := map[string]bool{}
+	for _, p := range goListDeps(t, ".", door) {
+		inDoor[p.ImportPath] = true
+	}
+	if inDoor[self] {
+		t.Error("pkg/lang reaches pkg/lang/supervise: the plain Reader must start no process")
+	}
+	for _, p := range pkgs {
+		if p.ImportPath != self && !p.Standard && !inDoor[p.ImportPath] {
+			t.Errorf("pkg/lang/supervise reaches %s, which pkg/lang does not", p.ImportPath)
+		}
+	}
+	cmd := exec.Command("go", "list", "-e", "-f", "{{join .Imports \"\\n\"}}", "./supervise")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("go list ./supervise: %v", err)
+	}
+	for _, imp := range strings.Fields(string(out)) {
+		if imp != door && imp != "github.com/geoffmilleraz/fathom/internal/readlimit" && strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {
+			t.Errorf("pkg/lang/supervise imports %s: it is not in the allowed set", imp)
+		}
+	}
+}
+
 // HLP-1 (CH-D5, ESCALATE-26 Q1): the door's budget is pkg/lang's and does not grow. pkg/lang/view holds the
 // forbidden set out, and its closure is pkg/lang's closure plus view itself and nothing else, so a consumer of
 // view links one package more than a pkg/lang-only consumer. It imports pkg/lang and the standard library only.

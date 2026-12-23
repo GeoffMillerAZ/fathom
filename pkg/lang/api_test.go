@@ -24,6 +24,7 @@ func TestLangAPISnapshot(t *testing.T) {
 		{"./langtest", "langtest.txt"},
 		{"./deps", "deps.txt"},
 		{"./view", "view.txt"},
+		{"./supervise", "supervise.txt"},
 	} {
 		cmd := exec.Command("go", "doc", "-all", pkg.dir)
 		cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")

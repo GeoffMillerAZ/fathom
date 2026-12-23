@@ -1,0 +1,149 @@
+package supervise // import "github.com/geoffmilleraz/fathom/pkg/lang/supervise"
+
+Package supervise is provisional: it reads files with pkg/lang in a child
+process the caller's process kills.
+
+pkg/lang returns by a deadline, but Go cannot interrupt a goroutine, and a fatal
+stack overflow or a parser that allocates without bound ends or starves the
+process that runs it. A Supervised reader puts that process boundary around a
+read. The plain lang.Reader starts no process. Import this package to choose the
+boundary.
+
+The child is one of two entry points. The first is this same program, started
+again, when its main calls Hook before anything else:
+
+    func main() {
+    	supervise.Hook()
+    	// ...
+    }
+
+The second is a fathom-lang binary pinned by digest (Options.Binary and
+Options.Digest). With neither, NewSupervised returns ErrNoSupervisor and nothing
+is read. No read ever falls back to this process.
+
+CONSTANTS
+
+const (
+	StopMemory   = "process-memory-limit" // the child passed Options.MaxMemory and exited
+	StopDeadline = "process-deadline"     // the child passed the read deadline and the margin and was killed
+	StopDied     = "process-died"         // the child ended or broke the protocol during the read, by any other cause
+)
+    The Stop values of a lang.Result whose child was killed. Its Incomplete is
+    true and it holds no facts.
+
+
+VARIABLES
+
+var (
+	// ErrNoSupervisor means there is no entry point: Hook was not called and no pinned binary was given.
+	ErrNoSupervisor = errors.New("supervise: no supervisor: call supervise.Hook in main or give a binary and its digest")
+	// ErrDigest means Options.Binary does not have the digest Options.Digest.
+	ErrDigest = errors.New("supervise: the binary does not match its pinned digest")
+)
+
+FUNCTIONS
+
+func Hook()
+    Hook is the one line an embedder puts first in main. In a process started
+    as a supervised child it serves reads and exits. In any other process it
+    records the entry point and returns.
+
+func OwnsInterrupt(ctx context.Context) context.Context
+    OwnsInterrupt marks a context whose caller catches SIGINT, so a child
+    started under it ignores the signal and the parent reaps it.
+
+func Serve[T any](ctx context.Context, memory uint64, in io.Reader, out io.Writer,
+	open func(hdr Header) (read func(context.Context, string) (Entry[T], error), done func(), err error)) error
+    Serve is the child's half: read the header, open the reader (which says why
+    it cannot be built as a fatal hello), say it is ready, and answer one input
+    per line until standard input ends. It exits the process with a status of
+    its own once the process holds more than memory bytes.
+
+
+TYPES
+
+type Entry[T any] struct {
+	Path   string `json:"path"`
+	Error  string `json:"error"`
+	Result T      `json:"result"`
+}
+    Entry is one answer on the wire.
+
+func Ask[T any](ctx context.Context, s *Supervised, input, shown string, task Task[T]) (Entry[T], error)
+    Ask sends one input to s's child and returns its answer, starting or
+    restarting the child as needed. An input whose read ends the child,
+    or passes its time, is task.Killed. The error is for a run that cannot go on
+    (a cancelled context, a child that will not start). shown names the input in
+    the entry and the error.
+
+type Header struct {
+	Siblings               []string `json:"siblings,omitempty"`
+	ParentHandlesInterrupt bool     `json:"parent_handles_interrupt,omitempty"`
+}
+    Header is the first line the parent writes to the child.
+
+type Hello struct {
+	Ready bool   `json:"ready,omitempty"`
+	Fatal string `json:"fatal,omitempty"`
+}
+    Hello is the child's first line: it is ready, or why it is not.
+
+type Options struct {
+	// Binary is a fathom-lang binary and Digest is its "sha256:<hex>" content digest. Both or neither.
+	Binary, Digest string
+	// Command builds the command of a child that serves its caller's own protocol with Serve and is read with
+	// Ask. It replaces Hook and Binary. Extract does not use it.
+	Command func(ctx context.Context) (*exec.Cmd, error)
+	// Siblings is sent in the Header to a Command child.
+	Siblings []string
+	// Deadline is the time one read may take. With no Command it may only be lowered from lang.DefaultReadDeadline.
+	Deadline time.Duration
+	// MaxMemory is the memory in bytes the child may hold, 4 GiB by default.
+	MaxMemory uint64
+	// KillMargin is how long past Deadline the parent waits before it kills the child, 10s by default.
+	KillMargin time.Duration
+	// StartupTimeout is how long the parent waits for a child to be ready, 2m by default.
+	StartupTimeout time.Duration
+	// WaitGrace is how long an ending child has to exit before it is killed, 5s by default.
+	WaitGrace time.Duration
+}
+    Options choose the entry point and the limits. The zero value of a limit is
+    its default.
+
+type Supervised struct {
+	// Has unexported fields.
+}
+    Supervised owns the current child, if there is one. It reads one input at a
+    time and is safe for concurrent use.
+
+func NewSupervised(o Options) (*Supervised, error)
+    NewSupervised returns a reader over a child process. It starts no process:
+    the first read does. The caller must Close it.
+
+func (s *Supervised) Close() error
+    Close ends the child and removes the pinned copy. Later reads return
+    lang.ErrClosed.
+
+func (s *Supervised) End()
+    End closes the current child's standard input, which makes it exit,
+    and reaps it. The next read starts a new one.
+
+func (s *Supervised) Extract(ctx context.Context, f lang.File) (lang.Result, error)
+    Extract reads one file in the child and returns what lang.Reader.Extract
+    returns for it. A read that ends the child, or passes its time, returns an
+    Incomplete result with a Stop and one note, and no error.
+
+func (s *Supervised) Kill()
+    Kill kills the current child and reaps it. The next read starts a new one.
+
+func (s *Supervised) Pid() int
+    Pid is the process id of the current child, and 0 when there is none.
+
+type Task[T any] struct {
+	// Killed is the entry of an input the child could not finish. stop is a Stop value and why says it in words.
+	Killed func(shown, stop, why string) Entry[T]
+	// Abandoned says that an entry reports a parser the child gave up on, which is still running there.
+	Abandoned func(Entry[T]) bool
+}
+    Task is what differs between the reads of one child protocol.
+

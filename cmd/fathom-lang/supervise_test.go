@@ -16,6 +16,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/internal/testisolate"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
 
 // The supervised child is this test binary, started again with childEnv set: TestMain runs the command as the child,
@@ -24,6 +25,7 @@ import (
 const childEnv = "FATHOM_LANG_TEST_CHILD"
 
 func TestMain(m *testing.M) {
+	supervise.Hook() // first, so this binary is also the child of the library's own protocol
 	// Set once in both processes and never reset: abandoned goroutines outlive a run and read the seams.
 	windowAcquire = injectAcquireStall
 	windowReaderOptions = slowReaderOptions

@@ -102,11 +102,14 @@
           "minimum": 0
         },
         "stop": {
-          "description": "The engine budget that ended the read of the whole file (LX-54s), as the nested result's stop. Absent when none did.",
+          "description": "The engine budget that ended the read of the whole file (LX-54s), or how a supervised child was killed during it, as the nested result's stop. Absent when none did.",
           "type": "string",
           "enum": [
             "module-memory-limit",
-            "parse-deadline"
+            "parse-deadline",
+            "process-memory-limit",
+            "process-deadline",
+            "process-died"
           ]
         }
       },

@@ -1,8 +1,8 @@
 package main
 
 // supervise.go -- the process boundary for fathom-lang supervised reads (ADR-092, the read guarantee).
-// The shared supervisor takes a task: the child's arguments, the entry of a killed item and
-// the name an item is shown by.
+// The supervisor is pkg/lang/supervise. Each command gives it a task: the child's arguments, the entry of a killed
+// item and the name an item is shown by. The hidden flag stays the CLI's entry point.
 //
 // pkg/lang returns by a deadline, but Go cannot interrupt a goroutine and a fatal stack overflow or a parser that
 // allocates without bound ends or starves the process that runs it. So extract reads in a child: this same binary,
@@ -21,10 +21,7 @@ package main
 // the output of a batch that faults nowhere is byte-equal to -in-process (TestSupervisedOutputEqualsInProcess).
 
 import (
-	"bufio"
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -35,21 +32,17 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/geoffmilleraz/fathom/internal/readlimit"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
 
 const (
 	// defaultMaxMemory is the memory the child may hold.
 	defaultMaxMemory = "4GiB"
-	// exitMemory is the exit status of a child whose watchdog found it past -max-memory. No other path exits with it.
-	exitMemory = 75
-	// memoryPoll is how often the child's watchdog reads the runtime's memory.
-	memoryPoll = 100 * time.Millisecond
 	// killedNotePrefix starts the one note of a file whose read ended the child or passed its time.
 	killedNotePrefix = "read-killed: "
 )
@@ -93,17 +86,11 @@ func parseSize(s string) (uint64, error) {
 	return n * mult, nil
 }
 
-// childHeader is the first line the parent writes to the child.
-type childHeader struct {
-	Siblings               []string `json:"siblings"`
-	ParentHandlesInterrupt bool     `json:"parent_handles_interrupt,omitempty"`
-}
-
-// childHello is the first line the child writes: ready, or why it cannot be.
-type childHello struct {
-	Ready bool   `json:"ready"`
-	Fatal string `json:"fatal"`
-}
+// The child protocol is the library's (pkg/lang/supervise).
+type (
+	childHeader = supervise.Header
+	childHello  = supervise.Hello
+)
 
 // runChild is extract's child half: build the Reader, say so, and answer one path per line until standard input ends.
 func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, in io.Reader, out io.Writer) error {
@@ -123,80 +110,10 @@ func runChild(ctx context.Context, cfg readConfig, root string, memory uint64, i
 	})
 }
 
-// serveChild is the child's half for every command: read the header, open the command's reader (which says why it
-// cannot be built as a fatal hello), say it is ready, and answer one item per line until standard input ends.
+// serveChild is the child's half for every command (supervise.Serve).
 func serveChild[T any](ctx context.Context, memory uint64, in io.Reader, out io.Writer,
 	open func(hdr childHeader) (read func(context.Context, string) (entry[T], error), done func(), err error)) error {
-	watchMemory(memory, func() { os.Exit(exitMemory) })
-	br := bufio.NewReaderSize(in, 1<<20)
-	bw := bufio.NewWriterSize(out, 1<<20)
-	enc := json.NewEncoder(bw)
-	line, err := br.ReadBytes('\n')
-	if err != nil {
-		return fmt.Errorf("supervised child: no header: %w", err)
-	}
-	var hdr childHeader
-	if err := json.Unmarshal(line, &hdr); err != nil {
-		return fmt.Errorf("supervised child: bad header: %w", err)
-	}
-	if hdr.ParentHandlesInterrupt {
-		// The parent catches group SIGINT during the read and reaps the child.
-		signal.Ignore(os.Interrupt)
-	}
-	read, done, err := open(hdr)
-	if err != nil {
-		enc.Encode(childHello{Fatal: err.Error()})
-		bw.Flush()
-		return err
-	}
-	defer done()
-	enc.Encode(childHello{Ready: true})
-	if err := bw.Flush(); err != nil {
-		return err
-	}
-	for {
-		line, err := br.ReadBytes('\n')
-		if len(bytes.TrimSpace(line)) > 0 {
-			var p string
-			if jerr := json.Unmarshal(line, &p); jerr != nil {
-				return fmt.Errorf("supervised child: bad path line: %w", jerr)
-			}
-			fr, rerr := read(ctx, p)
-			if rerr != nil {
-				return rerr
-			}
-			if err := enc.Encode(toWire(fr)); err != nil {
-				return err
-			}
-			if err := bw.Flush(); err != nil {
-				return err
-			}
-		}
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				return nil
-			}
-			return err
-		}
-	}
-}
-
-// watchMemory polls the runtime's memory about every memoryPoll and calls exit once the process holds more than
-// limit bytes from the operating system (the runtime's Sys less what it has handed back). It is the child's own
-// limit: the parent cannot read a child's memory without a platform call, and a child past its limit has little
-// time left to be asked.
-func watchMemory(limit uint64, exit func()) {
-	var m runtime.MemStats
-	var poll func()
-	poll = func() {
-		runtime.ReadMemStats(&m)
-		if m.Sys-m.HeapReleased > limit {
-			exit()
-			return
-		}
-		time.AfterFunc(memoryPoll, poll) // a timer callback, so no goroutine of this package outlives the run
-	}
-	time.AfterFunc(memoryPoll, poll)
+	return supervise.Serve(ctx, memory, in, out, open)
 }
 
 // task is what differs between the commands that read in a supervised child: the arguments that start the child, the
@@ -236,12 +153,10 @@ func extractSupervised(ctx context.Context, cfg readConfig, rootAbs, cache strin
 	return superviseAll(ctx, &supervisor[*lang.Result]{deadline: cfg.deadline, root: rootAbs, memory: memory, sibs: sibs, task: extractTask(cfg, cache)}, paths)
 }
 
-type supervisedInterruptKey struct{}
-
 // supervisedInterrupt registers SIGINT only on a command's parent read path.
 func supervisedInterrupt(ctx context.Context) (context.Context, context.CancelFunc) {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
-	return context.WithValue(ctx, supervisedInterruptKey{}, true), stop
+	return supervise.OwnsInterrupt(ctx), stop
 }
 
 // superviseAll reads every item through sup and stops it at the end. It reports whether an entry has an error.
@@ -264,7 +179,7 @@ func superviseAll[T any](ctx context.Context, sup *supervisor[T], items []string
 	return files, unreadable, nil
 }
 
-// supervisor owns the current child, if there is one.
+// supervisor is one command's task over the library's supervised reader, which it makes on the first read.
 type supervisor[T any] struct {
 	deadline time.Duration
 	root     string
@@ -272,118 +187,55 @@ type supervisor[T any] struct {
 	sibs     []string
 	task     task[T]
 
-	cmd    *exec.Cmd
-	stdin  io.WriteCloser
-	out    *bufio.Reader
-	stderr *headBuffer
+	child *supervise.Supervised
 }
 
-type childReply struct {
-	line []byte
-	sent bool
-}
-
-// exchange bounds both the request write and the reply read. Local references
-// keep the exchange valid until killing the child releases its pipes.
-func (s *supervisor[T]) exchange(ctx context.Context, d time.Duration, request []byte) (childReply, readlimit.Outcome, error) {
-	in, out := s.stdin, s.out
-	return readlimit.Run(ctx, nil, d, func() (childReply, error) {
-		if _, err := in.Write(request); err != nil {
-			return childReply{}, err
-		}
-		line, err := out.ReadBytes('\n')
-		return childReply{line: line, sent: true}, err
-	})
-}
-
-// start launches a child and waits for it to say it is ready.
-func (s *supervisor[T]) start(ctx context.Context) error {
-	cmd, err := childCommand(ctx, s.task.childArgs(s.root, s.memory))
-	if err != nil {
-		return err
-	}
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		return err
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	tail := &headBuffer{max: 8192}
-	cmd.Stderr = tail
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("starting the reader process: %w", err)
-	}
-	s.cmd, s.stdin, s.out, s.stderr = cmd, stdin, bufio.NewReaderSize(stdout, 1<<20), tail
-	hdr, _ := json.Marshal(childHeader{
-		Siblings:               s.sibs,
-		ParentHandlesInterrupt: ctx.Value(supervisedInterruptKey{}) != nil,
-	})
-	reply, out, err := s.exchange(ctx, startupTimeout, append(hdr, '\n'))
-	switch {
-	case out == readlimit.Canceled || err != nil && ctx.Err() != nil:
-		s.kill()
-		return ctx.Err()
-	case out == readlimit.DeadlineExceeded:
-		s.kill()
-		return fmt.Errorf("the reader process was not ready in %v", startupTimeout)
-	case err != nil:
-		return fmt.Errorf("the reader process did not start: %s", s.reap())
-	}
-	var hello childHello
-	if err := json.Unmarshal(reply.line, &hello); err != nil || (!hello.Ready && hello.Fatal == "") {
-		s.kill()
-		return errors.New("the reader process said something other than ready")
-	}
-	if hello.Fatal != "" {
-		s.kill()
-		return errors.New(hello.Fatal)
-	}
-	return nil
-}
-
-// read asks the child for one path, starting or restarting it as needed. A file whose read ends the child, or passes
-// its time, is a result that reads Incomplete; the error is for a run that cannot go on (a cancelled context, a
-// child that will not start).
+// read asks the child for one path. A file whose read ends the child, or passes its time, is a result that reads
+// Incomplete; the error is for a run that cannot go on (a cancelled context, a child that will not start).
 func (s *supervisor[T]) read(ctx context.Context, p string) (entry[T], error) {
 	return s.readInput(ctx, p, s.task.shown(s.root, p))
 }
 
 func (s *supervisor[T]) readInput(ctx context.Context, input, shown string) (entry[T], error) {
-	if err := ctx.Err(); err != nil {
-		s.kill()
-		return entry[T]{}, fmt.Errorf("%s: %w", shown, err)
-	}
-	if s.cmd == nil {
-		if err := s.start(ctx); err != nil {
+	if s.child == nil {
+		child, err := supervise.NewSupervised(supervise.Options{
+			Command: func(ctx context.Context) (*exec.Cmd, error) {
+				return childCommand(ctx, s.task.childArgs(s.root, s.memory))
+			},
+			Siblings: s.sibs, Deadline: s.deadline, MaxMemory: s.memory,
+			KillMargin: killMargin, StartupTimeout: startupTimeout, WaitGrace: waitGrace,
+		})
+		if err != nil {
 			return entry[T]{}, err
 		}
+		s.child = child
 	}
-	request, _ := json.Marshal(input)
-	reply, out, err := s.exchange(ctx, s.deadline+killMargin, append(request, '\n'))
-	switch {
-	case out == readlimit.Canceled || err != nil && ctx.Err() != nil:
-		s.kill()
-		return entry[T]{}, fmt.Errorf("%s: %w", shown, ctx.Err())
-	case out == readlimit.DeadlineExceeded:
-		s.kill()
-		return s.task.killed(shown, fmt.Sprintf("the reader process passed the %v read deadline and a %v margin on this file and was killed", s.deadline, killMargin)), nil
-	case err != nil && !reply.sent:
-		return s.task.killed(shown, "the reader process ended before it took this file ("+s.reap()+")"), nil
-	case err != nil:
-		return s.task.killed(shown, "the reader process ended while it read this file ("+s.reap()+")"), nil
+	return supervise.Ask(ctx, s.child, input, shown, supervise.Task[T]{
+		Killed:    func(shown, _, why string) entry[T] { return s.task.killed(shown, why) },
+		Abandoned: s.task.abandoned,
+	})
+}
+
+// kill ends the child and reaps it.
+func (s *supervisor[T]) kill() {
+	if s.child != nil {
+		s.child.Kill()
 	}
-	var w wireEntry[T]
-	if err := json.Unmarshal(reply.line, &w); err != nil {
-		s.kill()
-		return s.task.killed(shown, "the reader process answered with something other than a result"), nil
+}
+
+// stop ends the child at the end of a run.
+func (s *supervisor[T]) stop() {
+	if s.child != nil {
+		s.child.End()
 	}
-	fr := w.fromWire()
-	if s.task.abandoned(fr) {
-		s.kill() // the child gave up on a parser that is still running: end it rather than let it burn a core
+}
+
+// pid is the current child's process id, and 0 when there is none.
+func (s *supervisor[T]) pid() int {
+	if s.child == nil {
+		return 0
 	}
-	return fr, nil
+	return s.child.Pid()
 }
 
 // abandoned reports whether the child answered by abandoning a parser, which keeps running in it.
@@ -411,63 +263,6 @@ func killedResult(path, why string) fileResult {
 	}}
 }
 
-// kill ends the child and reaps it.
-func (s *supervisor[T]) kill() {
-	if s.cmd == nil {
-		return
-	}
-	if s.cmd.Process != nil {
-		s.cmd.Process.Kill()
-	}
-	s.reap()
-}
-
-// reap waits for the child, which is ending or was killed, and says how it ended. A child that has not exited
-// after waitGrace is killed. The next read starts a new one.
-func (s *supervisor[T]) reap() string {
-	cmd, tail := s.cmd, s.stderr
-	s.cmd, s.stdin, s.out, s.stderr = nil, nil, nil, nil
-	if cmd == nil {
-		return "no reader process"
-	}
-	err := waitChild(cmd)
-	var ee *exec.ExitError
-	switch {
-	case err == nil:
-		return "the reader process exited"
-	case errors.As(err, &ee) && ee.ExitCode() == exitMemory:
-		return fmt.Sprintf("the reader process passed its memory limit of %d bytes and exited", s.memory)
-	}
-	why := err.Error()
-	if f := tail.fatalLine(); f != "" {
-		why += ": " + f
-	}
-	return why
-}
-
-// waitChild waits for cmd to exit and kills it when it does not within waitGrace.
-func waitChild(cmd *exec.Cmd) error {
-	killed := make(chan struct{})
-	timer := time.AfterFunc(waitGrace, func() {
-		cmd.Process.Kill()
-		close(killed)
-	})
-	err := cmd.Wait()
-	if !timer.Stop() {
-		<-killed
-	}
-	return err
-}
-
-// stop ends the child at the end of a run: closing its standard input makes it exit, and a child that does not is killed.
-func (s *supervisor[T]) stop() {
-	if s.cmd == nil {
-		return
-	}
-	s.stdin.Close()
-	s.reap()
-}
-
 var activeCommandInputs atomic.Int64
 
 // readCommandInput lets cancellation end a caller's wait without closing its
@@ -489,63 +284,4 @@ func readCommandInput[T any](ctx context.Context, read func() (T, error)) (T, er
 		return read()
 	})
 	return result, err
-}
-
-// headBuffer keeps the first max bytes written to it: a child's standard error, of which only a runtime fatal's
-// first line is ever shown. The runtime prints that line before the long goroutine trace, so the head holds it.
-type headBuffer struct {
-	mu  sync.Mutex
-	max int
-	b   []byte
-}
-
-func (t *headBuffer) Write(p []byte) (int, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if room := t.max - len(t.b); room > 0 {
-		if len(p) < room {
-			room = len(p)
-		}
-		t.b = append(t.b, p[:room]...)
-	}
-	return len(p), nil
-}
-
-// fatalLine is the line of a Go runtime fatal ("fatal error: stack overflow"), and "" when the child wrote none. It is
-// the runtime's own text and never the file's.
-func (t *headBuffer) fatalLine() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	for _, l := range strings.Split(string(t.b), "\n") {
-		if strings.HasPrefix(l, "fatal error: ") {
-			if len(l) > 120 {
-				l = l[:120]
-			}
-			return l
-		}
-	}
-	return ""
-}
-
-// wireEntry is one answer on the supervised child's wire: the entry and, for an extract result, the Joins its JSON
-// form leaves out (lang.Result.Joins is not part of the document), so a supervised read exports the same row
-// positions as an in-process one.
-type wireEntry[T any] struct {
-	entry[T]
-	Joins *lang.Joins `json:"joins,omitempty"`
-}
-
-func toWire[T any](fr entry[T]) wireEntry[T] {
-	w := wireEntry[T]{entry: fr}
-	if r, ok := any(fr.Result).(*lang.Result); ok && r != nil {
-		w.Joins = r.Joins
-	}
-	return w
-}
-
-func (w wireEntry[T]) fromWire() entry[T] {
-	if r, ok := any(w.Result).(*lang.Result); ok && r != nil {
-		r.Joins = w.Joins
-	}
-	return w.entry
 }

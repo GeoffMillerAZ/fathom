@@ -72,6 +72,7 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
 
 const usage = `usage:
@@ -302,6 +303,7 @@ var errUnreadable = errors.New("one or more files could not be read; see their e
 const maxWalk = 200000
 
 func main() {
+	supervise.Hook() // serves a pinned-binary caller of pkg/lang/supervise
 	os.Exit(run(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
@@ -406,11 +408,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 
 // entry is one file's entry in the extract and resources output. Error is "" for
 // a file that was read, and Result is null for one that was not.
-type entry[T any] struct {
-	Path   string `json:"path"`
-	Error  string `json:"error"`
-	Result T      `json:"result"`
-}
+type entry[T any] = supervise.Entry[T]
 
 // fileResult is an entry of extract's output.
 type fileResult = entry[*lang.Result]

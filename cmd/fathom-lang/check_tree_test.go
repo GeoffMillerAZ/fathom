@@ -274,18 +274,18 @@ func TestCheckRecyclesTheChildWhenTheSecondReadIsAbandoned(t *testing.T) {
 	}
 	sup := &supervisor[*checkChildResult]{root: root, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask()}
 	defer sup.stop()
-	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || f.Result.Abandoned || sup.cmd == nil {
+	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || f.Result.Abandoned || sup.pid() == 0 {
 		t.Fatalf("an ordinary read abandoned or ended the child: %+v %v", f, err)
 	}
-	pid := sup.cmd.Process.Pid
+	pid := sup.pid()
 	f, err := sup.read(t.Context(), "fault-second.go")
 	if err != nil || f.Result == nil || !f.Result.Abandoned {
 		t.Fatalf("the abandoned second reading was not reported abandoned: %+v %v", f, err)
 	}
-	if sup.cmd != nil {
+	if sup.pid() != 0 {
 		t.Fatal("the child that abandoned the second reading was not recycled")
 	}
-	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || !f.Result.Observation.Clean || sup.cmd == nil || sup.cmd.Process.Pid == pid {
+	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || !f.Result.Observation.Clean || sup.pid() == 0 || sup.pid() == pid {
 		t.Fatalf("the next read did not run in a fresh child: %+v %v", f, err)
 	}
 }

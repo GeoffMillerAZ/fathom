@@ -111,11 +111,14 @@
           }
         },
         "stop": {
-          "description": "The engine budget that ended the read of the whole file (LX-54s). Absent when none did.",
+          "description": "The engine budget that ended the read of the whole file (LX-54s), or how a supervised child was killed during it. Absent when none did.",
           "type": "string",
           "enum": [
             "module-memory-limit",
-            "parse-deadline"
+            "parse-deadline",
+            "process-memory-limit",
+            "process-deadline",
+            "process-died"
           ]
         },
         "syntax_error_count": {
