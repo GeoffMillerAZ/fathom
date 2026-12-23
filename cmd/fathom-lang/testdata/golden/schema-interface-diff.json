@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/interface-diff.schema.json",
+  "title": "fathom-lang interface -base document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "base": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dir": {
+      "type": "string",
+      "minLength": 1
+    },
+    "class": {
+      "enum": [
+        "compatible",
+        "unknown",
+        "breaking"
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Change"
+      }
+    },
+    "base_partial": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Gap"
+      }
+    },
+    "partial": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Gap"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "base",
+    "dir",
+    "class",
+    "changes",
+    "base_partial",
+    "partial"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Change": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "input",
+            "output"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "change": {
+          "enum": [
+            "removed",
+            "added",
+            "added-required",
+            "added-optional",
+            "default-removed",
+            "default-added",
+            "type-changed",
+            "nullable-changed",
+            "validation-changed",
+            "ephemeral-changed",
+            "sensitive-changed",
+            "not-compared"
+          ]
+        },
+        "class": {
+          "enum": [
+            "compatible",
+            "unknown",
+            "breaking"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "change",
+        "class",
+        "path",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Gap": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "enum": [
+            "override-file",
+            "json-syntax",
+            "syntax-error",
+            "not-regular",
+            "duplicate-name",
+            "malformed-block"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,153 @@
+[
+ {
+  "old": "any-kept/old",
+  "new": "any-kept/new",
+  "changed": true,
+  "full_fails": false,
+  "minimal_fails": false,
+  "breaking": []
+ },
+ {
+  "old": "default-gained/old",
+  "new": "default-gained/new",
+  "changed": true,
+  "full_fails": false,
+  "minimal_fails": false,
+  "breaking": []
+ },
+ {
+  "old": "default-lost/old",
+  "new": "default-lost/new",
+  "changed": true,
+  "full_fails": false,
+  "minimal_fails": true,
+  "breaking": [
+   {
+    "kind": "input",
+    "name": "a",
+    "change": "default-removed",
+    "full_fails": false,
+    "minimal_fails": true
+   }
+  ]
+ },
+ {
+  "old": "input-removed/old",
+  "new": "input-removed/new",
+  "changed": true,
+  "full_fails": true,
+  "minimal_fails": false,
+  "breaking": [
+   {
+    "kind": "input",
+    "name": "a",
+    "change": "removed",
+    "full_fails": true,
+    "minimal_fails": false
+   }
+  ]
+ },
+ {
+  "old": "lost-and-retyped/old",
+  "new": "lost-and-retyped/new",
+  "changed": true,
+  "full_fails": true,
+  "minimal_fails": true,
+  "breaking": [
+   {
+    "kind": "input",
+    "name": "a",
+    "change": "default-removed",
+    "full_fails": false,
+    "minimal_fails": true
+   }
+  ]
+ },
+ {
+  "old": "optional-added/old",
+  "new": "optional-added/new",
+  "changed": true,
+  "full_fails": false,
+  "minimal_fails": false,
+  "breaking": []
+ },
+ {
+  "old": "output-added/old",
+  "new": "output-added/new",
+  "changed": true,
+  "full_fails": false,
+  "minimal_fails": false,
+  "breaking": []
+ },
+ {
+  "old": "output-removed/old",
+  "new": "output-removed/new",
+  "changed": true,
+  "full_fails": true,
+  "minimal_fails": false,
+  "breaking": [
+   {
+    "kind": "output",
+    "name": "o",
+    "change": "removed",
+    "full_fails": true,
+    "minimal_fails": false
+   }
+  ]
+ },
+ {
+  "old": "output-sensitive/old",
+  "new": "output-sensitive/new",
+  "changed": true,
+  "full_fails": false,
+  "minimal_fails": false,
+  "breaking": []
+ },
+ {
+  "old": "renamed/old",
+  "new": "renamed/new",
+  "changed": true,
+  "full_fails": true,
+  "minimal_fails": true,
+  "breaking": [
+   {
+    "kind": "input",
+    "name": "b",
+    "change": "removed",
+    "full_fails": true,
+    "minimal_fails": true
+   },
+   {
+    "kind": "input",
+    "name": "d",
+    "change": "added-required",
+    "full_fails": true,
+    "minimal_fails": true
+   }
+  ]
+ },
+ {
+  "old": "required-added/old",
+  "new": "required-added/new",
+  "changed": true,
+  "full_fails": true,
+  "minimal_fails": true,
+  "breaking": [
+   {
+    "kind": "input",
+    "name": "c",
+    "change": "added-required",
+    "full_fails": true,
+    "minimal_fails": true
+   }
+  ]
+ },
+ {
+  "old": "type-changed/old",
+  "new": "type-changed/new",
+  "changed": true,
+  "full_fails": true,
+  "minimal_fails": true,
+  "breaking": []
+ }
+]

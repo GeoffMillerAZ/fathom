@@ -1,0 +1,12 @@
+any-kept/old	any-kept/new
+default-gained/old	default-gained/new
+default-lost/old	default-lost/new
+input-removed/old	input-removed/new
+lost-and-retyped/old	lost-and-retyped/new
+optional-added/old	optional-added/new
+output-added/old	output-added/new
+output-removed/old	output-removed/new
+output-sensitive/old	output-sensitive/new
+renamed/old	renamed/new
+required-added/old	required-added/new
+type-changed/old	type-changed/new

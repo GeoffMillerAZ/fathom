@@ -2,6 +2,7 @@ package iac_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
@@ -53,7 +54,10 @@ variable "c" {
 		Outputs: []iac.ModuleOutput{{Name: "o", Path: "m/main.tf", Line: 1, Sensitive: "true"}},
 		Partial: []iac.InterfaceGap{},
 	}
-	if !reflect.DeepEqual(got, want) {
+	// JSON holds the exported fields, which are the answer: what the reader keeps to compare versions is not.
+	g, _ := json.Marshal(got)
+	w, _ := json.Marshal(want)
+	if string(g) != string(w) {
 		t.Errorf("got %+v\nwant %+v", got, want)
 	}
 }

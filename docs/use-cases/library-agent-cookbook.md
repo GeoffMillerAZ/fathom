@@ -1,6 +1,6 @@
 # Agent Cookbook for the Language Library
 
-Thirty-six jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-seven jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
 The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
@@ -880,6 +880,16 @@ Every answer but `found` is a refusal with exit 1. `not-found` means the file wa
 **Unknown here.** A file that was not read complete, has syntax errors or is in another language reads `unread`, also when the symbol seems to be there. The fingerprint does not cover decorators, directives or comments. A rename reads `not-found`, and the verb does not guess the new name. Java overloads share a key and have no fingerprint, so they read `ambiguous`.
 
 The output validates against `fathom-lang schema resolve`.
+
+## 37. Whether a module change breaks its callers
+
+```sh recipe=interface-diff
+fathom-lang interface -base infra-old infra
+```
+
+`-base` names the folder that holds the older version. The `class` is `breaking` when an input or output was removed, a required input was added or an input lost its default. It is `compatible` when nothing a caller passes or reads is affected. A changed type, `nullable` or validation is `unknown`, because the answer depends on the value the caller passes. So is a changed `sensitive` output. A partial interface on either side is `unknown` and the command exits 1. Only variable and output blocks are compared, not providers or required versions.
+
+The output validates against `fathom-lang schema interface-diff`.
 
 ## Maintained
 

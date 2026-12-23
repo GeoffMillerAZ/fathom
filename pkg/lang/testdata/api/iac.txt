@@ -412,6 +412,45 @@ func ImportCatalog(req ImportRequest) (*ImportResult, error)
     a bad request or an unreadable file is a plain error. ImportCatalog reads
     and writes only the paths in req.
 
+type InterfaceChange struct {
+	Kind   string         `json:"kind"`
+	Name   string         `json:"name"`
+	Change string         `json:"change"`
+	Class  InterfaceClass `json:"class"`
+	Path   string         `json:"path"`
+	Line   int            `json:"line"`
+}
+    InterfaceChange is one change to one input or output. Path and Line are the
+    declaration in the newer version, or in the older one for a removal.
+
+type InterfaceClass string
+    InterfaceClass says what a change between two versions of a module does to a
+    caller of the older one.
+
+const (
+	InterfaceCompatible InterfaceClass = "compatible"
+	InterfaceUnknown    InterfaceClass = "unknown"
+	InterfaceBreaking   InterfaceClass = "breaking"
+)
+    The values of an InterfaceClass. Unknown means the answer depends on what
+    the caller passes or reads, or on something that was not read.
+
+type InterfaceDiff struct {
+	Class       InterfaceClass    `json:"class"`
+	Changes     []InterfaceChange `json:"changes"`
+	BasePartial []InterfaceGap    `json:"base_partial"`
+	Partial     []InterfaceGap    `json:"partial"`
+}
+    InterfaceDiff compares two versions of a module. Class is the worst class of
+    its changes, breaking over unknown over compatible. When either interface
+    is partial, Class and every change are unknown. Changes are sorted by kind,
+    name and change.
+
+func DiffModuleInterface(base, head *ModuleInterface) *InterfaceDiff
+    DiffModuleInterface says whether the change from base to head breaks a
+    caller of base. It compares only the variable and output blocks. A nil
+    interface reads unknown.
+
 type InterfaceGap struct {
 	Path   string `json:"path"`
 	Reason string `json:"reason"`
@@ -438,6 +477,7 @@ type ModuleInput struct {
 	Required  bool   `json:"required"`
 	Sensitive Flag   `json:"sensitive"`
 	Nullable  Flag   `json:"nullable"`
+	// Has unexported fields.
 }
     ModuleInput is one variable block. No default value is held, only whether
     there is none.
@@ -463,6 +503,7 @@ type ModuleOutput struct {
 	Path      string `json:"path"`
 	Line      int    `json:"line"`
 	Sensitive Flag   `json:"sensitive"`
+	// Has unexported fields.
 }
     ModuleOutput is one output block.
 

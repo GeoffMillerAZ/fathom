@@ -275,7 +275,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"delta":        {},
 		"annotate":     {{args: []string{"annotate", "-root", root}, stdin: strings.Join(hits, "\n") + "\n"}},
 		"find":         {r("find", "-root", root, "*"), r("find", "-root", root, "-kind", "function", "*")},
-		"interface":    {r("interface", "-root", root, "infra")},
+		"interface":    {r("interface", "-root", root, "infra"), r("interface", "-root", root, "-base", "infra", "infra")},
 		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"treedelta":    {r("treedelta", "-list-unchanged", old, root)},

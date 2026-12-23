@@ -281,6 +281,7 @@ func cookbookBase(t *testing.T) (string, func(name, body string), func(args ...s
 	write("coverage.json", `{"schema_version":1,"coverage":[{"workflow":".github/workflows/ci.yml","job":"web","entries":["web/index.ts"]}]}`+"\n")
 	write("deploy/kustomization.yaml", "resources:\n  - deployment.yaml\n  - missing.yaml\n")
 	write("deploy/deployment.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  template:\n    spec:\n      containers:\n        - name: web\n          image: example/web:1.0\n")
+	write("infra-old/main.tf", "variable \"region\" {}\n")
 	write("infra/main.tf", "resource \"aws_s3_bucket\" \"logs\" {\n  bucket = \"example-logs\"\n  acl    = var.acl\n}\n")
 	write("rules.json", `{"schema_version":1,"rules":[`+
 		`{"id":"app-not-util","from":["app.py"],"deny":["util.py"],"reason":"app reaches util through its package"},`+
@@ -399,7 +400,7 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
-	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface",
+	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
 	"closure": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config",
 }
@@ -754,6 +755,11 @@ exit "$rc"
 		"serve": {0, "serve", "jsonl", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"methods":["at","closure","describe","find","outline","window"]`) {
 				t.Errorf("serve describe: %s", out)
+			}
+		}},
+		"interface-diff": {0, "interface-diff", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"class": "breaking"`) {
+				t.Errorf("interface-diff: %s", out)
 			}
 		}},
 		"interface": {0, "interface", "json", func(t *testing.T, out, _ string) {

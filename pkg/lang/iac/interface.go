@@ -50,6 +50,7 @@ type ModuleInput struct {
 	Required  bool   `json:"required"`
 	Sensitive Flag   `json:"sensitive"`
 	Nullable  Flag   `json:"nullable"`
+	shape     inputShape
 }
 
 // ModuleOutput is one output block.
@@ -58,6 +59,7 @@ type ModuleOutput struct {
 	Path      string `json:"path"`
 	Line      int    `json:"line"`
 	Sensitive Flag   `json:"sensitive"`
+	ephemeral Flag
 }
 
 // InterfaceGap names a file that leaves the interface partial.
@@ -219,12 +221,13 @@ func readInterface(fsys fs.FS, dir string) (*ModuleInterface, error) {
 			}
 			attrs := b.Body.Attributes
 			if b.Type == "output" {
-				got.Outputs = append(got.Outputs, ModuleOutput{Name: name, Path: p, Line: line, Sensitive: flagOf(attrs["sensitive"], FlagFalse)})
+				got.Outputs = append(got.Outputs, ModuleOutput{Name: name, Path: p, Line: line, Sensitive: flagOf(attrs["sensitive"], FlagFalse), ephemeral: flagOf(attrs["ephemeral"], FlagFalse)})
 				continue
 			}
 			got.Inputs = append(got.Inputs, ModuleInput{
 				Name: name, Path: p, Line: line, Type: typeKind(attrs["type"]), Required: attrs["default"] == nil,
 				Sensitive: flagOf(attrs["sensitive"], FlagFalse), Nullable: flagOf(attrs["nullable"], FlagTrue),
+				shape: shapeOf(src, b),
 			})
 		}
 	}
