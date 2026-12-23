@@ -52,6 +52,7 @@ var fixedSchemas = []string{
 	"archive",
 	"catalog-diff",
 	"segment",
+	"align",
 	"roles",
 	"compat",
 }

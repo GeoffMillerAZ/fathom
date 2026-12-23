@@ -1153,6 +1153,19 @@ exit $status
 ```
 
 **Unknown here.** Only the schemas present in DIR are compared. `coverage.schemas_compared` says how many that was.
+## Which symbols did two branches both change
+
+`align` (provisional) takes the base, ours and theirs of one Go or Python file, so two agents can ask before they merge.
+
+```sh recipe=align
+fathom-lang align -path pkg/a.go pkg/a.go pkg/a.go pkg/a.go
+```
+
+With git, `git show "$(git merge-base A B):pkg/a.go"` gives the base, and `git show A:pkg/a.go` and `git show B:pkg/a.go` give the two sides. Pass `/dev/null` for a side that does not hold the file.
+
+Each entry is a `symbol` with its address or a `gap` named by the symbol it follows. `class` is `unchanged`, `ours`, `theirs`, `same`, `both` or `removed_changed`, and each side gives byte ranges. `format_only` names a side that changed bytes but no fingerprint: layout or comments only. A rename is a removal and an addition. A type holds its fields, and a class holds its own lines without its methods. Definitions that share an address, such as `@overload` sets, a property with its setter or several `init` functions, are one entry with every member's range. It reads `both` when the two sides changed different members. The output validates against `fathom-lang schema align`.
+
+**Unknown here.** `status` is `unknown`, with `side:reason`, for a syntax error, a Python chained assignment with a target that is not a name, such as `o.x = B = y`, outside functions and classes, or another dialect. Then `entries` says nothing. Two entries that are not `both` can still conflict in behavior or in a text merge.
 
 ## Which files and tests a change may reach
 

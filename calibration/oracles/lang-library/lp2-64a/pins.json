@@ -1,0 +1,42 @@
+[
+ {
+  "language": "go",
+  "project": "prometheus/prometheus",
+  "head": "3633f9285bfd15eb22404b45e8875e5a92dae9fa"
+ },
+ {
+  "language": "go",
+  "project": "nats-io/nats-server",
+  "head": "164418744058e704ded16bd015c6804e6c06b5c0"
+ },
+ {
+  "language": "go",
+  "project": "spf13/cobra",
+  "head": "7e347144575b042e329f09a3d14110197f6d293a"
+ },
+ {
+  "language": "go",
+  "project": "etcd-io/etcd",
+  "head": "f85a0b355cd1fc7a80dd6bc58e0ecde7e41262c1"
+ },
+ {
+  "language": "python",
+  "project": "pallets/flask",
+  "head": "49943b5a94413a530761350f04e896f76e8d620e"
+ },
+ {
+  "language": "python",
+  "project": "psf/requests",
+  "head": "76dfda3dbbe33933fa68700320ad889a3b97aa6a"
+ },
+ {
+  "language": "python",
+  "project": "celery/celery",
+  "head": "e24fb61da5c4f12feb76c4480422cbde993db64d"
+ },
+ {
+  "language": "python",
+  "project": "scrapy/scrapy",
+  "head": "5a327c210739f002b1ab422f1d1a4b332df826a3"
+ }
+]

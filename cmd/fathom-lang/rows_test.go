@@ -169,6 +169,7 @@ var schemaNames = []string{
 	"catalog-diff",
 	"callkeys",
 	"segment",
+	"align",
 	"roles",
 	"compat",
 	"commands",

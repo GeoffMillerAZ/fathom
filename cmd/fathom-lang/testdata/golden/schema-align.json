@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/align.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang align document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": 1},
+    "path": {"type": "string", "minLength": 1},
+    "dialect": {"type": "string"},
+    "status": {"enum": ["complete", "unknown"]},
+    "reasons": {
+      "description": "Why the file was not paired, each as side:reason. Entries says nothing unless status is complete.",
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/Entry"}}
+  },
+  "required": ["schema_version", "path", "dialect", "status", "reasons", "entries"],
+  "additionalProperties": false,
+  "$defs": {
+    "Entry": {
+      "type": "object",
+      "properties": {
+        "kind": {"enum": ["symbol", "gap"]},
+        "address": {"type": "string", "minLength": 1},
+        "after": {"type": "string", "description": "The symbol a gap follows. Absent for the start of the file."},
+        "class": {"enum": ["unchanged", "ours", "theirs", "same", "both", "removed_changed"]},
+        "format_only": {"type": "array", "items": {"enum": ["ours", "theirs"]}},
+        "base": {"type": "array", "items": {"$ref": "#/$defs/Range"}},
+        "ours": {"type": "array", "items": {"$ref": "#/$defs/Range"}},
+        "theirs": {"type": "array", "items": {"$ref": "#/$defs/Range"}}
+      },
+      "required": ["kind", "class"],
+      "additionalProperties": false
+    },
+    "Range": {
+      "type": "object",
+      "properties": {
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1}
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    }
+  }
+}

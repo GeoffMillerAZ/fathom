@@ -32,6 +32,7 @@
 //	    [-max-memory SIZE]
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
+//	fathom-lang align -path PATH BASE OURS THEIRS
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
 //	fathom-lang roles [-root DIR]
@@ -128,6 +129,7 @@ const usage = `usage:
                      [-trust-unmeasured ID] [-max-memory SIZE]
   fathom-lang paths [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
                     [-trust-unmeasured ID] [-max-memory SIZE] A B
+  fathom-lang align -path PATH BASE OURS THEIRS
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang roles [-root DIR]
@@ -322,6 +324,9 @@ fathom-lang pack (provisional) lists the Go spans worth reading before a change,
 declarations whose names they write, then those bodies, then the headers of the declarations naming an anchored one.
 A name match is a candidate. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
 Exit 0 on success, 1 when a file could not be read or the diff does not match the tree, 2 on misuse.
+fathom-lang align (provisional) says which symbols of one Go or Python file two sides changed from a base. Each
+symbol and gap is unchanged, ours, theirs, same, both or removed_changed, with byte ranges and no file text. Pass
+/dev/null for an absent side. Exit 0 on success, 1 when a file is unread or the answer is unknown, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript, JavaScript and bash identifier ranges in JSON Lines.
 In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or
@@ -471,6 +476,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdPack(ctx, args[1:], out)
 	case "roles":
 		err = cmdRoles(ctx, args[1:], out)
+	case "align":
+		err = cmdAlign(ctx, args[1:], out)
 	case "occurrences":
 		err = cmdOccurrences(ctx, args[1:], out)
 	case "window":

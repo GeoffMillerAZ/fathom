@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "path": "shop.go",
+  "dialect": "go",
+  "status": "complete",
+  "reasons": [],
+  "entries": [
+    {
+      "kind": "symbol",
+      "address": "shop.go#Cart.Cart.Add",
+      "class": "theirs",
+      "format_only": [
+        "theirs"
+      ],
+      "base": [
+        {
+          "start": 146,
+          "end": 238
+        }
+      ],
+      "ours": [
+        {
+          "start": 150,
+          "end": 242
+        }
+      ],
+      "theirs": [
+        {
+          "start": 148,
+          "end": 242
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#Cart.Cart.Len",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 239,
+          "end": 288
+        }
+      ],
+      "ours": [
+        {
+          "start": 243,
+          "end": 292
+        }
+      ],
+      "theirs": [
+        {
+          "start": 243,
+          "end": 292
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.Blue",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 41,
+          "end": 47
+        }
+      ],
+      "ours": [
+        {
+          "start": 45,
+          "end": 51
+        }
+      ],
+      "theirs": [
+        {
+          "start": 41,
+          "end": 47
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.Cart",
+      "class": "theirs",
+      "base": [
+        {
+          "start": 76,
+          "end": 145
+        }
+      ],
+      "ours": [
+        {
+          "start": 80,
+          "end": 149
+        }
+      ],
+      "theirs": [
+        {
+          "start": 76,
+          "end": 147
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.Green",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 34,
+          "end": 41
+        }
+      ],
+      "ours": [
+        {
+          "start": 38,
+          "end": 45
+        }
+      ],
+      "theirs": [
+        {
+          "start": 34,
+          "end": 41
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.Red",
+      "class": "ours",
+      "base": [
+        {
+          "start": 22,
+          "end": 34
+        }
+      ],
+      "ours": [
+        {
+          "start": 22,
+          "end": 38
+        }
+      ],
+      "theirs": [
+        {
+          "start": 22,
+          "end": 34
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.floor",
+      "class": "ours",
+      "base": [
+        {
+          "start": 50,
+          "end": 75
+        }
+      ],
+      "ours": [
+        {
+          "start": 54,
+          "end": 79
+        }
+      ],
+      "theirs": [
+        {
+          "start": 50,
+          "end": 75
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.limit",
+      "class": "ours",
+      "base": [
+        {
+          "start": 50,
+          "end": 75
+        }
+      ],
+      "ours": [
+        {
+          "start": 54,
+          "end": 79
+        }
+      ],
+      "theirs": [
+        {
+          "start": 50,
+          "end": 75
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.price",
+      "class": "both",
+      "base": [
+        {
+          "start": 289,
+          "end": 319
+        }
+      ],
+      "ours": [
+        {
+          "start": 293,
+          "end": 323
+        }
+      ],
+      "theirs": [
+        {
+          "start": 293,
+          "end": 323
+        }
+      ]
+    },
+    {
+      "kind": "symbol",
+      "address": "shop.go#shop.tax",
+      "class": "removed_changed",
+      "base": [
+        {
+          "start": 320,
+          "end": 348
+        }
+      ],
+      "ours": [
+        {
+          "start": 324,
+          "end": 352
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 0,
+          "end": 22
+        }
+      ],
+      "ours": [
+        {
+          "start": 0,
+          "end": 22
+        }
+      ],
+      "theirs": [
+        {
+          "start": 0,
+          "end": 22
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "after": "shop.go#Cart.Cart.Add",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 238,
+          "end": 239
+        }
+      ],
+      "ours": [
+        {
+          "start": 242,
+          "end": 243
+        }
+      ],
+      "theirs": [
+        {
+          "start": 242,
+          "end": 243
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "after": "shop.go#Cart.Cart.Len",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 288,
+          "end": 289
+        }
+      ],
+      "ours": [
+        {
+          "start": 292,
+          "end": 293
+        }
+      ],
+      "theirs": [
+        {
+          "start": 292,
+          "end": 293
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "after": "shop.go#shop.Blue",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 47,
+          "end": 50
+        }
+      ],
+      "ours": [
+        {
+          "start": 51,
+          "end": 54
+        }
+      ],
+      "theirs": [
+        {
+          "start": 47,
+          "end": 50
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "after": "shop.go#shop.Cart",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 145,
+          "end": 146
+        }
+      ],
+      "ours": [
+        {
+          "start": 149,
+          "end": 150
+        }
+      ],
+      "theirs": [
+        {
+          "start": 147,
+          "end": 148
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "after": "shop.go#shop.floor",
+      "class": "unchanged",
+      "base": [
+        {
+          "start": 75,
+          "end": 76
+        }
+      ],
+      "ours": [
+        {
+          "start": 79,
+          "end": 80
+        }
+      ],
+      "theirs": [
+        {
+          "start": 75,
+          "end": 76
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "after": "shop.go#shop.price",
+      "class": "theirs",
+      "base": [
+        {
+          "start": 319,
+          "end": 320
+        }
+      ],
+      "ours": [
+        {
+          "start": 323,
+          "end": 324
+        }
+      ]
+    }
+  ]
+}

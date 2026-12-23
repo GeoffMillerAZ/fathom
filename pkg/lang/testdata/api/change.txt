@@ -6,6 +6,21 @@ and their composed graphs.
 CONSTANTS
 
 const (
+	AlignUnchanged = "unchanged"
+	AlignOurs      = "ours"
+	AlignTheirs    = "theirs"
+	AlignSame      = "same"    // both sides made one change
+	AlignBoth      = "both"    // both sides changed it, differently
+	AlignSymbol    = "symbol"  // Kind of a declaration
+	AlignGap       = "gap"     // Kind of the lines that no declaration owns
+	AlignUnknown   = "unknown" // Status of a file that could not be paired
+
+	AlignRemovedChanged = "removed_changed" // one side removed it and the other changed it
+	AlignComplete       = "complete"
+)
+    The classes of an AlignEntry.
+
+const (
 	ComponentGoMain     = "go-main"
 	ComponentNPM        = "npm"
 	ComponentCargo      = "cargo"
@@ -78,6 +93,50 @@ func DiffAnchors(tree fs.FS, diff []byte) ([]PackAnchor, []PackGap, error)
 
 
 TYPES
+
+type AlignEntry struct {
+	Kind string `json:"kind"`
+	// Address is the LP2-19 address of a symbol, with no disambiguator.
+	Address string `json:"address,omitempty"`
+	// After is the address of the symbol a gap follows, "" for the start of
+	// the file.
+	After string `json:"after,omitempty"`
+	Class string `json:"class"`
+	// FormatOnly names the sides, ours or theirs, whose bytes differ from the
+	// base while the symbol's fingerprints do not: layout or comments only.
+	FormatOnly []string     `json:"format_only,omitempty"`
+	Base       []AlignRange `json:"base,omitempty"`
+	Ours       []AlignRange `json:"ours,omitempty"`
+	Theirs     []AlignRange `json:"theirs,omitempty"`
+}
+    AlignEntry is one symbol or gap over the three sides. A side that does not
+    hold it has no ranges. Definitions that share an address are one symbol with
+    the ranges of every member.
+
+type AlignRange struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+    AlignRange is one run of whole lines: the bytes Start to End, End excluded.
+
+type Alignment struct {
+	Path    string       `json:"path"`
+	Dialect string       `json:"dialect"`
+	Status  string       `json:"status"`
+	Reasons []string     `json:"reasons"`
+	Entries []AlignEntry `json:"entries"`
+}
+    Alignment is what two sides changed in one file. When Status is unknown,
+    Reasons says why and Entries says nothing. Neither slice is nil.
+
+func AlignFile(ctx context.Context, reader *lang.Reader, path string, base, ours, theirs []byte) (Alignment, error)
+    AlignFile classes each symbol and gap of one Go or Python file by what
+    ours and theirs did to base. A nil side is an absent file. Symbols pair by
+    address, so a rename is a removal and an addition. A declaration holds its
+    fields and, in Python, what is nested in a function. A class holds its own
+    lines without its methods, blank lines aside. Definitions that share an
+    address, such as an overload set or several init functions, compare as one
+    ordered list. Provisional.
 
 type Answer string
     Answer is what a predicate says of one site at one step. Provisional.

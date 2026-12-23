@@ -417,6 +417,7 @@ var schemaVerb = map[string]string{
 	"interface":           "interface",
 	"interface-diff":      "interface",
 	"segment":             "segment",
+	"align":               "align",
 	"roles":               "roles",
 	"deps":                "deps",
 	"deps-rows":           "deps",
@@ -875,6 +876,7 @@ exit "$rc"
 				t.Errorf("schema-compat: %s", out)
 			}
 		}},
+		"align": {0, "align", "json", nil},
 		"interface": {0, "interface", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"partial": []`) {
 				t.Errorf("interface: %s", out)
