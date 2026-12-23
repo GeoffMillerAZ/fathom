@@ -1,0 +1,26 @@
+[
+  {
+    "class": "replacement-forecast",
+    "path": "t.yaml",
+    "resource": "A",
+    "type": "Example::Test::Thing",
+    "property": "Name",
+    "forecast": "replaces",
+    "field": "createOnlyProperties",
+    "reason": "",
+    "old_line": 6,
+    "new_line": 6
+  },
+  {
+    "class": "replacement-forecast",
+    "path": "t.yaml",
+    "resource": "A",
+    "type": "Example::Test::Thing",
+    "property": "Size",
+    "forecast": "in-place",
+    "field": "properties",
+    "reason": "",
+    "old_line": 7,
+    "new_line": 7
+  }
+]

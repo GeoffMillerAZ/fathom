@@ -75,11 +75,20 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 	// sbom -statement choose the output format only.
 	options := map[string]string{"verb": flags.Name()}
 	flags.VisitAll(func(f *flag.Flag) {
-		if f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "supervised-child" &&
+		if f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "supervised-child" && f.Name != "catalog" &&
 			(flags.Name() != "review" || f.Name != "base" && f.Name != "diff") {
 			options[f.Name] = f.Value.String()
 		}
 	})
+	// A catalog is named by its bytes, not by where the host keeps it.
+	if f := flags.Lookup("catalog"); f != nil && f.Value.String() != "" {
+		data, err := os.ReadFile(f.Value.String())
+		if err != nil {
+			return nil, err
+		}
+		sum := sha256.Sum256(data)
+		options["catalog_sha256"] = hex.EncodeToString(sum[:])
+	}
 	var catalogDigest string
 	if catalog, err := coverage.LoadFactCatalog(); err == nil {
 		catalogDigest = catalog.Digest

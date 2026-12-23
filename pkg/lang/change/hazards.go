@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -21,6 +22,9 @@ const (
 	// PinWeakened is an action that moved from a commit to another written
 	// ref, or a base image whose pin class ranks lower.
 	PinWeakened HazardClass = "pin-weakened"
+	// ReplacementForecasted is what a resource schema states a changed
+	// CloudFormation property does to its resource.
+	ReplacementForecasted HazardClass = "replacement-forecast"
 )
 
 // Hazard is one finding. Job is empty outside a workflow job. Provisional.
@@ -57,6 +61,8 @@ type Hazards struct {
 	Findings []Hazard        `json:"findings"`
 	Unknown  []HazardUnknown `json:"unknown"`
 	NewJobs  []HazardJob     `json:"new_jobs"`
+	// Replacements is one entry per changed CloudFormation property.
+	Replacements []Replacement `json:"replacements"`
 }
 
 const (
@@ -71,11 +77,17 @@ const (
 )
 
 // ReadHazards reads the hazards of the changed files of two trees. It reads
-// nothing itself. Provisional.
-func ReadHazards(in view.ReviewInput) Hazards {
+// no tree itself. A replacement forecast reads the first catalog given, and
+// without one every forecast is unknown. Provisional.
+func ReadHazards(in view.ReviewInput, catalog ...*iac.Catalog) Hazards {
 	h := Hazards{Findings: []Hazard{}, Unknown: []HazardUnknown{}, NewJobs: []HazardJob{}}
+	var schemas *iac.Catalog
+	if len(catalog) > 0 {
+		schemas = catalog[0]
+	}
+	h.Replacements = forecastReplacements(in, schemas)
 	if !in.Delta.Complete {
-		h.fileUnknown(".", reasonTreeIncomplete, PermissionWidened, PinWeakened)
+		h.fileUnknown(".", reasonTreeIncomplete, PermissionWidened, PinWeakened, ReplacementForecasted)
 	}
 	for _, f := range in.Files {
 		h.file(f.Path, f.Path, f.Old, f.New)

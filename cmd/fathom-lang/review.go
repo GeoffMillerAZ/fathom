@@ -46,6 +46,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	base := flags.String("base", "", "tree a unified diff applies to, with -diff, in place of OLD and NEW (provisional)")
 	diff := flags.String("diff", "", "unified diff file applied to -base in memory; nothing is written (provisional)")
 	graph := flags.Bool("graph", false, "also compare the dependency graphs of OLD and NEW (provisional)")
+	catalogPath := flags.String("catalog", "", "CloudFormation catalog (catalog import -region) for replacement forecasts in hazards (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -64,6 +65,15 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return usageError{errors.New("review -base DIR -diff FILE takes both flags and no OLD or NEW")}
 	case !patched && flags.NArg() != 2:
 		return usageError{errors.New("review takes OLD and NEW")}
+	}
+	var catalog *iac.Catalog
+	if *catalogPath != "" {
+		if *sarif {
+			return usageError{errors.New("review -catalog prints JSON, without -sarif")}
+		}
+		if catalog, err = iac.OpenCatalog(*catalogPath); err != nil {
+			return err
+		}
 	}
 	oldPath, newPath := flags.Arg(0), flags.Arg(1)
 	var patch []byte
@@ -111,7 +121,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc))
 	} else {
 		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc,
-			Hazards: change.ReadHazards(in2), Graph: graphed, Provenance: header})
+			Hazards: change.ReadHazards(in2, catalog), Graph: graphed, Provenance: header})
 	}
 	if err != nil {
 		return err

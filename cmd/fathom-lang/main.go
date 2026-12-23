@@ -18,7 +18,7 @@
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
 //	    [-deadline DURATION] [-max-memory SIZE]
-//	fathom-lang review [-old-label L] [-new-label L] [-graph] OLD NEW
+//	fathom-lang review [-old-label L] [-new-label L] [-graph] [-catalog FILE] OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
 //	fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
@@ -105,7 +105,7 @@ const usage = `usage:
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
   fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE]   (provisional)
-  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] OLD NEW
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] [-catalog FILE] OLD NEW
   fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE] PATH[#KEY]...
@@ -229,6 +229,11 @@ symbols (exact Go token changes, residual counts, files not compared), inputs (p
 resources (attribute class changes, unranked), properties (yes, no or unknown each) and hazards (permission-widened
 and pin-weakened findings with both lines, unknowns with reasons, and new jobs). It reads no version control,
 no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.
+With -catalog FILE (experimental), a CloudFormation catalog made by catalog import -region, hazards.replacements
+reads each changed property as replaces, may-replace, in-place or unknown, with the schema field that says so. No
+catalog, a type it lacks, a transform type or an intrinsic value reads unknown. A replacement carried over from a
+referenced resource is not read, so a property that reads a changed resource is unknown. It takes no -sarif. No
+catalog is fetched.
 With -graph (provisional) review adds "graph", the same section treedelta -graph prints, and exits 1 when it is
 unknown. It takes OLD and NEW only, without -sarif, -base or -diff.
 fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and

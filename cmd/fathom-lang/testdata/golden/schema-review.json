@@ -29,12 +29,20 @@
       "properties": {
         "findings": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 1}, "new_line": {"type": "integer", "minimum": 1}}, "required": ["class", "path", "job", "old_line", "new_line"], "additionalProperties": false} },
         "unknown": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "minLength": 1}}, "required": ["class", "path", "job", "old_line", "new_line", "reason"], "additionalProperties": false} },
-        "new_jobs": { "type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "job": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["path", "job", "line"], "additionalProperties": false} }
+        "new_jobs": { "type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "job": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["path", "job", "line"], "additionalProperties": false} },
+        "replacements": { "type": "array", "items": { "$ref": "#/$defs/Replacement" } }
       },
-      "required": ["findings", "unknown", "new_jobs"],
+      "required": ["findings", "unknown", "new_jobs", "replacements"],
       "additionalProperties": false
     },
-    "HazardClass": { "enum": ["permission-widened", "pin-weakened"] },
+    "HazardClass": { "enum": ["permission-widened", "pin-weakened", "replacement-forecast"] },
+    "Replacement": {
+      "type": "object",
+      "description": "Experimental. What the schema of the -catalog states one changed CloudFormation property does to its resource. field is the schema field that says so, reason says why a forecast is unknown. property is empty where a resource or a file was not compared. A replacement carried over from a referenced resource is not read, so a property that reads a changed resource is unknown, also when its own text did not change. Measured recall of replacements is under its bar.",
+      "properties": {"class": {"const": "replacement-forecast"}, "path": {"type": "string"}, "resource": {"type": "string"}, "type": {"type": "string"}, "property": {"type": "string"}, "forecast": {"enum": ["replaces", "may-replace", "in-place", "unknown"]}, "field": {"enum": ["createOnlyProperties", "conditionalCreateOnlyProperties", "properties", ""]}, "reason": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}},
+      "required": ["class", "path", "resource", "type", "property", "forecast", "field", "reason", "old_line", "new_line"],
+      "additionalProperties": false
+    },
     "Graph": {
       "type": "object",
       "description": "With -graph (provisional), what changed in the dependency graphs of the two trees. A tree whose graph was not built gives unknown and no rows.",

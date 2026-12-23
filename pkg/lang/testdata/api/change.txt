@@ -214,6 +214,9 @@ const (
 	// PinWeakened is an action that moved from a commit to another written
 	// ref, or a base image whose pin class ranks lower.
 	PinWeakened HazardClass = "pin-weakened"
+	// ReplacementForecasted is what a resource schema states a changed
+	// CloudFormation property does to its resource.
+	ReplacementForecasted HazardClass = "replacement-forecast"
 )
     The hazard classes. Provisional.
 
@@ -241,12 +244,15 @@ type Hazards struct {
 	Findings []Hazard        `json:"findings"`
 	Unknown  []HazardUnknown `json:"unknown"`
 	NewJobs  []HazardJob     `json:"new_jobs"`
+	// Replacements is one entry per changed CloudFormation property.
+	Replacements []Replacement `json:"replacements"`
 }
     Hazards is what ReadHazards found. Provisional.
 
-func ReadHazards(in view.ReviewInput) Hazards
+func ReadHazards(in view.ReviewInput, catalog ...*iac.Catalog) Hazards
     ReadHazards reads the hazards of the changed files of two trees. It reads
-    nothing itself. Provisional.
+    no tree itself. A replacement forecast reads the first catalog given,
+    and without one every forecast is unknown. Provisional.
 
 type LeftOut struct {
 	Path   string `json:"path"`
@@ -403,6 +409,36 @@ type Reading struct {
 }
     Reading is a predicate's answer for one written site of a file. Name is
     empty where the name itself was not read. Provisional.
+
+type Replacement struct {
+	Class    HazardClass         `json:"class"`
+	Path     string              `json:"path"`
+	Resource string              `json:"resource"`
+	Type     string              `json:"type"`
+	Property string              `json:"property"`
+	Forecast ReplacementForecast `json:"forecast"`
+	Field    string              `json:"field"`
+	Reason   string              `json:"reason"`
+	OldLine  int                 `json:"old_line"`
+	NewLine  int                 `json:"new_line"`
+}
+    Replacement is the forecast of one changed property of a CloudFormation
+    resource. Resource is the logical id. Field is the schema field that says
+    so, and Reason says why a forecast is unknown. Property is empty where the
+    resource or the file could not be compared, and Resource and Type are empty
+    for a file. A line is 0 where that side has no position. Provisional.
+
+type ReplacementForecast string
+    ReplacementForecast is what the resource schema states a changed property
+    does to its resource. Provisional.
+
+const (
+	ForecastReplaces   ReplacementForecast = "replaces"
+	ForecastMayReplace ReplacementForecast = "may-replace"
+	ForecastInPlace    ReplacementForecast = "in-place"
+	ForecastUnknown    ReplacementForecast = "unknown"
+)
+    The forecasts. None of them says a change is safe. Provisional.
 
 type Site struct {
 	Path       string        `json:"path"`
