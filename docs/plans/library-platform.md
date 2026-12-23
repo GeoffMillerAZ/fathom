@@ -431,6 +431,26 @@ C1's wasm part is LP2-69e and LP2-69f (W1 section).
 - [ ] LP2-68a Say which Terraform resources a custom Checkov check looks at, as the `links` family `checkov-resource`. `extract` already prints the resource types a Python or YAML check names. This joins each one to the resource and data blocks of that type in the tree. A link says the check examines the block, not that the block passes. A `*` type matches every block and a prefix pattern matches by prefix. A type list that is computed or inherited from a class in another file reads unknown. A check whose types match no block is listed as unmatched. Bar, set here, against Checkov itself, with its call of each check recorded, on trees made of the custom checks and the Terraform files of at least three pinned projects each: at least 40 checks with a native match, 15 Python and 15 YAML, and 500 native pairs of check and block. Every link is a native pair, no native pair is absent without an unknown, and at most 0.10 of the checks read unknown. Blocks inside a remote module are out of scope. Reading: `lp2-68a-checkov-match.md`. {id: LP2-68a, symbol: checkovResourceLinks, package: pkg/lang/view, reachable_from: cmdLinks, certified_by: TestCheckovLinksAgreeWithCheckovRuns, strength: conformance, needs: LP2-2}
 - [ ] LP2-68b Read the resource type a Rego rule is limited to. A rule body that compares a type field of `input` (`kind`, `request.kind.kind` or the `type` of a Terraform plan resource) with a literal, or tests it against a literal set, gives a fact with the rule, the line, the field and the type. A type is printed only when it has the shape of a Kubernetes kind or a Terraform type, and is otherwise withheld and counted. A test inside a helper rule, a negation, a `with` or a computed set reads unknown. A rule with no such test reads not-limited-here, never matches all. Bar, set here, against OPA partial evaluation on at least three pinned policy projects: at least 300 rules, 150 of which OPA shows limited to a type. With the field set to a stated type the rule leaves a residual, and with any other type of the project's own list it is undefined, for every claimed rule. At least 0.70 of the limited rules are claimed, and the rest read unknown or not-limited-here. Reading: `lp2-68b-rego-types.md`. {id: LP2-68b, symbol: readRegoTypeTests, package: internal/extractor, reachable_from: cmdExtract, certified_by: TestRegoTypeTestsAgreeWithPartialEvaluation, strength: conformance, needs: LP2-31}
 
+## Landed in the uplift of 2026-12-23
+
+A two-hour pass over the most used languages and tools. The states and readings are in the capability table (`fathom-lang capabilities`). What the pass proved wrong and did not fix is in the next section.
+
+| Language or tool | New or corrected |
+| --- | --- |
+| Kubernetes | Every reference to a Secret, ConfigMap or Service is read. A manifest with a collection as a key no longer checks clean. Selectors link only from kinds that select, and to an object declared twice they read ambiguous. `inventory` lists what a kustomization declares. |
+| Docker and Compose | `delta` names the stages and services a change touches. Compose lists the variables it interpolates. One `FROM` gives one stage. Reordered images are a change. |
+| Go | `occurrences` reads shadowed and embedded names right. Unit membership is measured. Environment reads through `ExpandEnv` and `syscall` are found, and a nested module stays out of the module around it. |
+| Python | `review` lists changed definitions and parameters. A rebound name reads unknown. |
+| TypeScript and JavaScript | Parameter changes, JavaScript symbol addresses, measured occurrence ranges, and the runtime file behind a declaration file. |
+| Rust and Java | Exact fingerprints for body, signature and context. |
+| C# | Exact fingerprints, and MSBuild references that depend on a condition or a property read unresolved. |
+| Terraform | `occurrences` for a name, provider requirement changes of a module, and no false syntax error for Terraform JSON. |
+| Shell | Where a function is defined and used, which functions an edit changed, and the scripts a script sources and runs. |
+| GitHub Actions | `occurrences` for a context name, and `workflow_run` text is untrusted. |
+| GitLab CI | Links, variables and a syntax check. |
+| Make and Taskfile | Links to the files they include and run. |
+| SQL | Not merged. LP2-93 holds the decision. |
+
 ## Findings of the 2026-12-23 audits
 
 The uplift of 2026-12-23 compared definite answers with native tools on public projects. What was wrong and not fixed that day is here. The inputs are in the audit reports on issue #449. Each row adds every named input as a test that fails before the fix, and a wrong answer that cannot be put right in one row must read unknown.
