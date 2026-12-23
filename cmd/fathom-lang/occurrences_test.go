@@ -57,8 +57,14 @@ func TestLX55OccurrencesCapabilityEvidence(t *testing.T) {
 				t.Errorf("%s Python proof: %+v, evidence %+v", dialect.ID, row, evidence)
 			}
 		case "javascript", "typescript":
-			if row.State != "unmeasured" || evidence.Reading != reading || evidence.Cap != "unmeasured" || evidence.Row != "" {
-				t.Errorf("%s native precheck: %+v, evidence %+v", dialect.ID, row, evidence)
+			// JavaScript was read exactly on every native-accepted file. TypeScript skips some of them.
+			const scriptReading = "docs/bench/readings/library-platform/lp2-47c-script-occurrences.md"
+			state, limit := "proven", ""
+			if dialect.ID == "typescript" {
+				state, limit = "partial", "partial"
+			}
+			if row.State != state || evidence.Reading != scriptReading || evidence.Cap != limit || evidence.Row != "" {
+				t.Errorf("%s script reading: %+v, evidence %+v", dialect.ID, row, evidence)
 			}
 		case "ada", "alertmanager", "argo":
 			if row.State != "unmeasured" || evidence.Reading != "" || evidence.Cap != "unmeasured" || evidence.Row != "LX-55" {
