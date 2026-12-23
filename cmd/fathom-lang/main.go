@@ -193,6 +193,7 @@ fathom-lang links (provisional) joins local file results and reports skipped pat
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects and tier, and a digest.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
+Its coverage (provisional) says per resource file whether a missing resource may be stated.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
 fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
 fathom-lang review (provisional) composes one JSON document for a change between two directory trees from the
@@ -262,7 +263,8 @@ process, one line on standard error says so, -max-memory is not enforced and onl
 the host ends a stuck read.
 resources reads the Terraform, OpenTofu, CloudFormation and Pulumi YAML files it is
 given, and with -module DIR one Terraform directory as a module, and prints
-{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]} with the
+{"schema_version":1,"files":[{"path":...,"error":...,"result":...}],
+"coverage":[...]} with the
 field names of iac.ResourceSet: each resource with its attributes, each attribute
 with a path, a class (literal, defaulted, reference, expression or unknown), its
 references and a span. -declarations adds value-free Terraform and OpenTofu blocks.
@@ -270,6 +272,8 @@ A value is printed only under -values, and a value the source marks secret
 never is. The two flags cannot be combined. It reads in the supervised child that extract uses
 and takes the same -deadline, -max-memory and -in-process; a file whose child was
 killed has an error and a null result. A file no reader reads has an error.
+coverage (provisional) holds one record per file for the resources family:
+path, scope, family, state (vouched, partial or unvouched) and ground codes.
 deps prints direct dependencies and typed unknowns from repository-relative
 paths. -export writes a bare array of declared unit pairs.
 deps -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the

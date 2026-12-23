@@ -63,6 +63,10 @@ const DefaultReadDeadline = 30 * time.Second
     lower it, never raise it. The value is a literal; TestPublicConstantValues
     holds it to pkg/lang's.
 
+const FamilyResources coverage.Family = "resources"
+    FamilyResources is the coverage family of the resources, declarations and
+    attributes a read returns.
+
 const MaxFileBytes = 2 * 1024 * 1024
     MaxFileBytes is the largest file a read accepts, the product's own limit
     of 2 MiB. A larger file is refused whole with ErrLimit. A directory read
@@ -506,6 +510,18 @@ type ResourceChange struct {
 	Reason       string              `json:"reason,omitempty"`
 }
     ResourceChange holds the changes the supplied reads can establish.
+
+type ResourceCoverage struct {
+	Path string `json:"path"`
+	coverage.Record
+}
+    ResourceCoverage is one file's coverage record for one resource family.
+
+func ProjectResourceCoverage(set *ResourceSet) []ResourceCoverage
+    ProjectResourceCoverage projects a read's gaps into one record per file its
+    evidence names, sorted by path. A gap that names no such file counts against
+    every file. A nil set, or one whose evidence names no file, gives one
+    Unvouched record with an empty path.
 
 type ResourceSet struct {
 	Evidence     ReadEvidence  `json:"evidence"`

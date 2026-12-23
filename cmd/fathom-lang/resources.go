@@ -96,10 +96,15 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	if err != nil {
 		return err
 	}
+	covered := coverageByPath{}
+	for i, fr := range files {
+		covered.read(fr, strings.HasPrefix(items[i], moduleItem))
+	}
 	res := struct {
-		SchemaVersion int              `json:"schema_version"`
-		Files         []resourceResult `json:"files"`
-	}{SchemaVersion: schemaVersion, Files: files}
+		SchemaVersion int                    `json:"schema_version"`
+		Files         []resourceResult       `json:"files"`
+		Coverage      []iac.ResourceCoverage `json:"coverage"`
+	}{SchemaVersion: schemaVersion, Files: files, Coverage: covered.sorted()}
 	if err := writeJSON(out, res); err != nil {
 		return err
 	}

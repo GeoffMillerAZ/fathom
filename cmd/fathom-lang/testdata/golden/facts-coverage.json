@@ -1,0 +1,29 @@
+[
+  {
+    "path": "bad.json",
+    "scope": "file",
+    "family": "resources",
+    "state": "unvouched",
+    "grounds": [
+      "incomplete"
+    ]
+  },
+  {
+    "path": "gen.yaml",
+    "scope": "file",
+    "family": "resources",
+    "state": "unvouched",
+    "grounds": [
+      "generated"
+    ]
+  },
+  {
+    "path": "main.tf",
+    "scope": "file",
+    "family": "resources",
+    "state": "partial",
+    "grounds": [
+      "expression"
+    ]
+  }
+]

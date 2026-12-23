@@ -561,6 +561,8 @@ value request.
 
 `fathom-lang resources` prints the reads as JSON (see From a shell): `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, where `result` has the field names of `iac.ResourceSet`. It reads in the supervised child `extract` uses, with `-deadline`, `-max-memory` and `-in-process`. `-module DIR` reads a Terraform directory as a module and is the first entry. A resource read has no `Incomplete` form, so a file whose child was killed has an `error` that starts `read-killed:` and a null `result`, and the run exits 1. A file no reader reads (a `.go` file) has an `error` too.
 
+The output also has `coverage` (provisional), and so does `facts`. It is `iac.ProjectResourceCoverage` of each read: one `coverage` record per file for the `resources` family, with its `path`, `scope`, `state` and ground codes. Each unknown reason is one ground. A dropped entry, or a gap that names no file, counts against every file of its read. A failed read is `unvouched`. In `facts`, a subtree the walk could not list is one `unvouched` record of scope `tree`, and a resource file the tree read skipped is `unvouched` unless the resource reader read it.
+
 
 ### Kubernetes YAML manifests
 

@@ -346,7 +346,7 @@ fathom-lang resources infra/main.tf
 
 Here `aws_s3_bucket.logs` has `bucket` as a literal and `acl` as a reference to `var.acl`. No value is printed unless you pass `-values`, and a value the source marks secret never is.
 
-**Unknown here.** A `reference` or `expression` attribute has a value the file does not state: its value is decided by a variable, a module or a provider, and `resources` does not evaluate it. A file no reader reads has an `error`, not an empty resource list. `evidence.unread` and `evidence.unknowns` name what a read left out.
+**Unknown here.** A `reference` or `expression` attribute has a value the file does not state: its value is decided by a variable, a module or a provider, and `resources` does not evaluate it. A file no reader reads has an `error`, not an empty resource list. `evidence.unread` and `evidence.unknowns` name what a read left out. `coverage` (provisional) holds one record per file: state `vouched` means nothing unread can hide a resource, and `partial` or `unvouched` come with ground codes.
 
 ## 13. Does a workflow's path filter cover what its entry file needs
 
@@ -472,7 +472,7 @@ git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
 
 ## 20. One document to write a policy check from
 
-`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the declared language and tool versions, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given.
+`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the declared language and tool versions, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given. `coverage` says for each resource file whether a missing resource may be stated.
 
 ```sh recipe=facts
 fathom-lang facts

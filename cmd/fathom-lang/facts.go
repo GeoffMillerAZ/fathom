@@ -25,6 +25,7 @@ type factsReport struct {
 	SchemaVersion       int                    `json:"schema_version"`
 	Files               []factsFile            `json:"files"`
 	Resources           []resourceResult       `json:"resources"`
+	Coverage            []iac.ResourceCoverage `json:"coverage"`
 	Inventory           []view.InventoryEntry  `json:"inventory"`
 	Dependencies        []deps.FileDeps        `json:"dependencies"`
 	Links               []view.Link            `json:"links"`
@@ -125,6 +126,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	report.DeclaredVersions = view.ReadDeclaredVersions(versionFiles(repo, files, skipped, limits))
 	report.Resources = factsResources(ctx, repo, files, cfg, limits, memory)
+	report.Coverage = factsCoverage(files, skipped, report.Resources)
 	for _, row := range report.Resources {
 		if row.Error != "" {
 			report.Skipped = append(report.Skipped, linkSkip{Path: row.Path, Reason: "resource-read-incomplete"})

@@ -1,0 +1,46 @@
+[
+  {
+    "path": "a.go",
+    "scope": "file",
+    "family": "resources",
+    "state": "unvouched",
+    "grounds": [
+      "unclassified"
+    ]
+  },
+  {
+    "path": "main.tf",
+    "scope": "file",
+    "family": "resources",
+    "state": "vouched",
+    "grounds": []
+  },
+  {
+    "path": "missing.tf",
+    "scope": "file",
+    "family": "resources",
+    "state": "unvouched",
+    "grounds": [
+      "unrecognized"
+    ]
+  },
+  {
+    "path": "mod/broken.tf",
+    "scope": "file",
+    "family": "resources",
+    "state": "partial",
+    "grounds": [
+      "syntax-error",
+      "unread-input"
+    ]
+  },
+  {
+    "path": "mod/main.tf",
+    "scope": "file",
+    "family": "resources",
+    "state": "partial",
+    "grounds": [
+      "expression"
+    ]
+  }
+]

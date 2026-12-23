@@ -303,5 +303,35 @@
         "dropped": []
       }
     }
+  ],
+  "coverage": [
+    {
+      "path": "Pulumi.yaml",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    },
+    {
+      "path": "cfn.yaml",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    },
+    {
+      "path": "mod/main.tf",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    },
+    {
+      "path": "mod/vars.tf",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    }
   ]
 }

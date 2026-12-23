@@ -13,6 +13,13 @@
         "$ref": "#/$defs/File"
       }
     },
+    "coverage": {
+      "type": "array",
+      "description": "One record per file for the resources family, sorted by path.",
+      "items": {
+        "$ref": "#/$defs/ResourceCoverage"
+      }
+    },
     "resources": {
       "type": "array",
       "items": {
@@ -68,6 +75,7 @@
     "schema_version",
     "files",
     "resources",
+    "coverage",
     "inventory",
     "dependencies",
     "links",
@@ -605,6 +613,37 @@
         "dialect",
         "incomplete",
         "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceCoverage": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "family": {
+          "const": "resources"
+        },
+        "state": {
+          "enum": ["vouched", "partial", "unvouched"]
+        },
+        "grounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "scope",
+        "family",
+        "state",
+        "grounds"
       ],
       "additionalProperties": false
     },

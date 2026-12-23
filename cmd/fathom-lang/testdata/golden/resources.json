@@ -245,5 +245,37 @@
       "error": "iac: no reader for a.go: it is not Terraform or OpenTofu (.tf, .tofu, .tf.json), CloudFormation (a YAML or JSON template) or Pulumi.yaml",
       "result": null
     }
+  ],
+  "coverage": [
+    {
+      "path": "Pulumi.yaml",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    },
+    {
+      "path": "a.go",
+      "scope": "file",
+      "family": "resources",
+      "state": "unvouched",
+      "grounds": [
+        "unclassified"
+      ]
+    },
+    {
+      "path": "cfn.yaml",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    },
+    {
+      "path": "main.tf",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    }
   ]
 }
