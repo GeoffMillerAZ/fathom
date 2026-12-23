@@ -313,7 +313,7 @@ func main() {
 
 func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(errw, usage)
+		fmt.Fprintln(errw, usageText())
 		return 2
 	}
 	var err error
@@ -390,11 +390,15 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	case "catalog":
 		err = cmdCatalog(args[1:], out)
 	case "-h", "-help", "--help", "help":
-		fmt.Fprintln(out, usage)
+		fmt.Fprintln(out, usageText())
 		return 0
 	default:
-		fmt.Fprintf(errw, "fathom-lang: unknown command %q\n%s\n", args[0], usage)
-		return 2
+		v, ok := verbs[args[0]]
+		if !ok {
+			fmt.Fprintf(errw, "fathom-lang: unknown command %q\n%s\n", args[0], usageText())
+			return 2
+		}
+		err = v.Run(ctx, args[1:], in, out, errw)
 	}
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {

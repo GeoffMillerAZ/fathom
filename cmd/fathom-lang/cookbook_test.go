@@ -10,6 +10,7 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -17,6 +18,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -520,6 +522,13 @@ func jsonLinesCheck(t *testing.T, check func([]byte) error, out string) {
 	}
 }
 
+type recipeCase struct {
+	exit   int
+	schema string // the binary's schema the output must validate against, "" when none exists
+	format string // json, jsonl or text
+	check  func(t *testing.T, out, errOut string)
+}
+
 func TestAgentCookbook(t *testing.T) {
 	for _, tool := range []string{"sh", "git", "xargs", "awk", "sed", "tar"} {
 		if _, err := exec.LookPath(tool); err != nil {
@@ -619,12 +628,6 @@ exit "$rc"
 
 	// Recipes: the exact text of each block, run with sh in the tree.
 	recipes := parseCookbook(t)
-	type recipeCase struct {
-		exit   int
-		schema string // the binary's schema the output must validate against, "" when none exists
-		format string // json, jsonl or text
-		check  func(t *testing.T, out, errOut string)
-	}
 	cases := map[string]recipeCase{
 		"outline":      {0, "", "text", func(t *testing.T, out, _ string) { checkOutline(t, out) }},
 		"outline-json": {0, "outline", "json", nil},
@@ -773,6 +776,15 @@ exit "$rc"
 	sqlNames := []string{"sql-setup", "sql-symbols-per-kind", "sql-longest-symbols", "sql-refs-without-target",
 		"sql-deps-setup", "sql-deps-dependents", "sql-deps-undecided", "sql-readability-setup", "sql-readability", "sql-readability-unread"}
 
+	for _, v := range slices.Sorted(maps.Keys(verbTests)) {
+		for name, rc := range verbTests[v].Cases {
+			if _, ok := cases[name]; ok {
+				t.Fatalf("verb %s: recipe %q is already a case", v, name)
+			}
+			cases[name] = rc
+		}
+	}
+
 	t.Run("cookbook-names-match-the-test", func(t *testing.T) {
 		var have, want []string
 		for n := range recipes {
@@ -870,16 +882,13 @@ exit "$rc"
 			t.Fatalf("no recipe ran fathom-lang: %v", err)
 		}
 		executed := executedFromLog(string(logged))
-		src, err := os.ReadFile("main.go")
-		if err != nil {
-			t.Fatal(err)
-		}
+		inUsage, dispatched := publishedVerbs(readMain(t))
 		plan, err := os.ReadFile("../../docs/plans/library-excellence.md")
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, p := range verbGuardProblems(verbGuardInput{
-			Usage: submatches(usageVerb, usage), Dispatch: dispatchVerbs(string(src)),
+			Usage: inUsage, Dispatch: dispatched,
 			VerbRecipes: cookbookVerbRecipes, Pending: cookbookPendingVerbs, Recipes: recipes, Plan: string(plan), Executed: executed,
 		}) {
 			t.Error(p)

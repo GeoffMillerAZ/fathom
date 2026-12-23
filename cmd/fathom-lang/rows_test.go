@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -233,6 +234,17 @@ func TestSchemasAcceptGoldens(t *testing.T) {
 			t.Errorf("%s does not validate against the %s schema: %v", c.file, c.schema, err)
 		}
 	}
+	for _, v := range slices.Sorted(maps.Keys(verbTests)) {
+		for _, g := range verbTests[v].Goldens {
+			out, errw, code := runCmd(t, g.Args...)
+			if code != 0 {
+				t.Fatalf("%v: exit %d: %s", g.Args, code, errw)
+			}
+			if err := validator(t, g.Schema)([]byte(out)); err != nil {
+				t.Errorf("%v does not validate against the %s schema: %v", g.Args, g.Schema, err)
+			}
+		}
+	}
 	rows, _, code := runCmd(t, append([]string{"extract", "-rows", "-root", goldenSrc}, goldenFiles...)...)
 	if code != 0 {
 		t.Fatal(code)
@@ -346,15 +358,11 @@ func defOf(t *testing.T, doc map[string]any, name string) (props map[string]any,
 // HLP-3 drift guard, schema side: every JSON tag of Result, Symbol, Reference, Unresolved and Fact is a required
 // property of the schemas, in the nested shape and in the rows. A new field fails here until a schema carries it.
 func TestSchemasCoverEveryJSONTag(t *testing.T) {
-	type shape struct {
-		def  string
-		tags []string
-	}
 	resultScalars := []string{"dialect", "language", "skipped", "level", "incomplete"}
 	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes", "stop", "syntax_errors", "syntax_error_count"}) {
 		t.Errorf("lang.Result's JSON tags changed to %v: extend the schemas, the rows and this guard", got)
 	}
-	check := func(which string, doc map[string]any, shapes []shape) {
+	check := func(which string, doc map[string]any, shapes []verbShape) {
 		for _, s := range shapes {
 			props, required := defOf(t, doc, s.def)
 			for _, tag := range s.tags {
@@ -391,7 +399,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 			}
 		}
 	}
-	check("extract", loadSchemaDoc(t, "extract"), []shape{
+	check("extract", loadSchemaDoc(t, "extract"), []verbShape{
 		{"Result", jsonTags(lang.Result{})},
 		{"Symbol", jsonTags(lang.Symbol{})},
 		{"Reference", jsonTags(lang.Reference{})},
@@ -399,11 +407,11 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"Fact", jsonTags(lang.Fact{})},
 		{"SyntaxError", jsonTags(lang.SyntaxError{})},
 	})
-	check("check", loadSchemaDoc(t, "check"), []shape{
+	check("check", loadSchemaDoc(t, "check"), []verbShape{
 		{"SyntaxError", jsonTags(lang.SyntaxError{})},
 	})
 	rowKey := []string{"row", "path", "i"}
-	check("rows", loadSchemaDoc(t, "rows"), []shape{
+	check("rows", loadSchemaDoc(t, "rows"), []verbShape{
 		{"SymbolRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Symbol{})...), "body_token_count")},
 		{"ReferenceRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Reference{})...), "to_i", "from_i")},
 		{"UnresolvedRow", append(append(append([]string{}, rowKey...), jsonTags(lang.Unresolved{})...), "from_i")},
@@ -415,8 +423,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count", "stop")},
 	})
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.
-	check("at", loadSchemaDoc(t, "at"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})
-	check("find", loadSchemaDoc(t, "find"), []shape{{"Symbol", jsonTags(lang.Symbol{})}})
+	check("at", loadSchemaDoc(t, "at"), []verbShape{{"Symbol", jsonTags(lang.Symbol{})}})
+	check("find", loadSchemaDoc(t, "find"), []verbShape{{"Symbol", jsonTags(lang.Symbol{})}})
 	// Window projects the symbol to its line positions and omits the exact-node fingerprint fields.
 	var windowSymbolTags []string
 	for _, tag := range jsonTags(lang.Symbol{}) {
@@ -424,18 +432,18 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 			windowSymbolTags = append(windowSymbolTags, tag)
 		}
 	}
-	check("window", loadSchemaDoc(t, "window"), []shape{
+	check("window", loadSchemaDoc(t, "window"), []verbShape{
 		{"Plan", jsonTags(view.WindowPlan{})},
 		{"Query", jsonTags(windowAnswer{})},
 		{"Symbol", windowSymbolTags},
 	})
-	check("annotate", loadSchemaDoc(t, "annotate"), []shape{
+	check("annotate", loadSchemaDoc(t, "annotate"), []verbShape{
 		{"Symbol", jsonTags(lang.Symbol{})}, {"Unknown", jsonTags(annotationRow{})},
 	})
 	// The outline schema carries view.OutlineDoc and view.OutlineNode, and every lang.Symbol tag is either a node
 	// field or named here as one an outline does not carry (CH-D4: an outline adds no text and drops what is not
 	// structure).
-	check("outline", loadSchemaDoc(t, "outline"), []shape{
+	check("outline", loadSchemaDoc(t, "outline"), []verbShape{
 		{"Outline", jsonTags(view.OutlineDoc{})},
 		{"Node", jsonTags(view.OutlineNode{})},
 		{"File", []string{"path", "error", "outline"}},
@@ -448,6 +456,13 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	for _, tag := range jsonTags(lang.Symbol{}) {
 		if !notInOutline[tag] && !contains(nodeTags, tag) {
 			t.Errorf("lang.Symbol field %q is neither an outline node field nor listed as left out of outlines", tag)
+		}
+	}
+	for _, v := range slices.Sorted(maps.Keys(verbTests)) {
+		for _, name := range slices.Sorted(maps.Keys(verbTests[v].Schemas)) {
+			if shapes := verbTests[v].Schemas[name]; shapes != nil {
+				check(name, loadSchemaDoc(t, name), shapes)
+			}
 		}
 	}
 }

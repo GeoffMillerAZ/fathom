@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -36,18 +38,19 @@ var schemaFS embed.FS
 // cmdSchema prints the JSON Schema (draft 2020-12) of one output shape, embedded in the binary so a consumer gets
 // the schema of the version it runs. Provisional (CH-D6).
 func cmdSchema(args []string, out io.Writer) error {
+	names := schemaNameList()
+	list := strings.Join(names[:len(names)-1], ", ") + ", or " + names[len(names)-1]
 	if len(args) != 1 {
-		return usageError{errors.New("schema takes one name: extract, rows, at, window, outline, links, inventory, check, find, facts, closure, cycles, paths, deps, deps-rows, deps-tree, review, needs, occurrences, annotate, or dialects")}
+		return usageError{errors.New("schema takes one name: " + list)}
 	}
-	switch name := args[0]; name {
-	case "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "occurrences", "annotate", "dialects":
-		b, err := schemaFS.ReadFile("schemas/" + name + ".schema.json")
-		if err != nil {
-			return err
-		}
-		_, err = out.Write(b)
+	name := args[0]
+	if !slices.Contains(names, name) {
+		return usageError{fmt.Errorf("schema %q: want %s", name, list)}
+	}
+	b, err := schemaFiles.ReadFile("schemas/" + name + ".schema.json")
+	if err != nil {
 		return err
-	default:
-		return usageError{fmt.Errorf("schema %q: want extract, rows, at, window, outline, links, inventory, check, find, facts, closure, cycles, paths, deps, deps-rows, deps-tree, review, needs, occurrences, annotate, or dialects", name)}
 	}
+	_, err = out.Write(b)
+	return err
 }

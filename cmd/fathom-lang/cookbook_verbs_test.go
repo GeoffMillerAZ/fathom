@@ -175,14 +175,19 @@ func submatches(re *regexp.Regexp, text string) []string {
 	return out
 }
 
-func TestCookbookCoversEveryVerb(t *testing.T) {
-	usageVerbs := submatches(usageVerb, usage)
-	if len(usageVerbs) == 0 {
-		t.Fatal("no verbs found in the usage text")
-	}
+func readMain(t *testing.T) string {
+	t.Helper()
 	src, err := os.ReadFile("main.go")
 	if err != nil {
 		t.Fatal(err)
+	}
+	return string(src)
+}
+
+func TestCookbookCoversEveryVerb(t *testing.T) {
+	usageVerbs, dispatched := publishedVerbs(readMain(t))
+	if len(usageVerbs) == 0 {
+		t.Fatal("no verbs found in the usage text")
 	}
 	plan, err := os.ReadFile("../../docs/plans/library-excellence.md")
 	if err != nil {
@@ -191,7 +196,7 @@ func TestCookbookCoversEveryVerb(t *testing.T) {
 	// Static half: every published verb maps to a recipe the cookbook has. The executed half runs at the end of
 	// TestAgentCookbook, which runs the recipes and passes what they invoked.
 	for _, p := range verbGuardProblems(verbGuardInput{
-		Usage: usageVerbs, Dispatch: dispatchVerbs(string(src)),
+		Usage: usageVerbs, Dispatch: dispatched,
 		VerbRecipes: cookbookVerbRecipes, Pending: cookbookPendingVerbs, Recipes: parseCookbook(t), Plan: string(plan),
 	}) {
 		t.Error(p)
