@@ -63,6 +63,9 @@ func TestDiffPythonParameters(t *testing.T) {
 			[]string{"C.m:a:removed", "C.n:a:removed"}},
 		"type checking": {"if TYPE_CHECKING:\n    def f(a): pass\n", "if TYPE_CHECKING:\n    def f(): pass\n",
 			[]string{"f:a:removed"}},
+		"not a rebinding": {"from other import *\ndef f(a, b): pass\nclass D:\n    def f(self, a): self.f = a\nsetattr(o, \"f\", w)\n",
+			"from other import *\ndef f(a): pass\nclass D:\n    def f(self): self.f = 1\nsetattr(o, \"f\", w)\n",
+			[]string{"D.f:a:removed", "f:b:removed"}},
 		"nested and one side": {"def f():\n    def g(a): pass\ndef h(a): pass\n", "def f():\n    def g(): pass\n", nil},
 	} {
 		doc := pythonParameters(t, c.before, c.after)
@@ -75,27 +78,36 @@ func TestDiffPythonParameters(t *testing.T) {
 func TestDiffPythonParametersUnknown(t *testing.T) {
 	const two = "def f(a, b): pass\n"
 	for name, c := range map[string]struct{ source, function, reason string }{
-		"overload":        {"@overload\ndef f(a): ...\ndef f(a): pass\n", "f", "overload"},
-		"bound twice":     {"def f(a): pass\nf = wrap(f)\n", "f", "rebound"},
-		"two branches":    {"if TYPE_CHECKING:\n    def f(a): pass\nelse:\n    def f(a): pass\n", "f", "rebound"},
-		"list pattern":    {"def f(a): pass\n[f, z] = w()\n", "f", "rebound"},
-		"starred":         {"def f(a): pass\nz, *f = w()\n", "f", "rebound"},
-		"nested pattern":  {"def f(a): pass\n(x, [y, (z, f)]) = w()\n", "f", "rebound"},
-		"for pattern":     {"def f(a): pass\nfor [x, *f] in w():\n    pass\n", "f", "rebound"},
-		"with pattern":    {"def f(a): pass\nwith w() as [x, (y, *f)]:\n    pass\n", "f", "rebound"},
-		"global":          {"def f(a): pass\ndef g():\n    global f\n    f = w()\n", "f", "rebound"},
-		"global def":      {"def f(a): pass\ndef g():\n    global f\n    def f(): pass\n", "f", "rebound"},
-		"import":          {"from x import f\ndef f(a): pass\n", "f", "rebound"},
-		"decorator":       {"@wraps(g)\ndef f(a): pass\n", "f", "decorator"},
-		"changed binding": {"@staticmethod\ndef f(a): pass\n", "f", "decorator-changed"},
-		"class twice":     {"class C:\n    def f(a): pass\nclass C:\n    pass\n", "C.f", "rebound"},
-		"dataclass":       {"@dataclass(frozen=True)\nclass C:\n    a: int\n", "C.__init__", "generated-init"},
+		"overload":         {"@overload\ndef f(a): ...\ndef f(a): pass\n", "f", "overload"},
+		"bound twice":      {"def f(a): pass\nf = wrap(f)\n", "f", "rebound"},
+		"two branches":     {"if TYPE_CHECKING:\n    def f(a): pass\nelse:\n    def f(a): pass\n", "f", "rebound"},
+		"list pattern":     {"def f(a): pass\n[f, z] = w()\n", "f", "rebound"},
+		"starred":          {"def f(a): pass\nz, *f = w()\n", "f", "rebound"},
+		"nested pattern":   {"def f(a): pass\n(x, [y, (z, f)]) = w()\n", "f", "rebound"},
+		"for pattern":      {"def f(a): pass\nfor [x, *f] in w():\n    pass\n", "f", "rebound"},
+		"with pattern":     {"def f(a): pass\nwith w() as [x, (y, *f)]:\n    pass\n", "f", "rebound"},
+		"global":           {"def f(a): pass\ndef g():\n    global f\n    f = w()\n", "f", "rebound"},
+		"global def":       {"def f(a): pass\ndef g():\n    global f\n    def f(): pass\n", "f", "rebound"},
+		"import":           {"from x import f\ndef f(a): pass\n", "f", "rebound"},
+		"attribute":        {"class D:\n    def f(self, a): pass\nD.f = other\n", "D.f", "rebound"},
+		"nested attr":      {"class D:\n    class E:\n        def f(self, a): pass\nD.E.f, z = w()\n", "D.E.f", "rebound"},
+		"star after":       {"def f(a): pass\nfrom other import *\n", "f", "rebound"},
+		"star after class": {"class C:\n    def f(a): pass\nfrom other import *\n", "C.f", "rebound"},
+		"setattr":          {"def f(a): pass\nsetattr(sys.modules[__name__], \"f\", w)\n", "f", "rebound"},
+		"decorator":        {"@wraps(g)\ndef f(a): pass\n", "f", "decorator"},
+		"changed binding":  {"@staticmethod\ndef f(a): pass\n", "f", "decorator-changed"},
+		"class twice":      {"class C:\n    def f(a): pass\nclass C:\n    pass\n", "C.f", "rebound"},
+		"dataclass":        {"@dataclass(frozen=True)\nclass C:\n    a: int\n", "C.__init__", "generated-init"},
 	} {
 		before := c.source
 		if c.reason != "generated-init" && c.function == "f" {
 			before = two
 		} else if c.function == "C.f" {
 			before = "class C:\n    def f(a, b): pass\n"
+		} else if c.function == "D.f" {
+			before = "class D:\n    def f(self, a, b): pass\n"
+		} else if c.function == "D.E.f" {
+			before = "class D:\n    class E:\n        def f(self, a, b): pass\n"
 		}
 		doc := pythonParameters(t, before, c.source)
 		if len(doc.Functions) != 0 || len(doc.Unknown) != 1 || doc.Unknown[0].Name != c.function || doc.Unknown[0].Reason != c.reason {

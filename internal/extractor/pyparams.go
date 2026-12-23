@@ -76,6 +76,13 @@ const pythonParameterQuery = `
 (import_statement name: (dotted_name . (identifier) @bind))
 (import_from_statement name: (dotted_name (identifier) @bind))
 (aliased_import alias: (identifier) @bind)
+(assignment left: (attribute) @member right: (_))
+(augmented_assignment left: (attribute) @member)
+(pattern_list (attribute) @member)
+(tuple_pattern (attribute) @member)
+(list_pattern (attribute) @member)
+(import_from_statement (wildcard_import)) @star
+(call function: (identifier) @call arguments: (argument_list . (subscript) @receiver . (string) @attribute))
 `
 
 type pythonDefinition struct {
@@ -116,7 +123,10 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 	}
 
 	var definitions []pythonDefinition
-	var binds, globals, targets, parameters []tsengine.Node
+	var binds, globals, targets, parameters, sets []tsengine.Node
+	// members are the written attribute paths that are assigned, and lastStar
+	// is the offset of the last star import.
+	members, lastStar := map[string]bool{}, uint32(0)
 	defaults, annotations := map[uint32]tsengine.Node{}, map[uint32]tsengine.Node{}
 	decorators := map[uint32][]tsengine.Node{}
 	for _, match := range matches {
@@ -148,6 +158,15 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 			globals = append(globals, captures["global"])
 		case captures["target"].EndByte != 0:
 			targets = append(targets, captures["target"])
+		case captures["member"].EndByte != 0:
+			members[strings.ReplaceAll(normalizePythonExpression(captures["member"].Text(src)), " ", "")] = true
+		case captures["star"].EndByte != 0:
+			lastStar = max(lastStar, captures["star"].StartByte)
+		case captures["attribute"].EndByte != 0:
+			if captures["call"].Text(src) == "setattr" &&
+				normalizePythonExpression(captures["receiver"].Text(src)) == "sys . modules [ __name__ ]" {
+				sets = append(sets, captures["attribute"])
+			}
 		}
 	}
 	slices.SortFunc(definitions, func(a, b pythonDefinition) int { return cmp.Compare(a.node.StartByte, b.node.StartByte) })
@@ -209,6 +228,11 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 		}
 	}
 
+	// setattr on the file's own module binds the name its literal writes.
+	for _, n := range sets {
+		bind(-1, strings.Trim(normalizePythonExpression(n.Text(src)), "'"))
+	}
+
 	index := pythonSourceIndex(src)
 	line := func(n tsengine.Node) int {
 		r, _ := index.Range(int(n.StartByte), int(n.EndByte))
@@ -255,6 +279,15 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 				}
 			}
 			continue
+		}
+		// A star import may replace any module name defined before it.
+		outer := i
+		for owners[outer] >= 0 {
+			outer = owners[outer]
+		}
+		rebound = rebound || definitions[outer].node.StartByte < lastStar
+		for path := prefix + name; path != ""; path = path[:max(strings.LastIndexByte(path, '.'), 0)] {
+			rebound = rebound || members[path]
 		}
 		row := PythonCallable{Name: prefix + name, Line: line(d.name)}
 		overload := false
