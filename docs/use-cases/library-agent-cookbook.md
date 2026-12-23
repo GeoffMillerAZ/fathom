@@ -1154,6 +1154,18 @@ exit $status
 
 **Unknown here.** Only the schemas present in DIR are compared. `coverage.schemas_compared` says how many that was.
 
+## Which files and tests a change may reach
+
+`affected` (provisional) takes the changed files and prints two lists. `core` is reached only through files that were read whole. `widened` is what the unread or partly read files add. Together they are the superset, so run the tests in both.
+
+```sh recipe=affected
+fathom-lang affected web/lib.ts
+```
+
+`core` is `web/index.ts` and `web/lib.ts`. `stoppers` names each file or directory that may hide an arc to the change, with its codes. `widened` holds those files and what reaches them. Each file has its `role`, and a test file reads `test`. A generated or vendored test has that role instead.
+
+**Unknown here.** The answer covers the followed arcs. `unvouched_kinds` names the followed kinds that could miss an arc with no stopper: only `import` can be vouched. `unfollowed_kinds` names the kinds that were left out and by which a file outside both lists names a file in them, such as `config-ref` for `go.mod`: add them with `-deps-kinds`. `unread_feeders` names the arc sources that `-kinds` did not select, such as `links`. No arc of theirs was read. A test that reads a file at run time leaves no arc. A changed file that is not in the tree makes the superset every file, with exit 1. For a deleted file, run the verb on the tree before the change too.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

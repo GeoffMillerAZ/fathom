@@ -90,6 +90,51 @@ func WriteGraphRows(w io.Writer, a GraphAnswer) error
 
 TYPES
 
+type Affected struct {
+	Changed []string `json:"changed"`
+	// Core is the changed files and what reaches them through files read whole.
+	Core []AffectedFile `json:"core"`
+	// Widened is what else reaches a changed file or a stopper.
+	Widened []AffectedFile `json:"widened"`
+	// Stoppers are the nodes that may hide an arc to a changed file. The stops of
+	// a symbol are listed under its file.
+	Stoppers []StopperOut `json:"stoppers"`
+	// UnvouchedKinds are the followed kinds, or feeders, for which a file outside
+	// the superset has no vouched coverage record.
+	UnvouchedKinds []string `json:"unvouched_kinds"`
+	// UnfollowedKinds are the deps kinds that were not followed and by which a file
+	// outside the superset names a superset file or a directory above one. It is
+	// every deps kind when the deps feeder was not selected, since none was read.
+	UnfollowedKinds []string `json:"unfollowed_kinds"`
+	// UnreadFeeders are the feeders that were not selected. No arc of theirs was
+	// read, so the answer says nothing about them.
+	UnreadFeeders []string `json:"unread_feeders"`
+}
+    Affected is what a set of changed files reaches. The superset is Core and
+    Widened together, and no file is in both. Lists are sorted. Provisional.
+
+func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affected, error)
+    ComputeAffected answers what changing the files reaches, over the arcs of b.
+    Each changed entry is a path or a file's node id, as Seed takes it.
+
+    Core follows an arc only when its source has no stop classed may.
+    An image-name arc is a candidate and never extends Core. The superset adds
+    every node with a stop classed may, and all that reaches one, so a hidden
+    arc of a followed kind that carries a stop cannot leave a file out.
+
+    A changed file that is not in the tree, such as a deleted one, may have left
+    no trace in the files that used it. It is then a stopper, and the superset
+    is every file. Provisional.
+
+type AffectedFile struct {
+	Path        string `json:"path"`
+	Role        string `json:"role"`
+	RoleUnknown string `json:"role_unknown"`
+}
+    AffectedFile is one file a change may reach. Role is the role
+    view.ClassifyFiles gave it, view.RoleTest for a test file. An empty Role has
+    its reason in RoleUnknown. Provisional.
+
 type ArcChange struct {
 	ArcOut
 	Change  string          `json:"change"`

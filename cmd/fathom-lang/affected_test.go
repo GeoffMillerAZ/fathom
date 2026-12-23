@@ -1,0 +1,103 @@
+package main
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+)
+
+var _ = registerVerbTest(verbTest{
+	Name:   "affected",
+	Recipe: "affected",
+	Cases: map[string]recipeCase{"affected": {0, "affected", "json", func(t *testing.T, out, _ string) {
+		var d affectedReport
+		cookbookDecode(t, "affected", out, &d)
+		if got := affectedNames(d.Core); !slices.Equal(got, []string{"web/index.ts", "web/lib.ts"}) || len(d.Stoppers) == 0 || len(d.Widened) == 0 {
+			t.Errorf("affected recipe: %s", out)
+		}
+	}}},
+	Schemas: map[string][]verbShape{"affected": {
+		{"AffectedFile", jsonTags(compose.AffectedFile{})},
+		{"Stopper", jsonTags(compose.StopperOut{})},
+	}},
+	Goldens: []verbGolden{
+		{"affected", []string{"affected", "-root", graphRoot, "lib/lib.go"}},
+		{"affected", []string{"affected", "-root", graphRoot, "-kinds", "deps,links,order", "ts/util.ts"}},
+	},
+})
+
+func affectedNames(files []compose.AffectedFile) []string {
+	var out []string
+	for _, f := range files {
+		out = append(out, f.Path)
+	}
+	return out
+}
+
+func TestAffectedGolden(t *testing.T) {
+	out, errw, code := runGraph(t, "affected", "-root", graphRoot, "lib/lib.go")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	checkGolden(t, "graph-affected.json", []byte(out))
+	if again, _, _ := runGraph(t, "affected", "-root", graphRoot, "lib/lib.go", "lib/lib.go"); again != out {
+		t.Error("a rerun with the path named twice differs")
+	}
+}
+
+func TestAffectedMarksTests(t *testing.T) {
+	out, _, _ := runGraph(t, "affected", "-root", graphRoot, "lib/lib.go")
+	var d affectedReport
+	if err := json.Unmarshal([]byte(out), &d); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(d.Core, compose.AffectedFile{Path: "lib/lib_test.go", Role: "test"}) || !slices.Contains(d.Core, compose.AffectedFile{Path: "main.go", Role: "source"}) {
+		t.Errorf("core %+v", d.Core)
+	}
+}
+
+// ts/index.ts imports ts/util.ts. Without the deps feeder nothing reads that
+// import, so the answer says so.
+func TestAffectedNamesUnselectedFeeders(t *testing.T) {
+	for kinds, unread := range map[string][]string{
+		"links": {"build-context", "deps", "image-name", "order"},
+		"order": {"build-context", "deps", "image-name", "links"},
+		"deps":  {"build-context", "image-name", "links", "order"},
+	} {
+		out, errw, code := runGraph(t, "affected", "-root", graphRoot, "-kinds", kinds, "ts/util.ts")
+		var d affectedReport
+		if err := json.Unmarshal([]byte(out), &d); err != nil || code != 0 {
+			t.Fatalf("%s: exit %d %v: %s", kinds, code, err, errw)
+		}
+		unfollowed := compose.DepsKindNames()
+		if kinds == "deps" {
+			unfollowed = []string{"config-ref"} // the Go files name go.mod, which is in the superset
+		}
+		if !slices.Equal(d.UnreadFeeders, unread) || !slices.Equal(d.UnfollowedKinds, unfollowed) {
+			t.Errorf("%s: unread %v unfollowed %v, want %v %v", kinds, d.UnreadFeeders, d.UnfollowedKinds, unread, unfollowed)
+		}
+	}
+}
+
+func TestAffectedUsage(t *testing.T) {
+	if _, _, code := runGraph(t, "affected", "-root", graphRoot); code != 2 {
+		t.Errorf("no PATH: exit %d, want 2", code)
+	}
+	if out, _, code := runGraph(t, "affected", "-h"); code != 0 || out != affectedUsage {
+		t.Errorf("-h: exit %d, %q", code, out)
+	}
+	if _, _, code := runGraph(t, "affected", "-root", graphRoot, "-kinds", "order", "main.go#main"); code != 2 {
+		t.Errorf("a symbol: exit %d, want 2", code)
+	}
+	out, errw, code := runGraph(t, "affected", "-root", graphRoot, "gone.ts")
+	var d affectedReport
+	if err := json.Unmarshal([]byte(out), &d); err != nil {
+		t.Fatal(err)
+	}
+	if code != 1 || !strings.Contains(errw, "gone.ts was not read") || len(d.Widened) != 10 {
+		t.Errorf("a deleted PATH: exit %d, %d widened, %s", code, len(d.Widened), errw)
+	}
+}

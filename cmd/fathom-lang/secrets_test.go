@@ -354,6 +354,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"closure":      {r("closure", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("closure", "-format", "dot", "-root", root, "main.go", "web/index.js"), r("closure", "-reverse", "-go-packages", "-root", root, "main.go")},
 		"cycles":       {r("cycles", "-root", root)},
 		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go"), r("paths", "-root", root, "-deps-kinds", "import", "d:lib/", "main.go")},
+		"affected":     {r("affected", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("affected", "-kinds", "deps,links,order", "-root", root, "lib/lib.go")},
 		"stoppers":     {r("stoppers", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("stoppers", "-reverse", "-root", root, "main.go", "web/index.js")},
 		"schema":       {r("schema", "extract"), r("schema", "-compat", pinned)},
 		"rows":         {r("rows")},

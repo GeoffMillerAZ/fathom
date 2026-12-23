@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "changed": [
+    "f:lib/lib.go"
+  ],
+  "core": [
+    {
+      "path": "lib/lib.go",
+      "role": "source",
+      "role_unknown": ""
+    },
+    {
+      "path": "lib/lib_test.go",
+      "role": "test",
+      "role_unknown": ""
+    },
+    {
+      "path": "main.go",
+      "role": "source",
+      "role_unknown": ""
+    }
+  ],
+  "widened": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "role": "source",
+      "role_unknown": ""
+    },
+    {
+      "path": "go.mod",
+      "role": "source",
+      "role_unknown": ""
+    },
+    {
+      "path": "py/a.py",
+      "role": "source",
+      "role_unknown": ""
+    },
+    {
+      "path": "py/b.py",
+      "role": "source",
+      "role_unknown": ""
+    },
+    {
+      "path": "py/c.py",
+      "role": "source",
+      "role_unknown": ""
+    },
+    {
+      "path": "ts/index.ts",
+      "role": "source",
+      "role_unknown": ""
+    }
+  ],
+  "stoppers": [
+    {
+      "id": "f:.github/workflows/ci.yml",
+      "class": "may",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:go.mod",
+      "class": "may",
+      "stops": [
+        {
+          "code": "unmeasured-reader",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        },
+        {
+          "code": "unsupported-construct",
+          "line": 0,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/a.py",
+      "class": "may",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/b.py",
+      "class": "may",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:py/c.py",
+      "class": "may",
+      "stops": [
+        {
+          "code": "missing-config",
+          "line": 1,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    },
+    {
+      "id": "f:ts/index.ts",
+      "class": "may",
+      "stops": [
+        {
+          "code": "dynamic-import",
+          "line": 2,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "unvouched_kinds": [
+    "build-input",
+    "embed"
+  ],
+  "unfollowed_kinds": [],
+  "unread_feeders": [
+    "build-context",
+    "image-name",
+    "links",
+    "order"
+  ],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

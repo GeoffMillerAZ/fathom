@@ -177,6 +177,9 @@ type Graph struct {
 	packages map[string]packageSet
 	// coverage holds the coverage records of the followed deps kinds.
 	coverage map[coverageKey]coverage.Record
+	// unfollowed holds the edges to a file or directory that addDeps left out
+	// because their kind is not followed.
+	unfollowed []unfollowedEdge
 }
 
 func newGraph() *Graph {
@@ -403,6 +406,9 @@ func (b *Graph) addDeps(files []deps.FileDeps) {
 			// An arc of an unfollowed kind is not in this graph: its target is
 			// not reached, and a directory it names is not expanded.
 			if !follows(e.Kind) {
+				if e.Resolution == deps.ResolvedFile || e.Resolution == deps.ResolvedDirectory {
+					b.unfollowed = append(b.unfollowed, unfollowedEdge{fd.Path, path.Clean(e.To), string(e.Kind)})
+				}
 				continue
 			}
 			var to string

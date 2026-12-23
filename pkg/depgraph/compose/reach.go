@@ -115,17 +115,7 @@ func (b *Graph) coverageGap(id string) string {
 	if kind := b.info[id].Kind; kind == "directory" || kind == "external" {
 		return ""
 	}
-	var gaps []string
-	for _, kind := range b.kinds.FollowedDepsKinds() {
-		if b.coverage[coverageKey{id, kind}].State != coverage.Vouched {
-			gaps = append(gaps, kind)
-		}
-	}
-	for _, feeder := range b.kinds.Names() {
-		if feeder != "deps" {
-			gaps = append(gaps, feeder)
-		}
-	}
+	gaps := b.unvouchedKinds(id)
 	if b.roots != nil {
 		gaps = append(gaps, "multi-root")
 	}

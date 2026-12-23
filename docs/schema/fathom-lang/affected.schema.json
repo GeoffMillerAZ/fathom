@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/affected.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang affected (provisional)",
+  "description": "What a set of changed files may reach: an exact core, and the files a stopper adds to it.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kinds": {
+      "type": "array",
+      "description": "The kinds build-context and image-name are experimental.",
+      "items": {
+        "enum": [
+          "deps",
+          "links",
+          "order",
+          "build-context",
+          "image-name"
+        ]
+      },
+      "minItems": 1
+    },
+    "deps_kinds": {
+      "description": "The deps edge kinds followed. Without -deps-kinds: import, embed, build-input (the load arcs). config-ref, include and exec are opt-in.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "changed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      },
+      "minItems": 1,
+      "description": "The node ids of the changed files, sorted and distinct."
+    },
+    "core": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AffectedFile"
+      },
+      "description": "The changed files and what reaches them through files read whole, sorted by path."
+    },
+    "widened": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AffectedFile"
+      },
+      "description": "Every other file that reaches a changed file or a stopper, sorted by path. The superset is core and widened together. It is every file when a changed file is not in the tree."
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stopper"
+      },
+      "description": "The files and directories that may hide an arc to a changed file, sorted by id. The stops of a symbol are listed under its file. A changed file is one only when it is not in the tree."
+    },
+    "unvouched_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-context",
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "image-name",
+          "import",
+          "include",
+          "links",
+          "order"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "The followed deps kinds, and the feeders other than deps, for which a file outside the superset has no vouched coverage record. An arc of such a kind could be missing with no stopper."
+    },
+    "unfollowed_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "The deps kinds that were not followed and by which a file outside the superset names a superset file or a directory above one. Every deps kind when kinds has no deps, since none was read."
+    },
+    "unread_feeders": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-context",
+          "deps",
+          "image-name",
+          "links",
+          "order"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "The arc sources that kinds did not select. No arc of theirs was read, so the answer says nothing about them."
+    },
+    "trusted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files whose unmeasured dependency reader the caller trusted with -trust-unmeasured."
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The largest number of files any feeder read."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "kinds",
+    "deps_kinds",
+    "changed",
+    "core",
+    "widened",
+    "stoppers",
+    "unvouched_kinds",
+    "unfollowed_kinds",
+    "unread_feeders",
+    "trusted",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AffectedFile": {
+      "type": "object",
+      "description": "One file. role is the role the roles verb gives, or empty when role_unknown says why it is not known.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "",
+            "generated",
+            "vendored",
+            "test",
+            "fixture",
+            "example",
+            "docs",
+            "source"
+          ]
+        },
+        "role_unknown": {
+          "type": "string",
+          "description": "Why role is empty. Empty when role is known."
+        }
+      },
+      "required": [
+        "path",
+        "role",
+        "role_unknown"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "role": {
+            "const": ""
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "role_unknown": {
+            "minLength": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "role_unknown": {
+            "const": ""
+          }
+        }
+      }
+    },
+    "Stopper": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "class": {
+          "enum": [
+            "cannot",
+            "may"
+          ],
+          "description": "may when at least one stop has a code the stop table classes may (its missing arcs may name a node of the tree, F17-R5), cannot otherwise, save for a dependency read that is incomplete, has no unknown classed may and has a followed kind its complete_kinds misses (K401): its stopper is may when the read is not explained (measured or trusted, with unknowns and no complete_kinds, in a dialect whose complete covers every kind), even when every stop is classed cannot, and its unmeasured-reader stop does not make it may when the read is explained. The class is not the inward flag: an outside-tree stop is classed cannot and counts inward. tree_complete is true exactly when no stopper is may."
+        },
+        "stops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Stop"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "stops"
+      ],
+      "additionalProperties": false
+    },
+    "Stop": {
+      "type": "object",
+      "description": "Why a node's arcs may be missing. inward is true when the stop counts for reverse walks and cycle searches: its class is may, or it is outside-tree, held inward for the scalar answers although it is classed cannot (F75). A reverse walk and a cycle search stop only on inward stops.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "capability-partial",
+            "capability-unmeasured",
+            "computed-path",
+            "directory-dependency",
+            "dynamic-import",
+            "external-unpinned",
+            "link-unknown",
+            "missing-config",
+            "not-read",
+            "order-unmodelled",
+            "order-unresolved",
+            "outside-tree",
+            "parse-error",
+            "read-limit",
+            "unbounded-glob",
+            "unmeasured-reader",
+            "unresolved-alias",
+            "unsupported-construct"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "inward": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "line",
+        "reason",
+        "inward"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

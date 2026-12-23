@@ -101,6 +101,8 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
                    [-max-memory SIZE]
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
+fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+                     [-max-memory SIZE] PATH...
 fathom-lang stoppers [-root DIR] [-reverse] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE] PATH[#KEY]...
 fathom-lang schema NAME
@@ -666,7 +668,10 @@ fathom-lang closure -root . -reverse src/util.py
 fathom-lang cycles -root .
 fathom-lang paths -root . src/a.py src/b.py
 fathom-lang stoppers -root . src/a.py src/b.py
+fathom-lang affected -root . src/util.py
 ```
+
+`affected` (provisional) prints what a change to the PATHs may reach. `core` is reached only through files read whole. `widened` is what a file that may hide an arc adds, and `stoppers` names those files. Each file has its `role`, `test` for a test file. `unvouched_kinds`, `unfollowed_kinds` and `unread_feeders` name the arcs the answer does not prove. In Go, call `compose.ComputeAffected`.
 
 `stoppers` (provisional) runs one closure per PATH and ranks the files that keep those verdicts incomplete. Each row has its stop `codes`, `blocks` (the verdicts it is a stopper of) and `unblocks` (the verdicts only it blocks). In Go, call `compose.RankStoppers`.
 
