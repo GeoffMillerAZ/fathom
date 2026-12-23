@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +14,7 @@ import (
 	cuejson "cuelang.org/go/encoding/json"
 	"cuelang.org/go/encoding/jsonschema"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -29,6 +32,9 @@ type sarifOut struct {
 					ArtifactLocation struct {
 						URI string `json:"uri"`
 					} `json:"artifactLocation"`
+					Region *struct {
+						StartLine int `json:"startLine"`
+					} `json:"region"`
 				} `json:"physicalLocation"`
 			} `json:"locations"`
 		} `json:"results"`
@@ -80,6 +86,9 @@ func sarifTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for name, body := range files {
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o700); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -149,8 +158,72 @@ func TestReviewSARIFWeakenedPinsAndPaths(t *testing.T) {
 		{Path: "c.yml", Entity: "y", Weakened: view.ReviewUnknown},
 		{Path: "d.yml", Entity: "z", Weakened: "no"},
 	}}
-	got := reviewSARIF(doc)
+	got := reviewSARIF(doc, change.Hazards{})
 	if len(got) != 2 || got[0].Level != "warning" || got[0].File != "a%20b.yml" || got[1].Kind != "open" || got[1].File != "c.yml" {
 		t.Errorf("results = %+v", got)
+	}
+}
+
+// Every finding of the JSON document that names a weakening is in the SARIF, so a SARIF reader never sees a clean
+// run where the JSON reports one.
+func TestReviewSARIFCarriesHazardsAndTests(t *testing.T) {
+	workflow := "on: push\npermissions:\n  contents: read\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n"
+	old := sarifTree(t, map[string]string{".github/workflows/ci.yml": workflow, "go.mod": "module example.com/m\n",
+		"a_test.go": "package m\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\tt.Error(\"x\")\n}\n\nfunc TestB(t *testing.T) { t.Error(\"y\") }\n"})
+	new := sarifTree(t, map[string]string{".github/workflows/ci.yml": strings.Replace(workflow, "contents: read", "contents: write", 1),
+		"go.mod":    "module example.com/m\n",
+		"a_test.go": "package m\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\tt.Skip()\n\tt.Error(\"x\")\n}\n"})
+	out, _, _ := runCmd(t, "review", "-sarif", old, new)
+	got := strings.Join(checkSARIF(t, out), "\n")
+	// TestB was at line 9 of the old file, past the end of the new one.
+	var sarif sarifOut
+	if err := json.Unmarshal([]byte(out), &sarif); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range sarif.Runs[0].Results {
+		for _, l := range r.Locations {
+			if r.RuleID == "review/test-removed" && l.PhysicalLocation.Region != nil {
+				t.Errorf("a removed test has a line in the new tree: %+v", l.PhysicalLocation.Region)
+			}
+		}
+	}
+	for _, want := range []string{
+		"review/permission-widened  warning .github/workflows/ci.yml",
+		"review/test-removed  warning a_test.go",
+		"review/test-skipped  warning a_test.go",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestReviewSARIFHazardAndTestUnknowns(t *testing.T) {
+	got := reviewSARIF(view.ReviewDoc{Tests: view.TestConservation{
+		Weakened: []view.TestAssertions{{TestPosition: view.TestPosition{Path: "w_test.go", Line: 4, Name: "TestW"}, Before: 2, After: 1}},
+		Unknown:  []view.ReviewSectionUnknown{{Path: "u_test.go", Side: "new", Reason: "syntax-errors"}},
+	}}, change.Hazards{
+		Findings:     []change.Hazard{{Class: change.PinWeakened, Path: "p.yml", NewLine: 3}},
+		Unknown:      []change.HazardUnknown{{Class: change.PermissionWidened, Path: "h.yml", Reason: "repository-default"}},
+		Replacements: []change.Replacement{{Path: "s.yml", Forecast: change.ForecastUnknown}, {Path: "r.yml", Forecast: change.ForecastInPlace}},
+	})
+	var lines []string
+	for _, r := range got {
+		lines = append(lines, fmt.Sprintf("%s %s%s %s %d", r.RuleID, r.Level, r.Kind, r.File, r.Line))
+	}
+	want := []string{
+		"review/pin-weakened warning p.yml 3",
+		"review/coverage open h.yml 0",
+		"review/coverage open s.yml 0",
+		"review/test-weakened warning w_test.go 4",
+		"review/coverage open u_test.go 0",
+	}
+	for _, w := range want {
+		if !slices.Contains(lines, w) {
+			t.Errorf("missing %q in %v", w, lines)
+		}
+	}
+	if len(lines) != len(want) {
+		t.Errorf("results = %v", lines)
 	}
 }

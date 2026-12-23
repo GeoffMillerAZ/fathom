@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/boundaries"
 	"github.com/geoffmilleraz/fathom/pkg/lang/export"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -63,28 +65,61 @@ func boundarySARIF(rules []boundaries.Result) []export.Result {
 	return out
 }
 
-// reviewSARIF maps the review's syntax errors and weakened pins to warnings and each unknown the document states
-// to an open result. Changes that are not findings are left to the JSON document. A path removed by the change is
-// a path of the old tree.
-func reviewSARIF(doc view.ReviewDoc) []export.Result {
+// reviewSARIF maps the review's syntax errors, weakened pins, hazards and weakened tests to warnings and each
+// unknown the document states to an open result. Changes that are not findings are left to the JSON document. A path
+// removed by the change is a path of the old tree.
+func reviewSARIF(doc view.ReviewDoc, hazards change.Hazards) []export.Result {
 	var out []export.Result
-	warn := func(rule, name, message string) {
-		r := sarifResult(rule, name, message, 0)
+	warn := func(rule, name, message string, line int) {
+		r := sarifResult(rule, name, message, line)
 		r.Level = "warning"
 		out = append(out, r)
 	}
 	open := func(name, message string) { out = append(out, sarifOpen("review/coverage", name, message)) }
 
 	for _, s := range doc.Syntax {
-		warn("review/syntax-error", s.Path, fmt.Sprintf("%d syntax errors, case %s", s.SyntaxErrorCount, s.Case))
+		warn("review/syntax-error", s.Path, fmt.Sprintf("%d syntax errors, case %s", s.SyntaxErrorCount, s.Case), 0)
 	}
 	for _, in := range doc.Inputs {
 		switch in.Weakened {
 		case view.ReviewYes:
-			warn("review/input-weakened", in.Path, fmt.Sprintf("%s: pin class %s to %s", in.Entity, in.PinBefore, in.PinAfter))
+			warn("review/input-weakened", in.Path, fmt.Sprintf("%s: pin class %s to %s", in.Entity, in.PinBefore, in.PinAfter), 0)
 		case view.ReviewUnknown:
 			open(in.Path, in.Entity+": whether the pin weakened is unknown")
 		}
+	}
+
+	for _, f := range hazards.Findings {
+		message := string(f.Class)
+		if f.Job != "" {
+			message += " in job " + f.Job
+		}
+		warn("review/"+string(f.Class), f.Path, message, f.NewLine)
+	}
+	for _, u := range hazards.Unknown {
+		open(u.Path, strings.TrimSpace(string(u.Class)+" "+u.Job)+" unknown: "+u.Reason)
+	}
+	for _, r := range hazards.Replacements {
+		switch r.Forecast {
+		case change.ForecastUnknown:
+			open(r.Path, "replacement of "+strings.TrimSuffix(r.Resource+"."+r.Property, ".")+" unknown: "+r.Reason)
+		case change.ForecastReplaces, change.ForecastMayReplace:
+			warn("review/"+string(change.ReplacementForecasted), r.Path, r.Resource+": "+string(r.Forecast), r.NewLine)
+		}
+	}
+	tests := doc.Tests
+	for _, t := range tests.Removed {
+		// The line of a removed test is in the old tree, so it is not the line of the result.
+		warn("review/test-removed", t.Path, fmt.Sprintf("%s was removed, old line %d", t.Name, t.Line), 0)
+	}
+	for _, t := range tests.Skipped {
+		warn("review/test-skipped", t.Path, t.Name+" is now skipped", t.Line)
+	}
+	for _, t := range tests.Weakened {
+		warn("review/test-weakened", t.Path, fmt.Sprintf("%s: assertions %d to %d", t.Name, t.Before, t.After), t.Line)
+	}
+	for _, u := range tests.Unknown {
+		open(u.Path, u.Side+" side tests unknown: "+u.Reason)
 	}
 
 	h := doc.Header

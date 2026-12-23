@@ -118,7 +118,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	}
 	doc.Header.Canceled = doc.Header.Canceled || interrupted
 	if *sarif {
-		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc))
+		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc, change.ReadHazards(in2, catalog)))
 	} else {
 		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc,
 			Hazards: change.ReadHazards(in2, catalog), Graph: graphed, Provenance: header})
