@@ -311,6 +311,14 @@ paths to restrict the scope or omit them to discover governed files. JSON goes t
 stdout and findings go to stderr. A violation exits 1. Use `--strict` to also
 fail on unverified rule verdicts.
 
+## Signature shape fingerprints
+
+`signature_shape_fingerprint` (provisional) hashes a signature's tokens with
+the declared name replaced by a fixed mark. Go and Python functions, methods,
+classes and types carry it. A rename keeps the value and any other signature
+token change alters it. It is absent when the signature holds a string or
+number literal and when the fingerprint is withheld. `window` omits it.
+
 ## JavaScript declaration fingerprints
 
 Exact declaration spans, body and signature fingerprints and authored

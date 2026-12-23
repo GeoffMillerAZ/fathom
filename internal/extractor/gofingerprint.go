@@ -18,6 +18,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"iter"
+	"slices"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
@@ -56,6 +57,9 @@ type NodeFingerprint struct {
 	Body           string
 	BodyTokenCount int // normalized body tokens, zero when Body is absent
 	Signature      string
+	// SignatureShape is Signature with the declared name masked (LP2-45c).
+	// It is "" when the signature holds a string or number literal.
+	SignatureShape string
 	Context        string
 	Node           *core.SourceRange
 	Withheld       string
@@ -119,6 +123,39 @@ func (g *goFingerprinter) value(from, to token.Pos) string {
 	return encodeTokens(toks)
 }
 
+// shape is the signature between from and to with the name token at name masked.
+func (g *goFingerprinter) shape(from, to, name token.Pos) string {
+	a, b := g.offset(from), g.offset(to)
+	if a < 0 || b > len(g.src) || a >= b {
+		return ""
+	}
+	toks, at, ok := scanGoTokensAt(g.src[a:b], g.offset(name)-a)
+	if !ok {
+		return ""
+	}
+	return maskDeclaredName(toks, at, goLiteral)
+}
+
+func goLiteral(t goToken) bool {
+	switch t.kind {
+	case token.INT.String(), token.FLOAT.String(), token.IMAG.String(), token.CHAR.String(), token.STRING.String():
+		return true
+	}
+	return false
+}
+
+// maskDeclaredName hashes toks under its own domain, with the one token at
+// index at replaced by a fixed mark. It is "" when at names no token or any
+// token is a literal, so no digest covers a withheld scalar.
+func maskDeclaredName(toks []goToken, at int, literal func(goToken) bool) string {
+	if at < 0 || at >= len(toks) || slices.ContainsFunc(toks, literal) {
+		return ""
+	}
+	masked := append([]goToken{{kind: "signature-shape-v1"}}, toks...)
+	masked[at+1] = goToken{kind: "declared-name"}
+	return encodeTokens(masked)
+}
+
 // setBody hashes and counts the same normalized stream.
 func (g *goFingerprinter) setBody(fp *NodeFingerprint, from, to token.Pos) {
 	toks := g.tokens(from, to)
@@ -139,6 +176,7 @@ func (g *goFingerprinter) funcFact(fn *ast.FuncDecl) NodeFingerprint {
 		Signature: g.value(fn.Pos(), fn.Type.End()),
 		Node:      g.node(fn.Pos(), fn.End()),
 	}
+	fp.SignatureShape = g.shape(fn.Pos(), fn.Type.End(), fn.Name.Pos())
 	if fn.Body != nil {
 		g.setBody(&fp, fn.Body.Lbrace, fn.Body.End())
 	}
@@ -159,6 +197,7 @@ func (g *goFingerprinter) typeFact(ts *ast.TypeSpec) NodeFingerprint {
 		Signature: g.value(ts.Pos(), sigEnd),
 		Node:      g.node(ts.Pos(), ts.End()),
 	}
+	fp.SignatureShape = g.shape(ts.Pos(), sigEnd, ts.Name.Pos())
 	g.setBody(&fp, ts.Type.Pos(), ts.Type.End())
 	return g.complete(fp)
 }
@@ -204,6 +243,14 @@ type goToken struct{ kind, text string }
 // separator, explicit or automatic, reads (";", ""), and a separator followed
 // by ), } or the end of the span is dropped. ok is false on a scan error.
 func scanGoTokens(span []byte) ([]goToken, bool) {
+	toks, _, ok := scanGoTokensAt(span, -1)
+	return toks, ok
+}
+
+// scanGoTokensAt is scanGoTokens that also returns the index of the token at
+// byte offset mark, -1 when none starts there.
+func scanGoTokensAt(span []byte, mark int) ([]goToken, int, bool) {
+	at := -1
 	fset := token.NewFileSet()
 	file := fset.AddFile("", -1, len(span))
 	var s scanner.Scanner
@@ -212,7 +259,7 @@ func scanGoTokens(span []byte) ([]goToken, bool) {
 	var toks []goToken
 	pending := 0 // separators read and not yet kept
 	for {
-		_, tok, lit := s.Scan()
+		pos, tok, lit := s.Scan()
 		if tok == token.EOF {
 			break
 		}
@@ -230,6 +277,9 @@ func scanGoTokens(span []byte) ([]goToken, bool) {
 			toks = append(toks, goToken{token.SEMICOLON.String(), ""})
 		}
 		pending = 0
+		if file.Offset(pos) == mark {
+			at = len(toks)
+		}
 		toks = append(toks, goToken{tok.String(), lit})
 	}
 	// Separators at the end of the span: the last is dropped, and any before
@@ -237,7 +287,7 @@ func scanGoTokens(span []byte) ([]goToken, bool) {
 	for ; pending > 1; pending-- {
 		toks = append(toks, goToken{token.SEMICOLON.String(), ""})
 	}
-	return toks, !failed
+	return toks, at, !failed
 }
 
 func encodeTokens(toks []goToken) string {

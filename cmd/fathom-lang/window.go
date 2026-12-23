@@ -252,6 +252,10 @@ func readWindowOne(ctx context.Context, r *lang.Reader, rootAbs string, deadline
 		}
 		return windowEntry{Path: shown, Error: err.Error()}, nil
 	}
+	// A window is positions only, so it carries no signature digest (LP2-45c).
+	for i := range got.Symbols {
+		got.Symbols[i].SignatureShapeFingerprint = ""
+	}
 	return windowEntry{Path: shown, Result: &windowRead{Result: &got, Lines: countLines(src)}}, nil
 }
 

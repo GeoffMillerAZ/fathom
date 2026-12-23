@@ -219,6 +219,11 @@ type Symbol struct {
 	// holding a candidate body can test it.
 	BodyFingerprint      string `json:"body_fingerprint,omitempty"`
 	SignatureFingerprint string `json:"signature_fingerprint,omitempty"`
+	// SignatureShapeFingerprint (LP2-45c) hashes the signature's token
+	// stream with the declared name replaced by a fixed mark, for Go and
+	// Python functions, methods, classes and types. Empty when the signature
+	// holds a string or number literal or the fingerprint is withheld.
+	SignatureShapeFingerprint string `json:"signature_shape_fingerprint,omitempty"`
 	// ContextFingerprint is the independently hashed authored context.
 	// Go includes the declaration keyword, effective const-group context
 	// and directives. Python includes the leading module future imports,

@@ -25,7 +25,7 @@ type Joins struct {
 	// FactEntity is, for each fact, the one symbol whose Name is the fact's
 	// entity, -1 when none or several.
 	FactEntity []int
-	// BodyTokenCounts holds the normalized Go body count at each sorted
+	// BodyTokenCounts holds the normalized Go or Python body count at each sorted
 	// symbol position. Zero means absent. Nil when no body count was read.
 	BodyTokenCounts []int `json:"body_token_counts,omitempty"`
 }

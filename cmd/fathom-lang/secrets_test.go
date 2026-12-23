@@ -598,3 +598,23 @@ func TestSeededSecretsInAgentConfig(t *testing.T) {
 		t.Errorf("leaked: %v", got)
 	}
 }
+
+// LP2-45c: a signature that holds a seeded literal gets no name-free digest.
+func TestSeededSecretsInSignatureShape(t *testing.T) {
+	var seeds []seed
+	goValue := seeder{"go", "shape", &seeds}.str("")
+	pyValue := seeder{"python", "shape", &seeds}.str("")
+	root := writeTree(t, map[string]string{
+		"a.go": "package a\n\nfunc F([len(" + goValue + ")]int) {}\n",
+		"a.py": "def f(key=" + pyValue + "):\n    pass\n",
+	})
+	for _, name := range []string{"a.go", "a.py"} {
+		out, errw, code := runCmd(t, "extract", filepath.Join(root, name))
+		if code != 0 {
+			t.Fatalf("extract exit %d: %s", code, errw)
+		}
+		if strings.Contains(out, "signature_shape_fingerprint") || !strings.Contains(out, "signature_fingerprint") {
+			t.Errorf("%s: %s", name, out)
+		}
+	}
+}

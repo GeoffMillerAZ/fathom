@@ -609,6 +609,7 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 		if i < len(ex.Fingerprints) {
 			fp := ex.Fingerprints[i]
 			sym.BodyFingerprint, sym.SignatureFingerprint = fp.Body, fp.Signature
+			sym.SignatureShapeFingerprint = fp.SignatureShape
 			sym.ContextFingerprint = fp.Context
 			sym.Node, sym.FingerprintWithheld = fp.Node, fp.Withheld
 			if fp.BodyTokenCount > 0 {

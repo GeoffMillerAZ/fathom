@@ -70,6 +70,7 @@
             "tier": "verified",
             "body_fingerprint": "v1:sha256:d806ce2b31b21139060d8e28bd008eb12be71c15a5e4c4f2a6a2bd2bf5826532",
             "signature_fingerprint": "v1:sha256:02ad53aae4141828ac3401722daf14d7a6557bd229d3b9bc91753705adfddb37",
+            "signature_shape_fingerprint": "v1:sha256:fab6a2869798bec286154c6ba9086f9eef2522ee070c0954b555e733e1cc6316",
             "context": "v1:sha256:5436cf695fca558d3a8ea37767b785706b99c5df0f106904ca39407eb0c54df7",
             "node": {
               "start_byte": 11,
@@ -92,6 +93,7 @@
             "tier": "verified",
             "body_fingerprint": "v1:sha256:a308585d139a533c29e9f4036a50a311288bb702f4aeec4e5757fb574ea29675",
             "signature_fingerprint": "v1:sha256:79481221165a4e233bfc289486683d9a1d2f309cb9edfdc05660f86ba58dbf44",
+            "signature_shape_fingerprint": "v1:sha256:fab6a2869798bec286154c6ba9086f9eef2522ee070c0954b555e733e1cc6316",
             "context": "v1:sha256:5436cf695fca558d3a8ea37767b785706b99c5df0f106904ca39407eb0c54df7",
             "node": {
               "start_byte": 29,
@@ -190,6 +192,7 @@
             "tier": "verified",
             "body_fingerprint": "v1:sha256:eaf5ffa214da6e24123f87e83b1ac19c3b6b27e8388ac77452d62fe506ab15da",
             "signature_fingerprint": "v1:sha256:784b16a0e4a3d9eca98e80d8fe94a06052da82b16ff4577b934ce3f22fb55f90",
+            "signature_shape_fingerprint": "v1:sha256:8b380726e57ee48d2b698910eb4b451f470436d961f3df391fd1eb611bb8f734",
             "context": "v1:sha256:936f31b3d42f2a70944b906cf05da306e6e9f27ced6980d0049440cbfdd7f8ee",
             "node": {
               "start_byte": 37,
@@ -212,6 +215,7 @@
             "tier": "verified",
             "body_fingerprint": "v1:sha256:9763dbfaa535639ed4665cc3c500b42caaa95f9d97bdf87aef906a82b6439715",
             "signature_fingerprint": "v1:sha256:d94deeb619f1145efc8221350033a49d921b4b8716b89807cd5de6f0799ec296",
+            "signature_shape_fingerprint": "v1:sha256:42c620da8d52542df40f0e4d88b1a5e9b0c65f1e118171c26ed4319ffa22e033",
             "context": "v1:sha256:e8481d58014e8100d33b25a5a209d77f6cab070b0b13038e0661d0494cf92196",
             "node": {
               "start_byte": 73,

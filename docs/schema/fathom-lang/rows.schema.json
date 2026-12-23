@@ -184,12 +184,17 @@
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
         "body_token_count": {
-          "description": "Number of normalized tokens hashed by body_fingerprint. LX-49a supplies this count for Go. Python and TypeScript omit this count. Absent when no count was read.",
+          "description": "Number of normalized tokens hashed by body_fingerprint. LX-49a supplies this count for Go and LP2-45c for Python. TypeScript omits this count. Absent when no count was read.",
           "type": "integer",
           "minimum": 1
         },
         "signature_fingerprint": {
           "description": "LX-54: v1 SHA-256 of the signature's normalized token stream inside the symbol's admitted source range. Markdown uses the heading level and raw name. CUE hashes the authored tokens before the colon, including any leading alias and optional or required marker. TypeScript and JavaScript preserve statement ends and template bytes and ignore comments outside templates. Absent when unknown.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
+        "signature_shape_fingerprint": {
+          "description": "LP2-45c: v1 SHA-256 of the signature's token stream with the declared name replaced by a fixed mark, for Go and Python functions, methods, classes and types. A rename keeps it. Absent when the signature holds a string or number literal, when the fingerprint is withheld and for other declarations.",
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },

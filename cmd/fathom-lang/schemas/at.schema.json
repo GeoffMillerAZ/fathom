@@ -127,6 +127,11 @@
           "type": "string",
           "pattern": "^v1:sha256:[0-9a-f]{64}$"
         },
+        "signature_shape_fingerprint": {
+          "description": "LP2-45c: v1 SHA-256 of the signature's token stream with the declared name replaced by a fixed mark, for Go and Python functions, methods, classes and types. A rename keeps it. Absent when the signature holds a string or number literal, when the fingerprint is withheld and for other declarations.",
+          "type": "string",
+          "pattern": "^v1:sha256:[0-9a-f]{64}$"
+        },
         "context": {
           "description": "LX-54b/LX-54c/LX-54e/LX-54f: v1 SHA-256 of authored declaration context. Go includes declaration kind, const-group context and directives. Python includes leading module future imports, nearest enclosing class and decorators. TypeScript uses authored extension and module indicator, owner names, directives, declaration keyword where external to its span, export/default and decorators. JavaScript uses written extension and module indicator, class owners, directives, binding keyword, export/default and decorators. A direct callable assignment keeps its target in the signature. Neither reader reads project config. Equal context means equal authored context in the file. May be absent independently of the body and signature.",
           "type": "string",

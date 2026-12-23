@@ -21,8 +21,8 @@ const pythonFingerprintQuery = `
 (string) @string
 (comment) @comment
 (line_continuation) @continuation
-(function_definition ":" @boundary body: (block) @suite) @function
-(class_definition name: (identifier) @class_name ":" @boundary body: (block) @suite) @class
+(function_definition name: (identifier) @name ":" @boundary body: (block) @suite) @function
+(class_definition name: (identifier) @name ":" @boundary body: (block) @suite) @class
 (module (expression_statement (assignment left: (identifier) "=" @boundary right: (_) @rhs) @definition))
 (assignment right: (assignment)) @shared
 (assignment left: (pattern_list)) @shared
@@ -46,6 +46,7 @@ type pythonRegion struct {
 	boundary tsengine.Node
 	suite    tsengine.Node
 	rhs      tsengine.Node
+	name     tsengine.Node
 }
 
 type pythonFacts struct {
@@ -140,8 +141,8 @@ func readPythonFacts(p *tsengine.Parser, tree *tsengine.Tree, src []byte) *pytho
 	var tops []tsengine.Node
 	for _, match := range matches {
 		var region pythonRegion
-		var decorator, decorated, className tsengine.Node
-		var isScope bool
+		var decorator, decorated tsengine.Node
+		var isScope, isClass bool
 		for _, capture := range match.Captures {
 			n := capture.Node
 			switch capture.Name {
@@ -154,8 +155,9 @@ func readPythonFacts(p *tsengine.Parser, tree *tsengine.Tree, src []byte) *pytho
 			case "definition", "function", "class":
 				region.def = n
 				isScope = capture.Name != "definition"
-			case "class_name":
-				className = n
+				isClass = capture.Name == "class"
+			case "name":
+				region.name = n
 			case "boundary":
 				region.boundary = n
 			case "suite":
@@ -177,7 +179,11 @@ func readPythonFacts(p *tsengine.Parser, tree *tsengine.Tree, src []byte) *pytho
 		if region.def.EndByte != 0 {
 			out.regions[region.def.StartByte] = region
 			if isScope {
-				out.scopes = append(out.scopes, pythonScope{node: region.def, name: className.Text(src)})
+				scope := pythonScope{node: region.def}
+				if isClass {
+					scope.name = region.name.Text(src)
+				}
+				out.scopes = append(out.scopes, scope)
 			}
 		}
 		if decorator.EndByte != 0 && decorated.EndByte != 0 {
@@ -311,7 +317,10 @@ func (f *pythonFacts) fingerprint(def *tsDef) NodeFingerprint {
 		return NodeFingerprint{Withheld: WithheldNoExactNode}
 	}
 
-	fp := NodeFingerprint{Body: encodeTokens(body), Signature: encodeTokens(sig), Node: &rng}
+	fp := NodeFingerprint{Body: encodeTokens(body), BodyTokenCount: len(body), Signature: encodeTokens(sig), Node: &rng}
+	if def.kind != "PythonVar" {
+		fp.SignatureShape = maskDeclaredName(sig, f.tokenIndex(start, sigEnd, int(region.name.StartByte)), pythonLiteral)
+	}
 	if !f.contextOK {
 		return fp
 	}
@@ -330,6 +339,28 @@ func (f *pythonFacts) fingerprint(def *tsDef) NodeFingerprint {
 	}
 	fp.Context = encodeTokens(context)
 	return fp
+}
+
+// tokenIndex is the index in tokensIn(start, end) of the token at byte offset
+// at, -1 when none starts there.
+func (f *pythonFacts) tokenIndex(start, end, at int) int {
+	region := f.inRegion(start, end)
+	skipped := len(region) - len(f.tokensIn(start, end))
+	for i, t := range region {
+		if t.start == at && t.value.kind == "token" {
+			return i - skipped
+		}
+	}
+	return -1
+}
+
+// pythonLiteral reports a string or number token.
+func pythonLiteral(t goToken) bool {
+	if t.kind != "token" || t.text == "" {
+		return false
+	}
+	digits := strings.TrimPrefix(t.text, ".")
+	return strings.ContainsAny(t.text, `"'`) || digits != "" && digits[0] >= '0' && digits[0] <= '9'
 }
 
 func (f *pythonFacts) firstWrittenToken(start, end int) int {
