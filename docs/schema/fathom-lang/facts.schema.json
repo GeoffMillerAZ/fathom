@@ -744,6 +744,12 @@
         "line": {
           "type": "integer",
           "minimum": 0
+        },
+        "package_url": {
+          "type": "string"
+        },
+        "package_withheld": {
+          "enum": ["unpinned", "ecosystem-unmeasured", "target-shape"]
         }
       },
       "required": [

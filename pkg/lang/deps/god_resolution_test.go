@@ -20,7 +20,7 @@ func TestExistingResolutionEncoding(t *testing.T) {
 		result.addEdge(edge)
 	}
 	got, err := json.Marshal(result.Edges)
-	const want = `[{"from":"app.ts","kind":"import","raw":"***","to":"file.ts","resolution":"file","version":"","line":1,"provenance":"extension"},{"from":"app.ts","kind":"import","raw":"***","to":"lib","resolution":"directory","version":"","line":2,"provenance":"extension"},{"from":"app.ts","kind":"import","raw":"pkg","to":"npm:pkg","resolution":"external","version":"1.2.3","line":3,"provenance":"extension"},{"from":"app.ts","kind":"import","raw":"","to":"","resolution":"unknown","version":"","line":4,"provenance":"extension"}]`
+	const want = `[{"from":"app.ts","kind":"import","raw":"***","to":"file.ts","resolution":"file","version":"","line":1,"provenance":"extension"},{"from":"app.ts","kind":"import","raw":"***","to":"lib","resolution":"directory","version":"","line":2,"provenance":"extension"},{"from":"app.ts","kind":"import","raw":"pkg","to":"npm:pkg","resolution":"external","version":"1.2.3","line":3,"provenance":"extension","package_url":"pkg:npm/pkg@1.2.3"},{"from":"app.ts","kind":"import","raw":"","to":"","resolution":"unknown","version":"","line":4,"provenance":"extension"}]`
 	if err != nil || string(got) != want || len(result.Unknowns) != 0 {
 		t.Fatalf("existing resolution encoding changed: %s, unknowns=%+v, err=%v", got, result.Unknowns, err)
 	}
@@ -100,6 +100,9 @@ func TestGoResolverRequiresAdmittedIdentity(t *testing.T) {
 			got, err := r.ReadFile(t.Context(), repo, Input{Path: file}, []byte("package app\nimport _ \"fmt\"\n"))
 			want := tc.edge
 			want.From, want.Raw, want.Line, want.Provenance = file, "fmt", 2, ProvenanceExtension
+			if want.Resolution == ResolvedExternal {
+				want.PackageWithheld = "target-shape"
+			}
 			complete := tc.gap == ""
 			if err != nil || !got.SuppliedResolver || got.Complete != complete || slices.Contains(got.Edges, want) != complete ||
 				(!complete && !hasUnknown(got, tc.gap)) {

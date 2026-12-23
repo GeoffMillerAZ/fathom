@@ -134,6 +134,18 @@
         "implied": {
           "description": "True only when no statement in from wrote the edge: the language runs the target because of where from sits, such as a Python package initializer of the file's own package. raw is then empty and line 0. Absent otherwise; a consumer that wants only written dependencies leaves implied edges out.",
           "const": true
+        },
+        "package_url": {
+          "description": "The package URL of an external edge's pinned name and version, in the golang, npm or cargo type. It never claims a registry. Absent on every other edge.",
+          "type": "string"
+        },
+        "package_withheld": {
+          "description": "Why an external edge holds no package_url. Absent on every other edge.",
+          "enum": [
+            "unpinned",
+            "ecosystem-unmeasured",
+            "target-shape"
+          ]
         }
       },
       "required": [

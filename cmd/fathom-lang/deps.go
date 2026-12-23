@@ -30,6 +30,9 @@ JSON document with per-file edges and unknowns. -export prints only the
 array of declared unit pairs. A pair no statement wrote, such as a Python
 package initializer, carries "implied": true; leave those out with jq
 'map(select(.implied | not))'. The default root is the working directory.
+An external edge carries package_url (provisional), read from its pinned
+version in the Go, npm or Cargo namespace, or package_withheld with why not:
+unpinned, ecosystem-unmeasured or target-shape. The URL names no registry.
 -rows (provisional: the row shape may change in a minor release) prints JSON
 Lines in place of the document, from the same reads, with the same flags and
 exit codes: a header row, then per file a file row (every field of the

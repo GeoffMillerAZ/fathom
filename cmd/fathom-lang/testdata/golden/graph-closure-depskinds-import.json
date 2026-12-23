@@ -44,5 +44,38 @@
   "stoppers": [],
   "trusted": [],
   "files_read": 4,
-  "skipped": []
+  "skipped": [],
+  "provenance": {
+    "reader_identity": {
+      "library_version": "\u003cversion\u003e",
+      "capability_matrix_digest": "\u003cdigest\u003e",
+      "catalog_digest": "\u003cdigest\u003e",
+      "options_digest": "\u003cdigest\u003e",
+      "digest": "\u003cdigest\u003e"
+    },
+    "binary_digest": "\u003cdigest\u003e",
+    "trees": [
+      {
+        "tree_digest": "sha256:7e9da57a00b7ce26293fe37912495be029e58554b01c4d64a376ecb90b44be83",
+        "inputs": [
+          {
+            "path": "package.json",
+            "digest": "sha256:d8657889162209f7095812a78af2e755c27f262add5b7ec59c39d60c95c9c129"
+          },
+          {
+            "path": "src/a.ts",
+            "digest": "sha256:ebf78fc7fae8b7f83c2ffd57b69b2f89f5321c3dd0713dd04544462720f9d6b0"
+          },
+          {
+            "path": "src/b.ts",
+            "digest": "sha256:4d6c305aa3866c1d56beb6a3b2394fe9dc4b3ce5f3756a2357139efefbd969d0"
+          },
+          {
+            "path": "tsconfig.json",
+            "digest": "sha256:671920f9e86e8620695b89c0328206cb79c2ae66dd7bf466a0644e20d1cfd9f1"
+          }
+        ]
+      }
+    ]
+  }
 }

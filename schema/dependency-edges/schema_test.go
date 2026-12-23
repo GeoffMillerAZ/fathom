@@ -145,7 +145,7 @@ func TestJSONScopedEvidenceWire(t *testing.T) {
 			t.Fatal(err)
 		}
 		record, err := reader.ReadFile(t.Context(), fstest.MapFS{}, deps.Input{Path: "data.json"}, []byte("{}"))
-		edge.Provenance = deps.ProvenanceDeclared
+		edge.Provenance, edge.PackageWithheld = deps.ProvenanceDeclared, "unpinned"
 		if err != nil || record.Complete || len(record.CompleteKinds) != 0 ||
 			len(record.Edges) != 1 || record.Edges[0] != edge {
 			t.Fatalf("SDK lost the unpinned declaration or claimed scope: %+v, %v", record, err)

@@ -225,5 +225,14 @@
         "dropped": []
       }
     }
+  ],
+  "coverage": [
+    {
+      "path": "pod.yaml",
+      "scope": "file",
+      "family": "resources",
+      "state": "vouched",
+      "grounds": []
+    }
   ]
 }

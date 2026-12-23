@@ -163,7 +163,7 @@ fathom-lang deps app.py web/index.ts pkg/a.go
   ...]}
 ```
 
-Paths are repository-relative with forward slashes, and each is read once. An edge has a `resolution` of `file`, `directory`, `external` or `unknown`, and `to` names the target when there is one.
+Paths are repository-relative with forward slashes, and each is read once. An edge has a `resolution` of `file`, `directory`, `external` or `unknown`, and `to` names the target when there is one. An external edge also carries `package_url` (provisional), read from the pinned version of a Go, npm or Cargo package, or `package_withheld` with one reason: `unpinned`, `ecosystem-unmeasured` or `target-shape`. The URL claims a name and a version, never a registry.
 
 **Unknown here.** A file with any unknown is `complete: false`, and an unmeasured reader (Go today) is always incomplete: the edge list is then a floor, not the whole set. An import with `resolution` `unknown` or a `dynamic-import` unknown is a dependency the reader saw and could not place, not an absent one. An `outside-tree` unknown says no file in the repository view can supply that name, and nothing about what does. `decidable_by` names what would settle it (a config file, a lockfile, a declaration, the toolchain). Read `complete` before skipping work on the strength of an edge list. The full rules are in [dependency-edges](../contracts/dependency-edges.md).
 

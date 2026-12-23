@@ -262,6 +262,17 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 	// initializer run by membership. It is absent otherwise, carries no raw
 	// operand and no line.
 	implied?: true
+	// An external edge reads a package URL from its pin, or says why not.
+	package_url?:      string & =~"^pkg:(golang|npm|cargo)/"
+	package_withheld?: "unpinned" | "ecosystem-unmeasured" | "target-shape"
+	if resolution != "external" {
+		package_url?:      _|_
+		package_withheld?: _|_
+	}
+	if package_url != _|_ {
+		version:           !=""
+		package_withheld?: _|_
+	}
 	if implied != _|_ {
 		raw:  ""
 		line: 0

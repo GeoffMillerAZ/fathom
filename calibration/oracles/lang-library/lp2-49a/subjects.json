@@ -1,0 +1,14 @@
+[
+  {"subject": "axios", "repository": "axios/axios", "revision": "b2cb45d5a533a5465c99559b16987e4d5fc08cbc"},
+  {"subject": "bat", "repository": "sharkdp/bat", "revision": "25f4f96ea3afb6fe44552f3b38ed8b1540ffa1b3"},
+  {"subject": "cargo", "repository": "rust-lang/cargo", "revision": "66221abdeca2002d318fde6efff516aab091df0e"},
+  {"subject": "fd", "repository": "sharkdp/fd", "revision": "b19136871310b01500b4f09eadd7387b8476be47"},
+  {"subject": "gitui", "repository": "extrawurst/gitui", "revision": "95e1d4d4324bf1eab34f8100afc7f3ae7e435252"},
+  {"subject": "hyperfine", "repository": "sharkdp/hyperfine", "revision": "12fec42098642a19855ead34c8cb1e0be28c8ead"},
+  {"subject": "just", "repository": "casey/just", "revision": "37dc2e490e765b4a54c182b7b35a67f7e09e2049"},
+  {"subject": "prometheus", "repository": "prometheus/prometheus", "revision": "9ec59baffb547e24f1468a53eb82901e58feabd8"},
+  {"subject": "ripgrep", "repository": "BurntSushi/ripgrep", "revision": "4649aa9700619f94cf9c66876e9549d83420e16c"},
+  {"subject": "starship", "repository": "starship/starship", "revision": "47ccc3603dc20edf4bb59e56b26d19f78a41e770"},
+  {"subject": "webpack-dev-server", "repository": "webpack/webpack-dev-server", "revision": "bcb3725ce40fadae133b78a5b7abbf70eef87031"},
+  {"subject": "zola", "repository": "getzola/zola", "revision": "1aa21e0d95a2a7a2ed98bdc9d06f96db82ac66b2"}
+]

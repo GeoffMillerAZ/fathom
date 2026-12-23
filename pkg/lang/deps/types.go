@@ -88,6 +88,10 @@ type Edge struct {
 	Line       int        `json:"line"`
 	Provenance Provenance `json:"provenance"`
 	Implied    bool       `json:"implied,omitempty"`
+	// PackageURL and PackageWithheld are set on external edges only, exactly
+	// one of them. See ReadPackageURL.
+	PackageURL      string `json:"package_url,omitempty"`
+	PackageWithheld string `json:"package_withheld,omitempty"`
 }
 
 // Unknown discloses missing evidence. Line is zero when no source line is

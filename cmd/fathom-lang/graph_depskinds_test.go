@@ -340,6 +340,7 @@ func TestDepsKindsDeterministicGOMAXPROCS(t *testing.T) {
 }
 
 func TestDepsKindsGoldenAndSchema(t *testing.T) {
+	pinProvenanceForGolden(t)
 	check := map[string]func([]byte) error{}
 	for _, name := range []string{"closure", "cycles", "paths"} {
 		out, _, _ := runGraph(t, "schema", name)

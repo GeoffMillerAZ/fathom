@@ -159,6 +159,10 @@ func (f *result) addEdge(e Edge) {
 		return
 	}
 	e.From, e.Raw = f.Path, safeRaw(e.Raw)
+	e.PackageURL, e.PackageWithheld = "", ""
+	if e.Resolution == ResolvedExternal {
+		e.PackageURL, e.PackageWithheld = ReadPackageURL(e.To, e.Version)
+	}
 	f.Edges = append(f.Edges, e)
 	if e.Resolution == ResolvedExternal && e.Version == "" {
 		f.addUnknown(Unknown{Code: UnknownExternalUnpinned, Line: e.Line, Raw: e.Raw,
