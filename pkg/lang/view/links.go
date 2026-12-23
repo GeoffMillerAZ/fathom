@@ -29,7 +29,8 @@ type LinkEnd struct {
 // Link is a cross-file candidate supported by the supplied source results.
 // An unknown has a nil To and carries a reason. A linked or candidate link
 // names the strategy that found its source evidence. A candidate is a match
-// the source does not prove, such as two equal image names.
+// the source does not prove, such as two equal image names. An unmatched link
+// has a nil To and says that nothing in the tree fits its source.
 type Link struct {
 	Family   string      `json:"family"`
 	Edge     string      `json:"edge"`
@@ -101,6 +102,7 @@ func (j linkJoiner) appendLinks(files []FileResult, byPath map[string][]FileResu
 }
 
 var linkJoiners = [...]linkJoiner{
+	{family: checkovResourceFamily, joinTree: checkovResourceLinks},
 	{family: containerImageFamily, joinTree: containerImageLinks},
 	{family: "docker-compose", join: composeLinks},
 	{family: "github-actions", join: githubActionsLinks},

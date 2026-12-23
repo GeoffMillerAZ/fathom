@@ -56,6 +56,10 @@ checks tree (`base_resource_check.py`) yields no entity.
   by `+`) name nothing; a check whose id is not a literal is no entity.
 - **Conditional definitions** are all read; the oracle reads what the loader registers.
 
+- **Conditions of a YAML check** are references of the edge `condition`: the words `connection`, `filter`, `or`,
+  `not`, `resource` and `exists` wherever `definition` writes one as a key or a string. The `checkov-resource` links
+  read them. The reading below was taken before they were added and does not count them.
+
 ## The calibration oracle
 
 `calibration/oracles/checkov/checkov_oracle.py` (stdlib and the checkov venv's PyYAML; never a product

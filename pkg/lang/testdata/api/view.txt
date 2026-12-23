@@ -934,7 +934,8 @@ type Link struct {
     Link is a cross-file candidate supported by the supplied source results.
     An unknown has a nil To and carries a reason. A linked or candidate link
     names the strategy that found its source evidence. A candidate is a match
-    the source does not prove, such as two equal image names.
+    the source does not prove, such as two equal image names. An unmatched link
+    has a nil To and says that nothing in the tree fits its source.
 
 func Links(files []FileResult) []Link
     Links joins the results from one tree without reading files. It does not

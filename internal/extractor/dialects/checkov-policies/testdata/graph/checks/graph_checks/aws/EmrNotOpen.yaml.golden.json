@@ -10,7 +10,10 @@
       "signature": "Ensure EMR cluster security groups are not open to the world",
       "calls": [
         "aws_emr_cluster",
-        "aws_security_group"
+        "aws_security_group",
+        "connection",
+        "exists",
+        "filter"
       ],
       "tier": "verified"
     }

@@ -29,6 +29,14 @@
    "value": "$",
    "to_kind": "policy",
    "edge": "resource_type"
+  },
+  {
+   "from": "CheckovGraphCheck",
+   "select": "$.definition",
+   "value": "$",
+   "pattern": "^(connection|filter|or|not|resource|exists)$",
+   "to_kind": "policy",
+   "edge": "condition"
   }
  ]
 }

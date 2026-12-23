@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "links": [
+    {
+      "family": "checkov-resource",
+      "edge": "examines",
+      "from": {
+        "path": "checks/graph_checks/all.yaml",
+        "key": "all.ALL"
+      },
+      "to": null,
+      "strategy": "resource-type",
+      "line": 1,
+      "status": "unknown",
+      "reason": "catalog-types"
+    },
+    {
+      "family": "checkov-resource",
+      "edge": "examines",
+      "from": {
+        "path": "checks/graph_checks/none.yaml",
+        "key": "none.NONE"
+      },
+      "to": null,
+      "strategy": "resource-type",
+      "line": 5,
+      "status": "unmatched"
+    },
+    {
+      "family": "checkov-resource",
+      "edge": "examines",
+      "from": {
+        "path": "checks/graph_checks/one.yaml",
+        "key": "one.ONE"
+      },
+      "to": {
+        "path": "main.tf",
+        "key": "main.aws_s3_bucket.a"
+      },
+      "strategy": "resource-type",
+      "line": 5,
+      "status": "linked"
+    }
+  ],
+  "files_read": 4,
+  "skipped": []
+}

@@ -220,6 +220,7 @@ prints as null.
 fathom-lang rows (provisional) prints a SQL load script and views for this export. Choose sqlite or duckdb
 with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
+Its checkov-resource family is experimental: a link says a custom Checkov check examines a block, not that it passes.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects, tier, value domain and
 absence meaning, and a digest. -check FILE (provisional) validates a stored facts output against it.

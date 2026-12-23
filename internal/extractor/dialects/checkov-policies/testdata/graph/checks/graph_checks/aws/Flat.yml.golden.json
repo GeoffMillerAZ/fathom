@@ -9,7 +9,8 @@
       "end_line": 8,
       "signature": "Ensure queues are encrypted",
       "calls": [
-        "aws_sqs_queue"
+        "aws_sqs_queue",
+        "exists"
       ],
       "tier": "verified"
     }
