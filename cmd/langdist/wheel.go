@@ -86,16 +86,9 @@ func BuildWheels(opts Options) ([]string, error) {
 	}
 	var names []string
 	for _, t := range targets {
-		data, err := os.ReadFile(filepath.Join(opts.BinDir, t.binaryName()))
+		data, info, err := readTargetBinary(opts.BinDir, t)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", t.binaryName(), err)
-		}
-		info, err := inspectBinary(data)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", t.binaryName(), err)
-		}
-		if info.goos != t.goos || info.goarch != t.goarch {
-			return nil, fmt.Errorf("%s holds a %s/%s binary", t.binaryName(), info.goos, info.goarch)
+			return nil, err
 		}
 		name, err := writeWheel(opts.OutDir, ver, info.tag, data, licence, notice)
 		if err != nil {
@@ -105,6 +98,22 @@ func BuildWheels(opts Options) ([]string, error) {
 	}
 	sort.Strings(names)
 	return names, nil
+}
+
+// readTargetBinary reads one target's binary from dir and refuses a header that names another platform.
+func readTargetBinary(dir string, t target) ([]byte, binaryInfo, error) {
+	data, err := os.ReadFile(filepath.Join(dir, t.binaryName()))
+	if err != nil {
+		return nil, binaryInfo{}, fmt.Errorf("read %s: %w", t.binaryName(), err)
+	}
+	info, err := inspectBinary(data)
+	if err != nil {
+		return nil, binaryInfo{}, fmt.Errorf("%s: %w", t.binaryName(), err)
+	}
+	if info.goos != t.goos || info.goarch != t.goarch {
+		return nil, binaryInfo{}, fmt.Errorf("%s holds a %s/%s binary", t.binaryName(), info.goos, info.goarch)
+	}
+	return data, info, nil
 }
 
 func readNonEmpty(path string) ([]byte, error) {
