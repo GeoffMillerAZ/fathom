@@ -883,7 +883,8 @@ type Symbol struct {
 	// admitted cut. "container-heading" marks a Markdown heading held in a
 	// list (LX-74f); a section whose lines hold the first line of such a list
 	// reads "no-exact-node", and the delta reads a file with both and an
-	// exact section in part. Empty otherwise.
+	// exact section in part. "unread-shell-construct" marks a Bash function
+	// holding a construct the token reader does not follow. Empty otherwise.
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
 	// Visibility (LP2-40) is "public", "private" or "unknown", read from the
 	// symbol's own declaration in its own file. It says nothing about whether

@@ -627,15 +627,15 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
-// indexed by the returned nodes. Python, TypeScript and JavaScript supply
-// exact-node fingerprints. JSX and TSX cuts return explicit withholds.
+// indexed by the returned nodes. Bash functions, Python, TypeScript and
+// JavaScript supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 // A DocSpans want is claimed only for a dialect with a doc-span rule
 // (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
-	case "python", "typescript", "javascript":
+	case "bash", "python", "typescript", "javascript":
 		out.Want.Fingerprints = want.Fingerprints
 	}
 	switch dialect {
@@ -878,10 +878,13 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		tsPackageFromCapture(matches, src, defs, pkg)
 	}
 	var python *pythonFacts
+	var bash *bashFacts
 	var typescript *tsFingerprintFile
 	var javascript *jsFingerprintFile
 	if out.wantsFingerprints() && !swapped {
 		switch {
+		case rules.id == "bash":
+			bash = readBashFacts(p, tree, src)
 		case rules.id == "python":
 			python = readPythonFacts(p, tree, src)
 		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":
@@ -927,6 +930,8 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				out.Fingerprints = append(out.Fingerprints, typescript.fingerprint(d))
 			case "javascript":
 				out.Fingerprints = append(out.Fingerprints, javascript.fingerprint(d))
+			case "bash":
+				out.Fingerprints = append(out.Fingerprints, bash.fingerprint(d))
 			case "python":
 				out.Fingerprints = append(out.Fingerprints, python.fingerprint(d))
 			}

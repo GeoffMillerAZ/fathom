@@ -141,8 +141,9 @@ const usage = `usage:
   fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
   fathom-lang catalog diff A[@VERSION] B[@VERSION]
 
-delta compares exact Go and Python symbol fingerprints, Markdown sections, and the lines of Dockerfile stages,
-Dockerfile arguments above the first stage and Compose services in OLD and NEW. Use -path PATH with one
+delta compares exact Go and Python symbol fingerprints, shell function fingerprints, Markdown sections, and the
+lines of Dockerfile stages, Dockerfile arguments above the first stage and Compose services in OLD and NEW. Use
+-path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
 -parameters (experimental) adds the parameters of Python functions and methods present on both sides that were added,
 removed, moved, changed in kind, default or annotation, made required or made optional. Names, positions and lines

@@ -200,7 +200,8 @@ func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, 
 	if path != "-" {
 		file, shown, actual := resolvePath(root, path)
 		pythonPath := strings.EqualFold(filepath.Ext(actual), ".py") && strings.EqualFold(filepath.Ext(logical), ".py")
-		if !markdownPath && !pythonPath {
+		shell := func(p string) bool { return filepath.Ext(p) == ".sh" || filepath.Ext(p) == ".bash" }
+		if !markdownPath && !pythonPath && !(shell(actual) && shell(logical)) {
 			classified = actual
 		}
 		if beforeRead != nil {

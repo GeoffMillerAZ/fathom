@@ -41,6 +41,9 @@ const (
 	// section is not a document section (LX-74f). The delta reads a side
 	// with one such section and one exact section in part.
 	WithheldContainerHeading = "container-heading"
+	// WithheldUnreadShell: a shell function holds a construct the Bash token
+	// reader does not follow.
+	WithheldUnreadShell = "unread-shell-construct"
 )
 
 // fingerprintPrefix names the scheme and digest of every value.

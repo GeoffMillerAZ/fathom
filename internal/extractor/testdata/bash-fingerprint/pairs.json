@@ -1,0 +1,259 @@
+[
+ {
+  "name": "comment",
+  "a": "f() {\n  echo a # one\n}",
+  "b": "f() {\n  # two\n  echo a\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "indent",
+  "a": "f() {\n  echo a\n}",
+  "b": "f() {\n\techo   a\n\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "one line",
+  "a": "f() { echo a; echo b; }",
+  "b": "f()\n{\n  echo a\n  echo b\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "if layout",
+  "a": "f() { if true; then echo a; else echo b; fi; }",
+  "b": "f() {\n if true\n then\n  echo a\n else\n  echo b\n fi\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "continuation",
+  "a": "f() { echo a b; }",
+  "b": "f() {\n  echo a \\\n    b\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "pipe break",
+  "a": "f() { a | b && c; }",
+  "b": "f() {\n a |\n b &&\n c\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "case layout",
+  "a": "f() { case $1 in a) echo a ;; esac; }",
+  "b": "f() {\n case $1 in\n  a) echo a\n  ;;\n esac\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "quoting",
+  "a": "f() { echo $x; }",
+  "b": "f() { echo \"$x\"; }",
+  "bash_identical": false
+ },
+ {
+  "name": "quote kind",
+  "a": "f() { echo \"$x\"; }",
+  "b": "f() { echo '$x'; }",
+  "bash_identical": false
+ },
+ {
+  "name": "string blanks",
+  "a": "f() { echo \"a b\"; }",
+  "b": "f() { echo \"a  b\"; }",
+  "bash_identical": false
+ },
+ {
+  "name": "nested string blanks",
+  "a": "f() { echo \"$(echo \"a b\")\"; }",
+  "b": "f() { echo \"$(echo \"a  b\")\"; }",
+  "bash_identical": false
+ },
+ {
+  "name": "expansion blanks",
+  "a": "f() { echo ${x:-a b}; }",
+  "b": "f() { echo ${x:-a  b}; }",
+  "bash_identical": false
+ },
+ {
+  "name": "escaped blank",
+  "a": "f() { echo a\\ b; }",
+  "b": "f() { echo a b; }",
+  "bash_identical": false
+ },
+ {
+  "name": "word",
+  "a": "f() { echo a; }",
+  "b": "f() { echo b; }",
+  "bash_identical": false
+ },
+ {
+  "name": "heredoc body",
+  "a": "f() {\n cat <<EOF\na b\nEOF\n}",
+  "b": "f() {\n cat <<EOF\na  b\nEOF\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "heredoc quoting",
+  "a": "f() {\n cat <<EOF\n$x\nEOF\n}",
+  "b": "f() {\n cat <<'EOF'\n$x\nEOF\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "heredoc extent",
+  "a": "f() {\n cat <<EOF\na\nEOF\n echo b\n}",
+  "b": "f() {\n cat <<EOF\na\n echo b\nEOF\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "background",
+  "a": "f() { a; b; }",
+  "b": "f() { a & b; }",
+  "bash_identical": false
+ },
+ {
+  "name": "or",
+  "a": "f() { a | b; }",
+  "b": "f() { a || b; }",
+  "bash_identical": false
+ },
+ {
+  "name": "redirect",
+  "a": "f() { a > x; }",
+  "b": "f() { a >> x; }",
+  "bash_identical": false
+ },
+ {
+  "name": "descriptor",
+  "a": "f() { echo 2>x; }",
+  "b": "f() { echo 2 >x; }",
+  "bash_identical": false
+ },
+ {
+  "name": "function redirect",
+  "a": "f() { a; }",
+  "b": "f() { a; } 2>&1",
+  "bash_identical": false
+ },
+ {
+  "name": "local flag",
+  "a": "f() { local x=1; }",
+  "b": "f() { local -r x=1; }",
+  "bash_identical": false
+ },
+ {
+  "name": "array",
+  "a": "f() { a=(x y); }",
+  "b": "f() { a=(x z); }",
+  "bash_identical": false
+ },
+ {
+  "name": "regex blanks",
+  "a": "f() { [[ $1 =~ (a b) ]]; }",
+  "b": "f() { [[ $1 =~ (a  b) ]]; }",
+  "withheld": true,
+  "bash_identical": false
+ },
+ {
+  "name": "arithmetic",
+  "a": "f() { echo $((1<<2)); }",
+  "b": "f() { echo $((1<<3)); }",
+  "bash_identical": false
+ },
+ {
+  "name": "newline is not a blank",
+  "a": "f() { echo a\n b; }",
+  "b": "f() { echo a b; }",
+  "bash_identical": false
+ },
+ {
+  "name": "substitution",
+  "a": "f() { x=$(a\n b); }",
+  "b": "f() { x=$(a b); }",
+  "bash_identical": false
+ },
+ {
+  "name": "then as word",
+  "a": "f() { echo then\n a; }",
+  "b": "f() { echo then a; }",
+  "bash_identical": false
+ },
+ {
+  "name": "hash in word",
+  "a": "f() { echo a#b; }",
+  "b": "f() { echo a #b\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "negation",
+  "a": "f() { if a; then b; fi; }",
+  "b": "f() { if ! a; then b; fi; }",
+  "bash_identical": false
+ },
+ {
+  "name": "glued after substitution",
+  "a": "f() { x=$(a)b\n}",
+  "b": "f() { x=$(a) b\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "glued after arithmetic",
+  "a": "f() { echo $((1))x\n}",
+  "b": "f() { echo $((1)) x\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "glued process substitution",
+  "a": "f() { echo a<(b)\n}",
+  "b": "f() { echo a <(b)\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "hash after substitution",
+  "a": "f() { echo $(a)#; rm x\n}",
+  "b": "f() { echo $(a)#\n}",
+  "withheld": true,
+  "bash_identical": false
+ },
+ {
+  "name": "hash after arithmetic",
+  "a": "f() { echo $((1))#; rm x\n}",
+  "b": "f() { echo $((1))#\n}",
+  "withheld": true,
+  "bash_identical": false
+ },
+ {
+  "name": "then after substitution",
+  "a": "f() { echo $(a) then\nb\n}",
+  "b": "f() { echo $(a) then b\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "then after redirect",
+  "a": "f() { echo >>then\nb\n}",
+  "b": "f() { echo >>then b\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "case as word",
+  "a": "f() { echo case x in\nb\n}",
+  "b": "f() { echo case x in b\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "brace word after substitution",
+  "a": "f() { echo $(a) {\nb\n}",
+  "b": "f() { echo $(a) { b\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "regex operator",
+  "a": "f() { [[ $1 =~ (a;) ]]\n}",
+  "b": "f() { [[ $1 =~ (a) ]]\n}",
+  "withheld": true,
+  "bash_identical": false
+ },
+ {
+  "name": "regex hash",
+  "a": "f() { [[ $1 =~ (a|#b) ]]\n}",
+  "b": "f() { [[ $1 =~ (a|#c) ]]\n}",
+  "withheld": true,
+  "bash_identical": false
+ }
+]

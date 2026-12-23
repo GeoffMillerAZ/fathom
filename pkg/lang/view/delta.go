@@ -1,6 +1,7 @@
 package view
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/binary"
 	"encoding/json"
@@ -149,8 +150,8 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares exact Go, Python and Markdown fingerprints supplied by the
-// door, and the lines of Dockerfile stages, global build arguments and Compose
+// Delta compares exact Go, Python, Bash function and Markdown fingerprints
+// supplied by the door, and the lines of Dockerfile stages, global build arguments and Compose
 // services. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
 // source-attested heading paths when section spans tile the document from the
@@ -171,12 +172,15 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	doc.residual("reference", "outside-exact-scope", len(before.References), len(after.References))
 	doc.residual("unresolved", "outside-exact-scope", len(before.Unresolved), len(after.Unresolved))
 	python := pythonDeltaDocument(path, before.Dialect, after.Dialect)
+	bash := bashDeltaDocument(before.Dialect, after.Dialect)
 	markdown := markdownDeltaDocument(path, before.Dialect, after.Dialect)
 	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
 	record := ""
 	switch {
 	case python:
 		record = "<module>"
+	case bash:
+		record = "<script>"
 	case markdown, blocks:
 		record = "<document>"
 	}
@@ -195,6 +199,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.residual("symbol", "dialect-changed", len(before.Symbols), len(after.Symbols))
 	case python:
 		doc.comparePython(before, after, src)
+	case bash:
+		doc.compareBash(before, after, src)
 	case markdown:
 		doc.compareMarkdown(before, after, src)
 	case blocks:
@@ -215,7 +221,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "go", "python", "markdown":
+	case "bash", "go", "python", "markdown":
 		return true
 	default:
 		return false
@@ -231,6 +237,99 @@ func pythonDeltaDocument(path, before, after string) bool {
 	default:
 		return before == "" && after == "" && strings.EqualFold(pathpkg.Ext(path), ".py")
 	}
+}
+
+func bashDeltaDocument(before, after string) bool {
+	return (before == "bash" || after == "bash") && (before == "bash" || before == "") && (after == "bash" || after == "")
+}
+
+// compareBash compares functions. A side the grammar could not read, or one
+// with no exact function, is not compared, so a lost function is never
+// reported as removed.
+func (doc *DeltaDoc) compareBash(before, after lang.Result, src Sources) {
+	if len(src.Before) == 0 {
+		before = lang.Result{Dialect: "bash"}
+	}
+	if len(src.After) == 0 {
+		after = lang.Result{Dialect: "bash"}
+	}
+	usable := func(result lang.Result) bool {
+		admitted := false
+		for _, symbol := range result.Symbols {
+			if symbol.Kind != "BashFunction" {
+				continue
+			}
+			if symbol.FingerprintWithheld == "no-exact-node" {
+				return false
+			}
+			admitted = admitted || deltaReadPythonOccurrence(symbol).exact
+		}
+		return admitted
+	}
+	if (len(src.Before) != 0 && !usable(before)) || (len(src.After) != 0 && !usable(after)) {
+		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
+		return
+	}
+	if deltaOwnersDiffer(before, after) {
+		doc.residual("symbol", "unknown-identity", len(before.Symbols), len(after.Symbols))
+		return
+	}
+	hidden := unreadShellDefinitions(before, after, src)
+	doc.residual("symbol", "unread-definition", countNamed(before, hidden), countNamed(after, hidden))
+	named := func(s lang.Symbol) bool { return hidden[s.Name] }
+	before.Symbols = slices.DeleteFunc(slices.Clone(before.Symbols), named)
+	after.Symbols = slices.DeleteFunc(slices.Clone(after.Symbols), named)
+	doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
+}
+
+// shellCommentLine matches a line that is only a comment. One with a quote may
+// close a string, so it is kept.
+var shellCommentLine = regexp.MustCompile("(?m)^[ \t]*#[^\"'`\n]*$")
+
+// unreadShellDefinitions names the functions a side's text defines more often
+// than its symbols show: the reader takes only a "{ }" body, so another form
+// must not read as an added or removed function. Text that only looks like a
+// definition withholds the name too.
+func unreadShellDefinitions(before, after lang.Result, src Sources) map[string]bool {
+	hidden := map[string]bool{}
+	names := map[string]bool{}
+	for _, result := range []lang.Result{before, after} {
+		for _, s := range result.Symbols {
+			if s.Kind == "BashFunction" {
+				names[s.Name] = true
+			}
+		}
+	}
+	for _, side := range []struct {
+		result lang.Result
+		src    []byte
+	}{{before, src.Before}, {after, src.After}} {
+		text := shellCommentLine.ReplaceAll(bytes.ReplaceAll(side.src, []byte("\\\n"), nil), nil)
+		for name := range names {
+			quoted := regexp.QuoteMeta(name)
+			written := regexp.MustCompile(`(?m)\bfunction[ \t]+` + quoted + `(?:[ \t({]|$)|(?:^|[ \t;&|(){}])` + quoted + `[ \t]*\([ \t]*\)`)
+			read := 0
+			for _, s := range side.result.Symbols {
+				if s.Kind == "BashFunction" && s.Name == name {
+					read++
+				}
+			}
+			if len(written.FindAll(text, -1)) > read {
+				hidden[name] = true
+			}
+		}
+	}
+	return hidden
+}
+
+func countNamed(result lang.Result, names map[string]bool) int {
+	n := 0
+	for _, s := range result.Symbols {
+		if names[s.Name] {
+			n++
+		}
+	}
+	return n
 }
 
 func deltaSourcePresent(src []byte) int {
@@ -319,6 +418,9 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 	switch dialect {
 	case "python":
 		return deltaReadPythonOccurrence(s)
+	case "bash":
+		// The exact-node shape is the same. Only functions carry one.
+		return deltaReadPythonOccurrence(s)
 	case "markdown":
 		return deltaReadMarkdownOccurrence(s, src)
 	}
@@ -403,7 +505,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
-		if (id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "bash" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}
