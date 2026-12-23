@@ -529,6 +529,28 @@ func TestSeededSecretsInLockfile(t *testing.T) {
 	}
 }
 
+func TestSeededSecretsInCargoLockfile(t *testing.T) {
+	values := []string{"hunter2-userinfo-Zq8", "Vt5nR8kWq2LmZx9cPd4Jf7Hs", "ghp_abcdefghijklmnopqrstuvwxyz0123456789"}
+	body := "version = 4\n# " + values[2] + "\n[[package]]\nname = \"a\"\nversion = \"1.0.0\"\n" +
+		"source = \"git+https://u:" + values[0] + "@example.test/a#" + values[1] + "\"\nchecksum = \"" + values[1] + "\"\n" +
+		"[[package]]\nname = \"" + values[1] + " x\"\nversion = \"" + values[2] + " x\"\nsource = \"" + values[0] + "\"\n"
+	var seeds []seed
+	for _, v := range values {
+		seeds = append(seeds, seed{value: v, span: v, at: "Cargo.lock:1 " + v[:4]})
+	}
+	file := filepath.Join(t.TempDir(), "Cargo.lock")
+	if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, code := runCmd(t, "lockfile", file)
+	if code != 0 {
+		t.Fatalf("lockfile exit %d: %s", code, errw)
+	}
+	if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
+		t.Errorf("leaked: %v", got)
+	}
+}
+
 // The agent-config verb is registered from its own file, so it has its reading here.
 func TestSeededSecretsInAgentConfig(t *testing.T) {
 	var seeds []seed

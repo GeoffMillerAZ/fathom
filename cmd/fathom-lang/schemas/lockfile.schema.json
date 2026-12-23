@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/lockfile.schema.json",
   "title": "fathom-lang lockfile (provisional)",
-  "description": "Every entry of one npm lockfile, or the reason the file was refused (provisional).",
+  "description": "Every entry of one npm lockfile or Cargo.lock, or the reason the file was refused (provisional).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -32,100 +32,40 @@
       ]
     },
     "entries": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "path",
-          "start_byte",
-          "end_byte",
-          "line",
-          "dev",
-          "optional",
-          "peer",
-          "dev_optional",
-          "link",
-          "bundled",
-          "integrity"
-        ],
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "name_unknown": {
-            "enum": [
-              "not-written",
-              "link-target-not-listed",
-              "not-a-package-name"
-            ]
-          },
-          "install_name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "version": {
-            "type": "string",
-            "minLength": 1
-          },
-          "version_unknown": {
-            "enum": [
-              "not-written",
-              "link-target-not-listed",
-              "not-a-version"
-            ]
-          },
-          "start_byte": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "end_byte": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "line": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "dev": {
-            "type": "boolean"
-          },
-          "optional": {
-            "type": "boolean"
-          },
-          "peer": {
-            "type": "boolean"
-          },
-          "dev_optional": {
-            "type": "boolean"
-          },
-          "link": {
-            "type": "boolean"
-          },
-          "bundled": {
-            "type": "boolean"
-          },
-          "integrity": {
-            "type": "boolean"
-          },
-          "source": {
-            "enum": [
-              "registry",
-              "git",
-              "archive",
-              "local"
-            ]
-          },
-          "source_unknown": {
-            "enum": [
-              "not-written",
-              "unrecognized"
-            ]
-          }
+      "type": "array"
+    },
+    "format": {
+      "const": "cargo"
+    },
+    "reading": {
+      "enum": [
+        "measured",
+        "unmeasured"
+      ]
+    }
+  },
+  "if": {
+    "required": [
+      "format"
+    ]
+  },
+  "then": {
+    "required": [
+      "reading"
+    ],
+    "properties": {
+      "entries": {
+        "items": {
+          "$ref": "#/$defs/cargo_entry"
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "entries": {
+        "items": {
+          "$ref": "#/$defs/npm_entry"
         }
       }
     }
@@ -135,5 +75,198 @@
       "refused",
       "entries"
     ]
+  },
+  "$defs": {
+    "mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "not-in-lockfile"
+          ]
+        }
+      }
+    },
+    "npm_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "start_byte",
+        "end_byte",
+        "line",
+        "dev",
+        "optional",
+        "peer",
+        "dev_optional",
+        "link",
+        "bundled",
+        "integrity"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name_unknown": {
+          "enum": [
+            "not-written",
+            "link-target-not-listed",
+            "not-a-package-name"
+          ]
+        },
+        "install_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_unknown": {
+          "enum": [
+            "not-written",
+            "link-target-not-listed",
+            "not-a-version"
+          ]
+        },
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dev": {
+          "type": "boolean"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "peer": {
+          "type": "boolean"
+        },
+        "dev_optional": {
+          "type": "boolean"
+        },
+        "link": {
+          "type": "boolean"
+        },
+        "bundled": {
+          "type": "boolean"
+        },
+        "integrity": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "registry",
+            "git",
+            "archive",
+            "local"
+          ]
+        },
+        "source_unknown": {
+          "enum": [
+            "not-written",
+            "unrecognized"
+          ]
+        }
+      }
+    },
+    "cargo_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "checksum",
+        "dev",
+        "build",
+        "optional",
+        "unused_patch"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name_unknown": {
+          "enum": [
+            "not-written",
+            "not-a-package-name"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_unknown": {
+          "enum": [
+            "not-written",
+            "not-a-version"
+          ]
+        },
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source": {
+          "enum": [
+            "registry",
+            "git",
+            "in-tree"
+          ]
+        },
+        "source_unknown": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "checksum": {
+          "type": "boolean"
+        },
+        "dev": {
+          "$ref": "#/$defs/mark"
+        },
+        "build": {
+          "$ref": "#/$defs/mark"
+        },
+        "optional": {
+          "$ref": "#/$defs/mark"
+        },
+        "unused_patch": {
+          "type": "boolean"
+        }
+      }
+    }
   }
 }

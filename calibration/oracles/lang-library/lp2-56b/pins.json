@@ -1,0 +1,11 @@
+{
+  "row": "LP2-56b",
+  "subjects": [
+    {"name": "BurntSushi/ripgrep", "commit": "4649aa9700619f94cf9c66876e9549d83420e16c"},
+    {"name": "clap-rs/clap", "commit": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a"},
+    {"name": "nushell/nushell", "ref": "0.118.0", "commit": "9d9b5bd62f818f160df11c0e6cea6482fb7459d0"},
+    {"name": "astral-sh/uv", "ref": "0.14.0", "commit": "5fa93ac02c84eea0a6dd6eb672562b94d79a75a6"},
+    {"name": "zellij-org/zellij", "commit": "af1cb35679f933382fd846325babe1a080508c5c"},
+    {"name": "lapce/lapce", "ref": "v0.4.6", "commit": "b012cef466741528f338879fa708355217fc40bd"}
+  ]
+}

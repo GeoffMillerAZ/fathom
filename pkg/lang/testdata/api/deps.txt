@@ -116,6 +116,10 @@ const (
 const DefaultNeedsMaxFiles = 200000
     DefaultNeedsMaxFiles is the default walk limit (stopper U7 when reached).
 
+const LockSourceInTree = "in-tree"
+    LockSourceInTree is a Cargo entry with no source: a workspace member or a
+    path dependency.
+
 const MaxLockfileBytes = 16 << 20
     MaxLockfileBytes is the largest npm lockfile ReadLockfile reads.
 
@@ -190,6 +194,48 @@ type BuildContext struct {
     BuildContext is one Dockerfile read against a declared build context.
     Edge targets and IgnoreFile are tree-root relative. IgnoreFile is empty when
     no ignore file applied.
+
+type CargoLockEntry struct {
+	Name           string    `json:"name,omitempty"`
+	NameUnknown    string    `json:"name_unknown,omitempty"`
+	Version        string    `json:"version,omitempty"`
+	VersionUnknown string    `json:"version_unknown,omitempty"`
+	StartByte      int       `json:"start_byte"`
+	EndByte        int       `json:"end_byte"`
+	Line           int       `json:"line"`
+	Source         string    `json:"source,omitempty"`
+	SourceUnknown  string    `json:"source_unknown,omitempty"`
+	Checksum       bool      `json:"checksum"`
+	Dev            CargoMark `json:"dev"`
+	Build          CargoMark `json:"build"`
+	Optional       CargoMark `json:"optional"`
+	UnusedPatch    bool      `json:"unused_patch"`
+}
+    CargoLockEntry is one [[package]] or [[patch.unused]] table. StartByte,
+    EndByte (exclusive) and Line locate it, from its header to its last value.
+
+type CargoLockfile struct {
+	Format          string           `json:"format"`
+	Reading         string           `json:"reading"`
+	LockfileVersion int              `json:"lockfile_version,omitempty"`
+	Refused         string           `json:"refused,omitempty"`
+	Entries         []CargoLockEntry `json:"entries,omitempty"`
+}
+    CargoLockfile is the reading of one Cargo.lock. Entries is nil when Refused
+    is set. Reading says whether the listing has been measured against cargo
+    metadata.
+
+func ReadCargoLockfile(src []byte) CargoLockfile
+    ReadCargoLockfile lists every package and unused patch of a Cargo.lock of
+    version 3 or 4, sorted by name, version and position. It runs no resolver
+    and returns no URL and no checksum.
+
+type CargoMark struct {
+	Value  string `json:"value"`
+	Reason string `json:"reason,omitempty"`
+}
+    CargoMark is a mark with three values, yes, no and unknown. Reason is set
+    when the value is unknown.
 
 type DecidableBy string
     DecidableBy names evidence that could resolve an unknown.

@@ -1,0 +1,53 @@
+{
+ "cargo": "1.100.1",
+ "projects": [
+  {
+   "name": "BurntSushi/ripgrep",
+   "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+   "cargo_lock_sha256": "1a99f2f04d96411238379485e36623a19b0158d9446796e6d85d58746023f441",
+   "members": 10,
+   "native": 61,
+   "set_sha256": "4948a63d35113b2c1f3dfe0f6bf2cf099992219730be4a8ca5e71f4083f47ebe"
+  },
+  {
+   "name": "clap-rs/clap",
+   "commit": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a",
+   "cargo_lock_sha256": "026aff643bd52bbf6c2b7931b258bcd3199af0c7d4dc1d20a5189970ce2bc59c",
+   "members": 8,
+   "native": 463,
+   "set_sha256": "a28774114c04a6a56da681723aa230481ea1ced637bd745b7b24b0e1e39fe343"
+  },
+  {
+   "name": "nushell/nushell",
+   "commit": "9d9b5bd62f818f160df11c0e6cea6482fb7459d0",
+   "cargo_lock_sha256": "7182fcc300671a3dc882d256ef668cba71d7efa4af9ab69f68ae088f6c27ee66",
+   "members": 46,
+   "native": 1044,
+   "set_sha256": "5b079f0d7a2b217eeeee310d382d042730d3ae46a870439e6685d97c2d3a1cf6"
+  },
+  {
+   "name": "astral-sh/uv",
+   "commit": "5fa93ac02c84eea0a6dd6eb672562b94d79a75a6",
+   "cargo_lock_sha256": "d58f771add493c1bc70cd920a32ec6073fa8fe850e9eb84ecf41db2d2876a4d3",
+   "members": 91,
+   "native": 739,
+   "set_sha256": "f339c1843e6746cf9cc4ccadf54efa72bf093de1fc2ea613980713e58b892586"
+  },
+  {
+   "name": "zellij-org/zellij",
+   "commit": "af1cb35679f933382fd846325babe1a080508c5c",
+   "cargo_lock_sha256": "5b8d4c539ce26e1b88b90bc8818937fbc5eb44b024d20bf795d88b7a00a4f9bb",
+   "members": 21,
+   "native": 677,
+   "set_sha256": "00a6fba5c533ccce6fc2f790e488c70911afe9840d533ef2ba969ae7945358ac"
+  },
+  {
+   "name": "lapce/lapce",
+   "commit": "b012cef466741528f338879fa708355217fc40bd",
+   "cargo_lock_sha256": "ab95631c8b2267175f604eeac7f854fed6c14d1a214d0713bc28a2a9ce2b5c4b",
+   "members": 5,
+   "native": 752,
+   "set_sha256": "70f22fa32cf0052c7d8137189f66b822334e7a29d62bce6ef6d27a3db9a16e76"
+  }
+ ]
+}

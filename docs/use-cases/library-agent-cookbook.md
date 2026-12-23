@@ -827,6 +827,8 @@ The second entry gives both names: `name` is `actual` and `install_name` is `ren
 
 **Unknown here.** A version 1 file, a file with a syntax error or a repeated key, and a file over 16 MiB are refused: `refused` names the reason, no `entries` list is printed and the exit is 1. A name, version or source that is not written or does not read as one is absent and has a `_unknown` reason.
 
+A file named `Cargo.lock` of version 3 or 4 is read as Cargo's. Each entry gives name, version, byte range, line, the source class (`registry`, `git` or `in-tree`) and whether a checksum is written. An unused patch has `unused_patch: true`. `dev`, `build` and `optional` are `unknown` with reason `not-in-lockfile`, because Cargo does not write them there. The output says `reading: "measured"`: name, version and source class equalled `cargo metadata` on the graded workspaces. An unknown lock version or a syntax error is refused with no `entries` list.
+
 ## 33. What a Terraform module asks for
 
 ```sh recipe=interface
