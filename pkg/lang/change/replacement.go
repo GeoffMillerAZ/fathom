@@ -148,6 +148,9 @@ func (f *forecaster) file(name string, before, after *view.ReviewRead) {
 	// The change set compares the values at a path as a set, so a list whose
 	// order changed has no entry there. It compares an intrinsic by what it
 	// reads, so other edits to its text have none either.
+	// A property may read its value from a mapping or through a condition, which
+	// no comparison of the property's own text sees.
+	lookups := !slices.Equal(lookupTables(before), lookupTables(after))
 	for id, old := range sides[0] {
 		now := sides[1][id]
 		if len(old) != 1 || len(now) != 1 {
@@ -170,6 +173,9 @@ func (f *forecaster) file(name string, before, after *view.ReviewRead) {
 		}
 		raw, rawNow := written(old[0], before.Source), written(now[0], after.Source)
 		for _, a := range now[0].Attrs {
+			if lookups && a.Class != iac.ClassLiteral && slices.ContainsFunc(rawNow[a.Path], readsLookup) {
+				unsaid(topProperty(a.Path), "lookup-table-changed")
+			}
 			if a.Class != iac.ClassLiteral && !slices.Equal(raw[a.Path], rawNow[a.Path]) {
 				unsaid(topProperty(a.Path), "intrinsic-text-changed")
 			}
@@ -224,6 +230,35 @@ func (f *forecaster) carried(name string, sides [2]map[string][]iac.Resource, ro
 			}
 		}
 	}
+}
+
+// lookupTables is each mapping and condition of a template with its text,
+// sorted. A table with no known end holds the rest of the file.
+func lookupTables(r *view.ReviewRead) []string {
+	lines := strings.Split(string(r.Source), "\n")
+	out := []string{}
+	for _, s := range r.Result.Symbols {
+		if s.Kind != "CFNMapping" && s.Kind != "CFNCondition" {
+			continue
+		}
+		from, to := max(s.Line-1, 0), len(lines)
+		if s.EndLine >= s.Line && s.EndLine <= to {
+			to = s.EndLine
+		}
+		// The end line is where the last value starts. A block or folded value goes on below it.
+		indent := func(line string) int { return len(line) - len(strings.TrimLeft(line, " \t")) }
+		for from < to && to < len(lines) && (strings.TrimSpace(lines[to]) == "" || indent(lines[to]) > indent(lines[from])) {
+			to++
+		}
+		out = append(out, s.Kind+" "+s.Name+"\n"+strings.Join(lines[min(from, to):to], "\n"))
+	}
+	slices.Sort(out)
+	return out
+}
+
+// readsLookup reports whether a written value reads a mapping or a condition.
+func readsLookup(text string) bool {
+	return strings.Contains(text, "FindInMap") || strings.Contains(text, "!If") || strings.Contains(text, "Fn::If")
 }
 
 func spellingsOf(resources []iac.Resource, src []byte) map[string][]string {

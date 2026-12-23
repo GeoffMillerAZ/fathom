@@ -49,6 +49,15 @@ func TestForecastReplacements(t *testing.T) {
 	}
 	const thing = "Example::Test::Thing"
 	one := func(line string) string { return template("A", thing, "      "+line+"\n") }
+	lookup := func(mapped, env, size string) string {
+		return "AWSTemplateFormatVersion: '2010-09-09'\nMappings:\n  M:\n    k:\n      v: " + mapped +
+			"\nConditions:\n  C: !Equals [!Ref E, " + env + "]\nResources:\n  A:\n    Type: " + thing +
+			"\n    Properties:\n      Name: !FindInMap [M, k, v]\n      Zone: !If [C, a, b]\n      Size: " + size + "\n"
+	}
+	long := func(mapped string) string {
+		return "AWSTemplateFormatVersion: '2010-09-09'\nMappings:\n  M:\n    k:\n      v: " + mapped +
+			"\nResources:\n  A:\n    Type: " + thing + "\n    Properties:\n      Name:\n        Fn::FindInMap: [M, k, v]\n"
+	}
 	// B reads A, C reads B, and D reads only a parameter.
 	chain := func(name string) string {
 		return template("A", thing, "      Name: "+name+"\n") +
@@ -79,6 +88,16 @@ func TestForecastReplacements(t *testing.T) {
 			"B Size unknown  referenced-replacement-not-read", "C Zone unknown  referenced-replacement-not-read"}},
 		{name: "intrinsic text", old: one("Name: !Join ['\n\n        ', [a, !Ref P]]"), new: one("Name: !Join ['', [a, !Ref P]]"),
 			want: []string{"A Name unknown  intrinsic-text-changed"}},
+		// A value read through a mapping or a condition changes with the table, not with the property.
+		{name: "mapping", old: lookup("a", "prod", "a"), new: lookup("b", "prod", "a"),
+			want: []string{"A Name unknown  lookup-table-changed", "A Zone unknown  lookup-table-changed"}},
+		{name: "condition", old: lookup("a", "prod", "a"), new: lookup("a", "dev", "a"),
+			want: []string{"A Name unknown  lookup-table-changed", "A Zone unknown  lookup-table-changed"}},
+		{name: "mapping block value", old: lookup("|\n        a\n        b", "prod", "a"), new: lookup("|\n        a\n        c", "prod", "a"),
+			want: []string{"A Name unknown  lookup-table-changed", "A Zone unknown  lookup-table-changed"}},
+		{name: "long form lookup", old: long("a"), new: long("b"), want: []string{"A Name unknown  lookup-table-changed"}},
+		{name: "tables unchanged", old: lookup("a", "prod", "a"), new: lookup("a", "prod", "b"),
+			want: []string{"A Size in-place properties "}},
 		{name: "boolean spelling", old: one("Size: True"), new: one("Size: true"), want: []string{"A Size unknown  spelling-only"}},
 		{name: "boolean value", old: one("Size: True"), new: one("Size: false"), want: []string{"A Size in-place properties "}},
 		{name: "quoted spelling", old: one("Size: 'True'"), new: one("Size: 'true'"), want: []string{"A Size in-place properties "}},
