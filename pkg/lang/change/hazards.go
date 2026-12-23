@@ -134,7 +134,7 @@ func hazardClasses(name string, r *view.ReviewRead) []HazardClass {
 	case r.Result.Dialect == dialectActions, yaml && strings.HasSuffix("/"+path.Dir(name), "/.github/workflows"):
 		return []HazardClass{PermissionWidened, PinWeakened}
 	case r.Result.Dialect == dialectDockerfile, yaml && strings.TrimSuffix(base, ext) == "action",
-		base == "Dockerfile", strings.HasPrefix(base, "Dockerfile."), ext == ".dockerfile":
+		base == "Dockerfile", suffixedDockerfile(name), ext == ".dockerfile":
 		return []HazardClass{PinWeakened}
 	}
 	return nil

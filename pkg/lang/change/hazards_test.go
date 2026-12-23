@@ -133,3 +133,18 @@ func TestReadHazards(t *testing.T) {
 		t.Errorf("an incomplete tree delta: got:\n%swant:\n%s", lines, want)
 	}
 }
+
+// A file bisect reads as a Dockerfile by its name is never silently without pins in review.
+func TestReadHazardsSaysADashedDockerfileWasNotRead(t *testing.T) {
+	reader := hazardReader(t)
+	const name = "Dockerfile-alpine"
+	before := hazardRead(t, reader, name, []byte("FROM alpine@sha256:"+strings.Repeat("0", 64)+"\n"))
+	after := hazardRead(t, reader, name, []byte("FROM alpine:latest\n"))
+	got := hazardLines(change.ReadHazards(view.ReviewInput{
+		Delta: view.DeltaResult{Complete: true, Entries: []view.DeltaEntry{{Path: name, Status: view.DeltaChanged}}},
+		Files: []view.ReviewFile{{Path: name, Old: before, New: after}},
+	}))
+	if !strings.Contains(got, "pin-weakened") {
+		t.Errorf("hazards:\n%q", got)
+	}
+}
