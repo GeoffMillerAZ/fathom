@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Conditions:
+  IsExample: !Equals [!Ref "AWS::Region", us-east-1]
+Parameters:
+  Actions: {Type: String}
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: inline
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: ["s3:Get*", "s3:PutObject"]
+                Resource: !GetAtt Bucket.Arn
+              - !If
+                - IsExample
+                - {Effect: Allow, Action: "sqs:*", Resource: "*"}
+                - !Ref "AWS::NoValue"
+              - Effect: Allow
+                Action: !Ref Actions
+                Resource: !Sub "arn:aws:s3:::${Bucket}/*"
+  Bucket:
+    Type: AWS::S3::Bucket
+  Topic:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      PolicyDocument:
+        Statement:
+          Effect: Deny
+          Principal: "*"
+          NotAction: sns:Publish
+          Resource: !Ref Bucket
+          Condition:
+            StringEquals:
+              aws:PrincipalTag/team: example
+              idp.example.com:sub: example
+            Bool:
+              aws:SecureTransport: "false"

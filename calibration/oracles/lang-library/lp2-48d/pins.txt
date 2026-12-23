@@ -1,0 +1,3 @@
+data-perimeter-policy-examples https://github.com/aws-samples/data-perimeter-policy-examples 398e6d19f6961dc151cb90aa7f9eb0d1101377ec
+aws-cloudformation-templates https://github.com/aws-cloudformation/aws-cloudformation-templates a0f43bc6d20813052892546f445037cf84c75b54
+aws-cf-templates https://github.com/widdix/aws-cf-templates ff835c920eb32d0d2026eb2abbd6be3986f17f15

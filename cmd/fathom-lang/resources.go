@@ -55,6 +55,7 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	deadline := fs.Duration("deadline", iac.DefaultReadDeadline, "the time one read may take; it may only be lowered")
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
+	policies := fs.Bool("policies", false, "list IAM policy statements of JSON policy documents and CloudFormation templates")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
@@ -69,8 +70,14 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	if *values && *declarations {
 		return usageError{errors.New("-declarations and -values cannot be combined")}
 	}
+	if *policies && (*values || *declarations || *module != "") {
+		return usageError{errors.New("-policies cannot be combined with -values, -declarations or -module")}
+	}
 	cfg := resourcesConfig{deadline: *deadline, values: *values, declarations: *declarations}
 	if *child {
+		if *policies {
+			return runPoliciesChild(ctx, cfg, *root, memory, in, out)
+		}
 		return runResourcesChild(ctx, cfg, *root, memory, in, out)
 	}
 	items := fs.Args()
@@ -83,6 +90,9 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	rootAbs, err := filepath.Abs(*root)
 	if err != nil {
 		return err
+	}
+	if *policies {
+		return cmdPolicies(ctx, cfg, rootAbs, memory, *inProcess, items, out)
 	}
 	var files []resourceResult
 	var unreadable bool

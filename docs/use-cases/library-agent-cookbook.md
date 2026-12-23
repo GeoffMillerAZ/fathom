@@ -356,6 +356,8 @@ Here `aws_s3_bucket.logs` has `bucket` as a literal and `acl` as a reference to 
 
 **Unknown here.** A `reference` or `expression` attribute has a value the file does not state: its value is decided by a variable, a module or a provider, and `resources` does not evaluate it. A file no reader reads has an `error`, not an empty resource list. `evidence.unread` and `evidence.unknowns` name what a read left out. `coverage` (provisional) holds one record per file: state `vouched` means nothing unread can hide a resource, and `partial` or `unvouched` come with ground codes.
 
+`resources -policies` (provisional) lists IAM policy statements of JSON policy documents and CloudFormation or SAM templates in place of resources. Each has its position, effect, action patterns, resource and principal classes, and condition operators and keys. No condition value is printed. A condition key prints only in the `service:Name` form, with what follows a slash cut, and any other key reads `withheld`. A policy is found by its shape, a `Statement` whose members have an `Effect`, so one computed as a whole (a `Ref` to a parameter) is not found. `complete` false on a statement names the computed member. `complete` false on a file, with `unread`, names a policy that was not read, such as SAM shorthand or a policy given as text. It reads no Terraform and does not judge what a policy allows.
+
 ## 13. Does a workflow's path filter cover what its entry file needs
 
 `pathfilters` takes a coverage map (which workflow job guards which entry file) and checks the workflow's `on.push.paths` and `on.pull_request.paths` against the entry and the files it imports.

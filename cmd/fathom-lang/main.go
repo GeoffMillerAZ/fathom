@@ -30,7 +30,7 @@
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
-//	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
+//	fathom-lang resources [-root DIR] [-module DIR] [-values] [-policies] [-deadline DURATION] [-max-memory SIZE]
 //	    [-in-process] PATH...
 //	fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
 //	fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
@@ -113,7 +113,7 @@ const usage = `usage:
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
   fathom-lang capabilities [-pack DIR]
-  fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
+  fathom-lang resources [-root DIR] [-module DIR] [-values] [-policies] [-deadline DURATION] [-max-memory SIZE]
                         [-in-process] PATH...
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
   fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-rows] -companion FILE [-commit ID]
@@ -286,6 +286,11 @@ and takes the same -deadline, -max-memory and -in-process; a file whose child wa
 killed has an error and a null result. A file no reader reads has an error.
 coverage (provisional) holds one record per file for the resources family:
 path, scope, family, state (vouched, partial or unvouched) and ground codes.
+-policies (provisional) reads JSON policy documents and CloudFormation or SAM templates and lists their IAM policy
+statements in place of resources: position, effect, action patterns, resource and principal classes, condition
+operators and keys. A policy is known by its shape, so one computed as a whole is not found. An action or a
+condition key prints only as service:Name, and no value. complete is false where something was not read. It
+cannot be combined with -values, -declarations or -module.
 deps prints direct dependencies and typed unknowns from repository-relative
 paths. -export writes a bare array of declared unit pairs.
 deps -rows (provisional: the row shape may change in a minor release) prints JSON Lines in place of the

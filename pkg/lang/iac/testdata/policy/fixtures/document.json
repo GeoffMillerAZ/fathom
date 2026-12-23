@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Example",
+      "Effect": "Deny",
+      "Principal": {"AWS": "*"},
+      "Action": ["kms:Decrypt", "*"],
+      "NotResource": ["arn:aws:kms:us-east-1:*:key/*", "arn:aws:s3:::example-bucket"],
+      "Condition": {
+        "StringNotEqualsIfExists": {"aws:ResourceTag/owner": "example", "kms:ViaService": "example"},
+        "Null": {"token.example.com:aud": "true"}
+      }
+    }
+  ]
+}

@@ -525,6 +525,76 @@ func WithValues() Option
     and refuses an input whose values pass its bounds. In Kubernetes it
     discloses only the listed structural paths and always withholds payloads.
 
+type PolicyCondition struct {
+	Operator string               `json:"operator,omitempty"`
+	Keys     []PolicyConditionKey `json:"keys"`
+}
+    PolicyCondition is one condition operator and its keys. Operator is empty
+    when it is not an IAM operator. No condition value is read out.
+
+type PolicyConditionKey struct {
+	Class string `json:"class"`
+	Key   string `json:"key,omitempty"`
+	Cut   bool   `json:"cut,omitempty"`
+}
+    PolicyConditionKey is one condition key: named, when it has the service:Name
+    form, or withheld. Cut says that what followed a slash was removed.
+
+type PolicyGap struct {
+	Member    string `json:"member"`
+	Reason    string `json:"reason"`
+	Intrinsic string `json:"intrinsic,omitempty"`
+	Span      Span   `json:"span"`
+}
+    PolicyGap is something not read: the member, why, and the intrinsic function
+    that computes it.
+
+type PolicyMember struct {
+	Class   string `json:"class"`
+	Type    string `json:"type,omitempty"`
+	Pattern string `json:"pattern,omitempty"`
+}
+    PolicyMember is one action, resource or principal. Class is all, pattern,
+    exact, reference, expression or, for an action not in the service:Name form,
+    withheld. Pattern is set for an action pattern only.
+
+type PolicySet struct {
+	Statements   []PolicyStatement `json:"statements"`
+	Unread       []PolicyGap       `json:"unread"`
+	SyntaxErrors int               `json:"syntax_errors"`
+	Complete     bool              `json:"complete"`
+}
+    PolicySet is the IAM policy statements of one file. Complete is false when
+    a policy, or part of the file, was not read, and Unread or SyntaxErrors says
+    so.
+
+func ReadPolicyStatements(ctx context.Context, filePath string, src []byte, opts ...Option) (*PolicySet, error)
+    ReadPolicyStatements reads the IAM policy statements of a JSON policy
+    document or a CloudFormation or SAM template. A policy is known by its
+    shape, a Statement whose members have an Effect, so one computed as a whole
+    is not found. Any other input returns a *NoReaderError. The path, size,
+    deadline, busy and context rules are ReadFile's. No option makes it return a
+    value.
+
+type PolicyStatement struct {
+	Span             Span              `json:"span"`
+	Resource         string            `json:"resource,omitempty"`
+	Property         string            `json:"property,omitempty"`
+	Effect           string            `json:"effect,omitempty"`
+	ActionElement    string            `json:"action_element,omitempty"`
+	Actions          []PolicyMember    `json:"actions"`
+	ResourceElement  string            `json:"resource_element,omitempty"`
+	Resources        []PolicyMember    `json:"resources"`
+	PrincipalElement string            `json:"principal_element,omitempty"`
+	Principals       []PolicyMember    `json:"principals"`
+	Conditions       []PolicyCondition `json:"conditions"`
+	Complete         bool              `json:"complete"`
+	Incomplete       []PolicyGap       `json:"incomplete"`
+}
+    PolicyStatement is one statement, by position. Resource is the template's
+    logical id and Property the property that holds the policy, both empty for a
+    policy document. Complete is false when a member was not read.
+
 type ReadEvidence struct {
 	Read     []string        `json:"read"`
 	Unread   []string        `json:"unread"`
