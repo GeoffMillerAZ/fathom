@@ -46,3 +46,41 @@ func TestDeltaNamesTheChangedShellFunction(t *testing.T) {
 		t.Fatalf("a side with a syntax error was compared: %+v", doc.Entries)
 	}
 }
+
+func TestDeltaReportsAShellFunctionItCannotRead(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	read := func(src string) lang.Result {
+		got, err := reader.Extract(t.Context(), lang.File{Path: "d/run.sh", Src: []byte(src)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	for name, c := range map[string][2]string{
+		"subshell body":  {"kept() { :; }\nf() ( echo a )\n", "kept() { :; }\nf() ( echo b )\n"},
+		"keyword":        {"kept() { :; }\nfunction f ( echo a )\n", "kept() { :; }\nfunction f ( echo b )\n"},
+		"colon name":     {"kept() { :; }\n::log() ( echo a )\n", "kept() { :; }\n::log() ( echo b )\n"},
+		"colon keyword":  {"kept() { :; }\nfunction :log ( echo a )\n", "kept() { :; }\nfunction :log ( echo b )\n"},
+		"only functions": {"f() ( echo a )\n", "f() ( echo b )\n"},
+	} {
+		doc := Delta("d/run.sh", read(c[0]), read(c[1]), Sources{Before: []byte(c[0]), After: []byte(c[1])})
+		unread := false
+		for _, r := range doc.Residuals {
+			unread = unread || r.Reason == "unread-definition" && r.Before == 1 && r.After == 1
+		}
+		if !unread || len(doc.Entries) != 0 {
+			t.Errorf("%s: entries %+v residuals %+v", name, doc.Entries, doc.Residuals)
+		}
+	}
+	const arrays = "kept() { a=(); b+=(); echo $(date); }\n"
+	doc := Delta("d/run.sh", read(arrays), read(arrays+"\n"), Sources{Before: []byte(arrays), After: []byte(arrays + "\n")})
+	for _, r := range doc.Residuals {
+		if r.Reason == "unread-definition" {
+			t.Errorf("an array read as a function: %+v", r)
+		}
+	}
+}

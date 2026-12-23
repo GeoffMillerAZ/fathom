@@ -2,6 +2,7 @@ package extractor
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -133,6 +134,10 @@ func scanBashTokens(src []byte) ([]goToken, bool) {
 	var word []byte
 	blank, verbatimBlanks := true, false
 	heredoc := "" // the heredoc operator that waits for its delimiter
+	// arrays holds, for each open "(", whether it opens an array literal,
+	// where a line break is a blank.
+	var arrays []bool
+	outer := 0 // the token count when the outermost open array began
 	flush := func() bool {
 		if len(word) == 0 {
 			return true
@@ -182,6 +187,18 @@ func scanBashTokens(src []byte) ([]goToken, bool) {
 		case c == '\n':
 			if !flush() || heredoc != "" {
 				return nil, false
+			}
+			if slices.Contains(arrays, true) {
+				// A heredoc body would start here, and a "case" pattern's ")"
+				// would lose count of the parentheses.
+				if len(s.heredocs) > 0 || slices.ContainsFunc(s.out[outer:], func(t goToken) bool { return t.text == "case" }) {
+					return nil, false
+				}
+				if arrays[len(arrays)-1] {
+					blank = true
+					i++
+					continue
+				}
 			}
 			s.separate()
 			next, ok := s.bodies(i + 1)
@@ -234,6 +251,15 @@ func scanBashTokens(src []byte) ([]goToken, bool) {
 				kind = "joined" // "a<(b)" is one word and "a <(b)" two
 			case op == "(" && (before == '=' || before == '$' || before == '<' || before == '>'):
 				kind = "joined"
+			}
+			switch {
+			case op == "(":
+				if !slices.Contains(arrays, true) {
+					outer = len(s.out)
+				}
+				arrays = append(arrays, before == '=')
+			case op == ")" && len(arrays) > 0:
+				arrays = arrays[:len(arrays)-1]
 			}
 			if op == ";" {
 				s.separate()

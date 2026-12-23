@@ -2,8 +2,10 @@ package extractor
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -94,5 +96,62 @@ func TestBashTokensBareBraceInAnExpansion(t *testing.T) {
 	}
 	if _, ok := scanBashTokens([]byte("f() { echo ${a:-${b}} ; }")); !ok {
 		t.Error("a nested expansion was not followed")
+	}
+}
+
+func TestBashFingerprintReadsArrayLineBreaksAsLayout(t *testing.T) {
+	e, err := NewTSExtractor("bash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	one := bashPrint(t, e, "f() { a=(x y); b+=($(g) z); }\n")
+	wrapped := bashPrint(t, e, "f() {\n  a=(\n    x # first\n    y\n  )\n  b+=(\n    $(g)\n    z\n  )\n}\n")
+	if one.Body == "" || one.Body != wrapped.Body {
+		t.Errorf("reflowed array: %q %q", one.Body, wrapped.Body)
+	}
+	const block = "f() {\n case $1 in x) g;; esac\n a=(%s)\n b=$(\n case $1 in x) g;; esac\n )\n}\n"
+	one = bashPrint(t, e, fmt.Sprintf(block, "x y"))
+	wrapped = bashPrint(t, e, fmt.Sprintf(block, "\n x\n y\n "))
+	if one.Body == "" || one.Body != wrapped.Body {
+		t.Errorf("reflowed array after a case: %q %q %q", one.Body, wrapped.Body, wrapped.Withheld)
+	}
+	for _, pair := range [][2]string{
+		{"f() { a=($(g h)); }\n", "f() { a=($(g\n h)); }\n"},
+		{"f() { a=(<(g h)); }\n", "f() { a=(<(g\n h)); }\n"},
+		{"f() { (g h); }\n", "f() { (g\n h); }\n"},
+		{"f() { a=(x); g h; }\n", "f() { a=(x); g\n h; }\n"},
+	} {
+		x, y := bashPrint(t, e, pair[0]), bashPrint(t, e, pair[1])
+		if x.Body != "" && x.Body == y.Body {
+			t.Errorf("a command separator read as layout: %q", pair[1])
+		}
+	}
+}
+
+func TestShellSignatureHoldsNoComment(t *testing.T) {
+	for _, c := range []struct{ dialect, path, src, want string }{
+		{"bash", "a.sh", "f() # token=abc123\n{ :; }\n", "f()"},
+		{"python", "a.py", "def f(a,  # token=abc123\n      b):  # token=abc123\n    pass\n", "def f(a, b):"},
+		{"typescript", "a.ts", "function f(a /* token=abc123 */, b) // token=abc123\n{ }\n", "function f(a , b)"},
+		{"rust", "a.rs", "fn f(a: u8) // token=abc123\n/* token=abc123 */ {}\n", "fn f(a: u8)"},
+		{"java", "A.java", "class A { void f(int a /* token=abc123 */) // token=abc123\n{} }\n", "void f(int a )"},
+	} {
+		e, err := NewTSExtractor(c.dialect)
+		if err != nil {
+			t.Fatal(err)
+		}
+		nodes, _, _, err := e.ExtractDoor("s", c.path, []byte(c.src), DoorWant{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		for _, n := range nodes {
+			if n.Name == "f" || strings.HasSuffix(n.Name, ".f") {
+				got = n.Signature
+			}
+		}
+		if got != c.want {
+			t.Errorf("%s: %q, want %q", c.dialect, got, c.want)
+		}
 	}
 }

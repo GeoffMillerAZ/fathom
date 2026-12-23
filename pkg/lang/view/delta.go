@@ -266,7 +266,9 @@ func (doc *DeltaDoc) compareBash(before, after lang.Result, src Sources) {
 		}
 		return admitted
 	}
+	unreadBefore, unreadAfter := unsymboledShellDefinitions(before, after, src)
 	if (len(src.Before) != 0 && !usable(before)) || (len(src.After) != 0 && !usable(after)) {
+		doc.residual("symbol", "unread-definition", unreadBefore, unreadAfter)
 		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
 		return
 	}
@@ -275,7 +277,7 @@ func (doc *DeltaDoc) compareBash(before, after lang.Result, src Sources) {
 		return
 	}
 	hidden := unreadShellDefinitions(before, after, src)
-	doc.residual("symbol", "unread-definition", countNamed(before, hidden), countNamed(after, hidden))
+	doc.residual("symbol", "unread-definition", unreadBefore+countNamed(before, hidden), unreadAfter+countNamed(after, hidden))
 	named := func(s lang.Symbol) bool { return hidden[s.Name] }
 	before.Symbols = slices.DeleteFunc(slices.Clone(before.Symbols), named)
 	after.Symbols = slices.DeleteFunc(slices.Clone(after.Symbols), named)
@@ -285,6 +287,41 @@ func (doc *DeltaDoc) compareBash(before, after lang.Result, src Sources) {
 // shellCommentLine matches a line that is only a comment. One with a quote may
 // close a string, so it is kept.
 var shellCommentLine = regexp.MustCompile("(?m)^[ \t]*#[^\"'`\n]*$")
+
+// shellDefinition matches text that reads as a function definition. An array
+// assignment such as "a=()" does not match.
+var shellDefinition = regexp.MustCompile(`(?m)(?:\bfunction[ \t]+(` + shellName + `)|(?:^|[ \t;&|(){}])(` + shellName + `)[ \t]*\([ \t]*\))`)
+
+// shellName matches a word that may name a function, such as "::log".
+const shellName = "[^ \t\n;&|()<>{}$=#\"'`\\\\]+"
+
+// unsymboledShellDefinitions counts, on each side, the definitions of names
+// that neither side has a symbol for.
+func unsymboledShellDefinitions(before, after lang.Result, src Sources) (int, int) {
+	read := map[string]bool{}
+	for _, result := range []lang.Result{before, after} {
+		for _, s := range result.Symbols {
+			if s.Kind == "BashFunction" {
+				read[s.Name] = true
+			}
+		}
+	}
+	count := func(source []byte) int {
+		n := 0
+		for _, m := range shellDefinition.FindAllSubmatch(shellText(source), -1) {
+			if name := string(m[1]) + string(m[2]); !read[name] {
+				n++
+			}
+		}
+		return n
+	}
+	return count(src.Before), count(src.After)
+}
+
+// shellText joins continued lines and drops comment lines.
+func shellText(src []byte) []byte {
+	return shellCommentLine.ReplaceAll(bytes.ReplaceAll(src, []byte("\\\n"), nil), nil)
+}
 
 // unreadShellDefinitions names the functions a side's text defines more often
 // than its symbols show: the reader takes only a "{ }" body, so another form
@@ -304,7 +341,7 @@ func unreadShellDefinitions(before, after lang.Result, src Sources) map[string]b
 		result lang.Result
 		src    []byte
 	}{{before, src.Before}, {after, src.After}} {
-		text := shellCommentLine.ReplaceAll(bytes.ReplaceAll(side.src, []byte("\\\n"), nil), nil)
+		text := shellText(side.src)
 		for name := range names {
 			quoted := regexp.QuoteMeta(name)
 			written := regexp.MustCompile(`(?m)\bfunction[ \t]+` + quoted + `(?:[ \t({]|$)|(?:^|[ \t;&|(){}])` + quoted + `[ \t]*\([ \t]*\)`)

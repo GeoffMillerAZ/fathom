@@ -113,3 +113,26 @@ func TestBashOccurrencesInSubscriptsAndHeredocs(t *testing.T) {
 		t.Errorf("string matches = %d, want 4", got.Files[0].StringMatches)
 	}
 }
+
+func TestBashOccurrencesReadsAJoinedOptionValue(t *testing.T) {
+	for source, want := range map[string]int{
+		"printf -vdeploy %s x\n":   1,
+		"read -radeploy\n":         1,
+		"complete -Fdeploy tool\n": 1,
+		"printf %s -vdeploy\n":     0,
+		"read -pdeploy x\n":        0,
+	} {
+		got := ReadOccurrences(t.Context(), fstest.MapFS{"a.sh": {Data: []byte(source)}}, "deploy", TreeOptions{})
+		uses := 0
+		for _, f := range got.Files {
+			for _, at := range f.Ranges {
+				if source[at.StartByte:at.EndByte] == "deploy" {
+					uses++
+				}
+			}
+		}
+		if uses != want {
+			t.Errorf("%q: %d uses, want %d", source, uses, want)
+		}
+	}
+}

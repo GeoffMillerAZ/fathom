@@ -31,6 +31,8 @@ func ScanShellLexical(ctx context.Context, src []byte) (ScriptLexical, string) {
 		}
 	}
 	named := map[int]bool{}
+	// joined is where the name starts in an option word such as "-vNAME".
+	joined := map[int]int{}
 	for i, n := range nodes {
 		switch n.kind {
 		case "variable_name":
@@ -48,6 +50,9 @@ func ScanShellLexical(ctx context.Context, src []byte) (ScriptLexical, string) {
 			for _, a := range s.shellNameArgs(i) {
 				named[a] = true
 			}
+			if a, at := s.shellJoinedName(i); at > 0 {
+				named[a], joined[a] = true, at
+			}
 		}
 	}
 	var out ScriptLexical
@@ -63,6 +68,7 @@ func ScanShellLexical(ctx context.Context, src []byte) (ScriptLexical, string) {
 				out.Names = append(out.Names, shellIdentifiers(s.text(i), n.start)...)
 				continue
 			}
+			span[0] += joined[i]
 			if strings.HasPrefix(s.text(i), `\`) {
 				span[0]++
 			}
@@ -181,6 +187,45 @@ func (s *shellScan) shellNameWord(i int) bool {
 		return true
 	}
 	return false
+}
+
+// shellJoinedName returns the option word of a builtin that holds a name after
+// its letter, and the offset of the name, or zero.
+func (s *shellScan) shellJoinedName(i int) (int, int) {
+	command, args := s.command(i)
+	// letter takes the name, and valued holds the letters that take a value.
+	var letter byte
+	var valued string
+	switch command {
+	case "printf":
+		letter, valued = 'v', "v"
+	case "read":
+		letter, valued = 'a', "adinNptu"
+	case "mapfile", "readarray":
+		letter, valued = 'C', "dnOsuCc"
+	case "complete", "compgen":
+		letter, valued = 'F', "oAGWFCXPS"
+	default:
+		return 0, 0
+	}
+	for n := 0; n < len(args); n++ {
+		t := s.text(args[n])
+		if len(t) < 2 || t[0] != '-' || t == "--" {
+			break
+		}
+		at := 1
+		for at < len(t) && strings.IndexByte(valued, t[at]) < 0 {
+			at++
+		}
+		switch {
+		case at == len(t):
+		case at+1 == len(t):
+			n++
+		case t[at] == letter:
+			return args[n], at + 1
+		}
+	}
+	return 0, 0
 }
 
 // shellNameArgs returns the arguments of a builtin that name a function or a

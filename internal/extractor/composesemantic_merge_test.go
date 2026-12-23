@@ -1,0 +1,28 @@
+package extractor
+
+import "testing"
+
+// An image a merge key brings in is not read, so it is unknown, not absent.
+func TestComposeMergedImageReadsUnknown(t *testing.T) {
+	door := &ComposeDocExtractor{DocExtractor: loadDockerComposeExtractor(t)}
+	for name, src := range map[string]string{
+		"service":  "x-b: &b {image: nginx:1.25}\nservices:\n  a: {<<: *b}\n",
+		"list":     "x-b: &b {image: nginx:1.25}\nx-c: &c {init: true}\nservices:\n  a: {<<: [*c, *b]}\n",
+		"services": "x-s: &s\n  a: {image: nginx:1.25}\nservices:\n  <<: *s\n",
+		"root":     "x-r: &r\n  services:\n    a: {image: nginx:1.25}\n<<: *r\n",
+	} {
+		res, err := door.ExtractDoorDoc("svc", "compose.yaml", []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		pin := ""
+		for _, f := range res.Facts {
+			if f.Key == "image.pin_class" {
+				pin += f.Value
+			}
+		}
+		if pin != "unknown" {
+			t.Errorf("%s: image pins %q, facts %+v", name, pin, res.Facts)
+		}
+	}
+}

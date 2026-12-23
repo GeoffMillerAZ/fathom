@@ -271,3 +271,38 @@ func TestPythonParameterChangesAgreeWithGriffe(t *testing.T) {
 		t.Errorf("found %d of %d, below the regression floor of 487 of 548", hit, total)
 	}
 }
+
+func TestDiffPythonParametersDynamicRebinding(t *testing.T) {
+	const f, g = "def f(a, b): pass\n", "def f(a): pass\n"
+	const d, e = "class D:\n    def m(self, a, b): pass\n", "class D:\n    def m(self, a): pass\n"
+	for name, c := range map[string]struct{ before, after, rebind string }{
+		"globals literal":     {f, g, "globals()[\"f\"] = wrap\n"},
+		"globals name":        {f, g, "globals()[name] = wrap\n"},
+		"globals method":      {f, g, "globals().update(extra)\n"},
+		"globals alias":       {f, g, "space = globals()\n"},
+		"globals passed":      {f, g, "export(globals())\n"},
+		"setattr module name": {f, g, "setattr(sys.modules[__name__], name, wrap)\n"},
+		"setattr class":       {d, e, "setattr(D, \"m\", other)\n"},
+		"setattr class name":  {d, e, "setattr(D, name, other)\n"},
+		"setattr cls":         {d, e + "    @classmethod\n    def patch(cls, n):\n        setattr(cls, n, None)\n", ""},
+	} {
+		doc := pythonParameters(t, c.before, c.after+c.rebind)
+		unknown := false
+		for _, row := range doc.Unknown {
+			unknown = unknown || row.Reason == "rebound"
+		}
+		if got := changeList(doc); len(got) != 0 || !unknown {
+			t.Errorf("%s: changes %v unknown %+v", name, got, doc.Unknown)
+		}
+	}
+	for name, rebind := range map[string]string{
+		"instance":    "def g(self, k):\n    setattr(self, k, 1)\n",
+		"read":        "x = globals()[\"f\"]\ny = globals().get(name)\n",
+		"other name":  "globals()[\"other\"] = 1\n",
+		"other class": "class D: pass\nsetattr(D, name, 1)\n",
+	} {
+		if got := changeList(pythonParameters(t, f, g+rebind)); len(got) != 1 {
+			t.Errorf("%s: changes %v", name, got)
+		}
+	}
+}

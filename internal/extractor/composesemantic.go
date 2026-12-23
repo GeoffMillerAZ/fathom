@@ -70,10 +70,14 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 	readComposeVariables(result, owner, root)
 	services := composeField(root, "services")
 	if services == nil || services.Kind != yaml.MappingNode {
+		if composeMergedField(root, "services") {
+			composeMergedImage(result, owner, composeMergeKey(root).Line)
+		}
 		return
 	}
 	if merge := composeField(services, "<<"); merge != nil {
 		composeUnknown(result, owner, "compose.merge", "merged-configuration", merge.Line)
+		composeMergedImage(result, owner, merge.Line)
 	}
 	servicesAliased := yamlIsAlias(composeRawField(root, "services"))
 	env := &composeEnvReader{out: result}
@@ -99,6 +103,8 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		}
 		if image := composeField(c, "image"); image != nil {
 			readComposeImage(result, name, image)
+		} else if composeMergedField(c, "image") {
+			composeMergedImage(result, name, composeMergeKey(c).Line)
 		}
 		if build := composeField(c, "build"); build != nil {
 			readComposeBuild(result, ranges, relPath, name, build, composeRawField(c, "build"), aliased)
@@ -249,6 +255,13 @@ func readComposeImage(result *DocResult, owner string, image *yaml.Node) {
 		}
 	}
 	appendContainerImageFacts(result, owner, parts, class, image.Line)
+}
+
+// composeMergedImage records an image a merge key brings in. It is not read,
+// so it is listed with everything about it unknown.
+func composeMergedImage(result *DocResult, owner string, line int) {
+	composeUnknown(result, owner, "runs", "merged-configuration", line)
+	appendContainerImageFacts(result, owner, containerImage{pin: "unknown"}, "unknown", line)
 }
 
 func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner string, build, raw *yaml.Node, aliased bool) {

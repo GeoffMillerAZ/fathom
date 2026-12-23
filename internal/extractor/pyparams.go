@@ -82,7 +82,13 @@ const pythonParameterQuery = `
 (tuple_pattern (attribute) @member)
 (list_pattern (attribute) @member)
 (import_from_statement (wildcard_import)) @star
-(call function: (identifier) @call arguments: (argument_list . (subscript) @receiver . (string) @attribute))
+(call function: (identifier) @call arguments: (argument_list . (_) @receiver . (_) @attribute))
+(assignment left: (subscript value: (call function: (identifier) @namespace) subscript: (_) @key))
+(augmented_assignment left: (subscript value: (call function: (identifier) @namespace) subscript: (_) @key))
+(pattern_list (subscript value: (call function: (identifier) @namespace) subscript: (_) @key))
+(call function: (attribute object: (call function: (identifier) @namespace) attribute: (identifier) @method))
+(assignment right: (call function: (identifier) @escape))
+(argument_list (call function: (identifier) @escape))
 `
 
 type pythonDefinition struct {
@@ -123,7 +129,12 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 	}
 
 	var definitions []pythonDefinition
-	var binds, globals, targets, parameters, sets []tsengine.Node
+	var binds, globals, targets, parameters []tsengine.Node
+	var sets [][2]tsengine.Node // setattr's receiver and name
+	// keys are the written globals()[key]. unnamed says that a write through
+	// globals() may bind any name of the module.
+	var keys []tsengine.Node
+	unnamed := false
 	// members are the written attribute paths that are assigned, and lastStar
 	// is the offset of the last star import.
 	members, lastStar := map[string]bool{}, uint32(0)
@@ -163,10 +174,23 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 		case captures["star"].EndByte != 0:
 			lastStar = max(lastStar, captures["star"].StartByte)
 		case captures["attribute"].EndByte != 0:
-			if captures["call"].Text(src) == "setattr" &&
-				normalizePythonExpression(captures["receiver"].Text(src)) == "sys . modules [ __name__ ]" {
-				sets = append(sets, captures["attribute"])
+			if captures["call"].Text(src) == "setattr" {
+				sets = append(sets, [2]tsengine.Node{captures["receiver"], captures["attribute"]})
 			}
+		case captures["namespace"].EndByte != 0:
+			if captures["namespace"].Text(src) != "globals" {
+				continue
+			}
+			if key, ok := captures["key"]; ok {
+				keys = append(keys, key)
+				continue
+			}
+			switch captures["method"].Text(src) {
+			case "update", "setdefault", "pop", "__setitem__", "__delitem__", "clear", "popitem":
+				unnamed = true
+			}
+		case captures["escape"].EndByte != 0:
+			unnamed = unnamed || captures["escape"].Text(src) == "globals"
 		}
 	}
 	slices.SortFunc(definitions, func(a, b pythonDefinition) int { return cmp.Compare(a.node.StartByte, b.node.StartByte) })
@@ -228,9 +252,41 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 		}
 	}
 
-	// setattr on the file's own module binds the name its literal writes.
-	for _, n := range sets {
-		bind(-1, strings.Trim(normalizePythonExpression(n.Text(src)), "'"))
+	// A write through globals() binds the module name its literal writes.
+	for _, n := range keys {
+		name, ok := pythonLiteralName(n.Text(src))
+		bind(-1, name)
+		unnamed = unnamed || !ok
+	}
+	// setattr binds the name its literal writes on the file's own module or on
+	// a written path. Without a literal, reached holds the paths under which
+	// every name may be bound.
+	reached := map[string]bool{}
+	for _, set := range sets {
+		receiver := strings.ReplaceAll(normalizePythonExpression(set[0].Text(src)), " ", "")
+		name, ok := pythonLiteralName(set[1].Text(src))
+		switch receiver {
+		case "sys.modules[__name__]":
+			bind(-1, name)
+			unnamed = unnamed || !ok
+			continue
+		case "cls", "type(self)", "self.__class__":
+			receiver = ""
+			for at := enclosing(set[0].StartByte); at >= 0; at = owners[at] {
+				if d := definitions[at]; d.class {
+					receiver = d.name.Text(src)
+					for up := owners[at]; up >= 0; up = owners[up] {
+						receiver = definitions[up].name.Text(src) + "." + receiver
+					}
+					break
+				}
+			}
+		}
+		if ok {
+			members[receiver+"."+name] = true
+		} else {
+			reached[receiver] = true
+		}
 	}
 
 	index := pythonSourceIndex(src)
@@ -289,6 +345,10 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 		for path := prefix + name; path != ""; path = path[:max(strings.LastIndexByte(path, '.'), 0)] {
 			rebound = rebound || members[path]
 		}
+		for at := strings.LastIndexByte(prefix+name, '.'); at > 0; at = strings.LastIndexByte((prefix + name)[:at], '.') {
+			rebound = rebound || reached[(prefix + name)[:at]]
+		}
+		rebound = rebound || unnamed
 		row := PythonCallable{Name: prefix + name, Line: line(d.name)}
 		overload := false
 		written := decorate(d)
@@ -327,6 +387,16 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 	}
 	slices.SortFunc(out, func(a, b PythonCallable) int { return cmp.Compare(a.Name, b.Name) })
 	return out, ""
+}
+
+// pythonLiteralName returns the name a plain string literal writes. A false
+// result means the name is not known from the text.
+func pythonLiteralName(text string) (string, bool) {
+	text = normalizePythonExpression(text)
+	if len(text) < 2 || text[0] != '\'' && text[0] != '"' || text[len(text)-1] != text[0] || strings.ContainsRune(text, '\\') {
+		return "", false
+	}
+	return text[1 : len(text)-1], true
 }
 
 // readPythonParameterList reads the parameters written directly in list.

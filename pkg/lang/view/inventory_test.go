@@ -136,3 +136,19 @@ func TestInventoryReportsUnknownForWhatItDidNotRead(t *testing.T) {
 		})
 	}
 }
+
+func TestInventoryListsAComposeImageAMergeBringsIn(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	got, err := reader.Extract(t.Context(), lang.File{Path: "compose.yaml", Src: []byte("x-b: &b {image: nginx:1.25}\nservices:\n  a: {<<: *b}\n")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := Inventory([]FileResult{{Path: "compose.yaml", Result: got}})
+	if len(entries) != 1 || entries[0].Source.Entity != "compose.a" || entries[0].PinClass != "unknown" {
+		t.Fatalf("entries %+v", entries)
+	}
+}

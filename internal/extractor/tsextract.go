@@ -2,6 +2,7 @@ package extractor
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -838,6 +839,14 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	defs = oneDefPerNode(defs)
 	tsSignatureLeads(matches, defs)
+	comments, err := tsComments(p, tree)
+	if err != nil {
+		e.noteFault(l)
+		return nil, nil, fmt.Errorf("tsextract[%s] %s: comments: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+	}
+	for _, d := range defs {
+		d.comments = comments
+	}
 	e.typeRefs.Add(int64(typeRefs))
 	resolveTSParents(defs)
 	qualifyTSDefs(defs, rules)
@@ -1193,7 +1202,8 @@ type tsDef struct {
 	// node: the first @signature.lead of the chain ending here (TQ-27).
 	sigStart    uint32
 	hasSigStart bool
-	pkg         string // @scope.package's answer (LB-F5), "" for the file default
+	comments    []tsengine.Node // the file's comments, by start byte
+	pkg         string          // @scope.package's answer (LB-F5), "" for the file default
 	qualName    string
 	callSet     map[string]struct{}
 	callSites   map[tsCallSpan]int
@@ -1902,7 +1912,21 @@ func tsSignature(src []byte, d *tsDef, maxChars int) string {
 	if d.hasSigStart && d.sigStart < start {
 		start = d.sigStart
 	}
-	sig := strings.Join(strings.Fields(string(src[start:end])), " ")
+	// Comment text is never part of a signature.
+	var header []byte
+	at := start
+	first, _ := slices.BinarySearchFunc(d.comments, start, func(c tsengine.Node, b uint32) int { return cmp.Compare(c.StartByte, b) })
+	for _, c := range d.comments[first:] {
+		if c.StartByte >= end {
+			break
+		}
+		if c.StartByte >= at {
+			header = append(append(header, src[at:c.StartByte]...), ' ')
+			at = min(c.EndByte, end)
+		}
+	}
+	header = append(header, src[at:end]...)
+	sig := strings.Join(strings.Fields(string(header)), " ")
 	if maxChars <= 0 {
 		maxChars = 200
 	}
@@ -1911,6 +1935,37 @@ func tsSignature(src []byte, d *tsDef, maxChars int) string {
 		sig = strings.TrimRight(string(r[:maxChars-1]), " ") + "…"
 	}
 	return sig
+}
+
+// tsCommentTypes are the node names the grammars give a comment.
+var tsCommentTypes = []string{"comment", "line_comment", "block_comment", "multiline_comment", "documentation_comment"}
+
+// tsComments lists the tree's comment nodes by start byte. Each name has its
+// own query, since a grammar refuses a query for a node it does not have.
+func tsComments(p *tsengine.Parser, tree *tsengine.Tree) ([]tsengine.Node, error) {
+	queries, ok := p.Cached("signature-comments").([]*tsengine.Query)
+	if !ok {
+		for _, name := range tsCommentTypes {
+			if q, err := p.CompileQuery("(" + name + ") @comment"); err == nil {
+				queries = append(queries, q)
+			}
+		}
+		p.SetCached("signature-comments", queries)
+	}
+	var out []tsengine.Node
+	for _, q := range queries {
+		matches, err := q.Run(tree)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range matches {
+			for _, c := range m.Captures {
+				out = append(out, c.Node)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b tsengine.Node) int { return cmp.Compare(a.StartByte, b.StartByte) })
+	return out, nil
 }
 
 // resolveTSParents computes each def's immediate structural parent (the
