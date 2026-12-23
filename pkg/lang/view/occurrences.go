@@ -40,8 +40,8 @@ type OccurrenceTreeResult struct {
 // SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
 const SkipUnmeasuredDialect = "unmeasured-dialect"
 
-// ReadOccurrences finds exact identifier spellings in a bounded tree of Go
-// and Python sources and reports files outside its lexical scope as skips.
+// ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
+// Python, TypeScript and JavaScript sources and reports files outside its lexical scope as skips.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	skipFile := func(name string) string {
@@ -52,8 +52,11 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 	}
 	scanned := scanTree(ctx, fsys, opts, skipFile, func() (treeReader[OccurrenceResult], func(), error) {
 		return func(ctx context.Context, file lang.File) (*OccurrenceResult, string) {
-			if occurrenceDialect(file.Path) == "python" {
+			switch occurrenceDialect(file.Path) {
+			case "python":
 				return readPythonOccurrences(ctx, file.Src, name)
+			case "typescript", "javascript":
+				return readScriptOccurrences(ctx, file, name)
 			}
 			result, err := readGoOccurrences(file.Src, name)
 			if err != nil {
@@ -79,6 +82,10 @@ func occurrenceDialect(name string) string {
 		return "go"
 	case ".py", ".pyi":
 		return "python"
+	case ".ts", ".tsx", ".mts", ".cts":
+		return "typescript"
+	case ".js", ".jsx", ".mjs", ".cjs":
+		return "javascript"
 	}
 	return ""
 }

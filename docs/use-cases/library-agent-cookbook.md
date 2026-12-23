@@ -743,14 +743,14 @@ The report counts two files and 49 bytes. The first directory, `lib/core`, has a
 
 **Unknown here.** Only `complete` true makes the kept set a sufficient one, and it is read only inside a narrowed set: no `-consumer` flag, no native file in a needed directory, no `replace` line in `go.mod`, and no `go.work` file or `vendor/` directory at the root. Anything else is an `outside-complete-set` stopper with its reason in `detail`, next to the other causes (`U1` to `U7`, `no-module-file`, `widen-incomplete`) listed in the schema. Complete covers the tree: a module in `outside_modules` is not read, so a package of it that imports this module back is not seen, and a `go.work` above the root or one named by `GOWORK` is not read either. `-on-unknown widen` keeps the smallest unit that holds every possible target, listed in `kept_without_proof`, never as proof. Exit 0 means complete, 1 means a stopper fired.
 
-## 27. Find exact Go and Python identifier spellings
+## 27. Find exact identifier spellings
 
 ```sh recipe=occurrences
 fathom-lang occurrences A
 ```
 
 Use the exclusive authored byte ranges to locate the identifier tokens in your source.
-Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go and two Python files read and names each skipped file.
+Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go, two Python and two script files read and names each skipped file.
 
 The output validates against `fathom-lang schema occurrences`.
 

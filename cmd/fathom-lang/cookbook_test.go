@@ -789,7 +789,7 @@ exit "$rc"
 			}
 			last := lines[len(want)]
 			var summary occurrenceSummaryRow
-			if err := json.Unmarshal([]byte(last), &summary); err != nil || summary.FilesRead != 7 {
+			if err := json.Unmarshal([]byte(last), &summary); err != nil || summary.FilesRead != 9 {
 				t.Errorf("unexpected lexical summary: %s (%v)", last, err)
 			}
 		}},

@@ -779,9 +779,10 @@ type OccurrenceTreeResult struct {
     that could not be read.
 
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult
-    ReadOccurrences finds exact identifier spellings in a bounded tree of Go
-    and Python sources and reports files outside its lexical scope as skips.
-    The tree uses the same inventory, time and data bounds as ReadTree.
+    ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
+    Python, TypeScript and JavaScript sources and reports files outside its
+    lexical scope as skips. The tree uses the same inventory, time and data
+    bounds as ReadTree.
 
 type OpenCommand struct {
 	Event         string `json:"event,omitempty"`

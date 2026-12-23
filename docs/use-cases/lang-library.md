@@ -388,7 +388,7 @@ fathom-lang occurrences -root ./source-tree handler
 fathom-lang schema occurrences
 ```
 
-The Go and Python lexical view emits a JSON Lines file row for each path with a
+The lexical view reads Go, Python, TypeScript and JavaScript. It emits a JSON Lines file row for each path with a
 matching identifier, comment or string. Every identifier range points
 into the authored bytes. Byte offsets start at zero. Lines and UTF-8 byte
 columns start at one. An exclusive end marks the first byte after the token.
@@ -404,6 +404,17 @@ number and bytes literals and parameter defaults. It is not CPython's parser.
 Some files CPython refuses are still read, for example a positional argument
 after a keyword argument or `return` outside a function. A coding cookie other than UTF-8 and invalid
 UTF-8 are skipped as `unreadable`.
+
+TypeScript files are `.ts`, `.tsx`, `.mts` and `.cts`. JavaScript files are
+`.js`, `.jsx`, `.mjs` and `.cjs`. An identifier is a token the TypeScript
+compiler parses as an identifier or a private name, so `undefined`, export
+specifiers, property names and JSX names count and the `constructor` keyword
+of a class does not. A private name is written with its `#`. A name inside a
+template substitution is an identifier, and the literal text around it counts
+in `string_matches`. JSX text is not counted. A file with a grammar recovery
+is skipped as `syntax-error`. The check is the pinned tree-sitter grammar, not
+a compiler, so it refuses some files the compiler accepts and can read some
+the compiler refuses.
 
 Read the final summary for the number of files examined and skipped.
 Other dialects appear with reason `unmeasured-dialect`. An unreadable or

@@ -25,7 +25,7 @@
           "minLength": 1
         },
         "dialect": {
-          "enum": ["go", "python"]
+          "enum": ["go", "javascript", "python", "typescript"]
         },
         "ranges": {
           "type": "array",
