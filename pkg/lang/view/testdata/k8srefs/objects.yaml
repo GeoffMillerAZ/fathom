@@ -1,0 +1,2027 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-00
+  namespace: "n"
+spec:
+  volumes:
+  - secret:
+      secretName: t-pod-00
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-01
+  namespace: "n"
+spec:
+  volumes:
+  - iscsi:
+      lun: 0
+      secretRef:
+        name: t-pod-01
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-02
+  namespace: "n"
+spec:
+  volumes:
+  - persistentVolumeClaim:
+      claimName: t-pod-02
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-03
+  namespace: "n"
+spec:
+  volumes:
+  - rbd:
+      secretRef:
+        name: t-pod-03
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-04
+  namespace: "n"
+spec:
+  volumes:
+  - flexVolume:
+      secretRef:
+        name: t-pod-04
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-05
+  namespace: "n"
+spec:
+  volumes:
+  - cinder:
+      secretRef:
+        name: t-pod-05
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-06
+  namespace: "n"
+spec:
+  volumes:
+  - cephfs:
+      secretRef:
+        name: t-pod-06
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-07
+  namespace: "n"
+spec:
+  volumes:
+  - azureFile:
+      secretName: t-pod-07
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-08
+  namespace: "n"
+spec:
+  volumes:
+  - configMap:
+      name: t-pod-08
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-09
+  namespace: "n"
+spec:
+  volumes:
+  - projected:
+      sources:
+      - secret:
+          name: t-pod-09
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-10
+  namespace: "n"
+spec:
+  volumes:
+  - projected:
+      sources:
+      - configMap:
+          name: t-pod-10
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-11
+  namespace: "n"
+spec:
+  volumes:
+  - scaleIO:
+      secretRef:
+        name: t-pod-11
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-12
+  namespace: "n"
+spec:
+  volumes:
+  - storageos:
+      secretRef:
+        name: t-pod-12
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-13
+  namespace: "n"
+spec:
+  volumes:
+  - csi:
+      nodePublishSecretRef:
+        name: t-pod-13
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-14
+  namespace: "n"
+spec:
+  initContainers:
+  - envFrom:
+    - configMapRef:
+        name: t-pod-14
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-15
+  namespace: "n"
+spec:
+  initContainers:
+  - envFrom:
+    - secretRef:
+        name: t-pod-15
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-16
+  namespace: "n"
+spec:
+  initContainers:
+  - env:
+    - valueFrom:
+        configMapKeyRef:
+          name: t-pod-16
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-17
+  namespace: "n"
+spec:
+  initContainers:
+  - env:
+    - valueFrom:
+        secretKeyRef:
+          name: t-pod-17
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-18
+  namespace: "n"
+spec:
+  containers:
+  - envFrom:
+    - configMapRef:
+        name: t-pod-18
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-19
+  namespace: "n"
+spec:
+  containers:
+  - envFrom:
+    - secretRef:
+        name: t-pod-19
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-20
+  namespace: "n"
+spec:
+  containers:
+  - env:
+    - valueFrom:
+        configMapKeyRef:
+          name: t-pod-20
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-21
+  namespace: "n"
+spec:
+  containers:
+  - env:
+    - valueFrom:
+        secretKeyRef:
+          name: t-pod-21
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-22
+  namespace: "n"
+spec:
+  ephemeralContainers:
+  - envFrom:
+    - configMapRef:
+        name: t-pod-22
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-23
+  namespace: "n"
+spec:
+  ephemeralContainers:
+  - envFrom:
+    - secretRef:
+        name: t-pod-23
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-24
+  namespace: "n"
+spec:
+  ephemeralContainers:
+  - env:
+    - valueFrom:
+        configMapKeyRef:
+          name: t-pod-24
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-25
+  namespace: "n"
+spec:
+  ephemeralContainers:
+  - env:
+    - valueFrom:
+        secretKeyRef:
+          name: t-pod-25
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-26
+  namespace: "n"
+spec:
+  serviceAccountName: t-pod-26
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-27
+  namespace: "n"
+spec:
+  serviceAccount: t-pod-27
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-28
+  namespace: "n"
+spec:
+  imagePullSecrets:
+  - name: t-pod-28
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-00
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - secret:
+          secretName: t-deployment-00
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-01
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - iscsi:
+          lun: 0
+          secretRef:
+            name: t-deployment-01
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-02
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - persistentVolumeClaim:
+          claimName: t-deployment-02
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-03
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - rbd:
+          secretRef:
+            name: t-deployment-03
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-04
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - flexVolume:
+          secretRef:
+            name: t-deployment-04
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-05
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - cinder:
+          secretRef:
+            name: t-deployment-05
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-06
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - cephfs:
+          secretRef:
+            name: t-deployment-06
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-07
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - azureFile:
+          secretName: t-deployment-07
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-08
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - configMap:
+          name: t-deployment-08
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-09
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - projected:
+          sources:
+          - secret:
+              name: t-deployment-09
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-10
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - projected:
+          sources:
+          - configMap:
+              name: t-deployment-10
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-11
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - scaleIO:
+          secretRef:
+            name: t-deployment-11
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-12
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - storageos:
+          secretRef:
+            name: t-deployment-12
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-13
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - csi:
+          nodePublishSecretRef:
+            name: t-deployment-13
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-14
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - envFrom:
+        - configMapRef:
+            name: t-deployment-14
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-15
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - envFrom:
+        - secretRef:
+            name: t-deployment-15
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-16
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - env:
+        - valueFrom:
+            configMapKeyRef:
+              name: t-deployment-16
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-17
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - env:
+        - valueFrom:
+            secretKeyRef:
+              name: t-deployment-17
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-18
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: t-deployment-18
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-19
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - envFrom:
+        - secretRef:
+            name: t-deployment-19
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-20
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - env:
+        - valueFrom:
+            configMapKeyRef:
+              name: t-deployment-20
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-21
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - env:
+        - valueFrom:
+            secretKeyRef:
+              name: t-deployment-21
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-22
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - envFrom:
+        - configMapRef:
+            name: t-deployment-22
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-23
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - envFrom:
+        - secretRef:
+            name: t-deployment-23
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-24
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - env:
+        - valueFrom:
+            configMapKeyRef:
+              name: t-deployment-24
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-25
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - env:
+        - valueFrom:
+            secretKeyRef:
+              name: t-deployment-25
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-26
+  namespace: "n"
+spec:
+  template:
+    spec:
+      serviceAccountName: t-deployment-26
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-27
+  namespace: "n"
+spec:
+  template:
+    spec:
+      serviceAccount: t-deployment-27
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-28
+  namespace: "n"
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+      - name: t-deployment-28
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-00
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - secret:
+          secretName: t-statefulset-00
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-01
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - iscsi:
+          lun: 0
+          secretRef:
+            name: t-statefulset-01
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-02
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - persistentVolumeClaim:
+          claimName: t-statefulset-02
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-03
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - rbd:
+          secretRef:
+            name: t-statefulset-03
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-04
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - flexVolume:
+          secretRef:
+            name: t-statefulset-04
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-05
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - cinder:
+          secretRef:
+            name: t-statefulset-05
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-06
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - cephfs:
+          secretRef:
+            name: t-statefulset-06
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-07
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - azureFile:
+          secretName: t-statefulset-07
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-08
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - configMap:
+          name: t-statefulset-08
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-09
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - projected:
+          sources:
+          - secret:
+              name: t-statefulset-09
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-10
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - projected:
+          sources:
+          - configMap:
+              name: t-statefulset-10
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-11
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - scaleIO:
+          secretRef:
+            name: t-statefulset-11
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-12
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - storageos:
+          secretRef:
+            name: t-statefulset-12
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-13
+  namespace: "n"
+spec:
+  template:
+    spec:
+      volumes:
+      - csi:
+          nodePublishSecretRef:
+            name: t-statefulset-13
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-14
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - envFrom:
+        - configMapRef:
+            name: t-statefulset-14
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-15
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - envFrom:
+        - secretRef:
+            name: t-statefulset-15
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-16
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - env:
+        - valueFrom:
+            configMapKeyRef:
+              name: t-statefulset-16
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-17
+  namespace: "n"
+spec:
+  template:
+    spec:
+      initContainers:
+      - env:
+        - valueFrom:
+            secretKeyRef:
+              name: t-statefulset-17
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-18
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: t-statefulset-18
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-19
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - envFrom:
+        - secretRef:
+            name: t-statefulset-19
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-20
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - env:
+        - valueFrom:
+            configMapKeyRef:
+              name: t-statefulset-20
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-21
+  namespace: "n"
+spec:
+  template:
+    spec:
+      containers:
+      - env:
+        - valueFrom:
+            secretKeyRef:
+              name: t-statefulset-21
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-22
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - envFrom:
+        - configMapRef:
+            name: t-statefulset-22
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-23
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - envFrom:
+        - secretRef:
+            name: t-statefulset-23
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-24
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - env:
+        - valueFrom:
+            configMapKeyRef:
+              name: t-statefulset-24
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-25
+  namespace: "n"
+spec:
+  template:
+    spec:
+      ephemeralContainers:
+      - env:
+        - valueFrom:
+            secretKeyRef:
+              name: t-statefulset-25
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-26
+  namespace: "n"
+spec:
+  template:
+    spec:
+      serviceAccountName: t-statefulset-26
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-27
+  namespace: "n"
+spec:
+  template:
+    spec:
+      serviceAccount: t-statefulset-27
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: statefulset-28
+  namespace: "n"
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+      - name: t-statefulset-28
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-00
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - secret:
+              secretName: t-cronjob-00
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-01
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - iscsi:
+              lun: 0
+              secretRef:
+                name: t-cronjob-01
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-02
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - persistentVolumeClaim:
+              claimName: t-cronjob-02
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-03
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - rbd:
+              secretRef:
+                name: t-cronjob-03
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-04
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - flexVolume:
+              secretRef:
+                name: t-cronjob-04
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-05
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - cinder:
+              secretRef:
+                name: t-cronjob-05
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-06
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - cephfs:
+              secretRef:
+                name: t-cronjob-06
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-07
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - azureFile:
+              secretName: t-cronjob-07
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-08
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - configMap:
+              name: t-cronjob-08
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-09
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - projected:
+              sources:
+              - secret:
+                  name: t-cronjob-09
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-10
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - projected:
+              sources:
+              - configMap:
+                  name: t-cronjob-10
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-11
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - scaleIO:
+              secretRef:
+                name: t-cronjob-11
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-12
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - storageos:
+              secretRef:
+                name: t-cronjob-12
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-13
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+          - csi:
+              nodePublishSecretRef:
+                name: t-cronjob-13
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-14
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+          - envFrom:
+            - configMapRef:
+                name: t-cronjob-14
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-15
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+          - envFrom:
+            - secretRef:
+                name: t-cronjob-15
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-16
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+          - env:
+            - valueFrom:
+                configMapKeyRef:
+                  name: t-cronjob-16
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-17
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+          - env:
+            - valueFrom:
+                secretKeyRef:
+                  name: t-cronjob-17
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-18
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - envFrom:
+            - configMapRef:
+                name: t-cronjob-18
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-19
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - envFrom:
+            - secretRef:
+                name: t-cronjob-19
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-20
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - env:
+            - valueFrom:
+                configMapKeyRef:
+                  name: t-cronjob-20
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-21
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - env:
+            - valueFrom:
+                secretKeyRef:
+                  name: t-cronjob-21
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-22
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          ephemeralContainers:
+          - envFrom:
+            - configMapRef:
+                name: t-cronjob-22
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-23
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          ephemeralContainers:
+          - envFrom:
+            - secretRef:
+                name: t-cronjob-23
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-24
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          ephemeralContainers:
+          - env:
+            - valueFrom:
+                configMapKeyRef:
+                  name: t-cronjob-24
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-25
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          ephemeralContainers:
+          - env:
+            - valueFrom:
+                secretKeyRef:
+                  name: t-cronjob-25
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-26
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: t-cronjob-26
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-27
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccount: t-cronjob-27
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-28
+  namespace: "n"
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          imagePullSecrets:
+          - name: t-cronjob-28
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-00
+  namespace: "n"
+spec:
+  defaultBackend:
+    service:
+      name: t-ingress-00
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-01
+  namespace: "n"
+spec:
+  tls:
+  - secretName: t-ingress-01
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-02
+  namespace: "n"
+spec:
+  rules:
+  - http:
+      paths:
+      - backend:
+          service:
+            name: t-ingress-02
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: serviceaccount-00
+  namespace: "n"
+secrets:
+- name: t-serviceaccount-00
+---
+apiVersion: v1
+imagePullSecrets:
+- name: t-serviceaccount-01
+kind: ServiceAccount
+metadata:
+  name: serviceaccount-01
+  namespace: "n"
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-00, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-01, namespace: n}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: t-pod-02, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-03, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-04, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-05, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-06, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-07, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-08, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-09, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-10, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-11, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-12, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-13, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-14, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-15, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-16, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-17, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-18, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-19, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-20, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-21, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-22, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-23, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-pod-24, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-25, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-pod-26, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-pod-27, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-pod-28, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-00, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-01, namespace: n}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: t-deployment-02, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-03, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-04, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-05, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-06, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-07, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-08, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-09, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-10, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-11, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-12, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-13, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-14, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-15, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-16, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-17, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-18, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-19, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-20, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-21, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-22, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-23, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-deployment-24, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-25, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-deployment-26, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-deployment-27, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-deployment-28, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-00, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-01, namespace: n}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: t-statefulset-02, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-03, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-04, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-05, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-06, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-07, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-08, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-09, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-10, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-11, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-12, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-13, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-14, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-15, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-16, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-17, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-18, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-19, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-20, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-21, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-22, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-23, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-statefulset-24, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-25, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-statefulset-26, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-statefulset-27, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-statefulset-28, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-00, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-01, namespace: n}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: t-cronjob-02, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-03, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-04, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-05, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-06, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-07, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-08, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-09, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-10, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-11, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-12, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-13, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-14, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-15, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-16, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-17, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-18, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-19, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-20, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-21, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-22, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-23, namespace: n}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: t-cronjob-24, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-25, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-cronjob-26, namespace: n}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: t-cronjob-27, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-cronjob-28, namespace: n}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: t-ingress-00, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-ingress-01, namespace: n}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: t-ingress-02, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-serviceaccount-00, namespace: n}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: t-serviceaccount-01, namespace: n}

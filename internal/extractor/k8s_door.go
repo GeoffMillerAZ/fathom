@@ -51,7 +51,7 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 			incomplete = append(incomplete, fmt.Sprintf("%s document at line %d", reason, chunk.lineStart))
 			return false
 		}
-		owner := readK8sDoorObject(&out, root, document, offset)
+		owner := readK8sDoorObject(&out, root, document, offset, false)
 		if owner == "" {
 			// No literal kind and name (a generateName object): its images and
 			// references have no owner to hang on, so the read is not complete.
@@ -100,7 +100,7 @@ func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offse
 		document, ok := k8sDocFromNode(item)
 		owner := ""
 		if ok && k8sLiteral(document.APIVersion) {
-			owner = readK8sDoorObject(out, item, document, offset)
+			owner = readK8sDoorObject(out, item, document, offset, true)
 		}
 		if owner == "" {
 			line := item.Line + offset
@@ -117,7 +117,7 @@ func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offse
 	return skipped
 }
 
-func readK8sDoorObject(out *DocResult, root *yaml.Node, document k8sDoc, offset int) string {
+func readK8sDoorObject(out *DocResult, root *yaml.Node, document k8sDoc, offset int, listed bool) string {
 	kind, name, namespace := document.Kind, document.Metadata.Name, document.Metadata.Namespace
 	if !k8sLiteral(kind) || !k8sLiteral(name) || k8sHasExpression(namespace) {
 		return ""
@@ -128,7 +128,7 @@ func readK8sDoorObject(out *DocResult, root *yaml.Node, document k8sDoc, offset 
 	}
 	k8sDoorIdentity(out, root, owner, document, offset)
 	readK8sDoorImages(out, root, owner, offset)
-	k8sSourceRefs{out: out, owner: owner, namespace: namespace, offset: offset}.read(root, kind)
+	k8sSourceRefs{out: out, owner: owner, namespace: namespace, offset: offset, listed: listed}.read(root, kind)
 	scanK8sContainerFacts(root, kind, func(key string, line int) {
 		line += offset
 		k8sDoorUnknown(out, owner, "k8s.value."+key, "expression", line)

@@ -14,6 +14,8 @@ type k8sSourceRefs struct {
 	out              *DocResult
 	owner, namespace string
 	offset           int
+	// listed marks a List item, which the declaration paths never read.
+	listed bool
 }
 
 func (r k8sSourceRefs) read(root *yaml.Node, kind string) {
@@ -61,9 +63,12 @@ func (r k8sSourceRefs) read(root *yaml.Node, kind string) {
 	switch kind {
 	case "Pod":
 		podPath = []string{"spec"}
+	case "PodTemplate":
+		podPath = []string{"template", "spec"}
 	case "CronJob":
 		podPath = []string{"spec", "jobTemplate", "spec", "template", "spec"}
 	}
+	r.local(root, kind, k8sYGet(root, podPath...))
 	for i, volume := range k8sYSeq(k8sYGet(k8sYGet(root, podPath...), "volumes")) {
 		pvc := k8sYGet(volume, "persistentVolumeClaim")
 		field := strings.Join(podPath, ".") + ".volumes." + strconv.Itoa(i) + ".persistentVolumeClaim"
@@ -208,4 +213,133 @@ func k8sDoorLabels(node *yaml.Node, add func(string, string, *yaml.Node)) {
 	for _, key := range slices.Sorted(maps.Keys(labels)) {
 		add("labels."+key, labels[key], k8sYGet(node, key))
 	}
+}
+
+// local reads the names of Secrets, ConfigMaps, ServiceAccounts and Services
+// that the dialect's declaration paths do not: those paths read spec and
+// spec.template.spec, env, envFrom, configMap and secret volumes and
+// serviceAccountName only. TestKubernetesReferencesCoverTheAPITypes grades the
+// two together.
+func (r k8sSourceRefs) local(root *yaml.Node, kind string, pod *yaml.Node) {
+	declared := !r.listed && kind != "CronJob" && kind != "PodTemplate"
+	// The object's own line keeps two List items of one owner apart.
+	prefix := "local." + strconv.Itoa(r.offset+root.Line) + "."
+	count := 0
+	add := func(edge, target string, node *yaml.Node) {
+		field := prefix + strconv.Itoa(count)
+		count++
+		r.name(edge, field, target, "name", node)
+	}
+	config := func(node *yaml.Node) { add("config_map_ref", "ConfigMap", node) }
+	secret := func(node *yaml.Node) { add("secret_ref", "Secret", node) }
+	pulls := func(node *yaml.Node) {
+		for _, entry := range k8sYSeq(k8sYGet(node, "imagePullSecrets")) {
+			secret(k8sYGet(entry, "name"))
+		}
+	}
+
+	for _, list := range []string{"containers", "initContainers", "ephemeralContainers"} {
+		if declared && list != "ephemeralContainers" {
+			continue
+		}
+		for _, container := range k8sYSeq(k8sYGet(pod, list)) {
+			for _, entry := range k8sYSeq(k8sYGet(container, "envFrom")) {
+				config(k8sYGet(entry, "configMapRef", "name"))
+				secret(k8sYGet(entry, "secretRef", "name"))
+			}
+			for _, entry := range k8sYSeq(k8sYGet(container, "env")) {
+				config(k8sYGet(entry, "valueFrom", "configMapKeyRef", "name"))
+				secret(k8sYGet(entry, "valueFrom", "secretKeyRef", "name"))
+			}
+		}
+	}
+	for _, volume := range k8sYSeq(k8sYGet(pod, "volumes")) {
+		if !declared {
+			config(k8sYGet(volume, "configMap", "name"))
+			secret(k8sYGet(volume, "secret", "secretName"))
+		}
+		secret(k8sYGet(volume, "azureFile", "secretName"))
+		secret(k8sYGet(volume, "csi", "nodePublishSecretRef", "name"))
+		for _, plugin := range []string{"cephfs", "cinder", "flexVolume", "iscsi", "rbd", "scaleIO", "storageos"} {
+			secret(k8sYGet(volume, plugin, "secretRef", "name"))
+		}
+		for _, source := range k8sYSeq(k8sYGet(volume, "projected", "sources")) {
+			config(k8sYGet(source, "configMap", "name"))
+			secret(k8sYGet(source, "secret", "name"))
+		}
+	}
+	pulls(pod)
+	// The API server reads the deprecated serviceAccount when serviceAccountName is absent.
+	account := k8sYGet(pod, "serviceAccountName")
+	if account == nil || k8sYScalar(account) == "" && k8sYGet(pod, "serviceAccount") != nil {
+		add("service_account", "ServiceAccount", k8sYGet(pod, "serviceAccount"))
+	} else if !declared {
+		add("service_account", "ServiceAccount", account)
+	}
+
+	switch kind {
+	case "ServiceAccount":
+		for _, entry := range k8sYSeq(k8sYGet(root, "secrets")) {
+			secret(k8sYGet(entry, "name"))
+		}
+		pulls(root)
+	case "Ingress":
+		backend := func(node *yaml.Node) {
+			add("ingress-backend", "Service", k8sYGet(node, "service", "name"))
+			add("ingress-backend", "Service", k8sYGet(node, "serviceName"))
+		}
+		backend(k8sYGet(root, "spec", "defaultBackend"))
+		backend(k8sYGet(root, "spec", "backend"))
+		for _, rule := range k8sYSeq(k8sYGet(root, "spec", "rules")) {
+			for _, path := range k8sYSeq(k8sYGet(rule, "http", "paths")) {
+				backend(k8sYGet(path, "backend"))
+			}
+		}
+		for _, entry := range k8sYSeq(k8sYGet(root, "spec", "tls")) {
+			secret(k8sYGet(entry, "secretName"))
+		}
+	case "HTTPRoute", "GRPCRoute", "TCPRoute", "TLSRoute", "UDPRoute":
+		one := func(node *yaml.Node) {
+			r.routeBackend(prefix+strconv.Itoa(count), node)
+			count++
+		}
+		mirrors := func(owner *yaml.Node) {
+			for _, filter := range k8sYSeq(k8sYGet(owner, "filters")) {
+				if mirror := k8sYGet(filter, "requestMirror", "backendRef"); mirror != nil {
+					one(mirror)
+				}
+			}
+		}
+		for _, rule := range k8sYSeq(k8sYGet(root, "spec", "rules")) {
+			mirrors(rule)
+			for _, backend := range k8sYSeq(k8sYGet(rule, "backendRefs")) {
+				one(backend)
+				mirrors(backend)
+			}
+		}
+	}
+}
+
+// routeBackend reads one Gateway API backend. It is a Service of the core
+// group unless it names another kind or group.
+func (r k8sSourceRefs) routeBackend(field string, node *yaml.Node) {
+	group, kind := k8sYScalar(k8sYGet(node, "group")), k8sYScalar(k8sYGet(node, "kind"))
+	if k8sHasExpression(group) || k8sHasExpression(kind) {
+		r.unavailable("route-backend", field, "expression", node.Line)
+		return
+	}
+	if (group != "" && group != "core") || (kind != "" && kind != "Service") {
+		return
+	}
+	name := k8sYGet(node, "name")
+	if name == nil {
+		return
+	}
+	values := map[string]string{"name": k8sYScalar(name)}
+	namespace := r.namespace
+	if written := k8sYGet(node, "namespace"); written != nil {
+		namespace = k8sYScalar(written)
+		values["namespace"] = namespace
+	}
+	r.writeObject("route-backend", field, "Service", namespace, values["name"], values, name.Line)
 }

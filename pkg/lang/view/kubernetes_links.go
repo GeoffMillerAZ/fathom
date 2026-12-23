@@ -265,6 +265,13 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 		kind, version = "ConfigMap", "v1"
 	case "secret_ref":
 		kind, version = "Secret", "v1"
+	case "ingress-backend":
+		kind, version = "Service", "v1"
+	case "route-backend":
+		kind, version = "Service", "v1"
+		if written := target["namespace"]; written != "" {
+			namespace = written
+		}
 	case "subject-user", "subject-group":
 		return nil, "target-not-in-tree"
 	default:
