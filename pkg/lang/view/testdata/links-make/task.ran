@@ -1,0 +1,5 @@
+# task default (Task 3.54.0)
+scripts/a.sh
+scripts/b.sh
+scripts/c.sh
+sub/e.sh

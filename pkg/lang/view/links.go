@@ -110,7 +110,9 @@ var linkJoiners = [...]linkJoiner{
 	{family: helmValuesFamily, joinTree: helmValuesLinks},
 	{family: "kubernetes", join: kubernetesLinks},
 	{family: "kustomize", join: kustomizeLinks},
+	{family: makefileFamily, joinTree: makefileLinks},
 	{family: "markdown", joinTree: markdownLinks},
+	{family: taskfileFamily, joinTree: taskfileLinks},
 }
 
 // LinkFamilies lists the implemented family joiners.

@@ -1,0 +1,2 @@
+extra:
+	. scripts/d.sh

@@ -17,8 +17,12 @@ const (
 )
 
 // NeedsSource reports whether Links reads the bytes of the file at name, so
-// its caller sets FileResult.Src. Only Helm templates do.
+// its caller sets FileResult.Src. Helm templates, Makefiles and Taskfiles do.
 func NeedsSource(name string) bool {
+	return helmTemplate(name) || isMakefileName(name) || isTaskfileName(name)
+}
+
+func helmTemplate(name string) bool {
 	return strings.HasPrefix(name, "templates/") || strings.Contains(name, "/templates/")
 }
 
@@ -33,7 +37,7 @@ func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []L
 	parsed := map[string]map[string]*parse.Tree{}
 	defines := map[string]map[string][]*parse.Tree{} // by chart
 	for _, file := range files {
-		if !NeedsSource(file.Path) {
+		if !helmTemplate(file.Path) {
 			continue
 		}
 		chart, ok := helmChart(file.Path, byPath)
@@ -113,7 +117,7 @@ func helmDefines(chart string, files []FileResult, parsed map[string]map[string]
 	defines := map[string][]*parse.Tree{}
 	for _, file := range files {
 		rest, ok := strings.CutPrefix(file.Path, prefix)
-		dependency := strings.HasPrefix(rest, "charts/") && NeedsSource(rest)
+		dependency := strings.HasPrefix(rest, "charts/") && helmTemplate(rest)
 		if !ok || file.Src == nil || !dependency && !strings.HasPrefix(rest, "templates/") {
 			continue
 		}

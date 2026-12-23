@@ -1,0 +1,6 @@
+# make all (GNU Make 3.81)
+scripts/a.sh
+scripts/b.sh
+scripts/c.sh
+scripts/d.sh
+sub/e.sh
