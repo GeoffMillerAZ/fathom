@@ -164,6 +164,25 @@
     },
     {
       "dialects": [
+        "gitlab-ci"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "libyaml 0.2.5, driven as GitLab's loader drives it, graded the syntax checks. It does not judge GitLab's keyword schema.",
+      "scope": "YAML syntax on the CI files of 17 pinned public GitLab projects and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-uplift/gitlab-ci-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/gitlab_check_test.go",
+          "test": "TestGitLabCICheck"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "cmake"
       ],
       "name": "read",

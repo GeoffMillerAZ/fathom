@@ -23,6 +23,7 @@ var cookbookVerbRecipes = map[string]string{
 	"owners":                 "owners",
 	"at":                     "at-line",
 	"outline":                "outline",
+	"gitlab":                 "gitlab-pipeline",
 	"links":                  "links",
 	"inventory":              "inventory",
 	"find":                   "find",

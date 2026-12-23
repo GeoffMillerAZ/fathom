@@ -394,6 +394,65 @@ const (
 )
     The values of a Flag.
 
+type GitLabJob struct {
+	Name      string           `json:"name"`
+	Path      string           `json:"path"`
+	Line      int              `json:"line"`
+	Variables []GitLabVariable `json:"variables"`
+	Complete  bool             `json:"complete"`
+	Reasons   []string         `json:"reasons"`
+}
+    GitLabJob is one job after include, extends and !reference. Complete false
+    means the job may read more variables than listed, for the Reasons given.
+
+type GitLabLink struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line"`
+	From   string `json:"from"`
+	Kind   string `json:"kind"`
+	Target string `json:"target"`
+	State  string `json:"state"`
+	Reason string `json:"reason"`
+}
+    GitLabLink is one include, extends, needs, dependencies, !reference or
+    trigger. From is the job or hidden template, empty for an include. State is
+    resolved, conditional, absent or unknown.
+
+type GitLabPipeline struct {
+	Root string `json:"root"`
+	// Complete is false while any part of the pipeline was not read. A link
+	// or a job may then be missing or overridden.
+	Complete bool            `json:"complete"`
+	Files    []string        `json:"files"`
+	Links    []GitLabLink    `json:"links"`
+	Jobs     []GitLabJob     `json:"jobs"`
+	Unknowns []GitLabUnknown `json:"unknowns"`
+}
+    GitLabPipeline is what the CI files of one repository write: the links
+    between jobs and files, and the variable names each job's configuration
+    writes. Nothing is run or fetched, and no variable value is reported.
+
+func ReadGitLabCI(ctx context.Context, fsys fs.FS, root string) (*GitLabPipeline, error)
+    ReadGitLabCI reads the pipeline whose root file is root, following local
+    includes inside fsys. A remote, project, template or component include is
+    never fetched: it reads as an unknown link and leaves the result incomplete.
+    The error is set only when the root file cannot be opened or ctx ends.
+
+type GitLabUnknown struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line"`
+	Reason string `json:"reason"`
+}
+    GitLabUnknown is a part of the pipeline that was not read.
+
+type GitLabVariable struct {
+	Name   string `json:"name"`
+	Source string `json:"source"`
+}
+    GitLabVariable is a name written as $NAME, ${NAME} or %NAME%. Source is
+    declared (a variables: key that applies to the job), predefined (a CI_ or
+    GITLAB_ prefix), script-assigned or not-in-files.
+
 type ImportRequest struct {
 	// Dir is the directory the catalog is installed in, created when it is missing. A catalog's file name comes from
 	// its manifest, so one provider line, or one CloudFormation region, has one file in Dir.

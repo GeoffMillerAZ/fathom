@@ -12,6 +12,7 @@
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
 //	    [-max-memory SIZE] [-in-process] PATH...
 //	fathom-lang links [-root DIR] [-family ID]
+//	fathom-lang gitlab [-root DIR] [PATH]
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
@@ -102,6 +103,7 @@ const usage = `usage:
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
   fathom-lang links [-root DIR] [-family ID]
+  fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR]
@@ -229,6 +231,9 @@ has a file line with its error and "has_result":false. "null_arrays" names the a
 prints as null.
 fathom-lang rows (provisional) prints a SQL load script and views for this export. Choose sqlite or duckdb
 with -engine and name the export with -file. The command prints SQL without opening the export.
+fathom-lang gitlab (provisional) reads one GitLab CI pipeline (default .gitlab-ci.yml) with its local includes and
+prints its include, extends, needs, dependencies, !reference and trigger links and the variable names each job
+writes, never a value. Nothing is fetched: a remote, project, template or component include reads unknown.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 Its checkov-resource family is experimental: a link says a custom Checkov check examines a block, not that it passes.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
@@ -473,6 +478,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdAnnotate(ctx, args[1:], in, out)
 	case "outline":
 		err = cmdOutline(ctx, args[1:], out)
+	case "gitlab":
+		err = cmdGitLab(ctx, args[1:], out)
 	case "links":
 		err = cmdLinks(ctx, args[1:], in, out)
 	case "inventory":

@@ -755,6 +755,15 @@ exit "$rc"
 				t.Errorf("delta-graphql: %s", out)
 			}
 		}},
+		"gitlab-pipeline": {0, "", "text", func(t *testing.T, out, _ string) {
+			var d gitlabReport
+			if err := json.Unmarshal([]byte(out), &d); err != nil || d.GitLabPipeline == nil {
+				t.Fatalf("gitlab report: %v: %s", err, out)
+			}
+			if d.Complete || len(d.Jobs) != 1 || len(d.Links) != 2 {
+				t.Errorf("gitlab recipe answers: %s", out)
+			}
+		}},
 		"facts":                      {0, "facts", "json", func(t *testing.T, out, _ string) { checkCookbookFacts(t, root, out) }},
 		"sbom":                       {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSBOM(t, root, out) }},
 		"closure":                    {0, "closure", "json", func(t *testing.T, out, _ string) { checkCookbookClosure(t, root, out) }},

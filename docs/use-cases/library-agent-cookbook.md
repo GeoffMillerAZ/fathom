@@ -875,6 +875,16 @@ In this tree `pkg/a.go` reads `checked: true` and `clean: true` in the `go` dial
 
 Python has `check_state: "partial"` pending the later population. An annotation such as `x: List[str] == []` now reads clean, as it does in CPython 3.13. A malformed file such as one containing `def f(:` still reports a syntax finding. Python findings are advisory and leave the `-strict` exit status unchanged.
 
+## What a GitLab CI pipeline includes, and which variables a job reads
+
+Before changing a job, ask what it takes from other files and which variables its configuration names. `gitlab` follows local includes, `extends` and `!reference`, fetches nothing and prints no variable value.
+
+```sh recipe=gitlab-pipeline
+d=$(mktemp -d) && printf 'include:\n  - project: group/tools\n    file: ci.yml\n  - ci/build.yml\n' > "$d/.gitlab-ci.yml" && mkdir "$d/ci" && printf 'build:\n  script: [make "$TARGET"]\n' > "$d/ci/build.yml" && fathom-lang gitlab -root "$d"; code=$?; rm -rf "$d"; exit $code
+```
+
+The local include reads `resolved`. The project include reads `unknown` with `other-project`, so `complete` is false and the `build` job carries `unresolved-include`. A job with a script is never `complete`: a program can read variables its command line does not name.
+
 ### Prepare a package record for a local Go module
 
 Supply the Go executable and an output outside the consumer root. The preparer runs strict Go vendoring on a disposable copy. The needs reader verifies the record offline and includes its SHA-256 in a complete report. This example needs no network or module downloads.

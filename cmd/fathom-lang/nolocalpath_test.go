@@ -96,6 +96,7 @@ var localPathReads = map[string][]localPathRead{
 	"lockfile":               {opened("X")},
 	"mutants":                {opened("-root ROOT X")},
 	"interface":              {opened("-root ROOT X")},
+	"gitlab":                 {opened("-root ROOT X")},
 	"prepare-package-record": {{"-root X -provider tree -go /nonexistent -out OUT", "missing.go: no such file", ""}},
 	// These report a file they could not read as a gap row, not as an error text.
 	"resolve":  {{"-root ROOT X#F", `"reason": "no-such-file"`, `"reason": "unreadable"`}},

@@ -1918,8 +1918,24 @@
     "gitlab-ci": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "There is no committed native syntax proof for this dialect."
+        "state": "partial",
+        "reason": "libyaml 0.2.5, driven as GitLab's loader drives it, graded the syntax checks. It does not judge GitLab's keyword schema. Held at partial: hand-written cases show two false alarms against libyaml. Native-accepted originals: 297, false alarms: 0. Uncovered cases: 0.",
+        "scope": "YAML syntax on the CI files of 17 pinned public GitLab projects and their mutants.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 1187,
+          "denominator": 1187,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/gitlab_check_test.go",
+            "test": "TestGitLabCICheck"
+          },
+          {
+            "path": "docs/bench/readings/library-uplift/gitlab-ci-check.md"
+          }
+        ]
       },
       {
         "name": "deps",
