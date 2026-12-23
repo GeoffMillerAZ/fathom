@@ -1,0 +1,8 @@
+{
+ "node": "v24.21.0",
+ "dependency-cruiser": "18.9.1",
+ "dependencyCruiserIntegrity": "sha512-lZMYHa2KCOL5HH6meS+MDiyhfjQmx2eDh3zx//QEjkiAEwbmS4lu0gfklRuHy1vUXMR2/IqfaZ+6FFuGC5gU6Q==",
+ "typescript": "6.0.3",
+ "typescriptIntegrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+ "subjects": "../../deps-tsjs/pins.json"
+}

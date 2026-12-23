@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "src/ol/**"
+   ],
+   "deny_reachable": [
+    "src/ol/util.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "src/ol/**"
+   ],
+   "deny_reachable": [
+    "src/ol/asserts.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "src/ol/**"
+   ],
+   "deny_reachable": [
+    "src/ol/Object.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "src/ol/**"
+   ],
+   "deny_reachable": [
+    "src/ol/events.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "src/ol/**"
+   ],
+   "deny_reachable": [
+    "src/ol/extent.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "src/ol/**"
+   ],
+   "deny_reachable": [
+    "src/ol/proj.js"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}

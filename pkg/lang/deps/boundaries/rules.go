@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 )
 
-// ErrRules means a rule document did not meet the version 1 contract.
+// ErrRules means a rule document did not meet the version 1 or 2 contract.
 var ErrRules = errors.New("invalid boundary rules")
 
 const maxRuleBytes = 1 << 20
@@ -29,6 +29,7 @@ type rule struct {
 	from       []glob
 	targets    []glob
 	allowOnly  bool
+	reachable  bool // targets are denied through any chain, see reachable.go
 	exceptions []exception
 }
 
@@ -44,6 +45,7 @@ type ruleSpec struct {
 	From      []string        `json:"from"`
 	Deny      []string        `json:"deny"`
 	AllowOnly []string        `json:"allow_only"`
+	Reachable []string        `json:"deny_reachable"` // version 2
 	Except    []exceptionSpec `json:"except"`
 	Reason    string          `json:"reason"`
 }
@@ -58,7 +60,8 @@ var (
 	ruleField = regexp.MustCompile(`^[a-z][a-z_]*$`)
 )
 
-// ParseRules reads a closed version 1 JSON document of at most 1 MiB.
+// ParseRules reads a closed JSON document of at most 1 MiB. Version 2 adds
+// deny_reachable (provisional) to version 1.
 // Diagnostic errors identify fields without echoing their values.
 func ParseRules(src io.Reader) (Rules, error) {
 	data, err := io.ReadAll(io.LimitReader(src, maxRuleBytes+1))
@@ -77,12 +80,15 @@ func ParseRules(src io.Reader) (Rules, error) {
 	if err := dec.Decode(&doc); err != nil {
 		return Rules{}, fmt.Errorf("%w: unexpected field or value type", ErrRules)
 	}
-	if doc.SchemaVersion != 1 || len(doc.Rules) == 0 {
-		return Rules{}, fmt.Errorf("%w: expected schema_version 1 and at least one rule", ErrRules)
+	if doc.SchemaVersion < 1 || doc.SchemaVersion > 2 || len(doc.Rules) == 0 {
+		return Rules{}, fmt.Errorf("%w: expected schema_version 1 or 2 and at least one rule", ErrRules)
 	}
 	ids := make(map[string]bool, len(doc.Rules))
 	var out Rules
 	for i, spec := range doc.Rules {
+		if doc.SchemaVersion == 1 && spec.Reachable != nil {
+			return Rules{}, fmt.Errorf("%w: rule %d: deny_reachable needs schema_version 2", ErrRules, i+1)
+		}
 		r, err := compileRule(spec)
 		if err != nil {
 			return Rules{}, fmt.Errorf("%w: rule %d: %v", ErrRules, i+1, err)
@@ -146,8 +152,14 @@ func compileRule(spec ruleSpec) (rule, error) {
 	}) {
 		return r, errors.New("reason must be nonblank and on one line")
 	}
-	if (spec.Deny == nil) == (spec.AllowOnly == nil) {
-		return r, errors.New("expected exactly one of deny or allow_only")
+	verbs := 0
+	for _, list := range [][]string{spec.Deny, spec.AllowOnly, spec.Reachable} {
+		if list != nil {
+			verbs++
+		}
+	}
+	if verbs != 1 {
+		return r, errors.New("expected exactly one of deny, allow_only or deny_reachable")
 	}
 	r.id = spec.ID
 	var err error
@@ -156,9 +168,13 @@ func compileRule(spec ruleSpec) (rule, error) {
 		return r, fmt.Errorf("from: %w", err)
 	}
 	r.allowOnly = spec.AllowOnly != nil
+	r.reachable = spec.Reachable != nil
 	targets, field := spec.Deny, "deny"
-	if r.allowOnly {
+	switch {
+	case r.allowOnly:
 		targets, field = spec.AllowOnly, "allow_only"
+	case r.reachable:
+		targets, field = spec.Reachable, "deny_reachable"
 	}
 	r.targets, err = compileGlobs(targets, true)
 	if err != nil {

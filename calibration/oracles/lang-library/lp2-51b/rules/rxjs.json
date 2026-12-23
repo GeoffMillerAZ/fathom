@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/internal/Observable.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/internal/Subscription.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/internal/util/isFunction.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/internal/config.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/internal/util/lift.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/internal/util/noop.ts"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}

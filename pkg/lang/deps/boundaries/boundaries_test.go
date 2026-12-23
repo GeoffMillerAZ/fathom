@@ -55,7 +55,7 @@ func TestParseBoundaryRules(t *testing.T) {
 		})
 	}
 	for _, doc := range []string{
-		`{"schema_version":2,"rules":[` + rule + `]}`,
+		`{"schema_version":3,"rules":[` + rule + `]}`,
 		`{"rules":[` + rule + `]}`,
 		`{"schema_version":1,"rules":[]}`,
 		`{"schema_version":1,"rules":[` + rule + "," + rule + `]}`,

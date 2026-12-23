@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/shared/ajv.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/shared/ast-utils.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/linter/linter.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/rules/utils/ast-utils.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/shared/string-utils.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/config/default-config.js"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}

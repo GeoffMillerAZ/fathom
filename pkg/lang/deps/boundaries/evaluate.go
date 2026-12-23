@@ -25,6 +25,10 @@ type Result struct {
 	MatchedFiles int              `json:"matched_files"`
 	Violations   []deps.Edge      `json:"violations"`
 	Unverified   []UnverifiedFile `json:"unverified"`
+	// Chains and Undecided belong to deny_reachable rules (provisional).
+	// Undecided lists the governed files with no chain that are not clean.
+	Chains    []Chain  `json:"chains,omitempty"`
+	Undecided []string `json:"undecided,omitempty"`
 }
 
 // UnverifiedFile records the dependency reader's evidence for a governed file.
@@ -41,7 +45,8 @@ type UnverifiedFile struct {
 // Results are sorted by rule ID and evidence by file and source line. A rule
 // with no governed files is unverified. Malformed file or import identities
 // leave affected rules unverified unless a known violation decides the rule.
-// Unsafe raw operands are withheld as "***".
+// Unsafe raw operands are withheld as "***". It cannot judge a deny_reachable
+// rule and reports it unverified: use EvaluateReachable.
 func EvaluateBoundaries(rules Rules, files []deps.FileDeps) []Result {
 	files, unknownScope := checkedFiles(files)
 	results := make([]Result, 0, len(rules.rules))
@@ -55,6 +60,9 @@ func EvaluateBoundaries(rules Rules, files []deps.FileDeps) []Result {
 				continue
 			}
 			res.MatchedFiles++
+			if r.reachable {
+				continue
+			}
 			for _, edge := range file.Edges {
 				if r.violates(file.Path, edge) {
 					res.Violations = append(res.Violations, edge)
@@ -70,7 +78,7 @@ func EvaluateBoundaries(rules Rules, files []deps.FileDeps) []Result {
 		switch {
 		case len(res.Violations) > 0:
 			res.Verdict = VerdictViolated
-		case len(res.Unverified) > 0 || res.MatchedFiles == 0:
+		case len(res.Unverified) > 0 || res.MatchedFiles == 0 || r.reachable:
 			res.Verdict = VerdictUnverified
 		}
 		slices.SortFunc(res.Violations, compareEdges)

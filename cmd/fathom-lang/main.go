@@ -323,8 +323,9 @@ fields of the nested object. complete is on every file row: no edge row is not n
 is not complete. -rows with -export exits 2.
 pathfilters checks GitHub Actions push and pull request path filters against
 declared entries and their local dependencies.
-boundaries checks direct imports against a rule file. --strict fails on
-unverified rules as well as violations.
+boundaries checks direct imports against a rule file, and with deny_reachable
+(provisional, schema_version 2) chains of imports. --strict fails on unverified
+rules as well as violations.
 contract prints a catalog's source, line and versions, with only -catalog; with
 TYPE, what the catalog states about that type (default: the highest version and
 the catalog's own source), with each attribute's type, required, optional,

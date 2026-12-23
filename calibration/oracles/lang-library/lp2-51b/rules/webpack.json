@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/util/makeSerializable.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/RuntimeGlobals.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/WebpackError.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/Module.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/util/comparators.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/Compilation.js"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}

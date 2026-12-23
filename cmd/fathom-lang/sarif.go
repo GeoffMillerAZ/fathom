@@ -47,6 +47,12 @@ func boundarySARIF(rules []boundaries.Result) []export.Result {
 		for _, e := range rule.Violations {
 			out = append(out, sarifResult(rule.ID, e.From, fmt.Sprintf("%s: %s imports %s", rule.ID, e.From, e.To), e.Line))
 		}
+		for _, c := range rule.Chains {
+			out = append(out, sarifResult(rule.ID, c.File, rule.ID+": "+chainText(c), c.Steps[0].Line))
+		}
+		for _, name := range rule.Undecided {
+			out = append(out, sarifOpen(rule.ID, name, rule.ID+": unverified, no chain found but the walk is incomplete"))
+		}
 		for _, f := range rule.Unverified {
 			out = append(out, sarifOpen(rule.ID, f.Path, rule.ID+": unverified, the file's dependency evidence is incomplete"))
 		}

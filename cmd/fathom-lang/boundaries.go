@@ -19,7 +19,10 @@ const boundariesUsage = `usage:
   fathom-lang boundaries --rules FILE [--root DIR] [--strict]
                          [--trust-unmeasured ID] [--sarif] [PATH...]
 
-Evaluate direct imports. PATHs are repository-relative slash paths. With no
+Evaluate direct imports. A schema_version 2 rule may use deny_reachable
+(provisional) to deny a target through any chain of imports: the whole tree is
+then read, "chains" holds one shortest chain per violating file, and
+"undecided" lists the files with no chain whose walk is incomplete. PATHs are repository-relative slash paths. With no
 PATHs, discover governed files below --root (default the working directory).
 Print JSON to stdout and one line per finding to stderr. Exit 1 for violations
 or failed reads, and with --strict also for unverified rules. Misuse exits 2.
@@ -101,6 +104,16 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 		files = append(files, deps.FileDeps{Path: name})
 	}
 	results := boundaries.EvaluateBoundaries(rules, files)
+	if rules.Reachable() {
+		reached, err := evaluateReachableRules(ctx, rules, *root, *trust, flags.Args())
+		if err != nil {
+			return err
+		}
+		for _, result := range reached {
+			at := slices.IndexFunc(results, func(r boundaries.Result) bool { return r.ID == result.ID })
+			results[at] = result
+		}
+	}
 	doc := struct {
 		SchemaVersion int                 `json:"schema_version"`
 		Rules         []boundaries.Result `json:"rules"`
@@ -188,6 +201,16 @@ var pathGrammar = func() boundaries.Rules {
 func writeBoundaryFindings(out io.Writer, result boundaries.Result, unread int) error {
 	for _, edge := range result.Violations {
 		if _, err := fmt.Fprintf(out, "%s: violated %s:%d -> %s\n", result.ID, edge.From, edge.Line, edge.To); err != nil {
+			return err
+		}
+	}
+	for _, chain := range result.Chains {
+		if _, err := fmt.Fprintf(out, "%s: violated %s\n", result.ID, chainText(chain)); err != nil {
+			return err
+		}
+	}
+	for _, name := range result.Undecided {
+		if _, err := fmt.Fprintf(out, "%s: undecided %s\n", result.ID, name); err != nil {
 			return err
 		}
 	}

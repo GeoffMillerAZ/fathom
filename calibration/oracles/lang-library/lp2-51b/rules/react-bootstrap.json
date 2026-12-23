@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/ThemeProvider.tsx"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/helpers.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/createWithBsPrefix.tsx"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/Button.tsx"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/Fade.tsx"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/BootstrapModalManager.tsx"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}
