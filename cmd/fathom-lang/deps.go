@@ -59,6 +59,11 @@ context's. A source that cannot be read is an unknown, not left out. It takes
 one DOCKERFILE and refuses -tree, -export, -rows and a -dialect other than
 dockerfile. The dockerfile reader is not admitted, so the file is never
 complete: the edge list is a floor.
+A .tscn or .tres file reads as dialect godot (provisional, measured): each ext_resource
+line names the tree file its res:// path gives, counted from the nearest
+project.godot. A missing target, a uid with no path, a uid the tree gives to
+another file, a path outside the project and a file with no project are
+unknowns. .scn and .res files are not read, and neither is loading by script.
 `
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {

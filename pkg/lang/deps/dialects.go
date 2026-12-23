@@ -19,6 +19,7 @@ var builtinDependencyKinds = map[string][]Kind{
 	"c":          {KindInclude},
 	"dockerfile": {KindBuildInput, KindConfigRef},
 	"go":         {KindBuildInput, KindConfigRef, KindEmbed, KindImport},
+	"godot":      {KindImport},
 	"java":       {KindImport},
 	"javascript": {KindConfigRef, KindImport},
 	"json":       {KindEmbed, KindImport},
