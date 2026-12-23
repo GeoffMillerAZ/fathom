@@ -61,7 +61,15 @@ func (p *patchFS) Lstat(name string) (fs.FileInfo, error) {
 		return f.info(name), nil
 	}
 	for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
-		if _, ok := p.files[dir]; ok || p.gone[dir] && !p.dirs[dir] {
+		if _, ok := p.files[dir]; ok {
+			return nil, missing
+		}
+		// A removed entry has nothing of base below it. It may have been a
+		// symlink, so base must not be read through it.
+		if p.gone[dir] {
+			if p.dirs[name] {
+				return patchInfo{name: path.Base(name), mode: fs.ModeDir | 0o755}, nil
+			}
 			return nil, missing
 		}
 	}
@@ -149,7 +157,8 @@ func (p *patchFS) ReadDir(name string) ([]fs.DirEntry, error) {
 		}
 		for _, e := range entries {
 			child := path.Join(at, e.Name())
-			if _, written := p.files[child]; written || p.gone[child] && !p.dirs[child] {
+			// A gone child that holds new files is listed below as a directory.
+			if _, written := p.files[child]; written || p.gone[child] {
 				continue
 			}
 			seen[child] = true

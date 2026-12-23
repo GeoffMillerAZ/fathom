@@ -606,6 +606,10 @@ func (p *patchFS) free(name string) string {
 func (p *patchFS) prune() error {
 	for name := range p.gone {
 		for dir := path.Dir(name); dir != "." && !p.dirs[dir]; dir = path.Dir(dir) {
+			// A directory a new file replaced, or one below it, is already gone.
+			if _, err := p.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
 			if _, ok := p.files[dir]; ok || p.gone[dir] {
 				continue
 			}
