@@ -168,6 +168,23 @@ func CohortState(cohorts []Cohort) string
     there is a table and every range in it is proven, else CohortUnmeasured.
     Provisional.
 
+func DigestTree(fsys fs.FS) (string, error)
+    DigestTree names a tree by one SHA-256 over its regular files and symlinks,
+    provisional. Each entry is framed as a length-prefixed slash path, a
+    length-prefixed mode and the SHA-256 of its content. A symlink's content is
+    its target text, read through fs.ReadLink and never followed. Entries sort
+    by slash path, so the order a file system lists them in changes nothing,
+    and the digest is returned in hex.
+
+    The mode comes only from fs.FileMode bits. A file system that reports no
+    mode bits reads as regular. os.DirFS and a zip file system of the same files
+    agree. embed.FS reports every file as 0444, so it reads an executable file
+    as regular and agrees with the others only for a tree with no executable
+    file. Directories carry no entry, so an empty directory does not change the
+    digest. Any other kind of entry, or a symlink the file system cannot read,
+    is an error: a digest that skips part of the tree would name a snapshot that
+    does not exist.
+
 func EnableCompilationCache(dir string) error
     EnableCompilationCache turns on wazero's on-disk compilation cache for the
     process, under dir. It is off by default. The cache holds machine code the

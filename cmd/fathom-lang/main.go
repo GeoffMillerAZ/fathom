@@ -207,6 +207,9 @@ A path it cannot decide is a residual naming its side and reason (oversize, nest
 not-regular, unreadable,
 under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
 refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
+tree_digests.old and tree_digests.new name each root by a SHA-256 tree digest over its regular files and symlinks,
+with the root .git entry left out. A root with a refusal, residual or other skip, or one that cannot be read, has
+unknown with its reason in place of a digest.
 fathom-lang annotate (provisional) reads PATH:LINE[:TEXT] records on stdin and emits one JSON line per record.
 It attaches an enclosing symbol to a uniquely parsed hit on a witnessed file under -root. Unresolved records
 retain the input and carry an error. Any unresolved record results in a diagnostic on stderr and exit 1.

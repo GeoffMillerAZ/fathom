@@ -7,15 +7,32 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"slices"
+	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// treeDeltaReport is the treedelta output: the envelope version and the
-// file-level delta of two roots.
+// treeDeltaReport is the treedelta output: the envelope version, the tree
+// digest of each root and the file-level delta of two roots.
 type treeDeltaReport struct {
-	SchemaVersion int `json:"schema_version"`
+	SchemaVersion int         `json:"schema_version"`
+	TreeDigests   treeDigests `json:"tree_digests"`
 	view.DeltaResult
+}
+
+// treeDigests names each root by lang.DigestTree. A side with no digest
+// gives the reason it is unknown.
+type treeDigests struct {
+	Old treeDigest `json:"old"`
+	New treeDigest `json:"new"`
+}
+
+// treeDigest is one root's digest, or the reason it has none.
+type treeDigest struct {
+	Digest  string `json:"digest,omitempty"`
+	Unknown string `json:"unknown,omitempty"`
 }
 
 var errTreeDeltaIncomplete = errors.New("tree delta incomplete; see refused, skipped and residuals")
@@ -31,8 +48,9 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	if flags.NArg() != 2 {
 		return usageError{errors.New("treedelta takes OLD and NEW")}
 	}
-	result := treeDelta(ctx, flags.Arg(0), flags.Arg(1), *listUnchanged, 0)
-	if err := writeJSON(out, treeDeltaReport{SchemaVersion: schemaVersion, DeltaResult: result}); err != nil {
+	result, digests := treeDeltaRead(ctx, flags.Arg(0), flags.Arg(1), *listUnchanged, 0, true)
+	report := treeDeltaReport{SchemaVersion: schemaVersion, TreeDigests: digests, DeltaResult: result}
+	if err := writeJSON(out, report); err != nil {
 		return err
 	}
 	if !result.Complete {
@@ -44,18 +62,25 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 // treeDelta opens both roots and compares them; zero workers takes the
 // default.
 func treeDelta(ctx context.Context, oldPath, newPath string, listUnchanged bool, workers int) view.DeltaResult {
+	result, _ := treeDeltaRead(ctx, oldPath, newPath, listUnchanged, workers, false)
+	return result
+}
+
+// treeDeltaRead compares two roots and, when digest is set, names each by its
+// tree digest from the same open roots. A root the delta refuses has no digest.
+func treeDeltaRead(ctx context.Context, oldPath, newPath string, listUnchanged bool, workers int, digest bool) (view.DeltaResult, treeDigests) {
 	oldRoot, reason := openDeltaRoot(oldPath)
 	if reason != "" {
-		return view.RefusedRoot("old", reason)
+		return view.RefusedRoot("old", reason), treeDigests{Old: treeDigest{Unknown: reason}, New: treeDigest{Unknown: unreadRoot}}
 	}
 	defer oldRoot.Close()
 	newRoot, reason := openDeltaRoot(newPath)
 	if reason != "" {
-		return view.RefusedRoot("new", reason)
+		return view.RefusedRoot("new", reason), treeDigests{Old: treeDigest{Unknown: unreadRoot}, New: treeDigest{Unknown: reason}}
 	}
 	defer newRoot.Close()
 	limits := defaultTreeLimits()
-	return view.TreeDelta(ctx, oldRoot.FS(), newRoot.FS(), view.DeltaOptions{
+	result := view.TreeDelta(ctx, oldRoot.FS(), newRoot.FS(), view.DeltaOptions{
 		Tree: view.TreeOptions{
 			Workers:      workers,
 			MaxEntries:   limits.entries,
@@ -66,6 +91,125 @@ func treeDelta(ctx context.Context, oldPath, newPath string, listUnchanged bool,
 		},
 		ListUnchanged: listUnchanged,
 	})
+	if !digest {
+		return result, treeDigests{}
+	}
+	return result, treeDigests{
+		Old: digestSide(ctx, oldRoot.FS(), result.Old, limits.bytes),
+		New: digestSide(ctx, newRoot.FS(), result.New, limits.bytes),
+	}
+}
+
+// unreadRoot is the digest reason for a side the comparison never opened.
+const unreadRoot = "not-read"
+
+// digestSide names one root by its tree digest, or gives the reason it has
+// none. The digest covers exactly what the delta decided: a residual or a
+// skip other than the root .git entry withholds it, with that reason, so the
+// digest never reads bytes the delta left undecided.
+func digestSide(ctx context.Context, fsys fs.FS, side view.DeltaRoot, maxBytes int64) treeDigest {
+	if side.Refused != "" {
+		return treeDigest{Unknown: side.Refused}
+	}
+	if len(side.Residuals) > 0 {
+		return treeDigest{Unknown: side.Residuals[0].Reason}
+	}
+	for _, skip := range side.Skipped {
+		if skip.Path != ".git" {
+			return treeDigest{Unknown: skip.Reason}
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	defer cancel()
+	guard := &digestGuard{ctx: ctx, fsys: fsys, max: maxBytes}
+	sum, err := lang.DigestTree(guard)
+	switch {
+	case guard.stop != "":
+		return treeDigest{Unknown: guard.stop}
+	case err != nil:
+		return treeDigest{Unknown: "unreadable"}
+	}
+	return treeDigest{Digest: sum}
+}
+
+// errDigestStopped ends a digest read that the guard has stopped.
+var errDigestStopped = errors.New("tree digest stopped")
+
+// digestGuard is the fs.FS a tree digest reads through. It hides the root
+// .git entry, which the delta skips, so two checkouts of the same files digest
+// the same. It stops reading once ctx ends (stop "time-limit") or once the
+// bytes read pass max (stop "byte-limit").
+type digestGuard struct {
+	ctx  context.Context
+	fsys fs.FS
+	max  int64
+	read int64
+	stop string
+}
+
+// halted reports whether the guard has stopped, recording the time limit if
+// ctx has ended.
+func (g *digestGuard) halted() bool {
+	if g.stop == "" && g.ctx.Err() != nil {
+		g.stop = "time-limit"
+	}
+	return g.stop != ""
+}
+
+// hidden reports whether name is the root .git entry.
+func (g *digestGuard) hidden(name string) bool {
+	return name == ".git" || strings.HasPrefix(name, ".git/")
+}
+
+func (g *digestGuard) Open(name string) (fs.File, error) {
+	if g.hidden(name) {
+		return nil, fs.ErrNotExist
+	}
+	if g.halted() {
+		return nil, errDigestStopped
+	}
+	file, err := g.fsys.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	return &guardedFile{File: file, guard: g}, nil
+}
+
+func (g *digestGuard) ReadDir(name string) ([]fs.DirEntry, error) {
+	if g.halted() {
+		return nil, errDigestStopped
+	}
+	entries, err := fs.ReadDir(g.fsys, name)
+	if name == "." {
+		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool { return e.Name() == ".git" })
+	}
+	return entries, err
+}
+
+func (g *digestGuard) ReadLink(name string) (string, error) {
+	if g.hidden(name) {
+		return "", fs.ErrNotExist
+	}
+	return fs.ReadLink(g.fsys, name)
+}
+
+// guardedFile counts the bytes a digest reads from one file.
+type guardedFile struct {
+	fs.File
+	guard *digestGuard
+}
+
+func (f *guardedFile) Read(p []byte) (int, error) {
+	if f.guard.halted() {
+		return 0, errDigestStopped
+	}
+	n, err := f.File.Read(p)
+	f.guard.read += int64(n)
+	if f.guard.read > f.guard.max {
+		f.guard.stop = "byte-limit"
+		return n, errDigestStopped
+	}
+	return n, err
 }
 
 // openDeltaRoot opens a root that is a real directory, never a symlink.
