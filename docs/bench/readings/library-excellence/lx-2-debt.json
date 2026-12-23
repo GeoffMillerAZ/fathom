@@ -613,11 +613,6 @@
     "row": "LX-67f"
   },
   {
-    "dialect": "javascript",
-    "view": "occurrences",
-    "row": "LX-55"
-  },
-  {
     "dialect": "jenkinsfile",
     "view": "occurrences",
     "row": "LX-55"

@@ -2660,9 +2660,8 @@
     {
       "view": "occurrences",
       "dialect": "javascript",
-      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-      "reason": "The T21 precheck matched every identifier range in 542 of 1,508 JavaScript files. The native range bar remains open.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-47c-script-occurrences.md",
+      "reason": "LP2-47c: all 1,508 native-accepted JavaScript files were read with exactly the TypeScript compiler identifier ranges. A file its grammar rejects is skipped."
     },
     {
       "view": "occurrences",
@@ -2792,9 +2791,9 @@
     {
       "view": "occurrences",
       "dialect": "typescript",
-      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-      "reason": "The T21 precheck matched every identifier range in 828 of 1,224 TypeScript files. The native range bar remains open.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-47c-script-occurrences.md",
+      "reason": "LP2-47c: the 1,140 native-accepted TypeScript files read had exactly the TypeScript compiler identifier ranges. One file the compiler refuses is also read, ungraded. 83 of 1,223 native-accepted files are skipped on grammar errors.",
+      "cap": "partial"
     },
     {
       "view": "needs",

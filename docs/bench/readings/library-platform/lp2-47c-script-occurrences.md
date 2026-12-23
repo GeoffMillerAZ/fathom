@@ -25,8 +25,8 @@ Comment and string match counts have no native grade.
 The rules were fitted on these subjects. No held-out repository was graded.
 Forms the subjects do not hold are not proven.
 
-The capability table still reports TypeScript and JavaScript occurrences as
-unmeasured. Its input file was outside this change.
+The capability table reads JavaScript occurrences as proven and TypeScript
+occurrences as partial, for the accepted files that are skipped.
 
 ## Reproduce
 
