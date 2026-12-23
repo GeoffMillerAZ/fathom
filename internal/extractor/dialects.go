@@ -909,6 +909,7 @@ func loadDocExtractor(fsys fs.FS, d Dialect) (*DocExtractor, error) {
 	x, err := NewDocExtractor(spec)
 	if err == nil {
 		x.unityMetadata = d.ID == "unity-asmdef"
+		x.idlSurface = d.ID == "openapi"
 	}
 	return x, err
 }

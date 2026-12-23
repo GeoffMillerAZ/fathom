@@ -377,6 +377,7 @@ func ParseDocSpec(b []byte) (DocSpec, error) {
 // Extractor; ExtractDoc also returns the cross-file references.
 type DocExtractor struct {
 	unityMetadata bool
+	idlSurface    bool // openapi: the LP2-41 surface facts
 	spec          DocSpec
 	entities      []compiledEntity
 	refs          []compiledRef
@@ -1020,6 +1021,9 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 			}
 		}
 		x.obsData(&res, hits)
+		if x.idlSurface {
+			openAPISurface(&res, root)
+		}
 	}
 	sort.SliceStable(res.Nodes, func(i, j int) bool {
 		a, b := res.Nodes[i], res.Nodes[j]
