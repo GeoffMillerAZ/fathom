@@ -269,6 +269,7 @@ func cookbookBase(t *testing.T) (string, func(name, body string), func(args ...s
 	write("web/index.ts", "import { add } from \"./lib\";\n\nexport function run(): number {\n  return add(1, 2);\n}\n")
 	// Recipe 18 plans a window over a documented function.
 	write("ver/ver.go", "package ver\n\n// Version names the release.\n// It is a doc line of the symbol below.\nfunc Version() string {\n\treturn \"1\"\n}\n")
+	write("ver/README.md", "Call `Version()` after `go build ./...`.\n")
 	write("web/lib.ts", "export function add(a: number, b: number): number {\n  return a + b;\n}\n")
 	// Recipes 9 to 16 read these: a Dockerfile and a workflow with a path filter (inventory, pathfilters), a kustomize
 	// directory with one resolvable and one missing resource (links), a Terraform file (resources) and the coverage
@@ -1497,6 +1498,7 @@ exit "$rc"
 		"file_dependencies":       {0, func(t *testing.T, out, _ string) { checkDeps(t, out) }},
 		"boundary_check":          {1, func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"tree_rows":               {0, nil},
+		"symbols_named_in_docs":   {0, func(t *testing.T, out, _ string) { checkMentions(t, out) }},
 	}
 	var seen []string
 	for _, tool := range tools.Tools {

@@ -58,6 +58,24 @@ const (
     Unknown reasons of SymbolTrace: a closed set.
 
 const (
+	// MentionCandidate: the span spells the name of each listed symbol.
+	MentionCandidate = "candidate"
+	// MentionUnknown: no symbol is listed, for the reason given.
+	MentionUnknown = "unknown"
+)
+    The closed set of Mention.Status values. No answer is a proven binding.
+
+const (
+	// MentionNotAName: the span is not a name or a dotted owner and name.
+	MentionNotAName = "not-a-name"
+	// MentionNoSymbol: every code file was read and lists no symbol of that name.
+	MentionNoSymbol = "no-symbol"
+	// MentionUnreadCode: a code file was not read. On a candidate it means that the list may be short.
+	MentionUnreadCode = "unread-code"
+)
+    The closed set of Mention.Reason values.
+
+const (
 	PatchMalformed     = "malformed"
 	PatchBinary        = "binary"
 	PatchOutsideRoot   = "outside-root"
@@ -830,6 +848,39 @@ type ManifestLicence struct {
     package. Line is the line of the field. FromPath and FromLine locate the
     workspace field an inherited Cargo licence comes from. Reason is set for
     unknown.
+
+type Mention struct {
+	Path       string           `json:"path"`
+	Range      lang.SourceRange `json:"range"`
+	Status     string           `json:"status"`
+	Reason     string           `json:"reason,omitempty"`
+	Candidates []MentionSymbol  `json:"candidates"`
+}
+    Mention is one inline code span. Range covers the text between the
+    backticks. Candidates is never null.
+
+type MentionResult struct {
+	Mentions  []Mention  `json:"mentions"`
+	FilesRead int        `json:"files_read"`
+	Skipped   []TreeSkip `json:"skipped"`
+}
+    MentionResult lists the inline code spans of a tree in path and position
+    order, and the files that were not read.
+
+func ResolveMentions(ctx context.Context, fsys fs.FS, opts TreeOptions) MentionResult
+    ResolveMentions joins each inline code span of the .md and .markdown files
+    of a bounded tree to the Go, Python and TypeScript symbols it may name.
+    A span matches when its whole text, less one trailing call, is a symbol's
+    name or a dotted owner and name, where the owner is the type, the class or
+    the package or module. Every match is listed and none is chosen. The tree
+    uses the same inventory, time and data bounds as ReadTree.
+
+type MentionSymbol struct {
+	Address string `json:"address"`
+	Line    int    `json:"line"`
+}
+    MentionSymbol is one symbol a span may name. Address is spelled by
+    lang.FormatSymbolAddress.
 
 type OccurrenceFile struct {
 	Path    string `json:"path"`

@@ -1,8 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Thirty-eight jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-nine jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`, `licences`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`, `licences`, `mentions`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
@@ -13,6 +13,7 @@ app.py          class Greeter (method hello) and main; imports os and util
 util.py         def helper
 pkg/a.go        func A calls B; func B
 ver/ver.go      func Version, with a two-line doc comment (recipe 18)
+ver/README.md   names Version in a code span (recipe 39)
 cmd/app/main.go package main; imports example.com/fixture/pkg (recipe 17)
 svc/svc.go      package svc; imports example.com/fixture/pkg (recipe 17)
 cmd/tool/main.go package main; imports example.com/fixture/svc, so reaches pkg in two hops (recipe 17)
@@ -937,6 +938,18 @@ A `package.json` row and a `Cargo.toml` row that describes a package also have `
 
 The output validates against `fathom-lang schema licences`.
 
+## 39. Which symbols a document names
+
+```sh recipe=mentions
+fathom-lang mentions
+```
+
+Each inline code span of a Markdown file has one row with its `path` and `range`. A `candidate` row lists the `address` and `line` of every Go, Python or TypeScript symbol the span may name. Give an address to `resolve` for the full span of the symbol. The whole text must match: `Name`, `Name()`, `Owner.Name` or `pkg.Name`. Two symbols of one name give two candidates and none is chosen. The text of a span is not printed.
+
+**Unknown here.** A span with no candidate is `unknown`. `not-a-name` means a command, a path or any other text. `no-symbol` means that every code file was read and lists no such name. Go interface methods are not listed as symbols. `unread-code` means that a code file was not read. On a `candidate` row it means that the list may be short. A candidate is a spelling match and proves no binding. Fenced and indented blocks, plain words and `.mdx` files are not read.
+
+The output validates against `fathom-lang schema mentions`.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers, resolve and licences, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers, resolve, licences and mentions, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

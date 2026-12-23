@@ -387,6 +387,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if (tag == "range" || tag == "range_withheld") && !strings.HasPrefix(s.def, "Symbol") && s.def != "Expression" {
 					optional = true
 				}
+				// LP2-47e: every mention has a range, and only a reason can be absent.
+				if s.def == "Mention" {
+					optional = tag == "reason"
+				}
 				// LP2-56d: a licences file has a reason only when unknown, and a custom tag has no expression.
 				if tag == "reason" && s.def == "File" && which == "licences" || tag == "expression" && s.def == "Expression" {
 					optional = true

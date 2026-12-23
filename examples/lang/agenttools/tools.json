@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "provisional": true,
-  "description": "Function-calling tool definitions for the six jobs of docs/use-cases/library-agent-cookbook.md, run by TestAgentCookbook in cmd/fathom-lang. A {name} command element is replaced by the parameter (an array becomes one argument per item). No server is needed. `fathom-lang serve -mcp` (provisional) lists these tools over stdio and runs those that call a served verb (ADR-121). Provisional: the shapes may change in a minor release until the LP-8 readings pass and one release has shipped.",
+  "description": "Function-calling tool definitions for seven jobs of docs/use-cases/library-agent-cookbook.md, run by TestAgentCookbook in cmd/fathom-lang. A {name} command element is replaced by the parameter (an array becomes one argument per item). No server is needed. `fathom-lang serve -mcp` (provisional) lists these tools over stdio and runs those that call a served verb (ADR-121). Provisional: the shapes may change in a minor release until the LP-8 readings pass and one release has shipped.",
   "tools": [
     {
       "name": "outline_file",
@@ -262,6 +262,28 @@
           "web/lib.ts"
         ]
       }
+    },
+    {
+      "name": "symbols_named_in_docs",
+      "description": "List the inline code spans of the Markdown files under the working directory, each with the Go, Python and TypeScript symbols it may name. A candidate is a spelling match and proves no binding. A span with status unknown carries its reason: not-a-name, no-symbol or unread-code. Prints JSON Lines and a last summary row. The text of a span is not printed.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "command": [
+        "fathom-lang",
+        "mentions"
+      ],
+      "output": {
+        "format": "jsonl",
+        "schema": "mentions"
+      },
+      "exit_codes": {
+        "0": "Every Markdown, Go, Python and TypeScript file was read, or left out as generated or binary.",
+        "1": "A file could not be read. The summary row names it."
+      },
+      "example_input": {}
     }
   ]
 }

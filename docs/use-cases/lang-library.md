@@ -102,8 +102,9 @@ fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tru
 fathom-lang stoppers [-root DIR] [-reverse] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE] PATH[#KEY]...
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve]
+                    deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve|mentions]
 fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-deadline D] [-max-memory SIZE] [-in-process] ADDRESS
+fathom-lang mentions [-root DIR]
 fathom-lang keys [-check FILE]
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
@@ -272,7 +273,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|needs-target|occurrences|annotate|dialects|keys|serve|stoppers|resolve]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|needs-target|occurrences|annotate|dialects|keys|serve|stoppers|resolve|mentions]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -442,6 +443,15 @@ fathom-lang schema licences
 A lexical match can appear in multiple scopes and syntactic roles. Use
 the ranges to locate the authored tokens.
 
+
+## Names in documents
+
+```sh
+fathom-lang mentions -root ./source-tree
+fathom-lang schema mentions
+```
+
+`mentions` (provisional) prints one JSON line per inline code span of the `.md` and `.markdown` files, and a summary. A `candidate` row lists the address of every Go, Python or TypeScript symbol the span may name. A span matches when its whole text, less a trailing call, is a name or a dotted owner and name. Any other span is `unknown` with its reason. A candidate is a spelling match and proves no binding. The Go SDK equivalent is `view.ResolveMentions`.
 
 ### Check syntax
 

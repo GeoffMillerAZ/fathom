@@ -207,7 +207,8 @@ func TestViewClosure(t *testing.T) {
 			"github.com/geoffmilleraz/fathom/internal/extractor",
 			"github.com/hashicorp/hcl/v2", "github.com/hashicorp/hcl/v2/hclsyntax", "github.com/zclconf/go-cty/cty",
 			"github.com/pelletier/go-toml/v2", "github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3",
-			// pkg/lang already links it. Instruction files are parsed as CommonMark.
+			// pkg/lang already links it. Instruction files are parsed as CommonMark, and
+			// mentions.go reads code spans with it.
 			"github.com/yuin/goldmark", "github.com/yuin/goldmark/ast", "github.com/yuin/goldmark/text":
 			continue
 		}
