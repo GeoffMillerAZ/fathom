@@ -99,6 +99,7 @@ type closureReport struct {
 	Trusted       []string             `json:"trusted"`
 	FilesRead     int                  `json:"files_read"`
 	Skipped       []linkSkip           `json:"skipped"`
+	Provenance    *provenance          `json:"provenance,omitempty"`
 }
 
 // graphVerbFlags declares the flags every graph verb shares.
@@ -253,6 +254,16 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		report := newClosureReport(b, tree, run.kinds, seeds, *reverse, *depth, reach)
 		if run.goConfig != nil {
 			report.GoConfig = *run.goConfig
+		}
+		sources := []provenanceSource{{dir: run.root}}
+		if named != nil {
+			sources = sources[:0]
+			for _, n := range named {
+				sources = append(sources, provenanceSource{name: n.name, dir: n.dir})
+			}
+		}
+		if report.Provenance, err = newProvenance(ctx, flags, sources...); err != nil {
+			return err
 		}
 		if err := writeJSON(out, report); err != nil {
 			return err

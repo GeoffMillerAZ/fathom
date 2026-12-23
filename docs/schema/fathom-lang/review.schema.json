@@ -5,6 +5,7 @@
   "description": "One document for a change between two directory trees, composed from the treedelta, delta, inventory, resource and fileclass views. Every property is yes, no or unknown; nothing says a change is safe, and equal fingerprints carry no entry (tokens-equal), never a bare unchanged.",
   "type": "object",
   "properties": {
+    "provenance": { "$ref": "#/$defs/Provenance" },
     "schema_version": { "const": 1 },
     "header": { "$ref": "#/$defs/Header" },
     "files": { "$ref": "#/$defs/Files" },
@@ -20,6 +21,10 @@
   "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties"],
   "additionalProperties": false,
   "$defs": {
+    "Provenance": {"type": "object", "properties": {"reader_identity": {"$ref": "#/$defs/ReaderIdentity"}, "binary_digest": {"type": "string"}, "binary_digest_unknown": {"type": "string"}, "trees": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceTree"}}}, "required": ["reader_identity", "trees"], "additionalProperties": false},
+    "ReaderIdentity": {"type": "object", "properties": {"library_version": {"type": "string"}, "capability_matrix_digest": {"type": "string"}, "catalog_digest": {"type": "string"}, "options_digest": {"type": "string"}, "digest": {"type": "string"}, "unknown": {"type": "string"}}, "additionalProperties": false},
+    "ProvenanceTree": {"type": "object", "properties": {"name": {"type": "string"}, "tree_digest": {"type": "string"}, "unknown": {"type": "string"}, "inputs": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceInput"}}}, "additionalProperties": false},
+    "ProvenanceInput": {"type": "object", "properties": {"path": {"type": "string"}, "path_unknown": {"type": "string"}, "digest": {"type": "string"}}, "required": ["digest"], "additionalProperties": false},
     "Verdict": { "enum": ["yes", "no", "unknown"] },
     "Tree": {
       "type": "object",

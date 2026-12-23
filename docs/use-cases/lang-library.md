@@ -113,6 +113,13 @@ fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-
 fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
 ```
 
+`facts`, `review`, `sbom` and `closure` carry a provisional `provenance`
+field. In `sbom` it is the `fathom:provenance` metadata property, and
+`closure -format dot` has none. It holds the reader identity, the binary digest
+and, for each tree, the tree digest and the content digest of every regular
+file in it. The identity digest is unknown when the build names no released
+version. The binary digest differs by platform and is not part of the identity.
+
 `extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, `dialects` prints `{"schema_version":1,"dialects":[...]}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
 
 In the `dialects` output each dialect also carries `cohort_state` and, when it has a table, `cohorts` (provisional): ranges of releases that share syntax, each with `id`, `from`, `to`, `constructs`, `oracle` and `state`. `lang.LoadCohorts` returns the same tables and `lang.CohortState` the dialect state. `lang.DialectInfo` does not carry them. A dialect with no table, or with any range not yet proven, reads `unmeasured`, which is not a claim of support. A release outside every range, older than the first `from` or newer than the last `to`, is in no cohort and reads `unmeasured`. `schema dialects` prints the schema.

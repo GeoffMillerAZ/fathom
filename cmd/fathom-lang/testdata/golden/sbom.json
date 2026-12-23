@@ -40,6 +40,10 @@
       {
         "name": "fathom:withheld-count",
         "value": "1"
+      },
+      {
+        "name": "fathom:provenance",
+        "value": "{\"reader_identity\":{\"library_version\":\"\\u003cversion\\u003e\",\"capability_matrix_digest\":\"\\u003cdigest\\u003e\",\"catalog_digest\":\"\\u003cdigest\\u003e\",\"options_digest\":\"\\u003cdigest\\u003e\",\"digest\":\"\\u003cdigest\\u003e\"},\"binary_digest\":\"\\u003cdigest\\u003e\",\"trees\":[{\"tree_digest\":\"sha256:78dd8092cbfa7b4e44206f1e34055d6f74fcf82edb0eb0b3cc363ab3628c6071\",\"inputs\":[{\"path\":\".github/workflows/ci.yml\",\"digest\":\"sha256:82e0913cd0cfc6cf12522f2cccfc2d3bc40eaaa5ebc699589ca802b733147aa3\"},{\"path\":\"Chart.yaml\",\"digest\":\"sha256:1e7bf11582b18ed69b860e68b4c005d524363dd60182e2b1f7ccf7975464e3f4\"},{\"path\":\"Dockerfile\",\"digest\":\"sha256:047ae10d5c6b547e086d1c4a30c45d1a931d00545512f2e4de5a1566a42caeaa\"},{\"path\":\"main.go\",\"digest\":\"sha256:f33e4f4652c256addfcff0d913b158f305d29694c834efb879c000d70231f7b1\"},{\"path\":\"main.tf\",\"digest\":\"sha256:6674f9b2a65acfb032c3d09d9b0848b2afb5d56a9766cc161af53a5c6278a98b\"},{\"path\":\"nested/Dockerfile\",\"digest\":\"sha256:80070438594228b2fee423c3539cac5c06195fb8d4df81a26484a3eda79fc2a6\"}]}]}"
       }
     ]
   },

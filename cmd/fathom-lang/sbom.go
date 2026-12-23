@@ -129,6 +129,25 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	defer cancel()
 	files, skipped, _ := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
 	bom := projectSBOM(view.Inventory(files), files, skipped, states)
+	header, err := newProvenance(ctx, flags, provenanceSource{dir: *root})
+	if err != nil {
+		return err
+	}
+	// The bill withholds a credential-shaped path, so its input list does too.
+	for _, tree := range header.Trees {
+		if tree.Inputs != nil {
+			for i := range *tree.Inputs {
+				if in := &(*tree.Inputs)[i]; sbomSafePath(in.Path) == "" {
+					in.Path, in.PathUnknown = "", "credential-shaped-path"
+				}
+			}
+		}
+	}
+	data, err := json.Marshal(header)
+	if err != nil {
+		return err
+	}
+	bom.Metadata.Properties = append(bom.Metadata.Properties, sbomProperty{"fathom:provenance", string(data)})
 	if err := writeJSON(out, bom); err != nil {
 		return err
 	}

@@ -67,5 +67,62 @@
   ],
   "trusted": [],
   "files_read": 10,
-  "skipped": []
+  "skipped": [],
+  "provenance": {
+    "reader_identity": {
+      "library_version": "\u003cversion\u003e",
+      "capability_matrix_digest": "\u003cdigest\u003e",
+      "catalog_digest": "\u003cdigest\u003e",
+      "options_digest": "\u003cdigest\u003e",
+      "digest": "\u003cdigest\u003e"
+    },
+    "binary_digest": "\u003cdigest\u003e",
+    "trees": [
+      {
+        "tree_digest": "sha256:cb133808329c8f47034144d89d3145492f5c7434c5b0e6736a6019bbcff279f8",
+        "inputs": [
+          {
+            "path": ".github/workflows/ci.yml",
+            "digest": "sha256:e94fc1115963638b4eb585d6f38c1c590bf47252609811c32a1d60b40879191b"
+          },
+          {
+            "path": "go.mod",
+            "digest": "sha256:f4051b6cb05e36db3f4488d29fc2a08573c8535da2fbe3ef2d31e28f8b5b0143"
+          },
+          {
+            "path": "lib/lib.go",
+            "digest": "sha256:dd74043b79253d5673831077180840346e8be65ded379b6eae75763b419eef50"
+          },
+          {
+            "path": "lib/lib_test.go",
+            "digest": "sha256:d35ea5d51005dcd06380fd62f917cece877bcd7e638b1e3eaa878fd7b8584ffd"
+          },
+          {
+            "path": "main.go",
+            "digest": "sha256:ac2de6b392805700ee48dcbfe4550124d4ef147e92c23f21359b549fc139b18e"
+          },
+          {
+            "path": "py/a.py",
+            "digest": "sha256:a7eefbcf2a250038f9214d487f98a8ea0afea1e2593dc03085b84ab3e4af6654"
+          },
+          {
+            "path": "py/b.py",
+            "digest": "sha256:06b24095782b0c47bb8a01615f231092e998ffcd47a114202ce753015bf8d9fe"
+          },
+          {
+            "path": "py/c.py",
+            "digest": "sha256:06b24095782b0c47bb8a01615f231092e998ffcd47a114202ce753015bf8d9fe"
+          },
+          {
+            "path": "ts/index.ts",
+            "digest": "sha256:60b1f8c1845f429a8a13ffe79249897f185055eb836c115f6b5898c49e380b84"
+          },
+          {
+            "path": "ts/util.ts",
+            "digest": "sha256:b40dedde60828bf61d1fadbfc3bb7ea2e0421e9511d22f1b5fb44ae5ba07dbb3"
+          }
+        ]
+      }
+    ]
+  }
 }

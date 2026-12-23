@@ -34,6 +34,7 @@ type factsReport struct {
 	UnavailableSections []factState            `json:"unavailable_sections"`
 	FilesRead           int                    `json:"files_read"`
 	Skipped             []linkSkip             `json:"skipped"`
+	Provenance          *provenance            `json:"provenance,omitempty"`
 }
 
 type factsFile struct {
@@ -137,6 +138,10 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	})
 	if report.Skipped == nil {
 		report.Skipped = []linkSkip{}
+	}
+	report.Provenance, err = newProvenance(ctx, flags, provenanceSource{dir: rootAbs})
+	if err != nil {
+		return err
 	}
 	if err := writeJSON(out, report); err != nil {
 		return err

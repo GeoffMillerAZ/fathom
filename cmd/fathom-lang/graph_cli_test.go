@@ -51,6 +51,7 @@ var goldenCases = []struct {
 var outsideTreeRoot = filepath.Join("testdata", "graph-outsidetree")
 
 func TestGraphVerbsGolden(t *testing.T) {
+	pinProvenanceForGolden(t)
 	for _, c := range goldenCases {
 		out, errw, code := runGraph(t, c.args...)
 		if code != c.code {

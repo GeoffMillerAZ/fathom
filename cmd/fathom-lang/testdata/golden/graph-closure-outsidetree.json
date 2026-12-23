@@ -71,5 +71,30 @@
   ],
   "trusted": [],
   "files_read": 2,
-  "skipped": []
+  "skipped": [],
+  "provenance": {
+    "reader_identity": {
+      "library_version": "\u003cversion\u003e",
+      "capability_matrix_digest": "\u003cdigest\u003e",
+      "catalog_digest": "\u003cdigest\u003e",
+      "options_digest": "\u003cdigest\u003e",
+      "digest": "\u003cdigest\u003e"
+    },
+    "binary_digest": "\u003cdigest\u003e",
+    "trees": [
+      {
+        "tree_digest": "sha256:127bd49cde1087f1ebc2bd9226e85e6fff02a07a273277de7a5f2fef14f69e1a",
+        "inputs": [
+          {
+            "path": "a.py",
+            "digest": "sha256:3727adff524e0616022eadd8f4af21a0778b29fc4c77bdfefd1afce2cbf5e4b7"
+          },
+          {
+            "path": "b.py",
+            "digest": "sha256:0f9975536c23abf67ff093ebfb1d508a1090669f3c11b530688f80b680d1c2fc"
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -1,0 +1,200 @@
+package main
+
+import (
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"flag"
+	"hash"
+	"io"
+	"io/fs"
+	"os"
+	"runtime/debug"
+	"slices"
+	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+const libraryModule = "github.com/geoffmilleraz/fathom"
+
+// provenance says which reader answered and which bytes it was given.
+type provenance struct {
+	ReaderIdentity lang.ReaderIdentity `json:"reader_identity"`
+	// BinaryDigest is informational: it differs by platform, so the identity
+	// digest does not cover it.
+	BinaryDigest        string           `json:"binary_digest,omitempty"`
+	BinaryDigestUnknown string           `json:"binary_digest_unknown,omitempty"`
+	Trees               []provenanceTree `json:"trees"`
+}
+
+// provenanceTree is one tree a verb read. Inputs lists every regular file the
+// tree digest covers. A tree with no digest has the reason in Unknown and no
+// inputs list.
+type provenanceTree struct {
+	Name       string             `json:"name,omitempty"`
+	TreeDigest string             `json:"tree_digest,omitempty"`
+	Unknown    string             `json:"unknown,omitempty"`
+	Inputs     *[]provenanceInput `json:"inputs,omitempty"`
+}
+
+type provenanceInput struct {
+	Path string `json:"path,omitempty"`
+	// PathUnknown says why Path is withheld.
+	PathUnknown string `json:"path_unknown,omitempty"`
+	Digest      string `json:"digest"`
+}
+
+// provenanceSource is a tree to name: its directory and the name the verb
+// gives it.
+type provenanceSource struct{ name, dir string }
+
+// pinProvenance lets a golden test fix the values that move with each commit.
+var pinProvenance func(*provenance)
+
+// newProvenance is the one writer of the header facts, review, sbom and
+// closure carry. flags are the verb's parsed flags.
+func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenanceSource) (*provenance, error) {
+	reader, err := lang.New()
+	if err != nil {
+		return nil, err
+	}
+	matrix := reader.CapabilityMatrix()
+	reader.Close()
+
+	// Directories and the internal child flags name a host, not a reading.
+	options := map[string]string{"verb": flags.Name()}
+	flags.VisitAll(func(f *flag.Flag) {
+		if f.Name != "root" && f.Name != "supervised-child" {
+			options[f.Name] = f.Value.String()
+		}
+	})
+	var catalogDigest string
+	if catalog, err := coverage.LoadFactCatalog(); err == nil {
+		catalogDigest = catalog.Digest
+	}
+	out := &provenance{
+		ReaderIdentity: lang.ComputeReaderIdentity(lang.ReaderIdentityInput{
+			LibraryVersion: libraryVersion(), Matrix: matrix, CatalogDigest: catalogDigest, Options: options,
+		}),
+		Trees: []provenanceTree{},
+	}
+	out.BinaryDigest, out.BinaryDigestUnknown = binaryDigest()
+	for _, source := range sources {
+		out.Trees = append(out.Trees, readProvenanceTree(ctx, source))
+	}
+	slices.SortFunc(out.Trees, func(a, b provenanceTree) int { return cmp.Compare(a.Name, b.Name) })
+	if pinProvenance != nil {
+		pinProvenance(out)
+	}
+	return out, nil
+}
+
+// libraryVersion is the module version the build records, or empty when the
+// build names no released code: a local or modified checkout.
+func libraryVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	module := &info.Main
+	if module.Path != libraryModule {
+		i := slices.IndexFunc(info.Deps, func(m *debug.Module) bool { return m.Path == libraryModule })
+		if i < 0 || info.Deps[i].Replace != nil {
+			return ""
+		}
+		module = info.Deps[i]
+	}
+	if module.Version == "(devel)" || strings.HasSuffix(module.Version, "+dirty") {
+		return ""
+	}
+	return module.Version
+}
+
+func binaryDigest() (digest, unknown string) {
+	name, err := os.Executable()
+	if err != nil {
+		return "", "executable-unknown"
+	}
+	file, err := os.Open(name)
+	if err != nil {
+		return "", "executable-unreadable"
+	}
+	defer file.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, file); err != nil {
+		return "", "executable-unreadable"
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), ""
+}
+
+func readProvenanceTree(ctx context.Context, source provenanceSource) provenanceTree {
+	out := provenanceTree{Name: source.name}
+	root, reason := openDeltaRoot(source.dir)
+	if reason != "" {
+		out.Unknown = reason
+		return out
+	}
+	defer root.Close()
+	recorder := &inputRecorder{FS: root.FS(), inputs: []provenanceInput{}}
+	got := digestSide(ctx, recorder, view.DeltaRoot{}, defaultTreeLimits().bytes)
+	if got.Digest == "" {
+		out.Unknown = got.Unknown
+		return out
+	}
+	slices.SortFunc(recorder.inputs, func(a, b provenanceInput) int { return cmp.Compare(a.Path, b.Path) })
+	out.TreeDigest, out.Inputs = "sha256:"+got.Digest, &recorder.inputs
+	return out
+}
+
+// inputRecorder records the content digest of each file read to its end, so
+// the per-input digests come from the same read as the tree digest.
+type inputRecorder struct {
+	fs.FS
+	inputs []provenanceInput
+}
+
+func (r *inputRecorder) Open(name string) (fs.File, error) {
+	file, err := r.FS.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	info, err := file.Stat()
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return file, nil
+	}
+	return &recordedFile{File: file, recorder: r, name: name, sum: sha256.New()}, nil
+}
+
+func (r *inputRecorder) ReadLink(name string) (string, error) { return fs.ReadLink(r.FS, name) }
+
+func (r *inputRecorder) Lstat(name string) (fs.FileInfo, error) { return fs.Lstat(r.FS, name) }
+
+type recordedFile struct {
+	fs.File
+	recorder *inputRecorder
+	name     string
+	sum      hash.Hash
+}
+
+func (f *recordedFile) Read(p []byte) (int, error) {
+	n, err := f.File.Read(p)
+	if f.sum == nil {
+		return n, err
+	}
+	f.sum.Write(p[:n])
+	if err == io.EOF {
+		f.recorder.inputs = append(f.recorder.inputs,
+			provenanceInput{Path: f.name, Digest: "sha256:" + hex.EncodeToString(f.sum.Sum(nil))})
+		// A reader may ask again after the end.
+		f.sum = nil
+	}
+	return n, err
+}

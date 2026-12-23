@@ -22,6 +22,7 @@ import (
 type reviewReport struct {
 	SchemaVersion int `json:"schema_version"`
 	view.ReviewDoc
+	Provenance *provenance `json:"provenance,omitempty"`
 }
 
 var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
@@ -54,6 +55,11 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
 	doc, err := review(ctx, flags.Arg(0), flags.Arg(1), *oldLabel, *newLabel, memory)
+	var header *provenance
+	if err == nil {
+		header, err = newProvenance(ctx, flags,
+			provenanceSource{name: "old", dir: flags.Arg(0)}, provenanceSource{name: "new", dir: flags.Arg(1)})
+	}
 	// stop cancels ctx, so read whether the run was interrupted first.
 	interrupted := errors.Is(ctx.Err(), context.Canceled)
 	stop()
@@ -61,7 +67,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return err
 	}
 	doc.Header.Canceled = doc.Header.Canceled || interrupted
-	if err := writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc}); err != nil {
+	if err := writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc, Provenance: header}); err != nil {
 		return err
 	}
 	return reviewExit(doc)

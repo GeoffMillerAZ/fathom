@@ -4,6 +4,7 @@
   "title": "fathom-lang facts (provisional)",
   "type": "object",
   "properties": {
+    "provenance": { "$ref": "#/$defs/Provenance" },
     "schema_version": {
       "const": 1
     },
@@ -87,6 +88,10 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Provenance": {"type": "object", "properties": {"reader_identity": {"$ref": "#/$defs/ReaderIdentity"}, "binary_digest": {"type": "string"}, "binary_digest_unknown": {"type": "string"}, "trees": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceTree"}}}, "required": ["reader_identity", "trees"], "additionalProperties": false},
+    "ReaderIdentity": {"type": "object", "properties": {"library_version": {"type": "string"}, "capability_matrix_digest": {"type": "string"}, "catalog_digest": {"type": "string"}, "options_digest": {"type": "string"}, "digest": {"type": "string"}, "unknown": {"type": "string"}}, "additionalProperties": false},
+    "ProvenanceTree": {"type": "object", "properties": {"name": {"type": "string"}, "tree_digest": {"type": "string"}, "unknown": {"type": "string"}, "inputs": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceInput"}}}, "additionalProperties": false},
+    "ProvenanceInput": {"type": "object", "properties": {"path": {"type": "string"}, "path_unknown": {"type": "string"}, "digest": {"type": "string"}}, "required": ["digest"], "additionalProperties": false},
     "DeclaredVersion": {
       "description": "A written version declaration with its source span, or a gap with a reason.",
       "type": "object",

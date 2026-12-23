@@ -154,7 +154,9 @@ module "credential_shaped" {
 	if repeated, _, code := runCmd(t, "sbom", "-root", root); code != 0 || repeated != wire {
 		t.Fatal("bill bytes changed on repeat")
 	}
-	checkGolden(t, "sbom.json", []byte(wire))
+	pinProvenanceForGolden(t)
+	pinned, _, _ := runCmd(t, "sbom", "-root", root)
+	checkGolden(t, "sbom.json", []byte(pinned))
 }
 
 func TestSBOMEmptyTreeIsComplete(t *testing.T) {
@@ -483,6 +485,29 @@ func TestSBOMCredentialShapedPathStaysOutOfWire(t *testing.T) {
 	}
 	want := sbomProperty{"fathom:withheld", `{"source":{"line":2},"reason":"credential-shaped-evidence"}`}
 	assertSBOMWithheldReceipt(t, doc, want)
+	assertSBOMWithheldInputPath(t, doc)
+}
+
+// A withheld input path says why it is absent.
+func assertSBOMWithheldInputPath(t *testing.T, doc sbomDocument) {
+	t.Helper()
+	for _, p := range doc.Metadata.Properties {
+		if p.Name != "fathom:provenance" {
+			continue
+		}
+		var header provenance
+		if err := json.Unmarshal([]byte(p.Value), &header); err != nil {
+			t.Fatal(err)
+		}
+		if len(header.Trees) != 1 || header.Trees[0].Inputs == nil || len(*header.Trees[0].Inputs) != 1 {
+			t.Fatalf("provenance does not list the one input: %s", p.Value)
+		}
+		if in := (*header.Trees[0].Inputs)[0]; in.Path != "" || in.PathUnknown != "credential-shaped-path" || in.Digest == "" {
+			t.Fatalf("withheld input path carries no reason: %+v", in)
+		}
+		return
+	}
+	t.Fatal("the bill has no provenance property")
 }
 
 func readSBOMCredentialControl(t *testing.T, root, token string) sbomDocument {
