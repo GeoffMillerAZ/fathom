@@ -33,7 +33,9 @@ import (
 const (
 	// exitMemory is the exit status of a child whose watchdog found it past its memory limit. No other path exits with it.
 	exitMemory = 75
-	// memoryPoll is how often the child's watchdog reads the runtime's memory.
+	// exitOrphan is the exit status of a child whose watchdog found its parent gone. Nobody is left to read it.
+	exitOrphan = 76
+	// memoryPoll is how often the child's watchdog reads the runtime's memory and looks for its parent.
 	memoryPoll = 100 * time.Millisecond
 	// killedNotePrefix starts the one note of a file whose read ended the child or passed its time.
 	killedNotePrefix = "read-killed: "
@@ -79,7 +81,8 @@ func OwnsInterrupt(ctx context.Context) context.Context {
 // status of its own once the process holds more than memory bytes.
 func Serve[T any](ctx context.Context, memory uint64, in io.Reader, out io.Writer,
 	open func(hdr Header) (read func(context.Context, string) (Entry[T], error), done func(), err error)) error {
-	watchMemory(memory, func() { os.Exit(exitMemory) })
+	parent := os.Getppid()
+	watch(memory, func() bool { return os.Getppid() != parent }, os.Exit)
 	br := bufio.NewReaderSize(in, 1<<20)
 	bw := bufio.NewWriterSize(out, 1<<20)
 	enc := json.NewEncoder(bw)
@@ -133,17 +136,22 @@ func Serve[T any](ctx context.Context, memory uint64, in io.Reader, out io.Write
 	}
 }
 
-// watchMemory polls the runtime's memory about every memoryPoll and calls exit once the process holds more than
-// limit bytes from the operating system (the runtime's Sys less what it has handed back). It is the child's own
+// watch polls about every memoryPoll and calls exit once the process holds more than limit bytes from the operating
+// system (the runtime's Sys less what it has handed back), or once its parent is gone. Memory is the child's own
 // limit: the parent cannot read a child's memory without a platform call, and a child past its limit has little
-// time left to be asked.
-func watchMemory(limit uint64, exit func()) {
+// time left to be asked. A child stuck in a read never sees the end of its standard input, so without the second
+// test it would outlive a killed parent. A platform that never changes the parent id keeps only the memory limit.
+func watch(limit uint64, orphaned func() bool, exit func(int)) {
 	var m runtime.MemStats
 	var poll func()
 	poll = func() {
+		if orphaned() {
+			exit(exitOrphan)
+			return
+		}
 		runtime.ReadMemStats(&m)
 		if m.Sys-m.HeapReleased > limit {
-			exit()
+			exit(exitMemory)
 			return
 		}
 		time.AfterFunc(memoryPoll, poll) // a timer callback, so no goroutine of this package outlives the run

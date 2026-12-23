@@ -141,8 +141,8 @@ func TestParserBomb(t *testing.T) {
 			case "balanced.js":
 				deadline = "1s" // well under what the read takes, so a fast machine still passes it
 			case "deep.tf":
-				// The memory cap must end this read, and a slow machine needs more than 5s to reach it.
-				deadline, bound = "60s", 75*time.Second
+				// The memory cap must end this read, and a slow machine needs more than 5s to reach it. 30s is the most a read may take.
+				deadline, bound = "30s", 45*time.Second
 			}
 			files, code, raw, stderr := runBatch(t, "-root", root, "-deadline", deadline, "-max-memory", "512MiB", name, "after.go")
 			if took := time.Since(start); took > bound {
