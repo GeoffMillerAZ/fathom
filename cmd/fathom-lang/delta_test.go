@@ -205,3 +205,23 @@ func TestDeltaParametersGolden(t *testing.T) {
 		t.Error("-parameters with -schema was accepted")
 	}
 }
+
+// A side that cannot be read says why without the absolute path of the root.
+func TestDeltaReadErrorsHoldNoLocalPath(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.go"), []byte("package p\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "dir.go"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"a.go", "nope.go"}, {"nope.go", "a.go"}, {"a.go", "dir.go"}} {
+		out, stderr, _ := runCmd(t, "delta", "-root", root, args[0], args[1])
+		if !strings.Contains(out, `_error":"`) && !strings.Contains(out, `_error": "`) {
+			t.Fatalf("%v: no read error: %s %s", args, out, stderr)
+		}
+		if strings.Contains(out, filepath.Base(root)) || strings.Contains(stderr, filepath.Base(root)) {
+			t.Errorf("%v holds the root: %s %s", args, out, stderr)
+		}
+	}
+}

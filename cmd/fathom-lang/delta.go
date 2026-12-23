@@ -208,12 +208,12 @@ func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, 
 		}
 		f, err := os.Open(file)
 		if err != nil {
-			return lang.Result{Incomplete: true}, nil, classified, err.Error()
+			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)
 		}
 		defer f.Close()
 		src, err = io.ReadAll(io.LimitReader(f, lang.DefaultMaxFileBytes+1))
 		if err != nil {
-			return lang.Result{Incomplete: true}, nil, classified, err.Error()
+			return lang.Result{Incomplete: true}, nil, classified, pathlessError(err)
 		}
 	}
 	result, src, err := extractDeltaSnapshot(ctx, reader, classified, src)
