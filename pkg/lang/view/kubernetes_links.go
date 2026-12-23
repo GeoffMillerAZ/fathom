@@ -91,6 +91,10 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			out = append(out, row)
 			continue
 		}
+		// A selector keeps what it links beside what it cannot tell.
+		if row.Reason != "" {
+			out = append(out, row)
+		}
 		row.Status, row.Reason = "linked", ""
 		for _, endpoint := range endpoints {
 			row.To = &endpoint
@@ -325,6 +329,10 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 			return nil, "target-not-in-tree"
 		}
 	}
+	// A selector of a custom kind that is named Service has no known meaning.
+	if site.edge == "selects" && owner.fields["group"] != "" {
+		return nil, "not-read"
+	}
 	namespaceOnly := strings.HasSuffix(site.edge, "-namespace-selector")
 	peer := sites[k8sSiteKey{id.entity, strings.TrimSuffix(id.field, ".podSelector") + ".namespaceSelector"}]
 	if namespaceOnly {
@@ -347,6 +355,8 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 	var unplaced bool
 	// A selected pod whose Namespace is not in the tree may or may not match.
 	var namespaceAbsent bool
+	// A custom kind with a pod template may or may not run those pods.
+	var custom bool
 	for _, candidate := range objects {
 		if namespaceOnly {
 			if !candidate.coreKind("Namespace") {
@@ -395,6 +405,10 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		} else if candidateNS != namespace {
 			continue
 		}
+		if site.edge == "selects" && !candidate.workload() {
+			custom = true
+			continue
+		}
 		if candidate.unreadable {
 			return nil, "unreadable"
 		}
@@ -409,7 +423,25 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 	if len(matches) == 0 && namespaceAbsent {
 		return nil, "target-not-in-tree"
 	}
+	// A custom kind that matches is named unknown beside the pods that do.
+	if custom {
+		return matches, "not-read"
+	}
 	return matches, ""
+}
+
+// workload reports whether the object is of a kind known to run the pods of its
+// template: a built-in group, an Argo Rollout or an OpenShift DeploymentConfig.
+func (object k8sLinkObject) workload() bool {
+	switch object.fields["group"] {
+	case "", "apps", "batch", "extensions":
+		return true
+	case "argoproj.io":
+		return object.fields["kind"] == "Rollout"
+	case "apps.openshift.io":
+		return object.fields["kind"] == "DeploymentConfig"
+	}
+	return false
 }
 
 func (object k8sLinkObject) coreKind(kind string) bool {

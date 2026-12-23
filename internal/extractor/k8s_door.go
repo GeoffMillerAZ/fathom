@@ -59,7 +59,7 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 			incomplete = append(incomplete, fmt.Sprintf("unkeyed document at line %d", chunk.lineStart))
 		}
 		if legacyErr == nil && owner != "" {
-			legacyErr = readK8sDoorExisting(&out, legacy, service, relPath, owner, chunk)
+			legacyErr = readK8sDoorExisting(&out, legacy, service, relPath, owner, chunk, root)
 		}
 		return true
 	}

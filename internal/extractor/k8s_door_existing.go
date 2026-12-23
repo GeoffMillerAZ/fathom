@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+
+	"gopkg.in/yaml.v3"
 )
 
 var k8sDoorExistingExtractor = sync.OnceValues(func() (*DocExtractor, error) {
@@ -13,7 +15,7 @@ var k8sDoorExistingExtractor = sync.OnceValues(func() (*DocExtractor, error) {
 
 // Reuse the incumbent declaration paths for the existing Service selector
 // and local resource references. Ingestion still uses its original route.
-func readK8sDoorExisting(out *DocResult, reader *DocExtractor, service, path, owner string, chunk k8sChunk) error {
+func readK8sDoorExisting(out *DocResult, reader *DocExtractor, service, path, owner string, chunk k8sChunk, root *yaml.Node) error {
 	doc, err := reader.ExtractDoc(service, path, []byte(chunk.text))
 	if err != nil {
 		return err
@@ -21,6 +23,8 @@ func readK8sDoorExisting(out *DocResult, reader *DocExtractor, service, path, ow
 	offset := chunk.lineStart - 1
 	docSite := "incumbent." + strconv.Itoa(chunk.lineStart) + "."
 	r := k8sSourceRefs{out: out, owner: owner}
+	// The API ignores the selector of an ExternalName Service.
+	external := k8sYScalar(k8sYGet(root, "kind")) == "Service" && k8sYScalar(k8sYGet(root, "spec", "type")) == "ExternalName"
 	for i, reference := range doc.Refs {
 		if reference.From != owner {
 			continue
@@ -41,7 +45,7 @@ func readK8sDoorExisting(out *DocResult, reader *DocExtractor, service, path, ow
 		r.reference(reference.Edge, reference.To, "entity-name", reference.Line)
 	}
 	for i, reference := range doc.CrossFile {
-		if reference.Edge != "selects" || reference.From != owner {
+		if external || reference.Edge != "selects" || reference.From != owner {
 			continue
 		}
 		reference.Line += offset
