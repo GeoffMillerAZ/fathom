@@ -1,0 +1,32 @@
+{
+  "validator": "validate.py",
+  "jsonschema": "4.26.0",
+  "schema": "bom-1.6.schema.json",
+  "schema_sha256": "18f57f7482593bad9f21b4feed09084640cbeff419d62ad5090c5ceccca5b37d",
+  "documents": [
+    {
+      "name": "axios",
+      "sha256": "58ceaf2231e13e1213cbc7626c4c7d2dfd5cdc5e021540261082407d53ffc6b5"
+    },
+    {
+      "name": "caddy",
+      "sha256": "942755c2e58e28e8852f11825a20dc1efb976163dda264542da964eaeec9baa1"
+    },
+    {
+      "name": "cli",
+      "sha256": "183ec2be5a00114a4e026df3f874e79ba58380ce17ee9d616a837f76a5f84a67"
+    },
+    {
+      "name": "fixture-imports",
+      "sha256": "1890646b61c8ee3e93ee1af66c34c7271be0caeb19c5fa1de35ce358c9f9290b"
+    },
+    {
+      "name": "stylelint",
+      "sha256": "3b0655b1051df9706085cc7ee5f52362c678c0abecb7fd2f0a564982f8b3625e"
+    },
+    {
+      "name": "webpack-dev-server",
+      "sha256": "a6b67c37b32b020a6ae5ac7634a0ff6e71a56c443b40d635b31466dad0eb88b5"
+    }
+  ]
+}

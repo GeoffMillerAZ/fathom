@@ -1,0 +1,7 @@
+[
+  {"subject": "axios", "repository": "axios/axios", "revision": "b2cb45d5a533a5465c99559b16987e4d5fc08cbc", "ecosystem": "npm"},
+  {"subject": "caddy", "repository": "caddyserver/caddy", "revision": "0d98caea58f794f88e709b1bef2880996a471bca", "ecosystem": "go"},
+  {"subject": "cli", "repository": "cli/cli", "revision": "2f28d66fec4786d7e0fe6e549407932b73435b81", "ecosystem": "go"},
+  {"subject": "stylelint", "repository": "stylelint/stylelint", "revision": "e60149251e9cc353eda4ddf840b3ed6020cba80b", "ecosystem": "npm"},
+  {"subject": "webpack-dev-server", "repository": "webpack/webpack-dev-server", "revision": "bcb3725ce40fadae133b78a5b7abbf70eef87031", "ecosystem": "npm"}
+]

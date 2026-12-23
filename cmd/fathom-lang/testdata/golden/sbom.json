@@ -19,7 +19,15 @@
       },
       {
         "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"main.go\",\"reason\":\"missing-config\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
         "value": "{\"path\":\"main.go\",\"reason\":\"outside-inventory-dialects\"}"
+      },
+      {
+        "name": "fathom:coverage-stop",
+        "value": "{\"path\":\"main.go\",\"reason\":\"unresolved-alias\"}"
       },
       {
         "name": "fathom:coverage-stop",
@@ -30,8 +38,12 @@
         "value": "{\"path\":\"nested/Dockerfile\",\"reason\":\"input-capability-unproven\"}"
       },
       {
+        "name": "fathom:implied-import-count",
+        "value": "0"
+      },
+      {
         "name": "fathom:scope",
-        "value": "written inventory inputs in Dockerfile, Compose, Kubernetes, GitHub Actions, Terraform and Helm"
+        "value": "written inventory inputs in Dockerfile, Compose, Kubernetes, GitHub Actions, Terraform and Helm, and language packages that source files import directly. No transitive package is listed."
       },
       {
         "name": "fathom:withheld",

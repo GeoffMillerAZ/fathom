@@ -8,9 +8,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
+	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/export"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -20,6 +23,8 @@ const sbomUsage = `usage:
 
 Emit CycloneDX 1.6 JSON for external inputs the inventory observes. Each
 component carries written evidence. The composition names coverage stops.
+Language packages that source files import are components with their import
+sites. The list holds direct written imports and no transitive package.
 
 With -statement, wrap the document in an unsigned in-toto v1 Statement whose
 subjects are the files read, each with its SHA-256. A refusal prints nothing
@@ -70,7 +75,13 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
 	files, skipped, _ := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
+	imports, dependencyStops, skipped, err := sbomImports(ctx, repo.FS(), files, skipped)
+	if err != nil {
+		return err
+	}
 	input := sbomInput(view.Inventory(files), files, skipped, states)
+	input.Imports = imports
+	input.Stops = append(input.Stops, dependencyStops...)
 	header, err := newProvenance(ctx, flags, provenanceSource{dir: *root})
 	if err != nil {
 		return err
@@ -172,4 +183,50 @@ func sbomInput(inventory []view.InventoryEntry, files []view.FileResult, skipped
 		in.Stops = append(in.Stops, stop)
 	}
 	return in
+}
+
+// sbomImports reads the dependencies of files and returns their external imports, the coverage stops of the
+// source files the reader did not finish, and skipped with the reader's own stops.
+func sbomImports(ctx context.Context, repo fs.FS, files []view.FileResult, skipped []linkSkip) ([]export.Import, []export.CoverageStop, []linkSkip, error) {
+	var inputs []deps.Input
+	for _, file := range files {
+		if file.Err == "" || file.Err == "unreadable" && file.Path != "." {
+			inputs = append(inputs, deps.Input{Path: file.Path})
+		}
+	}
+	imports := []export.Import{}
+	if len(inputs) == 0 {
+		return imports, nil, skipped, nil
+	}
+	reader, err := deps.New()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	dependencies, readStops := readFactsDependencies(ctx, reader, repo, inputs)
+	var stops []export.CoverageStop
+	for _, file := range dependencies {
+		// The inventory owns the coverage of its own dialects, and they import no language package.
+		switch file.Dialect {
+		case "dockerfile", "docker-compose", "kubernetes", "github-actions", "terraform", "helm":
+			continue
+		}
+		var codes []string
+		for _, unknown := range file.Unknowns {
+			codes = append(codes, string(unknown.Code))
+		}
+		if len(codes) == 0 && !file.Complete {
+			codes = []string{"dependency-incomplete"}
+		}
+		slices.Sort(codes)
+		for _, code := range slices.Compact(codes) {
+			stops = append(stops, export.CoverageStop{Path: file.Path, Reason: code})
+		}
+		for _, edge := range file.Edges {
+			if edge.Resolution == deps.ResolvedExternal && (edge.Kind == deps.KindImport || edge.Kind == deps.KindInclude) {
+				imports = append(imports, export.Import{Path: file.Path, Line: edge.Line,
+					URL: edge.PackageURL, Withheld: edge.PackageWithheld, Implied: edge.Implied})
+			}
+		}
+	}
+	return imports, stops, append(skipped, readStops...), nil
 }

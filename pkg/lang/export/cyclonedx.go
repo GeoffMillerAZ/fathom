@@ -78,6 +78,9 @@ type Input struct {
 	Inventory []InventoryEntry
 	// Stops are the paths the read did not cover. Callers drop duplicates: the writer does not merge them.
 	Stops []CoverageStop
+	// Imports are the external imports of the source files. Nil means imports were not read, and the document
+	// then covers the inventory only.
+	Imports []Import
 	// Provenance is the provenance header as JSON. Empty writes no fathom:provenance property.
 	Provenance string
 }
@@ -169,11 +172,18 @@ func BuildCycloneDX(in Input) BOM {
 	for id, sites := range groups {
 		bom.Components = append(bom.Components, sbomComponentFor(id, sites))
 	}
-	slices.SortFunc(bom.Components, func(a, b BOMComponent) int {
+	sortComponents(bom.Components)
+	if in.Imports != nil {
+		AddImportEvidence(&bom, in.Imports)
+	}
+	return bom
+}
+
+func sortComponents(components []BOMComponent) {
+	slices.SortFunc(components, func(a, b BOMComponent) int {
 		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Group, b.Group),
 			cmp.Compare(a.Name, b.Name), cmp.Compare(a.Version, b.Version), cmp.Compare(a.BOMRef, b.BOMRef))
 	})
-	return bom
 }
 
 type sbomLocation struct {

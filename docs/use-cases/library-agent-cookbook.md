@@ -506,7 +506,7 @@ Each key has a `domain` (`set`, `class`, `range`, `span` or `digest`) and an `ab
 
 ## 21. Which third-party components does this tree declare
 
-`sbom` (provisional) writes the inventory's external inputs as a CycloneDX 1.6 document: a container image or an action is a component with the line that wrote it, and the document says which files it could not cover. `sbom -statement` wraps the same document in an unsigned in-toto v1 Statement whose subjects are the files read, each with its SHA-256. It prints nothing and names its reason when a subject path is withheld or no file was read.
+`sbom` (provisional) writes the inventory's external inputs as a CycloneDX 1.6 document: a container image or an action is a component with the line that wrote it, and the document says which files it could not cover. A language package that a source file imports is one component per package URL without its subpath, and its `evidence.occurrences` lists each import's file and line. An external import with no URL is counted in `fathom:import-withheld` by reason. `sbom -statement` wraps the same document in an unsigned in-toto v1 Statement whose subjects are the files read, each with its SHA-256. It prints nothing and names its reason when a subject path is withheld or no file was read.
 
 ```sh recipe=sbom
 fathom-lang sbom
@@ -514,7 +514,7 @@ fathom-lang sbom
 
 On this tree: containers `golang` (1.22, `Dockerfile` line 1), `alpine` (`Dockerfile` line 3) and `example/web` (1.0, `deploy/deployment.yaml` line 10), and the actions `checkout` and `y`. Each `evidence.occurrences` entry is a file and a line that names the component. A component has a `version` only when one is written: `alpine`, `checkout` and `y` have none and a `fathom:version-reason` property of `no-exact-written-version`, instead of a guessed one.
 
-**Unknown here.** `compositions` is `incomplete` when any file is a coverage stop: the `fathom:coverage-stop` properties in `metadata` list each file with a reason (`outside-inventory-dialects` for a Python or Go file, `input-capability-unproven` for a dialect whose input read is `partial`, `unclassified` for `notes.xyz`). A component list is the components written in the files that were covered, not the whole bill of materials: language package pins, lock files and anything built from a variable are not in it.
+**Unknown here.** `compositions` is `incomplete` when any file is a coverage stop: the `fathom:coverage-stop` properties in `metadata` list each file with a reason (`outside-inventory-dialects` for a Python or Go file, `input-capability-unproven` for a dialect whose input read is `partial`, `unclassified` for `notes.xyz`). A dependency file the reader did not finish is a coverage stop with the reader's code. A component list is what was written and read, not the whole bill of materials: transitive packages and anything built from a variable are not in it.
 
 ## 22. What does this file load, and what depends on it
 

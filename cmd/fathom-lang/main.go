@@ -197,7 +197,7 @@ and a digest. -check FILE (provisional) validates a stored facts output against 
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 Its coverage (provisional) says per resource file whether a missing resource may be stated.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
-fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
+fathom-lang sbom (provisional) exports observed inventory inputs and directly imported packages as CycloneDX 1.6 with source lines and coverage.
 With -sarif (provisional) review and boundaries print SARIF 2.1.0, what they could not decide as kind "open".
 With -base DIR -diff FILE (provisional) review applies a unified diff to DIR in memory and reviews the result, so a
 patch is checked before it touches the tree. Nothing is written. A hunk applies only at its stated line with its

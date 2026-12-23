@@ -25,6 +25,12 @@ var ErrNoSubject = errors.New("no-subject: no input file was read")
 
 FUNCTIONS
 
+func AddImportEvidence(bom *BOM, imports []Import)
+    AddImportEvidence adds one component per package URL without its subpath,
+    with the sites that import it. An import without a URL is counted by reason
+    and makes the composition incomplete. An implied import is only counted.
+    It states no judgement about any package.
+
 func SafePath(path string) string
     SafePath returns path, or the empty string when path carries a
     credential-shaped literal. Callers that write a path outside the document
@@ -120,10 +126,24 @@ type CoverageStop struct {
     CoverageStop is a path or subtree the tree read did not cover, with the
     reason.
 
+type Import struct {
+	Path     string
+	Line     int
+	URL      string
+	Withheld string
+	Implied  bool
+}
+    Import is one external import as a source file wrote it. Exactly one of URL,
+    its package URL, and Withheld, the reason it has none, is set. An implied
+    import was written by no line.
+
 type Input struct {
 	Inventory []InventoryEntry
 	// Stops are the paths the read did not cover. Callers drop duplicates: the writer does not merge them.
 	Stops []CoverageStop
+	// Imports are the external imports of the source files. Nil means imports were not read, and the document
+	// then covers the inventory only.
+	Imports []Import
 	// Provenance is the provenance header as JSON. Empty writes no fathom:provenance property.
 	Provenance string
 }
