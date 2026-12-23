@@ -1,0 +1,16 @@
+{
+  "validator": "validate.py",
+  "jsonschema": "4.26.0",
+  "schema": "bom-1.6.schema.json",
+  "schema_sha256": "18f57f7482593bad9f21b4feed09084640cbeff419d62ad5090c5ceccca5b37d",
+  "documents": [
+    {
+      "name": "empty",
+      "sha256": "787061cd88cb1532b1a5d3fa314e261a4d4f0edf7f0e95a03c3f44ed480be690"
+    },
+    {
+      "name": "inputs",
+      "sha256": "9c2beb1f15ceaab9a6fb710b1615d9e90a322e33e1e3832e9f39f391647c0744"
+    }
+  ]
+}

@@ -19,6 +19,16 @@ const KindOpen = "open"
 
 FUNCTIONS
 
+func SafePath(path string) string
+    SafePath returns path, or the empty string when path carries a
+    credential-shaped literal. Callers that write a path outside the document
+    use it, so the check is the writer's.
+
+func WriteCycloneDX(w io.Writer, in Input) error
+    WriteCycloneDX writes the CycloneDX 1.6 document of in as indented JSON.
+    Credential-shaped references and paths are withheld, and the bytes are the
+    same for the same input.
+
 func WriteSARIF(w io.Writer, run Run) error
     WriteSARIF writes run as a SARIF 2.1.0 log with one run. A run with no
     results has an empty results array, so it differs from a run that did not
@@ -26,6 +36,107 @@ func WriteSARIF(w io.Writer, run Run) error
 
 
 TYPES
+
+type BOM struct {
+	Schema       string           `json:"$schema"`
+	BomFormat    string           `json:"bomFormat"`
+	SpecVersion  string           `json:"specVersion"`
+	Version      int              `json:"version"`
+	Metadata     BOMMetadata      `json:"metadata"`
+	Components   []BOMComponent   `json:"components"`
+	Compositions []BOMComposition `json:"compositions"`
+}
+    BOM is a CycloneDX 1.6 document.
+
+func BuildCycloneDX(in Input) BOM
+    BuildCycloneDX returns the document WriteCycloneDX writes.
+
+type BOMComponent struct {
+	Type       string        `json:"type"`
+	BOMRef     string        `json:"bom-ref"`
+	Group      string        `json:"group,omitempty"`
+	Name       string        `json:"name"`
+	Version    string        `json:"version,omitempty"`
+	PURL       string        `json:"purl,omitempty"`
+	Hashes     []BOMHash     `json:"hashes,omitempty"`
+	Evidence   BOMEvidence   `json:"evidence"`
+	Properties []BOMProperty `json:"properties"`
+}
+    BOMComponent is one declared external input, grouped by identity.
+
+type BOMComposition struct {
+	Aggregate string `json:"aggregate"`
+}
+    BOMComposition states whether the components are the complete inventory.
+
+type BOMEvidence struct {
+	Occurrences []BOMOccurrence `json:"occurrences"`
+}
+    BOMEvidence lists the written places a component occurs.
+
+type BOMHash struct {
+	Alg     string `json:"alg"`
+	Content string `json:"content"`
+}
+    BOMHash is a content hash of a component.
+
+type BOMMetadata struct {
+	Properties []BOMProperty `json:"properties"`
+}
+    BOMMetadata carries the scope and the coverage facts as properties.
+
+type BOMOccurrence struct {
+	Location string `json:"location"`
+	Line     int    `json:"line"`
+}
+    BOMOccurrence is one written place: a path and a line.
+
+type BOMProperty struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+    BOMProperty is a name and value pair in the fathom namespace.
+
+type CoverageStop struct {
+	Path    string
+	Reason  string
+	Subtree bool
+}
+    CoverageStop is a path or subtree the tree read did not cover, with the
+    reason.
+
+type Input struct {
+	Inventory []InventoryEntry
+	// Stops are the paths the read did not cover. Callers drop duplicates: the writer does not merge them.
+	Stops []CoverageStop
+	// Provenance is the provenance header as JSON. Empty writes no fathom:provenance property.
+	Provenance string
+}
+    Input is what WriteCycloneDX documents: the written inventory and the
+    coverage stops of one tree read.
+
+type InputSite struct {
+	Path   string `json:"path"`
+	Entity string `json:"entity"`
+	Fact   string `json:"fact"`
+	Line   int    `json:"line"`
+}
+    InputSite is the written place of one input occurrence. Its JSON form is the
+    fathom:source-site property.
+
+type InventoryEntry struct {
+	Kind       string
+	Reference  string
+	PinClass   string
+	ValueClass string
+	Registry   string
+	Repository string
+	Constraint string
+	Source     InputSite
+}
+    InventoryEntry is one declared external input. An empty Reference means
+    the reference was withheld. Kind is one of image, github-actions-use,
+    terraform-module, terraform-provider or helm-chart.
 
 type Result struct {
 	RuleID string

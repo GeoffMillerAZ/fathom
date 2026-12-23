@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/export"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -197,7 +198,7 @@ func TestSBOMCompositionRequiresCompleteInputEvidence(t *testing.T) {
 			if tc.skip != "" {
 				skips = append(skips, linkSkip{Path: ".", Reason: tc.skip})
 			}
-			doc := projectSBOM(nil, files, skips, states)
+			doc := export.BuildCycloneDX(sbomInput(nil, files, skips, states))
 			want := "complete"
 			if tc.want != "" {
 				want = "incomplete"
@@ -241,7 +242,7 @@ func TestSBOMCredentialShapesStayOutOfWire(t *testing.T) {
 				Kind: view.InputTerraformModule, Reference: tc.reference, PinClass: "unknown",
 				Source: view.InputSite{Path: "main.tf", Entity: "module.example", Fact: "terraform.module.source", Line: 2},
 			}
-			doc := projectSBOM([]view.InventoryEntry{item}, nil, nil, nil)
+			doc := export.BuildCycloneDX(sbomInput([]view.InventoryEntry{item}, nil, nil, nil))
 			wire, err := json.Marshal(doc)
 			if err != nil {
 				t.Fatal(err)
@@ -260,7 +261,7 @@ func TestSBOMCredentialShapesStayOutOfWire(t *testing.T) {
 			}
 			matched := false
 			for _, property := range doc.Metadata.Properties {
-				matched = matched || property == (sbomProperty{"fathom:withheld-count", want})
+				matched = matched || property == (export.BOMProperty{Name: "fathom:withheld-count", Value: want})
 			}
 			if !matched {
 				t.Fatalf("expected withheld count %s: %s", want, wire)
@@ -313,11 +314,11 @@ func TestSBOMKeepsWrittenActionRefsAndBlake3Hash(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("sbom exit %d: %s", code, stderr)
 	}
-	var doc sbomDocument
+	var doc export.BOM
 	if err := json.Unmarshal([]byte(wire), &doc); err != nil {
 		t.Fatal(err)
 	}
-	byName := map[string]sbomComponent{}
+	byName := map[string]export.BOMComponent{}
 	for _, component := range doc.Components {
 		byName[component.Name] = component
 	}
@@ -333,7 +334,7 @@ func TestSBOMKeepsWrittenActionRefsAndBlake3Hash(t *testing.T) {
 	}
 	if got := byName["team/base"]; got.Version != "blake3:"+digest ||
 		got.PURL != "pkg:docker/team/base@blake3:"+digest+"?repository_url=registry.example" ||
-		len(got.Hashes) != 1 || got.Hashes[0] != (sbomHash{"BLAKE3", digest}) {
+		len(got.Hashes) != 1 || got.Hashes[0] != (export.BOMHash{Alg: "BLAKE3", Content: digest}) {
 		t.Errorf("image lost its written digest, hash or package URL: %+v", got)
 	}
 }
@@ -349,19 +350,19 @@ func TestSBOMPreservesWrittenPinWhenWorkflowPURLIsWithheld(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("sbom exit %d: %s", code, stderr)
 	}
-	var doc sbomDocument
+	var doc export.BOM
 	if err := json.Unmarshal([]byte(wire), &doc); err != nil {
 		t.Fatal(err)
 	}
 	if len(doc.Components) != 2 {
 		t.Fatalf("components = %d, want both written references", len(doc.Components))
 	}
-	byVersion := map[string]sbomComponent{}
+	byVersion := map[string]export.BOMComponent{}
 	for _, component := range doc.Components {
 		byVersion[component.Version] = component
 	}
 	workflow, ok := byVersion[commit]
-	reason := sbomProperty{"fathom:purl-reason", "locator-form-not-admitted"}
+	reason := export.BOMProperty{Name: "fathom:purl-reason", Value: "locator-form-not-admitted"}
 	if !ok || workflow.PURL != "" || !slices.Contains(workflow.Properties, reason) {
 		t.Errorf("workflow lost its written commit or PURL withholding reason: %+v", workflow)
 	}
@@ -391,7 +392,7 @@ func TestSBOMWithholdsCredentialShapeAtPathSegment(t *testing.T) {
 			if strings.Contains(wire, token) {
 				t.Fatal("SBOM wire contained the full synthetic token")
 			}
-			var doc sbomDocument
+			var doc export.BOM
 			if err := json.Unmarshal([]byte(wire), &doc); err != nil {
 				t.Fatal(err)
 			}
@@ -422,14 +423,14 @@ func TestSBOMWithholdsAWSShapeAndKeepsOrdinaryLocator(t *testing.T) {
 	if strings.Contains(wire, token) {
 		t.Fatal("SBOM wire contained the synthetic credential")
 	}
-	var doc sbomDocument
+	var doc export.BOM
 	if err := json.Unmarshal([]byte(wire), &doc); err != nil {
 		t.Fatal(err)
 	}
 	if len(doc.Components) != 1 || doc.Components[0].Name != ordinary {
 		t.Fatal("the adjacent ordinary locator must be the only component")
 	}
-	var withheld []sbomProperty
+	var withheld []export.BOMProperty
 	for _, property := range doc.Metadata.Properties {
 		if property.Name == "fathom:withheld" {
 			withheld = append(withheld, property)
@@ -466,7 +467,7 @@ func TestSBOMWithholdsCredentialShapedProviderEntity(t *testing.T) {
 	if len(doc.Components) != 1 || doc.Components[0].Name != ordinary {
 		t.Fatal("the adjacent ordinary provider must be the only component")
 	}
-	want := sbomProperty{"fathom:withheld", `{"source":{"path":"main.tf","line":3},"reason":"credential-shaped-reference"}`}
+	want := export.BOMProperty{Name: "fathom:withheld", Value: `{"source":{"path":"main.tf","line":3},"reason":"credential-shaped-reference"}`}
 	assertSBOMWithheldReceipt(t, doc, want)
 }
 
@@ -483,13 +484,13 @@ func TestSBOMCredentialShapedPathStaysOutOfWire(t *testing.T) {
 	if len(doc.Components) != 0 {
 		t.Fatal("the credential-shaped occurrence must be withheld")
 	}
-	want := sbomProperty{"fathom:withheld", `{"source":{"line":2},"reason":"credential-shaped-evidence"}`}
+	want := export.BOMProperty{Name: "fathom:withheld", Value: `{"source":{"line":2},"reason":"credential-shaped-evidence"}`}
 	assertSBOMWithheldReceipt(t, doc, want)
 	assertSBOMWithheldInputPath(t, doc)
 }
 
 // A withheld input path says why it is absent.
-func assertSBOMWithheldInputPath(t *testing.T, doc sbomDocument) {
+func assertSBOMWithheldInputPath(t *testing.T, doc export.BOM) {
 	t.Helper()
 	for _, p := range doc.Metadata.Properties {
 		if p.Name != "fathom:provenance" {
@@ -510,7 +511,7 @@ func assertSBOMWithheldInputPath(t *testing.T, doc sbomDocument) {
 	t.Fatal("the bill has no provenance property")
 }
 
-func readSBOMCredentialControl(t *testing.T, root, token string) sbomDocument {
+func readSBOMCredentialControl(t *testing.T, root, token string) export.BOM {
 	t.Helper()
 	wire, stderr, code := runCmd(t, "sbom", "-root", root)
 	if code != 0 {
@@ -519,7 +520,7 @@ func readSBOMCredentialControl(t *testing.T, root, token string) sbomDocument {
 	if strings.Contains(wire, token) {
 		t.Fatal("SBOM wire contained the synthetic credential shape")
 	}
-	var doc sbomDocument
+	var doc export.BOM
 	if err := json.Unmarshal([]byte(wire), &doc); err != nil {
 		t.Fatal(err)
 	}
@@ -529,7 +530,7 @@ func readSBOMCredentialControl(t *testing.T, root, token string) sbomDocument {
 	return doc
 }
 
-func assertSBOMWithheldReceipt(t *testing.T, doc sbomDocument, want sbomProperty) {
+func assertSBOMWithheldReceipt(t *testing.T, doc export.BOM, want export.BOMProperty) {
 	t.Helper()
 	found := 0
 	for _, receipt := range doc.Metadata.Properties {
