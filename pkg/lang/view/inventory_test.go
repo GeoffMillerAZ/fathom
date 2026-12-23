@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -95,5 +96,43 @@ func TestInventoryKeepsWrittenConstraintsAtTheirOwnLines(t *testing.T) {
 	}
 	if got := Inventory(files); !reflect.DeepEqual(got, want) {
 		t.Fatalf("inventory = %#v, want %#v", got, want)
+	}
+}
+
+func TestInventoryReportsUnknownForWhatItDidNotRead(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { reader.Close() })
+	for _, tc := range []struct {
+		name, path, src string
+		want            []string
+	}{
+		{"incomplete terraform", "main.tf", "module \"x\" {\n  source = \"a/b/c\"\n  count = (\n  version = \"1.0.0\"\n}\n",
+			[]string{"2 terraform-module a/b/c unknown"}},
+		{"dockerfile sources", "Dockerfile", "# syntax=docker/dockerfile:1.4\nFROM alpine AS base\nFROM scratch\n" +
+			"COPY --from=base /a /b\nCOPY --from=0 /a /b\nCOPY --from=nginx:1.25 /x /y\n" +
+			"RUN --mount=type=bind,from=golang:1.22,target=/g true\n" +
+			"COPY --from=scratch /a /b\nRUN --mount=from=scratch,target=/s true\n" +
+			"COPY --from=1 /a /b\nCOPY --from=5 /a /b\nRUN --mount=from=-1,target=/n true\n",
+			[]string{"1 image  unknown", "2 image alpine untagged", "6 image  unknown", "7 image  unknown"}},
+		{"provider blocks", "main.tf", "provider \"google\" {}\nprovider \"google\" {\n  alias = \"b\"\n}\n" +
+			"provider \"aws\" {}\nprovider \"terraform\" {}\nterraform {\n  required_providers {\n    aws = { source = \"hashicorp/aws\" }\n  }\n}\n",
+			[]string{"1 terraform-provider  unknown", "9 terraform-provider hashicorp/aws unpinned"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := reader.Extract(t.Context(), lang.File{Path: tc.path, Src: []byte(tc.src)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, e := range Inventory([]FileResult{{Path: tc.path, Result: result}}) {
+				got = append(got, fmt.Sprintf("%d %s %s %s", e.Source.Line, e.Kind, e.Reference, e.PinClass))
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("inventory = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

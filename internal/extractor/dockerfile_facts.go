@@ -233,7 +233,16 @@ func (d *dockerFacts) sourceLink(edge, raw string, line int) {
 	}
 	parent, named := d.aliases[strings.ToLower(raw)]
 	if index, err := strconv.Atoi(raw); err == nil {
+		// An index never names an image, so one with no earlier stage says so.
+		if index < 0 || index >= len(d.stages)-1 {
+			d.unknown(d.owner(), edge, "", "stage-index", line)
+			return
+		}
 		parent, named = index, true
+	}
+	if raw == "scratch" && (!named || parent >= len(d.stages)-1) {
+		d.unknown(d.owner(), edge, "", "builtin-scratch", line)
+		return
 	}
 	if named && parent < 0 {
 		d.unknown(d.owner(), edge, "", "ambiguous-stage", line)

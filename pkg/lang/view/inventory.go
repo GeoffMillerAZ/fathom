@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"io/fs"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
@@ -28,7 +29,8 @@ type InputSite struct {
 }
 
 // InventoryEntry is one declared external input. PinClass describes the
-// written evidence. An empty Reference means the reference was withheld.
+// written evidence. An empty Reference means the reference was withheld or
+// not read.
 type InventoryEntry struct {
 	Kind       InputKind `json:"kind"`
 	Reference  string    `json:"reference"`
@@ -83,8 +85,12 @@ func Inventory(files []FileResult) []InventoryEntry {
 
 func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
 	switch file.Result.Dialect {
-	case "dockerfile", "docker-compose", "kubernetes", "github-actions":
-	case "terraform", "helm":
+	case "dockerfile":
+		out = appendDockerUnknowns(out, file)
+	case "docker-compose", "kubernetes", "github-actions":
+	case "terraform":
+		return appendProviderBlocks(appendConstraintInventory(out, file), file)
+	case "helm":
 		return appendConstraintInventory(out, file)
 	default:
 		return out
@@ -117,6 +123,46 @@ func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
 				}
 			}
 		}
+	}
+	return out
+}
+
+// appendDockerUnknowns lists the images the reader saw named but did not read:
+// an external frontend, and a from= that names no earlier stage.
+func appendDockerUnknowns(out []InventoryEntry, file FileResult) []InventoryEntry {
+	for _, open := range file.Result.Unresolved {
+		switch open.Edge {
+		case "docker.copy_from", "docker.mount_from":
+			if open.Reason == "ambiguous-stage" || open.Reason == "stage-index" || open.Reason == "builtin-scratch" {
+				continue
+			}
+		case "docker.frontend":
+		default:
+			continue
+		}
+		out = append(out, InventoryEntry{Kind: InputImage, PinClass: "unknown",
+			Source: InputSite{Path: file.Path, Entity: open.From, Fact: open.Edge, Line: open.Line}})
+	}
+	return out
+}
+
+// appendProviderBlocks lists a configured provider that this file does not
+// require. Another file of the module may require it, so it reads unknown.
+func appendProviderBlocks(out []InventoryEntry, file FileResult) []InventoryEntry {
+	seen := map[string]bool{"provider.terraform": true}
+	for _, fact := range file.Result.Facts {
+		if fact.Key == "terraform.provider.source" {
+			// The entity can carry the file's scope ahead of "provider.".
+			seen[fact.Entity[max(0, strings.LastIndex(fact.Entity, "provider.")):]] = true
+		}
+	}
+	for _, symbol := range file.Result.Symbols {
+		if symbol.Kind != "TerraformProvider" || seen[symbol.Name] {
+			continue
+		}
+		seen[symbol.Name] = true
+		out = append(out, InventoryEntry{Kind: InputTerraformProvider, PinClass: "unknown",
+			Source: InputSite{Path: file.Path, Entity: symbol.Name, Fact: "terraform.provider", Line: symbol.Line}})
 	}
 	return out
 }
@@ -193,6 +239,8 @@ func appendConstraintInventory(out []InventoryEntry, file FileResult) []Inventor
 			declarations[fact.Entity]++
 		}
 	}
+	// A read that missed part of the file cannot show that no constraint is written.
+	whole := !file.Result.Incomplete && file.Result.SyntaxErrorCount == 0
 	for _, fact := range file.Result.Facts {
 		kind := constrainedInputKind(file.Result.Dialect, fact.Key)
 		if kind == "" || fact.Line <= 0 {
@@ -202,7 +250,7 @@ func appendConstraintInventory(out []InventoryEntry, file FileResult) []Inventor
 			Source: InputSite{Path: file.Path, Entity: fact.Entity, Fact: fact.Key, Line: fact.Line}}
 		if ranges := constraints[fact.Entity]; declarations[fact.Entity] == 1 && fact.Value != "" {
 			switch {
-			case len(ranges) == 0 && kind != InputHelmChart && !selectors[fact.Entity]:
+			case len(ranges) == 0 && whole && kind != InputHelmChart && !selectors[fact.Entity]:
 				entry.PinClass = "unpinned"
 			case len(ranges) == 1 && ranges[0].Value != "":
 				entry.PinClass, entry.Constraint = "constraint", ranges[0].Value
