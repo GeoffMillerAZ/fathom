@@ -22,16 +22,17 @@ import (
 )
 
 type factsReport struct {
-	SchemaVersion       int                   `json:"schema_version"`
-	Files               []factsFile           `json:"files"`
-	Resources           []resourceResult      `json:"resources"`
-	Inventory           []view.InventoryEntry `json:"inventory"`
-	Dependencies        []deps.FileDeps       `json:"dependencies"`
-	Links               []view.Link           `json:"links"`
-	DeferredLinks       int                   `json:"deferred_link_sites"`
-	UnavailableSections []factState           `json:"unavailable_sections"`
-	FilesRead           int                   `json:"files_read"`
-	Skipped             []linkSkip            `json:"skipped"`
+	SchemaVersion       int                    `json:"schema_version"`
+	Files               []factsFile            `json:"files"`
+	Resources           []resourceResult       `json:"resources"`
+	Inventory           []view.InventoryEntry  `json:"inventory"`
+	Dependencies        []deps.FileDeps        `json:"dependencies"`
+	Links               []view.Link            `json:"links"`
+	DeclaredVersions    []view.DeclaredVersion `json:"declared_versions"`
+	DeferredLinks       int                    `json:"deferred_link_sites"`
+	UnavailableSections []factState            `json:"unavailable_sections"`
+	FilesRead           int                    `json:"files_read"`
+	Skipped             []linkSkip             `json:"skipped"`
 }
 
 type factsFile struct {
@@ -61,8 +62,8 @@ type factsUnknown struct {
 const factsUsage = `usage:
   fathom-lang facts [-root DIR] [-values]
 
-Compose written facts, inventory, direct dependencies, link disclosures and
-resources into one JSON policy input. -values includes only resource fields
+Compose written facts, inventory, direct dependencies, link disclosures,
+declared language and tool versions and resources into one JSON policy input. -values includes only resource fields
 the source reader admits. The document identifies unavailable sections.
 `
 
@@ -122,6 +123,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		report.Dependencies = dependencies
 		report.Skipped = append(report.Skipped, stops...)
 	}
+	report.DeclaredVersions = view.ReadDeclaredVersions(versionFiles(repo, files, skipped, limits))
 	report.Resources = factsResources(ctx, repo, files, cfg, limits, memory)
 	for _, row := range report.Resources {
 		if row.Error != "" {
@@ -288,6 +290,38 @@ func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult,
 		case !row.Result.Inapplicable:
 			out = append(out, resourceResult{Path: file.Path, Result: row.Result.Set})
 		}
+	}
+	return out
+}
+
+// versionFiles loads the bytes of the files that can declare a version.
+func versionFiles(repo *os.Root, files []view.FileResult, skipped []linkSkip, limits linkLimits) []view.VersionFile {
+	// A tree read that listed no file returns its skips only beside the files.
+	if len(files) == 0 {
+		for _, skip := range skipped {
+			files = append(files, view.FileResult{Path: skip.Path, Err: skip.Reason})
+		}
+	}
+	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
+	out := make([]view.VersionFile, 0, len(files))
+	for _, file := range files {
+		row := view.VersionFile{Path: file.Path, Dialect: file.Result.Dialect, Err: file.Err}
+		switch file.Result.Skipped {
+		case lang.SkipOversize, lang.SkipNotLinked, lang.SkipBusy, lang.SkipDeadline:
+			row.Err = file.Result.Skipped
+		}
+		// Version control metadata is never part of the tree being read.
+		if row.Err == "vcs-metadata" {
+			continue
+		}
+		if row.Err == "" && view.DeclaresVersions(row.Path, row.Dialect) {
+			src, err := budget.readFile(repo, row.Path)
+			if err != nil {
+				row.Err = "unread"
+			}
+			row.Src = src
+		}
+		out = append(out, row)
 	}
 	return out
 }

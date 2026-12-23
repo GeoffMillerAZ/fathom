@@ -472,7 +472,7 @@ git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
 
 ## 20. One document to write a policy check from
 
-`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given.
+`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the declared language and tool versions, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given.
 
 ```sh recipe=facts
 fathom-lang facts
@@ -480,7 +480,7 @@ fathom-lang facts
 
 A check reads the section it needs. An unpinned base image is a `Dockerfile` fact `image.pin_class` that is not `digest`: here line 1 is `tag` and line 3 is `untagged`. The workflow's `actions/checkout@v4` on line 10 has `gha.uses.pin_class` `unknown`, and the same line is in that file's `unresolved` list with the reason `tag-or-branch`: a policy must treat it as unknown, and the helper that fails on a movable pin must not read it as a pass. `links` holds the three sites the reader could not place (two remote actions and the kustomize resource `missing.yaml`), and the Terraform bucket carries the classes `literal` for `bucket` and `reference` for `acl` with its value absent.
 
-**Unknown here.** `unavailable_sections` names every section the document does not carry. Today it is `checks` (`unmeasured`, `syntax-check-view-not-published`): the document has no syntax-check result, so an absent `checks` is not a clean one, and nothing here proves a file parses. `files_read` and `skipped` bound the whole document (`.git` is `vcs-metadata`, `notes.xyz` is `unclassified`), and each file's `capabilities` array gives the state of every capability for its dialect, so `deps: partial` or `unresolved: unmeasured` says how far to trust the section. A policy that reports "no violation" from a document with a stop is reporting a floor.
+**Unknown here.** A `declared_versions` row holds a written constraint with its position, or a `reason` for the gap. Two rows that disagree are both listed. GitHub Actions reads `service-unversioned`, and no version is inferred from syntax. `unavailable_sections` names every section the document does not carry. Today it is `checks` (`unmeasured`, `syntax-check-view-not-published`): the document has no syntax-check result, so an absent `checks` is not a clean one, and nothing here proves a file parses. `files_read` and `skipped` bound the whole document (`.git` is `vcs-metadata`, `notes.xyz` is `unclassified`), and each file's `capabilities` array gives the state of every capability for its dialect, so `deps: partial` or `unresolved: unmeasured` says how far to trust the section. A policy that reports "no violation" from a document with a stop is reporting a floor.
 
 ## 21. Which third-party components does this tree declare
 

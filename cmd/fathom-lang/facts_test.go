@@ -274,6 +274,52 @@ func TestFactsGuideExamplesMatchProofFixtures(t *testing.T) {
 	}
 }
 
+func TestFactsDeclaredVersions(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "go.mod", "module x\n\ngo 1.22\n")
+	write(t, root, ".python-version", "3.12\n")
+	write(t, root, "main.tf", "locals {}\n")
+	write(t, root, ".terraform.lock.hcl", "provider \"registry.example/a/b\" {\n  version = \"1.2.0\"\n}\n")
+	wire, stderr, code := runCmd(t, "facts", "-root", root)
+	// The two dot files have no single dialect, which facts reports as a skip.
+	if code != 1 {
+		t.Fatalf("facts exit %d: %s", code, stderr)
+	}
+	if err := validator(t, "facts")([]byte(wire)); err != nil {
+		t.Fatalf("document does not validate: %v", err)
+	}
+	var report factsReport
+	if err := json.Unmarshal([]byte(wire), &report); err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, row := range report.DeclaredVersions {
+		got = append(got, row.Path+" "+row.Constraint+row.Reason)
+	}
+	want := []string{"go.mod 1.22", ".python-version 3.12", " undeclared", ".terraform.lock.hcl 1.2.0"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("declared versions %q, want %q", got, want)
+	}
+}
+
+func TestFactsVersionFilesKeepSkips(t *testing.T) {
+	reasons := func(files []view.VersionFile) []string {
+		out := []string{}
+		for _, row := range view.ReadDeclaredVersions(files) {
+			out = append(out, row.Reason)
+		}
+		return slices.Compact(out)
+	}
+	limit := []linkSkip{{Path: ".", Reason: "inventory-limit", Subtree: true}}
+	if got := reasons(versionFiles(nil, nil, limit, defaultTreeLimits())); !slices.Equal(got, []string{"incomplete-tree"}) {
+		t.Errorf("a truncated inventory read %q", got)
+	}
+	vcs := []linkSkip{{Path: ".git", Reason: "vcs-metadata", Subtree: true}}
+	if got := reasons(versionFiles(nil, nil, vcs, defaultTreeLimits())); len(got) != 0 {
+		t.Errorf("version control metadata read %q", got)
+	}
+}
+
 func TestFactsEmptyTreeAndUsage(t *testing.T) {
 	wire, stderr, code := runCmd(t, "facts", "-root", t.TempDir())
 	if code != 0 || stderr != "" {

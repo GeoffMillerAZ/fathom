@@ -153,7 +153,8 @@ func TestSuperviseClosure(t *testing.T) {
 
 // HLP-1 (CH-D5, ESCALATE-26 Q1): the door's budget is pkg/lang's and does not grow. pkg/lang/view holds the
 // forbidden set out, and its closure is pkg/lang's closure plus view itself and nothing else, so a consumer of
-// view links one package more than a pkg/lang-only consumer. It imports pkg/lang and the standard library only.
+// view links one package more than a pkg/lang-only consumer. It imports pkg/lang, the standard library
+// and the manifest parsers below, which pkg/lang already links (LBU-6).
 func TestViewClosure(t *testing.T) {
 	const self = "github.com/geoffmilleraz/fathom/pkg/lang/view"
 	viewPkgs := goListDeps(t, "./view", self)
@@ -180,11 +181,14 @@ func TestViewClosure(t *testing.T) {
 		t.Fatalf("go list ./view: %v", err)
 	}
 	for _, imp := range strings.Fields(string(out)) {
-		if imp == "github.com/geoffmilleraz/fathom/pkg/lang" {
+		switch imp {
+		case "github.com/geoffmilleraz/fathom/pkg/lang",
+			"github.com/hashicorp/hcl/v2", "github.com/hashicorp/hcl/v2/hclsyntax", "github.com/zclconf/go-cty/cty",
+			"github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3":
 			continue
 		}
 		if strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {
-			t.Errorf("pkg/lang/view imports %s: only pkg/lang and the standard library are allowed", imp)
+			t.Errorf("pkg/lang/view imports %s: it is not in the allowed set", imp)
 		}
 	}
 }

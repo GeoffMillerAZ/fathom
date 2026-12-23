@@ -6,7 +6,7 @@
 //
 // Provisional: fields and functions may change in a minor release until the
 // LP-8 readings pass and one release has shipped (CH-D5). The package imports
-// pkg/lang and the standard library only. Its closure is pkg/lang's plus this
+// pkg/lang, the standard library and manifest parsers pkg/lang already links. Its closure is pkg/lang's plus this
 // package, so a consumer of view links one package more than a consumer of
 // pkg/lang alone.
 //
@@ -14,5 +14,6 @@
 // never guessed: a lookup the Result cannot decide answers StatusUnknown, and
 // a Touched set says it is incomplete. Nothing here reads a file or adds text a
 // Result does not already carry, except Slice, which returns the caller's own
-// bytes to the caller.
+// bytes to the caller, and ReadDeclaredVersions, which returns version literals
+// from the bytes the caller supplies.
 package view

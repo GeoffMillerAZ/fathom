@@ -7,15 +7,17 @@ into an outline of the file (Outline) and joins source links across the results
 of one tree (Links).
 
 Provisional: fields and functions may change in a minor release until the LP-8
-readings pass and one release has shipped (CH-D5). The package imports pkg/lang
-and the standard library only. Its closure is pkg/lang's plus this package,
-so a consumer of view links one package more than a consumer of pkg/lang alone.
+readings pass and one release has shipped (CH-D5). The package imports pkg/lang,
+the standard library and manifest parsers pkg/lang already links. Its closure is
+pkg/lang's plus this package, so a consumer of view links one package more than
+a consumer of pkg/lang alone.
 
 A symbol has a known span when EndLine >= Line > 0. A symbol without one
 is never guessed: a lookup the Result cannot decide answers StatusUnknown,
 and a Touched set says it is incomplete. Nothing here reads a file or adds text
 a Result does not already carry, except Slice, which returns the caller's own
-bytes to the caller.
+bytes to the caller, and ReadDeclaredVersions, which returns version literals
+from the bytes the caller supplies.
 
 CONSTANTS
 
@@ -105,6 +107,10 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 FUNCTIONS
 
+func DeclaresVersions(name, dialect string) bool
+    DeclaresVersions reports whether ReadDeclaredVersions reads the bytes of
+    this file. A caller need not load the others.
+
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
 
@@ -141,6 +147,28 @@ func WriteLines[R json.Marshaler](w io.Writer, rows []R) error
 
 
 TYPES
+
+type DeclaredVersion struct {
+	Dialects   []string `json:"dialects"`
+	Path       string   `json:"path,omitempty"`
+	Key        string   `json:"key,omitempty"`
+	Constraint string   `json:"constraint,omitempty"`
+	Line       int      `json:"line,omitempty"`
+	StartByte  int      `json:"start_byte,omitempty"`
+	EndByte    int      `json:"end_byte,omitempty"`
+	Reason     string   `json:"reason,omitempty"`
+}
+    DeclaredVersion is one written version declaration, or a gap. A gap has a
+    Reason and no Constraint. Line, StartByte and EndByte locate the written
+    value and are zero when the gap has no position.
+
+func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion
+    ReadDeclaredVersions returns every version the files declare, for the
+    language and tool dialects of bands A and B. Declarations that disagree
+    are all returned. A dialect present in the tree with no declaration and no
+    other gap reads as one gap. When a file of unknown dialect was not read,
+    every dialect with no row reads incomplete-tree, present or not. Nothing is
+    inferred from the syntax a file uses.
 
 type DeltaCounts struct {
 	Added     int            `json:"added"`
@@ -1025,6 +1053,15 @@ type TreeSkip struct {
 }
     TreeSkip identifies a path the tree read could not finish. Subtree means the
     inventory could not or deliberately did not enumerate that directory.
+
+type VersionFile struct {
+	Path    string
+	Dialect string
+	Src     []byte
+	Err     string
+}
+    VersionFile is one file of a tree. Dialect is the reader's answer, "" when
+    it has none. Err names why Src could not be read.
 
 type WindowPlan struct {
 	// Line and Size are the request.

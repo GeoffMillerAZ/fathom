@@ -190,6 +190,7 @@ with -engine and name the export with -file. The command prints SQL without open
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
+Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
 fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
 fathom-lang review (provisional) composes one JSON document for a change between two directory trees from the
 treedelta, delta, inventory and resource views: header (labels, file counts, refusals, limits hit and every skipped
