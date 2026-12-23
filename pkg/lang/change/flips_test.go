@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -87,5 +88,15 @@ func TestFindFlipsReadsOnceAndSaysWhatItSkipped(t *testing.T) {
 	}
 	if len(got.Gaps) != 2 || got.Gaps[0].Path != "link/Dockerfile" {
 		t.Errorf("gaps %+v", got.Gaps)
+	}
+}
+
+// A stage whose image was not read at a step is not an absent site there.
+func TestFindFlipsGivesAnUnreadStageItsReason(t *testing.T) {
+	file := func(body string) fstest.MapFS { return fstest.MapFS{"Dockerfile": {Data: []byte(body)}} }
+	got := flipLines(findPins(file("FROM golang@sha256:"+strings.Repeat("a", 64)+"\n"),
+		file("ARG B\nFROM ${B}\n"), file("FROM golang:3\n")))
+	if want := "golang#1 yes>no(0,2] 1-1:build-arg-value"; !slices.Contains(got, want) {
+		t.Errorf("got %q, want %q among them", got, want)
 	}
 }

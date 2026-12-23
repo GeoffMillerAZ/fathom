@@ -192,7 +192,9 @@ func follow(key siteKey, reads []stepRead) Site {
 		}
 		reason := at.Reason
 		if !ok {
-			reason = read.why(key.path)
+			if reason = read.why(key.path); reason == reasonSiteAbsent {
+				reason = read.unnamed(key)
+			}
 		}
 		if n := len(site.Unknown); n > 0 && site.Unknown[n-1].Last == i-1 && site.Unknown[n-1].Reason == reason {
 			site.Unknown[n-1].Last = i
@@ -213,6 +215,19 @@ func (s stepRead) why(name string) string {
 			return reasonSiteAbsent
 		}
 	}
+}
+
+// unnamed is why a named site is not at a step: a pin of its entity whose name
+// was not read may be it. With none, the site is absent.
+func (s stepRead) unnamed(key siteKey) string {
+	out := ""
+	for k, r := range s.sites {
+		// The least reason, so that map order decides nothing.
+		if k.path == key.path && k.entity == key.entity && k.name == "" && r.Answer == Unknown && (out == "" || r.Reason < out) {
+			out = r.Reason
+		}
+	}
+	return cmp.Or(out, reasonSiteAbsent)
 }
 
 // step reads the files of one tree that the predicate asks for. It does not
