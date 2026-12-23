@@ -1,0 +1,6 @@
+[
+  {"subject": "argoproj-argo-cd", "repository": "argoproj/argo-cd", "revision": "b8494f6a75b9693b375183113bb59b03481337e0"},
+  {"subject": "kubeflow-manifests", "repository": "kubeflow/manifests", "revision": "f544906db87fa8af14f49a2dfabc7baa59ca4f93"},
+  {"subject": "kubernetes-examples", "repository": "kubernetes/examples", "revision": "22934a040acbb0c0aa103023ccbd871507bf17f6"},
+  {"subject": "GoogleCloudPlatform-microservices-demo", "repository": "GoogleCloudPlatform/microservices-demo", "revision": "097f332bca595d1fa12c1550cf993467bbf5dab3"}
+]

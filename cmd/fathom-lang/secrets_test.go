@@ -137,7 +137,10 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 	s = at("kubernetes")
 	add("kubernetes", "k8s/deployment.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: app\n  annotations:\n    "+s.plant("high-entropy", "note"+v+": %s")+
 		"\nspec:\n  template:\n    spec:\n      containers:\n        - name: app\n          image: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/app:2")+
-		"\n          env:\n            - name: TOKEN\n              "+s.plant("forge-token", "value: %s")+"\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: s\nstringData:\n  "+s.plant("cloud-key", "key"+v+": %s")+"\n")
+		"\n          env:\n            - name: TOKEN\n              "+s.plant("forge-token", "value: %s")+
+		"\n            - name: DB_PASSWORD"+v+"\n              "+s.plant("cloud-key", "value: %s")+
+		"\n            - name: "+s.plant("high-entropy", "%s=x")+"\n              value: x\n          envFrom:\n            - secretRef:\n                name: app-env"+
+		"\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: s\nstringData:\n  "+s.plant("cloud-key", "key"+v+": %s")+"\n")
 	s = at("helm")
 	add("helm", "chart/Chart.yaml", "apiVersion: v2\nname: chart\nversion: 0.1.0\ndependencies:\n  - name: dep\n    version: 1.0.0\n    "+s.bare("repository: ", "https", "charts.example.test")+"\n")
 	add("helm", "chart/values.yaml", s.plant("cloud-key", "apiKey"+v+": %s")+"\n"+s.plant("high-entropy", "blob"+v+": %s")+"\n"+s.bare("dsn"+v+": ", "postgres", "db.example.test/app")+"\n")
@@ -279,6 +282,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go")},
 		"schema":       {r("schema", "extract")},
 		"rows":         {r("rows")},
+		"keys":         {r("keys")},
 		"dialects":     {r("dialects")},
 		"capabilities": {r("capabilities")},
 		"resources": {r("resources", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-declarations", "-root", root, "infra/main.tf"),
@@ -303,7 +307,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 // secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
 // LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14 Cargo.toml:6 Dockerfile:1,2,3,4,5,6 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,22 k8s/kustomization.yaml:3,6,10 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14 Cargo.toml:6 Dockerfile:1,2,3,4,5,6 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29 k8s/kustomization.yaml:3,6,10 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",

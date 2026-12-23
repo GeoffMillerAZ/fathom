@@ -114,6 +114,17 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	defer cancel()
 	limits := defaultTreeLimits()
 	files, skipped, count := readTreeFiles(ctx, repo, limits, memory)
+	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
+	for i, file := range files {
+		if file.Err != "" || file.Result.Dialect != "generic-json" || file.Result.Skipped != "" {
+			continue
+		}
+		if src, err := budget.readFile(repo, file.Path); err != nil {
+			files[i].Result.Incomplete = true
+		} else {
+			discloseJSONManifest(&files[i].Result, src)
+		}
+	}
 	report, inputs := projectFacts(files, matrix)
 	report.FilesRead, report.Skipped = count, skipped
 	if len(inputs) > 0 {
@@ -218,7 +229,8 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 			}
 		}
 		for _, unknown := range result.Unresolved {
-			if admittedPolicyFact(result.Dialect, unknown.Edge) || result.Dialect == "dockerfile" && unknown.Edge == "docker.from" {
+			if admittedPolicyFact(result.Dialect, unknown.Edge) || result.Dialect == "dockerfile" && unknown.Edge == "docker.from" ||
+				result.Dialect == "generic-json" && unknown.Edge == "k8s.env" {
 				row.Unresolved = append(row.Unresolved, factsUnknown{unknown.From, unknown.Edge, unknown.Reason, unknown.Line})
 			}
 		}
@@ -235,6 +247,9 @@ func admittedPolicyFact(dialect, key string) bool {
 		return true
 	case "gha.uses.reference", "gha.uses.pin_class", "gha.workflow.permissions", "gha.job.permissions":
 		return dialect == "github-actions"
+	}
+	if strings.HasPrefix(key, "k8s.env.") || strings.HasPrefix(key, "k8s.envfrom.") {
+		return dialect == "kubernetes"
 	}
 	return dialect == "github-actions" && strings.HasSuffix(key, ".grant") &&
 		(strings.HasPrefix(key, "gha.workflow.permissions.") || strings.HasPrefix(key, "gha.job.permissions."))

@@ -1,0 +1,25 @@
+list.yaml env PodTemplate/t containers.c 0 A literal
+list.yaml envfrom Pod/p containers.c 0 config-reference
+list.yaml object Pod/p containers.c 0 settings
+workloads.yaml env CronJob/nightly containers.job 0 MODE literal
+workloads.yaml env Deployment/sandbox/web containers.app 0 BASE literal
+workloads.yaml env Deployment/sandbox/web containers.app 1 DB_PASSWORD literal
+workloads.yaml env Deployment/sandbox/web containers.app 10 FROM_FIELD field-reference
+workloads.yaml env Deployment/sandbox/web containers.app 11 FROM_RESOURCE field-reference
+workloads.yaml env Deployment/sandbox/web containers.app 12 BOTH unknown
+workloads.yaml env Deployment/sandbox/web containers.app 14 MERGED literal
+workloads.yaml env Deployment/sandbox/web containers.app 2 TEMPLATE literal
+workloads.yaml env Deployment/sandbox/web containers.app 3 URL expression
+workloads.yaml env Deployment/sandbox/web containers.app 4 ESCAPED literal
+workloads.yaml env Deployment/sandbox/web containers.app 5 OPEN literal
+workloads.yaml env Deployment/sandbox/web containers.app 6 EMPTY literal
+workloads.yaml env Deployment/sandbox/web containers.app 7 NOTHING literal
+workloads.yaml env Deployment/sandbox/web containers.app 8 FROM_SECRET secret-reference
+workloads.yaml env Deployment/sandbox/web containers.app 9 FROM_CONFIG config-reference
+workloads.yaml env Deployment/sandbox/web containers.sidecar 0 SHARED literal
+workloads.yaml env Deployment/sandbox/web initContainers.init 0 SHARED literal
+workloads.yaml envfrom Deployment/sandbox/web containers.app 0 secret-reference
+workloads.yaml envfrom Deployment/sandbox/web containers.app 1 config-reference
+workloads.yaml envfrom Deployment/sandbox/web containers.app 2 config-reference
+workloads.yaml object Deployment/sandbox/web containers.app 0 app-secret
+workloads.yaml object Deployment/sandbox/web containers.app 1 app-config

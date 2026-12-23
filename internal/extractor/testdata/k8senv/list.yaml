@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Pod
+    metadata: {name: p}
+    spec:
+      containers:
+        - name: c
+          image: example/c:1
+          envFrom:
+            - configMapRef: {name: settings}
+  - apiVersion: v1
+    kind: PodTemplate
+    metadata: {name: t}
+    template:
+      spec:
+        containers:
+          - name: c
+            image: example/c:1
+            env:
+              - {name: A, value: one}

@@ -79,6 +79,11 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 	if original := k8sSplitDocs(src); err == nil && !slices.Equal(original, chunks) {
 		_, incumbent, err = k.extractReport(service, relPath, original, nil)
 	}
+	for _, gap := range out.Unresolved {
+		if strings.HasPrefix(gap.Edge, "k8s.env") && gap.Reason == "unsupported-source-shape" {
+			incomplete = append(incomplete, fmt.Sprintf("unread environment at line %d", gap.Line))
+		}
+	}
 	out.Incomplete = cmp.Or(incumbent, embeddedDiagnostic, why, strings.Join(incomplete, ", "))
 	if err == nil {
 		err = legacyErr
@@ -129,6 +134,7 @@ func readK8sDoorObject(out *DocResult, root *yaml.Node, document k8sDoc, offset 
 		k8sDoorUnknown(out, owner, "k8s.value."+key, "expression", line)
 		k8sDoorExpressionNote(out, line)
 	})
+	readK8sEnvironment(out, root, kind, owner, offset)
 	return owner
 }
 

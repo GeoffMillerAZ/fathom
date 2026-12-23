@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: sandbox}
+spec:
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      initContainers:
+        - name: init
+          image: example/init:1
+          env: &common
+            - {name: SHARED, value: one}
+      containers:
+        - name: app
+          image: example/app:1
+          env:
+            - &base {name: BASE, value: one}
+            - {name: DB_PASSWORD, value: "${DB_PASSWORD}"}
+            - {name: TEMPLATE, value: "{{ .Value }}"}
+            - {name: URL, value: "http://$(BASE)/path"}
+            - {name: ESCAPED, value: "$$(BASE)"}
+            - {name: OPEN, value: "$(not closed"}
+            - {name: EMPTY, value: ""}
+            - {name: NOTHING}
+            - name: FROM_SECRET
+              valueFrom: {secretKeyRef: {name: s, key: k}}
+            - name: FROM_CONFIG
+              valueFrom: {configMapKeyRef: {name: c, key: k}}
+            - name: FROM_FIELD
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: FROM_RESOURCE
+              valueFrom: {resourceFieldRef: {resource: limits.cpu}}
+            - {name: BOTH, value: one, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: "not a name", value: one}
+            - <<: *base
+              name: MERGED
+          envFrom:
+            - secretRef: {name: app-secret}
+            - configMapRef: {name: app-config}
+              prefix: P_
+            - configMapRef: {name: "Not An Object"}
+        - name: sidecar
+          image: example/side:1
+          env: *common
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: nightly}
+spec:
+  schedule: "0 0 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: job
+              image: example/job:1
+              env:
+                - {name: MODE, value: full}
