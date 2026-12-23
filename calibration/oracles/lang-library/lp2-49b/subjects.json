@@ -1,0 +1,23 @@
+[
+  {"subject": "alacritty", "repository": "alacritty/alacritty", "revision": "94e7c8874e526b1e67b349d9ba30ddf81669119e"},
+  {"subject": "axios", "repository": "axios/axios", "revision": "b2cb45d5a533a5465c99559b16987e4d5fc08cbc"},
+  {"subject": "bat", "repository": "sharkdp/bat", "revision": "25f4f96ea3afb6fe44552f3b38ed8b1540ffa1b3"},
+  {"subject": "caddy", "repository": "caddyserver/caddy", "revision": "0d98caea58f794f88e709b1bef2880996a471bca"},
+  {"subject": "cargo", "repository": "rust-lang/cargo", "revision": "66221abdeca2002d318fde6efff516aab091df0e"},
+  {"subject": "cli", "repository": "cli/cli", "revision": "2f28d66fec4786d7e0fe6e549407932b73435b81"},
+  {"subject": "fd", "repository": "sharkdp/fd", "revision": "b19136871310b01500b4f09eadd7387b8476be47"},
+  {"subject": "gitui", "repository": "extrawurst/gitui", "revision": "95e1d4d4324bf1eab34f8100afc7f3ae7e435252"},
+  {"subject": "hugo", "repository": "gohugoio/hugo", "revision": "25edd77351ed79b7d1d576d192f449f2f7d6bd59"},
+  {"subject": "hyperfine", "repository": "sharkdp/hyperfine", "revision": "12fec42098642a19855ead34c8cb1e0be28c8ead"},
+  {"subject": "just", "repository": "casey/just", "revision": "37dc2e490e765b4a54c182b7b35a67f7e09e2049"},
+  {"subject": "nest", "repository": "nestjs/nest", "revision": "985066a0118ab5c31a3a23161d8e61c8afc5d249"},
+  {"subject": "nushell", "repository": "nushell/nushell", "revision": "9d9b5bd62f818f160df11c0e6cea6482fb7459d0"},
+  {"subject": "openlayers", "repository": "openlayers/openlayers", "revision": "88fc44564552176b761dbb9531f9977386d041c0"},
+  {"subject": "pdfjs", "repository": "mozilla/pdf.js", "revision": "0a4153349dc473ba950fc17941c5ca7eda43c1de"},
+  {"subject": "prometheus", "repository": "prometheus/prometheus", "revision": "9ec59baffb547e24f1468a53eb82901e58feabd8"},
+  {"subject": "ripgrep", "repository": "BurntSushi/ripgrep", "revision": "4649aa9700619f94cf9c66876e9549d83420e16c"},
+  {"subject": "starship", "repository": "starship/starship", "revision": "47ccc3603dc20edf4bb59e56b26d19f78a41e770"},
+  {"subject": "stylelint", "repository": "stylelint/stylelint", "revision": "e60149251e9cc353eda4ddf840b3ed6020cba80b"},
+  {"subject": "webpack-dev-server", "repository": "webpack/webpack-dev-server", "revision": "bcb3725ce40fadae133b78a5b7abbf70eef87031"},
+  {"subject": "zola", "repository": "getzola/zola", "revision": "1aa21e0d95a2a7a2ed98bdc9d06f96db82ac66b2"}
+]

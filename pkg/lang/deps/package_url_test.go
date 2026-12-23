@@ -15,10 +15,10 @@ func TestReadPackageURL(t *testing.T) {
 		{"go:github.com/a/b/v2+github.com/a/b/v2", "v2.1.0", "pkg:golang/github.com/a/b/v2@v2.1.0", ""},
 		{"go:github.com/a/b+github.com/a/b/pkg/sub", "v2.0.0+incompatible", "pkg:golang/github.com/a/b@v2.0.0%2Bincompatible#pkg/sub", ""},
 		{"go:github.com/BurntSushi/toml+github.com/BurntSushi/toml", "v1.0.0", "pkg:golang/github.com/BurntSushi/toml@v1.0.0", ""},
-		{"cargo:Serde_json", "1.0.0+x", "pkg:cargo/Serde_json@1.0.0%2Bx", ""},
+		{"cargo:Serde_json", "1.0.0+x", "", "ecosystem-unmeasured"},
 		{"npm:left-pad", "", "", "unpinned"},
 		{"go:github.com/a/b/c", "", "", "unpinned"},
-		{"cargo:serde", "", "", "unpinned"},
+		{"cargo:serde", "", "", "ecosystem-unmeasured"},
 		{"pypi:requests", "1.0.0", "", "ecosystem-unmeasured"},
 		{"node:fs", "", "", "ecosystem-unmeasured"},
 		{"docker:alpine", "sha256:00", "", "ecosystem-unmeasured"},
@@ -27,7 +27,6 @@ func TestReadPackageURL(t *testing.T) {
 		{"npm:@scope", "1.0.0", "", "target-shape"},
 		{"npm:a//b", "1.0.0", "", "target-shape"},
 		{"npm:a/../b", "1.0.0", "", "target-shape"},
-		{"cargo:a/b", "1.0.0", "", "target-shape"},
 	} {
 		url, withheld := ReadPackageURL(tc.to, tc.version)
 		if url != tc.url || withheld != tc.withheld {
@@ -70,7 +69,12 @@ func TestPackageURLsRoundTripReferenceParser(t *testing.T) {
 	seen, count := map[string]bool{}, map[string]int{}
 	for _, r := range record.URLs {
 		url, withheld := ReadPackageURL(r.To, r.Version)
-		if url != r.URL || r.Printed != r.URL || withheld != "" || r.Subject == "" {
+		// LP2-49b moved Cargo to ecosystem-unmeasured. Its recorded URLs stay.
+		want, reason := r.URL, ""
+		if strings.HasPrefix(r.To, "cargo:") {
+			want, reason = "", "ecosystem-unmeasured"
+		}
+		if url != want || r.Printed != r.URL || withheld != reason || r.Subject == "" {
 			t.Errorf("%q %q = %q, %q; recorded %q printed %q", r.To, r.Version, url, withheld, r.URL, r.Printed)
 		}
 		if !seen[r.URL] {

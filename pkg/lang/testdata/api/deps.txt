@@ -170,7 +170,8 @@ func ReadPackageURL(to, version string) (url, withheld string)
     ReadPackageURL reads the package URL of one external target and its pinned
     version. Exactly one result is set. The URL claims the name and version of
     the pin and never the registry, which the target does not carry. Encoding
-    and letter case follow what packageurl-python 0.17.6 prints.
+    and letter case follow what packageurl-python 0.17.6 prints. Only Go and npm
+    met the LP2-49b reading against their native tools.
 
 func WithGoBuildConfig(tree fs.FS, config GoBuildConfig) (fs.FS, error)
     WithGoBuildConfig returns a view of one stable tree for forward Go

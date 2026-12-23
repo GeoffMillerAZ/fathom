@@ -17,10 +17,11 @@ const (
 // ReadPackageURL reads the package URL of one external target and its pinned
 // version. Exactly one result is set. The URL claims the name and version of
 // the pin and never the registry, which the target does not carry. Encoding
-// and letter case follow what packageurl-python 0.17.6 prints.
+// and letter case follow what packageurl-python 0.17.6 prints. Only Go and npm
+// met the LP2-49b reading against their native tools.
 func ReadPackageURL(to, version string) (url, withheld string) {
 	namespace, operand, _ := strings.Cut(to, ":")
-	if namespace != "go" && namespace != "npm" && namespace != "cargo" {
+	if namespace != "go" && namespace != "npm" {
 		return "", withheldEcosystem
 	}
 	if version == "" {
@@ -46,11 +47,6 @@ func ReadPackageURL(to, version string) (url, withheld string) {
 		// The parser lower-cases an npm name and keeps the case of its scope.
 		parts[n-1] = strings.ToLower(parts[n-1])
 		kind, name, sub = "npm", strings.Join(parts[:n], "/"), strings.Join(parts[n:], "/")
-	case "cargo":
-		if strings.Contains(operand, "/") || !purlSegments([]string{operand}) {
-			return "", withheldTargetForm
-		}
-		kind, name = "cargo", operand
 	}
 	url = "pkg:" + kind + "/" + purlEscape(name) + "@" + purlEscape(version)
 	if sub != "" {
