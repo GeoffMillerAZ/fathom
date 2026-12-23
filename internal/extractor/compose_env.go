@@ -185,7 +185,7 @@ func (r *composeEnvReader) envFiles(owner string, node *yaml.Node, indirect bool
 // escape, and the value is defaulted when every variable it reads, those inside
 // a default included, has a default.
 func composeTemplateClass(value string) (class, reason string) {
-	used, required, ok := composeTemplate(value, 0)
+	used, required, ok := composeTemplate(value, 0, nil)
 	switch {
 	case !ok:
 		return "unknown", "invalid-interpolation"
@@ -197,9 +197,18 @@ func composeTemplateClass(value string) (class, reason string) {
 	return "literal", ""
 }
 
+// composeUnbracedLowercase is the state composeTemplate gives a `$name` it must not name.
+const composeUnbracedLowercase = "unbraced-lowercase"
+
 // composeTemplate reports whether value reads a variable, whether one of them
-// has no default, and whether every `${` is well formed.
-func composeTemplate(value string, depth int) (used, required, ok bool) {
+// has no default, and whether every `${` is well formed. A visit that is not
+// nil is told each variable read and what happens where it is not set.
+func composeTemplate(value string, depth int, visit func(name, state string)) (used, required, ok bool) {
+	see := func(name, state string) {
+		if visit != nil {
+			visit(name, state)
+		}
+	}
 	for i := 0; i+1 < len(value); i++ {
 		if value[i] != '$' {
 			continue
@@ -209,6 +218,15 @@ func composeTemplate(value string, depth int) (used, required, ok bool) {
 			i++
 		case composeNameByte(next) && (next < '0' || next > '9'):
 			used, required = true, true
+			n := i + 1
+			for n < len(value) && composeNameByte(value[n]) {
+				n++
+			}
+			if name := value[i+1 : n]; name == strings.ToUpper(name) {
+				see(name, "empty")
+			} else {
+				see(name, composeUnbracedLowercase)
+			}
 		case next == '{':
 			end, open := -1, 0
 			for j := i + 1; j < len(value) && end < 0; j++ {
@@ -237,16 +255,25 @@ func composeTemplate(value string, depth int) (used, required, ok bool) {
 			switch {
 			case body[n:] == "":
 				required = true
+				see(body, "empty")
 			case rest == "":
 				return used, required, false
 			case rest[0] == '-':
-				_, inner, valid := composeTemplate(rest[1:], depth+1)
+				see(body[:n], "defaulted")
+				_, inner, valid := composeTemplate(rest[1:], depth+1, visit)
 				if !valid {
 					return used, required, false
 				}
 				required = required || inner
 			case rest[0] == '?' || rest[0] == '+':
 				required = true
+				see(body[:n], map[byte]string{'?': "required", '+': "alternate"}[rest[0]])
+				// The message or alternate may read variables of its own.
+				if visit != nil {
+					if _, _, valid := composeTemplate(rest[1:], depth+1, visit); !valid {
+						visit("", "")
+					}
+				}
 			default:
 				return used, required, false
 			}

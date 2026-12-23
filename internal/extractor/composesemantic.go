@@ -67,6 +67,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		composeUnknown(result, owner, "compose.merge", "merged-configuration", include.Line)
 		composeIncludeOperands(result, ranges, composeRawField(root, "include"))
 	}
+	readComposeVariables(result, owner, root)
 	services := composeField(root, "services")
 	if services == nil || services.Kind != yaml.MappingNode {
 		return

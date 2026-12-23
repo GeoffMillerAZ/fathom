@@ -70,7 +70,10 @@ func TestLX22ComposeMatchesPinnedConfig(t *testing.T) {
 					}
 				}
 				for _, fact := range result.Facts {
-					if strings.HasPrefix(fact.Key, "image.") || strings.HasPrefix(fact.Key, "compose.") {
+					// The pinned record is the configuration with every variable already substituted, so the facts that
+					// name the variables have no counterpart in it.
+					if strings.HasPrefix(fact.Key, "image.") ||
+						strings.HasPrefix(fact.Key, "compose.") && !strings.HasPrefix(fact.Key, "compose.variable.") {
 						source[composeRecord{file, fact.Entity, "fact", fact.Key, fact.Value}]++
 					}
 				}

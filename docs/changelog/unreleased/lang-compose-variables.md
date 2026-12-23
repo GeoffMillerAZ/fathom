@@ -1,0 +1,3 @@
+### Added
+
+- The facts of a Compose file name every variable its values interpolate, once for each service and once for the rest of the file, as `compose.variable.NAME.unset`: `required` (Compose stops), `empty`, `alternate` or `defaulted`. No default, alternate or message text is read into a fact. A template Compose would refuse, and an unbraced `$name` with a lower-case letter, which may be part of a written password, are an unresolved `compose.variable`. These facts cover interpolation only: a name `environment` passes through reads `inherited` in `compose.env`, and a secret or config read from the environment is not listed here.
