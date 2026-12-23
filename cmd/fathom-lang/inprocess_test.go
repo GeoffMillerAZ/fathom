@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -115,6 +116,11 @@ func TestInProcessEqualsSupervised(t *testing.T) {
 	}
 }
 
+// ranOut reports whether the read of a file says that it reached the deadline.
+func ranOut(f batchFile) bool {
+	return f.Result != nil && slices.ContainsFunc(f.Result.Notes, func(n string) bool { return strings.HasPrefix(n, "read-deadline:") })
+}
+
 // The parser bombs through the in-process path. A bomb outside mayBeIncomplete equals the supervised output.
 func TestInProcessParserBomb(t *testing.T) {
 	shortTimings(t)
@@ -130,8 +136,9 @@ func TestInProcessParserBomb(t *testing.T) {
 			args := []string{"-root", root, "-deadline", deadline, "-max-memory", "512MiB", name, "after.go"}
 			mayBeIncomplete := strings.HasPrefix(name, "deep.") || name == "balanced.js" || name == ".github/workflows/alias.yml"
 			var want []byte
+			var wantFiles []batchFile
 			if !mayBeIncomplete {
-				_, _, want, _ = runBatch(t, args...)
+				wantFiles, _, want, _ = runBatch(t, args...)
 			}
 			onProcessless(t)
 			start := time.Now()
@@ -142,8 +149,10 @@ func TestInProcessParserBomb(t *testing.T) {
 			if code != 0 || len(files) != 2 || files[0].Result == nil || files[1].Result == nil {
 				t.Fatalf("exit %d, %d files: %s", code, len(files), stderr)
 			}
-			if r := files[0].Result; !mayBeIncomplete && !bytes.Equal(raw, want) {
-				t.Errorf("%s differs from the supervised read", name)
+			// On a loaded host either read can reach the deadline. It says so, and then the two may differ.
+			late := ranOut(files[0]) || len(wantFiles) > 0 && ranOut(wantFiles[0])
+			if r := files[0].Result; !mayBeIncomplete && !late && !bytes.Equal(raw, want) {
+				t.Errorf("%s differs from the supervised read: incomplete %t, notes %q", name, r.Incomplete, r.Notes)
 			} else if r.Incomplete && len(r.Notes) == 0 {
 				t.Errorf("%s reads incomplete with no reason", name)
 			}

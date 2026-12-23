@@ -107,8 +107,8 @@ const usage = `usage:
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
-  fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|
-                      deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]
+  fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
+                      closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]

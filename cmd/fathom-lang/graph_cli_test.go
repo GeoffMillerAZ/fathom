@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -310,12 +311,13 @@ func TestGraphVerbsDeterministicGOMAXPROCS(t *testing.T) {
 
 func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	out, _, _ := runGraph(t, "help")
+	unwrapped := regexp.MustCompile(`\|\n +`).ReplaceAllString(out, "|")
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
-		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|\n                      deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]",
+		"fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]",
 		"proven unconditional Go directories", "Other directory dependencies carry directory-dependency",
 	} {
-		if !strings.Contains(out, want) {
+		if !strings.Contains(unwrapped, want) && !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)
 		}
 	}

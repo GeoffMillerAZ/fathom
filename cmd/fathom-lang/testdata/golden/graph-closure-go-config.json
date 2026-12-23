@@ -76,5 +76,50 @@
   "stoppers": [],
   "trusted": [],
   "files_read": 7,
-  "skipped": []
+  "skipped": [],
+  "provenance": {
+    "reader_identity": {
+      "library_version": "\u003cversion\u003e",
+      "capability_matrix_digest": "\u003cdigest\u003e",
+      "catalog_digest": "\u003cdigest\u003e",
+      "options_digest": "\u003cdigest\u003e",
+      "digest": "\u003cdigest\u003e"
+    },
+    "binary_digest": "\u003cdigest\u003e",
+    "trees": [
+      {
+        "tree_digest": "sha256:34e8acae3557b37a93e13824449f84cf432183d8f2fa826b165e542ad579af02",
+        "inputs": [
+          {
+            "path": "dep/a_gen.go",
+            "digest": "sha256:2a70af4e5ce1221785dc26ea0a13bd18a77a48ca625dbb6ded585a1a0d87b767"
+          },
+          {
+            "path": "dep/base.go",
+            "digest": "sha256:080d1c3199e6002af6b93304ea39378e0fc672dc7471c789f15d8062f44e35bb"
+          },
+          {
+            "path": "dep/dep_test.go",
+            "digest": "sha256:b197488e276bc7af8ceb2c1695c55536f7589de02a56214d7b559519a7871446"
+          },
+          {
+            "path": "dep/z_cgo.go",
+            "digest": "sha256:8e07e35aa51ee0f0a7cac1fcd734edcca17bacd3565703e6e4e239dd5dd4ad49"
+          },
+          {
+            "path": "dep/z_linux_amd64.go",
+            "digest": "sha256:42f2a5804f06f72a20d6a2134598d654254c4090303c2a17af03639d0583aaf8"
+          },
+          {
+            "path": "go.mod",
+            "digest": "sha256:5d844ba3e78168506d5f5aad11ceb5e42a69a9e934b752deec2946fe826196e4"
+          },
+          {
+            "path": "p.go",
+            "digest": "sha256:bf3d4ae3cefacadf3cdc2bd2fc69f2028bc331add8861bc88d036b3d9a6385fe"
+          }
+        ]
+      }
+    ]
+  }
 }

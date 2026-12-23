@@ -24,6 +24,7 @@ func TestClosureConfiguredGoScope(t *testing.T) {
 	variant := append(slices.Clone(args), "-go-config", "linux/amd64/cgo0")
 
 	t.Run("configured complete", func(t *testing.T) {
+		pinProvenanceForGolden(t)
 		wire, stderr, code := runGraph(t, append(slices.Clone(variant), "p.go")...)
 		if code != 0 || stderr != "" {
 			t.Fatalf("closure exited %d: %s", code, stderr)

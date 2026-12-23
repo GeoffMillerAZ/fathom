@@ -255,6 +255,8 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 	if !filepath.IsAbs(cat) {
 		cat = filepath.Join(catalog, cat)
 	}
+	storedFacts, _, _ := runCmd(t, "facts", "-root", root)
+	stored := write("facts.json", storedFacts)
 	goTool, err := exec.LookPath("go")
 	if err != nil {
 		t.Fatal(err)
@@ -283,7 +285,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go")},
 		"schema":       {r("schema", "extract")},
 		"rows":         {r("rows")},
-		"keys":         {r("keys")},
+		"keys":         {r("keys"), r("keys", "-check", stored)},
 		"dialects":     {r("dialects")},
 		"capabilities": {r("capabilities")},
 		"resources": {r("resources", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-declarations", "-root", root, "infra/main.tf"),
