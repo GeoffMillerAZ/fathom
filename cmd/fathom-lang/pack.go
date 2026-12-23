@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"io"
+	"path"
 	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/change"
@@ -50,7 +51,7 @@ func (a *packAnchors) Set(arg string) error {
 	if err != nil {
 		return err
 	}
-	*a = append(*a, change.PackAnchor{Path: q.path, Line: q.start, EndLine: q.end})
+	*a = append(*a, change.PackAnchor{Path: path.Clean(q.path), Line: q.start, EndLine: q.end})
 	return nil
 }
 

@@ -338,3 +338,12 @@ func TestPlanPackSharedLineIsStable(t *testing.T) {
 		}
 	}
 }
+
+// A diff that empties a file leaves no line to anchor, which is said and not dropped.
+func TestPlanPackDiffNamesAnEmptiedFile(t *testing.T) {
+	tree := fstest.MapFS{"a.go": {Data: []byte{}}}
+	anchors, gaps, err := DiffAnchors(tree, []byte("--- a/a.go\n+++ b/a.go\n@@ -1,2 +0,0 @@\n-package a\n-\n"))
+	if err != nil || len(anchors) != 0 || !slices.Equal(gaps, []PackGap{{Path: "a.go", Reason: "no-declaration"}}) {
+		t.Fatalf("anchors %v, gaps %v, %v", anchors, gaps, err)
+	}
+}

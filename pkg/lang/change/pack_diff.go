@@ -137,6 +137,9 @@ func DiffAnchors(tree fs.FS, diff []byte) ([]PackAnchor, []PackGap, error) {
 			if len(file[len(file)-1]) == 0 {
 				file = file[:len(file)-1]
 			}
+			if len(file) == 0 {
+				gaps = append(gaps, PackGap{Path: name, Reason: packNoDeclaration})
+			}
 			continue
 		}
 		if !strings.HasPrefix(line, "@@ ") {

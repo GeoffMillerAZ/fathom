@@ -43,3 +43,11 @@ func TestPackMisuse(t *testing.T) {
 		}
 	}
 }
+
+// -at takes the same spellings of a path as at does.
+func TestPackAtReadsADotSlashPath(t *testing.T) {
+	var a packAnchors
+	if err := a.Set("./x/../a.go:3"); err != nil || len(a) != 1 || a[0].Path != "a.go" {
+		t.Fatalf("anchors %+v, %v", a, err)
+	}
+}
