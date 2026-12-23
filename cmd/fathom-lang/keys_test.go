@@ -198,3 +198,85 @@ func TestKeysCatalogListsEveryPackDeclaration(t *testing.T) {
 		}
 	}
 }
+
+func TestKeysCheckValidatesAStoredFactsOutput(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	bad := write("bad.json", `{"schema_version":1,"files":[{"path":"Dockerfile","dialect":"dockerfile",`+
+		`"facts":[{"entity":"e","key":"docker.stage.index","value":"sentinel","line":4}]}]}`)
+	out, stderr, code := runCmd(t, "keys", "-check", bad)
+	if code != 1 || !strings.Contains(out, `"reason":"outside-range"`) || strings.Contains(out+stderr, "sentinel") {
+		t.Fatalf("exit %d: %s%s", code, out, stderr)
+	}
+	if again, _, _ := runCmd(t, "keys", "-check", bad); again != out {
+		t.Fatal("keys -check is not byte-stable")
+	}
+	for _, path := range []string{"", filepath.Join(dir, "none"), write("other.json", `{"sentinel":1}`)} {
+		if out, stderr, code := runCmd(t, "keys", "-check", path); code != 2 || out != "" || strings.Contains(stderr, "sentinel") {
+			t.Errorf("%q: exit %d: %s%s", path, code, out, stderr)
+		}
+	}
+}
+
+// The gate: no fixture output holds a value outside its domain. extract is held
+// too, since facts admits only part of what the readers write.
+func TestKeysCheckPassesEveryCorpusOutput(t *testing.T) {
+	for _, root := range keyCorpus(t) {
+		t.Run(filepath.ToSlash(root), func(t *testing.T) {
+			t.Parallel()
+			facts, stderr, code := runCmd(t, "facts", "-root", root, "-values")
+			if code == 2 {
+				t.Fatalf("facts: %s", stderr)
+			}
+			stored := filepath.Join(t.TempDir(), "facts.json")
+			if err := os.WriteFile(stored, []byte(facts), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if out, stderr, code := runCmd(t, "keys", "-check", stored); code != 0 {
+				t.Errorf("facts exit %d: %s%s", code, out, stderr)
+			} else if err := validator(t, "keys")([]byte(out)); err != nil {
+				t.Errorf("schema: %v", err)
+			}
+			var paths []string
+			if err := fs.WalkDir(os.DirFS(root), ".", func(p string, d fs.DirEntry, err error) error {
+				if err == nil && d.Type().IsRegular() {
+					paths = append(paths, p)
+				}
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			extracted, stderr, code := runCmd(t, append([]string{"extract", "-root", root, "-walk", "-in-process"}, paths...)...)
+			var report struct {
+				Files []fileResult `json:"files"`
+			}
+			if code == 2 || json.Unmarshal([]byte(extracted), &report) != nil {
+				t.Fatalf("extract exit %d: %s", code, stderr)
+			}
+			// The same files in the shape of a stored facts output.
+			var files []factsFile
+			for _, file := range report.Files {
+				if file.Result != nil {
+					files = append(files, factsFile{Path: file.Path, Dialect: file.Result.Dialect, Facts: file.Result.Facts})
+				}
+			}
+			data, err := json.Marshal(factsReport{SchemaVersion: 1, Files: files})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := coverage.ValidateFacts(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, v := range got.Violations {
+				t.Errorf("%s:%d %s %s %s", v.Path, v.Line, v.Dialect, v.Key, v.Reason)
+			}
+		})
+	}
+}

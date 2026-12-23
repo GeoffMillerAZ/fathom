@@ -7,6 +7,9 @@ A Record says how far an analysis stands behind the absence of a fact.
 MeetCoverage is its only composition. A code this package does not recognize
 reads as the weakest: may-hide and Unvouched.
 
+Each key has a value domain and an absence meaning. ValidateFacts holds a stored
+facts output to the domains.
+
 A template is a key with its variable segments named. "[]" after a segment is
 a list index (kustomize.resources[].path covers kustomize.resources.0.path).
 "{name...}" is a written name, which may itself hold dots. The keys readers emit
@@ -24,8 +27,34 @@ const (
 	// TierProvisional marks a key whose spelling may change in a minor release.
 	TierProvisional = "provisional"
 )
+const (
+	DomainSet    = "set"    // one of the listed words
+	DomainClass  = "class"  // one of the listed classes of a value the reader does not repeat
+	DomainRange  = "range"  // a decimal integer from Min to Max
+	DomainSpan   = "span"   // text as written, at a line from 1
+	DomainDigest = "digest" // algorithm:hex, or empty where no digest is written
+)
+    The kinds of value domain.
+
+const (
+	// AbsentNotPresent says the source does not write it. That holds only where
+	// the file's coverage record reads Vouched.
+	AbsentNotPresent = "not_present"
+	// AbsentNotRead says the reader may have passed over it, for the grounds cited.
+	AbsentNotRead = "not_read"
+	// AbsentWithheld says the reader may have held it back on purpose.
+	AbsentWithheld = "withheld"
+)
+    The absence meanings: what a key with no fact says.
+
 
 TYPES
+
+type Absence struct {
+	Meaning string `json:"meaning"`
+	Grounds []Code `json:"grounds"`
+}
+    Absence is what a missing key means. Grounds are may-hide codes of a Record.
 
 type Class string
     Class says whether a ground can hide a fact.
@@ -90,6 +119,14 @@ func Codes() []Code
 func (c Code) Class() Class
     Class returns the code's class. An unrecognized code is MayHide.
 
+type Domain struct {
+	Kind   string   `json:"kind"`
+	Values []string `json:"values,omitempty"`
+	Min    int      `json:"min,omitempty"`
+	Max    int      `json:"max,omitempty"`
+}
+    Domain is what a key's value may be.
+
 type FactCatalog struct {
 	SchemaVersion int `json:"schema_version"`
 	// Digest is "sha256:" and the hex SHA-256 of the compact JSON of Keys.
@@ -113,6 +150,8 @@ type FactKey struct {
 	Surface  string   `json:"surface"`
 	Dialects []string `json:"dialects"`
 	Tier     string   `json:"tier"`
+	Domain   Domain   `json:"domain"`
+	Absent   Absence  `json:"absent"`
 }
     FactKey is one family of keys.
 
@@ -170,4 +209,39 @@ const (
 	Unvouched State = "unvouched" // no claim about absence
 )
     The states, strongest first. Any other value reads as Unvouched.
+
+type Unchecked struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    Unchecked names a file whose facts were not all there to check, and why:
+    error, skipped, incomplete or dialect-not-cataloged.
+
+type Validation struct {
+	SchemaVersion int    `json:"schema_version"`
+	CatalogDigest string `json:"catalog_digest"`
+	// Checked counts the facts and resource attributes held to the catalog.
+	Checked    int         `json:"checked"`
+	Violations []Violation `json:"violations"`
+	Unchecked  []Unchecked `json:"unchecked"`
+}
+    Validation is the result of ValidateFacts, sorted.
+
+func ValidateFacts(data []byte) (*Validation, error)
+    ValidateFacts holds a stored facts output, the JSON of fathom-lang facts,
+    to the catalog's keys and value domains. A resource attribute is held to
+    its key only, since its template is open. An error means data is no facts
+    output.
+
+type Violation struct {
+	Path    string `json:"path"`
+	Dialect string `json:"dialect"`
+	Surface string `json:"surface"`
+	Key     string `json:"key"`
+	Line    int    `json:"line"`
+	// Reason is "unlisted-key" or "outside-" and the domain kind.
+	Reason string `json:"reason"`
+}
+    Violation is the position of a fact the catalog does not admit. It holds no
+    value.
 

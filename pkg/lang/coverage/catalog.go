@@ -4,6 +4,9 @@
 // A Record says how far an analysis stands behind the absence of a fact. MeetCoverage is its only composition. A
 // code this package does not recognize reads as the weakest: may-hide and Unvouched.
 //
+// Each key has a value domain and an absence meaning. ValidateFacts holds a
+// stored facts output to the domains.
+//
 // A template is a key with its variable segments named. "[]" after a segment is
 // a list index (kustomize.resources[].path covers kustomize.resources.0.path).
 // "{name...}" is a written name, which may itself hold dots. The keys readers
@@ -43,6 +46,8 @@ type FactKey struct {
 	Surface  string   `json:"surface"`
 	Dialects []string `json:"dialects"`
 	Tier     string   `json:"tier"`
+	Domain   Domain   `json:"domain"`
+	Absent   Absence  `json:"absent"`
 }
 
 // FactCatalog is the catalog, sorted by surface then template.
@@ -120,6 +125,10 @@ func parseCatalog(data []byte) (*FactCatalog, error) {
 			return nil, fmt.Errorf("coverage: %q: dialects must be listed in order", entry.Template)
 		case i > 0 && compareKeys(c.Keys[i-1], entry) == 0:
 			return nil, fmt.Errorf("coverage: %q: listed twice", entry.Template)
+		case !entry.Domain.wellFormed():
+			return nil, fmt.Errorf("coverage: %q: malformed domain", entry.Template)
+		case !entry.Absent.wellFormed():
+			return nil, fmt.Errorf("coverage: %q: malformed absence", entry.Template)
 		}
 		pattern, err := templatePattern(entry.Template)
 		if err != nil {

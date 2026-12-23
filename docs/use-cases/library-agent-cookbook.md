@@ -496,6 +496,8 @@ fathom-lang keys
 
 The output validates against `fathom-lang schema keys`. A key the catalog does not list comes from a custom dialect pack.
 
+Each key has a `domain` (`set`, `class`, `range`, `span` or `digest`) and an `absent` meaning. `not_present` holds only where the file's coverage record reads vouched. `not_read` cites the coverage grounds under which the reader may pass the key over. `withheld` says the reader may hold it back. `fathom-lang keys -check FILE` (provisional) reads a stored `facts` output and lists violations by path, key and line, never by value. It exits 1 with a violation and 2 when FILE is not a facts output. `unchecked` names the files whose facts were not all there to check, so an empty `violations` list does not cover them.
+
 ## 21. Which third-party components does this tree declare
 
 `sbom` (provisional) writes the inventory's external inputs as a CycloneDX 1.6 document: a container image or an action is a component with the line that wrote it, and the document says which files it could not cover.

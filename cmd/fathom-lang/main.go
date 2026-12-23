@@ -27,7 +27,7 @@
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|deps-tree|needs|
 //	    occurrences|annotate|dialects|keys]
-//	fathom-lang keys
+//	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -109,7 +109,7 @@ const usage = `usage:
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
                       deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
-  fathom-lang keys
+  fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -191,7 +191,8 @@ fathom-lang rows (provisional) prints a SQL load script and views for this expor
 with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
-fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects and tier, and a digest.
+fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects, tier, value domain and absence meaning,
+and a digest. -check FILE (provisional) validates a stored facts output against it.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 Its coverage (provisional) says per resource file whether a missing resource may be stated.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.

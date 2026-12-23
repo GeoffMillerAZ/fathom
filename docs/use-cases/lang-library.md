@@ -100,7 +100,7 @@ fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tru
                   [-max-memory SIZE] A B
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
                     deps-rows|needs|occurrences|annotate|dialects|keys|serve]
-fathom-lang keys
+fathom-lang keys [-check FILE]
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]

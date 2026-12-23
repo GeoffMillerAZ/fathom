@@ -28,15 +28,24 @@ func TestFactCatalogDigestIsStableAndCanonical(t *testing.T) {
 }
 
 func TestFactCatalogRefusesBrokenData(t *testing.T) {
-	ok := `{"template":"a.b","surface":"fact","dialects":["x"],"tier":"provisional"}`
+	const rest = `"domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]}`
+	ok := `{"template":"a.b","surface":"fact","dialects":["x"],"tier":"provisional",` + rest + `}`
+	if _, err := parseCatalog([]byte(`{"schema_version":1,"keys":[` + ok + `]}`)); err != nil {
+		t.Fatal(err)
+	}
 	for name, keys := range map[string]string{
+		"no domain":     strings.Replace(ok, `"span"`, `""`, 1),
+		"empty set":     strings.Replace(ok, `"span"`, `"set"`, 1),
+		"bad meaning":   strings.Replace(ok, "not_present", "z", 1),
+		"no ground":     strings.Replace(ok, "not_present", "not_read", 1),
+		"cannot hide":   strings.Replace(strings.Replace(ok, "not_present", "not_read", 1), "[]}", `["outside-tree"]}`, 1),
 		"duplicate":     ok + "," + ok,
-		"no template":   `{"template":"","surface":"fact","dialects":["x"],"tier":"provisional"}`,
-		"no dialect":    `{"template":"a","surface":"fact","dialects":[],"tier":"provisional"}`,
-		"bad surface":   `{"template":"a","surface":"z","dialects":["x"],"tier":"provisional"}`,
-		"bad tier":      `{"template":"a","surface":"fact","dialects":["x"],"tier":"z"}`,
-		"open segment":  `{"template":"a.{b","surface":"fact","dialects":["x"],"tier":"provisional"}`,
-		"unknown field": `{"template":"a","surface":"fact","dialects":["x"],"tier":"provisional","more":1}`,
+		"no template":   `{"template":"","surface":"fact","dialects":["x"],"tier":"provisional","domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]}}`,
+		"no dialect":    `{"template":"a","surface":"fact","dialects":[],"tier":"provisional","domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]}}`,
+		"bad surface":   `{"template":"a","surface":"z","dialects":["x"],"tier":"provisional","domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]}}`,
+		"bad tier":      `{"template":"a","surface":"fact","dialects":["x"],"tier":"z","domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]}}`,
+		"open segment":  `{"template":"a.{b","surface":"fact","dialects":["x"],"tier":"provisional","domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]}}`,
+		"unknown field": `{"template":"a","surface":"fact","dialects":["x"],"tier":"provisional","domain":{"kind":"span"},"absent":{"meaning":"not_present","grounds":[]},"more":1}`,
 	} {
 		if _, err := parseCatalog([]byte(`{"schema_version":1,"keys":[` + keys + `]}`)); err == nil {
 			t.Errorf("%s: accepted", name)

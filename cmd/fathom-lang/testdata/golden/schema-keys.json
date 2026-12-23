@@ -1,26 +1,208 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "fathom-lang keys",
-  "description": "The fact-key catalog (provisional).",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["schema_version", "digest", "keys"],
-  "properties": {
-    "schema_version": {"const": 1},
-    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "keys": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["template", "surface", "dialects", "tier"],
-        "properties": {
-          "template": {"type": "string", "minLength": 1},
-          "surface": {"enum": ["fact", "resource_attribute"]},
-          "dialects": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-          "tier": {"const": "provisional"}
+  "description": "The fact-key catalog, or the result of -check (provisional).",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "digest",
+        "keys"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "template",
+              "surface",
+              "dialects",
+              "tier",
+              "domain",
+              "absent"
+            ],
+            "properties": {
+              "template": {
+                "type": "string",
+                "minLength": 1
+              },
+              "surface": {
+                "enum": [
+                  "fact",
+                  "resource_attribute"
+                ]
+              },
+              "dialects": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tier": {
+                "const": "provisional"
+              },
+              "domain": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "set",
+                      "class",
+                      "range",
+                      "span",
+                      "digest"
+                    ]
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "min": {
+                    "type": "integer"
+                  },
+                  "max": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "absent": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "meaning",
+                  "grounds"
+                ],
+                "properties": {
+                  "meaning": {
+                    "enum": [
+                      "not_present",
+                      "not_read",
+                      "withheld"
+                    ]
+                  },
+                  "grounds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "catalog_digest",
+        "checked",
+        "violations",
+        "unchecked"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "catalog_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "dialect",
+              "surface",
+              "key",
+              "line",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "dialect": {
+                "type": "string"
+              },
+              "surface": {
+                "enum": [
+                  "fact",
+                  "resource_attribute"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "reason": {
+                "enum": [
+                  "unlisted-key",
+                  "outside-set",
+                  "outside-class",
+                  "outside-range",
+                  "outside-span",
+                  "outside-digest"
+                ]
+              }
+            }
+          }
+        },
+        "unchecked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "enum": [
+                  "error",
+                  "skipped",
+                  "incomplete",
+                  "dialect-not-cataloged"
+                ]
+              }
+            }
+          }
         }
       }
     }
-  }
+  ]
 }
