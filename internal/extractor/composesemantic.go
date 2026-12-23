@@ -76,6 +76,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 	}
 	servicesAliased := yamlIsAlias(composeRawField(root, "services"))
 	env := &composeEnvReader{out: result}
+	lines := strings.Split(string(src), "\n")
 	for i := 0; i+1 < len(services.Content); i += 2 {
 		key := services.Content[i]
 		if key.Value == "<<" {
@@ -88,6 +89,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		if c == nil || c.Kind != yaml.MappingNode {
 			continue
 		}
+		extendComposeSpan(result, lines, name, key)
 		if merge := composeField(c, "<<"); merge != nil {
 			composeUnknown(result, name, "compose.merge", "merged-configuration", merge.Line)
 		}
@@ -531,4 +533,30 @@ func composeFact(result *DocResult, owner, key, value string, line int) {
 
 func composeUnknown(result *DocResult, owner, edge, reason string, line int) {
 	result.Unresolved = append(result.Unresolved, DocUnresolved{From: owner, Edge: edge, Reason: reason, Line: line})
+}
+
+// extendComposeSpan ends a service after its last line. The decoder records where each value starts, so a block or
+// multi-line scalar would otherwise be cut off. Lines indented past the service key belong to it, and comment
+// lines at the end do not move the end.
+func extendComposeSpan(result *DocResult, lines []string, name string, key *yaml.Node) {
+	end := 0
+	for i := key.Line; i < len(lines); i++ {
+		text := strings.TrimSpace(lines[i])
+		if text == "" || strings.HasPrefix(text, "#") {
+			continue
+		}
+		if len(lines[i])-len(strings.TrimLeft(lines[i], " ")) < key.Column {
+			break
+		}
+		end = i + 1
+	}
+	for i := range result.Nodes {
+		node := &result.Nodes[i]
+		switch {
+		case string(node.Kind) == "ComposeService" && node.Name == name && node.Line == key.Line:
+			node.EndLine = max(node.EndLine, end)
+		case string(node.Kind) == "ComposeFile":
+			node.EndLine = max(node.EndLine, end)
+		}
+	}
 }
