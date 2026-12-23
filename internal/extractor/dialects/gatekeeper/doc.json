@@ -17,5 +17,12 @@
     {"from": "GatekeeperConstraint", "select": "$.kind", "value": "$", "resolve": "service-name", "edge": "constraint_template"},
     {"from": "GatekeeperSuite", "select": "$.tests[*].template", "value": "$", "resolve": "repo-path", "edge": "suite_template"},
     {"from": "GatekeeperSuite", "select": "$.tests[*].constraint", "value": "$", "resolve": "repo-path", "edge": "suite_constraint"}
+  ],
+  "facts": [
+    {"from": "GatekeeperConstraint", "select": "$", "key": "match.kinds", "match": "gatekeeper"},
+    {"from": "GatekeeperConstraint", "select": "$", "key": "match.namespaces", "match": "gatekeeper"},
+    {"from": "GatekeeperConstraint", "select": "$", "key": "match.names", "match": "gatekeeper"},
+    {"from": "GatekeeperConstraint", "select": "$", "key": "match.scope", "match": "gatekeeper"},
+    {"from": "GatekeeperConstraint", "select": "$", "key": "match.computed", "match": "gatekeeper"}
   ]
 }

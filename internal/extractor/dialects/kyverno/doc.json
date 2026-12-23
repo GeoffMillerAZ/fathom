@@ -33,5 +33,20 @@
     {"from": "KyvernoTest", "select": "$.exceptions[*]", "value": "$", "resolve": "repo-path", "edge": "test_exception_file"},
     {"from": "KyvernoPolicyException", "select": "$.spec.exceptions[*].policyName", "value": "fmt:ClusterPolicy/{$}", "resolve": "service-name", "edge": "exception_of"},
     {"from": "KyvernoPolicyException", "select": "$.spec.exceptions[*].policyName", "value": "fmt:Policy/{$}", "resolve": "service-name", "edge": "exception_of"}
+  ],
+  "facts": [
+    {"from": "KyvernoRule", "select": "$", "key": "match.kinds", "match": "kyverno"},
+    {"from": "KyvernoRule", "select": "$", "key": "match.namespaces", "match": "kyverno"},
+    {"from": "KyvernoRule", "select": "$", "key": "match.names", "match": "kyverno"},
+    {"from": "KyvernoRule", "select": "$", "key": "match.operations", "match": "kyverno"},
+    {"from": "KyvernoRule", "select": "$", "key": "match.computed", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.kinds", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.namespaces", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.names", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.operations", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.api_groups", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.api_versions", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.resources", "match": "kyverno"},
+    {"from": "KyvernoPolicy", "select": "$.spec", "key": "match.computed", "match": "kyverno"}
   ]
 }

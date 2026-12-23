@@ -58,12 +58,14 @@ type DocMatcherSet struct {
 
 // DocFacts declares a fact: for each entity of kind From, the scalar Select
 // reaches is the fact Key; with Map, each scalar entry of a map reached is
-// the fact `Key.<entry key>` (a rule's labels).
+// the fact `Key.<entry key>` (a rule's labels). With Match, the named
+// reader reads the node Select reaches (matchfacts.go).
 type DocFacts struct {
 	From   string `json:"from"`
 	Select string `json:"select"`
 	Key    string `json:"key"`
 	Map    bool   `json:"map,omitempty"`
+	Match  string `json:"match,omitempty"`
 }
 
 // DocFact is one fact an entity writes.
@@ -121,6 +123,8 @@ func (x *DocExtractor) compileObs(kinds map[string]bool) error {
 			return fmt.Errorf("%s: from %q names no entity kind", where, f.From)
 		case f.Key == "":
 			return fmt.Errorf("%s: empty key", where)
+		case f.Match != "" && (f.Map || matchReaders[f.Match] == nil):
+			return fmt.Errorf("%s: match %q is not a reader, or is set with map", where, f.Match)
 		}
 		sel, err := parseDocPath(f.Select)
 		if err != nil {
@@ -214,6 +218,8 @@ func (x *DocExtractor) obsData(res *DocResult, hits []entityHit) {
 			for _, m := range cf.sel.eval(h.node, "") {
 				n := m.node
 				switch {
+				case cf.Match != "":
+					addMatchFacts(res, h.name, n, cf.Match, cf.Key)
 				case !cf.Map && n.kind == docScalar:
 					res.Facts = append(res.Facts, DocFact{Entity: h.name, Key: cf.Key, Value: n.scalar, Line: n.line})
 				case cf.Map && n.kind == docMap:

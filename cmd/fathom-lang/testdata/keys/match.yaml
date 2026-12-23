@@ -1,0 +1,11 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sExample
+metadata:
+  name: match-fields
+spec:
+  match:
+    scope: Namespaced
+    name: web
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
