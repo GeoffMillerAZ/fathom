@@ -34,11 +34,35 @@ func TestReadPolicyStatements(t *testing.T) {
 			t.Fatalf("output holds source text: %s", out)
 		}
 	}
-	for _, name := range []string{"main.tf", "other.json"} {
+	for _, name := range []string{"main.hcl", "other.json"} {
 		var none *iac.NoReaderError
 		if _, err := iac.ReadPolicyStatements(context.Background(), name, []byte(`{"a":1}`)); !asNoReader(err, &none) {
 			t.Fatalf("%s: %v", name, err)
 		}
+	}
+}
+
+func TestReadPolicyStatementsTerraform(t *testing.T) {
+	src := `data "aws_iam_policy_document" "d" {
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = [aws_s3_bucket.secret_name.arn, "arn:aws:s3:::secret-name"]
+  }
+}`
+	set, err := iac.ReadPolicyStatements(context.Background(), "main.tf", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := set.Statements[0]
+	if !set.Complete || !s.Complete || s.Effect != "Allow" || s.Resource != "data.aws_iam_policy_document.d" {
+		t.Fatalf("set %+v", set)
+	}
+	out, err := json.Marshal(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), "secret") {
+		t.Fatalf("output holds source text: %s", out)
 	}
 }
 

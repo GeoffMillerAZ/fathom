@@ -1,0 +1,203 @@
+[
+ {
+  "file": "data.tf",
+  "form": "data",
+  "start": 1,
+  "end": 33,
+  "evaluated": true,
+  "markers": 2,
+  "statements": [
+   {
+    "effect": "Allow",
+    "actionElement": "Action",
+    "actions": [
+     "pattern s3:GetObject",
+     "pattern s3:List*"
+    ],
+    "resourceElement": "Resource",
+    "resources": [
+     "exact",
+     "pattern",
+     "reference"
+    ],
+    "principalElement": "Principal",
+    "principals": [
+     "AWS reference"
+    ],
+    "conditions": [
+     "StringEquals: named aws:PrincipalTag cut, withheld"
+    ]
+   },
+   {
+    "effect": "Deny",
+    "actionElement": "NotAction",
+    "actions": [
+     "pattern iam:*"
+    ],
+    "resourceElement": "NotResource",
+    "resources": [
+     "all"
+    ],
+    "principalElement": "NotPrincipal",
+    "principals": [
+     " all"
+    ],
+    "conditions": null
+   }
+  ]
+ },
+ {
+  "file": "data.tf",
+  "form": "data",
+  "start": 35,
+  "end": 40,
+  "evaluated": false,
+  "markers": 0,
+  "statements": null
+ },
+ {
+  "file": "data.tf",
+  "form": "data",
+  "start": 42,
+  "end": 55,
+  "evaluated": true,
+  "markers": 3,
+  "statements": [
+   {
+    "effect": "Allow",
+    "actionElement": "Action",
+    "actions": [
+     "pattern s3:GetObject",
+     "withheld"
+    ],
+    "resourceElement": "Resource",
+    "resources": [
+     "exact",
+     "exact",
+     "reference",
+     "reference"
+    ],
+    "principalElement": "Principal",
+    "principals": [
+     "AWS exact",
+     "AWS exact",
+     "AWS reference"
+    ],
+    "conditions": null
+   }
+  ]
+ },
+ {
+  "file": "encoded.tf",
+  "form": "jsonencode",
+  "start": 2,
+  "end": 13,
+  "evaluated": true,
+  "markers": 2,
+  "statements": [
+   {
+    "effect": "Allow",
+    "actionElement": "Action",
+    "actions": [
+     "all",
+     "pattern dynamodb:PutItem"
+    ],
+    "resourceElement": "Resource",
+    "resources": [
+     "pattern",
+     "reference"
+    ],
+    "principalElement": "",
+    "principals": null,
+    "conditions": [
+     "Bool: named aws:SecureTransport"
+    ]
+   },
+   {
+    "effect": "Deny",
+    "actionElement": "NotAction",
+    "actions": [
+     "pattern s3:*"
+    ],
+    "resourceElement": "NotResource",
+    "resources": [
+     "reference"
+    ],
+    "principalElement": "",
+    "principals": null,
+    "conditions": null
+   }
+  ]
+ },
+ {
+  "file": "encoded.tf",
+  "form": "jsonencode",
+  "start": 17,
+  "end": 19,
+  "evaluated": true,
+  "markers": 1,
+  "statements": [
+   {
+    "effect": "Allow",
+    "actionElement": "Action",
+    "actions": [
+     "pattern sts:AssumeRole"
+    ],
+    "resourceElement": "",
+    "resources": null,
+    "principalElement": "Principal",
+    "principals": [
+     "AWS reference",
+     "Service exact"
+    ],
+    "conditions": null
+   }
+  ]
+ },
+ {
+  "file": "encoded.tf",
+  "form": "jsonencode",
+  "start": 23,
+  "end": 25,
+  "evaluated": false,
+  "markers": 0,
+  "statements": null
+ },
+ {
+  "file": "encoded.tf",
+  "form": "jsonencode",
+  "start": 29,
+  "end": 31,
+  "evaluated": true,
+  "markers": 2,
+  "statements": [
+   {
+    "effect": "Allow",
+    "actionElement": "Action",
+    "actions": [
+     "pattern s3:GetObject",
+     "pattern s3:GetObject"
+    ],
+    "resourceElement": "Resource",
+    "resources": [
+     "exact",
+     "exact",
+     "reference",
+     "reference"
+    ],
+    "principalElement": "",
+    "principals": null,
+    "conditions": null
+   }
+  ]
+ },
+ {
+  "file": "encoded.tf",
+  "form": "heredoc",
+  "start": 35,
+  "end": 37,
+  "evaluated": false,
+  "markers": 0,
+  "statements": null
+ }
+]

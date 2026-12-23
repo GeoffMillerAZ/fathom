@@ -20,7 +20,8 @@ type PolicySet struct {
 }
 
 // PolicyStatement is one statement, by position. Resource is the template's logical id and Property the property
-// that holds the policy, both empty for a policy document. Complete is false when a member was not read.
+// that holds the policy, both empty for a policy document. In Terraform they are the block address and the
+// attribute path. Complete is false when a member was not read.
 type PolicyStatement struct {
 	Span             Span              `json:"span"`
 	Resource         string            `json:"resource,omitempty"`
@@ -68,9 +69,10 @@ type PolicyGap struct {
 	Span      Span   `json:"span"`
 }
 
-// ReadPolicyStatements reads the IAM policy statements of a JSON policy document or a CloudFormation or SAM
-// template. A policy is known by its shape, a Statement whose members have an Effect, so one computed as a whole
-// is not found. Any other input returns a *NoReaderError. The path, size, deadline, busy and
+// ReadPolicyStatements reads the IAM policy statements of a JSON policy document, a CloudFormation or SAM
+// template, or a Terraform or OpenTofu file (.tf, .tofu). A policy is known by its shape, a Statement whose members have an Effect, so one computed as a whole
+// is not found. In Terraform it reads the aws_iam_policy_document data source, a jsonencode object and a heredoc
+// of plain JSON, one file at a time. Any other input returns a *NoReaderError. The path, size, deadline, busy and
 // context rules are ReadFile's. No option makes it return a value.
 func ReadPolicyStatements(ctx context.Context, filePath string, src []byte, opts ...Option) (*PolicySet, error) {
 	c, err := newConfig(opts)

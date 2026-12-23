@@ -55,7 +55,7 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	deadline := fs.Duration("deadline", iac.DefaultReadDeadline, "the time one read may take; it may only be lowered")
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
-	policies := fs.Bool("policies", false, "list IAM policy statements of JSON policy documents and CloudFormation templates")
+	policies := fs.Bool("policies", false, "list IAM policy statements of JSON policy documents, CloudFormation templates and Terraform files")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)

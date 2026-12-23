@@ -28,3 +28,19 @@ func TestResourcesPolicies(t *testing.T) {
 		t.Errorf("-policies -values exit %d, want 2", code)
 	}
 }
+
+func TestResourcesPoliciesTerraform(t *testing.T) {
+	root := writeTree(t, map[string]string{"main.tf": `data "aws_iam_policy_document" "d" {
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["arn:aws:s3:::hidden-name"]
+  }
+}`})
+	out, stderr, code := runCmd(t, "resources", "-policies", "-root", root, "main.tf")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, `"pattern": "s3:GetObject"`) || strings.Contains(out, "hidden") {
+		t.Errorf("output %s", out)
+	}
+}

@@ -1,0 +1,13 @@
+serverless-patterns https://github.com/aws-samples/serverless-patterns d6b7ed3ad50f89a72dcb2f922d395b85be749f9b
+terraform-aws-control_tower_account_factory https://github.com/aws-ia/terraform-aws-control_tower_account_factory 68dd8b18a9e74da220a4a4ea7782872033fd6877
+terraform-aws-eks-blueprints-addons https://github.com/aws-ia/terraform-aws-eks-blueprints-addons 47c4a913f5a45dc9d43ae537891398814064c9db
+terraform-aws-iam https://github.com/terraform-aws-modules/terraform-aws-iam f8a3d656c0922572bfb6efa4a6e2cc6193c01f4b
+terraform-aws-lambda https://github.com/terraform-aws-modules/terraform-aws-lambda a3aef1392880f02f6b52bbd553c4d12f565541db
+terraform-aws-s3-bucket https://github.com/terraform-aws-modules/terraform-aws-s3-bucket 65413ddedcd584e8e7601bc72792a827ec773c23
+terraform-aws-secure-baseline https://github.com/nozaq/terraform-aws-secure-baseline 8e41fb01fd50bdb041f61c438223cde0f1453e54
+terraform-aws-logs https://github.com/trussworks/terraform-aws-logs ad77783112cd28f3d1567e476024a23a62a27ec5
+terraform-aws-eks https://github.com/terraform-aws-modules/terraform-aws-eks f057d60777dce405957db9afe9a22cac1783a365
+terraform-aws-tfstate-backend https://github.com/cloudposse/terraform-aws-tfstate-backend 45b0781d0bc328a8415b3aba30de59dae907b00d
+modernisation-platform https://github.com/ministryofjustice/modernisation-platform 10253405375bd3cdb572a96b95c774c44ad9b94e
+aws-root-account https://github.com/ministryofjustice/aws-root-account 36a2fb6e23896bb7d0b1b52804d1126a842f1a2a
+terraform-provider-aws https://github.com/hashicorp/terraform-provider-aws e7236ebcc662a9230193c608aac62f8776390171

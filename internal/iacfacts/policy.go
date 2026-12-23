@@ -10,12 +10,13 @@ import (
 )
 
 // This file reads IAM policy statements from a bare JSON policy document and from the policy properties of a
-// CloudFormation or SAM template. It returns positions, names and classes: no value, no condition value and no
+// CloudFormation or SAM template. policy_terraform.go reads the Terraform forms with the same rules.
+// It returns positions, names and classes: no value, no condition value and no
 // text of a resource or principal. A policy document is known by its shape, a Statement whose members have an
 // Effect. An action pattern and a condition key are returned only in the service:Name form.
 
 // ErrNotPolicySource is returned for an input that is neither a policy document nor a CloudFormation template.
-var ErrNotPolicySource = errors.New("iacfacts: not a policy document or a CloudFormation template")
+var ErrNotPolicySource = errors.New("iacfacts: not a policy document, a CloudFormation template or a Terraform file")
 
 // Classes of a statement member. ClassReference and ClassExpression are shared with attributes.
 const (
@@ -90,6 +91,9 @@ func (r *policyReader) gap(n *node, member, reason string) {
 	g := PolicyGap{Member: member, Reason: reason, Span: n.span}
 	if name, _, ok := intrinsic(n); ok && r.template {
 		g.Intrinsic = intrinsicName(name)
+	}
+	if n.tag == tagTFComputed || n.tag == tagTFRef {
+		g.Reason = n.value
 	}
 	r.set.Unread = append(r.set.Unread, g)
 }
@@ -168,6 +172,9 @@ func (r *policyReader) statement(n *node, conditional bool) {
 		g := PolicyGap{Member: member, Reason: reason, Span: at.span}
 		if name, _, ok := intrinsic(at); ok && r.template {
 			g.Intrinsic, g.Reason = intrinsicName(name), "computed"
+		}
+		if at.tag == tagTFComputed || at.tag == tagTFRef {
+			g.Reason = at.value
 		}
 		s.Incomplete = append(s.Incomplete, g)
 	}
@@ -248,12 +255,15 @@ func (r *policyReader) members(v *node, member string, miss missFunc) []PolicyMe
 		}
 		return out
 	}
+	if v.tag == tagTFRef && member != "action" && v.typ != tfOne {
+		v = tfComputed("reference-list", v.span)
+	}
 	return []PolicyMember{r.member(v, member, miss)}
 }
 
 func (r *policyReader) member(v *node, member string, miss missFunc) PolicyMember {
 	if r.computed(v) {
-		if member != "action" && r.template && plainReference(v) {
+		if member != "action" && (r.template && plainReference(v) || v.tag == tagTFRef) {
 			return PolicyMember{Class: string(ClassReference)}
 		}
 		miss(v, member, "computed")
@@ -296,6 +306,10 @@ func plainReference(v *node) bool {
 }
 
 func (r *policyReader) principals(v *node, miss missFunc) []PolicyMember {
+	if v.tag == tagTFRef { // a whole principal may be a map of several
+		miss(v, "principal", "computed")
+		return []PolicyMember{{Class: string(ClassExpression)}}
+	}
 	if v.kind != nodeMap || r.computed(v) {
 		return []PolicyMember{r.member(v, "principal", miss)}
 	}
@@ -345,6 +359,9 @@ func (r *policyReader) conditions(v *node, miss missFunc) []PolicyCondition {
 			if k.key.value == "<<" {
 				continue
 			}
+			if k.key.tag == tagTFComputed {
+				miss(k.key, "condition", "computed")
+			}
 			c.Keys = append(c.Keys, conditionKey(k.key.value))
 			values := []*node{k.val}
 			if k.val.kind == nodeSeq && !r.computed(k.val) {
@@ -374,13 +391,16 @@ func conditionKey(written string) PolicyConditionKey {
 	return PolicyConditionKey{Class: PolicyKey, Key: name, Cut: cut}
 }
 
-// ReadPolicyFile reads the policy statements of a JSON policy document or a CloudFormation template.
+// ReadPolicyFile reads the policy statements of a JSON policy document, a CloudFormation template or a Terraform
+// or OpenTofu file.
 func ReadPolicyFile(filePath string, src []byte) (*PolicySet, error) {
 	if err := checkSize(filePath, len(src)); err != nil {
 		return nil, err
 	}
 	ext := strings.ToLower(path.Ext(filePath))
 	switch ext {
+	case ".tf", ".tofu":
+		return readTerraformPolicies(filePath, src)
 	case ".json", ".yaml", ".yml", ".template":
 	default:
 		return nil, ErrNotPolicySource
@@ -422,10 +442,14 @@ func ReadPolicyFile(filePath string, src []byte) (*PolicySet, error) {
 		}
 		r.document(root, false)
 	}
+	finishPolicies(set)
+	return set, nil
+}
+
+func finishPolicies(set *PolicySet) {
 	slices.SortStableFunc(set.Statements, func(a, b PolicyStatement) int { return spanCompare(a.Span, b.Span) })
 	slices.SortStableFunc(set.Unread, func(a, b PolicyGap) int { return spanCompare(a.Span, b.Span) })
 	set.Complete = set.SyntaxErrors == 0 && len(set.Unread) == 0
-	return set, nil
 }
 
 func spanCompare(a, b Span) int {

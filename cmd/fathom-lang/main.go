@@ -292,7 +292,8 @@ and takes the same -deadline, -max-memory and -in-process; a file whose child wa
 killed has an error and a null result. A file no reader reads has an error.
 coverage (provisional) holds one record per file for the resources family:
 path, scope, family, state (vouched, partial or unvouched) and ground codes.
--policies (provisional) reads JSON policy documents and CloudFormation or SAM templates and lists their IAM policy
+-policies (provisional) reads JSON policy documents, CloudFormation or SAM templates and Terraform or OpenTofu
+files and lists their IAM policy
 statements in place of resources: position, effect, action patterns, resource and principal classes, condition
 operators and keys. A policy is known by its shape, so one computed as a whole is not found. An action or a
 condition key prints only as service:Name, and no value. complete is false where something was not read. It
