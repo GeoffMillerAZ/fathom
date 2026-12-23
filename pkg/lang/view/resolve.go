@@ -66,7 +66,7 @@ type Resolution struct {
 
 // resolveDialects holds the dialects ResolveAddress answers for. The value is true when the capability matrix
 // reads the dialect's fingerprint as proven.
-var resolveDialects = map[string]bool{"go": true, "python": true, "typescript": false, "java": false, "rust": false}
+var resolveDialects = map[string]bool{"go": true, "python": true, "javascript": true, "typescript": false, "java": false, "rust": false}
 
 var addressTail = regexp.MustCompile(`~(?:([0-9a-f]{12})(?:\.([0-9]+))?|([0-9]+))$`)
 
@@ -114,8 +114,8 @@ type resolveCandidate struct {
 }
 
 // ResolveAddress finds the symbol that address names in r, the current read of the address's file. It answers
-// for Go, Python, TypeScript, Java and Rust. The expected fingerprint is a ResolvedSymbol.Fingerprint from an
-// earlier read, or empty. It is compared only for a dialect with a proven fingerprint (Go and Python), and it
+// for Go, Python, JavaScript, TypeScript, Java and Rust. The expected fingerprint is a ResolvedSymbol.Fingerprint from an
+// earlier read, or empty. It is compared only for a dialect with a proven fingerprint (Go, Python and JavaScript), and it
 // does not cover the symbol's authored context, such as its decorators.
 //
 // An address with an ordinal is ambiguous without a fingerprint that picks one twin, because a twin added or

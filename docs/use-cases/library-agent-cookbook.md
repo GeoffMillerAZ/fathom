@@ -949,17 +949,17 @@ A package is `exact` when one version is written, or a full commit id for a git 
 
 ## Find a symbol again after the file changed
 
-`resolve` (provisional) takes a symbol address and prints where that symbol is now, for Go, Python, TypeScript, Java and Rust. Use it before an edit, when the file may have changed since the address was read.
+`resolve` (provisional) takes a symbol address and prints where that symbol is now, for Go, Python, JavaScript, TypeScript, Java and Rust. Use it before an edit, when the file may have changed since the address was read.
 
 ```sh recipe=resolve
 fathom-lang resolve 'ver/ver.go#ver.Version'
 ```
 
-`symbol` holds the current `address`, the lines and, where known, the exact byte range in `node`. For Go and Python it also holds a `fingerprint`. Give that value back with `-expect` and the symbol is refused as `stale` when its body changed. `precondition` then reads `held` or `refused`. For the other three languages no fingerprint is proven, so `-expect` is not compared and `precondition` reads `not-applied`.
+`symbol` holds the current `address`, the lines and, where known, the exact byte range in `node`. For Go, Python and JavaScript it also holds a `fingerprint`, except where none could be taken, as for JSX. Give that value back with `-expect` and the symbol is refused as `stale` when its body changed. `precondition` then reads `held` or `refused`. For TypeScript, Java and Rust no fingerprint is proven, so `-expect` is not compared and `precondition` reads `not-applied`.
 
-Every answer but `found` is a refusal with exit 1. `not-found` means the file was read complete and does not declare the address. `ambiguous` lists the `candidates`. An address that ends in an ordinal, such as `~2`, is always ambiguous without a fingerprint, because a twin added above it renumbers the rest. So is `PATH#KEY` when the file declares the key more than once. `stale` also covers a Go or Python address whose signature fingerprint no longer matches.
+Every answer but `found` is a refusal with exit 1. `not-found` means the file was read complete and does not declare the address. `ambiguous` lists the `candidates`. An address that ends in an ordinal, such as `~2`, is always ambiguous without a fingerprint, because a twin added above it renumbers the rest. So is `PATH#KEY` when the file declares the key more than once. `stale` also covers a Go, Python or JavaScript address whose signature fingerprint no longer matches.
 
-**Unknown here.** A file that was not read complete, has syntax errors or is in another language reads `unread`, also when the symbol seems to be there. The fingerprint does not cover decorators, directives or comments. A rename reads `not-found`, and the verb does not guess the new name. Java overloads share a key and have no fingerprint, so they read `ambiguous`.
+**Unknown here.** A file that was not read complete, has syntax errors or is in another language reads `unread`, also when the symbol seems to be there. The fingerprint does not cover decorators, directives or comments. `-expect` compares the body only, so a change of parameters, modifiers or what a class extends still reads `held`. When a key is declared more than once, or JavaScript declares one short name in two places, it picks the symbol whose body matches, which may be another one than before. A rename reads `not-found`, and the verb does not guess the new name. Java overloads share a key and have no fingerprint, so they read `ambiguous`.
 
 The output validates against `fathom-lang schema resolve`.
 

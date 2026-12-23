@@ -17,12 +17,13 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-var resolveExt = map[string]string{".go": "go", ".py": "python", ".ts": "typescript", ".tsx": "typescript", ".java": "java", ".rs": "rust"}
+var resolveExt = map[string]string{".go": "go", ".py": "python", ".ts": "typescript", ".tsx": "typescript", ".java": "java", ".rs": "rust",
+	".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", ".jsx": "javascript"}
 
 // resolveUnrelated is one new declaration to append.
 var resolveUnrelated = map[string]string{
 	"go": "\nfunc zzUnrelated() {}\n", "python": "\n\ndef zz_unrelated():\n    pass\n", "typescript": "\nfunction zzUnrelated() {}\n",
-	"java": "\nclass ZzUnrelated {}\n", "rust": "\nfn zz_unrelated() {}\n",
+	"java": "\nclass ZzUnrelated {}\n", "rust": "\nfn zz_unrelated() {}\n", "javascript": "\nfunction zzUnrelated() {}\n",
 }
 
 type resolveMutation struct{ Asked, Found, Ambiguous, Stale, Unread, Other, Wrong int }
@@ -59,6 +60,8 @@ func resolveEdit(dialect string, src []byte, symbols []lang.Symbol) ([]byte, []i
 		insert, back = "\n_ = 0\n", 1
 	case "python":
 		insert = "; pass"
+	case "javascript":
+		insert, back = ";0;", 1
 	default:
 		return nil, nil
 	}
@@ -66,6 +69,9 @@ func resolveEdit(dialect string, src []byte, symbols []lang.Symbol) ([]byte, []i
 	for i, s := range symbols {
 		if s.Node == nil || s.BodyFingerprint == "" || s.Canonical != "function" && s.Canonical != "method" {
 			continue
+		}
+		if dialect == "javascript" && src[s.Node.EndByte-1] != '}' {
+			continue // an expression body takes no statement
 		}
 		edited, at = append(edited, i), append(at, s.Node.EndByte-back)
 	}
@@ -137,7 +143,7 @@ func TestResolveCorpusReading(t *testing.T) {
 		}
 	}
 	const workers = 6
-	for _, dialect := range []string{"go", "java", "python", "rust", "typescript"} {
+	for _, dialect := range []string{"go", "java", "javascript", "python", "rust", "typescript"} {
 		t.Run(dialect, func(t *testing.T) {
 			var mu sync.Mutex
 			var wg sync.WaitGroup

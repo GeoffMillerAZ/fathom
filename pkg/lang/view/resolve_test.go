@@ -52,6 +52,7 @@ var resolveSources = map[string]struct{ path, src string }{
 	"typescript": {"a.ts", "export function f(a: number): number {\n  return a;\n}\n\nexport function g(): void {}\n"},
 	"java":       {"A.java", "class A {\n  int f(int a) {\n    return a;\n  }\n\n  void g() {}\n}\n"},
 	"rust":       {"a.rs", "fn f(a: i32) -> i32 {\n    a\n}\n\nfn g() {}\n"},
+	"javascript": {"a.js", "export function f(a) {\n  return a;\n}\n\nexport function g() {}\n"},
 }
 
 func TestResolveAddressDialects(t *testing.T) {
@@ -277,5 +278,46 @@ func TestResolveAddressOnFormattingOnlyHistory(t *testing.T) {
 	sum.check(t)
 	if sum.Files != 4 || sum.Unread != 0 || sum.Twins != 0 {
 		t.Errorf("a recorded symbol did not resolve: %+v", sum)
+	}
+}
+
+// JSX has no exact-node fingerprint, so a JSX symbol is found by its key and an expected fingerprint is unread.
+func TestResolveAddressJSXHasNoFingerprint(t *testing.T) {
+	r := resolveRead(t, resolveReader(t), "a.jsx", []byte("export function A() {\n  return <b>x</b>;\n}\n"))
+	got := mustResolve(t, "a.jsx#a.A", "", r)
+	if got.Status != view.ResolveFound || got.Symbol.Line != 1 || got.Symbol.Fingerprint != "" {
+		t.Fatalf("bare: %+v", got)
+	}
+	got = mustResolve(t, "a.jsx#a.A", "v1:sha256:"+strings.Repeat("0", 64), r)
+	if got.Status != view.ResolveUnread || got.Reason != "fingerprint-unknown" || got.Precondition != view.PreconditionRefused {
+		t.Fatalf("expected: %+v", got)
+	}
+}
+
+// The expected fingerprint refuses a JavaScript symbol after a change of its body. As for Go and Python it covers
+// the body, so it still holds when the lines around the symbol move.
+func TestResolveAddressJavaScriptStale(t *testing.T) {
+	rd := resolveReader(t)
+	for _, name := range []string{"a.js", "a.mjs", "a.cjs"} {
+		resolveScriptStale(t, rd, name)
+	}
+}
+
+func resolveScriptStale(t *testing.T, rd *lang.Reader, name string) {
+	t.Helper()
+	read := func(src string) lang.Result { return resolveRead(t, rd, name, []byte(src)) }
+	address := name + "#a.f"
+	was := read("export function f(a) {\n  return a;\n}\n")
+	print := mustResolve(t, address, "", was).Symbol.Fingerprint
+	if got := mustResolve(t, address, print, read("\n// moved\nexport function f(a) {\n  return a;\n}\n")); got.Precondition != view.PreconditionHeld {
+		t.Fatalf("moved: %+v", got)
+	}
+	for _, src := range []string{
+		"export function f(a) {\n  return a + 1;\n}\n",
+		"export function f(a) {\n  return (a);\n}\n",
+	} {
+		if got := mustResolve(t, address, print, read(src)); got.Status != view.ResolveStale || got.Precondition != view.PreconditionRefused {
+			t.Errorf("%q: %+v", src, got)
+		}
 	}
 }
