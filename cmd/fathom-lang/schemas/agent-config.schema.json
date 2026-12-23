@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/agent-config.schema.json",
+  "title": "fathom-lang agent-config (provisional)",
+  "description": "The MCP servers a repository asks an agent to start or to reach (provisional). No argument, URL or value is printed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status"
+        ],
+        "properties": {
+          "path": {
+            "enum": [
+              ".codex/config.toml",
+              ".cursor/mcp.json",
+              ".mcp.json",
+              ".vscode/mcp.json"
+            ]
+          },
+          "status": {
+            "enum": [
+              "read",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "unreadable",
+              "not-a-regular-file",
+              "too-large",
+              "syntax-error",
+              "duplicate-key",
+              "bad-shape"
+            ]
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "transport"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "name_withheld": {
+                  "const": true
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "transport": {
+                  "enum": [
+                    "process",
+                    "remote",
+                    "unknown"
+                  ]
+                },
+                "transport_unknown": {
+                  "enum": [
+                    "bad-shape",
+                    "unrecognized-type",
+                    "command-and-url",
+                    "no-command-or-url",
+                    "type-disagrees"
+                  ]
+                },
+                "start": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "package",
+                        "container",
+                        "file",
+                        "program",
+                        "unknown"
+                      ]
+                    },
+                    "runner": {
+                      "enum": [
+                        "npx",
+                        "bunx",
+                        "pnpm",
+                        "yarn",
+                        "uvx",
+                        "pipx",
+                        "docker",
+                        "podman",
+                        "node",
+                        "python",
+                        "python3",
+                        "ruby",
+                        "bun",
+                        "deno",
+                        "sh",
+                        "bash",
+                        "zsh"
+                      ]
+                    },
+                    "class": {
+                      "enum": [
+                        "exact",
+                        "floating",
+                        "unknown"
+                      ]
+                    },
+                    "file": {
+                      "enum": [
+                        "present",
+                        "missing",
+                        "unknown"
+                      ]
+                    },
+                    "unknown_reason": {
+                      "enum": [
+                        "not-a-string",
+                        "command-is-a-line",
+                        "reference",
+                        "opaque-flag",
+                        "flag-without-value",
+                        "unknown-flag",
+                        "no-package",
+                        "no-image",
+                        "local",
+                        "url",
+                        "not-a-package",
+                        "not-a-reference",
+                        "working-directory",
+                        "outside-the-tree",
+                        "unreadable",
+                        "module-resolution"
+                      ]
+                    }
+                  }
+                },
+                "env": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "form"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "name_withheld": {
+                        "const": true
+                      },
+                      "form": {
+                        "enum": [
+                          "literal",
+                          "reference",
+                          "unknown"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "headers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "form"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "name_withheld": {
+                        "const": true
+                      },
+                      "form": {
+                        "enum": [
+                          "literal",
+                          "reference",
+                          "unknown"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "env_unknown": {
+                  "enum": [
+                    "bad-shape",
+                    "env-file"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "const": "read"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "servers"
+          ]
+        },
+        "else": {
+          "required": [
+            "reason"
+          ],
+          "not": {
+            "required": [
+              "servers"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

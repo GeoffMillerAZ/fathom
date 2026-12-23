@@ -1,0 +1,3 @@
+{
+  "mcpServers": {"c": {"command": "npx", "args": ["pkg"]},}
+}

@@ -1,0 +1,15 @@
+model = "m"
+
+[mcp_servers.one]
+command = "uvx"
+args = ["tool==1.0"]
+env_vars = ["HOME_TOKEN"]
+
+[mcp_servers.one.env]
+A = "${NOT_EXPANDED}"
+
+[mcp_servers."two.x"]
+url = "https://example.test/mcp"
+bearer_token_env_var = "T"
+http_headers = { "X-A" = "v" }
+env_http_headers = { "X-B" = "VAR" }

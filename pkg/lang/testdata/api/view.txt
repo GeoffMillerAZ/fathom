@@ -120,6 +120,9 @@ const (
 )
     The Snap values of a WindowPlan.
 
+const MaxMCPConfigBytes = 1 << 20
+    MaxMCPConfigBytes is the largest configuration file ReadMCPServers reads.
+
 const ReviewCanceled = "canceled"
     ReviewCanceled is the reason a read or a dependency batch carries when the
     run was interrupted before it finished.
@@ -641,6 +644,56 @@ type LinkOperand struct {
     Withheld is set: Range is the operand's authored bytes, between the quotes
     of a quoted scalar, and no operand text is copied (a consumer reads the
     bytes); Withheld is one of the lang.Range reasons.
+
+type MCPEntry struct {
+	Name         string `json:"name,omitempty"`
+	NameWithheld bool   `json:"name_withheld,omitempty"`
+	Form         string `json:"form"` // literal, reference or unknown
+}
+    MCPEntry is one environment or header entry.
+
+type MCPFile struct {
+	Path    string      `json:"path"`
+	Status  string      `json:"status"` // read or unknown
+	Reason  string      `json:"reason,omitempty"`
+	Servers []MCPServer `json:"servers,omitzero"`
+}
+    MCPFile is one configuration file that is in the tree. Servers is nil unless
+    Status is "read", so a file that was not read never looks like a file with
+    no server.
+
+func ReadMCPServers(fsys fs.FS) []MCPFile
+    ReadMCPServers reads the agent configuration files at the root of fsys.
+    A file that is not there has no row. It starts nothing and fetches nothing.
+
+    Provisional: see the package comment.
+
+type MCPServer struct {
+	Name             string `json:"name,omitempty"`
+	NameWithheld     bool   `json:"name_withheld,omitempty"`
+	Line             int    `json:"line"`
+	Transport        string `json:"transport"` // process, remote or unknown
+	TransportUnknown string `json:"transport_unknown,omitempty"`
+	// Start says what starts a process server.
+	Start   *MCPStart  `json:"start,omitempty"`
+	Env     []MCPEntry `json:"env,omitempty"`
+	Headers []MCPEntry `json:"headers,omitempty"`
+	// EnvUnknown says why Env and Headers may not be every entry.
+	EnvUnknown string `json:"env_unknown,omitempty"`
+}
+    MCPServer is one server a file asks an agent to start or to reach.
+    It carries names and classes, never an argument, a URL or a value.
+
+type MCPStart struct {
+	Kind    string `json:"kind"` // package, container, file, program or unknown
+	Runner  string `json:"runner,omitempty"`
+	Class   string `json:"class,omitempty"` // exact, floating or unknown
+	File    string `json:"file,omitempty"`  // present, missing or unknown
+	Unknown string `json:"unknown_reason,omitempty"`
+}
+    MCPStart is what starts a process server. Class is set for a package and a
+    container. An exact class says one version or digest is written. It does not
+    say that version is safe.
 
 type OccurrenceFile struct {
 	Path    string `json:"path"`

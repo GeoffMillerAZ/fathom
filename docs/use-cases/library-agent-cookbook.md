@@ -1,6 +1,6 @@
 # Agent Cookbook for the Language Library
 
-Thirty-four jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-five jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
 The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
@@ -847,6 +847,18 @@ fathom-lang stoppers web/index.ts cmd/app/main.go cmd/tool/main.go
 
 **Unknown here.** `unblocks` is what clearing that row's stops completes when the read adds no arc and no stop. A read that finds a new import can bring in another stopper, so run the verb again after it. Two files that block the same verdict both have it in `blocks` and neither has it in `unblocks`. Some codes, such as `outside-tree`, name a gap that reading the file again does not close.
 
+## 35. List the MCP servers a repository asks an agent to start
+
+`agent-config` (provisional) reads `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `.codex/config.toml` under `-root`. Each server gives its name, line, transport (`process` or `remote`) and what starts it: a package runner, a container, a file in the tree or another program. It starts nothing and fetches nothing.
+
+```sh recipe=agent-config
+d=$(mktemp -d) && printf '{"mcpServers":{"demo":{"command":"npx","args":["-y","demo-server@latest"],"env":{"DEMO_TOKEN":"${DEMO_TOKEN}"}}}}\n' > "$d/.mcp.json" && fathom-lang agent-config -root "$d"; code=$?; rm -rf "$d"; exit $code
+```
+
+A package is `exact` when one version is written, or a full commit id for a git spec. It is `floating` for no version, a range or a tag such as `latest`. A container image is `exact` only with a digest, because a tag can be moved. An exact class says what is written. It never says that the version is safe. An `env` or `headers` entry gives its name and whether it is written as a `literal` or a `reference`. A value that holds `${...}` reads as a reference, also when text or a default is written beside it. Codex expands nothing in `env` and `http_headers`, so those read as literal. No argument, URL, path, package name or value is printed. A name with the shape of a credential is withheld.
+
+**Unknown here.** A file with a syntax error, a repeated key or more than 1 MiB reads `unknown` with its `reason`, has no `servers` list and makes the exit 1. A command written as a whole line, a flag the reader does not know and a variable in a package or path give `unknown` with a reason. A missing file means the path is not in the tree. It can be a build output. Relative paths are read from `-root` or the written `cwd`. Settings outside these four files are not read.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog and stoppers, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog and stoppers, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

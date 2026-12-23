@@ -528,3 +528,32 @@ func TestSeededSecretsInLockfile(t *testing.T) {
 		t.Errorf("leaked: %v", got)
 	}
 }
+
+// The agent-config verb is registered from its own file, so it has its reading here.
+func TestSeededSecretsInAgentConfig(t *testing.T) {
+	var seeds []seed
+	s := seeder{"agent-config", "", &seeds}
+	key, token, password := s.plant("cloud-key", "%s"), s.plant("forge-token", "%s"), s.plant("url-userinfo", "%s")
+	for i := range seeds {
+		seeds[i].at = fmt.Sprintf(".mcp.json:%d", i+1)
+	}
+	body := `{"mcpServers":{` +
+		`"a":{"command":"npx","args":["--registry=https://u:` + password + `@r.example.test","pkg@` + token + `","` + key + `"],"env":{"K":"` + key + `"}},` +
+		`"b":{"url":"https://u:` + password + `@r.example.test/` + key + `","headers":{"Authorization":"Bearer ` + token + `"}},` +
+		`"c":{"command":"` + token + ` x"},"d":{"command":"docker","args":["run","-e","K=` + key + `","` + token + `"]},` +
+		`"` + token + `":{"command":"./` + key + `","env":{"` + key + `":"1"}}}}`
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".mcp.json"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, code := runCmd(t, "agent-config", "-root", root)
+	if code != 0 {
+		t.Fatalf("agent-config exit %d: %s", code, errw)
+	}
+	if err := validateRows(validator(t, "agent-config"), out); err != nil {
+		t.Error(err)
+	}
+	if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
+		t.Errorf("leaked: %v", got)
+	}
+}

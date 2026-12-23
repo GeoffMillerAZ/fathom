@@ -204,7 +204,7 @@ func TestViewClosure(t *testing.T) {
 		switch imp {
 		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage,
 			"github.com/hashicorp/hcl/v2", "github.com/hashicorp/hcl/v2/hclsyntax", "github.com/zclconf/go-cty/cty",
-			"github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3":
+			"github.com/pelletier/go-toml/v2", "github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3":
 			continue
 		}
 		if strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {

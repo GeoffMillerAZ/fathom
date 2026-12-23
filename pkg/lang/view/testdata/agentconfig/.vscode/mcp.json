@@ -1,0 +1,15 @@
+{
+  // comment
+  "inputs": [],
+  "servers": {
+    "v": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/tools/server.js"],
+      "env": {"KEY": "${input:key}"},
+      "envFile": ".env",
+    },
+    /* block */
+    "w": {"url": "https://example.test/sse"},
+  },
+}
