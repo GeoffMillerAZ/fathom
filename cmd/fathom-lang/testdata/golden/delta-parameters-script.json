@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "path": "new.ts",
+  "partial": false,
+  "entries": [],
+  "residuals": [
+    {
+      "record": "symbol",
+      "reason": "no-fingerprint",
+      "before": 3,
+      "after": 3
+    }
+  ],
+  "parameters": {
+    "functions": [
+      {
+        "name": "f",
+        "before_line": 1,
+        "after_line": 1,
+        "changes": [
+          {
+            "change": "moved",
+            "name": "a",
+            "before_line": 1,
+            "after_line": 1,
+            "before_position": 1,
+            "after_position": 2,
+            "before_kind": "positional-only",
+            "after_kind": "positional-only"
+          },
+          {
+            "change": "default_changed",
+            "name": "b",
+            "before_line": 1,
+            "after_line": 1,
+            "before_position": 2,
+            "after_position": 1,
+            "before_kind": "positional-only",
+            "after_kind": "positional-only"
+          },
+          {
+            "change": "moved",
+            "name": "b",
+            "before_line": 1,
+            "after_line": 1,
+            "before_position": 2,
+            "after_position": 1,
+            "before_kind": "positional-only",
+            "after_kind": "positional-only"
+          }
+        ]
+      }
+    ],
+    "unknown": [
+      {
+        "name": "g",
+        "before_line": 2,
+        "after_line": 2,
+        "reason": "destructured-parameter"
+      }
+    ]
+  }
+}

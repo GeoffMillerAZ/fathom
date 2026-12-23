@@ -225,3 +225,25 @@ func TestDeltaReadErrorsHoldNoLocalPath(t *testing.T) {
 		}
 	}
 }
+
+func TestDeltaParametersScriptGolden(t *testing.T) {
+	root := t.TempDir()
+	for name, src := range map[string]string{
+		"old.ts": "export function f(a, b = \"old-source-canary\") {}\nexport function g({ x }) {}\n",
+		"new.ts": "export function f(b = \"new-source-canary\", a) {}\nexport function g({ y }) {}\n",
+		"new.js": "export function f(a) {}\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, stderr, code := runCmd(t, "delta", "-parameters", "-root", root, "old.ts", "new.ts")
+	if code != 0 || strings.Contains(out, "source-canary") {
+		t.Fatalf("delta -parameters exit %d: %s\n%s", code, stderr, out)
+	}
+	checkGolden(t, "delta-parameters-script.json", []byte(out))
+	out, stderr, code = runCmd(t, "delta", "-parameters", "-root", root, "old.ts", "new.js")
+	if code != 0 || !strings.Contains(out, "dialect-changed") {
+		t.Fatalf("delta -parameters across dialects exit %d: %s\n%s", code, stderr, out)
+	}
+}

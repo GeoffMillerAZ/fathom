@@ -1,0 +1,1704 @@
+{
+ "typescript": "5.9.3",
+ "files": {
+  "broken.new.ts": {
+   "syntax_error": true
+  },
+  "broken.old.ts": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "cjs.new.cjs": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "cjs.old.cjs": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "classes.new.ts": {
+   "functions": [
+    {
+     "name": "Base.load",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 22,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 22,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Decorated.run",
+     "unsure": true,
+     "parameters": []
+    },
+    {
+     "name": "Inline.run",
+     "unsure": false,
+     "parameters": []
+    },
+    {
+     "name": "Service.#hidden",
+     "unsure": false,
+     "parameters": []
+    },
+    {
+     "name": "Service.constructor",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.handle",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "b",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "a",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.kept",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 15,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.make",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.over",
+     "unsure": true,
+     "parameters": []
+    },
+    {
+     "name": "Service.run",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.turns",
+     "unsure": false,
+     "parameters": []
+    },
+    {
+     "name": "Service.twice",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "b",
+       "line": 14,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.wrapped",
+     "unsure": true,
+     "parameters": []
+    },
+    {
+     "name": "ambient",
+     "unsure": false,
+     "parameters": []
+    },
+    {
+     "name": "over",
+     "unsure": true,
+     "parameters": []
+    }
+   ]
+  },
+  "classes.old.ts": {
+   "functions": [
+    {
+     "name": "Base.load",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 21,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Decorated.run",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 18,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Inline.run",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 24,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.#hidden",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.constructor",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.handle",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.kept",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 14,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.make",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.over",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 12,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.run",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.twice",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 13,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "Service.wrapped",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 10,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "ambient",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 30,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "over",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 27,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "cts.new.cts": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "cts.old.cts": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "functions.new.ts": {
+   "functions": [
+    {
+     "name": "Space.inside",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 23,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "absorbed",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "rest",
+       "line": 10,
+       "rest": true,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "added",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "c",
+       "line": 2,
+       "rest": false,
+       "optional": true,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "d",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "arrow",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "b",
+       "line": 19,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "default",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 21,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 21,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "expression",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 20,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 20,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "moved",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "b",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "a",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "optional",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 4,
+       "rest": false,
+       "optional": true,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "removed",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "renamed",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "after",
+       "line": 13,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "required",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "restGone",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 11,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "rewritten",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 15,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 16,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "toRest",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 12,
+       "rest": true,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "typedThis",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 18,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "values",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      },
+      {
+       "name": "c",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "functions.old.ts": {
+   "functions": [
+    {
+     "name": "Space.inside",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 17,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 17,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "absorbed",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 7,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 7,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "added",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "arrow",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 13,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 13,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "default",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 15,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "expression",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 14,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "gone",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 19,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "moved",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "optional",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "removed",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "renamed",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "before",
+       "line": 10,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "required",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 5,
+       "rest": false,
+       "optional": true,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "restGone",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 8,
+       "rest": true,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "rewritten",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 11,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 11,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "toRest",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 9,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "typedThis",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 12,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "values",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      },
+      {
+       "name": "c",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "jsx.new.jsx": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "jsx.old.jsx": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "mjs.new.mjs": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "mjs.old.mjs": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "mts.new.mts": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "mts.old.mts": {
+   "functions": [
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "plain.new.js": {
+   "functions": [
+    {
+     "name": "K.m",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "x",
+       "line": 15,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "a",
+       "line": 15,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "r",
+       "line": 15,
+       "rest": true,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "g",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "b",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      },
+      {
+       "name": "a",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "loose",
+     "unsure": true,
+     "parameters": []
+    },
+    {
+     "name": "rebound",
+     "unsure": true,
+     "parameters": []
+    },
+    {
+     "name": "repeated",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 7,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "a",
+       "line": 7,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "same",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "shape",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "single",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "swapped",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "plain.old.js": {
+   "functions": [
+    {
+     "name": "K.m",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 14,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "r",
+       "line": 14,
+       "rest": true,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "f",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "g",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "loose",
+     "unsure": true,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 9,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "rebound",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 8,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "repeated",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 7,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "same",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "",
+       "line": 5,
+       "rest": false,
+       "optional": false,
+       "has_default": true,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "shape",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 4,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "single",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 3,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    },
+    {
+     "name": "swapped",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "a",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      },
+      {
+       "name": "b",
+       "line": 6,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": false
+      }
+     ]
+    }
+   ]
+  },
+  "view.new.tsx": {
+   "functions": [
+    {
+     "name": "Row",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "open",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "id",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "View",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  },
+  "view.old.tsx": {
+   "functions": [
+    {
+     "name": "Row",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "id",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "open",
+       "line": 2,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    },
+    {
+     "name": "View",
+     "unsure": false,
+     "parameters": [
+      {
+       "name": "",
+       "line": 1,
+       "rest": false,
+       "optional": false,
+       "has_default": false,
+       "annotated": true
+      },
+      {
+       "name": "ref",
+       "line": 1,
+       "rest": false,
+       "optional": true,
+       "has_default": false,
+       "annotated": true
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

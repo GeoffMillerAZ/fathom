@@ -152,11 +152,12 @@ delta compares exact Go and Python symbol fingerprints, shell function fingerpri
 lines of Dockerfile stages, Dockerfile arguments above the first stage and Compose services in OLD and NEW. Use
 -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
--parameters (experimental) adds the parameters of Python functions and methods present on both sides that were added,
-removed, moved, changed in kind, default or annotation, made required or made optional. Names, positions and lines
-only. A signature that may differ from the written one is listed as unknown with its reason.
-With -schema (provisional) OLD and NEW are GraphQL schema documents, and each change reads breaking, dangerous, safe
-or unknown by the rules of graphql-js. An unread document makes the whole answer unknown and exits 1.
+-parameters (experimental) adds the parameters of Python, JavaScript and TypeScript functions and methods
+present on both sides that were added, removed, moved, changed in kind, default or annotation, made required
+or made optional. Names, positions and lines only. A signature that may differ from the written one is
+listed as unknown with its reason. With -schema (provisional) OLD and NEW are GraphQL schema documents, and
+each change reads breaking, dangerous, safe or unknown by the rules of graphql-js. An unread document makes
+the whole answer unknown and exits 1.
 
 extract reads each PATH (absolute, or relative to -root, default the working
 directory) and prints {"schema_version":1,"files":[{"path":...,"error":...,

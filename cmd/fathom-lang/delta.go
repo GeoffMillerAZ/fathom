@@ -43,7 +43,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	root := fs.String("root", ".", "directory the paths are relative to")
 	logical := fs.String("path", "", "logical path for stdin")
 	schema := fs.Bool("schema", false, "compare two GraphQL schema documents")
-	parameters := fs.Bool("parameters", false, "also compare the parameters of Python functions")
+	parameters := fs.Bool("parameters", false, "also compare the parameters of Python, JavaScript and TypeScript functions")
 	child := fs.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
@@ -180,7 +180,13 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 			report := deltaReport{SchemaVersion: schemaVersion, BeforeError: oldError, AfterError: newError,
 				DeltaDoc: view.Delta(shown, before, after, view.Sources{Before: oldSrc, After: newSrc})}
 			if input.Params {
-				doc := view.DiffPythonParameters(ctx, before, after, view.Sources{Before: oldSrc, After: newSrc})
+				var doc view.PythonParameterDoc
+				if view.IsScriptParameterPath(oldPath) || view.IsScriptParameterPath(newPath) {
+					doc = view.DiffScriptParameters(ctx, view.ScriptParameterSide{Path: oldPath, Result: before, Source: oldSrc},
+						view.ScriptParameterSide{Path: newPath, Result: after, Source: newSrc})
+				} else {
+					doc = view.DiffPythonParameters(ctx, before, after, view.Sources{Before: oldSrc, After: newSrc})
+				}
 				report.Parameters = &doc
 				if ctx.Err() != nil {
 					return entry[*deltaChildResult]{}, ctx.Err()

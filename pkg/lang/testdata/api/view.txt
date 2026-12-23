@@ -294,6 +294,9 @@ func GoBodyHash(src []byte, fn *ast.FuncDecl) string
     was parsed from. Identifiers are numbered by first appearance. Literals are
     kept.
 
+func IsScriptParameterPath(name string) bool
+    IsScriptParameterPath reports a suffix DiffScriptParameters reads.
+
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
 
@@ -1464,6 +1467,13 @@ func DiffPythonParameters(ctx context.Context, before, after lang.Result, src So
     and methods present on both sides. A function is paired by class path and
     name.
 
+func DiffScriptParameters(ctx context.Context, before, after ScriptParameterSide) PythonParameterDoc
+    DiffScriptParameters compares the written parameters of the JavaScript
+    or TypeScript functions present on both sides. A function is paired by
+    namespace and class path and name. It answers in the shape of the Python
+    comparison. Every parameter is positional-only or, for a rest parameter,
+    var-positional. A destructured parameter has an empty name.
+
 type Region struct {
 	Kind  string   `json:"kind"`
 	Name  string   `json:"name"`
@@ -1922,6 +1932,14 @@ const (
 	KindSyntaxError RowKind = "syntax_error"
 )
     The closed set of row kinds.
+
+type ScriptParameterSide struct {
+	Path   string
+	Result lang.Result
+	Source []byte
+}
+    ScriptParameterSide is one snapshot of a JavaScript or TypeScript file.
+    The suffix of Path selects the grammar.
 
 type Segmentation struct {
 	Path    string   `json:"path"`
