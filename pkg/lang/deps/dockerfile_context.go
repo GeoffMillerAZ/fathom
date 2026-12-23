@@ -84,7 +84,9 @@ func (d *dockerRead) readIgnore() {
 	if d.ignoreFile(specific) {
 		return
 	}
-	if path.Dir(d.out.Path) == "." {
+	if d.base != "" {
+		d.ignoreFile(path.Join(d.base, ".dockerignore"))
+	} else if path.Dir(d.out.Path) == "." {
 		d.ignoreFile(".dockerignore")
 	}
 }
@@ -127,11 +129,14 @@ func (d *dockerRead) ignoreFile(name string) bool {
 		d.unknown(UnknownReadLimit, name, 0, DecideConfigFile)
 		d.blocked = true
 	}
+	if !d.blocked {
+		d.ignoreName = name
+	}
 	return true
 }
 
 func (d *dockerRead) local(raw string, excludes []dockerPattern, line int) {
-	if path.Dir(d.out.Path) != "." {
+	if d.base == "" && path.Dir(d.out.Path) != "." {
 		d.unknown(UnknownMissingConfig, raw, line, DecideConfigFile, DecideDeclaration)
 		return
 	}
@@ -169,7 +174,8 @@ func (d *dockerRead) local(raw string, excludes []dockerPattern, line int) {
 	}
 	if d.visits > maxDockerContextVisits {
 		d.out.Edges = d.out.Edges[:start]
-		if visits <= maxDockerContextVisits {
+		// Under a declared context every source past the cap says so.
+		if visits <= maxDockerContextVisits || d.base != "" {
 			d.unknown(UnknownReadLimit, raw, line, DecideObservation)
 		}
 	} else if len(d.out.Edges) == start {
@@ -179,6 +185,11 @@ func (d *dockerRead) local(raw string, excludes []dockerPattern, line int) {
 		}
 		d.unknown(code, raw, line, DecideToolchain, DecideConfigFile)
 	}
+}
+
+// input adds one source member, named from the tree root.
+func (d *dockerRead) input(raw, name string, res Resolution, line int) {
+	d.edge(KindBuildInput, raw, path.Join(d.base, name), res, "", line)
 }
 
 func (d *dockerRead) visit() bool {
@@ -215,7 +226,7 @@ func (d *dockerRead) glob(dir string, parts []string, written bool, raw string, 
 		}
 		return r
 	}, part))
-	entries, err := fs.ReadDir(d.repo, dir)
+	entries, err := fs.ReadDir(d.src, dir)
 	if err != nil || !written {
 		d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
 		return
@@ -253,7 +264,7 @@ func (d *dockerRead) includeSource(name string, written bool, raw string, exclud
 		}
 		return
 	}
-	info, err := d.repo.Stat(name)
+	info, err := d.src.Stat(name)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) && !dockerIgnored(d.ignore, name) {
 			d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
@@ -263,7 +274,7 @@ func (d *dockerRead) includeSource(name string, written bool, raw string, exclud
 	if info.IsDir() {
 		d.walkSource(name, name, raw, excludes, line)
 	} else if !dockerIgnored(d.ignore, name) && !dockerIgnored(excludes, path.Base(name)) {
-		d.edge(KindBuildInput, raw, name, ResolvedFile, "", line)
+		d.input(raw, name, ResolvedFile, line)
 	}
 }
 
@@ -273,7 +284,7 @@ func (d *dockerRead) walkSource(root, name, raw string, excludes []dockerPattern
 	if !d.visit() {
 		return
 	}
-	entries, err := fs.ReadDir(d.repo, name)
+	entries, err := fs.ReadDir(d.src, name)
 	if err != nil {
 		d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
 		return
@@ -281,7 +292,7 @@ func (d *dockerRead) walkSource(root, name, raw string, excludes []dockerPattern
 	if len(entries) == 0 && !dockerIgnored(d.ignore, name) {
 		rel := dockerSourceRelative(root, name)
 		if rel == "" || !dockerIgnored(excludes, rel) {
-			d.edge(KindBuildInput, raw, name, ResolvedDirectory, "", line)
+			d.input(raw, name, ResolvedDirectory, line)
 		}
 	}
 	for _, entry := range entries {
@@ -298,7 +309,7 @@ func (d *dockerRead) walkSource(root, name, raw string, excludes []dockerPattern
 			continue
 		}
 		if entry.Type().IsRegular() {
-			d.edge(KindBuildInput, raw, member, ResolvedFile, "", line)
+			d.input(raw, member, ResolvedFile, line)
 		} else {
 			d.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
 		}

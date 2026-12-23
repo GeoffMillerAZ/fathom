@@ -157,6 +157,15 @@ func WithGoBuildConfig(tree fs.FS, config GoBuildConfig) (fs.FS, error)
 
 TYPES
 
+type BuildContext struct {
+	Context    string
+	IgnoreFile string
+	File       FileDeps
+}
+    BuildContext is one Dockerfile read against a declared build context.
+    Edge targets and IgnoreFile are tree-root relative. IgnoreFile is empty when
+    no ignore file applied.
+
 type DecidableBy string
     DecidableBy names evidence that could resolve an unknown.
 
@@ -693,6 +702,14 @@ func New(opts ...Option) (*Reader, error)
 func (r *Reader) Dialects() []DialectInfo
     Dialects lists the built-in and registered pack dialects by ID. The returned
     metadata is owned by the caller.
+
+func (r *Reader) ReadBuildContext(ctx context.Context, repo fs.FS, dir, dockerfile string) (BuildContext, error)
+    ReadBuildContext reads the Dockerfile at dockerfile and resolves its local
+    COPY, ADD and bind-mount sources against dir. Both are slash paths in repo,
+    and the Dockerfile may sit outside dir. The Dockerfile's own ignore file
+    wins over the one in dir. A source that cannot be read is an unknown on
+    File. Supplied resolvers are not consulted, because they know no context.
+    An unreadable Dockerfile is returned incomplete with an error.
 
 func (r *Reader) ReadFile(ctx context.Context, repo fs.FS, in Input, src []byte) (FileDeps, error)
     ReadFile reads source bytes, consulting only repo for resolution. Dialect is

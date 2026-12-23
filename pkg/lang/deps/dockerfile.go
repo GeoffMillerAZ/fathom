@@ -11,15 +11,20 @@ import (
 )
 
 type dockerRead struct {
-	ctx      context.Context
-	repo     repositoryFS
-	out      *result
-	resolver Resolver
-	stages   int
-	aliases  map[string]int
-	ignore   []dockerPattern
-	blocked  bool
-	visits   int
+	ctx  context.Context
+	repo repositoryFS
+	// src is the tree local sources resolve in: repo, or the declared build
+	// context. base is that context's path in repo, and empty without one.
+	src        repositoryFS
+	base       string
+	ignoreName string
+	out        *result
+	resolver   Resolver
+	stages     int
+	aliases    map[string]int
+	ignore     []dockerPattern
+	blocked    bool
+	visits     int
 }
 
 var (
@@ -36,10 +41,14 @@ func init() {
 }
 
 func readDockerfileDependencies(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result) {
-	d := dockerRead{ctx: ctx, repo: repo, out: out, resolver: resolver, aliases: make(map[string]int)}
+	d := dockerRead{ctx: ctx, repo: repo, src: repo, out: out, resolver: resolver, aliases: make(map[string]int)}
+	d.read(src)
+}
+
+func (d *dockerRead) read(src []byte) {
 	d.readIgnore()
 	parser := extractor.NewDockerParser(src)
-	for ctx.Err() == nil && parser.Next() {
+	for d.ctx.Err() == nil && parser.Next() {
 		in := parser.Instruction
 		if in.Name == "FROM" {
 			d.from(in)

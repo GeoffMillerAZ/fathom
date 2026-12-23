@@ -1,0 +1,10 @@
+[
+{"subject": "awesome-compose", "repository": "docker/awesome-compose", "revision": "2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959"},
+{"subject": "example-voting-app", "repository": "dockersamples/example-voting-app", "revision": "63e9150ca17af4ed05880d4245e486481f73fcb4"},
+{"subject": "excalidraw", "repository": "excalidraw/excalidraw", "revision": "c2afe49b0c37eef1983e65fc6a4a15d873a1fd0c"},
+{"subject": "hoppscotch", "repository": "hoppscotch/hoppscotch", "revision": "f690151d3f262c97305f87ddf141c6c39699b21e"},
+{"subject": "immich", "repository": "immich-app/immich", "revision": "c1404a48f30751361513a640122b3201df9e4852", "record": false},
+{"subject": "opentelemetry-demo", "repository": "open-telemetry/opentelemetry-demo", "revision": "312df1f4dd3e8e32800bf1be195d85057e0daf20"},
+{"subject": "redash", "repository": "getredash/redash", "revision": "4b6a2fad4c304960cc3a3c97d38184a86f6335fc"},
+{"subject": "umami", "repository": "umami-software/umami", "revision": "71b7be542490e6b7b342e4cf6873af592fbc1833"}
+]

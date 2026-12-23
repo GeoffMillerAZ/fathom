@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -181,5 +183,43 @@ func TestDepsExportMarksImpliedPairs(t *testing.T) {
 	write(t, goTree, "main.go", "package app\nimport _ \"example.org/lib\"\n")
 	if got := export(goTree, "main.go"); strings.Contains(got, "implied") {
 		t.Errorf("Go export marked: %s", got)
+	}
+}
+
+func TestDepsBuildContext(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"build/Dockerfile": "FROM scratch\nCOPY a.txt /d\n",
+		"svc/a.txt":        "",
+	} {
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	args := []string{"-root", root, "-build-context", "svc", "build/Dockerfile"}
+	var out bytes.Buffer
+	if err := cmdDeps(context.Background(), args, &out); err != nil {
+		t.Fatal(err)
+	}
+	if err := validator(t, "deps")(out.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"context":"svc"`, `"ignore_file":""`, `"to":"svc/a.txt"`, `"code":"unmeasured-reader"`} {
+		if !strings.Contains(strings.ReplaceAll(strings.ReplaceAll(out.String(), " ", ""), "\n", ""), want) {
+			t.Errorf("output lacks %s: %s", want, out.String())
+		}
+	}
+	for _, bad := range [][]string{
+		{"-build-context", "svc", "-rows", "build/Dockerfile"},
+		{"-build-context", "svc", "build/Dockerfile", "svc/a.txt"},
+		{"-build-context", "..", "build/Dockerfile"},
+	} {
+		var usage usageError
+		if err := cmdDeps(context.Background(), append([]string{"-root", root}, bad...), io.Discard); !errors.As(err, &usage) {
+			t.Errorf("%v: err %v", bad, err)
+		}
 	}
 }

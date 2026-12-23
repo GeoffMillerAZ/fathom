@@ -285,6 +285,10 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 				sources = append(sources, provenanceSource{name: n.name, dir: n.dir})
 			}
 		}
+		// The options digest names the kinds followed, so the default and the same list written out agree.
+		if err := flags.Set("deps-kinds", strings.Join(run.kinds.FollowedDepsKinds(), ",")); err != nil {
+			return err
+		}
 		if report.Provenance, err = newProvenance(ctx, flags, sources...); err != nil {
 			return err
 		}

@@ -181,6 +181,8 @@ rm -f "$companion"
 
 The nested `deps` document is unchanged. The companion validates against `fathom-lang schema deps-tree`.
 
+A Dockerfile below the root has no build context in its bytes, so plain `deps` reads its local sources as unknown. `deps -build-context DIR DOCKERFILE` (provisional) takes the context from you, for example from a Compose `build` section, and reads each `COPY`, `ADD` and bind-mount source as tree files or directories. `ignore_file` names the ignore file that applied. A source it cannot read stays an unknown.
+
 ## 5. Does a change break a declared boundary
 
 A rule file declares which files may not import what. For example `rules.json`:

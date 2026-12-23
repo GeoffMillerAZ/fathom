@@ -106,6 +106,7 @@ fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
 fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
+fathom-lang deps -build-context DIR [-root DIR] DOCKERFILE
 fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
 fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
 fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]

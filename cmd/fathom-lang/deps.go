@@ -25,6 +25,8 @@ const depsUsage = `usage:
                    [-export | -rows] PATH...
   fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-rows]
                    -companion FILE [-commit ID]
+  fathom-lang deps -build-context DIR [-root DIR]
+                   DOCKERFILE
 
 Read direct dependencies from repository-relative slash paths. Output is a
 JSON document with per-file edges, unknowns and coverage (provisional): one
@@ -47,6 +49,15 @@ no edge row is not "no dependency" unless its file row says complete.
 commit assertion when supplied, exact transport digest, skips, inventory,
 and the dependency reader's dialect/kind table. In rows mode, skip rows
 follow all file rows.
+-build-context (provisional) reads one Dockerfile against the build context
+directory you name, a path under the root. The Dockerfile may sit outside it.
+The document adds context and ignore_file (empty when no ignore file applied),
+and its one file lists each local COPY, ADD and bind-mount source as tree
+files or directories. The Dockerfile's own ignore file wins over the
+context's. A source that cannot be read is an unknown, not left out. It takes
+one DOCKERFILE and refuses -tree, -export, -rows and a -dialect other than
+dockerfile. The dockerfile reader is not admitted, so the file is never
+complete: the edge list is a floor.
 `
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
@@ -60,6 +71,7 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	tree := flags.Bool("tree", false, "read the repository dependency tree")
 	companion := flags.String("companion", "", "write the tree companion JSON")
 	commit := flags.String("commit", "", "caller-asserted tree commit")
+	buildContext := flags.String("build-context", "", "build context directory of one Dockerfile (provisional)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			if _, err := fmt.Fprint(out, depsUsage); err != nil {
@@ -71,6 +83,13 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	}
 	seen := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { seen[f.Name] = true })
+	if seen["build-context"] {
+		if flags.NArg() != 1 || *tree || seen["export"] || seen["rows"] || seen["companion"] || seen["commit"] ||
+			seen["dialect"] && *dialect != "dockerfile" {
+			return usageError{errors.New("deps -build-context takes one DOCKERFILE, and refuses -tree, -export, -rows and other dialects")}
+		}
+		return cmdDepsBuildContext(ctx, *root, *trust, *buildContext, flags.Arg(0), out)
+	}
 	if *tree {
 		if seen["commit"] && *commit == "" {
 			return usageError{errors.New("deps -tree -commit cannot be empty")}
@@ -144,6 +163,38 @@ func depsFiles(files []deps.FileDeps) []depsFile {
 		out[i] = depsFile{f, deps.ProjectFileCoverage(f)}
 	}
 	return out
+}
+
+func cmdDepsBuildContext(ctx context.Context, root, trust, dir, dockerfile string, out io.Writer) error {
+	var opts []deps.Option
+	if trust != "" {
+		opts = append(opts, deps.TrustUnmeasured(trust))
+	}
+	reader, err := deps.New(opts...)
+	if err != nil {
+		return usageError{err}
+	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return errors.New("cannot open dependency root")
+	}
+	defer repo.Close()
+	read, err := reader.ReadBuildContext(ctx, repo.FS(), dir, dockerfile)
+	if errors.Is(err, deps.ErrInput) && read.File.Path == "" {
+		return usageError{err}
+	}
+	if read.File.Path == "" {
+		return err
+	}
+	if writeJSON(out, struct {
+		SchemaVersion int        `json:"schema_version"`
+		Context       string     `json:"context"`
+		IgnoreFile    string     `json:"ignore_file"`
+		Files         []depsFile `json:"files"`
+	}{schemaVersion, read.Context, read.IgnoreFile, depsFiles([]deps.FileDeps{read.File})}) != nil {
+		return errors.New("cannot write dependency JSON")
+	}
+	return err
 }
 
 type depsTreeCommit struct {

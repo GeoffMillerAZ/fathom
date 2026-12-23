@@ -13,7 +13,19 @@
       "items": {
         "$ref": "#/$defs/File"
       }
+    },
+    "context": {
+      "description": "The declared build context directory. Present only under -build-context.",
+      "type": "string"
+    },
+    "ignore_file": {
+      "description": "The ignore file that applied under -build-context, empty when none did. Present only there.",
+      "type": "string"
     }
+  },
+  "dependentRequired": {
+    "context": ["ignore_file"],
+    "ignore_file": ["context"]
   },
   "required": [
     "schema_version",
