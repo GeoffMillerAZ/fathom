@@ -84,7 +84,12 @@ const tsjsJavaScriptQuery = `
 `
 
 const tsjsTSQuery = `
-[(type_annotation) (type_alias_declaration) (interface_declaration) (type_arguments)] @type-context
+[(type_annotation) (type_alias_declaration) (interface_declaration) (type_arguments)
+ (type_parameters) (implements_clause) (type_predicate_annotation) (asserts_annotation)
+ (opting_type_annotation) (omitting_type_annotation)] @type-context
+(as_expression . (_) (_) @type-context)
+(satisfies_expression . (_) (_) @type-context)
+[(import_statement "type") (export_statement "type")] @type-statement
 ([(required_parameter pattern: (identifier) @shadow)
   (optional_parameter pattern: (identifier) @shadow)]
  (#eq? @shadow "require"))
@@ -229,7 +234,8 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 	var comments []tsengine.Node
 	followers := make(map[uint32]tsjsDocFollower)
 	shadowed := false
-	var typeContexts []tsjsSite
+	var typeContexts, typeStatements []tsjsSite
+	statics := make(map[int]uint32) // request index to operand start
 	for _, match := range matches {
 		var kind string
 		var node, args, operand, loader, index, doc tsengine.Node
@@ -263,7 +269,7 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			before := len(syntax.requests)
 			g.addRequest(&syntax, src, operand, node.Line(), mode, existing)
 			if len(syntax.requests) > before {
-				syntax.requests[before].typeOnly = tsjsTypeOnly(node.Text(src))
+				statics[before] = operand.StartByte
 			}
 			if kind == "static" && operand.EndByte < node.EndByte {
 				tail := strings.TrimSpace(string(src[operand.EndByte:node.EndByte]))
@@ -319,6 +325,8 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			syntax.jsx = true
 		case "type-context":
 			typeContexts = append(typeContexts, tsjsSite{node.StartByte, node.EndByte})
+		case "type-statement":
+			typeStatements = append(typeStatements, tsjsSite{node.StartByte, node.EndByte})
 		case "comment":
 			comment := node.Text(src)
 			if g.out.Dialect == "javascript" {
@@ -331,6 +339,11 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 		case "doc-next", "doc-site", "doc-cast":
 			followers[doc.StartByte] = tsjsDocFollower{node, kind}
 		}
+	}
+	for i, operand := range statics {
+		syntax.requests[i].typeOnly = slices.ContainsFunc(typeStatements, func(s tsjsSite) bool {
+			return s.start <= operand && operand < s.end
+		})
 	}
 	g.jsdocComments(&syntax, src, comments, followers)
 	for _, key := range callOrder {

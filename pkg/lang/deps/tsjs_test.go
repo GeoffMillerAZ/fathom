@@ -108,7 +108,7 @@ func TestTSJSResolutionFixtures(t *testing.T) {
 import '@exact';
 import './widget.js';
 export * from 'sample/feature';`, deps.TrustUnmeasured("typescript"))
-	if !got.Complete || !slices.Equal(tsjsTargets(got, deps.KindImport), []string{"src/ui/button/index.ts", "src/exact.ts", "src/widget.ts", "src/feature.d.ts"}) {
+	if !got.Complete || !slices.Equal(tsjsTargets(got, deps.KindImport), []string{"src/ui/button/index.ts", "src/exact.ts", "src/widget.ts", "src/feature.d.ts", "src/feature.mjs"}) {
 		t.Fatalf("config, index, substitution and export precedence: %+v", got)
 	}
 	if !slices.Equal(tsjsTargets(got, deps.KindConfigRef), []string{"package.json", "tsconfig.json"}) {

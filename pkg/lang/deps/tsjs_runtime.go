@@ -1,8 +1,8 @@
 package deps
 
 import (
+	"encoding/json"
 	"path"
-	"regexp"
 	"strings"
 )
 
@@ -11,41 +11,17 @@ import (
 // import depends on both. A type-only import, and a declaration file's own
 // imports, never load it.
 
-var tsjsBlockComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
-
 func tsjsDeclaration(name string) bool {
 	return strings.HasSuffix(name, ".d.json.ts") || strings.HasSuffix(name, ".d.ts") || strings.HasSuffix(name, ".d.mts") || strings.HasSuffix(name, ".d.cts")
 }
 
-// tsjsTypeOnly reports an "import type" or "export type" statement. A default
-// binding named type ("import type from ...") is a value import.
-func tsjsTypeOnly(statement string) bool {
-	statement = tsjsBlockComment.ReplaceAllString(statement, " ")
-	rest := ""
-	for _, keyword := range []string{"import", "export"} {
-		if after, ok := strings.CutPrefix(statement, keyword); ok {
-			rest = strings.TrimSpace(after)
-		}
-	}
-	rest, ok := strings.CutPrefix(rest, "type")
-	if !ok || rest == "" || !strings.ContainsRune(" \t\r\n{*", rune(rest[0])) {
-		return false
-	}
-	fields := strings.Fields(rest)
-	return len(fields) != 0 && fields[0] != "from" && fields[0] != "," && fields[0] != "="
-}
-
 // runtimeSibling adds the JavaScript a value import loads when type
 // resolution chose another file. base is the path the operand names, which
-// Node resolves itself. It is empty for an alias or an export target, where
-// only the file beside a declaration can be derived.
+// Node resolves itself. It is empty for an alias, where only the file beside
+// a declaration can be derived. A declaration reached through an alias or a
+// package with no such file found is unknown: something else loads.
 func (g *tsjsRead) runtimeSibling(r tsjsRequest, base, to string) {
-	if to == "" || r.typeOnly || tsjsDeclaration(g.out.Path) || tsjsDeclaration(r.raw) {
-		return
-	}
-	// TypeScript compiles its own sources: only a declaration, or an
-	// uncompiled JavaScript importer, loads something else.
-	if g.out.Dialect != "javascript" && !tsjsDeclaration(to) {
+	if !g.loadsBeside(r, to) {
 		return
 	}
 	var name string
@@ -64,6 +40,35 @@ func (g *tsjsRead) runtimeSibling(r tsjsRequest, base, to string) {
 			name, code = g.firstFile(stem+".js", stem+".jsx")
 		}
 	}
+	relative := r.raw == "." || r.raw == ".." || strings.HasPrefix(r.raw, "./") || strings.HasPrefix(r.raw, "../")
+	if code == "" && name == "" && !relative && tsjsDeclaration(to) {
+		code = UnknownUnresolvedAlias
+	}
+	g.runtimeTarget(r, to, name, code)
+}
+
+// runtimeExport is runtimeSibling for a package export, where Node's own
+// conditions name the file.
+func (g *tsjsRead) runtimeExport(r tsjsRequest, dir string, exports json.RawMessage, sub string, require bool, to string) {
+	if !g.loadsBeside(r, to) {
+		return
+	}
+	name, code := g.packageExport(dir, exports, sub, require, true)
+	if code == "" && name == "" {
+		code = UnknownUnresolvedAlias
+	}
+	g.runtimeTarget(r, to, name, code)
+}
+
+// loadsBeside reports that the import may load another file than to.
+// TypeScript compiles its own sources: only a declaration, or an uncompiled
+// JavaScript importer, loads something else.
+func (g *tsjsRead) loadsBeside(r tsjsRequest, to string) bool {
+	return to != "" && !r.typeOnly && !tsjsDeclaration(g.out.Path) && !tsjsDeclaration(r.raw) &&
+		(g.out.Dialect == "javascript" || tsjsDeclaration(to))
+}
+
+func (g *tsjsRead) runtimeTarget(r tsjsRequest, to, name string, code UnknownCode) {
 	if code != "" {
 		g.unknown(code, r.raw, r.line, DecideToolchain, DecideConfigFile)
 		return

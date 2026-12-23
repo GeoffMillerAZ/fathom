@@ -37,7 +37,7 @@ func tsjsObject(raw json.RawMessage) ([]tsjsProperty, bool) {
 	return props, true
 }
 
-func (g *tsjsRead) packageExport(dir string, raw json.RawMessage, sub string, require bool) (string, UnknownCode) {
+func (g *tsjsRead) packageExport(dir string, raw json.RawMessage, sub string, require, runtime bool) (string, UnknownCode) {
 	wanted := "."
 	if sub != "" {
 		wanted = "./" + sub
@@ -63,7 +63,7 @@ func (g *tsjsRead) packageExport(dir string, raw json.RawMessage, sub string, re
 		bestPrefix, bestLen := -1, -1
 		for _, p := range props {
 			if p.key == wanted {
-				return g.exportBranch(dir, p.value, "", require, 0)
+				return g.exportBranch(dir, p.value, "", require, runtime, 0)
 			}
 			pre, post, has := strings.Cut(p.key, "*")
 			if !has || len(wanted) <= len(pre)+len(post) ||
@@ -79,21 +79,27 @@ func (g *tsjsRead) packageExport(dir string, raw json.RawMessage, sub string, re
 			}
 		}
 		if pattern != nil {
-			return g.exportBranch(dir, pattern, wildcard, require, 0)
+			return g.exportBranch(dir, pattern, wildcard, require, runtime, 0)
 		}
 		return "", UnknownUnresolvedAlias
 	case sub == "":
-		return g.exportBranch(dir, raw, "", require, 0)
+		return g.exportBranch(dir, raw, "", require, runtime, 0)
 	default:
 		return "", UnknownUnresolvedAlias
 	}
 }
 
-func (g *tsjsRead) exportBranch(dir string, raw json.RawMessage, wildcard string, require bool, depth int) (string, UnknownCode) {
+// exportBranch picks a target in the compiler's order, or with runtime set in
+// Node's: no type conditions, an exact file, and a null or a missing file ends
+// the search.
+func (g *tsjsRead) exportBranch(dir string, raw json.RawMessage, wildcard string, require, runtime bool, depth int) (string, UnknownCode) {
 	if depth >= 16 {
 		return "", UnknownReadLimit
 	}
 	if string(raw) == "null" {
+		if runtime {
+			return "", UnknownUnresolvedAlias
+		}
 		return "", ""
 	}
 	var target string
@@ -111,7 +117,14 @@ func (g *tsjsRead) exportBranch(dir string, raw json.RawMessage, wildcard string
 			}
 		}
 		name := tsjsJoin(dir, operand)
-		return g.localTarget(name, false, false)
+		if !runtime {
+			return g.localTarget(name, false, false)
+		}
+		found, code := g.firstFile(name)
+		if found == "" && code == "" {
+			code = UnknownUnresolvedAlias
+		}
+		return found, code
 	}
 	props, ok := tsjsObject(raw)
 	if !ok {
@@ -119,12 +132,12 @@ func (g *tsjsRead) exportBranch(dir string, raw json.RawMessage, wildcard string
 	}
 	for _, p := range props {
 		switch {
-		case p.key == "default", p.key == "types", p.key == "require" && require, p.key == "import" && !require,
-			p.key == "node" && g.config.resolution != "bundler":
-			if found, code := g.exportBranch(dir, p.value, wildcard, require, depth+1); found != "" || code != "" {
+		case p.key == "default", p.key == "types" && !runtime, p.key == "require" && require, p.key == "import" && !require,
+			p.key == "node" && (runtime || g.config.resolution != "bundler"):
+			if found, code := g.exportBranch(dir, p.value, wildcard, require, runtime, depth+1); found != "" || code != "" {
 				return found, code
 			}
-		case strings.HasPrefix(p.key, "types@"):
+		case strings.HasPrefix(p.key, "types@") && !runtime:
 			// Version-qualified compiler conditions need a compiler version.
 			return "", UnknownUnsupportedConstruct
 		}
@@ -172,9 +185,9 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 				return
 			}
 			if len(p.raw.Exports) != 0 && g.config.resolution != "node10" {
-				to, code := g.packageExport(base, p.raw.Exports, sub, require)
+				to, code := g.packageExport(base, p.raw.Exports, sub, require, false)
 				g.finishTarget(r, to, code)
-				g.runtimeSibling(r, "", to)
+				g.runtimeExport(r, base, p.raw.Exports, sub, require, to)
 				return
 			}
 			if len(p.raw.TypesVersions) != 0 {

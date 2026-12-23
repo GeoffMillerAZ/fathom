@@ -825,9 +825,10 @@ type Symbol struct {
 	// separators. Python preserves logical statement and suite boundaries
 	// and the exact bytes of each string literal. TypeScript and JavaScript
 	// preserve statement ends and the exact bytes of each template literal.
-	// Java values hash javac's scanner tokens; its context is the enclosing
-	// declarations' modifiers, keywords and names, and a deprecating doc
-	// comment's whole text. Imports and the package name are not in it.
+	// Java values hash javac's scanner tokens; its context is each enclosing
+	// declaration's header up to its body (a field's up to its declarator),
+	// each enclosing initializer's kind, and a deprecating doc comment's
+	// whole text. Imports and the package name are not in it.
 	// Comments outside protected literals are dropped from all three values.
 	// Equal TypeScript or JavaScript values do not imply equal diagnostics.
 	// Rust hashes rustc-style tokens; doc comments are tokens, and a comma

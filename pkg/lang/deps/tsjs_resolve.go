@@ -100,9 +100,10 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 		return
 	}
 	if pkg == g.sourceManifest.name && len(g.sourceManifest.raw.Exports) != 0 && g.config.resolution != "node10" {
-		to, code := g.packageExport(path.Dir(g.sourceManifest.file), g.sourceManifest.raw.Exports, sub, require)
+		dir := path.Dir(g.sourceManifest.file)
+		to, code := g.packageExport(dir, g.sourceManifest.raw.Exports, sub, require, false)
 		g.finishTarget(r, to, code)
-		g.runtimeSibling(r, "", to)
+		g.runtimeExport(r, dir, g.sourceManifest.raw.Exports, sub, require, to)
 		return
 	}
 	// In a Node context these names can bind the runtime independently of

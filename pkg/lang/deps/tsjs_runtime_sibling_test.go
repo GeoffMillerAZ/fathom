@@ -64,3 +64,81 @@ func TestTSJSRuntimeSibling(t *testing.T) {
 		})
 	}
 }
+
+// A value import that type resolution sends to a declaration with no
+// JavaScript beside it still loads what Node's condition order picks. Where
+// that file is not found the answer is unknown.
+func TestTSJSRuntimeBehindDeclaration(t *testing.T) {
+	manifest := func(exports string) *fstest.MapFile {
+		return &fstest.MapFile{Data: []byte(`{"name":"me","exports":` + exports + `}`)}
+	}
+	for _, tc := range []struct {
+		name, file, src, exports string
+		want                     []string
+		unknown                  bool
+	}{
+		{"default", "main.ts", `import a from 'me';`, `{"types":"./t/i.d.ts","default":"./dist/i.js"}`, []string{"dist/i.js", "t/i.d.ts"}, false},
+		{"javascript importer", "main.js", `require('me');`, `{"types":"./t/i.d.ts","require":"./dist/i.js"}`, []string{"dist/i.js", "t/i.d.ts"}, false},
+		{"condition order", "main.mjs", `import 'me';`, `{"types":"./t/i.d.ts","node":{"require":"./dist/no.js","import":"./dist/i.js"},"default":"./dist/no.js"}`, []string{"dist/i.js", "t/i.d.ts"}, false},
+		{"types source", "main.js", `require('me');`, `{"types":"./t/s.ts","default":"./dist/i.js"}`, []string{"dist/i.js", "t/s.ts"}, false},
+		{"not built", "main.ts", `import a from 'me';`, `{"types":"./t/i.d.ts","default":"./dist/gone.js"}`, []string{"t/i.d.ts"}, true},
+		{"types only", "main.ts", `import a from 'me';`, `{"types":"./t/i.d.ts"}`, []string{"t/i.d.ts"}, true},
+		{"excluded", "main.ts", `import a from 'me';`, `{"types":"./t/i.d.ts","node":null,"default":"./dist/i.js"}`, []string{"t/i.d.ts"}, true},
+		{"type import", "main.ts", `import type a from 'me';`, `{"types":"./t/i.d.ts","default":"./dist/i.js"}`, []string{"t/i.d.ts"}, false},
+		{"alias", "main.ts", `import a from '@t/i';`, `{}`, []string{"t/i.d.ts"}, true},
+		{"package main not built", "main.ts", `import a from 'dep';`, `{}`, []string{"node_modules/dep/i.d.ts"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := fstest.MapFS{
+				"t/i.d.ts": {}, "t/s.ts": {}, "dist/i.js": {}, "dist/no.js": {},
+				"package.json":                  manifest(tc.exports),
+				"tsconfig.json":                 {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler","paths":{"@t/*":["./t/*"]}}}`)},
+				"node_modules/dep/package.json": {Data: []byte(`{"types":"i.d.ts","main":"gone.js"}`)},
+				"node_modules/dep/i.d.ts":       {},
+			}
+			got := readTSJSFixture(t, repo, tc.file, "", tc.src, deps.TrustUnmeasured("javascript"))
+			targets := tsjsTargets(got, deps.KindImport)
+			slices.Sort(targets)
+			if !slices.Equal(targets, tc.want) || (len(got.Unknowns) != 0) != tc.unknown {
+				t.Fatalf("targets %v, want %v; unknowns %+v", targets, tc.want, got.Unknowns)
+			}
+		})
+	}
+}
+
+// The syntax tree, not the text, says whether an operand loads at run time.
+func TestTSJSTypeOnlyFromSyntax(t *testing.T) {
+	repo := fstest.MapFS{"a.js": {}, "a.d.ts": {}}
+	value, typed := []string{"a.d.ts", "a.js"}, []string{"a.d.ts"}
+	for _, tc := range []struct {
+		file, src string
+		want      []string
+	}{
+		{"main.ts", `import type from'./a.js';`, value},
+		{"main.ts", `import type from './a.js';`, value},
+		{"main.ts", `import type, { A } from'./a.js';`, value},
+		{"main.ts", `import { type A } from './a.js';`, value},
+		{"main.ts", `import type A from'./a.js';`, typed},
+		{"main.ts", `import type{A}from'./a.js';`, typed},
+		{"main.ts", `import type * as ns from './a.js';`, typed},
+		{"main.ts", `import type A = require('./a.js');`, typed},
+		{"main.ts", `import type = require('./a.js');`, value},
+		{"main.ts", `x as import('./a.js').A;`, typed},
+		{"main.ts", `x as unknown as typeof import('./a.js');`, typed},
+		{"main.ts", `x satisfies import('./a.js').A;`, typed},
+		{"main.ts", `<import('./a.js').A>x;`, typed},
+		{"main.ts", `x as /* c */ import('./a.js').A;`, typed},
+		{"main.ts", `class C implements import('./a.js').A {}`, typed},
+		{"main.ts", `function f<T extends import('./a.js').A>() {}`, typed},
+		{"main.ts", `(await import('./a.js')) as A;`, value},
+		{"main.ts", `import('./a.js') satisfies A;`, value},
+		{"main.ts", `<A>import('./a.js');`, value},
+	} {
+		got := readTSJSFixture(t, repo, tc.file, "", tc.src, deps.TrustUnmeasured("javascript"))
+		targets := tsjsTargets(got, deps.KindImport)
+		slices.Sort(targets)
+		if !slices.Equal(targets, tc.want) {
+			t.Errorf("%s: targets %v, want %v; unknowns %+v", tc.src, targets, tc.want, got.Unknowns)
+		}
+	}
+}

@@ -27,6 +27,7 @@ const javaFingerprintQuery = `
 (method_declaration name: (identifier) @name) @method
 (method_declaration body: (block) @body) @method
 (constructor_declaration name: (identifier) @name body: (_) @body) @method
+(compact_constructor_declaration name: (identifier) @name body: (_) @body) @compact
 (field_declaration declarator: (variable_declarator) @declarator) @field
 (object_creation_expression (class_body) @body) @anonymous
 (enum_constant body: (class_body) @body) @anonymous
@@ -52,6 +53,8 @@ type javaRegion struct {
 	bodyEnd     int
 	kind        string
 	declarators [][2]int
+	outer       *javaRegion // the nearest scope around this one
+	chain       string      // digest of this header and every one around it
 }
 
 type javaFacts struct {
@@ -130,6 +133,13 @@ func readJavaFacts(p *tsengine.Parser, tree *tsengine.Tree, src []byte, errCount
 		}
 		return b.end - a.end
 	})
+	var open *javaRegion
+	for _, s := range f.scopes {
+		for open != nil && open.end < s.end {
+			open = open.outer
+		}
+		s.outer, open = open, s
+	}
 	return f
 }
 
@@ -214,45 +224,53 @@ func (f *javaFacts) fingerprint(def *tsDef) NodeFingerprint {
 }
 
 // context is the chain of declarations around r, outermost first: a type or
-// method by its authored modifiers, keyword and name, a field or an anonymous
-// body by its head, an initializer block by its kind. Each doc comment that may
-// deprecate r or one of them is in it.
+// method by its header up to the body, a field or an anonymous body by its
+// head, an initializer block by its kind. Each doc comment that may deprecate
+// r or one of them is in it.
 func (f *javaFacts) context(r *javaRegion, sigEnd int) string {
-	out := []goToken{{kind: "java-context-v1"}}
-	docs := func(start, end int) {
-		for _, t := range f.inRegion(start, end) {
-			if t.doc != "" {
-				out = append(out, goToken{kind: "doc", text: t.doc})
-			}
-		}
-	}
-	docs(r.start, sigEnd)
-	for _, s := range f.scopes {
-		if s == r || s.start > r.start || s.end < r.end {
-			continue
-		}
-		head := s.nameEnd
-		switch s.kind {
-		case "anonymous", "field":
-			// Only what stands inside the body or an initializer is in it.
-			head = s.bodyStart
-			if s.kind == "field" {
-				head = s.declarators[0][0]
-			}
-			if r.start < head {
-				continue
-			}
-		case "initializer", "instance-initializer":
-			head = s.start
-			if s.kind == "initializer" {
-				head = s.bodyStart
-			}
-		}
-		out = append(out, goToken{kind: s.kind})
-		out = append(out, f.tokensIn(s.start, head)...)
-		docs(s.start, head)
-	}
+	out := f.docs([]goToken{{kind: "java-context-v2"}}, r.start, sigEnd)
+	out = append(out, goToken{kind: "outer", text: f.chain(r.outer, r.start)})
 	return encodeTokens(out)
+}
+
+func (f *javaFacts) docs(out []goToken, start, end int) []goToken {
+	for _, t := range f.inRegion(start, end) {
+		if t.doc != "" {
+			out = append(out, goToken{kind: "doc", text: t.doc})
+		}
+	}
+	return out
+}
+
+// chain digests the headers of s and the scopes around it, as seen from a
+// declaration at offset at inside s. Each scope is digested once, so the file
+// is read in linear time.
+func (f *javaFacts) chain(s *javaRegion, at int) string {
+	if s == nil {
+		return ""
+	}
+	head := s.bodyStart
+	switch s.kind {
+	case "field":
+		head = s.declarators[0][0]
+	case "initializer":
+	case "instance-initializer":
+		head = s.start
+	default:
+		if head == 0 { // no body
+			head = s.end
+		}
+	}
+	// Only what stands inside the body or an initializer is in these two.
+	if (s.kind == "anonymous" || s.kind == "field") && at < head {
+		return f.chain(s.outer, at)
+	}
+	if s.chain == "" {
+		out := []goToken{{kind: "outer", text: f.chain(s.outer, s.start)}, {kind: s.kind}}
+		out = append(out, f.tokensIn(s.start, head)...)
+		s.chain = encodeTokens(f.docs(out, s.start, head))
+	}
+	return s.chain
 }
 
 // javaOperators are the separators and operators, longest first (JLS 3.11,
