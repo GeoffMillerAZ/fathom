@@ -99,7 +99,8 @@ fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-tr
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                   [-max-memory SIZE] A B
 fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                    deps-rows|needs|occurrences|annotate|dialects]
+                    deps-rows|needs|occurrences|annotate|dialects|keys]
+fathom-lang keys
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
@@ -255,7 +256,9 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. `declared_versions` lists the versions the tree writes for bands A and B, each with its position or a gap with a reason. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
+
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects|keys]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'

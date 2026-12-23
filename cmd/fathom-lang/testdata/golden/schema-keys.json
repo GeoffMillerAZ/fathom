@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fathom-lang keys",
+  "description": "The fact-key catalog (provisional).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "digest", "keys"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["template", "surface", "dialects", "tier"],
+        "properties": {
+          "template": {"type": "string", "minLength": 1},
+          "surface": {"enum": ["fact", "resource_attribute"]},
+          "dialects": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "tier": {"const": "provisional"}
+        }
+      }
+    }
+  }
+}

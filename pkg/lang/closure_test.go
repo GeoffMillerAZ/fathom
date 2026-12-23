@@ -231,6 +231,16 @@ func TestComposeClosure(t *testing.T) {
 	}
 }
 
+// pkg/lang/coverage is a leaf: it imports the standard library only.
+func TestCoverageClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+	for _, p := range goListDeps(t, "./coverage", self) {
+		if !p.Standard && p.ImportPath != self {
+			t.Errorf("pkg/lang/coverage reaches %s: only the standard library is allowed", p.ImportPath)
+		}
+	}
+}
+
 // The checker itself: each property it guards must fail on a set that breaks
 // it, and a clean set must pass.
 func TestClosureChecksFailOnBrokenSets(t *testing.T) {

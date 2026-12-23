@@ -1,0 +1,51 @@
+package coverage // import "github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+
+Package coverage is provisional: it holds the catalog of the fact keys fathom's
+language readers write.
+
+A template is a key with its variable segments named. "[]" after a segment is
+a list index (kustomize.resources[].path covers kustomize.resources.0.path).
+"{name...}" is a written name, which may itself hold dots. The keys readers emit
+are unchanged. The catalog says nothing about a custom dialect pack.
+
+CONSTANTS
+
+const (
+	// SurfaceFact marks the key of a fact an extract result carries.
+	SurfaceFact = "fact"
+	// SurfaceResourceAttribute marks an attribute path of a resource read. Its
+	// names come from the provider and the author, so its template is open.
+	SurfaceResourceAttribute = "resource_attribute"
+
+	// TierProvisional marks a key whose spelling may change in a minor release.
+	TierProvisional = "provisional"
+)
+
+TYPES
+
+type FactCatalog struct {
+	SchemaVersion int `json:"schema_version"`
+	// Digest is "sha256:" and the hex SHA-256 of the compact JSON of Keys.
+	Digest string    `json:"digest"`
+	Keys   []FactKey `json:"keys"`
+
+	// Has unexported fields.
+}
+    FactCatalog is the catalog, sorted by surface then template.
+
+func LoadFactCatalog() (*FactCatalog, error)
+    LoadFactCatalog reads the embedded catalog.
+
+func (c *FactCatalog) Lookup(surface, dialect, key string) (FactKey, bool)
+    Lookup returns the entry whose template covers key on a surface for a
+    dialect, the longest template where several do. False means the catalog does
+    not list the key.
+
+type FactKey struct {
+	Template string   `json:"template"`
+	Surface  string   `json:"surface"`
+	Dialects []string `json:"dialects"`
+	Tier     string   `json:"tier"`
+}
+    FactKey is one family of keys.
+

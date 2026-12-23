@@ -1,0 +1,196 @@
+{
+ "apiVersion": "kustomize.config.k8s.io/v1beta1",
+ "kind": "Kustomization",
+ "commonLabels": {
+  "app.example/name": "web"
+ },
+ "patches": [
+  {
+   "path": "p.yaml",
+   "target": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b"
+   },
+   "options": {
+    "allowNameChange": true,
+    "allowKindChange": true
+   }
+  },
+  {
+   "target": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b"
+   },
+   "patch": "- op: add\n  path: /metadata/labels/a\n  value: b\n"
+  },
+  {
+   "target": {
+    "kind": "Deployment",
+    "name": "web"
+   },
+   "patch": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n"
+  },
+  {
+   "target": {
+    "kind": "Deployment",
+    "name": "web"
+   },
+   "patch": "- op: replace\n  path: /spec/replicas\n  value: 2\n"
+  }
+ ],
+ "patchesJson6902": [
+  {
+   "path": "p.yaml",
+   "target": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b"
+   },
+   "options": {
+    "allowNameChange": true,
+    "allowKindChange": true
+   }
+  },
+  {
+   "target": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b"
+   },
+   "patch": "- op: add\n  path: /metadata/labels/a\n  value: b\n"
+  },
+  {
+   "target": {
+    "kind": "Deployment",
+    "name": "web"
+   },
+   "patch": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n"
+  },
+  {
+   "target": {
+    "kind": "Deployment",
+    "name": "web"
+   },
+   "patch": "- op: replace\n  path: /spec/replicas\n  value: 2\n"
+  }
+ ],
+ "patchesStrategicMerge": [
+  {
+   "path": "p.yaml",
+   "target": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b"
+   },
+   "options": {
+    "allowNameChange": true,
+    "allowKindChange": true
+   }
+  },
+  {
+   "target": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b"
+   },
+   "patch": "- op: add\n  path: /metadata/labels/a\n  value: b\n"
+  },
+  "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: prod\n",
+  {
+   "target": {
+    "kind": "Deployment",
+    "name": "web"
+   },
+   "patch": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n"
+  },
+  {
+   "target": {
+    "kind": "Deployment",
+    "name": "web"
+   },
+   "patch": "- op: replace\n  path: /spec/replicas\n  value: 2\n"
+  }
+ ],
+ "replacements": [
+  {
+   "path": "r.yaml"
+  },
+  {
+   "source": {
+    "group": "apps",
+    "version": "v1",
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "prod",
+    "labelSelector": "app=web",
+    "annotationSelector": "a=b",
+    "fieldPath": "metadata.name",
+    "options": {
+     "delimiter": "-",
+     "index": 1,
+     "encoding": "base64",
+     "create": true
+    }
+   },
+   "targets": [
+    {
+     "select": {
+      "group": "apps",
+      "version": "v1",
+      "kind": "Deployment",
+      "name": "web",
+      "namespace": "prod",
+      "labelSelector": "app=web",
+      "annotationSelector": "a=b"
+     },
+     "reject": [
+      {
+       "group": "apps",
+       "version": "v1",
+       "kind": "Deployment",
+       "name": "web",
+       "namespace": "prod",
+       "labelSelector": "app=web",
+       "annotationSelector": "a=b"
+      }
+     ],
+     "options": {
+      "delimiter": "-",
+      "index": 1,
+      "encoding": "base64",
+      "create": true
+     },
+     "fieldPaths": [
+      "metadata.name"
+     ]
+    }
+   ]
+  }
+ ]
+}

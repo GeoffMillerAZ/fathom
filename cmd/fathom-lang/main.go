@@ -26,7 +26,8 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|deps-tree|needs|
-//	    occurrences|annotate|dialects]
+//	    occurrences|annotate|dialects|keys]
+//	fathom-lang keys
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
 //	fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -106,8 +107,9 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|
-                      deps-rows|deps-tree|needs|occurrences|annotate|dialects]
+                      deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
+  fathom-lang keys
   fathom-lang dialects [-pack DIR] [-json]
   fathom-lang capabilities [-pack DIR]
   fathom-lang resources [-root DIR] [-module DIR] [-values] [-deadline DURATION] [-max-memory SIZE]
@@ -189,6 +191,7 @@ fathom-lang rows (provisional) prints a SQL load script and views for this expor
 with -engine and name the export with -file. The command prints SQL without opening the export.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
+fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects and tier, and a digest.
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
 fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
@@ -367,6 +370,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdSchema(args[1:], out)
 	case "rows":
 		err = cmdRows(args[1:], out)
+	case "keys":
+		err = cmdKeys(args[1:], out)
 	case "dialects":
 		err = cmdDialects(args[1:], out)
 	case "capabilities":

@@ -1,0 +1,12 @@
+services:
+  web:
+    image: example.com/web:1
+    depends_on:
+      db:
+        condition: service_healthy
+        required: true
+        restart: false
+      cache:
+        condition: $COND
+  db:
+    image: example.com/db:1

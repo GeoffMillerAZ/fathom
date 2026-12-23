@@ -401,7 +401,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check",
+	"closure": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -733,6 +733,11 @@ exit "$rc"
 			if err := json.Unmarshal([]byte(lines[1]), &summary); err != nil || summary.Row != "summary" || summary.Truncated ||
 				summary.FilesRead == 0 {
 				t.Errorf("unexpected find summary: %s (%v)", lines[1], err)
+			}
+		}},
+		"keys": {0, "keys", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"digest":"sha256:`) {
+				t.Errorf("keys printed no digest")
 			}
 		}},
 		"occurrences": {0, "occurrences", "jsonl", func(t *testing.T, out, _ string) {

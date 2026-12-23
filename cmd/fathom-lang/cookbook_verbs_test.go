@@ -16,6 +16,7 @@ import (
 // TestCookbookCoversEveryVerb, so a verb cannot land without a recipe.
 var cookbookVerbRecipes = map[string]string{
 	"extract":                "rows",
+	"keys":                   "keys",
 	"at":                     "at-line",
 	"outline":                "outline",
 	"links":                  "links",

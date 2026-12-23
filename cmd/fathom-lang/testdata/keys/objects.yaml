@@ -1,0 +1,92 @@
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata: {"name": "nok"}
+spec: {"podSelector": {"matchLabels": {"app": "web"}, "matchExpressions": [{"key": "tier", "operator": "In", "values": ["a"]}]}, "ingress": [{"from": [{"podSelector": {"matchLabels": {"app": "web"}, "matchExpressions": [{"key": "tier", "operator": "In", "values": ["a"]}]}, "namespaceSelector": {"matchLabels": {"app": "web"}, "matchExpressions": [{"key": "tier", "operator": "In", "values": ["a"]}]}}]}], "egress": [{"to": [{"podSelector": {"matchLabels": {"app": "web"}, "matchExpressions": [{"key": "tier", "operator": "In", "values": ["a"]}]}, "namespaceSelector": {"matchLabels": {"app": "web"}, "matchExpressions": [{"key": "tier", "operator": "In", "values": ["a"]}]}}]}]}
+---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata: {"name": "pok"}
+spec: {"selector": {"matchLabels": {"app": "web"}, "matchExpressions": [{"key": "tier", "operator": "In", "values": ["a"]}]}}
+---
+apiVersion: "v1"
+kind: "Pod"
+metadata: {"name": "pod-ok", "labels": {"app": "web"}}
+spec: {"volumes": [{"name": "v", "persistentVolumeClaim": {"claimName": "data"}}], "containers": [{"name": "c", "image": "example.com/a:1"}]}
+---
+apiVersion: "batch/v1"
+kind: "CronJob"
+metadata: {"name": "cron-ok"}
+spec: {"jobTemplate": {"spec": {"template": {"spec": {"volumes": [{"name": "v", "persistentVolumeClaim": {"claimName": "data"}}], "containers": [{"name": "c", "image": "example.com/a:1"}]}}}}}
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata: {"name": "dep-ok"}
+spec: {"template": {"spec": {"volumes": [{"name": "v", "persistentVolumeClaim": {"claimName": "data"}}], "containers": [{"name": "c", "image": "example.com/a:1"}]}}}
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata: {"name": "set-ok"}
+spec: {"serviceName": "svc"}
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata: {"name": "h-ok"}
+spec: {"scaleTargetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": "web"}}
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata: {"name": "b-ok"}
+roleRef: {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "r"}
+subjects: [{"apiGroup": "x", "kind": "ServiceAccount", "name": "a", "namespace": "prod"}]
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata: {"name": "nbad"}
+spec: {"podSelector": "x", "ingress": [{"from": [{"podSelector": "x", "namespaceSelector": "x"}]}], "egress": [{"to": [{"podSelector": "x", "namespaceSelector": "x"}]}]}
+---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata: {"name": "pbad"}
+spec: {"selector": "x"}
+---
+apiVersion: "v1"
+kind: "Pod"
+metadata: {"name": "pod-bad", "labels": {"app": "$(A)"}}
+spec: {"volumes": [{"name": "v", "persistentVolumeClaim": {"claimName": "$(CLAIM)"}}], "containers": [{"name": "c", "image": "example.com/a:1"}]}
+---
+apiVersion: "batch/v1"
+kind: "CronJob"
+metadata: {"name": "cron-bad"}
+spec: {"jobTemplate": {"spec": {"template": {"spec": {"volumes": [{"name": "v", "persistentVolumeClaim": {"claimName": "$(CLAIM)"}}], "containers": [{"name": "c", "image": "example.com/a:1"}]}}}}}
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata: {"name": "dep-bad"}
+spec: {"template": {"spec": {"volumes": [{"name": "v", "persistentVolumeClaim": {"claimName": "$(CLAIM)"}}], "containers": [{"name": "c", "image": "example.com/a:1"}]}}}
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata: {"name": "set-bad"}
+spec: {"serviceName": "$(S)"}
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata: {"name": "h-bad"}
+spec: {"scaleTargetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": "$(W)"}}
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata: {"name": "b-bad"}
+roleRef: {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "$(R)"}
+subjects: [{"apiGroup": "x", "kind": "ServiceAccount", "name": "$(U)", "namespace": "prod"}]
+---
+apiVersion: "v1"
+kind: "Service"
+metadata: {"name": "svc-bad"}
+spec: {"selector": {"app": "$(A)"}}
+---
+apiVersion: "v1"
+kind: "Pod"
+metadata: {"name": "env-bad"}
+spec: {"containers": [{"name": "c", "image": "example.com/a:1", "envFrom": [{"configMapRef": {"name": "$(C)"}}]}]}
