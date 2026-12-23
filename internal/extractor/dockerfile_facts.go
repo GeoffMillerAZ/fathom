@@ -46,7 +46,8 @@ func (x *DockerfileExtractor) ExtractDoorDoc(service, name string, src []byte) (
 	if err != nil {
 		return doc, err
 	}
-	for _, node := range nodes {
+	doc.Nodes = nameDockerStages(service, name, src, nodes)
+	for _, node := range doc.Nodes {
 		for _, to := range node.Calls {
 			doc.Refs = append(doc.Refs, DocLocalRef{From: node.Name, To: to, Edge: "call"})
 		}

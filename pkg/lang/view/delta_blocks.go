@@ -109,6 +109,19 @@ func dockerDeltaBlocks(result lang.Result, lines []string) []deltaBlock {
 				stages[i].name = s.Name
 			}
 		}
+		// Stages that share an image have names by position, which move when one comes or goes. The image keeps
+		// them matched by order, and unknown once their count changes.
+		if stages[i].name == "" && st.line > 0 && st.line <= len(lines) {
+			_, text := dockerDeltaInstruction(lines, st.line)
+			if words := strings.Fields(text); len(words) > 1 {
+				for _, word := range words[1:] {
+					if !strings.HasPrefix(word, "--") {
+						stages[i].name = word
+						break
+					}
+				}
+			}
+		}
 		if stages[i].name == "" {
 			stages[i].name = st.entity
 		}

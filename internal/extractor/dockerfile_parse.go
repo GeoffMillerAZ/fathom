@@ -12,6 +12,7 @@ import (
 type DockerInstruction struct {
 	Name, Args string
 	Line       int
+	EndLine    int // the last line of the instruction, heredoc bodies left out
 	Escape     byte
 	Flags      []DockerFlag
 	Heredocs   []DockerInlineFile
@@ -80,6 +81,7 @@ func (p *dockerParser) Next() bool {
 			}
 		}
 		in, ok := splitDockerInstruction(text.String(), start, p.Escape)
+		in.EndLine = p.Line
 		if !ok || !p.heredocs(&in) {
 			p.Failed = start
 			return false
