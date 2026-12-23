@@ -648,6 +648,13 @@ the pin class at each `uses` site. A shorthand remote ref has an unknown
 pin class when its branch or tag namespace is unspecified. The reader
 reports matrix instances as unknown.
 
+Use `fathom-lang links -family terraform -root .` to find the directory each
+local module call loads. The key of the target is empty and its path is the
+directory. A registry, Git or archive source reads `unknown` with `remote`. An
+interpolated source reads `needs-render`. A call that an override file also
+sets reads `ambiguous`. Calls written in `.tf.json` and `.tofu` files are not
+read.
+
 Use `fathom-lang links -family github-actions -root .` for the reusable
 workflows the tree supplies. A linked callee may have input and secret
 checks labelled `matched`, `defaulted`, `missing-required`, `undeclared`

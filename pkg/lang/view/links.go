@@ -113,6 +113,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: makefileFamily, joinTree: makefileLinks},
 	{family: "markdown", joinTree: markdownLinks},
 	{family: taskfileFamily, joinTree: taskfileLinks},
+	{family: "terraform", joinTree: terraformModuleLinks},
 }
 
 // LinkFamilies lists the implemented family joiners.

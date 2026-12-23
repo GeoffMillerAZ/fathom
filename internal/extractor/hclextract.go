@@ -123,7 +123,7 @@ func (h *HCLExtractor) extract(service, relPath string, src []byte, facts *[]Doc
 	}
 
 	if facts != nil {
-		*facts = terraformInputFacts(body)
+		*facts = terraformInputFacts(body, src)
 	}
 	var nodes []core.SymbolNode
 	var defs []*hclDef

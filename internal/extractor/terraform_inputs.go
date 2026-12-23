@@ -6,16 +6,17 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/core"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 )
 
-func terraformInputFacts(body *hclsyntax.Body) []DocFact {
+func terraformInputFacts(body *hclsyntax.Body, src []byte) []DocFact {
 	var facts []DocFact
 	for _, block := range body.Blocks {
 		switch {
 		case block.Type == "module" && len(block.Labels) == 1:
-			facts = appendTerraformModuleInput(facts, block)
+			facts = appendTerraformModuleInput(facts, block, src)
 		case block.Type == "terraform" && len(block.Labels) == 0:
 			for _, required := range block.Body.Blocks {
 				if required.Type == "required_providers" && len(required.Labels) == 0 {
@@ -29,16 +30,22 @@ func terraformInputFacts(body *hclsyntax.Body) []DocFact {
 	return facts
 }
 
-func appendTerraformModuleInput(facts []DocFact, block *hclsyntax.Block) []DocFact {
+func appendTerraformModuleInput(facts []DocFact, block *hclsyntax.Block, src []byte) []DocFact {
 	attr := block.Body.Attributes["source"]
 	if attr == nil {
 		return facts
 	}
 	source, line := terraformInputString(attr.Expr), attr.SrcRange.Start.Line
-	if path.IsAbs(source) || strings.HasPrefix(source, "./") || strings.HasPrefix(source, "../") {
-		return facts
-	}
 	owner := "module." + block.Labels[0]
+	if path.IsAbs(source) {
+		// An absolute path can name a machine. Record its presence only.
+		return append(facts, DocFact{Entity: owner, Key: "terraform.module.local_source", Line: line})
+	}
+	if strings.HasPrefix(source, "./") || strings.HasPrefix(source, "../") {
+		fact := DocFact{Entity: owner, Key: "terraform.module.local_source", Value: source, Line: line}
+		fact.Range, fact.RangeWithheld = terraformStringRange(src, attr.Expr, source)
+		return append(facts, fact)
+	}
 	if suffix := strings.IndexAny(source, "?#"); suffix >= 0 {
 		// A locator suffix can carry credentials. Record its presence only.
 		facts = append(facts, DocFact{Entity: owner, Key: "terraform.module.source_selector", Value: "present", Line: line})
@@ -49,6 +56,26 @@ func appendTerraformModuleInput(facts []DocFact, block *hclsyntax.Block) []DocFa
 		facts = append(facts, terraformConstraintFact(owner, version.Expr, version.SrcRange.Start.Line))
 	}
 	return facts
+}
+
+// terraformStringRange is the byte range between the quotes of a written
+// string, or the reason it is withheld. The bytes there must equal value.
+func terraformStringRange(src []byte, expr hclsyntax.Expression, value string) (*core.SourceRange, string) {
+	r := expr.Range()
+	start, end := r.Start.Byte, r.End.Byte
+	if start >= 0 && end <= len(src) && end-start >= 2 {
+		switch text := string(src[start:end]); {
+		case strings.HasPrefix(text, "<<"):
+			return nil, RangeBlockScalar
+		case text == `"`+value+`"`:
+			if out, ok := core.NewSourceIndex(src).Range(start+1, end-1); ok {
+				return &out, ""
+			}
+		case strings.Contains(text, `\`):
+			return nil, RangeEscape
+		}
+	}
+	return nil, RangeReadback
 }
 
 func appendTerraformProviderInput(facts []DocFact, name string, attr *hclsyntax.Attribute) []DocFact {

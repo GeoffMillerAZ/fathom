@@ -353,6 +353,7 @@
 {"template": "rego.type.withheld", "surface": "fact", "dialects": ["rego"], "tier": "provisional", "domain": {"kind": "range", "min": 1, "max": 2147483647}, "absent": {"meaning": "not_present", "grounds": []}},
 {"template": "repeat_interval", "surface": "fact", "dialects": ["alertmanager"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["unmeasured-reader"]}},
 {"template": "replicas", "surface": "fact", "dialects": ["kubernetes"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression", "unmeasured-reader"]}},
+{"template": "terraform.module.local_source", "surface": "fact", "dialects": ["terraform"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression", "unsupported-form"]}},
 {"template": "terraform.module.source", "surface": "fact", "dialects": ["terraform"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression", "unsupported-form"]}},
 {"template": "terraform.module.source_selector", "surface": "fact", "dialects": ["terraform"], "tier": "provisional", "domain": {"kind": "set", "values": ["present"]}, "absent": {"meaning": "not_read", "grounds": ["expression", "unsupported-form"]}},
 {"template": "terraform.provider.source", "surface": "fact", "dialects": ["terraform"], "tier": "provisional", "domain": {"kind": "span"}, "absent": {"meaning": "not_read", "grounds": ["expression", "unsupported-form"]}},

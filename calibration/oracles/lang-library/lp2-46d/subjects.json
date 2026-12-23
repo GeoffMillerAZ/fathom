@@ -1,0 +1,9 @@
+[
+{"subject": "cloud-foundation-fabric", "repository": "GoogleCloudPlatform/cloud-foundation-fabric", "revision": "e6042f4f6113098c5822768d675cd38f4eecdf3e"},
+{"subject": "terraform-aws-iam", "repository": "terraform-aws-modules/terraform-aws-iam", "revision": "f8a3d656c0922572bfb6efa4a6e2cc6193c01f4b"},
+{"subject": "terraform-aws-lambda", "repository": "terraform-aws-modules/terraform-aws-lambda", "revision": "a3aef1392880f02f6b52bbd553c4d12f565541db"},
+{"subject": "terraform-aws-rds", "repository": "terraform-aws-modules/terraform-aws-rds", "revision": "175da043429cbbe41c512f976105719f6d0e538c"},
+{"subject": "terraform-aws-s3-bucket", "repository": "terraform-aws-modules/terraform-aws-s3-bucket", "revision": "65413ddedcd584e8e7601bc72792a827ec773c23"},
+{"subject": "terraform-aws-security-group", "repository": "terraform-aws-modules/terraform-aws-security-group", "revision": "b3c1b2e8beff9671960f874f5569d77c803b0127"},
+{"subject": "terraform-google-kubernetes-engine", "repository": "terraform-google-modules/terraform-google-kubernetes-engine", "revision": "22bcab5eba6e92cc4f0cec135e1572e7e5a08df5"}
+]
