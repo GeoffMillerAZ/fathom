@@ -113,3 +113,8 @@ spec:
       env:
         - {name: A, valueFrom: {configMapKeyRef: {name: listed, key: a, optional: true}}}
         - $patch: replace
+---
+apiVersion: "v1"
+kind: "Pod"
+metadata: {"name": "env-ok"}
+spec: {"containers": [{"name": "c", "image": "example.com/a:1", "env": [{"name": "DB_PASSWORD", "value": "x"}], "envFrom": [{"secretRef": {"name": "s"}}]}]}

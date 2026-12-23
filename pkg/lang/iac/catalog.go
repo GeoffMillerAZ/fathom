@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -84,6 +85,9 @@ func (c *Catalog) Line() string { return c.m.Line }
 
 // Versions lists the releases the catalog holds, oldest first.
 func (c *Catalog) Versions() []string { return append([]string{}, c.m.Versions...) }
+
+// name is the catalog's file name, which its facts cite.
+func (c *Catalog) name() string { return filepath.Base(c.path) }
 
 // ReplacementFacts is the catalog's own claim about replacement facts: "absent" for a catalog that carries none.
 func (c *Catalog) ReplacementFacts() string { return c.m.Replacement }

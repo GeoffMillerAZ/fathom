@@ -103,6 +103,24 @@ func TestContractJSONGolden(t *testing.T) {
 	}
 }
 
+func catalogDiffArgs() []string {
+	cat := filepath.Join("..", "..", "pkg", "lang", "iac", "testdata", "registry.opentofu.org_example_widget.v1.iaccat.zip")
+	return []string{"catalog", "diff", cat + "@1.0.0", cat}
+}
+
+func TestCatalogDiffJSONGolden(t *testing.T) {
+	out, errw, code := runCmd(t, catalogDiffArgs()...)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	checkGolden(t, "catalog-diff.json", []byte(out))
+	for _, args := range [][]string{{"catalog", "diff"}, {"catalog", "diff", "one"}, {"catalog", "other"}} {
+		if _, _, code := runCmd(t, args...); code != 2 {
+			t.Errorf("%v: exit %d, want 2", args, code)
+		}
+	}
+}
+
 // levelValue matches a measured level in the extract output: L1 to L4 or none.
 // "unmeasured" is not a reading and stays literal.
 var levelValue = regexp.MustCompile(`"level": "(L[1-4]|none)"`)

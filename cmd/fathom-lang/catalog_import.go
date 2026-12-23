@@ -42,10 +42,15 @@ type catalogImportJSON struct {
 }
 
 func cmdCatalog(args []string, out io.Writer) error {
-	if len(args) == 0 || args[0] != "import" {
-		return usageError{errors.New("catalog takes the subcommand import")}
+	if len(args) > 0 {
+		switch args[0] {
+		case "import":
+			return cmdCatalogImport(args[1:], out)
+		case "diff":
+			return cmdCatalogDiff(args[1:], out)
+		}
 	}
-	return cmdCatalogImport(args[1:], out)
+	return usageError{errors.New("catalog takes the subcommand import or diff")}
 }
 
 func cmdCatalogImport(args []string, out io.Writer) error {

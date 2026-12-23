@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "diff": {
+    "source": "registry.opentofu.org/example/widget",
+    "from": {
+      "catalog": "registry.opentofu.org_example_widget.v1.iaccat.zip",
+      "version": "1.0.0",
+      "replacement_facts": "absent"
+    },
+    "to": {
+      "catalog": "registry.opentofu.org_example_widget.v1.iaccat.zip",
+      "version": "1.1.0",
+      "replacement_facts": "absent"
+    },
+    "types_added": [],
+    "types_removed": [],
+    "unread": [],
+    "attributes": [
+      {
+        "kind": "data_source",
+        "type": "widget_only_data",
+        "path": "id",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "data_source",
+        "type": "widget_thing",
+        "path": "found",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "data_source",
+        "type": "widget_thing",
+        "path": "name",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "id",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "legacy",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "name",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "region",
+        "changes": [
+          "added"
+        ],
+        "replacement_from": "",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "rule[*]",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "rule[*].port",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "secret",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "settings",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "settings[*].mode",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "size",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "tags",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      },
+      {
+        "kind": "resource",
+        "type": "widget_thing",
+        "path": "token",
+        "changes": [
+          "replacement_unknown"
+        ],
+        "replacement_from": "unknown",
+        "replacement_to": "unknown"
+      }
+    ]
+  }
+}

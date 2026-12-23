@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/catalog-diff.schema.json",
+  "title": "fathom-lang catalog diff (provisional)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "diff"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "diff": {
+      "$ref": "#/$defs/CatalogDiff"
+    }
+  },
+  "$defs": {
+    "CatalogDiff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "from",
+        "to",
+        "types_added",
+        "types_removed",
+        "unread",
+        "attributes"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/DiffSide"
+        },
+        "to": {
+          "$ref": "#/$defs/DiffSide"
+        },
+        "types_added": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypeRef"
+          }
+        },
+        "types_removed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypeRef"
+          }
+        },
+        "unread": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnreadType"
+          }
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatalogAttributeChange"
+          }
+        }
+      }
+    },
+    "DiffSide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalog",
+        "version",
+        "replacement_facts"
+      ],
+      "properties": {
+        "catalog": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "replacement_facts": {
+          "type": "string"
+        }
+      }
+    },
+    "TypeRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "type"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "resource",
+            "data_source",
+            "ephemeral_resource"
+          ]
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "UnreadType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "type",
+        "side",
+        "code"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "resource",
+            "data_source",
+            "ephemeral_resource"
+          ]
+        },
+        "type": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "from",
+            "to"
+          ]
+        },
+        "code": {
+          "type": "string"
+        }
+      }
+    },
+    "CatalogAttributeChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "type",
+        "path",
+        "changes",
+        "replacement_from",
+        "replacement_to"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "resource",
+            "data_source",
+            "ephemeral_resource"
+          ]
+        },
+        "type": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "added",
+              "removed",
+              "newly_required",
+              "required_unknown",
+              "newly_deprecated",
+              "sensitivity_changed",
+              "replacement_changed",
+              "replacement_unknown"
+            ]
+          }
+        },
+        "replacement_from": {
+          "enum": [
+            "",
+            "replace",
+            "conditional",
+            "unknown"
+          ]
+        },
+        "replacement_to": {
+          "enum": [
+            "",
+            "replace",
+            "conditional",
+            "unknown"
+          ]
+        }
+      }
+    }
+  }
+}

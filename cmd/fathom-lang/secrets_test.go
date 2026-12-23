@@ -345,7 +345,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"rollup":      {r("rollup", "-root", root)},
 		"pathfilters": {r("pathfilters", "--map", "coverage.json", "--root", root)},
 		"boundaries":  {r("boundaries", "--rules", rules, "--root", root)},
-		"catalog":     {r("catalog", "import", "-dir", filepath.Join(work, "again"), "-version", "1.0.0", exportFile)},
+		"catalog":     {r("catalog", "import", "-dir", filepath.Join(work, "again"), "-version", "1.0.0", exportFile), r("catalog", "diff", cat, cat)},
 		"contract": {r("contract", "-catalog", cat), r("contract", "-catalog", cat, "widget_thing"),
 			r("contract", "-catalog", cat, "widget_thing", "name")},
 		"prepare-package-record": {{args: []string{"prepare-package-record", "-root", root, "-provider", "dep", "-go", goTool, "-out", record}, outFile: record}},

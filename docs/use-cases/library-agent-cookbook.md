@@ -398,6 +398,8 @@ fathom-lang catalog import -dir "$d/cat" -version 1.2.0 "$d/export.json" >/dev/n
 
 The answer says `widget_thing.old` is optional and deprecated at provider version 1.2.0.
 
+`catalog diff A[@VERSION] B[@VERSION]` (provisional) compares two imported versions of one provider. It lists added and removed types and attributes, and what became required, deprecated or sensitive. A `replacement_unknown` row means the catalog states no replacement fact. It never means the change is made in place.
+
 **Unknown here.** A catalog built from an export carries attributes, required, sensitive, deprecated and upgrade impact, and `replacement_facts` is `absent`: a deprecated attribute has no named replacement (`replacement` is null), which is not a proof there is none. The contract is for the versions in the catalog only: another version, or a type the export did not include, is an error, not a default.
 
 ## 15. Which dialects and capabilities can I trust in this tree

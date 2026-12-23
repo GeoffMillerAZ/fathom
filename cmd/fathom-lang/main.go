@@ -29,7 +29,7 @@
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
-//	    occurrences|pack|annotate|dialects|keys|delta-graphql|archive]
+//	    occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -40,6 +40,7 @@
 //	fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
 //	fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
 //	fathom-lang catalog import -dir DIR [-version V] [-region R] [-licence SPDX] [-tool NAME] [-replace] INPUT...
+//	fathom-lang catalog diff A[@VERSION] B[@VERSION]
 //
 // PATH may be relative to -root or absolute. A file that cannot be read is a
 // result of its own (its error is in the JSON) and the batch goes on.
@@ -116,7 +117,7 @@ const usage = `usage:
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|pack|annotate|dialects|keys|delta-graphql|archive]
+                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|pack|annotate|dialects|keys|delta-graphql|archive|catalog-diff]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -131,6 +132,7 @@ const usage = `usage:
   fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
   fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
   fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
+  fathom-lang catalog diff A[@VERSION] B[@VERSION]
 
 delta compares exact Go and Python symbol fingerprints and Markdown sections in OLD and NEW. Use -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
@@ -357,7 +359,14 @@ carries attributes, required, sensitive, deprecated and upgrade impact and no
 replacement facts, and its manifest says so. A catalog already in DIR for the same line
 is merged, never dropped, and a release with different content is refused unless
 -replace. With -region the input is a CloudFormation registry schema zip you fetched,
-imported as that region's catalog. Nothing is downloaded.`
+imported as that region's catalog. Nothing is downloaded.
+catalog diff (provisional) compares two imported versions of one provider and prints
+{"schema_version":1,"diff":{...}}. A and B are catalog files, and may be the same one. With no
+@VERSION the highest version is read. Each attribute row lists its changes: added, removed,
+newly_required, required_unknown, newly_deprecated, sensitivity_changed, replacement_changed
+and replacement_unknown. A replacement the catalog does not state is unknown, never in place.
+Added and removed types are listed once. A type that could not be read is listed under unread.
+The provider's own configuration is not compared.`
 
 // schemaVersion is the version of the envelope the commands print. It
 // changes only with a break; added fields do not change it.

@@ -41,6 +41,18 @@ give byte-equal JSON.
 CONSTANTS
 
 const (
+	ChangeAdded              = "added"
+	ChangeRemoved            = "removed"
+	ChangeNewlyRequired      = "newly_required"
+	ChangeRequiredUnknown    = "required_unknown"
+	ChangeNewlyDeprecated    = "newly_deprecated"
+	ChangeSensitivity        = "sensitivity_changed"
+	ChangeReplacement        = "replacement_changed"
+	ChangeReplacementUnknown = "replacement_unknown"
+)
+    The changes an CatalogAttributeChange lists, in the order it lists them.
+
+const (
 	GapOverrideFile   = "override-file"
 	GapJSONFile       = "json-syntax"
 	GapSyntaxError    = "syntax-error"
@@ -189,8 +201,43 @@ func (c *Catalog) ReplacementFacts() string
 func (c *Catalog) Source() string
     Source is the provider address the catalog was built for, host included.
 
+func (c *Catalog) Types(version string) ([]TypeRef, error)
+    Types lists the types the catalog holds at an exact version, sorted by kind
+    and then type.
+
 func (c *Catalog) Versions() []string
     Versions lists the releases the catalog holds, oldest first.
+
+type CatalogAttributeChange struct {
+	Kind            Kind     `json:"kind"`
+	Type            string   `json:"type"`
+	Path            string   `json:"path"`
+	Changes         []string `json:"changes"`
+	ReplacementFrom string   `json:"replacement_from"`
+	ReplacementTo   string   `json:"replacement_to"`
+}
+    CatalogAttributeChange is what differs about one attribute or block.
+    ReplacementFrom and ReplacementTo are "replace", "conditional" or "unknown",
+    and are empty on a side that lacks the attribute. An attribute with no
+    stated fact is "unknown", which never means a change is made in place.
+
+type CatalogDiff struct {
+	Source       string                   `json:"source"`
+	From         DiffSide                 `json:"from"`
+	To           DiffSide                 `json:"to"`
+	TypesAdded   []TypeRef                `json:"types_added"`
+	TypesRemoved []TypeRef                `json:"types_removed"`
+	Unread       []UnreadType             `json:"unread"`
+	Attributes   []CatalogAttributeChange `json:"attributes"`
+}
+    CatalogDiff is what changed between two versions of one provider.
+    A type that was added or removed is listed once and its attributes are not
+    repeated.
+
+func DiffCatalog(a *Catalog, av string, b *Catalog, bv string) (*CatalogDiff, error)
+    DiffCatalog compares version av of catalog a with version bv of catalog b,
+    which may be the same catalog. The two must be built for one provider.
+    The provider's own configuration schema is not compared.
 
 type CatalogError struct {
 	Scope  string
@@ -309,6 +356,13 @@ type Declaration struct {
 }
     Declaration is a Terraform or OpenTofu source block outside Resources.
     Attrs describe classes, references and spans and carry no values.
+
+type DiffSide struct {
+	Catalog          string `json:"catalog"`
+	Version          string `json:"version"`
+	ReplacementFacts string `json:"replacement_facts"`
+}
+    DiffSide names one side of a CatalogDiff.
 
 type Dropped struct {
 	Name string `json:"name"`
@@ -782,6 +836,12 @@ type Span struct {
     count characters and not bytes, and the end is exclusive. File is the path
     the caller gave.
 
+type TypeRef struct {
+	Kind Kind   `json:"kind"`
+	Type string `json:"type"`
+}
+    TypeRef names one type of one kind.
+
 type UnknownCode string
     UnknownCode names a closed reason why a static read cannot decide a fact.
 
@@ -800,4 +860,15 @@ type UnknownReason struct {
 }
     UnknownReason associates a value-free reason with an exact source span. An
     empty DecidableBy means none of the named inputs can decide it, never safe.
+
+type UnreadType struct {
+	Kind Kind   `json:"kind"`
+	Type string `json:"type"`
+	// Side is "from" or "to".
+	Side string `json:"side"`
+	// Code is the CatalogError code of the refusal.
+	Code string `json:"code"`
+}
+    UnreadType is a type on both sides whose attributes were not compared,
+    so it may hold any change.
 

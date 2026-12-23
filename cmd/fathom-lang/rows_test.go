@@ -19,6 +19,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -126,7 +127,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"interface", "interface-diff", "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-go-packages", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "needs-target", "occurrences", "pack", "annotate", "dialects", "keys", "delta-graphql", "lockfile", "agent-config", "serve", "dossier", "mutants", "archive"}
+var schemaNames = []string{"interface", "interface-diff", "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-go-packages", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "needs-target", "occurrences", "pack", "annotate", "dialects", "keys", "delta-graphql", "lockfile", "agent-config", "serve", "dossier", "mutants", "archive", "catalog-diff"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {
@@ -244,6 +245,13 @@ func TestSchemasAcceptGoldens(t *testing.T) {
 				t.Errorf("%v does not validate against the %s schema: %v", g.Args, g.Schema, err)
 			}
 		}
+	}
+	diff, errw, code := runCmd(t, catalogDiffArgs()...)
+	if code != 0 {
+		t.Fatalf("catalog diff: exit %d: %s", code, errw)
+	}
+	if err := validator(t, "catalog-diff")([]byte(diff)); err != nil {
+		t.Errorf("catalog diff does not validate: %v", err)
 	}
 	rows, _, code := runCmd(t, append([]string{"extract", "-rows", "-root", goldenSrc}, goldenFiles...)...)
 	if code != 0 {
@@ -464,6 +472,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	for tag := range lx54Optional { // exact-node facts, not outline structure
 		notInOutline[tag] = true
 	}
+	check("catalog-diff", loadSchemaDoc(t, "catalog-diff"), []verbShape{
+		{"CatalogDiff", jsonTags(iac.CatalogDiff{})}, {"DiffSide", jsonTags(iac.DiffSide{})}, {"TypeRef", jsonTags(iac.TypeRef{})},
+		{"UnreadType", jsonTags(iac.UnreadType{})}, {"CatalogAttributeChange", jsonTags(iac.CatalogAttributeChange{})},
+	})
 	nodeTags := jsonTags(view.OutlineNode{})
 	for _, tag := range jsonTags(lang.Symbol{}) {
 		if !notInOutline[tag] && !contains(nodeTags, tag) {
