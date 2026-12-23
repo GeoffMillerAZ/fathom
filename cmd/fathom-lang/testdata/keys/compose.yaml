@@ -10,3 +10,6 @@ services:
         condition: $COND
   db:
     image: example.com/db:1
+    environment:
+      DB_PASSWORD: example
+    env_file: db.env

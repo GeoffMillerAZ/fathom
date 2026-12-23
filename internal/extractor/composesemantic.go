@@ -75,6 +75,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		composeUnknown(result, owner, "compose.merge", "merged-configuration", merge.Line)
 	}
 	servicesAliased := yamlIsAlias(composeRawField(root, "services"))
+	env := &composeEnvReader{out: result}
 	for i := 0; i+1 < len(services.Content); i += 2 {
 		key := services.Content[i]
 		if key.Value == "<<" {
@@ -102,6 +103,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		if depends := composeField(c, "depends_on"); depends != nil {
 			readComposeDepends(result, name, depends)
 		}
+		env.readComposeEnvironment(name, c, aliased)
 	}
 }
 

@@ -1,0 +1,220 @@
+package extractor
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func composeEnvLines(t *testing.T, source string) []string {
+	t.Helper()
+	var result DocResult
+	addComposeFacts(&result, "compose.yaml", []byte(source))
+	var lines []string
+	for _, f := range result.Facts {
+		if strings.HasPrefix(f.Key, "compose.env") {
+			lines = append(lines, fmt.Sprintf("%d %s %s=%s", f.Line, f.Entity, f.Key, f.Value))
+		}
+	}
+	for _, u := range result.Unresolved {
+		if strings.HasPrefix(u.Edge, "compose.env") {
+			lines = append(lines, fmt.Sprintf("%d %s ?%s=%s", u.Line, u.From, u.Edge, u.Reason))
+		}
+	}
+	return lines
+}
+
+func TestReadComposeEnvironment(t *testing.T) {
+	got := composeEnvLines(t, `x-env: &env
+  SHARED: a
+services:
+  list:
+    environment:
+      - PLAIN=x
+      - BARE
+      - EMPTY=
+      - SOFT=${A:-hidden}
+      - HARD=${A-hidden}
+      - NEED=${A:?hidden}
+      - USE=$A
+      - ESC=$$A
+      - NEST=${A:-${B:-hidden}}
+      - PART=${A:-hidden}/${B}
+      - ALT=${A:+hidden}
+      - BAD=${
+      - ${A}=x
+      - DB_PASSWORD=hidden
+    env_file: one.env
+  map:
+    environment:
+      NIL:
+      EMPTY: ""
+      NUM: 5
+      YES: true
+      SEQ: [a]
+    env_file:
+      - a$$b.env
+      - path: ${DIR:-.}/b.env
+        required: false
+      - {required: true}
+  merged:
+    environment:
+      <<: *env
+      LOCAL: b
+  aliased:
+    environment: *env
+  extended:
+    extends: {service: list}
+    environment: [KEEP=1]
+  inherits:
+    <<: {environment: {A: b}}
+`)
+	want := []string{
+		"6 list compose.env.0.PLAIN.value_class=literal",
+		"7 list compose.env.1.BARE.value_class=inherited",
+		"8 list compose.env.2.EMPTY.value_class=literal",
+		"9 list compose.env.3.SOFT.value_class=defaulted",
+		"10 list compose.env.4.HARD.value_class=defaulted",
+		"11 list compose.env.5.NEED.value_class=expression",
+		"12 list compose.env.6.USE.value_class=expression",
+		"13 list compose.env.7.ESC.value_class=literal",
+		"14 list compose.env.8.NEST.value_class=defaulted",
+		"15 list compose.env.9.PART.value_class=expression",
+		"16 list compose.env.10.ALT.value_class=expression",
+		"17 list compose.env.11.BAD.value_class=unknown",
+		"19 list compose.env.13.DB_PASSWORD.value_class=literal",
+		"19 list compose.env.13.DB_PASSWORD.cleartext=true",
+		"20 list compose.envfile.0.value_class=literal",
+		"20 list compose.envfile.0.path=one.env",
+		"23 map compose.env.0.NIL.value_class=inherited",
+		"24 map compose.env.1.EMPTY.value_class=literal",
+		"25 map compose.env.2.NUM.value_class=literal",
+		"26 map compose.env.3.YES.value_class=literal",
+		"27 map compose.env.4.SEQ.value_class=unknown",
+		"29 map compose.envfile.0.value_class=literal",
+		"29 map compose.envfile.0.path=a$b.env",
+		"30 map compose.envfile.1.value_class=defaulted",
+		"32 map compose.envfile.2.value_class=unknown",
+		"36 merged compose.env.0.LOCAL.value_class=literal",
+		"38 aliased compose.env.0.SHARED.value_class=unknown",
+		"41 extended compose.env.0.KEEP.value_class=literal",
+		"17 list ?compose.env.11.BAD=invalid-interpolation",
+		"18 list ?compose.env.12=name-withheld",
+		"27 map ?compose.env.4.SEQ=unsupported-source-shape",
+		"30 map ?compose.envfile.1.path=interpolation",
+		"32 map ?compose.envfile.2.path=unsupported-source-shape",
+		"35 merged ?compose.env=merged-configuration",
+		"38 aliased ?compose.env.0.SHARED=merged-configuration",
+		"40 extended ?compose.env=merged-configuration",
+		"40 extended ?compose.envfile=merged-configuration",
+		"43 inherits ?compose.env=merged-configuration",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// composeEnvFloorDefinite of composeEnvFloorNative is the definite share these
+// fixtures measured. It is a regression floor, not the row's bar.
+const composeEnvFloorDefinite, composeEnvFloorNative = 32, 35
+
+// The expected rows are what compose-go reads, written by the lp2-48b oracle's -record.
+// An entry may be unknown, or absent under an unknown of its service. It may not
+// disagree, be extra or go missing.
+func TestComposeEnvironmentAgreesWithComposeGo(t *testing.T) {
+	files, err := filepath.Glob("testdata/composeenv/*.yaml")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no fixtures: %v", err)
+	}
+	got := map[string]string{}
+	unknown := map[string]bool{}
+	for _, file := range files {
+		src, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var res DocResult
+		addComposeFacts(&res, filepath.Base(file), src)
+		prefix := filepath.Base(file) + " "
+		for _, u := range res.Unresolved {
+			if u.Edge == "compose.env" || u.Edge == "compose.envfile" {
+				unknown[prefix+strings.TrimPrefix(u.Edge, "compose.")+" "+u.From] = true
+			}
+		}
+		paths := map[string]string{}
+		for _, f := range res.Facts {
+			parts := strings.Split(f.Key, ".")
+			switch {
+			case strings.HasPrefix(f.Key, "compose.env.") && parts[len(parts)-1] == "value_class":
+				name := strings.Join(parts[3:len(parts)-1], ".")
+				got[prefix+"env "+f.Entity+" "+name] = f.Value // the last entry of a name wins
+			case strings.HasPrefix(f.Key, "compose.envfile.") && parts[3] == "value_class":
+				got[prefix+"envfile "+f.Entity+" "+parts[2]] = f.Value
+			case strings.HasPrefix(f.Key, "compose.envfile."):
+				paths[prefix+"envfile "+f.Entity+" "+parts[2]] = " " + strings.SplitN(f.Key, ".", 4)[3] + "=" + f.Value
+			}
+		}
+		for key, path := range paths {
+			got[key] += path
+		}
+	}
+	raw, err := os.ReadFile("testdata/composeenv/composego.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	native, definite := strings.Split(strings.TrimSpace(string(raw)), "\n"), 0
+	for _, row := range native {
+		fields := strings.SplitN(row, " ", 5) // file, kind, service, name, class and path
+		key := strings.Join(fields[:4], " ")
+		value, ok := got[key]
+		delete(got, key)
+		switch {
+		case !ok:
+			if !unknown[strings.Join(fields[:3], " ")] {
+				t.Errorf("absent without an unknown: %s", key)
+			}
+		case value == "unknown":
+		case value != fields[4]:
+			t.Errorf("disagrees with compose-go: %s", key)
+		default:
+			definite++
+		}
+	}
+	for key := range got {
+		t.Errorf("extra entry: %s", key)
+	}
+	if definite*composeEnvFloorNative < composeEnvFloorDefinite*len(native) {
+		t.Errorf("definite share %d/%d is under the regression floor %d/%d",
+			definite, len(native), composeEnvFloorDefinite, composeEnvFloorNative)
+	}
+}
+
+// Past the bound, each service that loses entries says so for the set it lost.
+func TestReadComposeEnvironmentPastTheBound(t *testing.T) {
+	source := "services:\n  first:\n    environment:\n" +
+		strings.Repeat("      - A=x\n", maxComposeEnvEntries+2) +
+		"  list:\n    environment: [B=x, C=x]\n    env_file: [one.env, two.env]\n" +
+		"  map:\n    environment: {D: x}\n" +
+		"  none:\n    image: app\n"
+	read, lost := 0, []string{}
+	for _, line := range composeEnvLines(t, source) {
+		if _, unknown, ok := strings.Cut(line, " ?"); ok {
+			fields := strings.Fields(line)
+			lost = append(lost, fields[1]+" "+unknown)
+		} else if strings.Contains(line, ".value_class=") {
+			read++
+		}
+	}
+	want := []string{
+		"first compose.env=read-limit",
+		"list compose.env=read-limit",
+		"list compose.envfile=read-limit",
+		"map compose.env=read-limit",
+	}
+	if read != maxComposeEnvEntries || !slices.Equal(lost, want) {
+		t.Errorf("read %d, lost %q, want %d, %q", read, lost, maxComposeEnvEntries, want)
+	}
+}

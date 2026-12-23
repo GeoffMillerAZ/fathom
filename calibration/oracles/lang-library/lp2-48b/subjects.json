@@ -1,0 +1,16 @@
+[
+  {"subject": "open-telemetry-opentelemetry-demo", "repository": "open-telemetry/opentelemetry-demo", "revision": "312df1f4dd3e8e32800bf1be195d85057e0daf20"},
+  {"subject": "langgenius-dify", "repository": "langgenius/dify", "revision": "15b97474347f701ebd851384de640bab3465bb26"},
+  {"subject": "supabase-supabase", "repository": "supabase/supabase", "revision": "2490e577d86c766bb63da7c8115a744a2b903c6a"},
+  {"subject": "docker-awesome-compose", "repository": "docker/awesome-compose", "revision": "2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959"},
+  {"subject": "apache-superset", "repository": "apache/superset", "revision": "76718044476f69ecd33263b8494f39e7a34a1d21"},
+  {"subject": "getsentry-self-hosted", "repository": "getsentry/self-hosted", "revision": "9abbe3c6e760f04a04a7641241007252cc07e3c8"},
+  {"subject": "bitnami-containers", "repository": "bitnami/containers", "revision": "77400bad4c0cbd1be5096321d55b5cc3f6eaac23"},
+  {"subject": "getumbrel-umbrel-apps", "repository": "getumbrel/umbrel-apps", "revision": "d2e706aaed5b796d6e5ba11de77faff48a13105a"},
+  {"subject": "IceWhaleTech-CasaOS-AppStore", "repository": "IceWhaleTech/CasaOS-AppStore", "revision": "00d7a65411ac33e7105883c4b9fa78704527e8cf"},
+  {"subject": "coollabsio-coolify", "repository": "coollabsio/coolify", "revision": "28de2d2097845284b28138e28c0683b8d73a10cb"},
+  {"subject": "Dokploy-templates", "repository": "Dokploy/templates", "revision": "9e71cec2cc25d4144104d494992edcd5c63852b3"},
+  {"subject": "1Panel-dev-appstore", "repository": "1Panel-dev/appstore", "revision": "5a5eda2f786d72aa4e5013e198d81d7afa28a514"},
+  {"subject": "vulhub-vulhub", "repository": "vulhub/vulhub", "revision": "45b1db10b7d45f20013686aa8e5cdf03893eb72d"},
+  {"subject": "Haxxnet-Compose-Examples", "repository": "Haxxnet/Compose-Examples", "revision": "c36339d64fb7d52d941c83c204537823c5d85a23"}
+]

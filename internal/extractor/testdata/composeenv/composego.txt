@@ -1,0 +1,35 @@
+forms.yaml env list ALT expression
+forms.yaml env list BARE inherited
+forms.yaml env list BLANK defaulted
+forms.yaml env list EMPTY literal
+forms.yaml env list ESC literal
+forms.yaml env list HARD defaulted
+forms.yaml env list INNER expression
+forms.yaml env list NEED expression
+forms.yaml env list NEST defaulted
+forms.yaml env list PART expression
+forms.yaml env list PLAIN literal
+forms.yaml env list SOFT defaulted
+forms.yaml env list TWICE expression
+forms.yaml env list URL defaulted
+forms.yaml env list USE expression
+forms.yaml env map EMPTY literal
+forms.yaml env map NIL inherited
+forms.yaml env map NUM literal
+forms.yaml env map PORT defaulted
+forms.yaml env map RATIO literal
+forms.yaml env map REF expression
+forms.yaml env map TILDE inherited
+forms.yaml env map YES literal
+forms.yaml envfile list 0 literal path=one.env
+forms.yaml envfile map 0 literal path=a$b.env
+forms.yaml envfile map 1 defaulted
+forms.yaml envfile map 2 literal path=c.env
+forms.yaml envfile map 3 expression
+merged.yaml env aliased SHARED literal
+merged.yaml env merged LOCAL literal
+merged.yaml env merged SHARED literal
+merged.yaml env plain A literal
+merged.yaml env plain B defaulted
+merged.yaml env plain C inherited
+merged.yaml envfile merged 0 literal path=base.env

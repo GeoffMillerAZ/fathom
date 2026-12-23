@@ -1,0 +1,39 @@
+services:
+  list:
+    image: app
+    environment:
+      - PLAIN=x
+      - BARE
+      - EMPTY=
+      - SOFT=${A:-hidden}
+      - HARD=${A-hidden}
+      - BLANK=${A:-}
+      - NEED=${A:?hidden}
+      - USE=$A
+      - ESC=$$A
+      - NEST=${A:-${B:-hidden}}
+      - INNER=${A:-${B}}
+      - URL=http://${HOST:-localhost}:80
+      - PART=${A:-hidden}/${B}
+      - ALT=${A:+hidden}
+      - TWICE=a
+      - TWICE=${A}
+    env_file: one.env
+  map:
+    image: app
+    environment:
+      NIL:
+      TILDE: ~
+      EMPTY: ""
+      NUM: 5
+      RATIO: 1.5
+      YES: true
+      REF: ${A}
+      PORT: ${PORT:-8080}
+    env_file:
+      - a$$b.env
+      - path: ${DIR:-.}/b.env
+        required: false
+      - path: c.env
+        required: true
+      - ${FILE}

@@ -1,0 +1,20 @@
+x-env: &env
+  SHARED: a
+x-base: &base
+  env_file: base.env
+services:
+  plain:
+    image: app
+    environment:
+      A: x
+      B: ${B:-y}
+      C:
+  merged:
+    image: app
+    <<: *base
+    environment:
+      <<: *env
+      LOCAL: b
+  aliased:
+    image: app
+    environment: *env

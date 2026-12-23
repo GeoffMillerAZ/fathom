@@ -531,6 +531,14 @@ image parts, build context, Dockerfile path and service dependencies.
 The result labels build and dependency defaults and records interpolation
 and merge-dependent settings as unknown.
 
+The environment slot facts are experimental. `compose.env.<index>.<NAME>.value_class`
+is `literal`, `defaulted`, `expression`, `inherited` or `unknown`.
+`compose.envfile.<index>` has a `value_class`, and a `path` when it is literal.
+No slot value and no default is printed. A slot reached through a merge key, an
+alias or `extends` is unknown. Under one in five entries of the measured corpus
+was unknown, mostly through merge keys and aliases, so the reading missed its bar
+(`docs/bench/readings/library-platform/lp2-48b-compose-env.md`).
+
 Use `fathom-lang links -family docker-compose -root .` to follow local
 includes, extends declarations and build files. A relative Dockerfile
 path is evaluated from its declared build context. Inline Dockerfiles

@@ -265,6 +265,10 @@ func admittedPolicyFact(dialect, key string) bool {
 	if strings.HasPrefix(key, "k8s.env.") || strings.HasPrefix(key, "k8s.envfrom.") {
 		return dialect == "kubernetes"
 	}
+	if key == "compose.env" || key == "compose.envfile" ||
+		strings.HasPrefix(key, "compose.env.") || strings.HasPrefix(key, "compose.envfile.") {
+		return dialect == "docker-compose"
+	}
 	return dialect == "github-actions" && strings.HasSuffix(key, ".grant") &&
 		(strings.HasPrefix(key, "gha.workflow.permissions.") || strings.HasPrefix(key, "gha.job.permissions."))
 }
