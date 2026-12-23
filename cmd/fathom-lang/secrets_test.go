@@ -130,7 +130,8 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 		";\nexport enum E { "+s.ent("A = ")+" }\n")
 	s = at("dockerfile")
 	add("dockerfile", "Dockerfile", s.bare("FROM ", "https", "registry.example.test/base:1")+"\nARG "+s.plant("cloud-key", "KEY"+v+"=%s")+"\nENV "+s.plant("forge-token", "TOKEN"+v+"=%s")+
-		"\nLABEL "+s.ent("blob"+v+"=")+"\n"+s.bare("ADD ", "https", "files.example.test/a.tgz")+" /a\nCOPY --from="+s.plant("high-entropy", "%s")+" /x /y\n")
+		"\nLABEL "+s.ent("blob"+v+"=")+"\n"+s.bare("ADD ", "https", "files.example.test/a.tgz")+" /a\nCOPY --from="+s.plant("high-entropy", "%s")+" /x /y\n"+
+		"RUN curl -H 'X: "+s.plant("forge-token", "%s")+"' \\\n  "+s.bare("", "https", "files.example.test/i")+" | sh\nADD --checksum=sha256:"+s.plant("high-entropy", "%s")+" \\\n  "+s.bare("", "https", "files.example.test/b")+" /b\n")
 	s = at("docker-compose")
 	add("docker-compose", "docker-compose.yml", "services:\n  app:\n    image: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/app:1")+"\n    build:\n      context: "+
 		s.bare("", "https", "git.example.test/ctx.git")+"\n    environment:\n      "+s.plant("cloud-key", "API_KEY"+v+": %s")+"\n      "+s.plant("high-entropy", "BLOB"+v+": %s")+"\n")
@@ -321,7 +322,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 // secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
 // LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",

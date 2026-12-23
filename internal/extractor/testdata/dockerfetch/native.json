@@ -1,0 +1,97 @@
+{
+  "add.Dockerfile": {
+    "adds": [
+      {
+        "line": 2,
+        "kind": "http",
+        "integrity": "none"
+      },
+      {
+        "line": 3,
+        "kind": "http",
+        "integrity": "checksum"
+      },
+      {
+        "line": 4,
+        "kind": "http",
+        "integrity": "none"
+      },
+      {
+        "line": 5,
+        "kind": "http",
+        "integrity": "expression"
+      },
+      {
+        "line": 6,
+        "kind": "git",
+        "integrity": "none"
+      },
+      {
+        "line": 7,
+        "kind": "git",
+        "integrity": "commit"
+      },
+      {
+        "line": 8,
+        "kind": "git",
+        "integrity": "expression"
+      },
+      {
+        "line": 9,
+        "kind": "http",
+        "integrity": "none"
+      },
+      {
+        "line": 10,
+        "kind": "http",
+        "integrity": "none"
+      }
+    ],
+    "downloads": null
+  },
+  "run.Dockerfile": {
+    "adds": null,
+    "downloads": [
+      {
+        "line": 2,
+        "piped_to_shell": "yes",
+        "verification": "absent"
+      },
+      {
+        "line": 6,
+        "piped_to_shell": "no",
+        "verification": "present"
+      },
+      {
+        "line": 8,
+        "piped_to_shell": "no",
+        "verification": "present"
+      },
+      {
+        "line": 10,
+        "piped_to_shell": "yes",
+        "verification": "absent"
+      },
+      {
+        "line": 11,
+        "piped_to_shell": "no",
+        "verification": "absent"
+      },
+      {
+        "line": 14,
+        "piped_to_shell": "yes",
+        "verification": "present"
+      },
+      {
+        "line": 19,
+        "piped_to_shell": "no",
+        "verification": "absent"
+      },
+      {
+        "line": 21,
+        "piped_to_shell": "no",
+        "verification": "absent"
+      }
+    ]
+  }
+}

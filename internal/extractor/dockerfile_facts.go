@@ -97,9 +97,11 @@ func readDockerfileFacts(service, path string, src []byte, out *DocResult) {
 			d.stageNodes[node.Line] = i
 		}
 	}
+	fetch := &dockerFetcher{d: &d, src: strings.Split(strings.ReplaceAll(string(src), "\r\n", "\n"), "\n")}
 	p := NewDockerParser(src)
 	for p.Next() {
 		in := p.Instruction
+		readDockerFetches(&d, fetch, in)
 		switch in.Name {
 		case "FROM":
 			d.from(in)

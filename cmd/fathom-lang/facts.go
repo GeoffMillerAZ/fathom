@@ -230,6 +230,7 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 		}
 		for _, unknown := range result.Unresolved {
 			if admittedPolicyFact(result.Dialect, unknown.Edge) || result.Dialect == "dockerfile" && unknown.Edge == "docker.from" ||
+				result.Dialect == "dockerfile" && (unknown.Edge == "docker.add" || unknown.Edge == "docker.run") ||
 				result.Dialect == "generic-json" && unknown.Edge == "k8s.env" {
 				row.Unresolved = append(row.Unresolved, factsUnknown{unknown.From, unknown.Edge, unknown.Reason, unknown.Line})
 			}
@@ -252,6 +253,9 @@ func admittedPolicyFact(dialect, key string) bool {
 		if strings.HasPrefix(key, prefix) {
 			return dialect == "github-actions"
 		}
+	}
+	if strings.HasPrefix(key, "docker.add.") || strings.HasPrefix(key, "docker.download.") {
+		return dialect == "dockerfile"
 	}
 	if strings.HasPrefix(key, "k8s.env.") || strings.HasPrefix(key, "k8s.envfrom.") {
 		return dialect == "kubernetes"
