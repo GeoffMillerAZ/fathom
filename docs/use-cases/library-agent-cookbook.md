@@ -1,8 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Thirty-one jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-two jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `serve`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
@@ -809,6 +809,18 @@ With `-mcp` the same session speaks MCP over stdio: `initialize`, `ping`, `tools
 
 **Unknown here.** A request that names another digest is refused with error code -32001 and `data.reason` `unknown_tree`. A tree that changed since the session opened gives `tree_changed`: start a new session. The tree is not copied, so a change undone while a verb runs is not seen. A path that leaves the tree and a second `-root` are refused with code -32602.
 
+## 32. List what a package lockfile installs
+
+`lockfile` (provisional) lists every entry of a `package-lock.json` or `npm-shrinkwrap.json` of version 2 or 3: install path, package name, version, byte range, line, the dev, optional, peer, link and bundled marks, and whether an integrity field is written. It runs no resolver and needs no `npm`.
+
+```sh recipe=lockfile
+d=$(mktemp -d) && printf '{"lockfileVersion":3,"packages":{"":{"name":"demo","version":"1.0.0"},"node_modules/renamed":{"name":"actual","version":"2.0.0","resolved":"https://registry.example.test/actual/-/actual-2.0.0.tgz","dev":true}}}\n' > "$d/package-lock.json" && fathom-lang lockfile "$d/package-lock.json"; code=$?; rm -rf "$d"; exit $code
+```
+
+The second entry gives both names: `name` is `actual` and `install_name` is `renamed`. `source` is a class (`registry`, `git`, `archive` or `local`), never a URL. The output validates against `fathom-lang schema lockfile`.
+
+**Unknown here.** A version 1 file, a file with a syntax error or a repeated key, and a file over 16 MiB are refused: `refused` names the reason, no `entries` list is printed and the exit is 1. A name, version or source that is not written or does not read as one is absent and has a `_unknown` reason.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract and catalog, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

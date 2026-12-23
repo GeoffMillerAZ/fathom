@@ -1,0 +1,1 @@
+{"name":"fixture","version":"1.0.0","workspaces":["packages/*"],"devDependencies":{"tool":"^1.0.0"},"dependencies":{"renamed":"npm:actual@^2.0.0","from-git":"git+https://git.example.test/o/from-git.git","from-archive":"https://files.example.test/from-archive.tgz","from-dir":"file:vendor/from-dir","bundler":"1.0.0"},"optionalDependencies":{"maybe":"1.0.0"}}

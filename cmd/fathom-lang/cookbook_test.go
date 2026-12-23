@@ -401,7 +401,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve",
+	"closure": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -739,6 +739,11 @@ exit "$rc"
 		"keys": {0, "keys", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"digest":"sha256:`) {
 				t.Errorf("keys printed no digest")
+			}
+		}},
+		"lockfile": {0, "lockfile", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"install_name":"renamed"`) || strings.Contains(out, "example.test") {
+				t.Errorf("lockfile listing: %s", out)
 			}
 		}},
 		"serve": {0, "serve", "jsonl", func(t *testing.T, out, _ string) {

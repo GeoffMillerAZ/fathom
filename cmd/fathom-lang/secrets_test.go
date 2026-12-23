@@ -491,3 +491,27 @@ func TestSeededSecretsScanner(t *testing.T) {
 		}
 	}
 }
+
+// The lockfile verb is registered from its own file, so it is not in main.go's dispatch and has its reading here.
+func TestSeededSecretsInLockfile(t *testing.T) {
+	values := []string{"hunter2-userinfo-Zq8", "Vt5nR8kWq2LmZx9cPd4Jf7Hs", "ghp_abcdefghijklmnopqrstuvwxyz0123456789"}
+	body := `{"lockfileVersion":3,"packages":{"node_modules/a":{"version":"1.0.0",` +
+		`"resolved":"https://u:` + values[0] + `@registry.example.test/a/-/a-1.0.0.tgz",` +
+		`"integrity":"` + values[1] + `","funding":"` + values[2] + `"},` +
+		`"node_modules/b":{"version":"` + values[2] + ` x","name":"` + values[1] + ` x","dependencies":{"c":"` + values[0] + `"}}}}`
+	var seeds []seed
+	for _, v := range values {
+		seeds = append(seeds, seed{value: v, span: v, at: "package-lock.json:1 " + v[:4]})
+	}
+	file := filepath.Join(t.TempDir(), "package-lock.json")
+	if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, code := runCmd(t, "lockfile", file)
+	if code != 0 {
+		t.Fatalf("lockfile exit %d: %s", code, errw)
+	}
+	if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
+		t.Errorf("leaked: %v", got)
+	}
+}

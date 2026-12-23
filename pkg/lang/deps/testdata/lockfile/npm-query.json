@@ -1,0 +1,86 @@
+[
+ {
+  "location": "",
+  "name": "fixture",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/bundler",
+  "name": "bundler",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/bundler/node_modules/inner",
+  "name": "inner",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": true
+ },
+ {
+  "location": "node_modules/from-archive",
+  "name": "from-archive",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/from-git",
+  "name": "from-git",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/host",
+  "name": "host",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/maybe",
+  "name": "maybe",
+  "version": "1.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/renamed",
+  "name": "actual",
+  "version": "2.0.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "node_modules/tool",
+  "name": "tool",
+  "version": "1.0.0",
+  "dev": true,
+  "inBundle": false
+ },
+ {
+  "location": "packages/app",
+  "name": "@fixture/app",
+  "version": "0.1.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "packages/lib",
+  "name": "@fixture/lib",
+  "version": "0.2.0",
+  "dev": false,
+  "inBundle": false
+ },
+ {
+  "location": "vendor/from-dir",
+  "name": "from-dir",
+  "version": "3.0.0",
+  "dev": false,
+  "inBundle": false
+ }
+]

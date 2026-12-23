@@ -1,0 +1,1 @@
+{"name":"@fixture/app","version":"0.1.0","dependencies":{"@fixture/lib":"0.2.0"},"peerDependencies":{"host":"1.0.0"}}
