@@ -10,11 +10,14 @@
     },
     "kinds": {
       "type": "array",
+      "description": "The kinds build-context and image-name are experimental.",
       "items": {
         "enum": [
           "deps",
           "links",
-          "order"
+          "order",
+          "build-context",
+          "image-name"
         ]
       },
       "minItems": 1
@@ -184,7 +187,9 @@
             "deps",
             "links",
             "order",
-            "contains"
+            "contains",
+            "build-context",
+            "image-name"
           ]
         },
         "detail": {
@@ -193,6 +198,10 @@
         "line": {
           "type": "integer",
           "minimum": 0
+        },
+        "candidate": {
+          "type": "boolean",
+          "description": "Experimental. Present and true on an image-name arc, which rests on an equal name only."
         }
       },
       "required": [

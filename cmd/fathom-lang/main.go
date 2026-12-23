@@ -20,11 +20,13 @@
 //	    [-deadline DURATION] [-max-memory SIZE]
 //	fathom-lang review [-old-label L] [-new-label L] [-graph] [-catalog FILE] OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
+//	fathom-lang review [-old-label L] [-new-label L] [-graph] OLD NEW
+//	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
 //	fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
-//	fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+//	fathom-lang cycles [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE]
-//	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
+//	fathom-lang paths [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
@@ -109,13 +111,13 @@ const usage = `usage:
   fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE]   (provisional)
   fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] [-catalog FILE] OLD NEW
   fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
-  fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
-                      [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE] PATH[#KEY]...
+  fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order,build-context,image-name]
+                      [-deps-kinds LIST] [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE] PATH[#KEY]...
   fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
-  fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
-                     [-max-memory SIZE]
-  fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
-                    [-max-memory SIZE] A B
+  fathom-lang cycles [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
+                     [-trust-unmeasured ID] [-max-memory SIZE]
+  fathom-lang paths [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
+                    [-trust-unmeasured ID] [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang roles [-root DIR]
@@ -285,7 +287,8 @@ a node whose arcs the reader could not see, with the code that says why. closure
 node, arc, stopper and coverage rows as JSON Lines. closure -reverse -go-packages (provisional) prints the Go
 packages a change to a Go file can reach, from the written imports of every
 Go file. In reverse only a stop that may name a tree
-file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order.
+file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order,
+and the opt-in experimental build-context and image-name, whose name arcs are marked candidate.
 -deps-kinds picks the deps edge kinds (default import, embed, build-input; config-ref, include and exec are
 opt-in), and every answer states the kinds followed. Forward dependency-only closure with import and optional
 embed expands proven unconditional Go directories. Its package-member arcs reach direct non-test Go files.

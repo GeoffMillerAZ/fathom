@@ -570,6 +570,8 @@ fathom-lang closure -reverse web/lib.ts
 
 `web/index.ts` is found at depth 1, and `complete` is false. A reverse answer is incomplete while any file outside the set might import the seed, and here that is every file the readers cannot decide: YAML and Terraform files, the `Dockerfile`, and two directory imports (`pkg/` and `svc/`, stopper `directory-dependency`, which end at the directory without reading the files in it). So "only `web/index.ts` imports `web/lib.ts`" is not shown. `-deps-kinds` picks the edge kinds, and `-kinds deps,links` (or `deps,links,order`) adds file links to the import arcs (`-kinds` replaces the default `deps`, so `-kinds links` alone drops the imports). `-format dot` prints Graphviz.
 
+The experimental kinds `build-context` and `image-name` go from a changed source file to the manifests that may run it: `fathom-lang closure -reverse -kinds build-context,image-name PATH`. `build-context` adds arcs from a Compose service to its Dockerfile, ignore file and local inputs. `image-name` adds arcs from a consumer to the service that builds the name, each marked `candidate`. An unresolved source or name is a stopper with its reason. Add `deps` to keep the import arcs.
+
 For the in-module packages of `cmd/tool`, request the forward import-and-embed closure:
 
 ```sh recipe=closure-go-package-members

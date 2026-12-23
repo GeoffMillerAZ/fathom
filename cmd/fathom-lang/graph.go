@@ -41,8 +41,12 @@ func parseGraphKinds(s string) (compose.Kinds, error) {
 			k.Links = true
 		case "order":
 			k.Order = true
+		case "build-context":
+			k.BuildContext = true
+		case "image-name":
+			k.ImageName = true
 		default:
-			return k, fmt.Errorf("-kinds %q: choose from deps, links, order", name)
+			return k, fmt.Errorf("-kinds %q: choose from deps, links, order, build-context, image-name", name)
 		}
 	}
 	return k, nil

@@ -42,6 +42,7 @@
         },
         "kinds": {
           "type": "array",
+          "description": "The kinds build-context and image-name are experimental.",
           "items": {
             "type": "string"
           }
@@ -154,6 +155,10 @@
         "version_match": {
           "const": "unknown",
           "description": "Set with pin: nothing says the in-tree package has the pinned version."
+        },
+        "candidate": {
+          "type": "boolean",
+          "description": "Experimental. Present and true on an image-name arc, which rests on an equal name only."
         }
       },
       "required": [

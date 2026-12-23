@@ -31,7 +31,12 @@ the walk's flags, then node, arc, stopper (one row per stop) and coverage rows
 (schema closure-rows). The one coverage row covers the walk. A node with no node
 row is shown unreached, over the followed kinds, only when its state is vouched.
 -rows leaves out provenance, files_read and skipped, and refuses -format dot.
--kinds picks the arc sources (default deps). -deps-kinds picks the deps edge
+-kinds picks the arc sources (default deps): deps, links, order, and the opt-in
+experimental build-context and image-name. build-context adds arcs from a Compose
+service to its Dockerfile, ignore file and local inputs. image-name adds arcs
+from a consumer to the service that builds the name. An image-name arc is marked
+"candidate", because an equal name does not prove which build made the image.
+An unresolved source or name is a stopper. -deps-kinds picks the deps edge
 kinds followed (import, embed, config-ref, build-input, include, exec; default
 import, embed, build-input, the load arcs; config-ref, include and exec are
 opt-in; refused without deps in -kinds). "deps_kinds" in the answer names them.
@@ -146,7 +151,7 @@ func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
 	flags.Var(roots, "root", "repository root; closure takes a repeatable NAME=DIR")
 	return flags, graphVerbFlags{
 		roots:     roots,
-		kinds:     flags.String("kinds", "deps", "arc sources: deps, links, order (comma separated)"),
+		kinds:     flags.String("kinds", "deps", "arc sources: deps, links, order, build-context, image-name (comma separated)"),
 		depsKinds: flags.String("deps-kinds", "", "deps edge kinds to follow, comma separated (choose from "+strings.Join(compose.DepsKindNames(), ", ")+"; default import, embed, build-input)"),
 		flags:     flags,
 		trust:     flags.String("trust-unmeasured", "", "unmeasured dependency dialect ID to trust"),
@@ -277,6 +282,11 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n// tree_complete=%t\n", strings.Join(run.kinds.FollowedDepsKinds(), ","), b.TreeComplete(reach.Stoppers)); err != nil {
 			return err
+		}
+		if run.kinds.ImageName {
+			if _, err := fmt.Fprintf(out, "// image-name arcs are candidates\n"); err != nil {
+				return err
+			}
 		}
 		if run.goConfig != nil {
 			if _, err := fmt.Fprintf(out, "// go_config=%s\n", *run.goConfig); err != nil {

@@ -44,6 +44,13 @@ const GraphRowsVersion = 1
 
 FUNCTIONS
 
+func AddBuildArcs(b *Graph, results []view.FileResult, builds []Build)
+    AddBuildArcs adds the arcs of the selected build feeders and freezes
+    the graph again. A build-context arc goes from a Compose service to its
+    Dockerfile, its ignore file and each local input. An image-name arc goes
+    from a consumer to the service that builds the name. What is unresolved is a
+    stop on the service or the consumer.
+
 func DepsKindNames() []string
     DepsKindNames is the closed set of deps.Kind wire values, sorted.
 
@@ -94,8 +101,19 @@ type ArcOut struct {
 	// empty for an unpinned import.
 	Pin          *string `json:"pin,omitempty"`
 	VersionMatch string  `json:"version_match,omitempty"`
+	// Candidate marks an arc that rests on an equal name only.
+	Candidate bool `json:"candidate,omitempty"`
 }
     ArcOut is one arc of an answer.
+
+type Build struct {
+	Compose, Service, Dockerfile string
+	Line                         int
+	Reason                       string
+	Read                         deps.BuildContext
+}
+    Build is one Compose build read for the build-context feeder. Reason says
+    why its inputs are unknown. Read is empty then.
 
 type GoPackageArc struct {
 	From        string `json:"from"`
@@ -271,7 +289,10 @@ func (e InputError) Unwrap() error
 
 type Kinds struct {
 	Deps, Links, Order bool
-	DepsKinds          []string
+	// BuildContext and ImageName are opt-in and experimental: they add the arcs
+	// of AddBuildArcs.
+	BuildContext, ImageName bool
+	DepsKinds               []string
 }
     Kinds selects the feeders: deps (file dependency edges), links (joined
     cross-file links, projected to files) and order (declared order references
@@ -587,7 +608,8 @@ type Tree struct {
 	Inventory        []string            // regular files, sorted
 	GoPackageMembers map[string][]string // only for the approved forward Go closure
 	Deps             []deps.FileDeps     // when deps is selected
-	Results          []view.FileResult   // when links or order is selected
+	Results          []view.FileResult   // when a kind reads sources
+	Builds           []Build             // when build-context is selected
 	Skipped          []view.TreeSkip
 	FilesRead        int
 	// Has unexported fields.

@@ -34,7 +34,10 @@ import (
 // -deps-kinds (F33-R3). Every kind is the explicit list depsKindNames.
 type Kinds struct {
 	Deps, Links, Order bool
-	DepsKinds          []string
+	// BuildContext and ImageName are opt-in and experimental: they add the arcs
+	// of AddBuildArcs.
+	BuildContext, ImageName bool
+	DepsKinds               []string
 }
 
 // depsKindNames is the closed set of deps.Kind wire values, sorted. A test
@@ -67,6 +70,8 @@ func (k Kinds) depsKindFilter() func(deps.Kind) bool {
 	return func(kind deps.Kind) bool { return slices.Contains(followed, string(kind)) }
 }
 
+func (k Kinds) readsSources() bool { return k.Links || k.Order || k.BuildContext || k.ImageName }
+
 // Names lists the selected feeders.
 func (k Kinds) Names() []string {
 	var out []string
@@ -78,6 +83,12 @@ func (k Kinds) Names() []string {
 	}
 	if k.Order {
 		out = append(out, "order")
+	}
+	if k.BuildContext {
+		out = append(out, "build-context")
+	}
+	if k.ImageName {
+		out = append(out, "image-name")
 	}
 	return out
 }
@@ -107,7 +118,8 @@ type Tree struct {
 	Inventory        []string            // regular files, sorted
 	GoPackageMembers map[string][]string // only for the approved forward Go closure
 	Deps             []deps.FileDeps     // when deps is selected
-	Results          []view.FileResult   // when links or order is selected
+	Results          []view.FileResult   // when a kind reads sources
+	Builds           []Build             // when build-context is selected
 	Skipped          []view.TreeSkip
 	FilesRead        int
 }
@@ -596,7 +608,7 @@ func (b *Graph) addCapabilityStops(results []view.FileResult, kinds Kinds, m lan
 		if d == "" {
 			continue
 		}
-		if kinds.Links {
+		if kinds.Links || b.buildDialect(d) {
 			b.capabilityStop(fr.Path, d, capFactLinks, matrixState(m, d, capFactLinks), false)
 		}
 		if _, ok := orderEdges[d]; ok && kinds.Order {
@@ -653,10 +665,10 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 			b.symbolKeys[fr.Path] = keys
 		}
 	}
-	if kinds.Links || kinds.Order {
+	if kinds.readsSources() {
 		b.addCapabilityStops(tree.Results, kinds, matrix)
 	}
-	b.finish()
+	AddBuildArcs(b, tree.Results, tree.Builds)
 	return b
 }
 
@@ -810,6 +822,8 @@ type ArcOut struct {
 	// empty for an unpinned import.
 	Pin          *string `json:"pin,omitempty"`
 	VersionMatch string  `json:"version_match,omitempty"`
+	// Candidate marks an arc that rests on an equal name only.
+	Candidate bool `json:"candidate,omitempty"`
 }
 
 // StopOut is one stop of a stopper.
@@ -831,7 +845,7 @@ type StopperOut struct {
 func (b *Graph) ArcsOut(arcs []depgraph.Arc) []ArcOut {
 	out := make([]ArcOut, 0, len(arcs))
 	for _, a := range arcs {
-		o := ArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line}
+		o := ArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line, Candidate: a.Kind == arcImageName}
 		if pin, ok := b.pins[a]; ok {
 			o.Pin, o.VersionMatch = &pin, "unknown"
 		}
@@ -933,7 +947,7 @@ func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, e
 		expandPackageTargets(ctx, fsys, tree, opts.Kinds)
 	}
 	var matrix lang.CapabilityMatrix
-	if opts.Kinds.Links || opts.Kinds.Order {
+	if opts.Kinds.readsSources() {
 		lr, err := lang.New()
 		if err != nil {
 			return Tree{}, nil, err
@@ -955,8 +969,8 @@ func ReadTree(ctx context.Context, repo *os.Root, opts ReadOptions) (Tree, error
 	if fsys == nil {
 		fsys = repo.FS()
 	}
-	if (kinds.Links || kinds.Order) && opts.Sources == nil {
-		return Tree{}, InputError{errors.New("the links and order kinds need a source reader")}
+	if kinds.readsSources() && opts.Sources == nil {
+		return Tree{}, InputError{errors.New("the links, order and build kinds need a source reader")}
 	}
 	paths, invSkipped := Inventory(ctx, repo.FS(), limits.Entries)
 	tree := Tree{Inventory: paths, Skipped: invSkipped}
@@ -970,9 +984,15 @@ func ReadTree(ctx context.Context, repo *os.Root, opts ReadOptions) (Tree, error
 		}
 		return tree, nil
 	}
-	if kinds.Links || kinds.Order {
+	if kinds.readsSources() {
 		results, skipped, filesRead := opts.Sources(ctx, paths, invSkipped)
 		tree.Results, tree.Skipped, tree.FilesRead = results, skipped, filesRead
+	}
+	if kinds.BuildContext {
+		if opts.Reader == nil {
+			return Tree{}, InputError{errors.New("the build-context kind needs a dependency reader")}
+		}
+		tree.Builds = readBuilds(ctx, fsys, tree.Results, opts.Reader)
 	}
 	if kinds.Deps {
 		files, skipped, err := readGraphDepsFromView(ctx, repo, fsys, paths, limits, opts.Reader)
