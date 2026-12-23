@@ -216,7 +216,8 @@ var spdxIDs = sync.OnceValues(func() (map[string]string, map[string]string) {
 type licenceParser struct{ tokens []string }
 
 func (p *licenceParser) take(word string) bool {
-	if len(p.tokens) == 0 || !strings.EqualFold(p.tokens[0], word) {
+	// SPDX reads an operator in upper case or in lower case, never mixed.
+	if len(p.tokens) == 0 || p.tokens[0] != word && p.tokens[0] != strings.ToLower(word) {
 		return false
 	}
 	p.tokens = p.tokens[1:]

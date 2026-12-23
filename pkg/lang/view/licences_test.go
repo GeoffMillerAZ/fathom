@@ -49,6 +49,7 @@ func TestReadLicencesExpressions(t *testing.T) {
 			[]string{"(MIT OR Apache-2.0) AND GPL-2.0-only WITH Classpath-exception-2.0"}},
 		{"redundant parentheses", "# @ ((MIT)) OR (ISC AND Zlib)\n", []string{"MIT OR ISC AND Zlib"}},
 		{"plus", "# @ GPL-2.0+\n# @ Apache-2.0+\n", []string{"GPL-2.0+", "Apache-2.0+"}},
+		{"mixed-case operator", "# @ MIT And Apache-2.0\n# @ MIT Or ISC\n# @ MIT and ISC\n", []string{"custom", "custom", "MIT AND ISC"}},
 		{"markup and CRLF", "<!-- @ MIT -->\r\n{# @ ISC #}\r\n{/* @ Zlib */}\r\n.. @ 0BSD ]::\r\n * @ X11   *\r\n",
 			[]string{"MIT", "ISC", "Zlib", "0BSD", "X11"}},
 		{"string literals", `s = "# @ MIT"` + "\n" + `t = "@ Apache-2.0\n"` + "\n" + `u = ("@ ISC");` + "\n",
