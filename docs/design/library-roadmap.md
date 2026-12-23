@@ -4,7 +4,7 @@ Status: Proposed 2026-11-12 (architect ruling, owner review pending). Plan: `doc
 
 This is the separate roadmap for the standalone understanding library and the checks that go with it. It shows the library's whole potential, not only change hazards, and it schedules only what someone will use.
 
-Codes in this document: LB-F finding, LB-D decision, LB-R risk. Programs are LP-1 to LP-7 and horizons are LH0 to LH3. RU-n are the rulings of section 12. Rows reuse the ids that exist: LL (the library plan), IF (the infrastructure facts plan) and HZ (the hazard plan). New library rows continue from LIB-7. RL-n are resource-lifetime rows, U-n are uses from the census, CAP-n are capabilities from the review, E-n are engine gaps (E1 to E13 in the hazard design, E14 to E25 here). Marks: NOW, ENTRY (adopt on an entry condition), FUTURE (a register entry, not a scheduled row). T-IaC is the trigger for infrastructure work: a fleet repository with Terraform or CloudFormation, or the policy tool importing the library, or an outside adopter named in writing. OQ3, OQ4 and OQ15 are owner questions (OQ3 and OQ4 in vision 46, OQ15 is new: whether an outside adopter is named in writing, which satisfies T-IaC). A hazard fact is what the library computes. A hazard finding is what the product delivers. The main roadmap is `docs/plans/realignment.md`.
+Codes in this document: LB-F finding, LB-D decision, LB-R risk. Programs are LP-1 to LP-7 and horizons are LH0 to LH3. RU-n are the rulings of section 12. Rows reuse the ids that exist: LL (the library plan), IF (the infrastructure facts plan) and HZ (the hazard plan). New library rows continue from LIB-7. RL-n are resource-lifetime rows, U-n are uses from the census, CAP-n are capabilities from the review, E-n are engine gaps (E1 to E13 in the hazard design, E14 to E25 here). Marks: NOW, ENTRY (adopt on an entry condition), FUTURE (a register entry, not a scheduled row). T-IaC is the trigger for infrastructure work: a fleet repository with Terraform or CloudFormation, or the policy tool importing the library, or an outside adopter named in writing. Since ADR-121 (2026-12-23) T-IaC gates product delivery only, and OQ3 is answered yes. OQ3, OQ4 and OQ15 are owner questions (OQ3 and OQ4 in vision 46, OQ15 is new: whether an outside adopter is named in writing, which satisfies T-IaC). A hazard fact is what the library computes. A hazard finding is what the product delivers. The main roadmap is `docs/plans/realignment.md`.
 
 Tags: `[web]` means checked against a primary source during the review. `[prior]` means unverified.
 
@@ -31,17 +31,17 @@ Yes at the package level. Not yet at the public API level. Never for rule corpor
 | Level of "package" | Holds | Scanners in it |
 |---|---|---|
 | The module, the implementation package and the binary | facts, contracts, the change set, hazard facts H1 to H9, lifetime site facts | Yes, now. One release, one binary (`fathom-lang`). |
-| The public Go API (the door) | facts, resource reads with value classes, catalogs | Additive fields and types on the door that exists, marked provisional. No new door until a consumer is named in writing (F99). |
+| The public Go API (the door) | facts, resource reads with value classes, catalogs | Additive fields, types and packages, each entering at the experimental or provisional tier. A new package under `pkg/lang` or `pkg/depgraph` needs a filed reading at its bar and a wired first use, not a named consumer (ADR-121). |
 | Checks that need the typed whole-program graph (pairing, growth, detector coverage) | hosted in the product's typed pass, tracked on this roadmap | Yes, on their entry conditions. They cannot live in the door: they run the toolchain. |
-| The check kernel, `pkg/lang/check` | evaluation of a caller's check, and the draft acceptance test | Location settled. Built on a yes to OQ3. |
+| The check kernel, `pkg/lang/claim` (ADR-121) | evaluation of a caller's check, and the draft acceptance test | Scheduled: OQ3 answered yes on 2026-12-23 (ADR-121). Starts after HZ-3, HZ-4 and HZ-6. |
 | Outside fathom | rule corpora, baselines, severity, pass or fail, waivers, crosswalks | Never in the library. Value checks V1 to V7 exist only as fixtures. |
 
 - LB-D1 A hazard is a derived fact about a change, not a rule and not a verdict on a caller's rule. It stays where it lives and ships in the binary. ADR-092 decision 10 gains one line that says so.
 - LB-D2 The base never imports a check. Checks are not useful without the base. The reverse dependency does not exist.
 - LB-D3 New fields and types on the door are marked provisional in the API snapshot until their reading passes. A provisional symbol may change in a minor release.
 - LB-D4 Values are read only when a caller opts in, and the product never opts in (ADR-092 decision 7, kept, and already tested).
-- LB-D5 This roadmap has two sizes. The programs in section 5 are scheduled whatever the owner answers. The register in section 7 opens on OQ3, on OQ15, or on each entry's own trigger.
-- LB-D6 Clause 5 of the admission test (vision 46 section 7) is applied to every row, old and new. The consumer of the hazard rows is the replay reading and the public benchmark. A hazard no plan can label waits in the register.
+- LB-D5 This roadmap has two sizes. The programs in section 5 are scheduled whatever the owner answers. The register in section 7 opened on OQ3 (answered yes, ADR-121). Since ADR-121 an entry's consumer trigger is void: the platform plan schedules the entries it supersedes, and the rest move on their evidence triggers.
+- LB-D6 Clause 5 of the admission test (vision 46 section 7) is applied to every row, old and new. For library rows it is met as ADR-121 states it: a filed reading at its bar, a wired first use and a measured closure cost. The consumer of the hazard rows is the replay reading and the public benchmark. A hazard no plan can label waits in the register.
 
 ## 3. The whole potential
 
@@ -111,7 +111,7 @@ What takes this roadmap beyond change hazards is primitives 1, 7 and 8. What wou
 | LH0 Released and measured | The archives carry their licence notice (LIB-12). LL-M1 is re-read and its bar decided (LIB-11). A tag contains the door (LIB-1). LL-M7 passes. HZ-1 and HZ-0 are read. |
 | LH1 The first Terraform reading | HZ-3, HZ-4 and HZ-6 are in. Catalog-free hazards run in the binary (HZ-10, LIB-7). The M1 replay reads for H2 and H4. |
 | LH2 The bet is read | IF-13 lands. HZ-9 reads at 0.9 or the stop rule fires. HZ-11 is in. The benchmark's labels are published (main BEN-10). IF-11 is recorded. |
-| LH3 Beyond hazards, and the owner's answers | Lifetime site facts are in the door and match the tenancy lint. The fact delta feeds a what-if card. The reading benchmark has its fathom arm. Catalogs are published (IF-6). Register rows move on OQ3, OQ15 or their own triggers. ADR-092's revisit is read on 2027-05-04. |
+| LH3 Beyond hazards, and the owner's answers | Lifetime site facts are in the door and match the tenancy lint. The fact delta feeds a what-if card. The reading benchmark has its fathom arm. Catalogs are published (IF-6). Register rows move by the platform plan (ADR-121) or their own evidence triggers. ADR-092's 2027-05-04 no-importer sunset is struck (ADR-121). |
 
 No date is set for LH0 to LH2. The anchors are the dates in section 9.
 
@@ -224,7 +224,7 @@ The census's other scheduled uses are product rows on the main roadmap. Section 
 
 ### LP-7 Kernel and acceptance, on OQ3
 
-Not scheduled. On a yes it starts after HZ-3, HZ-4 and HZ-6.
+Scheduled: OQ3 was answered yes on 2026-12-23 (ADR-121). It starts after HZ-3, HZ-4 and HZ-6. The kernel's package is `pkg/lang/claim`, which imports only `pkg/lang`, `pkg/lang/iac` and `pkg/lang/coverage` and keeps its own closure test.
 
 | Row | Title | Proof |
 |---|---|---|
@@ -286,7 +286,7 @@ HZ-2, HZ-4 and HZ-6 are as the review wrote them.
 
 ## 7. The register: futures with their triggers
 
-Not roadmap rows. Each moves when its trigger fires. OQ15 satisfies T-IaC. Where an entry names a second condition, it still needs that one. The plan carries each as a deferred row.
+Not roadmap rows. Since ADR-121 (2026-12-23) a trigger that waits on a consumer, an adopter, an importer, a written ask, T-IaC or OQ15 no longer gates library computation. Entries the platform plan supersedes are listed in its conflict table (`docs/plans/library-platform.md`), and their triggers are void. The rest move on the evidence half of their trigger alone. Product delivery entries keep T-IaC, which OQ15 satisfies. The plan carries each as a deferred row until it is scheduled or superseded.
 
 | Entry | Trigger |
 |---|---|
@@ -309,7 +309,7 @@ Not roadmap rows. Each moves when its trigger fires. OQ15 satisfies T-IaC. Where
 | E4 or E5 (HZ-20) | M4 ranks one first |
 | Enum, default and pattern in contracts (E9) | a licence check for the Terraform source, and a check that needs them |
 | The product reads through the door (LIB-4) | an outside importer exists, and the binary and LL-M7 have missed an API gap |
-| A public Go API for hazard facts | a consumer named in writing (F99) |
+| A public Go API for hazard facts | Superseded by LP2-50 (ADR-121) |
 | The contract check as a binary subcommand outside the product (U-14). Its edge is narrow: it needs a small pinned catalog and no installed provider. | catalogs published and audited (IF-6, IF-11) and a consumer |
 | Interface diff for Terraform modules and Helm charts between two tags (U-8) | T-IaC, or a module maintainer asks |
 | The fact delta as a binary subcommand | LREG-20 promoted by ADR-118. F21 splits the deliverable into LX-5a and LX-5b. LIB-13 keeps the internal replay proof. |
@@ -324,13 +324,14 @@ Not roadmap rows. Each moves when its trigger fires. OQ15 satisfies T-IaC. Where
 
 The three outside wedges the census ranks highest are the contract check outside the product, the module and chart interface diff, and the catalog as data with its diff. Each fails only the consumer clause.
 
-Refused: a default rule pack, a built-in best-practice corpus, own per-function analyzers, control flow for languages other than Go, a language server, a library MCP surface, workflow and migration linting, leases on resource addresses, transpiling open rules into the kernel's algebra. The wins-if lines are in section 12 (RL-12 and the corpus) and in `docs/design/beyond-determinism.md`, which also holds the wins-if for transpiling. The record change for infrastructure tools as sources for the system graph rides CAP-1 in the main register.
+Refused: a default rule pack, a built-in best-practice corpus, own per-function analyzers, control flow for languages other than Go, a language server, a library MCP server with an index or persistence (the stdio MCP mode of `fathom-lang serve`, one base tree and its in-memory overlays per session, is admitted by ADR-121), workflow and migration linting, leases on resource addresses, transpiling open rules into the kernel's algebra. The wins-if lines are in section 12 (RL-12 and the corpus) and in `docs/design/beyond-determinism.md`, which also holds the wins-if for transpiling. The record change for infrastructure tools as sources for the system graph rides CAP-1 in the main register.
 
 ### Adjacent capabilities (ADR-114, ADR-115)
 
-The owner selects work from this register. Ratings are value, effort and risk on a
-scale of 1 to 5. ADJ-5 and ADJ-6 meet the current selection bar of at least 4 value,
-at most 3 effort and at most 2 risk.
+Ratings are value, effort and risk on a scale of 1 to 5. ADJ-5 and ADJ-6 were selected
+under ADR-115's bar of at least 4 value, at most 3 effort and at most 2 risk. Since
+ADR-121 the bar no longer excludes: library work runs by dependency, then reach over
+effort plus risk (`docs/plans/library-platform.md`).
 
 | ID | Capability | Verdict or set | Value / effort / risk | Selection |
 |---|---|---|---|---|
@@ -350,8 +351,10 @@ at most 3 effort and at most 2 risk.
 ### Consumer helpers (ADR-116)
 
 Ratings are architect estimates on the adjacent register's 1–5 scale. The bar
-is value at least 4, effort at most 3 and risk at most 2. The LBK-2 consumer
-requirements sheet remains unanswered.
+of value at least 4, effort at most 3 and risk at most 2 selected HLP-1 to HLP-4
+and HLP-15. Since ADR-121 it no longer excludes, and the LBK-2 requirements sheet
+informs order only. HLP-5, HLP-7, HLP-8, HLP-10, HLP-13 and HLP-14 are superseded
+by platform rows (the platform plan's conflict table).
 
 | ID | Helper | What a consumer gets | V / E / R | Selection |
 |---|---|---|---|---|
@@ -369,7 +372,7 @@ requirements sheet remains unanswered.
 | HLP-8 | In-memory fact set | Typed lookups across many reads: by name, by kind, by reference target. | 3 / 3 / 3 | Register. Overlaps the product's index and the cross-file resolver (E16). |
 | HLP-14 | Context packer | A budgeted selection of outlines and bodies across several files. | 3 / 3 / 3 | Register. The product's readouts own this today. |
 | HLP-11 | Incremental re-read | Re-read after an edit without parsing the whole file again. | 3 / 4 / 3 | Register. |
-| HLP-13 | Library MCP server | The helpers served over MCP. | 3 / 2 / 4 | Refused, unchanged (section 7). The product is the MCP surface. |
+| HLP-13 | Library MCP server | The helpers served over MCP. | 3 / 2 / 4 | Superseded by LP2-38 (ADR-121): a stdio MCP mode of `fathom-lang serve`, one base tree and its in-memory overlays per session, no index or persistence. The product keeps the indexed, cross-repository MCP surface. |
 | HLP-12 | Library query language | A language for asking questions of facts. | 2 / 5 / 4 | Refused (HLP-D1). |
 
 Register finding slots, filled by readings:
@@ -383,8 +386,8 @@ Register finding slots, filled by readings:
 3. The hazard entry in the binary (LIB-7), and with the proof program the public hazard benchmark: labels, method and the stated bias of synthesized state (main BEN-10). This is the library's first public artifact with an audience.
 4. The reading benchmark under its three rules (main BEN-11, LIB-14).
 5. The licence audit (IF-11), then published catalogs (IF-6).
-6. On their triggers, which OQ15 helps and does not replace: the pre-commit hook and the pull-request check (an outside repository named in writing), the contract check outside the product (published catalogs and a consumer), the interface diff, the catalog diff.
-7. On OQ3: the kernel and the draft acceptance test.
+6. The interface diff and the catalog diff, as platform rows (LP2-67, LP2-35). The pre-commit hook and the pull-request check on the evidence half of their triggers (HZ-9 at 0.9, and IF-6 for the pull-request check), and the contract check outside the product on published, audited catalogs (IF-6, IF-11, OQ4). Their consumer halves are void (ADR-121).
+7. The kernel and the draft acceptance test (OQ3 answered yes, ADR-121).
 8. On their triggers: the schema document for other engines, evidence-class annotation, the conformance kit, the estate inventory.
 9. Licence and module split, at ADR-092's recorded triggers (OQ4).
 
@@ -397,11 +400,11 @@ Register finding slots, filled by readings:
 | HZ-17 shows Trivy decides far more at equal soundness | E4 and E5 are not built. The advice to the policy tool is to take values from Trivy or a plan and hazards from fathom |
 | IF-11 fails for a provider | That catalog stays operator-built |
 | RL-4 audit precision under 0.7 or no gain over the tenancy lint, or RL-3 not above the union of the linters | That check is cut and its reading is published |
-| 2027-01-31 | OQ3 and OQ15 are read with OQ2. With no answer the kernel stays unbuilt and the entries that need T-IaC stay closed |
+| 2027-01-31 | OQ15 is read with OQ2 for product delivery entries. OQ3 was answered yes on 2026-12-23 (ADR-121) |
 | 2027-03-31 | The four standing refusals (`docs/design/beyond-determinism.md`) are re-read against their wins-if lines |
-| 2027-05-04 | ADR-092's revisit: with no outside importer, stop adding public surface and keep what ships. On the same date the hazard bet is read: if HZ-9 has not reached 0.9, hazard work stops at the rows that feed the reading, and the reading is published as it stands |
+| 2027-05-04 | The hazard bet is read (ADR-092's no-importer sunset on this date is struck by ADR-121): if HZ-9 has not reached 0.9, hazard work stops at the rows that feed the reading, and the reading is published as it stands |
 | 2027-06-30 | The refusals on control flow beyond Go and a best-practice corpus are re-read |
-| 2028-01-01 | F99: a further door with no named consumer is dropped |
+| 2028-01-01 | F99: a further door carved from product code with no named consumer is dropped. Understanding-library packages are cut only by ADR-121's rule |
 
 ## 10. Risks
 
@@ -415,16 +418,16 @@ Register finding slots, filled by readings:
 
 ## 11. The library's critical path
 
-1. **The licence notice, a re-read of LL-M1, then the tag.** The notice is owed on every archive already shipped. Nothing outside can use the library until a tag exists, and ADR-092's revisit date is under six months away. The tag waits on one green wave on main.
+1. **The licence notice, a re-read of LL-M1, then the tag.** The notice is owed on every archive already shipped. Nothing outside can use the library until a tag exists. The tag waits on one green wave on main.
 2. **Read HZ-1, first in the first wave.** A finding built on it is already served to agents, and nobody knows if it is right. It needs a small harness and no product code.
 3. **HZ-3, HZ-4 and HZ-6, then HZ-10 with LIB-7, with IF-13 built beside them.** Three fact rows and the catalog-free hazards. This is the first Terraform replay reading.
 4. **HZ-9 at 0.9.** This one number gates the Terraform surface and the public benchmark.
 5. **IF-11, then IF-6.** Catalogs a stranger can verify.
 6. **Beyond hazards: the fact delta, and site facts with the tenancy lint ported onto them.** Both are small, and both have a reader in this repository today. Leak-detector coverage and the reading benchmark follow.
 
-Everything after that is decided by who will use it. The census says whether the fleet has infrastructure code. OQ15 names an outside adopter. OQ3 says whether the kernel is built.
+Since ADR-121 what follows is ordered by the waves of `docs/design/library-vision.md`, which `docs/plans/library-platform.md` follows, not by who has asked. OQ3 was answered yes, so the kernel is built after its fact rows.
 
-The library's potential is wider than change hazards. Eight primitives serve 67 judged uses, from review summaries and incident timelines to resource lifetime, supply-chain inventory and two public benchmarks. This roadmap schedules the part that has a reader today: hazards, the fact delta, lifetime facts and the benchmarks. It holds every other use with a trigger and a date, ranked, so that one named user is enough to open it.
+The library's potential is wider than change hazards. Eight primitives serve 67 judged uses, from review summaries and incident timelines to resource lifetime, supply-chain inventory and two public benchmarks. This roadmap schedules hazards, the fact delta, lifetime facts and the benchmarks. The platform plan schedules the rest of the capability set ahead of consumers (ADR-121).
 
 ## 12. Resource management, best practices and anti-patterns
 

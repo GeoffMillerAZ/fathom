@@ -104,7 +104,8 @@ which exclude Makefile, and the Go discrepancy is in the handwritten entry.
   better: that measurement belongs to the bench program.
 - LX-D9 Ratings use the owner's scale (value, effort, risk, 1 to 5, bar at least 4, at most 3, at most 2). The
   owner's direction that the common languages reach full capability overrides the bar for ring 1 parity rows:
-  they run census first and may end in a ceiling.
+  they run census first and may end in a ceiling. Since ADR-121 the bar orders and no longer excludes: library work
+  runs by dependency, then reach over effort plus risk.
 
 ### Ring 1 applicability and parity debt
 
@@ -297,7 +298,8 @@ Each row is census first. Outcome per dialect and capability: proven, partial wi
 Reading labels from the research: readable from source (S), needs sibling files (SIB), needs rendering or
 execution (X). X is always an unknown with a reason, never a guess.
 Before a joiner's first build, census its pinned corpus without writing the joiner. Count the share
-of sites the admitted plain forms can decide. Escalate a share below 20 percent before building.
+of sites the admitted plain forms can decide. Since ADR-121 a share below 20 percent no longer blocks a joiner whose
+precision bar passes: it ships with the matrix cell partial and the share leading its reading.
 T18 applies this to every lane.
 
 | Row | What | V / E / R | Bar |
@@ -325,6 +327,10 @@ T18 applies this to every lane.
 | LX-32b | Kubernetes JSON resource occurrences after LX-49. | 3 / 2 / 2 | Decide roots from decoded keys and take spans from decoder offsets. Prove escaped slash, escaped key letter and competing-root controls. Require six-pin JSON agreement with the pinned native reader. |
 
 ## 9. The idea register (rated, not selected now)
+
+Since ADR-121 (2026-12-23) a trigger's consumer half ("a consumer asks", "a consumer needs", "a consumer with such a
+build", "a consumer runs") is void. An entry moves on its evidence half alone, or through a platform row that
+supersedes it (`docs/plans/library-platform.md`).
 
 | ID | Idea | V / E / R | State and trigger |
 |---|---|---|---|

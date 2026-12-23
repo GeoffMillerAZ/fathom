@@ -13,14 +13,14 @@ Intent before design: P2 favors deterministic checks, P20 requires a consumer an
 - LK-F3 The current test kit grades dialect packs and their goldens, not consumer checks (`pkg/lang/langtest/langtest.go:1`, `:52`). HZ-16 owns kernel mutation operators, HZ-18 owns external agreement and LIB-10 owns draft acceptance (`docs/plans/change-hazards.md`, HZ-16, HZ-18, `docs/plans/library-roadmap.md`, LIB-10).
 - LK-F4 The use census contains 67 judged uses. Its six primitives become eight with lifetime evidence and measured reading levels (`docs/assessments/2026-11-12-library-uses.md:9`, `docs/design/library-roadmap.md:48`). The gap survey below reuses those judgments.
 - LK-F5 Earlier records said the outside consumer was unbuilt or absent. The critic added dated supersession notes to library LB-F8 and census F4 (`docs/design/library-roadmap.md:22`, `docs/assessments/2026-11-12-library-uses.md:32`). Owner attestation supersedes that premise only for the import condition. Consumer requirements and any measured benefit remain unknown.
-- LK-F6 Existing kernel rows remain gated on OQ3, and LIB-10 is deferred (`docs/plans/change-hazards.md`, HZ-13 to HZ-16, HZ-18, `docs/plans/library-roadmap.md`, LIB-10). The new ruling changes scheduling authority, not their contracts.
+- LK-F6 Existing kernel rows were gated on OQ3, answered yes on 2026-12-23 (ADR-121), and LIB-10 is scheduled with them (`docs/plans/change-hazards.md`, HZ-13 to HZ-16, HZ-18, `docs/plans/library-roadmap.md`, LIB-10). The ruling changes scheduling authority, not their contracts, except HZ-14's package, which becomes `pkg/lang/claim`.
 - LK-F7 Whole-program lifetime joins belong in the product's typed pass. Only site facts enter the door (`ADR.md`, ADR-107 decisions 3 and 4). A daemon-free example must respect that limit.
 
 ## 2. Numbered design decisions
 
 ### LK-D1 Attestation meets the import condition, not every trigger
 
-Record ADR-092's outside-import condition as met, class attested, unseen. Its no-import sunset on 2027-05-04 no longer describes the evidence. This permits continued work on the existing door and concrete capability requests. It proves no accuracy, speed, adoption scale, second consumer, independent release cadence or four-week gate trial.
+Record ADR-092's outside-import condition as met, class attested, unseen. Its no-import sunset on 2027-05-04 is struck (ADR-121). This permits continued work on the existing door and concrete capability requests. It proves no accuracy, speed, adoption scale, second consumer, independent release cadence or four-week gate trial.
 
 F99 still requires a named capability and consumer before another public door (`docs/intent/futures/f98-f99.md:14`). Treat the examples below as explicit consumers of the specified kit work. Do not promote unrelated register entries from an unseen import. OQ4 remains open. Content with no redistribution licence stays unpublished, and IF-6 still needs IF-11 and its release conditions (`docs/vision/46-proof-at-the-moment-of-change.md:324`, `docs/plans/library-roadmap.md`, LP-3).
 
@@ -32,7 +32,7 @@ Keep the free scanners named in `docs/design/change-hazards.md:69` to `:75` as c
 
 ### LK-D3 Schedule the existing kernel without expanding it
 
-The architect answers OQ3 yes on the attested use, subject to the owner's one-line confirmation. Record confirmation as pending, not received. The handback sheet carries that line, without interrupting this spec round.
+The architect answered OQ3 yes on the attested use. The owner delegated design decisions to the architect on 2026-12-22, and ADR-121 records the yes as final on 2026-12-23.
 
 After HZ-3, HZ-4 and HZ-6, run HZ-13 to HZ-16, HZ-18 and LIB-10 exactly as written. Add no predicate, oracle, API, truth value or acceptance requirement to those rows. The architect reconciles their gate prose and LIB-10's disposition when recording the ruling. Kernel implementation remains subject to that confirmation. The existing fact rows and independent builder readings can proceed.
 
@@ -110,7 +110,7 @@ No new repository, nested module, renamed command or licence change follows from
 
 ## 4. Sequence
 
-1. The architect records ADR-112/ADR-113, the attestation and pending OQ3 confirmation. Reconcile older absence claims without inventing consumer details. LBK-1 surveys gaps and LBK-2 records the requirements source.
+1. The architect records ADR-112/ADR-113, the attestation and the OQ3 answer (yes, ADR-121). Reconcile older absence claims without inventing consumer details. LBK-1 surveys gaps and LBK-2 records the requirements source.
 2. Keep LIB-12, LIB-11, LIB-1 and LL-M7's release order. Complete HZ-3/HZ-4/HZ-6 on their own rows. Builder contracts and present-family boundary tests can run alongside the main roadmap.
 3. On owner confirmation, run the existing kernel and acceptance rows unchanged. Build the consumer grading adapter and the Terraform, Go and CUE examples on their stated prerequisites.
 4. Assemble the cookbook. Measure, freeze budgets, independently reread performance, and run the one-day builder trial. Publish misses as well as passes.

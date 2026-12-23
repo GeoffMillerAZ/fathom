@@ -47,7 +47,7 @@ Part of the scope router, `../scope.md` (the goal index, the compatibility surfa
 
 ## Provisional surfaces (LP-8 consumer helpers)
 
-Not yet compatibility surface (CH-D5, CH-D6, `docs/design/consumer-helpers.md`). Each settles when the LP-8 readings pass and one release has shipped, and until then may change in a minor release.
+Not yet compatibility surface (CH-D5, CH-D6, `docs/design/consumer-helpers.md`). Each settles when the LP-8 readings pass and one release has shipped, and until then may change in a minor release. Surfaces added after ADR-121 (2026-12-23) declare one of three tiers in their schema, or a Go package in its package doc and API snapshot with experimental packages under an `x/` path (LV-D7): experimental (emitted only behind an explicit flag), provisional (may change in a minor release with a change note) and stable (a reading at its bar and two releases without a break, removal only by a contract major after one deprecated minor). The contract version is separate from the module version.
 
 - `view.ReadTree`, its option, result and skip types, and `fathom-lang find` JSON Lines (`schema_version` 1) are provisional. Evidence: `TestLX4TreeOrderAndLimits`, `TestLX4FindJSONLinesGoldenAndLimits`, the published find schema and `TestLangAPISnapshot`.
 - `pkg/lang/view` exported Go API and the `fathom-lang at` JSON (`schema_version` 1: `path`, `start`, `end`, `status`, `enclosing`, `touched`, `complete`, `error`), either may change in a minor release. Evidence: `TestLangAPISnapshot` (`view.txt`), `TestAtJSONGolden`, `TestViewClosure`.

@@ -132,7 +132,8 @@ Shared bars for every row: determinism at one and at four workers, hard limits d
 output beyond what the Result carries, existing outputs byte-identical, a schema for each new JSON form, a
 matrix entry, a cookbook recipe handed to LX-7. For LX-50, LX-51 and every other joiner, use the T18
 coverage census before the first build. Count the share of pinned sites decidable by the admitted plain
-forms without writing the joiner. Below 20 percent, escalate before building.
+forms without writing the joiner. Since ADR-121 a share below 20 percent no longer blocks a joiner whose precision bar
+passes: it ships with the matrix cell partial and the share leading its reading.
 
 | Row | What | V / E / R | Bar, fixed now |
 |---|---|---|---|
@@ -284,6 +285,9 @@ unchanged. The producer is a deterministic transform with no decision port, so n
 applies.
 
 ## 6. Register (rated, not selected)
+
+Since ADR-121 (2026-12-23) a trigger's consumer half is void. An entry moves on its evidence half alone, or through a
+platform row that supersedes it (`docs/plans/library-platform.md`).
 
 | Id | Idea | V / E / R | State and trigger |
 |---|---|---|---|

@@ -4173,7 +4173,7 @@ payloads where top-1 falls below 0.90 on ranking, not extraction.
 
 **Status.** Accepted 2026-10-09 (owner decision K7, "wire in all ways", of 2026-10-09). Reads ADR-050 (the system
 graph's dependency port), ADR-040 (the findings loop), ADR-043 (certifications), ADR-055 (review stays a family),
-ADR-059 (one instruction file) and ADR-061 (tech packs, proposed) as constraints; amends none of them.
+ADR-059 (one instruction file) and ADR-061 (tech packs, proposed) as constraints; amends none of them. Amended 2026-12-23 by ADR-121 (O11, for the library only).
 
 **Context.** K7 asked for one matrix of the owner's kits against fathom with three edges per cell (adopts: the
 tooling fathom's own repository uses; feeds fathom: formats, provenance and evidence a tech pack could carry;
@@ -6513,7 +6513,7 @@ reads below its threshold with its oracle available for two releases; the consum
 
 ## ADR-092: Fathom's language and tool understanding is a public library in the one module, a door over internal packages with an enforced closure (2026-11-04)
 
-**Status.** Accepted 2026-11-04 (owner-directed, owner-architect design). **Type.** product / architecture. Design: `docs/design/lang-library.md`. Plan: `docs/plans/lang-library.md` (LL-). Goal G50. Evidence: `docs/assessments/2026-11-04-standalone-capabilities.md`, `docs/assessments/2026-11-04-iac-equivalence.md`.
+**Status.** Accepted 2026-11-04 (owner-directed, owner-architect design). Amended 2026-12-23 by ADR-121 (decision 10, the last sentence of the read guarantee, Revisit when, and the reading of "MCP" in decision 4). **Type.** product / architecture. Design: `docs/design/lang-library.md`. Plan: `docs/plans/lang-library.md` (LL-). Goal G50. Evidence: `docs/assessments/2026-11-04-standalone-capabilities.md`, `docs/assessments/2026-11-04-iac-equivalence.md`.
 
 **Request (2026-11-04).** "I do have a use case, I think, that is viable for having the language understanding being its own capability that can be used from this repo without using the rest of Fathom ... I'm not making that example use case in this project, I just want to enable it."
 
@@ -6753,7 +6753,7 @@ reads below its threshold with its oracle available for two releases; the consum
 
 ## ADR-099: The hazard engine: fathom's static work on infrastructure is value-free change and contract hazards, and the check kernel is not built now and waits on a dated yes or no (2026-11-12)
 
-**Status.** Proposed 2026-11-12 (architect ruling, owner review pending). **Type.** product / architecture. Design: `docs/design/change-hazards.md`, adopted as written. Plan: `docs/plans/change-hazards.md` (HZ-). Amends ADR-091 (adds the CDK oracle) and `iac` in `review_diff`. No revisit trigger on a record it amends has fired: this is an owner reprioritization, as the CloudFormation amendment to ADR-091 was. Re-reads ADR-092's closure budget. ADR-063 O11 is amended only if OQ3 is answered yes. ADR-092 decision 10 gains one clarifying line now (decision 12). Library roadmap: `docs/design/library-roadmap.md`.
+**Status.** Proposed 2026-11-12 (architect ruling, owner review pending). Amended 2026-12-23 by ADR-121 (decisions 1, 7 and 12 and the Consequences, while it stays proposed). **Type.** product / architecture. Design: `docs/design/change-hazards.md`, adopted as written. Plan: `docs/plans/change-hazards.md` (HZ-). Amends ADR-091 (adds the CDK oracle) and `iac` in `review_diff`. No revisit trigger on a record it amends has fired: this is an owner reprioritization, as the CloudFormation amendment to ADR-091 was. Re-reads ADR-092's closure budget. ADR-063 O11 is amended only if OQ3 is answered yes. ADR-092 decision 10 gains one clarifying line now (decision 12). Library roadmap: `docs/design/library-roadmap.md`.
 
 **Request (2026-11-12).** "strengthen static analysis and policy as code on the library". Taken literally this produces a scanner, and scanners are free, mature and already in the agent's write path. The better question: what does fathom hold that a scanner does not, and what is the smallest thing that turns it into verdicts nobody else can give?
 
@@ -7288,7 +7288,7 @@ of that boundary, without establishing that a second contributor already has mai
 
 ## ADR-112: The understanding library equips scanner builders, with attested outside use and existing kernel work behind confirmation (2026-11-14)
 
-**Status.** Proposed 2026-11-14 (architect ruling on owner direction). **Type.** product / architecture. Design: `docs/design/library-builder-kit.md`. Plan: `docs/plans/library-builder-kit.md` (LBK). Builds on ADR-092 and the library roadmap. Proposes the narrow library amendment to ADR-092 decision 10 and ADR-063 O11 already contemplated by the hazard design, leaving the product prohibition intact.
+**Status.** Accepted 2026-12-23, proposed 2026-11-14 (architect ruling on owner direction). Amended 2026-12-23 by ADR-121 (decisions 3 and 4 and the fourth revisit trigger). **Type.** product / architecture. Design: `docs/design/library-builder-kit.md`. Plan: `docs/plans/library-builder-kit.md` (LBK). Builds on ADR-092 and the library roadmap. Proposes the narrow library amendment to ADR-092 decision 10 and ADR-063 O11 already contemplated by the hazard design, leaving the product prohibition intact.
 
 **Request (2026-11-14).** Prepare the standalone understanding tool for scanner builders whose checks need highly deterministic facts. The owner reports an outside consumer, attested by the owner. That evidence is classified as attested, unseen.
 
@@ -7352,7 +7352,7 @@ of that boundary, without establishing that a second contributor already has mai
 
 ## ADR-114: Standalone dependency edges disclose unknowns per file (2026-11-18)
 
-**Status.** Accepted 2026-11-18 (owner direction, owner-architect ruling). **Type.** product / architecture. Design: `docs/design/dependency-edges.md`. Plan: `docs/plans/dependency-edges.md` (DEP-). Contract: `docs/contracts/dependency-edges.md`.
+**Status.** Accepted 2026-11-18 (owner direction, owner-architect ruling). Amended 2026-12-23 by ADR-121 (one clause of Revisit when). **Type.** product / architecture. Design: `docs/design/dependency-edges.md`. Plan: `docs/plans/dependency-edges.md` (DEP-). Contract: `docs/contracts/dependency-edges.md`.
 
 **Request (2026-11-18).** “I want the package to support exactly what you described” and “move this up”.
 
@@ -7391,7 +7391,7 @@ DEP-P1b owns the consumer switch and the other repository's boundary amendment.
 
 ## ADR-115: Library capabilities can ship with a wired first use and a dated keep-or-cut reading (2026-11-18)
 
-**Status.** Accepted 2026-11-18 (owner direction, owner-architect ruling). **Type.** product / architecture. Amends Vision 46 §7 clause 5 for members of the standalone library family. Design: `docs/design/dependency-edges.md`. Plan: `docs/plans/dependency-edges.md`.
+**Status.** Accepted 2026-11-18 (owner direction, owner-architect ruling). Amended 2026-12-23 by ADR-121 (decisions 1 to 3 and Revisit when). **Type.** product / architecture. Amends Vision 46 §7 clause 5 for members of the standalone library family. Design: `docs/design/dependency-edges.md`. Plan: `docs/plans/dependency-edges.md`.
 
 **Request (2026-11-18).** “How can we have consumers if we don't offer it? That's the problem with the trigger on consumer concept” and “Spec and implement everything that is 4,3,2 and better”.
 
@@ -7411,7 +7411,7 @@ DEP-P1b owns the consumer switch and the other repository's boundary amendment.
 
 ## ADR-116: The understanding library gets helpers and a row export, not a query language (2026-11-23)
 
-**Status.** Accepted 2026-11-23 (owner-architect ruling). **Type.** product / architecture.
+**Status.** Accepted 2026-11-23 (owner-architect ruling). Amended 2026-12-23 by ADR-121 (decision 4, two of its alternatives and Revisit when). **Type.** product / architecture.
 Design: [library roadmap §5](docs/design/library-roadmap.md#lp-8-consumer-helpers-adr-116) and [§7](docs/design/library-roadmap.md#consumer-helpers-adr-116).
 Plans: [LP-8](docs/plans/library-roadmap.md#lp-8-consumer-helpers) and
 [PG-1](docs/plans/realignment.md#pg-1-engine-presence).
@@ -7479,7 +7479,7 @@ if Go passes admission with `runtime`.
 
 ## ADR-118: Capability evidence and parity for the standalone understanding library (2026-12-01)
 
-**Status.** Accepted 2026-12-01 (owner direction, architect ruling). **Type.** product / architecture.
+**Status.** Accepted 2026-12-01 (owner direction, architect ruling). Amended 2026-12-23 by ADR-121 (LX-D2's T18 floor, LX-D9 and Revisit when). **Type.** product / architecture.
 Design: [library excellence](docs/design/library-excellence.md).
 Plan: [library excellence](docs/plans/library-excellence.md).
 Research: [capability research](docs/assessments/2026-12-01-library-capability-research.md).
@@ -7579,7 +7579,7 @@ Dockerfile output retains its separate byte-parity bar.
 
 ## ADR-119: Bounded standalone views for library use cases (2026-12-02)
 
-**Status.** Accepted 2026-12-02 (owner direction, architect ruling). **Type.** product / architecture.
+**Status.** Accepted 2026-12-02 (owner direction, architect ruling). Amended 2026-12-23 by ADR-121 (one clause of Revisit when). **Type.** product / architecture.
 Design [library use cases](docs/design/library-use-cases.md).
 Plan [library excellence](docs/plans/library-excellence.md#use-case-wave).
 
@@ -7840,3 +7840,276 @@ tool computes it. LX-69 also reopens when a kit is added, when the declared coun
 the builder keeps whole), or when the "Revisit when" above fires. The population is the two mirrors in this tree. No
 reader is built. Reading: `docs/bench/readings/library-excellence/lx-69-non-go-references.md`. Decision models: none
 applies; the ceiling is a count over files the view read.
+
+## ADR-121: The standalone library builds capability ahead of consumers (2026-12-23)
+
+**Status.** Accepted 2026-12-23 (owner direction, architect ruling under the owner's delegation of 2026-12-22). **Type.** product / architecture.
+Design: [library vision](docs/design/library-vision.md) (canonical waves W0 to W6, its sections 1 and 6) and
+[library platform](docs/design/library-platform.md). Data: `docs/design/library-vision-data.json`.
+Plan: [library platform](docs/plans/library-platform.md) (LP2-).
+Scope: the understanding library, meaning `pkg/lang` and its subpackages, `pkg/depgraph` and its subpackages, the
+`fathom-lang` binary and the consumer helpers. Other members of the library family keep ADR-115 as written.
+Answers OQ3 yes. Amends P20, I69, Vision 46 §7 clause 5 and its kill-date anchors, F97, F99, F100 (promoted), four
+reading notes and the Node carve-out in the non-goals, ADR-063 O11, ADR-092 decision 10, its read guarantee and its
+revisit, ADR-099 decisions 1, 7 and 12 and its Consequences, ADR-112 decisions 3 and 4 and its fourth revisit trigger,
+ADR-114's revisit, ADR-115 decisions 1 to 3 and its revisit, ADR-116 decision 4, two of its alternatives and its
+revisit, ADR-118 LX-D2 (the T18 floor), LX-D9 and its revisit, and ADR-119's revisit. The clause map lists every clause
+amended. Clauses it does not list are kept.
+
+**Request (2026-12-23).** "I want the next roadmap of how to execute this vision and make it ready for different tools
+to utilize it for all sorts of different reason. I dont want to wait for specific subscribers or particular use cases
+because they can't build the project unless the capability exists. ... speculate further ... its optimized vision and
+roadmap for it on how to make this tool just absolutely excellent, and inspire even more capabilities, think about even
+more use cases for it, and then also plan the roadmap on how to enable those sorts of use cases. In the future, we can
+start actually building these different use cases out in different projects, but the capability set needs to be there,
+and I believe this is a unique and really powerful feature set ... roadmap those features out and sort by how useful the
+change is, how hard it is, what the risk is ... I want to have that plan ready to go and durable".
+On 2026-12-22 the owner wrote: "I'll take your recommendations as the owner, architect, designer, and expert of this
+project. You can make these decisions for me." (recorded here, from the owner's message of 2026-12-22)
+
+**Context.** The library reads 121 dialects offline, each with a measured level (`pkg/lang/levels.json`), through 31
+`fathom-lang` verbs and the proven helpers HLP-1, HLP-3, HLP-4 and HLP-15, and its answers state where they stop. What
+holds it back is not parsing. No tag contains it: the newest release block is 0.26.0 of 2026-10-28, ADR-092 is dated
+2026-11-04, 167 change fragments wait unreleased, and LIB-1 and LL-M7 are open. Gaps travel in nine shapes with no
+record that says whether absence may be stated. Symbol, package and tree identity stop at a few languages. Graph
+composition, rollup, review, SBOM and the SQL kit live in the binary's `package main`
+(`docs/design/library-vision.md` §2).
+
+Capability waits on consumers throughout the records. P20 asks for a named consumer. Vision 46 §7 clause 5 and F99
+ask for a named consumer or ADR-115's wired first use with a 30-day use count. F100 and F97 wait on a consumer or
+adopter naming a need in writing. ADR-092 and G50 stop new public surface if no outside module imports the door by
+2027-05-04. ADR-099 holds the hazard Go API for a written consumer, the check kernel for the owner's ask, and limits
+surface additions to what a named consumer needs until 2027-05-04. ADR-112 decision 3 held OQ3 for the owner's
+one-line confirmation. ADR-115 decision 3, ADR-116 decision 4 and ADR-118 LX-D9 select only above a value, effort and
+risk bar the owner applies. The revisit lines of ADR-114, ADR-116, ADR-117, ADR-118 and ADR-119 name a consumer. In the
+registers, 21 of 31 entries in the library roadmap's section 7 and 9 of 26 in library excellence section 9 wait wholly
+or partly on a consumer, an adopter, an importer or T-IaC (computed over the trigger column, 2026-12-23).
+
+ADR-115 named the problem ("How can we have consumers if we don't offer it?") and kept a cut by counted use. With no
+tag there is no version for an outside module to pin, LL-M7 has never read, and the only outside use is attested and
+unseen, so a 30-day count measures release state, not worth. The owner's direction removes the consumer wait. It does
+not remove the evidence: the library's edge is that its facts carry their gaps, its outputs are deterministic, and no
+claim ships without a measurement.
+
+OQ3 asks whether the check kernel is built in the library. The architect answered yes on 2026-11-14 and ADR-112
+decision 3 waited on the owner's recorded line. The owner did not write "yes to OQ3". The owner delegated design
+decisions to the architect on 2026-12-22, which makes the architect's yes the recorded answer.
+
+ADR-099 and ADR-113 are still proposed. This record leans on four of their clauses and adopts them as its own rulings
+(clause map) rather than accepting either record whole.
+
+The ranking behind the plan (36 scored capabilities, 56 use cases, `docs/design/library-vision-data.json`) comes from
+model-judged scores and critic findings, not outside use. It orders the work. It admits and cuts nothing. Capabilities
+C37 to C39 were added after scoring and carry no score.
+
+**Decision.**
+
+1. LV-D1 *Capability is built ahead of named consumers.* A surface of the understanding library is admitted when all
+   three hold. (a) A filed correctness reading passes its preregistered bar against an oracle fathom does not own: a
+   native tool, recorded output of one, or real history. Seeded mutants and property tests may add to that reading and
+   never replace it. (b) A first use is wired into `fathom-lang` or into a cookbook recipe the gate executes. (c) Its
+   closure cost is measured in the bundle that adds it under ADR-092's T19 rule. A surface is cut in the next release,
+   with a change note, when its reading sits below its bar for two releases or a decision record finds its maintenance
+   cost exceeds its worth. Use counts come from public importer listings, are recorded beside each reading and never
+   cut anything. Every trigger that waits on a consumer, adopter, importer, written ask or owner selection stops gating
+   library capability (the clause map lists each). Where a trigger also names evidence, the evidence half still gates.
+   A use case reads Ready only when its readiness probe, a gate-executed recipe over public surfaces only, passes.
+   Registry additions governed here (ADR-118 LX-D1), each entering unmeasured: `coverage`, `segment`, `role`
+   (extending fileclass and unit), `address`, `lineage`, `package`, `surface`, `suppression`, `policymatch`, `slot`,
+   `callarg`, `supplychain`, `lockfile`, `licence`, `pathpattern`, `command`, `agentconfig`. Any other addition needs
+   its own decision record.
+2. LV-D2 *Order.* The release comes first: LIB-1 over green Linux CI, LIB-12's hosted notice, LL-M7 from a clean outside
+   module. Then dependency order, then priority (reach over effort plus risk), with one delivery rule ahead of
+   priority: every existing verb reaches Go, CLI, JSON-RPC and MCP callers, and the npm and Python wrappers ship, by the
+   end of W1. This supersedes the order and held list of the first uplift plan and the owner selection of ADR-115
+   decision 3, ADR-116 decision 4 and ADR-118 LX-D9. Their value, effort and risk ratings stay as ratings.
+3. LV-D3 *Library work proceeds in the wave order of `docs/design/library-vision.md` section 6, which the platform plan
+   follows.* ADR-116's pause on HLP-1 to HLP-4 was lifted on 2026-11-23. No other library program is paused.
+4. LV-D4 *F100 is built* as `pkg/lang/supervise`, whose `Supervised` reader re-execs a supervisor entry point (a one-line
+   hook in the embedder's main, or a `fathom-lang` binary pinned by digest). If the hook is not installed and no pinned
+   binary is given, `Supervised` fails closed with a typed error and never reads in-process. The plain `Reader`, and
+   every package the door, `view`, `coverage`, `change`, `claim`, `export` and `gittree` import, start no process. Only
+   binaries and embedders that choose the process boundary import `supervise`. The name avoids shadowing the standard
+   library's `runtime`.
+5. LV-D5 *`fathom-lang serve`* answers JSON-RPC 2.0 over stdio. Methods are the verbs, every request names a tree
+   digest, and answers are byte-equal to the one-shot verbs on the materialized tree. A session holds the base tree it
+   opened and in-memory overlays derived from it (path-to-bytes changes, deletions or a unified diff, refused on context
+   mismatch), each named by its own digest, none written to disk or kept after the session. An overlay is an immutable
+   tree the caller names, not a synced editor document. A stdio MCP mode is generated from the same tool table. Both
+   live in `pkg/lang/supervise`, reach no `internal/mcp`, no `net/http` and no socket, and write only to a caller-given
+   writer or cache directory. In I69 and ADR-092 decision 4, "MCP" means fathom's `internal/mcp` and any MCP client or
+   network transport. The stdio MCP mode generated from the tool table, in `pkg/lang/supervise` only, is the one
+   exception. No package the door imports may contain it. I69 and the closure test's forbidden families apply to
+   `supervise` and to every new package under `pkg/lang` and `pkg/depgraph`, each with its own allowed set in the
+   closure test. The product keeps the indexed, cross-repository MCP surface.
+6. LV-D6 *`pkg/depgraph` and `pkg/depgraph/compose` enter the compatibility surface at the provisional tier* with the
+   first library tag. `InputKey` keeps byte compatibility. DEP-P1b still owns the CI kit's switch (ADR-114 DEP-D4).
+7. LV-D7 *Three contract tiers.* Experimental is emitted only behind an explicit flag. Provisional may change in a
+   minor release with a change note. Stable needs a reading at its bar and two releases without a break, and removal
+   needs a contract major after one deprecated minor. The contract version is separate from the module version (one
+   module, ADR-070). Every binary output carries one envelope: schema id, schema version, tier, provenance header,
+   coverage, payload. For outputs that exist today, the envelope fields are added at the top level beside the current
+   fields and nothing moves under `payload`. A Go package declares its tier in its package doc and in the API
+   snapshot, and an experimental Go package lives under an `x/` path. Surfaces listed before this record settle by
+   their recorded rule.
+8. LV-D8 *OQ3 is answered yes, and typed claims live in the library.* HZ-13 to HZ-16, HZ-18 and LIB-10 are scheduled
+   after HZ-3, HZ-4 and HZ-6, with their proof contracts unchanged except one element of HZ-14: the kernel's package
+   is `pkg/lang/claim`, beside the claim checker, because `check` is a verb with no package. `pkg/lang/claim` imports
+   only `pkg/lang`, `pkg/lang/iac` and `pkg/lang/coverage`. It evaluates facts, arcs and coverage records the caller
+   supplies, never imports `pkg/depgraph`, `compose`, `supervise` or `export`, and keeps its own closure test (ADR-113
+   decision 3). Claim kinds are structural and compose only through all, any, not and forall over a named set, as data,
+   with no variables, recursion or user joins. A claim that a requirement, control or policy is met is a verdict and is
+   refused (library vision LV-N3), so LP2-51 carries no `requirement-met` kind. ADR-092 decision 10 and ADR-063 O11
+   now read: evaluation semantics, meaning the caller-driven kernel and the claim checker, may live in the library.
+   Rule content, baselines, severity, waivers, crosswalks and the decision whether a violated check fails anything stay
+   outside it. The kernel returns, per caller-supplied check, holds, violated or unknown with grounds and coverage
+   (ADR-119 LU-D4). The product evaluates no resource rule and never reads a value (OQ3 part 2 and ADR-092 decision 7,
+   kept).
+9. LV-D9 *Non-goal readings.* "No transformation or migration engine" means rule-driven rewriting. Rename and move
+   plans, edit receipts and the three-way splice are pure functions that return bytes or plans, write no file and
+   assert no behavior preservation (ADR-119 LU-D9, as ADR-071 read the non-goal for readouts, and ADR-044 decision 1).
+   `serve` is not an IDE language service: no document sync, push diagnostics, completion or language-server protocol.
+   Law 4's no-net-tool-growth governs the product's MCP, hook and CLI surfaces. `fathom-lang` and the executed cookbook
+   are the library's channel. A supervised read child or a batch shard belongs to one invocation the caller started,
+   and `fathom-lang` never retries, schedules or resumes on its own.
+10. LV-D10 *Held unchanged.* One module, with ADR-092's and ADR-113's split triggers. The T19 closure rule. ADR-114's
+    per-file unknowns. ADR-116 decision 1 (no query language). ADR-119 LU-D3 completeness and LU-D9. No policy engine,
+    rule corpus, resolver, toolchain run, plan, network or model at any site. No persisted or cross-snapshot index,
+    daemon or hosted service in the library. OQ4: licence and catalog publication stay the owner's, with IF-6 and IF-11.
+    Performance claims are baselined and frozen before they are advertised (ADR-112 decision 5). Market-absence
+    statements stay hypotheses until checked against pinned primary evidence (ADR-112 decision 7).
+11. LV-D11 *Node carve-out.* A Go release tool may assemble npm and Python wrapper packages around the static
+    `fathom-lang` binaries: a manifest, a launcher of at most 50 lines a test holds, and TypeScript and Python type
+    declarations generated as text from the embedded schemas. Fathom's build, gate and CI install, run and compile no
+    Node, npm, TypeScript or pip. The first publication to a package registry is a release step the owner approves.
+    Publication uses the registry's HTTP API from the Go release tool, or a manual owner step outside CI. Neither runs
+    `npm`, `npx` or `pip`.
+12. LV-D12 *T-IaC and OQ15 gate product delivery only.* Library computation that named T-IaC, OQ15 or "a consumer asks"
+    no longer waits on it. Register entries that the platform plan supersedes flip to refused with a reason naming their
+    LP2 row (its conflict table). The rest move on the evidence half of their trigger alone.
+13. LV-D13 *Values stay withheld.* ADR-092 decision 7 holds. A slot value, a sizing number included, is returned only
+    under `WithValues`, only from a closed allowlist of non-secret slots, and never to the product. A key name a pack
+    call table declares is a name, emitted like a symbol name, and the threat model (LP2-34) states that exception
+    before LP2-54 ships. A digest is emitted only for a file, a tree or a span holding no withheld scalar, because an
+    unkeyed digest of a low-entropy value can be guessed offline. The seeded-secret corpus (LP2-31) grows with every new
+    JSON field and checks every emitted digest against its seeds.
+14. LV-D14 *A census share no longer blocks a correct reader.* The T18 census still runs before a joiner's first build.
+    A share below 20 percent no longer stops a joiner whose precision bar passes: it ships with the matrix cell partial
+    and the share leading its reading.
+
+*Clause map.* "Amended" names the new reading. Clauses the map does not list are kept. Some kept clauses are listed
+where this record relies on them.
+
+| Record | Clause | Ruling |
+|---|---|---|
+| P20 | the library-family sentence | Amended: the understanding library builds ahead of named consumers under LV-D1. Other family members keep ADR-115. |
+| I69 | whole invariant | Amended (LV-D5): "MCP" reads as `internal/mcp`, and only `pkg/lang/supervise` may hold the stdio MCP mode generated from the verb table. No package the door imports may. |
+| Vision 46 §7 | clause 5 and the paragraph after it | Amended: clause 5 is met by LV-D1. Use counts are recorded and never cut. |
+| Vision 46 §7 | clause 3 | Kept, read for the library as LV-D9: a new `fathom-lang` verb adds no tool to the product's default surface. |
+| Vision 46 §7 | clause 4 | Kept. LV-D1 (a) requires an oracle fathom does not own. |
+| Vision 46 roadmap | kill-date anchors | Amended: the 2027-05-04 library door sunset is struck. The other anchors are kept. |
+| Vision 46 §12 | OQ3 | Answered yes (LV-D8). |
+| Vision 46 §12 | OQ15 | Narrowed: satisfies T-IaC for product delivery only (LV-D12). |
+| F99 | Do not build, Promote when, Drop if | Amended for understanding-library packages: LV-D1 admits and cuts them. Doors carved from product code keep F99 as written. |
+| F100 | whole entry | Promoted (LV-D4). Its "Do not build" line is kept: the plain `Reader` starts no process. |
+| F97 | Promote when | Amended for the library: the named-adopter half is void. IF-M2 still gates catalogs beyond the three. IAM statement facts are reader facts, not a contract catalog. |
+| Non-goals | no IDE language services | Kept, with a note (LV-D9). |
+| Non-goals | no transformation or migration engine | Kept, with a note (LV-D9). |
+| Non-goals | no tool without call-log justification, no net tool growth | Kept, with a note scoping it to the product's surfaces (LV-D9). |
+| Non-goals | no dispatch loop | Kept, with a note (LV-D9). |
+| Non-goals | no Node toolchain | Carve-out widened by this record (LV-D11). |
+| G50 | Kill | Amended: the 2027-05-04 no-importer sunset is struck. The kill becomes LL-M1 failing with no ruling, or two consecutive library tags cutting more surfaces than they keep. |
+| ADR-044 | decision 1 | Kept, read as LV-D9: the splice returns bytes or a plan and writes nothing. |
+| ADR-063 | O11 | Amended for the library only (LV-D8). The product never evaluates a resource rule. |
+| ADR-092 | decision 4 | Kept, with "MCP" read as in LV-D5. Its forbidden families extend to every new package under `pkg/lang` and `pkg/depgraph`. |
+| ADR-092 | decision 7 | Kept, restated in LV-D13. |
+| ADR-092 | decision 10 | Amended (LV-D8). Its non-goal sentence is kept as read in LV-D9. |
+| ADR-092 | read guarantee | Amended in its last sentence only: `pkg/lang/supervise` may start a supervised child, and the plain `Reader` still starts none (LV-D4). The deadline, abandon and busy rules and the stack guards are kept. |
+| ADR-092 | Revisit when | Struck: "A consumer asks for another capability (F99)" and "No outside consumer has imported the door by 2027-05-04". Kept: the version conflict, LL-M6 and LL-M1 triggers. |
+| ADR-099 | Status | Stays proposed. This record adopts, as its own rulings, ADR-099 decisions 8 and 12 as amended here. |
+| ADR-099 | decision 1 | Amended in one sentence: the public Go API for hazard facts is scheduled as LP2-50, not held for a written consumer. |
+| ADR-099 | decision 7 | Answered: the kernel is built, in `pkg/lang/claim` (LV-D8). Its no-product-evaluator and closed-algebra lines are kept. |
+| ADR-099 | decision 8 | Adopted unchanged. A SARIF door means ingesting scanner findings. SARIF written from library outputs is an export, which ADR-040 called "a fine export later". |
+| ADR-099 | decision 12 | Amended: new public packages under `pkg/lang` and `pkg/depgraph` follow LV-D1. A caller-supplied check is evaluated in `pkg/lang/claim` (LV-D8). Delivery stays in the product. |
+| ADR-099 | Consequences | The named-consumer limit to 2027-05-04 is struck. |
+| ADR-099 | Revisit when | The OQ3 trigger fired. The 2027-01-31 reading keeps its OQ15 half for product delivery. |
+| ADR-112 | decision 1 | Kept as the evidence class (attested, unseen). It is no longer needed as a gate. |
+| ADR-112 | decision 3 | Amended: the confirmation it waited on is the owner's delegation of 2026-12-22, and the kernel's package moves to `pkg/lang/claim`. |
+| ADR-112 | decision 4 | Amended: the requirements sheet informs order and is not a gate. Requirements come from the use-case atlas and the three reference consumers. No private consumer detail is recorded (kept). |
+| ADR-112 | decision 7 | Kept. The library vision marks each market-absence statement as a hypothesis. |
+| ADR-112 | Status | Proposed becomes Accepted 2026-12-23 as amended. Its first revisit trigger fired. |
+| ADR-112 | Revisit when | First trigger fired. Fourth amended: a request for another public door from the understanding library follows LV-D1, not F99. |
+| ADR-113 | Status | Stays proposed. This record adopts, as its own rulings, ADR-113 decision 3 (the kernel's own closure contract) and decision 6 (family import tests with seeded forbidden transitive edges). |
+| ADR-114 | Revisit when | Amended in one clause: "a consumer needs a new closed-set member" becomes "a reading finds a construct no closed-set member names". |
+| ADR-114 (via `docs/intent/scope.md`) | `pkg/depgraph` outside the surface until DEP-P1b | Amended (LV-D6). |
+| ADR-115 | decision 1 | Amended for the understanding library: admission is LV-D1. Other family members keep it. |
+| ADR-115 | decision 2 | Amended for the understanding library: use counts are recorded and never cut. The cut is LV-D1's. |
+| ADR-115 | decision 3 | Amended: ratings stay, the bar no longer excludes, and order follows LV-D2. |
+| ADR-115 | decisions 4, 5 and 6 | Kept. BND-M1 and PF-M1 are use readings. Under LV-D1 their counts are recorded and never cut. ADJ-5 and ADJ-6 stay admitted through their wired first uses (the boundary gate, the fixture). |
+| ADR-115 | Revisit when | Amended: the BND-M1 and PF-M1 trigger is void. The first-use trigger is kept. |
+| ADR-116 | decision 3 | Kept for view helpers. Processes live only in `pkg/lang/supervise` (LV-D4), and new fact behavior enters through ADR-118's registry. |
+| ADR-116 | decision 4 | Amended: order follows LV-D2. |
+| ADR-116 | alternative: library MCP server | Amended: the stdio MCP mode of LV-D5 is admitted. A library MCP server with an index or persistence stays refused. |
+| ADR-116 | alternative: in-memory index | Narrowed: a session holds one base tree and its in-memory overlays, each named by digest, none persisted. No index across sessions. |
+| ADR-116 | Revisit when | Struck: "a written consumer requirement reorders the table" and "the HLP-3 surface has gone unused for one release". Amended: a cookbook recipe or reading, not a consumer, shows a question rows plus SQL or jq cannot express at acceptable cost. |
+| ADR-117 | alternative and revisit | Kept: a consumer's wrong-decision report is evidence, not a gate. |
+| ADR-118 | LX-D1 | Kept. LV-D1 names the registry additions this record governs. |
+| ADR-118 | LX-D2 | Amended in the T18 escalation below 20 percent only (LV-D14). The T17 floor is kept. |
+| ADR-118 | LX-D5 | Kept. Name-based cross-file joins (C24, C38 and C39 joins) are candidates with a named strategy. |
+| ADR-118 | LX-D9 | Amended: the bar orders and no longer excludes (LV-D2). |
+| ADR-118 | Revisit when | Amended: "a named use needs another fact capability" becomes "a plan row needs another fact capability". |
+| ADR-119 | LU-D1 and LU-D7 | Kept. LU-D1's "existing consumers" are the established engines (OPA, Conftest, SQLite, DuckDB, CycloneDX tooling), not named users. LU-D7's registry grows through the additions in LV-D1. |
+| ADR-119 | Revisit when | Amended in one clause: "An attested consumer cannot express" becomes "A cookbook recipe cannot express". The replay clause is kept. |
+
+**Decision models.** None applies. Every record the library emits is computed from bytes and graded by oracles, and
+law L3 of the library vision bars a model at any site, so provider `none` is the whole path and there is nothing to opt
+out of. A consumer may put a model on top of the library's output, in the consumer. The measurement that proves no model
+entered is the reproducibility reading LP2-7: equal inputs and an equal reader give byte-equal outputs across runs and
+machines. The ranking that orders the work came from judged scores, and no judged score admits, cuts or gates a surface.
+
+**Alternatives rejected.**
+- *Keep the consumer gates (ADR-115 as written).* Before a tag, counted use is zero by construction. Wins if: two
+  consecutive library tags cut more surfaces than they keep, which would show that readings alone admit what does not
+  hold.
+- *Admit on a reading alone, with no wired first use.* A surface no verb or executed recipe reaches is dead code (I59).
+  Wins if: never.
+- *Admit on a property test or self-generated mutants alone.* Both are oracles fathom owns, and Vision 46 §7 clause 4
+  asks for one it does not. Wins if: never as the sole evidence.
+- *Ship each surface stable from the start.* It freezes designs no caller has tried. Wins if: never. A tier costs one
+  schema field.
+- *Answer OQ3 no and ship truth tables as fixtures only.* Class semantics without evaluation semantics are ambiguous,
+  and they change together. Wins if: the kernel's recorded maintenance cost exceeds its worth under LV-D1, or claim
+  data needs variables.
+- *A library MCP server with an index or persistence.* It duplicates the product. Wins if: a cookbook recipe cannot be
+  answered within one session over one base tree and its overlays at a stated cost.
+- *A read-only language-server projection of `serve`.* Editor change notifications would make the library hold
+  document state, which the kept IDE non-goal refuses. Plugin authors map `serve` answers to their editor. Wins if:
+  that non-goal is revisited by its own record.
+- *A nested module or a separate repository for the platform.* Wins if: ADR-092's version-conflict trigger or ADR-113's
+  independent-cadence trigger fires.
+- *Cut on use counts.* Wins if: never as the sole rule. Counts are recorded beside every reading.
+
+**Consequences.** The landing edits the Status line of each amended record (ADR-063, ADR-092, ADR-099, ADR-112,
+ADR-114, ADR-115, ADR-116, ADR-118 and ADR-119), the decisions index, and the intent, vision and design text listed in
+the landing's edit list. Register rows the platform plan supersedes flip to refused with a reason naming their LP2 row.
+New packages (`coverage`, `compose`, `change`, `claim`, `export`, `supervise`, `gittree`) spend closure budget, and each
+joins the closure test with its own allowed set. The door has zero headroom, so the identity work stays pure functions
+in `pkg/lang`, and each package re-reads the budget in the bundle that adds it. The product does not change: it never
+opts into values, never evaluates a resource rule and keeps its MCP surface. No surface claims adoption. Readings and
+wired first uses are the only evidence any surface carries, and the outside importer stays attested and unseen. The
+risk that well-measured surfaces go uncalled is real and accepted. Tiers and the two-release cut bound its cost.
+
+**Revisit when.**
+- Two consecutive library tags cut more surfaces than they keep (LV-D1).
+- A wave's exit proof fails twice (LV-D2).
+- Gate or CI capacity cannot carry a wave beside product work (LV-D3).
+- The re-exec hook cannot be made to work on a supported platform, or `Supervised` is found reading in-process (LV-D4).
+- MCP specification churn costs more than one change per release (LV-D5).
+- An embedder reports a break the provisional tier did not announce (LV-D6).
+- A stable surface needs a contract major within a year of its promotion (LV-D7).
+- A recipe the kit needs cannot be expressed in SQL over rows within a stated cost, or claim data needs variables (LV-D8).
+- A splice result is committed wrong by a caller and traced to the library (LV-D9).
+- A wrapper package needs a step that runs Node or pip in build, gate or CI (LV-D11).
+- A coverage reading finds one false `vouched`, or the seeded-secret corpus finds one leak or one guessable digest:
+  that family demotes, and the cut rule applies to it.
+- The first stable contract major: the one-module decision is read again.

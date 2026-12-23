@@ -70,8 +70,11 @@ daemon died; a gate never passes a claim the index refutes. Source: `docs/design
 compile. Source: ADR-005, product-vision standing non-goals.
 
 **P20. Build for a named consumer; generalize from two, not one.** A pack, layer, or
-abstraction ahead of demand is theater. The library family can establish demand through
-a wired first use and a dated keep-or-cut reading under ADR-115. Source: ADR-024,
+abstraction ahead of demand is theater. The standalone understanding library is the
+exception: it builds capability ahead of named consumers, admitted by a filed correctness
+reading, a wired first use and a measured closure cost, and cut by its bar or a recorded
+maintenance cost (ADR-121). Other library-family members establish demand through a wired
+first use and a dated keep-or-cut reading under ADR-115. Source: ADR-024, ADR-121,
 `docs/vision/07` R3.
 
 **P21. Monorepo now, split on an enforced boundary.** Split when a boundary already

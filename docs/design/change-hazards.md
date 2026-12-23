@@ -14,7 +14,7 @@ Named before designing. No revisit trigger on any record below has fired. Each c
 
 - **ADR-091 and G49:** IaC facts come from read-only catalogs joined at query time. This design serves G49 ("an agent changing infrastructure code knows what the change does before any plan runs") and adds hazards on top of the contracts ADR-091 already holds. ADR-091 decision 7 requires a labs card before any edit-time delivery (section 6, D15).
 - **ADR-092:** the language and tool understanding library is a public door in the one module. Decision 7: the product never opts in to values. Decision 8: the closure test. Decision 10: evaluator, verdicts, baselines and crosswalk stay with the policy tool. That tool is the owner's own and sits outside this repository by the owner's written choice on 2026-11-04.
-- **ADR-063 O11:** fathom "never evaluates a resource rule, in core or in a tech pack". This design keeps that line for the product. The one proposed change is a kernel in the library, and only on the owner's written ask (D8, X1).
+- **ADR-063 O11:** fathom "never evaluates a resource rule, in core or in a tech pack". This design keeps that line for the product. The one change is a kernel in the library, decided yes on 2026-12-23 (OQ3, ADR-121), which amends O11 for the library only (D8, X1).
 - **ADR-067 decision 12:** a tech pack never carries a resource rule. Kept.
 - **ADR-069 decision 5:** severity, pass or fail, findings, the defaults pack and admission stay in the review kit. Resource and security rules stay with the policy kit. Kept.
 - **ADR-040:** SARIF was rejected as the interchange for three stated reasons. None has been answered, so no SARIF door opens (D11). Disposition belongs to the review kit (decision 1, F32).
@@ -26,7 +26,7 @@ Named before designing. No revisit trigger on any record below has fired. Each c
 - **I35, I57, I68:** the 320-token edit cap, heuristic links never gate, a tech pack never governs. Kept as constraints (X5).
 - **F90:** no best-practice linter. Kept. It is why code analyzers are refused (D12).
 - **F97:** contract catalogs beyond Terraform, Kubernetes and Pulumi, including an IAM policy model, wait for IF-M2 and a named adopter (E13).
-- **F99:** no public door without a consumer named in writing. This is why the kernel waits for the owner's ask (D8, R6).
+- **F99:** no public door without a consumer named in writing. ADR-121 lifted that condition for the understanding library on 2026-12-23, and the kernel is scheduled (D8, R6).
 - **Existing rows:** IF-13, IF-6, IF-11, IF-14 and IF-17 are prerequisites. The plan references them by id and does not duplicate them.
 
 ## 2. The uplifted ask
@@ -96,7 +96,7 @@ Fails:
 
 ## 6. Decisions
 
-- D1 Reshape, and narrower than asked. Fathom the product becomes a **change and contract hazard engine that never reads a value**. The library equips an outside policy tool with complete facts and, on the owner's written ask, a small verdict kernel. No scanner, no rule corpus, no rule packs in core, no code analyzers.
+- D1 Reshape, and narrower than asked. Fathom the product becomes a **change and contract hazard engine that never reads a value**. The library equips an outside policy tool with complete facts and, since OQ3's yes (ADR-121), a small verdict kernel. No scanner, no rule corpus, no rule packs in core, no code analyzers.
 - D2 One line divides the work. Checks that need only class, contract and change (H1 to H9) belong to the product and fit the existing records, because the product already emits such findings (F6). Checks that need values (V1 to V7) belong to the policy tool. Fathom keeps them only as bench fixtures that calibrate the kernel.
 - D3 The fact model, for both sides: `Resource` and `Attr` with class, references as one-hop relations inside a declared read set, the contract at the bound provider version, structured blocks, and a `ChangeSet` of two fact sets by address with class transitions. Code facts are never inputs to a check. They join afterwards as ranking and scope (T4).
 - D4 Verdict shape. Three truth values under strong Kleene logic: violated, satisfied, unknown. "Not applicable" is a scope outcome decided before evaluation, not a truth value. `all` over an empty set holds and `any` over an empty set does not, both pinned in the truth-table tests. `Basis` is the weakest class that decided: literal, defaulted, absent, contract, relation. Expression and unknown never decide. Absent follows per-type semantics, and "a default set outside the read set" is an unknown reason (N6). Every verdict carries spans, unknowns with reasons, the check digest, the catalog digest and the read set.
@@ -107,7 +107,7 @@ Fails:
   - CEL. Total, typed, with native unknowns and residual expressions `[web]`. It is the strongest alternative. Wins if a Kubernetes adopter wants admission policy expressions run locally unchanged.
   - CUE unification as the evaluator. Its lattice mirrors the classes, but it breaks a non-goal and the door's closure. Wins if over 20% of proposed checks cannot be said in the algebra.
   - A fathom query language. No.
-- D8 Kernel location and condition. `pkg/lang/check`, importing only `pkg/lang/iac`, with its own closure test. It evaluates a caller's check over a caller's facts and returns verdicts. It ships no checks. It is built only when the owner, as owner of the policy tool, asks for it in writing, which satisfies F99. If the owner prefers the tool to own evaluation, fathom ships only the truth tables as conformance fixtures in `pkg/lang/langtest`. Recommendation: put it in the library. Class semantics without evaluation semantics are ambiguous, and they change together.
+- D8 Kernel location and condition. `pkg/lang/claim` (ADR-121), importing only `pkg/lang`, `pkg/lang/iac` and `pkg/lang/coverage`, with its own closure test. It evaluates a caller's check over a caller's facts and returns holds, violated or unknown per check, with grounds and coverage. It ships no checks. OQ3 was answered yes on 2026-12-23 under the owner's delegation (ADR-121), so it is built after HZ-3, HZ-4 and HZ-6. The fixtures-only alternative was rejected. Class semantics without evaluation semantics are ambiguous, and they change together.
 - D9 The product side adds no rule surface. H checks are code in `internal/iacfacts` beside the existing ones. `iac` becomes a seventh review dimension with `Checked` and `Reason`, so a missing catalog is a stated absence (U8). Findings keep their existing path. No new MCP tool.
 - D10 Waivers are not fathom's. Disposition belongs to the review kit (ADR-040 decision 1, F32). The reader emits inline suppressions as facts: tool, id, reason, expiry, span. That covers `checkov:skip`, `tfsec:ignore` and `trivy:ignore` with its expiry, workspace and attribute suffixes `[web]`.
 - D11 Scanner findings do not enter through a new SARIF door. ADR-040 rejected SARIF as the interchange for three stated reasons and none has been answered. The review kit ingests scanners. Each scanner gets a producer entry with its own tier cap (ADR-088 decision 4). Fathom's contribution is the join: rank an imported finding by what the changed code reaches and what no test reads.
@@ -207,7 +207,7 @@ All local. None needs a cloud account. Sample sizes are preregistered. Readings 
 
 Stated plainly: no revisit trigger has fired. These are owner reprioritizations, as the CloudFormation amendment to ADR-091 was.
 
-- X1 ADR-063 O11 and ADR-092 decision 10: amend only if D8 is approved. Split "evaluator": evaluation semantics may live in the library. Rules, baselines, severity, pass or fail and crosswalks stay outside. The product still evaluates no resource rule.
+- X1 ADR-063 O11 and ADR-092 decision 10: amended by ADR-121 on 2026-12-23, D8 having been approved. Split "evaluator": evaluation semantics may live in the library. Rules, baselines, severity, pass or fail and crosswalks stay outside. The product still evaluates no resource rule.
 - X2 Library design: additive surface (E1, E2, E3, E7, suppressions as facts). E4 and E5 each need their own amendment because they change published class and expansion promises.
 - X3 `review_diff`: `iac` becomes a dimension. Output schema change, with a change note.
 - X4 ADR-091: record CDK diff as the independent CloudFormation replacement oracle.
@@ -223,14 +223,14 @@ The decision record for this design is ADR-099. The plan flags where each record
 - R3 Replay ground truth needs synthesized state, which biases toward simple roots. Mitigation: say so.
 - R4 The kernel grows into a language. Mitigation: closed enum, a new operator needs two checks that need it.
 - R5 Decidability on real code is low and Trivy beats it. Then the honest advice to the policy tool is to take values from Trivy or a plan and take hazards and contracts from fathom.
-- R6 Public surface grows on a door with no outside import (revisit 2027-05-04). Mitigation: D8 requires a written ask. Phase 1 surface is what that consumer needs regardless.
+- R6 Public surface grows ahead of outside import, by owner direction (ADR-121). Mitigation: every surface enters at the experimental or provisional tier and is cut after two releases below its bar.
 - R7 Several landscape rows remain `[prior]`: Terrascan and Datree status, licence wording, per-platform counts. Mitigation: HZ-0.
 
 ## 14. Phases and stop rules
 
 The plan is `docs/plans/change-hazards.md`. Rows inside a phase are independent lanes and each names its gate. The candidate rows are HZ-0 to HZ-22, and the readings M1 to M7 of this design are HZ-M1 to HZ-M7.
 
-Order: HZ-0 to HZ-2 need no new engine and measure what exists. HZ-3 to HZ-7 are additive facts. HZ-8 to HZ-12 are the product's bet. HZ-13 to HZ-16 and HZ-18 start only on the owner's written ask (OQ3). HZ-17, the decidability reading against Trivy, is scheduled as a reading lane. HZ-19 to HZ-22 follow their own gates.
+Order: HZ-0 to HZ-2 need no new engine and measure what exists. HZ-3 to HZ-7 are additive facts. HZ-8 to HZ-12 are the product's bet. HZ-13 to HZ-16 and HZ-18 follow HZ-3, HZ-4 and HZ-6, OQ3 having been answered yes (ADR-121). HZ-17, the decidability reading against Trivy, is scheduled as a reading lane. HZ-19 to HZ-22 follow their own gates.
 
 Stop rules:
 
@@ -242,11 +242,11 @@ Stop rules:
 
 The owner questions are numbered OQ3 and OQ4 in `docs/vision/46-proof-at-the-moment-of-change.md`. This design needs three answers. OQ3 carries the first two, and OQ4 carries the third.
 
-- OQ3, part 1. The kernel (D8): in the library on your written ask, or in your policy tool with fathom shipping only conformance fixtures? Recommendation: in the library. Until the ask exists, HZ-13 to HZ-16 and HZ-18 do not start.
-- OQ3, part 2. Is "the product never reads a value" (D1, ADR-092 decision 7) the line you want? It keeps the records intact and costs the product every V check.
+- OQ3, part 1. The kernel (D8): in the library on your written ask, or in your policy tool with fathom shipping only conformance fixtures? Answered on 2026-12-23: in the library (ADR-121).
+- OQ3, part 2. Is "the product never reads a value" (D1, ADR-092 decision 7) the line you want? It keeps the records intact and costs the product every V check. Kept: the product never reads a value (ADR-121).
 - OQ4. The catalog as a published data artifact (S2): yes or no, and under what licence. Default if unanswered: the current licence stays and the catalog is not published.
 
-Defaults if unanswered: the kernel is not built (HZ-13 to HZ-16 and HZ-18 stay closed), the line stays where ADR-092 decision 7 draws it, the product emits H checks only, and the catalog is not published.
+Defaults if unanswered: OQ3 is answered and the kernel is built (ADR-121), the line stays where ADR-092 decision 7 draws it, the product emits H checks only, and the catalog is not published.
 
 ## Decision models
 
@@ -260,6 +260,6 @@ Rejected outright: a scanner, a rule corpus, rule packs in core, code analyzers 
 
 What survives is smaller and stronger. Fathom holds two things together that no scanner does: versioned provider contracts and a diff of classed facts. From those it can say, with no plan, no credentials and no value read, that a change replaces a database, renames a resource into a destroy, or breaks on the next provider version. That work is already specified as IF-13, IF-14 and IF-17, already built for CloudFormation, and unmeasured. Finishing and measuring it beats starting an evaluator.
 
-The library's unused potential is facts, not rules: unknowns with reasons, read sets, change sets, structured blocks, suppressions, and the same classes for Kubernetes and Helm. A verdict kernel is worth having in the library, but it is the policy tool's instrument and it waits for the owner's ask (OQ3).
+The library's unused potential is facts, not rules: unknowns with reasons, read sets, change sets, structured blocks, suppressions, and the same classes for Kubernetes and Helm. A verdict kernel is worth having in the library, and OQ3's yes (ADR-121) schedules it as a caller-driven instrument that ships no checks.
 
 The bet in one line: **what will this change destroy, proven from contracts, with every unknown stated**. First proof: measure the CloudFormation check against CDK diff (HZ-1), then land the Terraform replay reading (HZ-9, HZ-M1). If hazard precision is under 0.9, stop and say so.

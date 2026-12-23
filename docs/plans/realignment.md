@@ -46,7 +46,7 @@ program. The other eight start when their entry condition holds.
 
 No date is set for H0. Its limit is attention and rulings, not commit throughput: the engine fix has sat specified for seventeen
 days and main has had no commit since 2026-11-06. Existing kill dates stay as anchors: 2027-01-31 (the old `ask` spine, mods,
-concern-fact waves, labs), 2027-03-31 (the understanding program), 2027-05-04 (the library door sunset).
+concern-fact waves, labs), 2027-03-31 (the understanding program), 2027-05-04 (ADR-092's revisit, its no-importer sunset struck by ADR-121).
 
 Two gates for proof work, stated once:
 
@@ -426,7 +426,7 @@ outside oracle, a consumer or a net deletion.
 | PG-6 | clause 2 in part: a board shows sets and ages, not prose | git merge history for overlap. Page views are fathom's own and only cut pages. | the owner |
 | PG-7 | pass at provider none | public benchmarks, a hand-audited conformance sample | unproven until the bench reads |
 | PG-8 | pass | the harness's own event log | the proof program |
-| PG-9 | moved to the library roadmap, which applies the test row by row | the tools' own evaluators | no outside consumer yet. Sunset 2027-05-04. |
+| PG-9 | moved to the library roadmap, which applies the test row by row | the tools' own evaluators | no outside consumer yet. ADR-121 struck the library sunset. |
 | PG-10 | deletes | `gone:` rows | deletes more than it adds |
 | PG-11 | fails clause 2 until a reading: it offers context, not a verdict | harness transcripts | default off, by the rule's case 2 |
 | PG-12 | pass | the outside team | the outside team |

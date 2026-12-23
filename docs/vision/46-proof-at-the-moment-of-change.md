@@ -29,8 +29,8 @@ team runs the gate), G52 (readings are staffed) and G53 (the engine presence bar
 - **Named query**: a registered, parameterized computation over facts that answers in the answer contract.
 - **Hazard engine**: value-free change and contract checks, computed in the language library's implementation package and
   binary and delivered by the product. A **hazard fact** is what the library computes and a **hazard finding** is what
-  the product delivers at a channel. **Check kernel**: an optional evaluator in the language library, not built now and
-  scheduled only on a yes to OQ3.
+  the product delivers at a channel. **Check kernel**: an optional evaluator in the language library, scheduled by the
+  yes to OQ3 (ADR-121) after its fact rows.
 
 ## 2. The uplifted ask
 
@@ -213,10 +213,15 @@ Admission test. All five must hold, for outside slices and for fathom's own prog
 4. An oracle fathom does not own can grade it.
 5. It has a named consumer, or it deletes more than it adds. A member of the library family can also
    meet this clause with a first use wired in the same change and a dated keep-or-cut reading (ADR-115).
+   The standalone understanding library meets it with a filed correctness reading at its bar, a first use wired
+   in the same change and a measured closure cost (ADR-121).
 
 Clause 5 is applied row by row, to old rows and new ones alike. Default product tools and hooks
-use the named-consumer or deletion rule. The library reading counts real uses after 30 days and cuts
-or demotes the capability when it misses its preregistered bar. A row marked FUTURE is a register entry with a trigger and
+use the named-consumer or deletion rule. For other library-family members the reading counts real uses after
+30 days and cuts or demotes the capability when it misses its preregistered bar. The standalone understanding
+library records use counts and never cuts on them: a surface below its correctness bar for two releases, or with a
+recorded maintenance cost, is cut (ADR-121). For it, `fathom-lang` and the executed cookbook are clause 3's
+channel, and a new verb there adds no tool to the product's default surface. A row marked FUTURE is a register entry with a trigger and
 not a roadmap row. Scanners stay "pair". Where fathom cannot prove, it pairs with what can and proves the borrowed
 answer.
 
@@ -268,7 +273,7 @@ Each decision lands as a record. The mapping is in section 13.
 - V-D6 Amend the freeze to gate on fathom's own tenancy clauses plus a per-change cost row.
 - V-D7 Admit the work plane as read-only observation from operator-moved files.
 - V-D8 Build the hazard engine in the library's implementation package and binary. The product delivers it. The check
-  kernel is not built now and waits on a yes to OQ3, read on 2027-01-31.
+  kernel is built in the library after HZ-3, HZ-4 and HZ-6 (OQ3 answered yes on 2026-12-23, ADR-121).
 - V-D9 Natural language is an interface over named queries. The understanding bench and its kill stand.
 - V-D10 Inform in-band as labs cards with replay first. Nothing in-band is default-on without a reading.
 - V-D11 Subtraction has the rank of a build program.
@@ -323,7 +328,7 @@ to decide, so every row has a default and the default is what the plan assumes u
 |---|---|---|---|---|
 | OQ1 | Product or force multiplier (open in the intent corpus as question Q4) | product, force multiplier | product, proven on the fleet first | product |
 | OQ2 | Name one outside team for a four-week trial of the gate. A second vehicle is possible: a pull-request check for infrastructure changes, if the named team has infrastructure code | name one with either vehicle, fleet only | name one by 2027-01-31, either vehicle | record "fleet only" on that date |
-| OQ3 | Restated as a yes or no. Where the checks live is answered: the library. Build the check kernel in the library: yes or no? Yes schedules HZ-13 to HZ-16, HZ-18 and the acceptance test (LIB-10) after HZ-3, HZ-4 and HZ-6. "The product never reads a value" stands, since the owner did not speak to it (see `docs/design/change-hazards.md`) architect: yes on 2026-11-14, owner confirmation pending. | yes, no | yes once the policy tool has a first design that evaluates through the library | no on 2027-01-31, hazards only |
+| OQ3 | Restated as a yes or no. Where the checks live is answered: the library. Build the check kernel in the library: yes or no? Yes schedules HZ-13 to HZ-16, HZ-18 and the acceptance test (LIB-10) after HZ-3, HZ-4 and HZ-6. "The product never reads a value" stands, since the owner did not speak to it (see `docs/design/change-hazards.md`) Answered yes on 2026-12-23 (ADR-121): the owner delegated design decisions to the architect on 2026-12-22, which settles the confirmation ADR-112 decision 3 waited on. | yes, no | yes once the policy tool has a first design that evaluates through the library | no on 2027-01-31, hazards only |
 | OQ4 | Licence for the library door and the catalog format, and whether the catalog is published | permissive at split time, keep | decide at split time, publish the catalog. Unchanged, and IF-6 (catalog attestations) waits on it | current licence stays, no publication |
 | OQ5 | Freeze amendment: gate on fathom's own tenancy clauses plus a per-change cost row | yes, no | yes | the engine re-warm and the table programs wait |
 | OQ6 | The cuts that are preference, not fired kills: assess lanes, the ambient A/B goal | cut, keep frozen | cut | stay frozen |
@@ -335,7 +340,7 @@ to decide, so every row has a default and the default is what the plan assumes u
 | OQ12 | Fleet transport between your machines | synced directory, git refs, your own ssh pipe | synced directory | synced directory |
 | OQ13 | Largest repository fathom promises to serve | a number | the architect proposes one from a reading | architect's number |
 | OQ14 | Ask 3 said "state machines". Record lifecycles, or also state machines in the code under analysis | lifecycles, both | lifecycles now, the second as a future | lifecycles |
-| OQ15 | New. Name one outside adopter with infrastructure code, or confirm a fleet repository from the census (UND-1). It satisfies T-IaC. Each register entry that names T-IaC still needs its own second condition | name one, confirm a fleet repository, neither | read the census first, then name one by 2027-01-31, together with OQ2 | the entries that need T-IaC stay closed, and hazards are proven by replay and the public benchmark only |
+| OQ15 | New. Name one outside adopter with infrastructure code, or confirm a fleet repository from the census (UND-1). It satisfies T-IaC, which since ADR-121 gates product delivery only. Each register entry that names T-IaC still needs its own second condition | name one, confirm a fleet repository, neither | read the census first, then name one by 2027-01-31, together with OQ2 | the entries that need T-IaC stay closed, and hazards are proven by replay and the public benchmark only |
 
 ## 13. Records and where the detail lives
 
@@ -387,8 +392,7 @@ their entry condition holds. Rows and entry conditions: `docs/plans/realignment.
 
 No date is set for H0. Its limit is attention and rulings, not commit throughput: the engine fix has sat specified for
 seventeen days and main has had no commit since 2026-11-06. Existing kill dates stay as anchors: 2027-01-31 (the old
-`ask` spine, mods, concern-fact waves, labs), 2027-03-31 (the understanding program), 2027-05-04 (the library door
-sunset).
+`ask` spine, mods, concern-fact waves, labs), 2027-03-31 (the understanding program). The 2027-05-04 library door sunset is struck (ADR-121).
 
 Two gates for proof work, stated once:
 
@@ -469,7 +473,7 @@ would become a library release and breadth would drift to the mean.
 | Any agent surface for hazards | PG-3's delivery rows and ADR-091 decision 7 | The library computes, the product delivers |
 | The model arm of BEN-10 | readiness harnesses, a signed preregistration, a spend row | Not RT-M15 and not the wire stamp: it never calls the daemon (ADR-105) |
 | Register rows | each entry's own trigger | OQ15 satisfies T-IaC. An entry that names a second condition still needs it |
-| The kernel | nothing on the main roadmap | Only OQ3 and its own fact rows |
+| The kernel | nothing on the main roadmap | Its own fact rows (HZ-3, HZ-4, HZ-6). OQ3 is answered yes (ADR-121) |
 
 **Five joints.**
 
@@ -486,7 +490,7 @@ would become a library release and breadth would drift to the mean.
 
 1. **Main: ENG-1, then ENG-2.** Unchanged. The engine fix is still the first thing on the main thread.
 2. **Both, in wave 0b: the licence notice, a re-read of LL-M1, then one green wave and the tag (joint 1).** Then LL-M7.
-   Until then nothing outside can use the library, and ADR-092's revisit date is under six months away. No further archive
+   Until then nothing outside can use the library. No further archive
    should ship without the notice.
 3. **Wave 1 readings: HZ-1 first, then HZ-0, TQ-M3, the census and the cold-latency reading.** HZ-1 comes first because its
    finding is already served to agents. It needs a small harness. The others need no new code.
@@ -497,7 +501,7 @@ would become a library release and breadth would drift to the mean.
 6. **Library: HZ-9 at 0.9 (joint 2).** Then main delivers the Terraform flag, and the benchmark is published (joint 3).
 7. **Beyond hazards, as their entries open:** the fact delta inside the what-if work, site facts with the tenancy lint
    ported onto them, then the two benchmarks.
-8. **On the owner's answers:** OQ15 satisfies T-IaC for the infrastructure register. OQ3 schedules the kernel.
+8. **On the owner's answers:** OQ15 satisfies T-IaC for product delivery entries. OQ3, answered yes (ADR-121), scheduled the kernel, and library computation no longer waits on T-IaC.
 
 If only one thing is done this month on the library side, it is the notice and the tag. If two, add HZ-1. The main
 roadmap's one thing is still ENG-1. The library roadmap adds what runs beside it, and the honest size of that roadmap: its

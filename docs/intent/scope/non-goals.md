@@ -14,6 +14,9 @@ Part of the scope router, `../scope.md` (the goal index, the compatibility surfa
 - **No web-scale code search, IDE language services, or embeddings-first chat.** Why:
   lanes owned by others; the harness supplies chat better and free
   (`docs/vision/01-thesis.md` §2–3). Revisit when: never.
+  - Note (2026-12-23, ADR-121): the standalone library's `fathom-lang serve` (JSON-RPC over stdio, one base tree and its
+    in-memory overlays per session, no persistence) is not an IDE language service. It has no document sync, push
+    diagnostics, completion or language-server protocol. An overlay is an immutable tree the caller names by digest.
 - **No hosted multi-tenant expert backend.** Why: store rewrite, tenancy, SLA, data
   governance on a bus factor of one (`docs/vision/07` R1). Revisit when: an external
   party runs local fathom four weeks and asks in writing for a hosted view, and law 9
@@ -35,6 +38,9 @@ Part of the scope router, `../scope.md` (the goal index, the compatibility surfa
     that), a process supervisor or reaper, a session manager or multiplexer (herdr and the agent clients own those), or
     a container isolator. It reads what code declares and, on request, binds a running listener back to its checkout.
     It never acts on the machine (`docs/assessments/2026-10-17-machine-situation.md`).
+  - Note (2026-12-23, ADR-121): the standalone library's supervised read child and its batch shards belong to one
+    invocation the caller started. `fathom-lang` never retries, schedules or resumes on its own. A resume is the
+    caller's rerun over its resumable output.
 - **No productivity score for people.** Fathom measures work, code and agents, never ranks
   people: every per-author figure is an agent identity (model, harness, effort), and no view
   keys a row by a human (I58, ADR-051). Predictive estimates without a calibrated reading and
@@ -47,8 +53,15 @@ Part of the scope router, `../scope.md` (the goal index, the compatibility surfa
   - Note (2026-10-16, ADR-071): read as covering code and commands. A readout changes only what the agent is shown of
     a command's output; it never writes code, a file, the command or its input (Q-RO-3 answered yes 2026-10-16 by the
     owner-architect under the owner's delegation: a view of displayed output, not the code or migration engine).
+  - Note (2026-12-23, ADR-121): read as rule-driven rewriting. The standalone library's rename and move plans, edit
+    receipts and three-way splice are pure functions that return bytes or plans, never write a file and never assert
+    behavior preservation (ADR-119 LU-D9). A splice committed wrong by a caller and traced to the library reopens this
+    reading.
 - **No tool joins a surface without call-log justification; no net tool growth** (law
   4; product-vision standing non-goals). Revisit when: never.
+  - Note (2026-12-23, ADR-121): this governs the product's MCP, hook and CLI surfaces. `fathom-lang` verbs and its
+    stdio MCP mode are the standalone library's channel, admitted by ADR-121's reading rule, and add no tool to the
+    product's surfaces.
 - **No grep-blocking.** Why: friction at the agent's most reflexive action is trust-fatal
   (`docs/design/coding-agent-excellence.md` §5.3). Revisit when: post-injection telemetry
   shows ≥30% of greps in indexed repos were index-answerable, and then only as a hint.
@@ -68,5 +81,10 @@ Part of the scope router, `../scope.md` (the goal index, the compatibility surfa
   dependency-free TypeScript hooks module, with its `claude plugin test` cases, embedded in the binary as text and
   executed only by Claude Code; it imports only Claude Code's type-only declarations, has no package manifest and
   stays within 150 lines, and fathom's build, gate and CI install, run and compile no Node, npm or TypeScript (the
-  guard's `npm`, `npx`, `yarn`, `pnpm` and `bun` refusal stands). Revisit when: never; the carve-out widens only
+  guard's `npm`, `npx`, `yarn`, `pnpm` and `bun` refusal stands). Carve-out (2026-12-23, ADR-121 LV-D11): a Go release tool may assemble npm and Python wrapper
+  packages around the static `fathom-lang` binaries (a manifest, a launcher of at most 50 lines a test holds, and
+  TypeScript and Python type declarations generated as text), and fathom's build, gate and CI still install, run and
+  compile no Node, npm, TypeScript or pip. The first publication to a package registry is a release step the owner
+  approves. Publication uses the registry's HTTP API from the Go release tool, or a manual owner step outside CI.
+  Neither runs `npm`, `npx` or `pip`. Revisit when: never; the carve-out widens only
   by a decision record.

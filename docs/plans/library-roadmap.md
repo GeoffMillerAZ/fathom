@@ -14,7 +14,7 @@ Stop rules (from the design, section 9):
 - If HZ-9 precision reads under 0.9, Terraform hazards get no agent surface. The binary and the benchmark still state the reading.
 - If RL-4 audit precision reads under 0.7 or it shows no gain over the tenancy lint, or RL-3 is not above the union of the linters, that check is cut and its reading is published.
 - 2027-01-31: OQ3 and OQ15 are read with OQ2. With no answer the kernel stays unbuilt and the entries that need T-IaC stay closed.
-- 2027-05-04: ADR-092's revisit. With no outside importer, stop adding public surface. If HZ-9 has not reached 0.9 on the same date, hazard work stops at the rows that feed the reading.
+- 2027-05-04: ADR-092's revisit. Its no-importer sunset is struck by ADR-121. If HZ-9 has not reached 0.9 on the same date, hazard work stops at the rows that feed the reading.
 
 ## LP-1 Release and door health
 
@@ -107,21 +107,21 @@ Entries whose row lives in another plan are held there with their triggers and a
 - [-] A plan summary with every index step and instance key hashed (CAP-11, E19) {id: LREG-6, disposition: deferred, reason: "needs a record change and has no consumer", trigger: "T-IaC, and a record change for the plan summary"}
 - [-] Evidence-class annotation on other scanners' findings, through a review-kit producer entry (CAP-31) {id: LREG-7, disposition: deferred, reason: "the review kit has not asked", trigger: "the review kit asks in writing, and a reading shows a precision gain against plan truth"}
 - [-] A context source in the read set (E18) {id: LREG-9, disposition: deferred, reason: "no platform repository is indexed", trigger: "T-IaC and a platform repository in the index"}
-- [-] Catalog diff as data (CAP-32) {id: LREG-10, disposition: deferred, reason: "no named user", trigger: "IF-6 and IF-17 shipped"}
+- [-] Catalog diff as data (CAP-32) {id: LREG-10, disposition: refused, reason: "superseded by LP2-35 (ADR-121)"}
 - [-] Lifetime contracts for dependencies, per version which calls acquire and what releases them {id: RL-7, disposition: deferred, reason: "needs the dependency API index and a passed pairing check", trigger: "the dependency API index exists and RL-3 passed"}
 - [-] Cloud resource and cost joins: attested exports joined by resource identity {id: RL-11, disposition: deferred, reason: "declared waste shapes stay value checks for the policy tool", trigger: "T-IaC and main FCT-6"}
 - [-] A class conformance suite (CAP-28) {id: LREG-11, disposition: deferred, reason: "no outside reader exists", trigger: "the library is released and one outside reader asks"}
-- [-] Mutants as data (CAP-18) {id: LREG-12, disposition: deferred, reason: "no adopter with a policy suite", trigger: "an adopter with a policy suite asks, and attested test results are live (main CHG-4)"}
+- [-] Mutants as data (CAP-18) {id: LREG-12, disposition: refused, reason: "superseded by LP2-61 (ADR-121)"}
 - [-] A cross-file resolver for config dialects (E16) {id: LREG-13, disposition: deferred, reason: "only the CUE family links across files today and use is unproven", trigger: "main's census for FCT-11 shows use"}
 - [-] Enum, default and pattern in contracts (E9) {id: LREG-15, disposition: deferred, reason: "the Terraform source licence is unchecked and no check needs them", trigger: "a licence check for the Terraform source, and a check that needs them"}
-- [-] A public Go API for hazard facts {id: LREG-17, disposition: deferred, reason: "F99 allows no further door without a named consumer", trigger: "a consumer named in writing (F99)"}
+- [-] A public Go API for hazard facts {id: LREG-17, disposition: refused, reason: "superseded by LP2-50 (ADR-121)"}
 - [-] The contract check as a binary subcommand outside the product (U-14), which needs a small pinned catalog and no installed provider {id: LREG-18, disposition: deferred, reason: "an outside wedge that fails only the consumer clause", trigger: "catalogs published and audited (IF-6, IF-11) and a consumer"}
-- [-] Interface diff for Terraform modules and Helm charts between two tags (U-8) {id: LREG-19, disposition: deferred, reason: "an outside wedge that fails only the consumer clause", trigger: "T-IaC, or a module maintainer asks"}
+- [-] Interface diff for Terraform modules and Helm charts between two tags (U-8) {id: LREG-19, disposition: refused, reason: "superseded by LP2-67 (ADR-121)"}
 - [-] The fact delta as a binary subcommand {id: LREG-20, disposition: refused, reason: "standalone register row superseded by planned LX-5 (ADR-118)"}
 - [-] The rest of the input inventory: base image pins, chart dependency versions, provider constraints (U-21) {id: LREG-21, disposition: refused, reason: "standalone register row superseded by planned LX-27 (ADR-118)"}
 - [-] A JSON Schema document for the fact JSON (U-52) {id: LREG-22, disposition: refused, reason: "retired and superseded by HLP-3. Its trigger was met by the named row export use in ADR-116"}
 - [-] A validity grader for model-written infrastructure code (U-56) {id: LREG-23, disposition: deferred, reason: "a grader is an evaluator, which ADR-092 decision 10 leaves outside the library", trigger: "the policy tool or an evaluation builder asks"}
-- [-] An estate inventory inside an air gap, with file classification by measured level (U-58, U-67), a candidate vehicle for OQ2 {id: LREG-24, disposition: deferred, reason: "no outside adopter", trigger: "an outside adopter"}
+- [-] An estate inventory inside an air gap, with file classification by measured level (U-58, U-67), a candidate vehicle for OQ2 {id: LREG-24, disposition: refused, reason: "superseded by LP2-62 (ADR-121)"}
 - [-] A conformance kit that grades other readers by the library's method (U-60), with CAP-28 {id: LREG-25, disposition: deferred, reason: "no outside reader exists", trigger: "the library is released and one outside reader asks"}
 - [-] Structure in place of text for a third-party model (U-64) {id: LREG-26, disposition: deferred, reason: "no adopter with a data-egress rule", trigger: "an adopter with a data-egress rule asks"}
 - [-] Test selection for infrastructure changes by touched resource (U-59) {id: LREG-27, disposition: deferred, reason: "no infrastructure repository to select tests in", trigger: "T-IaC"}
@@ -133,16 +133,16 @@ Entries whose row lives in another plan are held there with their triggers and a
 
 The rated register is in [the library design](../design/library-roadmap.md#consumer-helpers-adr-116).
 
-- [-] HLP-5 Complete read key {id: LREG-30, disposition: deferred, reason: "an incomplete key serves stale facts silently", trigger: "LBK-9 shows repeated reads of unchanged files dominate a consumer's time and a critic lists every input the key must bind"}
-- [-] HLP-7 Long-running stdio mode {id: LREG-31, disposition: deferred, reason: "needs evidence that process overhead warrants a supervised mode", trigger: "LBK-9 shows process start dominates for a consumer not written in Go"}
+- [-] HLP-5 Complete read key {id: LREG-30, disposition: refused, reason: "superseded by LP2-6 and LP2-71 (ADR-121)"}
+- [-] HLP-7 Long-running stdio mode {id: LREG-31, disposition: refused, reason: "superseded by LP2-36 (ADR-121)"}
 - [-] HLP-6 Tree reader in Go {id: LREG-32, disposition: refused, reason: "standalone register row superseded by planned LX-4 (ADR-118)"}
 - [-] HLP-9 Readability report {id: LREG-33, disposition: refused, reason: "standalone report superseded by the planned LX-1 matrix and LX-7 recipe (ADR-118)"}
-- [-] HLP-10 Generated clients {id: LREG-34, disposition: deferred, reason: "generated types depend on a stable row schema and a consumer", trigger: "the HLP-3 schema is stable for one release and a consumer in that language asks"}
-- [-] HLP-8 In-memory fact set {id: LREG-35, disposition: deferred, reason: "overlaps the product index and E16", trigger: "FCT-11's census shows use (the E16 trigger) and a consumer needs lookups without the product"}
-- [-] HLP-14 Context packer {id: LREG-36, disposition: deferred, reason: "the product readouts own context selection", trigger: "a consumer outside the product asks and the readouts' own readings pass"}
+- [-] HLP-10 Generated clients {id: LREG-34, disposition: refused, reason: "superseded by LP2-69 (ADR-121)"}
+- [-] HLP-8 In-memory fact set {id: LREG-35, disposition: refused, reason: "superseded by LP2-36 and LP2-78 (ADR-121)"}
+- [-] HLP-14 Context packer {id: LREG-36, disposition: refused, reason: "superseded by LP2-58 (ADR-121)"}
 - [-] HLP-11 Incremental re-read {id: LREG-37, disposition: deferred, reason: "needs evidence that a full single-file re-read misses its budget", trigger: "LBK-9 shows single-file re-read time over its frozen budget"}
 - [-] HLP-16 Outline size bar by file size {id: LREG-40, disposition: deferred, reason: "an outline size bar by file size, preregistered and read on a corpus not used here", trigger: "the bench measures agent benefit from outlines, or a consumer asks"}
-- [-] HLP-13 Library MCP server {id: LREG-38, disposition: refused, reason: "the product owns the MCP surface (ADR-116). Wins if a named consumer asks in writing"}
+- [-] HLP-13 Library MCP server {id: LREG-38, disposition: refused, reason: "superseded by LP2-38 (ADR-121)"}
 - [-] HLP-12 Library query language {id: LREG-39, disposition: refused, reason: "ADR-116 selects row export for existing query tools. Wins if a consumer shows a question the HLP-3 row export plus SQL or jq cannot express at acceptable cost"}
 
 Also refused, with no row: a default rule pack, own per-function analyzers, a language server, workflow and migration linting, leases on resource addresses, and transpiling open rules into the kernel's algebra.
