@@ -208,11 +208,6 @@
   },
   {
     "dialect": "java",
-    "capability": "fingerprint",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "java",
     "capability": "unit",
     "row": "LX-15"
   },
@@ -290,17 +285,6 @@
     "dialect": "python",
     "capability": "unresolved",
     "row": "LX-12"
-  },
-  {
-    "dialect": "rust",
-    "capability": "check",
-    "row": "LX-3",
-    "reason": "Pinned Rust parser syntax diagnostics over the enrolled files, independent of rust-analyzer SCIP index output would close native syntax evidence."
-  },
-  {
-    "dialect": "rust",
-    "capability": "fingerprint",
-    "row": "LX-54"
   },
   {
     "dialect": "rust",
@@ -508,6 +492,11 @@
     "row": "LX-43"
   },
   {
+    "dialect": "rust",
+    "view": "review",
+    "row": "LX-43"
+  },
+  {
     "dialect": "docker-compose",
     "view": "review",
     "row": "LX-43"
@@ -594,8 +583,23 @@
   },
   {
     "dialect": "java",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "java",
+    "view": "review",
+    "row": "LX-43"
+  },
+  {
+    "dialect": "java",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "rust",
+    "view": "delta",
+    "row": "LX-54"
   },
   {
     "dialect": "javascript",

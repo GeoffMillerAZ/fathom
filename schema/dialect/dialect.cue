@@ -105,8 +105,10 @@ import "struct"
 	// "objc-macros" reads `typedef NS_ENUM(T, Name)` and its siblings as
 	// `enum Name`, at equal byte length (LB-Q-objective-c). "hlsl-macros"
 	// blanks a cbuffer or tbuffer header's register clause, at equal byte
-	// length (LB-Q-hlsl).
-	preprocess?: "csharp-conditionals" | "cpp-macros" | "cuda-macros" | "objc-macros" | "tailwind-at-rules" | "hlsl-macros"
+	// length (LB-Q-hlsl). "java-varargs-annotations"
+	// blanks a marker annotation between a parameter's type and "...", at
+	// equal byte length.
+	preprocess?: "csharp-conditionals" | "cpp-macros" | "cuda-macros" | "objc-macros" | "tailwind-at-rules" | "hlsl-macros" | "java-varargs-annotations"
 
 	// imports.strategy is from §6's closed set; the parameters are the
 	// closed set extractor.ImportParams decodes (LB-F11) — each strategy

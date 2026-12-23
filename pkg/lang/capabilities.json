@@ -2416,8 +2416,24 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "The language-specific count and proof await the Go holdout under F46."
+        "state": "partial",
+        "reason": "Body and signature values agree with javac's scanner tokens on every valued declaration of three development subjects. No holdout is drawn, and the context value is checked by fixtures only.",
+        "scope": "LX-54k eligibility across 3,797 Java files in three pinned development subjects.",
+        "coverage": {
+          "measure": "fingerprint_eligible_symbols",
+          "numerator": 86089,
+          "denominator": 86117,
+          "share": 0.9996748609449935
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_java_test.go",
+            "test": "TestJavaFingerprintsThroughTheDoor"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -4005,12 +4021,22 @@
     "rust": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "Pinned Rust parser syntax diagnostics over the enrolled files, independent of rust-analyzer SCIP index output are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
+        "state": "partial",
+        "reason": "rustc 1.97.0's parser graded the pinned grammar. A clean verdict can miss an empty statement where an item belongs, a dangling doc comment and an unclosed delimiter in a macro body; raw strings inside a macro call can raise a false alarm. Native-accepted originals: 360, false alarms: 1. Uncovered cases: 0.",
+        "scope": "LX-3r seeded replay over 360 files of six pinned public repositories and their mutants. No Rust holdout was drawn.",
+        "coverage": {
+          "measure": "syntax_check",
+          "numerator": 2555,
+          "denominator": 2572,
+          "share": 0.9933903576982893
+        },
         "evidence": [
           {
-            "path": "cmd/fathom-lang/check_test.go",
-            "test": "TestCheckUnmeasuredRingOneSyntax"
+            "path": "cmd/fathom-lang/check_rust_test.go",
+            "test": "TestCheckRustGradedAgainstRustc"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-3r-rust-check.md"
           }
         ]
       },
@@ -4058,8 +4084,24 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "The language-specific count and proof await the Go holdout under F46."
+        "state": "partial",
+        "reason": "rustc's lexer agreed on 14162 edited symbol pairs, with a comma before a closer read as layout outside macros and one-element tuples. Context was not judged by the replay and holds no imports. No holdout was drawn.",
+        "scope": "Symbols of 1816 files of six pinned public repositories. Fields and variants carry no value.",
+        "coverage": {
+          "measure": "fingerprint_eligible_symbols",
+          "numerator": 35837,
+          "denominator": 43630,
+          "share": 0.8213843685537474
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-54r-rust-fingerprints.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_rust_test.go",
+            "test": "TestRustFingerprintDoor"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -5194,6 +5236,18 @@
     ],
     "java": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
+        "reason": "The Java reading grades declaration fingerprints. Delta comparison has no Java reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
+        "reason": "The Java reading grades declaration fingerprints. Review symbol comparison has no Java reading.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
@@ -5419,6 +5473,12 @@
     ],
     "rust": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-excellence/lx-54r-rust-fingerprints.md",
+        "reason": "Delta does not compare Rust symbols. A Rust delta reading is owed.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
         "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
@@ -5434,6 +5494,12 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-14-rust-deps.md",
         "reason": "LX-14 grades Rust dependency facts. Rust graph views need a native LX-40 closure reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-54r-rust-fingerprints.md",
+        "reason": "The Rust reading grades declaration fingerprints. Review symbol comparison has no Rust reading.",
         "cap": "unmeasured"
       },
       {

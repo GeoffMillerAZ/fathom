@@ -129,8 +129,10 @@ var tsPreprocessors = map[string]func(src []byte) [][]byte{
 	"cpp-macros":          cppMacroTexts,  // tsextract_cppmacros.go (O455)
 	"cuda-macros":         cudaMacroTexts, // tsextract_cudamacros.go (LB-Q-cuda)
 	"hlsl-macros":         hlslMacroTexts, // tsextract_hlslmacros.go (LB-Q-hlsl)
-	"objc-macros":         objcMacroTexts, // tsextract_objcmacros.go (LB-Q-objective-c)
-	"tailwind-at-rules":   tailwindTexts,  // tsextract_tailwind.go (LB-Q-tailwind)
+	// tsextract_javavarargs.go
+	"java-varargs-annotations": javaVarargsTexts,
+	"objc-macros":              objcMacroTexts, // tsextract_objcmacros.go (LB-Q-objective-c)
+	"tailwind-at-rules":        tailwindTexts,  // tsextract_tailwind.go (LB-Q-tailwind)
 }
 
 // tsCallNamers are the callee rewrites a manifest variant's call_names names.
@@ -345,6 +347,8 @@ func compileDialectRulesFS(fsys fs.FS, d Dialect) (*tsDialectRules, error) {
 			return nil, fmt.Errorf("dialect %s: unknown preprocess %q", d.ID, d.Preprocess)
 		}
 		r.preprocess = pre
+		// The blanked text is for the parse only.
+		r.preprocessSameLength = d.Preprocess == "java-varargs-annotations"
 	}
 	if d.Queries.Injections != "" {
 		b, err := fs.ReadFile(fsys, path.Join("dialects", d.ID, d.Queries.Injections))
@@ -627,15 +631,15 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
-// indexed by the returned nodes. Bash functions, Python, TypeScript and
-// JavaScript supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
+// indexed by the returned nodes. Bash functions, Python, TypeScript, JavaScript, Java and
+// Rust supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 // A DocSpans want is claimed only for a dialect with a doc-span rule
 // (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
-	case "bash", "python", "typescript", "javascript":
+	case "bash", "python", "typescript", "javascript", "rust", "java":
 		out.Want.Fingerprints = want.Fingerprints
 	}
 	switch dialect {
@@ -881,7 +885,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	var bash *bashFacts
 	var typescript *tsFingerprintFile
 	var javascript *jsFingerprintFile
-	if out.wantsFingerprints() && !swapped {
+	var rust *rustFile
+	var java *javaFacts
+	// Java reads its own tokens from src as written; the swapped tree of its
+	// same-length rewrite gives the same ranges.
+	if out.wantsFingerprints() && (!swapped || rules.id == "java") {
 		switch {
 		case rules.id == "bash":
 			bash = readBashFacts(p, tree, src)
@@ -891,6 +899,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			typescript = readTypeScriptFingerprints(p, tree, relPath, src, guardCount)
 		case rules.id == "javascript":
 			javascript = readJavaScriptFingerprints(p, tree, relPath, src, guardCount)
+		case rules.id == "rust":
+			rust = readRustFingerprints(src, guardCount)
+		case rules.id == "java":
+			java = readJavaFacts(p, tree, src, guardCount)
 		}
 	}
 	var visibility *visibilityFacts
@@ -934,6 +946,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				out.Fingerprints = append(out.Fingerprints, bash.fingerprint(d))
 			case "python":
 				out.Fingerprints = append(out.Fingerprints, python.fingerprint(d))
+			case "rust":
+				out.Fingerprints = append(out.Fingerprints, rust.fingerprint(d))
+			case "java":
+				out.Fingerprints = append(out.Fingerprints, java.fingerprint(d))
 			}
 		}
 		if out.wantsDocSpans() {

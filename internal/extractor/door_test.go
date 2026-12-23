@@ -144,7 +144,7 @@ func TestDoorWithoutCallLinesWantReadsNodesAsExtract(t *testing.T) {
 			if out.CallLines != nil || out.Want.CallLines {
 				t.Errorf("%s want %+v: unrequested call lines", f.path, w)
 			}
-			fingerprintDialect := f.dialect == "python" || f.dialect == "typescript" || f.dialect == "javascript"
+			fingerprintDialect := f.dialect == "python" || f.dialect == "typescript" || f.dialect == "javascript" || f.dialect == "rust" || f.dialect == "java"
 			if w.Fingerprints && fingerprintDialect && err == nil {
 				if !out.Want.Fingerprints || len(out.Fingerprints) != len(nodes) {
 					t.Errorf("%s: %d aligned %s fingerprints for %d nodes", f.path, len(out.Fingerprints), f.dialect, len(nodes))

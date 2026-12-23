@@ -40,12 +40,10 @@ func (r *Reader) byteTier(dialect string) bool {
 // literal of dialect, bound to a name or not. It is no parser: a quote in a
 // comment reads as a literal too, since over-withholding is the safe error.
 func holdsLiteral(dialect, span string) bool {
-	if cutAtQuote(span, dialect == "rust", false) != span {
+	if cutAtQuote(span, false, false) != span {
 		return true
 	}
 	switch dialect {
-	case "java":
-		return strings.Contains(span, `\u`) // a unicode escape can spell a quote
 	case "php":
 		return strings.Contains(span, "<<<") || strings.Contains(span, "?>") // heredoc, inline text
 	case "jenkinsfile":

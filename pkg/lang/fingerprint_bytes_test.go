@@ -12,8 +12,6 @@ import (
 // byteFingerprintFixtures is one file per covered dialect. Each holds a symbol
 // f whose span holds the number 1.
 var byteFingerprintFixtures = []struct{ dialect, path, name, src string }{
-	{"java", "A.java", "A.f", "class A {\n  int f() {\n    return 1;\n  }\n}\n"},
-	{"rust", "a.rs", "f", "pub fn f() -> i32 {\n    1\n}\n"},
 	{"php", "a.php", "f", "<?php\nfunction f() {\n  return 1;\n}\n"},
 	{"jenkinsfile", "Jenkinsfile", "f", "def f() {\n  return 1\n}\n"},
 }
@@ -62,15 +60,7 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 	}
 	defer reader.Close()
 	for _, tc := range []struct{ path, name, src string }{
-		{"a.rs", "f", "pub fn f() {\n    let k = \"abc\";\n}\n"},
-		{"A.java", "A.f", "class A {\n  void f() {\n    String u = \"https://a:b@example.test/\";\n  }\n}\n"},
 		{"a.php", "f", "<?php\nfunction f() {\n  $k = 'abc';\n}\n"},
-		{"a.rs", "f", "fn f() {\n    login(\"hunter2\");\n}\n"},
-		{"a.rs", "f", "fn f() -> &'static str {\n    return \"hunter2\";\n}\n"},
-		{"a.rs", "f", "fn f() {\n    login(r#\"hunter2\"#);\n}\n"},
-		{"a.rs", "f", "fn f() {\n    login('h');\n}\n"},
-		{"A.java", "A.f", "class A {\n  void f() {\n    login(\"hunter2\");\n  }\n}\n"},
-		{"A.java", "A.f", "class A {\n  void f() {\n    login(\\u0022hunter2\\u0022);\n  }\n}\n"},
 		{"a.php", "f", "<?php\nfunction f() {\n  login(\"hunter2\");\n}\n"},
 		{"a.php", "f", "<?php\nfunction f() {\n  return [\"password\" => \"hunter2\"];\n}\n"},
 		{"a.php", "f", "<?php\nfunction f() {\n  define(\"PASSWORD\",\"hunter2\");\n}\n"},
@@ -85,9 +75,8 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 			t.Errorf("%s: got %+v", tc.path, got)
 		}
 	}
-	// A lifetime and a comment are no literal.
+	// A comment is no literal.
 	for _, tc := range []struct{ path, src string }{
-		{"a.rs", "fn f<'a>(x: &'a u8) -> &'a u8 {\n    x // same\n}\n"},
 		{"Jenkinsfile", "def f() {\n  // one\n  /* two */\n  return 1\n}\n"},
 	} {
 		if got := tsFingerprintSymbol(t, tsFingerprintRead(t, reader, tc.path, tc.src), "f"); got.ByteFingerprint == "" {
@@ -97,6 +86,8 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 	// A dialect with a structural tier and a non-code dialect get no byte value.
 	for _, tc := range []struct{ path, src string }{
 		{"a.go", "package a\n\nfunc f() int { return 1 }\n"},
+		{"a.rs", "pub fn f() -> i32 {\n    1\n}\n"},
+		{"A.java", "class A {\n  int f() {\n    return 1;\n  }\n}\n"},
 		{"main.tf", "variable \"f\" {\n  default = 1\n}\n"},
 	} {
 		for _, s := range tsFingerprintRead(t, reader, tc.path, tc.src) {

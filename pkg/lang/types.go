@@ -207,8 +207,14 @@ type Symbol struct {
 	// separators. Python preserves logical statement and suite boundaries
 	// and the exact bytes of each string literal. TypeScript and JavaScript
 	// preserve statement ends and the exact bytes of each template literal.
+	// Java values hash javac's scanner tokens; its context is the enclosing
+	// declarations' modifiers, keywords and names, and a deprecating doc
+	// comment's whole text. Imports and the package name are not in it.
 	// Comments outside protected literals are dropped from all three values.
 	// Equal TypeScript or JavaScript values do not imply equal diagnostics.
+	// Rust hashes rustc-style tokens; doc comments are tokens, and a comma
+	// before a closer is dropped where no macro reads it and it cannot make a
+	// one-element tuple.
 	// Markdown hashes the heading level and raw name and the written body
 	// lines without their terminators or edge blank lines. CUE hashes the
 	// field tokens on either side of the colon, dropping comments and
@@ -238,7 +244,8 @@ type Symbol struct {
 	// JavaScript includes the extension, authored module indicator, class
 	// owner names, directive prologues, binding keyword, export/default and
 	// decorators. A direct callable assignment keeps its target in the
-	// signature. Equal context means equal authored inputs in the file.
+	// signature. Rust includes the item's attributes and doc comments, every
+	// enclosing block's header and inner attributes, not the file's imports. Equal context means equal authored inputs in the file.
 	// No project config is read. A Go implicit const repeat may have only
 	// this value.
 	ContextFingerprint string `json:"context,omitempty"`
@@ -254,7 +261,8 @@ type Symbol struct {
 	// FingerprintWithheld is why the body and signature are absent.
 	// "withheld-scalar" marks a byte-tier span that holds a string or heredoc
 	// literal, or a value the literals rule withholds, so it has no byte value:
-	// "field" for a Go struct field, Python class or instance member, or
+	// "field" for a Go struct field, Rust field or enum variant, Python class
+	// or instance member, or
 	// TypeScript class field, interface or type-literal property, enum
 	// member or constructor parameter property. "shared-spec" covers Go
 	// multi-name specs, Python chained or unpacked writes and TypeScript

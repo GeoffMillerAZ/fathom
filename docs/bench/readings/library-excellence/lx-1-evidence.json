@@ -367,20 +367,6 @@
     },
     {
       "dialects": [
-        "rust"
-      ],
-      "name": "check",
-      "state": "unmeasured",
-      "reason": "Pinned Rust parser syntax diagnostics over the enrolled files, independent of rust-analyzer SCIP index output are needed. TestCheckUnmeasuredRingOneSyntax proves door behavior without a native acceptance grade.",
-      "evidence": [
-        {
-          "path": "cmd/fathom-lang/check_test.go",
-          "test": "TestCheckUnmeasuredRingOneSyntax"
-        }
-      ]
-    },
-    {
-      "dialects": [
         "dockerfile"
       ],
       "name": "check",
@@ -629,6 +615,26 @@
     },
     {
       "dialects": [
+        "java"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "Body and signature values agree with javac's scanner tokens on every valued declaration of three development subjects. No holdout is drawn, and the context value is checked by fixtures only.",
+      "scope": "LX-54k eligibility across 3,797 Java files in three pinned development subjects.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*Total\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*0\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_java_test.go",
+          "test": "TestJavaFingerprintsThroughTheDoor"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "cue"
       ],
       "name": "fingerprint",
@@ -654,9 +660,7 @@
       "dialects": [
         "c",
         "cpp",
-        "csharp",
-        "java",
-        "rust"
+        "csharp"
       ],
       "name": "fingerprint",
       "state": "unmeasured",
@@ -942,6 +946,45 @@
         }
       ],
       "reading": "range_agreement"
+    },
+    {
+      "dialects": [
+        "rust"
+      ],
+      "name": "check",
+      "state": "partial",
+      "reason": "rustc 1.97.0's parser graded the pinned grammar. A clean verdict can miss an empty statement where an item belongs, a dangling doc comment and an unclosed delimiter in a macro body; raw strings inside a macro call can raise a false alarm.",
+      "scope": "LX-3r seeded replay over 360 files of six pinned public repositories and their mutants. No Rust holdout was drawn.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-3r-rust-check.md"
+        },
+        {
+          "path": "cmd/fathom-lang/check_rust_test.go",
+          "test": "TestCheckRustGradedAgainstRustc"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "rust"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "rustc's lexer agreed on 14162 edited symbol pairs, with a comma before a closer read as layout outside macros and one-element tuples. Context was not judged by the replay and holds no imports. No holdout was drawn.",
+      "scope": "Symbols of 1816 files of six pinned public repositories. Fields and variants carry no value.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| Rust pooled \\| (?P<eligible>[0-9,]+) \\| (?P<emitted>[0-9,]+) \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54r-rust-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_rust_test.go",
+          "test": "TestRustFingerprintDoor"
+        }
+      ]
     },
     {
       "dialects": ["rust"],
@@ -2478,6 +2521,20 @@
   "view_evidence": [
     {"view": "rollup", "dialect": "go", "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md", "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."},
     {
+      "view": "delta",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-54r-rust-fingerprints.md",
+      "reason": "Delta does not compare Rust symbols. A Rust delta reading is owed.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "rust",
+      "reading": "docs/bench/readings/library-excellence/lx-54r-rust-fingerprints.md",
+      "reason": "The Rust reading grades declaration fingerprints. Review symbol comparison has no Rust reading.",
+      "cap": "unmeasured"
+    },
+    {
       "view": "review",
       "dialect": "go",
       "reading": "docs/bench/readings/library-excellence/lx-43a-review.md",
@@ -2503,6 +2560,20 @@
       "dialect": "go",
       "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
       "reason": "The LX-40 reread on the admitted Go reader found zero M3 misses and 1,005 shared-item files on the forward direct-import and embed check, which supplies no cycles or paths grade.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
+      "reason": "The Java reading grades declaration fingerprints. Review symbol comparison has no Java reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
+      "reason": "The Java reading grades declaration fingerprints. Delta comparison has no Java reading.",
       "cap": "unmeasured"
     },
     {
