@@ -12,7 +12,7 @@
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
-//	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] OLD NEW
+//	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-package-record FILE] [-on-unknown refuse|widen]
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
@@ -91,7 +91,7 @@ const usage = `usage:
   fathom-lang delta [-root DIR] [-path PATH] OLD NEW
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
-  fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] OLD NEW
+  fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
   fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
   fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests]
                     [-package-record FILE] [-on-unknown refuse|widen]
@@ -229,6 +229,10 @@ compared is in facts.unknown with its reason. A rename is a removal and an addit
 With -locks (provisional) it also adds "locks": per npm or Cargo lockfile path that differs, the packages added,
 removed and changed in version, source class changes and removed integrity marks. Packages compare as a multiset of
 name and version, and npm moves between install paths are only counted. A refused lockfile is unknown with no rows.
+With -graph (provisional) it also builds the dependency graph closure walks by default for both trees and adds "graph":
+nodes and arcs only one side holds, each added, removed or unknown with its side. A row is unknown, with reasons, when
+the other tree was not read well enough to say it is not there. An arc that moved to another line is no change.
+graph.coverage has one record per edge kind, vouched only when both trees are. A root that was not read gives unknown.
 tree_digests.old and tree_digests.new name each root by a SHA-256 tree digest over its regular files and symlinks,
 with the root .git entry left out. A root with a refusal, residual or other skip, or one that cannot be read, has
 unknown with its reason in place of a digest.

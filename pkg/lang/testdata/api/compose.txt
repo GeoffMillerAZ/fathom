@@ -8,6 +8,21 @@ pkg/lang/view, so view never imports compose.
 CONSTANTS
 
 const (
+	GraphAdded   = "added"
+	GraphRemoved = "removed"
+	// GraphUnknown is a row one graph holds and the other does not, where the
+	// other tree was not read well enough to say it is not there.
+	GraphUnknown = "unknown"
+)
+    The changes of a graph delta row.
+
+const (
+	SideOld = "old"
+	SideNew = "new"
+)
+    The sides of a graph delta row.
+
+const (
 	ReachYes     = "yes"
 	ReachNo      = "no"
 	ReachUnknown = "unknown"
@@ -52,6 +67,16 @@ func WriteGraphRows(w io.Writer, a GraphAnswer) error
 
 
 TYPES
+
+type ArcChange struct {
+	ArcOut
+	Change  string          `json:"change"`
+	Side    string          `json:"side"`
+	Reasons []coverage.Code `json:"reasons,omitempty"`
+}
+    ArcChange is an arc only one graph holds. An arc is its ends, kind and
+    detail. Line is its first line on Side and not part of what it is, so an arc
+    that moved to another line is no change.
 
 type ArcOut struct {
 	From   string `json:"from"`
@@ -149,6 +174,30 @@ type GraphAnswer struct {
     GraphAnswer is the closure answer the graph rows are written from. Its
     slices are in the order of the nested closure document.
 
+type GraphDelta struct {
+	Nodes []NodeChange `json:"nodes"`
+	Arcs  []ArcChange  `json:"arcs"`
+	// Coverage holds one record of tree scope for each followed deps kind and
+	// for links and order, the meet of both trees.
+	Coverage []coverage.Record `json:"coverage"`
+}
+    GraphDelta is the difference of two graphs. Removing the rows of side old
+    from the old graph and adding the rows of side new gives the new graph,
+    whatever their change says. Provisional.
+
+func DiffGraphs(before, after *Graph) (GraphDelta, error)
+    DiffGraphs compares two graphs of one root each, built with the same
+    options.
+
+    A row reads added or removed only when the side without it proves it absent.
+    A file is absent when no unread directory or entry could hold it. An arc
+    is absent when one of its files is, or when the file it leaves is vouched
+    for the arc's kind. The links and order kinds and symbols have no coverage
+    record, so with the file still there they read unknown. An external or a
+    directory node is absent only when the whole tree is vouched, because any
+    file could name it. A folder its own side could not read is always unknown.
+    A rename is a removal and an addition. Provisional.
+
 type InputError struct{ Err error }
     InputError is a refusal of what the caller asked for, not of the tree.
 
@@ -191,6 +240,15 @@ type LoadOptions struct {
 	GoConfig   *deps.GoBuildConfig
 }
     LoadOptions is ReadOptions and what a graph adds to a tree read.
+
+type NodeChange struct {
+	ID      string          `json:"id"`
+	Change  string          `json:"change"`
+	Side    string          `json:"side"`
+	Reasons []coverage.Code `json:"reasons,omitempty"`
+}
+    NodeChange is a node only one graph holds. Side names that graph. Reasons is
+    set for the change unknown and says what the other side left unread.
 
 type NodeID struct {
 	Kind          string

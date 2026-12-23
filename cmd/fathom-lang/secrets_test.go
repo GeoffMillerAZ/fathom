@@ -279,7 +279,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"licences":     {r("licences", "-root", root)},
-		"treedelta":    {r("treedelta", "-list-unchanged", old, root)},
+		"treedelta":    {r("treedelta", "-list-unchanged", old, root), r("treedelta", "-graph", old, root)},
 		"review":       {r("review", old, root)},
 		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written")},
 		"closure":      {r("closure", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("closure", "-format", "dot", "-root", root, "main.go", "web/index.js")},
@@ -331,6 +331,7 @@ var secretLeaks = map[string]string{
 	"pathfilters":       "web/index.js:2",
 	"resources -values": "cfn/stack.yaml:10,12,13 infra/main.tf:8,11,12",
 	"sbom":              ".github/workflows/ci.yml:11",
+	"treedelta -graph":  "web/index.js:2",
 	"window":            ".github/workflows/ci.yml:11",
 }
 
@@ -460,7 +461,7 @@ func leakTable(found map[string]bool) map[string]string {
 }
 
 func flagNote(args []string) string {
-	for _, f := range []string{"-values", "-rows", "-tree", "-export", "-declarations", "-skeleton"} {
+	for _, f := range []string{"-values", "-rows", "-tree", "-export", "-declarations", "-skeleton", "-graph"} {
 		if slices.Contains(args, f) {
 			return " " + f
 		}
