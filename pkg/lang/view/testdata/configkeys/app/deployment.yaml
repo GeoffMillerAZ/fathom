@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          image: app:1
+          env:
+            - {name: A1, valueFrom: {configMapKeyRef: {name: static, key: LOG_LEVEL}}}
+            - {name: A2, valueFrom: {configMapKeyRef: {name: static, key: MISSING}}}
+            - {name: A3, valueFrom: {configMapKeyRef: {name: static, key: GONE, optional: true}}}
+            - {name: A4, valueFrom: {secretKeyRef: {name: credentials, key: DB_PASSWORD}}}
+            - {name: A5, valueFrom: {configMapKeyRef: {name: generated, key: MODE}}}
+            - {name: A6, valueFrom: {configMapKeyRef: {name: generated, key: DB_PASSWORD}}}
+            - {name: A7, valueFrom: {configMapKeyRef: {name: from-env, key: ANY}}}
+            - {name: A8, valueFrom: {configMapKeyRef: {name: absent, key: ANY}}}
+            - {name: A9, valueFrom: {secretKeyRef: {name: generated-secret, key: api-token}}}
+      volumes:
+        - name: files
+          configMap:
+            name: generated
+            items:
+              - {key: settings.ini, path: a}
+              - {key: renamed.conf, path: b}
+              - {key: nope.ini, path: c}
+        - name: all
+          projected:
+            sources:
+              - configMap:
+                  name: static
+                  items:
+                    - {key: blob, path: d}

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: written
+data:
+  A: a
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: patched-in
+data:
+  B: b

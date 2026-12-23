@@ -1,0 +1,19 @@
+[
+  "app/deployment.yaml:12 configmap-key LOG_LEVEL declared",
+  "app/deployment.yaml:13 configmap-key MISSING undeclared",
+  "app/deployment.yaml:14 configmap-key GONE undeclared",
+  "app/deployment.yaml:15 secret-key DB_PASSWORD declared",
+  "app/deployment.yaml:16 configmap-key MODE declared",
+  "app/deployment.yaml:17 configmap-key DB_PASSWORD declared",
+  "app/deployment.yaml:18 configmap-key ANY undeclared",
+  "app/deployment.yaml:20 secret-key api-token declared",
+  "app/deployment.yaml:24 configmap-key nope.ini undeclared",
+  "app/deployment.yaml:24 configmap-key renamed.conf declared",
+  "app/deployment.yaml:24 configmap-key settings.ini declared",
+  "app/deployment.yaml:33 configmap-key blob declared",
+  "overlay/cronjob.yaml:16 configmap-key B declared",
+  "overlay/cronjob.yaml:17 configmap-key A declared",
+  "overlay/cronjob.yaml:18 configmap-key B undeclared",
+  "plain/one.yaml:10 configmap-key A declared",
+  "renamed/patch.yaml:9 configmap-key B declared"
+]

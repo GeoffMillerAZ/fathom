@@ -140,14 +140,18 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 		"\n          env:\n            - name: TOKEN\n              "+s.plant("forge-token", "value: %s")+
 		"\n            - name: DB_PASSWORD"+v+"\n              "+s.plant("cloud-key", "value: %s")+
 		"\n            - name: "+s.plant("high-entropy", "%s=x")+"\n              value: x\n          envFrom:\n            - secretRef:\n                name: app-env"+
-		"\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: s\nstringData:\n  "+s.plant("cloud-key", "key"+v+": %s")+"\n")
+		"\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: s\nstringData:\n  "+s.plant("cloud-key", "key"+v+": %s")+
+		// The config key check (LP2-59a): credential-shaped key names are printed and their values are not.
+		"\n  "+s.plant("forge-token", "api-token: %s")+"\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: reader\nspec:\n  containers:\n    - name: c\n      image: c:1\n      env:\n"+
+		"        - {name: A, valueFrom: {secretKeyRef: {name: s, key: api-token}}}\n        - {name: B, valueFrom: {secretKeyRef: {name: c, key: DB_PASSWORD}}}\n")
 	s = at("helm")
 	add("helm", "chart/Chart.yaml", "apiVersion: v2\nname: chart\nversion: 0.1.0\ndependencies:\n  - name: dep\n    version: 1.0.0\n    "+s.bare("repository: ", "https", "charts.example.test")+"\n")
 	add("helm", "chart/values.yaml", s.plant("cloud-key", "apiKey"+v+": %s")+"\n"+s.plant("high-entropy", "blob"+v+": %s")+"\n"+s.bare("dsn"+v+": ", "postgres", "db.example.test/app")+"\n")
 	add("helm", "chart/templates/cm.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ .Release.Name }}\ndata:\n  "+s.ent("k"+v+": {{ default ")+" .Values.blob }}\n")
 	s = at("kustomize")
 	add("kustomize", "k8s/kustomization.yaml", "resources:\n  - deployment.yaml\n  - "+s.bare("", "https", "git.example.test/base")+"\nimages:\n  - name: app\n    "+s.plant("high-entropy", "newTag: %s")+
-		"\nconfigMapGenerator:\n  - name: c\n    literals:\n      - "+s.plant("cloud-key", "API_KEY"+v+"=%s")+"\n")
+		"\nconfigMapGenerator:\n  - name: c\n    literals:\n      - "+s.plant("cloud-key", "API_KEY"+v+"=%s")+
+		"\nsecretGenerator:\n  - name: c\n    literals:\n      - "+s.plant("forge-token", "DB_PASSWORD=%s")+"\n")
 	s = at("terraform")
 	add("terraform", "infra/main.tf", "variable \"token\" {\n  "+s.tok("default = ")+"\n}\nlocals {\n  "+s.str("key"+v+" = ")+"\n}\nmodule \"net\" {\n  "+s.url("source = ", "git::https", "git.example.test/net.git")+
 		"\n}\nresource \"aws_db_instance\" \"db\" {\n  "+s.ent("password = ")+"\n  "+s.url("endpoint"+v+" = ", "postgres", "db.example.test/app")+"\n}\noutput \"o\" {\n  "+s.plant("cloud-key", `value = "%s"`)+"\n  sensitive = true\n}\n")
@@ -315,7 +319,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 // secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
 // LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29 k8s/kustomization.yaml:3,6,10 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 Cargo.toml:6 Dockerfile:1,2,3,4,5,6 README.md:3,5 app/main.py:2,5,6,7 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 infra/main.tf:2,5,8,11,12,15 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/app.cpp:2,3,4,5 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",

@@ -135,6 +135,7 @@ func readK8sDoorObject(out *DocResult, root *yaml.Node, document k8sDoc, offset 
 		k8sDoorExpressionNote(out, line)
 	})
 	readK8sEnvironment(out, root, kind, owner, offset)
+	readK8sConfigKeys(out, root, kind, document.APIVersion, owner, offset)
 	return owner
 }
 

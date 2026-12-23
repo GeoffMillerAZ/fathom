@@ -44,6 +44,7 @@ type k8sSiteKey struct {
 
 func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	sites := k8sLinkSites(file)
+	checks := configKeyChecks(file, byPath, sites)
 	if len(sites) == 0 {
 		return out
 	}
@@ -69,7 +70,7 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			continue
 		}
 		row := Link{Family: "kubernetes", Edge: site.edge, From: LinkEnd{Path: file.Path, Key: id.entity},
-			Strategy: "entity-name", Line: site.line, Status: "unknown"}
+			Strategy: "entity-name", Line: site.line, Status: "unknown", Checks: checks[id]}
 		isSelector := site.edge == "selects" || strings.HasSuffix(site.edge, "-selector")
 		if isSelector {
 			row.Strategy = "label-selector"

@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: static
+data:
+  LOG_LEVEL: info
+binaryData:
+  blob: eA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: credentials
+stringData:
+  DB_PASSWORD: x
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: patched
+data:
+  A: a

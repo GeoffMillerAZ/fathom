@@ -1,0 +1,18 @@
+resources:
+  - deployment.yaml
+  - config.yaml
+configMapGenerator:
+  - name: generated
+    literals:
+      - MODE=fast
+      - DB_PASSWORD=x
+    files:
+      - settings.ini
+      - renamed.conf=settings.ini
+  - name: from-env
+    envs:
+      - app.env
+secretGenerator:
+  - name: generated-secret
+    literals:
+      - api-token=x

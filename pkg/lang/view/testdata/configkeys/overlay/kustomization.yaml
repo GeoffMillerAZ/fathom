@@ -1,0 +1,5 @@
+resources:
+  - cronjob.yaml
+  - config.yaml
+patches:
+  - path: patch.yaml

@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: remounted
+spec:
+  template:
+    spec:
+      containers:
+        - name: c
+          env:
+            - {name: A, valueFrom: {configMapKeyRef: {name: remounted, key: A}}}
+      volumes:
+        - {name: v, configMap: {name: remounted, items: [{key: A, path: a}]}}

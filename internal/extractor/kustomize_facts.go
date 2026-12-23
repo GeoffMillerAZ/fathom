@@ -104,6 +104,7 @@ func readKustomizeDeclarations(src []byte, out *DocResult) {
 	}
 	m.strategicPatches(root, false)
 	m.list(root, "replacements", m.replacement)
+	m.configKeys(root)
 }
 
 func (m kustomizeDeclarations) list(root *docNode, field string, apply func(string, *docNode)) {

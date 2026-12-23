@@ -1,0 +1,5 @@
+resources:
+  - pod.yaml
+  - config.yaml
+patches:
+  - path: patch.yaml

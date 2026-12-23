@@ -1,0 +1,9 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: remounted
+spec:
+  template:
+    spec:
+      volumes:
+        - {name: v, configMap: {name: elsewhere}}

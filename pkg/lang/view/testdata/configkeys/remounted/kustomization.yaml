@@ -1,0 +1,5 @@
+resources:
+  - config.yaml
+  - deployment.yaml
+patches:
+  - path: patch.yaml

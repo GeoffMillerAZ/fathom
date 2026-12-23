@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: moved
+spec:
+  containers:
+    - name: c
+      env:
+        - {name: D1, valueFrom: {configMapKeyRef: {name: patched-in, key: B}}}

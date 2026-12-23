@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: moved
+spec:
+  containers:
+    - name: c
+      image: c:1
+      env:
+        - {name: D1, valueFrom: {configMapKeyRef: {name: written, key: A}}}
+---
+apiVersion: example.test/v1
+kind: Rollout
+metadata:
+  name: custom
+spec:
+  template:
+    spec:
+      containers:
+        - name: c
+          image: c:1
+          env:
+            - {name: E1, valueFrom: {configMapKeyRef: {name: written, key: A}}}

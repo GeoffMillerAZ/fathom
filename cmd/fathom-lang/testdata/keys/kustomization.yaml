@@ -46,6 +46,9 @@
     "name": "web"
    },
    "patch": "- op: replace\n  path: /spec/replicas\n  value: 2\n"
+  },
+  {
+   "path": "q.yaml"
   }
  ],
  "patchesJson6902": [
@@ -190,6 +193,30 @@
       "metadata.name"
      ]
     }
+   ]
+  }
+ ],
+ "configMapGenerator": [
+  {
+   "name": "settings",
+   "namespace": "prod",
+   "literals": [
+    "A=1"
+   ],
+   "envs": [
+    "a.env"
+   ]
+  }
+ ],
+ "secretGenerator": [
+  {
+   "name": "settings",
+   "namespace": "prod",
+   "literals": [
+    "A=1"
+   ],
+   "envs": [
+    "a.env"
    ]
   }
  ]
