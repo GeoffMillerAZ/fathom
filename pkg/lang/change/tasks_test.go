@@ -155,3 +155,30 @@ func masked(src []byte, task MaskTask) []byte {
 	}
 	return out
 }
+
+// A tested function of a build-constrained file is left out with its reason, also where every file of the folder is
+// constrained. A dot import hides which names a body takes from it.
+func TestListMaskTasksNeverDropsATestedFunctionSilently(t *testing.T) {
+	fsys := fstest.MapFS{
+		"go.mod":            {Data: []byte("module m\n")},
+		"a.go":              {Data: []byte("//go:build unix\n\npackage a\n\nfunc F() {}\n")},
+		"a_test.go":         {Data: []byte("package a\nimport \"testing\"\nfunc TestF(t *testing.T) { F() }\n")},
+		"c/c_linux.go":      {Data: []byte("package c\n\nfunc H() {}\n")},
+		"c/c_linux_test.go": {Data: []byte("package c\nimport \"testing\"\nfunc TestH(t *testing.T) { H() }\n")},
+		"c/gen.go":          {Data: []byte("//go:build ignore\n\npackage main\n\nfunc main() {}\n")},
+		"b/b.go":            {Data: []byte("package b\n\nimport . \"strings\"\n\nfunc G() string { return ToUpper(\"a\") }\n")},
+		"b/b_test.go":       {Data: []byte("package b\nimport \"testing\"\nfunc TestG(t *testing.T) { G() }\n")},
+	}
+	got, err := ListMaskTasks(context.Background(), fsys, TaskLimits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var left []string
+	for _, l := range got.LeftOut {
+		left = append(left, l.Path+" "+l.Name+" "+l.Reason)
+	}
+	want := []string{"a.go F build-constrained", "b/b.go G import-name-unknown", "c/c_linux.go H build-constrained"}
+	if len(got.Tasks) != 0 || !slices.Equal(left, want) {
+		t.Errorf("tasks %+v, left out %q, want %q", got.Tasks, left, want)
+	}
+}

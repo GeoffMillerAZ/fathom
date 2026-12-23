@@ -573,7 +573,11 @@ func onlyImports(fset *token.FileSet, file *ast.File, quals []*ast.Ident, decls 
 			if s.Name != nil {
 				name = s.Name.Name
 			}
-			if name == "_" || name == "." {
+			// A dot import gives no name to look for, so whether the masked file still uses it is not known.
+			if name == "." {
+				return nil, false
+			}
+			if name == "_" {
 				continue
 			}
 			known[name] = true
@@ -615,8 +619,30 @@ func listDir(fset *token.FileSet, dir *goDir, self string, out *MaskTasks) {
 			cgo = cgo || spec.Path.Value == `"C"`
 		}
 	}
+	// Where every file is constrained, the tests still belong to the package.
+	// A main package file beside another package is a build-ignored program, so it is tried last.
+	for _, f := range dir.files {
+		if !f.test && pkg == "" && f.file.Name.Name != "main" {
+			pkg = f.file.Name.Name
+		}
+	}
+	for _, f := range dir.files {
+		if !f.test && pkg == "" {
+			pkg = f.file.Name.Name
+		}
+	}
 	decls, owners := packageNames(dir.files)
 	uses := readUses(dir.files, pkg, self)
+	// The tests of build-constrained files run in some builds only. They make no task, and they are why a function
+	// only they call is left out rather than untested.
+	var gated []goFile
+	for _, f := range dir.files {
+		if f.test && f.constrained {
+			f.constrained = false
+			gated = append(gated, f)
+		}
+	}
+	hidden := readUses(gated, pkg, self)
 	for _, f := range dir.files {
 		if f.test {
 			continue
@@ -629,9 +655,9 @@ func listDir(fset *token.FileSet, dir *goDir, self string, out *MaskTasks) {
 				continue
 			}
 			name, typ := fn.Name.Name, receiver(fn)
-			tests := uses.funcs[name]
+			tests, gatedTests := uses.funcs[name], hidden.funcs[name]
 			if fn.Recv != nil {
-				name, tests = typ+"."+name, uses.members[fn.Name.Name]
+				name, tests, gatedTests = typ+"."+name, uses.members[fn.Name.Name], hidden.members[fn.Name.Name]
 			}
 			at := fset.PositionFor(fn.Pos(), false).Line
 			leave := func(reason string) {
@@ -646,6 +672,8 @@ func listDir(fset *token.FileSet, dir *goDir, self string, out *MaskTasks) {
 				leave(leftNoBody)
 			case fn.Recv == nil && uses.unplaced[name]:
 				leave(leftImportPath)
+			case len(tests) == 0 && len(gatedTests) != 0:
+				leave(leftConstrained)
 			case len(tests) == 0:
 			case f.constrained:
 				leave(leftConstrained)
