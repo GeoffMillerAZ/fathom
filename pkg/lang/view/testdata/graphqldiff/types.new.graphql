@@ -1,0 +1,18 @@
+type Query { a: A  u: U  e: E }
+"""
+A described type.
+"""
+type A implements N & L { id: ID!  count: Float  added: String }
+interface N { id: ID! }
+interface L { id: ID! }
+interface M { id: ID! }
+type B { b: String }
+type C { c: String }
+union U = | A | C
+enum E {
+  "the first" ONE
+  THREE @deprecated(reason: "text")
+}
+interface Turns { x: Int }
+extend type A { late: String! }
+type Fresh { y: Int }

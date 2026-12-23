@@ -1,0 +1,19 @@
+type Query {
+  f(
+    int: Int = 1
+    float: Float = 1.0
+    id: ID = "1"
+    list: [String] = ["a"]
+    text: String = "two\nlines"
+    object: In = { a: 1, b: 2 }
+    filled: In = { a: 1, b: 2 }
+    kept: Color = RED
+    changed: Color = BLUE
+    removed: Int
+    gained: Int = 4
+    field: In = { a: 9 }
+  ): Int
+}
+input In { a: Int  b: Int = 2  c: String = "x" }
+input Other { n: Int = 2  s: String = "y" }
+enum Color { RED BLUE }

@@ -22,6 +22,17 @@ from the bytes the caller supplies.
 CONSTANTS
 
 const (
+	GraphQLBreaking  = "breaking"
+	GraphQLDangerous = "dangerous"
+	GraphQLSafe      = "safe"
+	GraphQLUnknown   = "unknown"
+	GraphQLCompared  = "compared"
+)
+    The class of a GraphQL schema change, and the states of a comparison.
+    Breaking and dangerous are the words of the GraphQL reference
+    implementation, graphql-js.
+
+const (
 	// LicenceWritten is a file with at least one SPDX tag.
 	LicenceWritten = "written"
 	// LicenceNoneWritten is a file read whole with no tag. It never says that the file has no licence.
@@ -557,6 +568,44 @@ type FindSymbolRow struct {
 	Symbol        lang.Symbol `json:"symbol"`
 }
     FindSymbolRow is one match row of find.
+
+type GraphQLChange struct {
+	Kind     string `json:"kind"`
+	Class    string `json:"class"`
+	Type     string `json:"type"`
+	Field    string `json:"field,omitempty"`
+	Argument string `json:"argument,omitempty"`
+	Member   string `json:"member,omitempty"`
+	OldLine  int    `json:"old_line,omitempty"`
+	NewLine  int    `json:"new_line,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+    GraphQLChange is one change. A directive's Type starts with @. Member is an
+    enum value, a union member, an interface or a directive location. A line is
+    absent on the side that does not write the thing. Reason says why Class is
+    unknown.
+
+type GraphQLDiff struct {
+	State   string          `json:"state"`
+	Unread  []GraphQLUnread `json:"unread,omitempty"`
+	Changes []GraphQLChange `json:"changes"`
+}
+    GraphQLDiff is the provisional comparison of two GraphQL schema documents.
+    Changes is null when State is unknown, and Unread then names each side that
+    was not read.
+
+func DiffGraphQLSchema(ctx context.Context, before, after []byte) GraphQLDiff
+    DiffGraphQLSchema compares two GraphQL schema documents and classes each
+    change by the rules of graphql-js. A change that touches a type its document
+    uses and does not define is unknown, because a schema may span files.
+    Descriptions, applied directives and the schema's root operation types are
+    not compared.
+
+type GraphQLUnread struct {
+	Side   string `json:"side"`
+	Reason string `json:"reason"`
+}
+    GraphQLUnread is one document that was not read: before or after, and why.
 
 type HeaderRow struct {
 	RowsVersion   int

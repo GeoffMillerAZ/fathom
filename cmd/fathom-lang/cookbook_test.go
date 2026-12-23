@@ -403,7 +403,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"mutants": "mutants", "dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config",
+	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config", "delta-graphql": "delta",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -690,20 +690,25 @@ exit "$rc"
 				}
 			}
 		}},
-		"links":                      {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
-		"link-operands":              {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
-		"inventory":                  {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
-		"treedelta":                  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
-		"resources":                  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
-		"pathfilters":                {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
-		"catalog-contract":           {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
-		"capabilities":               {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
-		"dialects":                   {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
-		"readability-rows":           {0, "rows", "jsonl", nil},
-		"schema":                     {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
-		"rollup-dependents":          {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
-		"window":                     {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
-		"delta":                      {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},
+		"links":             {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
+		"link-operands":     {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
+		"inventory":         {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
+		"treedelta":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
+		"resources":         {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
+		"pathfilters":       {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
+		"catalog-contract":  {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
+		"capabilities":      {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
+		"dialects":          {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
+		"readability-rows":  {0, "rows", "jsonl", nil},
+		"schema":            {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
+		"rollup-dependents": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
+		"window":            {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
+		"delta":             {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},
+		"delta-graphql": {0, "delta-graphql", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"kind": "FIELD_REMOVED"`) || !strings.Contains(out, `"class": "breaking"`) {
+				t.Errorf("delta-graphql: %s", out)
+			}
+		}},
 		"facts":                      {0, "facts", "json", func(t *testing.T, out, _ string) { checkCookbookFacts(t, root, out) }},
 		"sbom":                       {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSBOM(t, root, out) }},
 		"closure":                    {0, "closure", "json", func(t *testing.T, out, _ string) { checkCookbookClosure(t, root, out) }},

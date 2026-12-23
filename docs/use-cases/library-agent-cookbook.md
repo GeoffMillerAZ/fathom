@@ -487,6 +487,15 @@ git show HEAD:pkg/a.go | fathom-lang delta -path pkg/a.go - pkg/a.go
 
 **Unknown here.** `residuals` counts what the exact comparison could not cover, with the side counts (`reference`, `fact` and `unresolved` records are `outside-exact-scope`, here 2 references before and 3 after), so a count is an observation and not a claim of change. `partial` true means a snapshot was incomplete or skipped and the symbols were not compared (`partial-input`). Two snapshots in different dialects are `dialect-changed`, with no entries. Other dialects are not measured.
 
+`delta -schema` (provisional) compares two GraphQL schema documents instead, and classes each change `breaking`, `dangerous`, `safe` or `unknown` by the rules of graphql-js. Here the old document comes from a temporary file and the new one from standard input.
+
+```sh recipe=delta-graphql
+old=$(mktemp) && printf 'type Query { a: Int b: Int }\n' > "$old"
+printf 'type Query { a: String }\n' | fathom-lang delta -schema -path schema.graphql "$old" -
+```
+
+Each change names its `type` and `field` with `old_line` and `new_line`, and never a default's value. A change that touches a type its document uses and does not define is `unknown`, because a schema may span files. A syntax error makes `state` unknown with `changes` null and exits 1. Descriptions, applied directives and the schema's root operation types are not compared. The pinned grammar does not read `DIRECTIVE_DEFINITION` as a directive location, so such a file is a syntax error. The output validates against `fathom-lang schema delta-graphql`.
+
 ## 20. One document to write a policy check from
 
 `facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the declared language and tool versions, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given. `coverage` says for each resource file whether a missing resource may be stated.

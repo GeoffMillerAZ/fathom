@@ -1,0 +1,4 @@
+# name	repository	commit	file	revisions
+octokit	https://github.com/octokit/graphql-schema	35101cbbe5e9d8aaf38d8436a0d2db11c8e93c9e	schema.graphql	200
+metaphysics	https://github.com/artsy/metaphysics	6b8366385c6d0a92b0420f765ed363858238b17d	_schemaV2.graphql	250
+saleor	https://github.com/saleor/saleor	30e96205b5ec2045a8f298aea62f831a296eecfe	saleor/graphql/schema.graphql	250

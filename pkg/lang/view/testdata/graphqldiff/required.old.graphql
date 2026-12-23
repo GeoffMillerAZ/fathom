@@ -1,0 +1,19 @@
+type Query {
+  out(
+    loose: Int
+    strict: Int!
+    list: [Int!]
+    wrapped: [Int]!
+  ): String
+  nullable: String
+  required: String!
+  items: [String]
+  dropped(a: Int): String!
+}
+input I {
+  loose: Int
+  strict: Int!
+  list: [Int]
+  gone: Int
+  other: String!
+}

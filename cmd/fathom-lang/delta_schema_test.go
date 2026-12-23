@@ -1,0 +1,56 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestDeltaSchema(t *testing.T) {
+	root := t.TempDir()
+	for name, src := range map[string]string{
+		"old.graphql": "type Query {\n  a(x: String = \"secret-old\"): Int\n  b: Int\n}\n",
+		"new.graphql": "type Query {\n  a(x: String = \"secret-new\"): Int\n}\n",
+		"bad.graphql": "type Query {\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	valid := validator(t, "delta-graphql")
+
+	out, stderr, code := runCmd(t, "delta", "-schema", "-root", root, "old.graphql", "new.graphql")
+	if code != 0 || valid([]byte(out)) != nil {
+		t.Fatalf("delta -schema exit %d: %s %v\n%s", code, stderr, valid([]byte(out)), out)
+	}
+	for _, want := range []string{`"ARG_DEFAULT_VALUE_CHANGE"`, `"FIELD_REMOVED"`, `"old_line": 3`, `"state": "compared"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "secret") {
+		t.Errorf("output carries a default: %s", out)
+	}
+	if again, _, _ := runCmd(t, "delta", "-schema", "-root", root, "old.graphql", "new.graphql"); again != out {
+		t.Errorf("rerun differs:\n%s", again)
+	}
+
+	var piped, errw bytes.Buffer
+	if code := run(context.Background(), []string{"delta", "-schema", "-root", root, "-path", "new.graphql", "old.graphql", "-"},
+		strings.NewReader("type Query {\n  a(x: String = \"secret-new\"): Int\n}\n"), &piped, &errw); code != 0 || piped.String() != out {
+		t.Errorf("stdin exit %d: %s\n%s", code, errw.String(), piped.String())
+	}
+
+	for _, other := range []string{"bad.graphql", "absent.graphql"} {
+		out, _, code := runCmd(t, "delta", "-schema", "-root", root, "old.graphql", other)
+		if code != 1 || valid([]byte(out)) != nil || !strings.Contains(out, `"state": "unknown"`) || !strings.Contains(out, `"changes": null`) {
+			t.Errorf("%s: exit %d %v\n%s", other, code, valid([]byte(out)), out)
+		}
+		if strings.Contains(out, root) {
+			t.Errorf("%s: output carries the root: %s", other, out)
+		}
+	}
+}

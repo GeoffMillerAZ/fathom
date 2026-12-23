@@ -1,0 +1,23 @@
+type Query {
+  out(
+    loose: Int!
+    strict: Int
+    list: [Int]
+    wrapped: Int
+    need: Int!
+    has: Int! = 1
+    may: Int
+  ): String
+  nullable: String!
+  required: String
+  items: [String!]!
+  dropped: String!
+}
+input I {
+  loose: Int!
+  strict: Int
+  list: [Int!]
+  other: Int!
+  must: Boolean!
+  free: Boolean! = false
+}

@@ -28,7 +28,7 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
-//	    occurrences|annotate|dialects|keys]
+//	    occurrences|annotate|dialects|keys|delta-graphql]
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -90,7 +90,7 @@ const usage = `usage:
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR]
-  fathom-lang delta [-root DIR] [-path PATH] OLD NEW
+  fathom-lang delta [-root DIR] [-path PATH] [-schema] OLD NEW
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
@@ -112,7 +112,7 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys]
+                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys|delta-graphql]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -130,6 +130,8 @@ const usage = `usage:
 
 delta compares exact Go and Python symbol fingerprints and Markdown sections in OLD and NEW. Use -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
+With -schema (provisional) OLD and NEW are GraphQL schema documents, and each change reads breaking, dangerous, safe
+or unknown by the rules of graphql-js. An unread document makes the whole answer unknown and exits 1.
 
 extract reads each PATH (absolute, or relative to -root, default the working
 directory) and prints {"schema_version":1,"files":[{"path":...,"error":...,

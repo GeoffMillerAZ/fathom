@@ -1,0 +1,2 @@
+type Query { a: Int  b: ID  c: Float  d: Date }
+scalar Date

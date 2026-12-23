@@ -1,0 +1,4 @@
+type Query { a: Int }
+directive @gone on FIELD
+directive @d(a: Int, b: Int) repeatable on | FIELD | OBJECT
+directive @e(x: Int = 1) on FIELD

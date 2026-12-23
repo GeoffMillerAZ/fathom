@@ -1,0 +1,5 @@
+type Query { a: Int }
+directive @d(a: Int, c: Int!, o: Int) on FIELD | QUERY
+directive @e(x: Int = 2) repeatable on FIELD
+directive @fresh on FIELD
+directive @deprecated(reason: String) on FIELD_DEFINITION

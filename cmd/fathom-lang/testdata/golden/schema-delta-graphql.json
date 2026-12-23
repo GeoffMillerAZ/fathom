@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/delta-graphql.schema.json",
+  "title": "fathom-lang delta -schema document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "path": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "compared",
+        "unknown"
+      ]
+    },
+    "unread": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unread"
+      }
+    },
+    "changes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Change"
+      }
+    },
+    "before_error": {
+      "type": "string"
+    },
+    "after_error": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "path",
+    "state",
+    "changes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Unread": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "enum": [
+            "before",
+            "after"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "syntax_error",
+            "operations_only",
+            "duplicate_definition",
+            "too_large",
+            "unreadable"
+          ]
+        }
+      },
+      "required": [
+        "side",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Change": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[A-Z_]+$"
+        },
+        "class": {
+          "enum": [
+            "breaking",
+            "dangerous",
+            "safe",
+            "unknown"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "type": "string"
+        },
+        "argument": {
+          "type": "string"
+        },
+        "member": {
+          "type": "string"
+        },
+        "old_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "new_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "enum": [
+            "undefined_type",
+            "no_rule"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "class",
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

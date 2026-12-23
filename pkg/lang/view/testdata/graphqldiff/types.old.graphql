@@ -1,0 +1,11 @@
+type Query { a: A  u: U  e: E }
+type A implements N & M { id: ID!  gone: Int  count: Int }
+interface N { id: ID! }
+interface M { id: ID! }
+type B { b: String }
+type C { c: String }
+union U = A | B
+enum E { ONE TWO }
+type Dropped { x: Int }
+type Turns { x: Int }
+extend type A { late: String }

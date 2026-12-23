@@ -1,0 +1,54 @@
+{
+ "defaults": [
+  "ARG_DEFAULT_VALUE_CHANGE|Query|f|changed|",
+  "ARG_DEFAULT_VALUE_CHANGE|Query|f|field|",
+  "ARG_DEFAULT_VALUE_CHANGE|Query|f|removed|"
+ ],
+ "directives": [
+  "DIRECTIVE_ARG_REMOVED|@d||b|",
+  "DIRECTIVE_LOCATION_REMOVED|@deprecated|||ARGUMENT_DEFINITION",
+  "DIRECTIVE_LOCATION_REMOVED|@deprecated|||DIRECTIVE_DEFINITION",
+  "DIRECTIVE_LOCATION_REMOVED|@deprecated|||ENUM_VALUE",
+  "DIRECTIVE_LOCATION_REMOVED|@deprecated|||INPUT_FIELD_DEFINITION",
+  "DIRECTIVE_LOCATION_REMOVED|@d|||OBJECT",
+  "DIRECTIVE_REMOVED|@gone|||",
+  "DIRECTIVE_REPEATABLE_REMOVED|@d|||",
+  "REQUIRED_DIRECTIVE_ARG_ADDED|@d||c|"
+ ],
+ "required": [
+  "ARG_CHANGED_KIND|Query|out|loose|",
+  "ARG_CHANGED_KIND|Query|out|wrapped|",
+  "ARG_REMOVED|Query|dropped|a|",
+  "FIELD_CHANGED_KIND|I|list||",
+  "FIELD_CHANGED_KIND|I|loose||",
+  "FIELD_CHANGED_KIND|I|other||",
+  "FIELD_CHANGED_KIND|Query|required||",
+  "FIELD_REMOVED|I|gone||",
+  "OPTIONAL_ARG_ADDED|Query|out|has|",
+  "OPTIONAL_ARG_ADDED|Query|out|may|",
+  "OPTIONAL_INPUT_FIELD_ADDED|I|free||",
+  "REQUIRED_ARG_ADDED|Query|out|need|",
+  "REQUIRED_INPUT_FIELD_ADDED|I|must||"
+ ],
+ "scalars": [
+  "FIELD_CHANGED_KIND|Query|b||",
+  "FIELD_REMOVED|Query|a||",
+  "FIELD_REMOVED|Query|c||",
+  "FIELD_REMOVED|Query|d||",
+  "TYPE_REMOVED|Float|||",
+  "TYPE_REMOVED|ID|||",
+  "TYPE_REMOVED|Int|||"
+ ],
+ "types": [
+  "FIELD_CHANGED_KIND|A|count||",
+  "FIELD_REMOVED|A|gone||",
+  "IMPLEMENTED_INTERFACE_ADDED|A|||L",
+  "IMPLEMENTED_INTERFACE_REMOVED|A|||M",
+  "TYPE_ADDED_TO_UNION|U|||C",
+  "TYPE_CHANGED_KIND|Turns|||",
+  "TYPE_REMOVED_FROM_UNION|U|||B",
+  "TYPE_REMOVED|Dropped|||",
+  "VALUE_ADDED_TO_ENUM|E|||THREE",
+  "VALUE_REMOVED_FROM_ENUM|E|||TWO"
+ ]
+}
