@@ -342,6 +342,8 @@ Each entry has a `path`, a `status` (`added`, `removed`, `changed`, or a `moves`
 
 Add `-symbols` (provisional) to read both trees and get a `symbols` section for Go and Python. `moved` pairs a declaration its old file no longer holds with the one place in the new tree that has equal body, signature and context tokens. It claims equal tokens, never intent. `same`, `changed` and `uncompared` count the declarations still in their file. Every other one is in `unknown` with `no-equal-tokens`, `tie`, `no-body`, `no-fingerprint` or `unread-file`, and never reads deleted. `unread` names what was not read: one unread Go or Python file makes every candidate of that language `unread-file`.
 
+Add `-facts` (provisional) to read both trees and get a `facts` section. `changes` lists each added, removed or changed fact with its `path`, `entity`, `template`, `key` and both lines (0 on the absent side), never a value. Values are compared as a multiset, and one old and one new value under a key is a change. A rename is a removal and an addition. Read `facts.unknown` before saying a fact did not change: it names what was not compared and why.
+
 **Unknown here.** `complete` false (exit 1) says the delta is partial: `residuals` name each path it could not decide and the side and reason (`oversize`, `nested-repo`, `unreadable`, `not-regular`, `under-skip`), a root's `skipped` paths (such as `.git`) also make it false, and a root over the inventory limits is refused with nothing decided. A path in a residual is neither changed nor unchanged. A move is reported only when the identity is unique, so a copy with a changed twin is a `group`, not a move.
 
 ## 12. Which attributes of a Terraform resource are literal, and which are not known

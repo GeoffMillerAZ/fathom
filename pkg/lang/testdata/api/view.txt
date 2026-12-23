@@ -374,6 +374,47 @@ type DeltaRoot struct {
     DeltaRoot is the read evidence of one root: a refusal, the named skips and
     residuals as read, and, on request, the unchanged paths.
 
+type FactChange struct {
+	Path     string `json:"path"`
+	Entity   string `json:"entity"`
+	Template string `json:"template"`
+	Key      string `json:"key"`
+	Change   string `json:"change"`
+	OldLine  int    `json:"old_line"`
+	NewLine  int    `json:"new_line"`
+}
+    FactChange is one added, removed or changed fact. Key is the written key
+    with list indexes as "[]", Template the catalog template that covers it.
+    A line is 0 on the side that does not have the fact.
+
+type FactDelta struct {
+	Changes []FactChange  `json:"changes"`
+	Unknown []FactUnknown `json:"unknown"`
+}
+    FactDelta is the change between the facts of two trees. It names positions
+    and keys and never a value. No row under a path means nothing changed there
+    only when no unknown row covers it.
+
+func DiffFacts(oldFiles, newFiles []FileResult) FactDelta
+    DiffFacts compares the facts of two trees, file by file. A path in one slice
+    only is an added or a removed file, so the caller names an unread file with
+    its Err and never leaves it out. Values are compared as a multiset under the
+    entity and key, so an item inserted in a list marks no other item changed.
+    One old and one new value under a key is a change. A rename is a removal and
+    an addition.
+
+type FactUnknown struct {
+	Path     string `json:"path"`
+	Entity   string `json:"entity"`
+	Template string `json:"template"`
+	Reason   string `json:"reason"`
+}
+    FactUnknown is a fact family of a file that could not be compared. An empty
+    Template covers every family of the path, and a Template ending in ".*"
+    every key under it. Under image.* a Dockerfile may still list the changes of
+    the stages that were read. An empty Entity with a Template covers the whole
+    file.
+
 type FileIdentity struct {
 	Kind       string `json:"kind"`
 	Executable bool   `json:"executable,omitempty"`

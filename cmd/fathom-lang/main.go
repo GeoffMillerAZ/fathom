@@ -12,7 +12,7 @@
 //	fathom-lang links [-root DIR] [-family ID]
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
-//	fathom-lang treedelta [-list-unchanged] [-symbols] OLD NEW
+//	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] OLD NEW
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-package-record FILE] [-on-unknown refuse|widen]
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
@@ -91,7 +91,7 @@ const usage = `usage:
   fathom-lang delta [-root DIR] [-path PATH] OLD NEW
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
-  fathom-lang treedelta [-list-unchanged] [-symbols] OLD NEW
+  fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] OLD NEW
   fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
   fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests]
                     [-package-record FILE] [-on-unknown refuse|widen]
@@ -223,6 +223,9 @@ refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchange
 With -symbols (provisional) it also reads both trees and adds "symbols": Go and Python declarations moved between
 files by equal body, signature and context tokens, never intent. A symbol gone from its old file with no proven
 new place is unknown (no-equal-tokens, tie, no-body, no-fingerprint, unread-file), never deleted.
+With -facts (provisional) it also reads both trees and adds "facts": added, removed and changed facts per file,
+entity and catalog key template, with both lines (0 on the absent side) and no value. A fact that could not be
+compared is in facts.unknown with its reason. A rename is a removal and an addition.
 tree_digests.old and tree_digests.new name each root by a SHA-256 tree digest over its regular files and symlinks,
 with the root .git entry left out. A root with a refusal, residual or other skip, or one that cannot be read, has
 unknown with its reason in place of a digest.

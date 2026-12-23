@@ -21,6 +21,7 @@ type treeDeltaReport struct {
 	TreeDigests   treeDigests `json:"tree_digests"`
 	view.DeltaResult
 	Symbols *view.SymbolTrace `json:"symbols,omitempty"`
+	Facts   *view.FactDelta   `json:"facts,omitempty"`
 }
 
 // treeDigests names each root by lang.DigestTree. A side with no digest
@@ -44,6 +45,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("treedelta", flag.ContinueOnError)
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
 	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files (provisional)")
+	facts := flags.Bool("facts", false, "also compare the facts of the files that differ (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -52,12 +54,19 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	}
 	result, digests := treeDeltaRead(ctx, flags.Arg(0), flags.Arg(1), *listUnchanged, 0, true)
 	report := treeDeltaReport{SchemaVersion: schemaVersion, TreeDigests: digests, DeltaResult: result}
-	if *symbols {
-		trace, err := traceTreeSymbols(ctx, flags.Arg(0), flags.Arg(1), result)
+	if *symbols || *facts {
+		oldFiles, newFiles, err := readDeltaTrees(ctx, flags.Arg(0), flags.Arg(1), result)
 		if err != nil {
 			return err
 		}
-		report.Symbols = &trace
+		if *symbols {
+			trace := view.TraceMovedSymbols(oldFiles, newFiles)
+			report.Symbols = &trace
+		}
+		if *facts {
+			delta := view.DiffFacts(factSides(oldFiles, newFiles, result))
+			report.Facts = &delta
+		}
 	}
 	if err := writeJSON(out, report); err != nil {
 		return err
@@ -68,12 +77,12 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	return nil
 }
 
-// traceTreeSymbols reads both trees and traces the symbols that moved. A root
-// the delta refused is not read again and stays unread.
-func traceTreeSymbols(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (view.SymbolTrace, error) {
+// readDeltaTrees reads the files of both trees. A root the delta refused is
+// not read again and stays unread.
+func readDeltaTrees(ctx context.Context, oldPath, newPath string, delta view.DeltaResult) (oldFiles, newFiles []view.FileResult, err error) {
 	memory, err := parseSize(defaultMaxMemory)
 	if err != nil {
-		return view.SymbolTrace{}, err
+		return nil, nil, err
 	}
 	ctx, stop := supervisedInterrupt(ctx)
 	defer stop()
@@ -91,7 +100,60 @@ func traceTreeSymbols(ctx context.Context, oldPath, newPath string, delta view.D
 		files, _, _ := readTreeFiles(ctx, root, defaultTreeLimits(), memory)
 		return files
 	}
-	return view.TraceMovedSymbols(read(oldPath, delta.Old.Refused), read(newPath, delta.New.Refused)), nil
+	return read(oldPath, delta.Old.Refused), read(newPath, delta.New.Refused), nil
+}
+
+// factSides keeps the files the delta did not find equal. A path the delta did
+// not decide, and one it decided that was not read, is named unread on its
+// side, so it never reads as added or removed.
+func factSides(oldFiles, newFiles []view.FileResult, delta view.DeltaResult) ([]view.FileResult, []view.FileResult) {
+	var out [2][]view.FileResult
+	var read [2]map[string]view.FileResult
+	for i, files := range [2][]view.FileResult{oldFiles, newFiles} {
+		read[i] = map[string]view.FileResult{}
+		for _, file := range files {
+			read[i][file.Path] = file
+		}
+	}
+	keep := func(side int, path string) {
+		file, ok := read[side][path]
+		if !ok {
+			file = view.FileResult{Path: path, Err: "unread"}
+		}
+		out[side] = append(out[side], file)
+	}
+	for _, entry := range delta.Entries {
+		if entry.Old != nil {
+			keep(0, entry.Path)
+		}
+		if entry.New != nil {
+			keep(1, entry.Path)
+		}
+	}
+	// A move is a rename: a removal and an addition.
+	for _, move := range delta.Moves {
+		keep(0, move.From)
+		keep(1, move.To)
+	}
+	unread := func(path, reason string) {
+		for side := range out {
+			out[side] = append(out[side], view.FileResult{Path: path, Err: reason})
+		}
+	}
+	for _, residual := range delta.Residuals {
+		unread(residual.Path, residual.Reason)
+	}
+	for i, root := range [2]view.DeltaRoot{delta.Old, delta.New} {
+		if root.Refused != "" {
+			out[i] = append(out[i], view.FileResult{Path: ".", Err: root.Refused})
+		}
+		for _, skip := range root.Skipped {
+			if skip.Path != ".git" {
+				unread(skip.Path, skip.Reason)
+			}
+		}
+	}
+	return out[0], out[1]
 }
 
 // treeDelta opens both roots and compares them; zero workers takes the

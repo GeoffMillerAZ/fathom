@@ -1,0 +1,422 @@
+package view
+
+import (
+	"cmp"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+)
+
+// FactDelta is the change between the facts of two trees. It names positions
+// and keys and never a value. No row under a path means nothing changed there
+// only when no unknown row covers it.
+type FactDelta struct {
+	Changes []FactChange  `json:"changes"`
+	Unknown []FactUnknown `json:"unknown"`
+}
+
+// FactChange is one added, removed or changed fact. Key is the written key
+// with list indexes as "[]", Template the catalog template that covers it. A
+// line is 0 on the side that does not have the fact.
+type FactChange struct {
+	Path     string `json:"path"`
+	Entity   string `json:"entity"`
+	Template string `json:"template"`
+	Key      string `json:"key"`
+	Change   string `json:"change"`
+	OldLine  int    `json:"old_line"`
+	NewLine  int    `json:"new_line"`
+}
+
+// FactUnknown is a fact family of a file that could not be compared. An empty
+// Template covers every family of the path, and a Template ending in ".*"
+// every key under it. Under image.* a Dockerfile may still list the changes of
+// the stages that were read. An empty Entity with a Template covers the whole file.
+type FactUnknown struct {
+	Path     string `json:"path"`
+	Entity   string `json:"entity"`
+	Template string `json:"template"`
+	Reason   string `json:"reason"`
+}
+
+const (
+	factReference = "gha.uses.reference"
+	factPinClass  = "gha.uses.pin_class"
+)
+
+var listIndex = regexp.MustCompile(`\.[0-9]+(\.|$)`)
+
+// DiffFacts compares the facts of two trees, file by file. A path in one slice
+// only is an added or a removed file, so the caller names an unread file with
+// its Err and never leaves it out. Values are compared as a multiset under the
+// entity and key, so an item inserted in a list marks no other item changed.
+// One old and one new value under a key is a change. A rename is a removal and
+// an addition.
+func DiffFacts(oldFiles, newFiles []FileResult) FactDelta {
+	out := FactDelta{Changes: []FactChange{}, Unknown: []FactUnknown{}}
+	catalog, err := coverage.LoadFactCatalog()
+	if err != nil {
+		out.Unknown = append(out.Unknown, FactUnknown{Path: ".", Reason: "catalog-unreadable"})
+		return out
+	}
+	d := factDiffer{catalog: catalog, dialects: map[string]bool{}, out: &out}
+	for _, key := range catalog.Keys {
+		if key.Surface == coverage.SurfaceFact {
+			for _, dialect := range key.Dialects {
+				d.dialects[dialect] = true
+			}
+		}
+	}
+	pairs := map[string]*[2]*FileResult{}
+	for side, files := range [2][]FileResult{oldFiles, newFiles} {
+		for i := range files {
+			if pairs[files[i].Path] == nil {
+				pairs[files[i].Path] = &[2]*FileResult{}
+			}
+			pairs[files[i].Path][side] = &files[i]
+		}
+	}
+	for path, pair := range pairs {
+		d.file(path, pair)
+	}
+	slices.SortFunc(out.Changes, func(a, b FactChange) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Entity, b.Entity), cmp.Compare(a.Key, b.Key),
+			cmp.Compare(a.Change, b.Change), cmp.Compare(a.OldLine, b.OldLine), cmp.Compare(a.NewLine, b.NewLine))
+	})
+	slices.SortFunc(out.Unknown, func(a, b FactUnknown) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Entity, b.Entity),
+			cmp.Compare(a.Template, b.Template), cmp.Compare(a.Reason, b.Reason))
+	})
+	out.Unknown = slices.Compact(out.Unknown)
+	return out
+}
+
+type factDiffer struct {
+	catalog  *coverage.FactCatalog
+	dialects map[string]bool
+	out      *FactDelta
+}
+
+// fileCoverage is one side's record for every fact family of a file.
+func (d *factDiffer) fileCoverage(file *FileResult) coverage.Record {
+	record := coverage.Record{Scope: coverage.ScopeFile, Family: "facts", State: coverage.Vouched}
+	if file == nil {
+		return record
+	}
+	ground := func(code coverage.Code) { record.Grounds = append(record.Grounds, code) }
+	switch result := file.Result; {
+	case file.Err != "":
+		ground(coverage.Code(file.Err))
+	case result.Skipped != "":
+		ground(coverage.Code(result.Skipped))
+	case d.dialects[result.Dialect]:
+		if result.Incomplete {
+			ground(coverage.CodeIncomplete)
+		}
+		// A count with no positions is a grammar known to reject valid text
+		// (Dockerfile), which says nothing about the file. Its fact parser
+		// reports its own failures.
+		if result.SyntaxErrorCount > 0 && result.SyntaxErrors != nil {
+			ground(coverage.CodeSyntaxError)
+		}
+	}
+	return record
+}
+
+// holdsFacts is false for a file that was read by a dialect with no facts. A
+// file that was not read, for any reason, may hold facts.
+func (d *factDiffer) holdsFacts(file *FileResult) bool {
+	return file != nil && (file.Err != "" || file.Result.Skipped != "" || d.dialects[file.Result.Dialect])
+}
+
+func (d *factDiffer) file(path string, pair *[2]*FileResult) {
+	if !d.holdsFacts(pair[0]) && !d.holdsFacts(pair[1]) {
+		return
+	}
+	met := coverage.MeetCoverage(d.fileCoverage(pair[0]), d.fileCoverage(pair[1]))
+	if met.State != coverage.Vouched {
+		for _, code := range met.Grounds {
+			d.out.Unknown = append(d.out.Unknown, FactUnknown{Path: path, Reason: string(code)})
+		}
+		return
+	}
+	var sides [2]map[factGroup][]factValue
+	var gaps []FactUnknown
+	for i, file := range pair {
+		sides[i] = map[factGroup][]factValue{}
+		if file != nil {
+			sides[i] = factGroups(file.Result)
+			gaps = append(gaps, d.gaps(path, file.Result)...)
+		}
+	}
+	groups := map[factGroup]bool{}
+	for _, side := range sides {
+		for group := range side {
+			groups[group] = true
+		}
+	}
+	// A tag or branch leaves only the pin class unread, and the reference
+	// decides it. Equal references mean an equal pin class.
+	gaps = slices.DeleteFunc(gaps, func(gap FactUnknown) bool {
+		group := factGroup{gap.Entity, factReference}
+		return gap.Reason == "tag-or-branch" && slices.EqualFunc(sides[0][group], sides[1][group], sameValue)
+	})
+	d.out.Unknown = append(d.out.Unknown, gaps...)
+	// Where both sides leave as many stages unread, the stages that were read
+	// are still compared. factGroups holds the unread ones out.
+	if unreadStages(pair[0]) == unreadStages(pair[1]) {
+		gaps = slices.DeleteFunc(slices.Clone(gaps), func(gap FactUnknown) bool {
+			return gap.Template == imageGroup && dialectOf(pair) == "dockerfile"
+		})
+	}
+	for group := range groups {
+		if covered(gaps, group) {
+			continue
+		}
+		before, after := sides[0][group], sides[1][group]
+		template := group.key
+		if group.key != imageGroup {
+			entry, ok := d.catalog.Lookup(coverage.SurfaceFact, dialectOf(pair), strings.ReplaceAll(group.key, "[]", "0"))
+			if !ok {
+				d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, "", "unlisted-key"})
+				continue
+			}
+			template = entry.Template
+		}
+		if slices.ContainsFunc(slices.Concat(before, after), func(v factValue) bool { return strings.Contains(v.value, "***") }) {
+			if group.key == imageGroup {
+				template = "image.*"
+			}
+			d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, template, "value-withheld"})
+			continue
+		}
+		removed, added := unmatched(before, after)
+		row := func(key, template, change string, oldLine, newLine int) {
+			d.out.Changes = append(d.out.Changes, FactChange{path, group.entity, template, key, change, oldLine, newLine})
+		}
+		changed := len(removed) == 1 && len(added) == 1
+		if group.key != imageGroup {
+			if changed {
+				row(group.key, template, DeltaChanged, removed[0].line, added[0].line)
+				continue
+			}
+			for _, v := range removed {
+				row(group.key, template, DeltaRemoved, v.line, 0)
+			}
+			for _, v := range added {
+				row(group.key, template, DeltaAdded, 0, v.line)
+			}
+			continue
+		}
+		if changed {
+			was, is := removed[0].parts(), added[0].parts()
+			for _, key := range imageKeys {
+				if was[key] != is[key] {
+					row(key, key, DeltaChanged, removed[0].line, added[0].line)
+				}
+			}
+			continue
+		}
+		for _, v := range removed {
+			for key, part := range v.parts() {
+				if part != "" {
+					row(key, key, DeltaRemoved, v.line, 0)
+				}
+			}
+		}
+		for _, v := range added {
+			for key, part := range v.parts() {
+				if part != "" {
+					row(key, key, DeltaAdded, 0, v.line)
+				}
+			}
+		}
+	}
+}
+
+func dialectOf(pair *[2]*FileResult) string {
+	for _, file := range []*FileResult{pair[1], pair[0]} {
+		if file != nil && file.Result.Dialect != "" {
+			return file.Result.Dialect
+		}
+	}
+	return ""
+}
+
+type factGroup struct{ entity, key string }
+
+type factValue struct {
+	value string
+	line  int
+}
+
+func sameValue(a, b factValue) bool { return a.value == b.value }
+
+// The image keys describe one written reference, so they are matched as one
+// value: each key matched alone could pair the parts of two images.
+const imageGroup = "image.*"
+
+var imageKeys = []string{"image.digest", "image.pin_class", "image.registry", "image.repository", "image.tag", "image.value_class"}
+
+// parts splits a joined image value back into its keys.
+func (v factValue) parts() map[string]string {
+	out := map[string]string{}
+	for _, field := range strings.Split(v.value, "\x00") {
+		key, value, _ := strings.Cut(field, "\x01")
+		out[key] = value
+	}
+	return out
+}
+
+// fileOwners is the entities that stand for a whole file under a written
+// display name: a composite action is named by its "name".
+func fileOwners(result lang.Result) map[string]bool {
+	owners := map[string]bool{}
+	for _, symbol := range result.Symbols {
+		if symbol.Kind == "GHAActionDef" {
+			owners[symbol.Key] = true
+		}
+	}
+	return owners
+}
+
+// entityOf drops the entity where it is positional or spells a value: a
+// Dockerfile stage is numbered or named after its image, and a workflow or an
+// action is the one owner of its file under a display name.
+func entityOf(dialect string, owners map[string]bool, entity, key string) string {
+	if dialect == "dockerfile" || owners[entity] ||
+		strings.HasPrefix(key, "gha.workflow.") || strings.HasPrefix(key, "gha.workflow_call.") {
+		return ""
+	}
+	return entity
+}
+
+// factGroups collects the values of one file under entity and key, in line
+// order.
+func factGroups(result lang.Result) map[factGroup][]factValue {
+	out := map[factGroup][]factValue{}
+	images := map[factGroup]map[int][]string{}
+	unread, owners := unreadStageLines(result), fileOwners(result)
+	for _, fact := range result.Facts {
+		if unread[fact.Line] && slices.Contains(imageKeys, fact.Key) {
+			continue
+		}
+		// "gha.workflow_call" is itself a key, so it is tested as a prefix.
+		entity := entityOf(result.Dialect, owners, fact.Entity, fact.Key+".")
+		if slices.Contains(imageKeys, fact.Key) {
+			group := factGroup{entity, imageGroup}
+			if images[group] == nil {
+				images[group] = map[int][]string{}
+			}
+			images[group][fact.Line] = append(images[group][fact.Line], fact.Key+"\x01"+fact.Value)
+			continue
+		}
+		key := fact.Key
+		for listIndex.MatchString(key) {
+			key = listIndex.ReplaceAllString(key, "[]$1")
+		}
+		group := factGroup{entity, key}
+		out[group] = append(out[group], factValue{fact.Value, fact.Line})
+	}
+	for group, lines := range images {
+		for line, fields := range lines {
+			slices.Sort(fields)
+			out[group] = append(out[group], factValue{strings.Join(fields, "\x00"), line})
+		}
+	}
+	for _, values := range out {
+		slices.SortFunc(values, func(a, b factValue) int {
+			return cmp.Or(cmp.Compare(a.line, b.line), cmp.Compare(a.value, b.value))
+		})
+	}
+	return out
+}
+
+// unreadStageLines is the lines of the Dockerfile stages whose base was not
+// read.
+func unreadStageLines(result lang.Result) map[int]bool {
+	lines := map[int]bool{}
+	for _, u := range result.Unresolved {
+		if result.Dialect == "dockerfile" && u.Edge == "docker.from" {
+			lines[u.Line] = true
+		}
+	}
+	return lines
+}
+
+func unreadStages(file *FileResult) int {
+	if file == nil {
+		return 0
+	}
+	return len(unreadStageLines(file.Result))
+}
+
+// unmatched returns the values of each side that the other does not hold,
+// counting repeats.
+func unmatched(before, after []factValue) (removed, added []factValue) {
+	left := map[string]int{}
+	for _, v := range after {
+		left[v.value]++
+	}
+	matched := map[string]int{}
+	for _, v := range before {
+		if left[v.value] > 0 {
+			left[v.value]--
+			matched[v.value]++
+			continue
+		}
+		removed = append(removed, v)
+	}
+	for _, v := range after {
+		if matched[v.value] > 0 {
+			matched[v.value]--
+			continue
+		}
+		added = append(added, v)
+	}
+	return removed, added
+}
+
+// gaps names the families one side's unresolved rows leave unread.
+func (d *factDiffer) gaps(path string, result lang.Result) []FactUnknown {
+	var out []FactUnknown
+	owners := fileOwners(result)
+	for _, u := range result.Unresolved {
+		add := func(template string) {
+			out = append(out, FactUnknown{path, entityOf(result.Dialect, owners, u.From, u.Edge+"."), template, u.Reason})
+		}
+		switch {
+		case u.Edge == "docker.from", u.Edge == "runs":
+			add(imageGroup)
+		case u.Edge == factPinClass:
+			add(factPinClass)
+			if u.Reason != "tag-or-branch" {
+				add(factReference)
+			}
+		case strings.HasSuffix(u.Edge, ".permissions"):
+			add(u.Edge)
+			add(u.Edge + ".*")
+		default:
+			if entry, ok := d.catalog.Lookup(coverage.SurfaceFact, result.Dialect, u.Edge); ok {
+				add(entry.Template)
+			}
+		}
+	}
+	return out
+}
+
+// covered reports whether an unknown row speaks for the group.
+func covered(gaps []FactUnknown, group factGroup) bool {
+	return slices.ContainsFunc(gaps, func(gap FactUnknown) bool {
+		if gap.Entity != "" && gap.Entity != group.entity {
+			return false
+		}
+		if under, ok := strings.CutSuffix(gap.Template, "*"); ok && gap.Template != imageGroup {
+			return strings.HasPrefix(group.key, under)
+		}
+		return gap.Template == group.key
+	})
+}

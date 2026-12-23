@@ -170,7 +170,8 @@ func TestLangdistClosure(t *testing.T) {
 
 // HLP-1 (CH-D5, ESCALATE-26 Q1): the door's budget is pkg/lang's and does not grow. pkg/lang/view holds the
 // forbidden set out, and its closure is pkg/lang's closure plus view itself and nothing else, so a consumer of
-// view links one package more than a pkg/lang-only consumer. It imports pkg/lang, the standard library
+// view links one package more than a pkg/lang-only consumer, and LP2-72a adds the standard-library-only
+// pkg/lang/coverage for the fact catalog. It imports those, the standard library
 // and the manifest parsers below, which pkg/lang already links (LBU-6).
 func TestViewClosure(t *testing.T) {
 	const self = "github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -183,13 +184,15 @@ func TestViewClosure(t *testing.T) {
 	for _, p := range goListDeps(t, ".", "github.com/geoffmilleraz/fathom/pkg/lang") {
 		inDoor[p.ImportPath] = true
 	}
+	const coverage = "github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+	inDoor[coverage] = true
 	for _, p := range viewPkgs {
 		if p.ImportPath != self && !inDoor[p.ImportPath] {
 			t.Errorf("pkg/lang/view reaches %s, which pkg/lang does not: the door's package budget would grow", p.ImportPath)
 		}
 	}
 	if len(viewPkgs) != len(inDoor)+1 {
-		t.Errorf("pkg/lang/view links %d packages, want pkg/lang's %d plus itself", len(viewPkgs), len(inDoor))
+		t.Errorf("pkg/lang/view links %d packages, want pkg/lang's and coverage's %d plus itself", len(viewPkgs), len(inDoor))
 	}
 	cmd := exec.Command("go", "list", "-e", "-f", "{{join .Imports \"\\n\"}}", "./view")
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
@@ -199,7 +202,7 @@ func TestViewClosure(t *testing.T) {
 	}
 	for _, imp := range strings.Fields(string(out)) {
 		switch imp {
-		case "github.com/geoffmilleraz/fathom/pkg/lang",
+		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage,
 			"github.com/hashicorp/hcl/v2", "github.com/hashicorp/hcl/v2/hclsyntax", "github.com/zclconf/go-cty/cty",
 			"github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3":
 			continue
