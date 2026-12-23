@@ -248,7 +248,7 @@ func admittedPolicyFact(dialect, key string) bool {
 	switch key {
 	case "image.registry", "image.repository", "image.tag", "image.digest", "image.pin_class", "image.value_class":
 		return true
-	case "gha.uses.reference", "gha.uses.pin_class", "gha.workflow.permissions", "gha.job.permissions":
+	case "gha.uses.reference", "gha.uses.pin_class", "gha.workflow.permissions", "gha.job.permissions", "gha.script.expression":
 		return dialect == "github-actions"
 	}
 	for _, prefix := range []string{"gha.workflow.env", "gha.job.env", "gha.step."} {

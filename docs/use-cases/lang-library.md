@@ -122,6 +122,12 @@ fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
 fathom-lang catalog diff A[@VERSION] B[@VERSION]
 ```
 
+A `gha.script.expression` fact (provisional) gives the line of each `${{ }}` in a `run` script or an
+`actions/github-script` `script` input. Its entity is the step by position, such as `build/steps[2]`. Its value is one
+class. `untrusted:` names the entries of GitHub's list of contexts an outside person can write. `indirect` reads `env`,
+`steps`, `needs`, `inputs` or `matrix`, whose source is not followed, so it is not a safe verdict. `trusted` reads none
+of these. `unknown:` carries the reason. The fact states no severity and prints no other expression text.
+
 `facts`, `review`, `sbom` and `closure` carry a provisional `provenance`
 field. In `sbom` it is the `fathom:provenance` metadata property, and
 `closure -format dot` has none. It holds the reader identity, the binary digest

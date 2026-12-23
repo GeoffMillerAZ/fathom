@@ -516,7 +516,7 @@ Each change names its `type` and `field` with `old_line` and `new_line`, and nev
 
 ## 20. One document to write a policy check from
 
-`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references and permissions), the inventory, direct dependencies, the declared language and tool versions, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given. `coverage` says for each resource file whether a missing resource may be stated.
+`facts` (provisional) composes the source views into one JSON policy input: per-file written facts (image pins, workflow action references, permissions and the class of each expression pasted into a script), the inventory, direct dependencies, the declared language and tool versions, the link sites that stayed unknown and the Terraform and Kubernetes resources. Values of resources are withheld unless `-values` is given. `coverage` says for each resource file whether a missing resource may be stated.
 
 ```sh recipe=facts
 fathom-lang facts

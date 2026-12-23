@@ -362,3 +362,28 @@ func TestFactsKeepsDependenciesWhenOneTreePathIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestFactsAdmitsScriptExpressions(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, ".github", "workflows", "check.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	source := "on: issues\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo withheld-script-canary ${{ github.event.issue.title }}\n"
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, code := runCmd(t, "facts", "-root", root)
+	if code != 0 || stderr != "" || strings.Contains(out, "withheld-script-canary") {
+		t.Fatalf("facts exit %d: %s%s", code, stderr, out)
+	}
+	var report factsReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil || len(report.Files) != 1 {
+		t.Fatalf("facts report: %s (%v)", out, err)
+	}
+	if !slices.ContainsFunc(report.Files[0].Facts, func(fact lang.Fact) bool {
+		return fact.Key == "gha.script.expression" && fact.Line == 6 && fact.Value == "untrusted:github.event.issue.title"
+	}) {
+		t.Fatalf("no script expression fact: %+v", report.Files[0].Facts)
+	}
+}

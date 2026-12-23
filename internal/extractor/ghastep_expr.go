@@ -41,20 +41,25 @@ func validGHAStepInterpolations(source string, condition bool) bool {
 		if !found {
 			return true
 		}
-		end, quoted := -1, false
-		for i := 0; i+1 < len(body); i++ {
-			if body[i] == '\'' {
-				quoted = !quoted
-			} else if !quoted && body[i:i+2] == "}}" {
-				end = i
-				break
-			}
-		}
+		end := ghaExpressionEnd(body)
 		if end < 0 || !validGHAStepExpression(body[:end], condition) {
 			return false
 		}
 		source = body[end+2:]
 	}
+}
+
+// ghaExpressionEnd is the offset of the closing braces outside a string, or -1.
+func ghaExpressionEnd(body string) int {
+	quoted := false
+	for i := 0; i+1 < len(body); i++ {
+		if body[i] == '\'' {
+			quoted = !quoted
+		} else if !quoted && body[i:i+2] == "}}" {
+			return i
+		}
+	}
+	return -1
 }
 
 type ghaStepExpression struct {

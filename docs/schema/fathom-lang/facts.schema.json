@@ -325,6 +325,7 @@
         "status": {
           "enum": [
             "linked",
+            "candidate",
             "unknown"
           ]
         },
@@ -370,7 +371,10 @@
         {
           "properties": {
             "status": {
-              "const": "linked"
+              "enum": [
+                "linked",
+                "candidate"
+              ]
             },
             "to": {
               "$ref": "#/$defs/Endpoint"
