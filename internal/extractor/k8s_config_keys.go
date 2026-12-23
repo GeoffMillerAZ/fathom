@@ -140,6 +140,11 @@ func (r *k8sEnvReader) keyRef(kind string, nameNode, keyNode, optional *yaml.Nod
 }
 
 func (r *k8sEnvReader) declaredKeys(root *yaml.Node) {
+	// The token controller writes token, ca.crt and namespace into this type,
+	// so the written keys are not all of them.
+	if name, value := k8sYEntry(root, "type"); k8sYScalar(value) == "kubernetes.io/service-account-token" {
+		r.fact(k8sConfigKeyOpaque, "controller-written", name.Line+r.offset)
+	}
 	for _, field := range []string{"data", "binaryData", "stringData"} {
 		name, value := k8sYEntry(root, field)
 		data := yamlResolve(value)
@@ -186,6 +191,9 @@ func (m kustomizeDeclarations) generatorKeys(prefix string, node *docNode) {
 		} else if value != nil {
 			opaque("unreadable")
 		}
+	}
+	if value := node.get("type"); value != nil && value.scalar == "kubernetes.io/service-account-token" {
+		opaque("controller-written")
 	}
 	if value := node.get("behavior"); value != nil && value.scalar != "create" && value.scalar != "replace" && value.scalar != "" {
 		opaque("behavior")

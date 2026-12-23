@@ -57,6 +57,8 @@ func TestConfigKeyChecks(t *testing.T) {
 		"renamed/pod.yaml:10 configmap-key A unknown",
 		"replaced/deployment.yaml:11 configmap-key A unknown",
 		"replacing/deployment.yaml:11 configmap-key A unknown",
+		"token/pod.yaml:21 secret-key token unknown",
+		"tokengen/pod.yaml:13 secret-key token unknown",
 	}
 	got := configKeyRows(t, "testdata/configkeys")
 	if !slices.Equal(got, want) {

@@ -1,0 +1,7 @@
+resources: [pod.yaml]
+secretGenerator:
+  - name: robot
+    type: kubernetes.io/service-account-token
+    options:
+      annotations:
+        kubernetes.io/service-account.name: robot
