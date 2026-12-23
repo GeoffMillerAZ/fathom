@@ -34,7 +34,7 @@ func suppressNonlocalComposeContexts(result *DocResult) {
 		switch {
 		case fact.Key == "compose.build.context_class" && (fact.Value == "unknown" || fact.Value == "expression"):
 			nonlocal[fact.Entity] = true
-		case fact.Key == "compose.build.context" && (composeRootedPath(fact.Value) || composeRemoteContext(fact.Value)):
+		case fact.Key == "compose.build.context" && (composeRootedPath(fact.Value) || composeRemoteBuild(fact.Value)):
 			nonlocal[fact.Entity] = true
 		}
 	}
@@ -102,6 +102,10 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		}
 		if build := composeField(c, "build"); build != nil {
 			readComposeBuild(result, ranges, relPath, name, build, composeRawField(c, "build"), aliased)
+		} else if composeMergedField(c, "build") {
+			merge := composeMergeKey(c)
+			composeFact(result, name, "compose.build.context_class", "unknown", merge.Line)
+			composeUnknown(result, name, "compose.build.context", "merged-configuration", merge.Line)
 		}
 		if depends := composeField(c, "depends_on"); depends != nil {
 			readComposeDepends(result, name, depends)
@@ -281,7 +285,7 @@ func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner stri
 		composeFact(result, owner, contextKey+"_class", "unknown", build.Line)
 		composeUnknown(result, owner, "compose.build", "unsupported-build-shape", build.Line)
 	}
-	if context == "" || dockerfile == "" || composeRemoteContext(context) ||
+	if context == "" || dockerfile == "" || composeRemoteBuild(context) ||
 		composeRootedPath(context) || composeRootedPath(dockerfile) {
 		return
 	}
@@ -295,6 +299,12 @@ func readComposeBuild(result *DocResult, ranges *yamlRanger, relPath, owner stri
 
 func composeRemoteContext(value string) bool {
 	return strings.Contains(value, "://") || strings.HasPrefix(value, "git@")
+}
+
+// composeRemoteBuild also reads a github.com/ prefix as a Git build context.
+// ./github.com/ is local.
+func composeRemoteBuild(value string) bool {
+	return composeRemoteContext(value) || strings.HasPrefix(value, "github.com/")
 }
 
 func composeRootedPath(value string) bool {
@@ -354,7 +364,7 @@ func readComposePath(result *DocResult, owner, key string, node *yaml.Node, defa
 		composeUnknown(result, owner, key, "interpolation", node.Line)
 	default:
 		composeFact(result, owner, key, node.Value, node.Line)
-		if op != nil && !(strings.HasSuffix(key, ".context") && composeRemoteContext(node.Value)) {
+		if op != nil && !(strings.HasSuffix(key, ".context") && composeRemoteBuild(node.Value)) {
 			fact := &result.Facts[len(result.Facts)-1]
 			if op.aliased {
 				fact.RangeWithheld = RangeAlias

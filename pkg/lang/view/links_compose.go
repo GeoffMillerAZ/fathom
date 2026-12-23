@@ -47,6 +47,10 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 				overridden := composeOverrideFile(file.Path) && (context.Value == "defaulted" || dockerfile.Value == "defaulted")
 				link.Reason = composeSourceReason(file, base, name, context.Value, dockerfile.Value, target,
 					overridden || merged[service]["compose.build.context"] || merged[service]["compose.build.dockerfile"])
+				// Only a build context takes this prefix as a Git repository.
+				if link.Reason == "" && strings.HasPrefix(base, "github.com/") {
+					link.Reason = "remote"
+				}
 				if link.Reason == "" {
 					link.To, link.Reason = composeBuildTarget(byPath, target)
 				}
