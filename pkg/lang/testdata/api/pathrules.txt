@@ -1,7 +1,11 @@
 package pathrules // import "github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 
-Package pathrules is provisional: it matches GitHub CODEOWNERS patterns against
-repository paths and says which rule wins. It imports the standard library only.
+Package pathrules is provisional: it matches GitHub CODEOWNERS and .gitignore
+patterns against repository paths and says which line decides. It imports the
+standard library only.
+
+MatchIgnored follows git's own rules for .gitignore files. What follows here is
+CODEOWNERS.
 
 Patterns follow GitHub's CODEOWNERS semantics, which are gitignore's anchoring
 rules:
@@ -23,6 +27,12 @@ the line is reported by Unsupported with its line number.
 Inline comments and full-line comments are skipped.
 
 CONSTANTS
+
+const (
+	StatusIgnored    = "ignored"
+	StatusNotIgnored = "not-ignored"
+)
+    The statuses of an IgnoreAnswer. StatusUnknown is the third.
 
 const (
 	StatusOwned        = "owned"
@@ -76,6 +86,39 @@ func (f *File) Rules() []Rule
 func (f *File) Unsupported() []Unsupported
     Unsupported returns the lines that are not evaluated, in file order.
     The slice is a copy.
+
+type IgnoreAnswer struct {
+	Path   string `json:"path"`
+	Status string `json:"status"`
+	File   string `json:"file,omitempty"`
+	Line   int    `json:"line,omitempty"`
+	Reason string `json:"reason,omitempty"` // why the status is unknown
+}
+    IgnoreAnswer says whether the .gitignore files of the tree ignore one path.
+    File and Line name the deciding pattern, or the one behind an unknown.
+    A not-ignored answer with a line was decided by a negation. Whether git
+    tracks the path is not known.
+
+type IgnoreGap struct {
+	File   string `json:"file"`
+	Line   int    `json:"line,omitempty"`
+	Reason string `json:"reason"`
+}
+    IgnoreGap is an ignore file, or with Line set one of its lines, that is not
+    evaluated.
+
+type IgnoredReport struct {
+	NotRead     []string       `json:"not_read"` // what git may also use
+	Unsupported []IgnoreGap    `json:"unsupported"`
+	Paths       []IgnoreAnswer `json:"paths"`
+}
+    IgnoredReport is the answer of MatchIgnored.
+
+func MatchIgnored(tree fs.FS, paths ...string) IgnoredReport
+    MatchIgnored says for each path, sorted and without repeats, whether the
+    .gitignore files from the root of tree down to the path ignore it, matching
+    with case. A trailing slash says the path is a directory. The user's global
+    excludes, .git/info/exclude, git's configuration and its index are not read.
 
 type Owner struct {
 	Kind   string `json:"kind"`             // "handle" or "email"

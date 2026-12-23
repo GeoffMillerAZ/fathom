@@ -160,6 +160,7 @@ var schemaNames = []string{
 	"lockfile",
 	"agent-config",
 	"owners",
+	"ignored",
 	"serve",
 	"dossier",
 	"mutants",

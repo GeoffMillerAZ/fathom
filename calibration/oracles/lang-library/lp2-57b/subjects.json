@@ -1,0 +1,8 @@
+[
+  {"repository": "git/git", "revision": "dec13ab65fd1479d0d70a320aeac692fd289dcf2"},
+  {"repository": "godotengine/godot", "revision": "1d0a6fe97e8e19781f4915dafa6f745f795ce73e"},
+  {"repository": "grpc/grpc", "revision": "90197fab37330fb3d67e16abccb52d69b801cc63"},
+  {"repository": "microsoft/vscode", "revision": "c9bc07416343dc4624189dd8c7bc738c98f7616d"},
+  {"repository": "nodejs/node", "revision": "9f404b4d96e6a4705d44b8f9f457038c105cf1c7"},
+  {"repository": "vercel/next.js", "revision": "d03fbbe612dad27b812f038a835976287f44757b"}
+]

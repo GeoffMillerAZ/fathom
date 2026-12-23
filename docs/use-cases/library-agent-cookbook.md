@@ -1071,6 +1071,18 @@ A `status` is `owned`, `no-rule`, `rule-without-owner` or `unknown`. Handles are
 
 **Unknown here.** A line with syntax that is not evaluated, such as `!`, `[...]` or a backslash, makes a path `unknown` unless a later rule matches it. So does a rule that matches and has an owner that is neither a handle nor an address. GitHub does not say whether `src/x*` owns the files under a directory it matches, so those read `unknown`. Any unknown path makes the exit 1. Whether a handle exists or has write access is not checked.
 
+## Whether git ignores a path
+
+`ignored` (provisional) reads every `.gitignore` from `-root` down to each path and says whether one ignores it, with no git binary. Give the repository root as `-root`. A trailing slash says a path is a directory.
+
+```sh recipe=ignored
+d=$(mktemp -d) && printf '*.log\n!keep.log\n' > "$d/.gitignore" && fathom-lang ignored -root "$d" a.log keep.log main.go; code=$?; rm -rf "$d"; exit $code
+```
+
+A `status` is `ignored`, `not-ignored` or `unknown`. `file` and `line` name the deciding pattern. A `not-ignored` answer with a line was decided by a negation. A path under an ignored directory reads the directory's line.
+
+**Unknown here.** The user's global excludes, `.git/info/exclude`, git's configuration and its index are not read, and `not_read` says so. Matching is with case. Whether git tracks a path is not known. An unreadable ignore file or a pattern that is not evaluated makes the paths it could decide `unknown`. So does a missing path that only one of file or directory would ignore. Paths under a link or inside another repository are `unknown` too. Any unknown path makes the exit 1. The output validates against `fathom-lang schema ignored`.
+
 ## Cut a file into pieces that join back
 
 `segment` (provisional) partitions a Go, Python, TypeScript or Markdown file into header, symbol and gap regions, for a caller that indexes or edits a file one piece at a time.

@@ -341,6 +341,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"callkeys":     {r("callkeys", "-table", "env", "-root", root)},
 		"agent-config": {r("agent-config", "-root", root)},
 		"owners":       {r("owners", "-root", root, "main.go", "lib/lib.go")},
+		"ignored":      {r("ignored", "-root", root, "main.go", "lib/lib.go")},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"licences":     {r("licences", "-root", root)},
 		"mentions":     {r("mentions", "-root", root)},
@@ -689,6 +690,29 @@ func TestSeededSecretsInSignatureShape(t *testing.T) {
 		if strings.Contains(out, "signature_shape_fingerprint") || !strings.Contains(out, "signature_fingerprint") {
 			t.Errorf("%s: %s", name, out)
 		}
+	}
+}
+
+// The ignored verb is registered from its own file, so it has its reading here. Positions are printed. A
+// pattern and a comment are not.
+func TestSeededSecretsInIgnored(t *testing.T) {
+	var seeds []seed
+	s := seeder{"ignored", "", &seeds}
+	key, token, password := s.plant("cloud-key", "%s"), s.plant("forge-token", "%s"), s.plant("url-userinfo", "%s")
+	for i := range seeds {
+		seeds[i].at = fmt.Sprintf(".gitignore:%d", i+1)
+	}
+	body := "# " + key + "\n" + token + "[\n!" + password + "\na\n"
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, _ := runCmd(t, "ignored", "-root", root, "a", "b")
+	if err := validateRows(validator(t, "ignored"), out); err != nil {
+		t.Error(err)
+	}
+	if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
+		t.Errorf("leaked: %v", got)
 	}
 }
 

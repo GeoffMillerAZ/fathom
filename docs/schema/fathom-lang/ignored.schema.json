@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/ignored.schema.json",
+  "title": "fathom-lang ignored (provisional)",
+  "description": "Whether the .gitignore files under the root ignore a path (provisional), and which line decides. The user's global excludes, .git/info/exclude and the index are not read, so whether git tracks a path is not known.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "not_read", "unsupported", "paths"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "not_read": {"type": "array", "items": {"type": "string"}, "description": "What git may also use and this answer does not."},
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "reason"],
+        "properties": {"file": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "reason": {"type": "string"}}
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "status"],
+        "properties": {
+          "path": {"type": "string"},
+          "status": {"enum": ["ignored", "not-ignored", "unknown"]},
+          "file": {"type": "string", "description": "The .gitignore that decided, or is behind an unknown."},
+          "line": {"type": "integer", "minimum": 1, "description": "The deciding line. On a not-ignored answer it is a negation."},
+          "reason": {"type": "string", "description": "Why the status is unknown."}
+        }
+      }
+    }
+  }
+}

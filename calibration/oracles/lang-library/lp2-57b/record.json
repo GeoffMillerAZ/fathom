@@ -1,0 +1,91 @@
+{
+ "reference": "git version 2.54.0 (Apple Git-157)",
+ "paths": 168125,
+ "probes": 20118,
+ "ignored": 11578,
+ "negated": 31454,
+ "deciding_patterns": 5850,
+ "nested_ignore_files": 515,
+ "unknown": 0,
+ "disagreements": 0,
+ "subjects": [
+  {
+   "repository": "git/git",
+   "revision": "dec13ab65fd1479d0d70a320aeac692fd289dcf2",
+   "paths": 6048,
+   "probes": 1167,
+   "ignored": 460,
+   "negated": 0,
+   "deciding_patterns": 358,
+   "nested_ignore_files": 36,
+   "unknown": 0,
+   "disagreements": 0,
+   "unknown_reasons": {}
+  },
+  {
+   "repository": "godotengine/godot",
+   "revision": "1d0a6fe97e8e19781f4915dafa6f745f795ce73e",
+   "paths": 15785,
+   "probes": 1285,
+   "ignored": 644,
+   "negated": 10,
+   "deciding_patterns": 327,
+   "nested_ignore_files": 14,
+   "unknown": 0,
+   "disagreements": 0,
+   "unknown_reasons": {}
+  },
+  {
+   "repository": "grpc/grpc",
+   "revision": "90197fab37330fb3d67e16abccb52d69b801cc63",
+   "paths": 11913,
+   "probes": 1049,
+   "ignored": 550,
+   "negated": 8,
+   "deciding_patterns": 245,
+   "nested_ignore_files": 39,
+   "unknown": 0,
+   "disagreements": 0,
+   "unknown_reasons": {}
+  },
+  {
+   "repository": "microsoft/vscode",
+   "revision": "c9bc07416343dc4624189dd8c7bc738c98f7616d",
+   "paths": 22344,
+   "probes": 589,
+   "ignored": 260,
+   "negated": 9,
+   "deciding_patterns": 132,
+   "nested_ignore_files": 32,
+   "unknown": 0,
+   "disagreements": 0,
+   "unknown_reasons": {}
+  },
+  {
+   "repository": "nodejs/node",
+   "revision": "9f404b4d96e6a4705d44b8f9f457038c105cf1c7",
+   "paths": 59979,
+   "probes": 1764,
+   "ignored": 854,
+   "negated": 30036,
+   "deciding_patterns": 534,
+   "nested_ignore_files": 57,
+   "unknown": 0,
+   "disagreements": 0,
+   "unknown_reasons": {}
+  },
+  {
+   "repository": "vercel/next.js",
+   "revision": "d03fbbe612dad27b812f038a835976287f44757b",
+   "paths": 52056,
+   "probes": 14264,
+   "ignored": 8810,
+   "negated": 1391,
+   "deciding_patterns": 4254,
+   "nested_ignore_files": 337,
+   "unknown": 0,
+   "disagreements": 0,
+   "unknown_reasons": {}
+  }
+ ]
+}

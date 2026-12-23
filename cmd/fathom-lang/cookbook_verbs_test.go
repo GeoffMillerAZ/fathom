@@ -21,6 +21,7 @@ var cookbookVerbRecipes = map[string]string{
 	"mutants":                "mutants",
 	"agent-config":           "agent-config",
 	"owners":                 "owners",
+	"ignored":                "ignored",
 	"at":                     "at-line",
 	"outline":                "outline",
 	"gitlab":                 "gitlab-pipeline",

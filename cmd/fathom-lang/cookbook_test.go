@@ -440,6 +440,7 @@ var schemaVerb = map[string]string{
 	"delta-graphql":       "delta",
 	"catalog-diff":        "catalog",
 	"owners":              "owners",
+	"ignored":             "ignored",
 	"compat":              "schema",
 	"callkeys":            "callkeys",
 	"commands":            "commands",
@@ -835,6 +836,11 @@ exit "$rc"
 		"owners": {0, "owners", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"status":"owned","line":2`) || !strings.Contains(out, `{"kind":"email"}`) || strings.Contains(out, "example.com") {
 				t.Errorf("owners: %s", out)
+			}
+		}},
+		"ignored": {0, "ignored", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"status":"ignored","file":".gitignore","line":1`) || !strings.Contains(out, `"status":"not-ignored","file":".gitignore","line":2`) {
+				t.Errorf("ignored: %s", out)
 			}
 		}},
 		"lockfile": {0, "lockfile", "json", func(t *testing.T, out, _ string) {

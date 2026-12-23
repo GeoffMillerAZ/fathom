@@ -1,6 +1,9 @@
-// Package pathrules is provisional: it matches GitHub CODEOWNERS patterns
-// against repository paths and says which rule wins. It imports the standard
-// library only.
+// Package pathrules is provisional: it matches GitHub CODEOWNERS and
+// .gitignore patterns against repository paths and says which line decides. It
+// imports the standard library only.
+//
+// MatchIgnored follows git's own rules for .gitignore files. What follows here
+// is CODEOWNERS.
 //
 // Patterns follow GitHub's CODEOWNERS semantics, which are gitignore's
 // anchoring rules:
