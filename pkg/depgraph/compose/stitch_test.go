@@ -204,6 +204,32 @@ func TestStitchRootsNestedRequires(t *testing.T) {
 	}
 }
 
+// A folder with its own go.mod, at the imported package or above it, is not
+// part of the module around it.
+func TestStitchRootsNestedModuleIsNotInTheOuterOne(t *testing.T) {
+	for imported, files := range map[string]map[string]string{
+		"example.com/lib/sub":      {"sub/go.mod": "module example.com/tools\n", "sub/sub.go": "package sub\n"},
+		"example.com/lib/sub/deep": {"sub/go.mod": "module example.com/tools\n", "sub/deep/deep.go": "package deep\n"},
+	} {
+		app := stitchRoot(t, "app", map[string]string{
+			"go.mod":  "module example.com/app\n\ngo 1.22\n\nrequire example.com/lib v1.0.0\n",
+			"main.go": "package main\n\nimport _ \"" + imported + "\"\n\nfunc main() {}\n",
+		})
+		files["go.mod"] = "module example.com/lib\n"
+		lib := stitchRoot(t, "lib", files)
+		g, err := StitchRoots([]Root{app, lib})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := g.reasons[stopKey("app:f:main.go", "unresolved-alias", 3)]; got != "cross-root-target-missing" {
+			t.Errorf("%s: reason = %q", imported, got)
+		}
+		if got := crossArcs(t, app, lib); len(got) != 0 {
+			t.Errorf("%s: arcs = %q, want none", imported, got)
+		}
+	}
+}
+
 // The match reads the ecosystem and name of the written target: a seeded pair
 // of one name in two ecosystems, or names that differ only in case, join
 // nothing, and an unpinned Go import takes the longest declared module.
@@ -265,5 +291,22 @@ func TestMatchRootPackages(t *testing.T) {
 		if cross != (a.VersionMatch == "unknown" && a.Pin != nil && *a.Pin == "1.0.0") {
 			t.Errorf("arc %s %s: version_match = %q", a.From, a.To, a.VersionMatch)
 		}
+	}
+}
+
+// Only a go.mod below the providing module ends it: the module's own go.mod
+// and one above it do not.
+func TestStitchRootsModuleBelowItsRoot(t *testing.T) {
+	app := stitchRoot(t, "app", map[string]string{
+		"go.mod":  "module example.com/app\n\ngo 1.22\n\nrequire example.com/lib v1.0.0\n",
+		"main.go": "package main\n\nimport _ \"example.com/lib\"\n\nfunc main() {}\n",
+	})
+	lib := stitchRoot(t, "lib", map[string]string{
+		"a/go.mod":   "module example.com/other\n",
+		"a/b/go.mod": "module example.com/lib\n",
+		"a/b/b.go":   "package lib\n",
+	})
+	if got, want := crossArcs(t, app, lib), []string{"app:f:main.go lib:d:a/b/"}; !slices.Equal(got, want) {
+		t.Errorf("arcs = %q, want %q", got, want)
 	}
 }

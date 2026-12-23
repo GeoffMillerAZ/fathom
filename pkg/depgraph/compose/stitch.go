@@ -339,9 +339,7 @@ func MatchRootPackages(roots []Root) []RootMatch {
 				default:
 					to := found[0]
 					dir := path.Join(to.dir, suffix)
-					if id.ecosystem == "go" && !slices.ContainsFunc(inventory[to.root], func(p string) bool {
-						return path.Dir(p) == dir && strings.HasSuffix(p, ".go")
-					}) {
+					if id.ecosystem == "go" && !goPackageIn(inventory[to.root], to.dir, dir) {
 						m.Reason = "cross-root-target-missing"
 						break
 					}
@@ -352,6 +350,21 @@ func MatchRootPackages(roots []Root) []RootMatch {
 		}
 	}
 	return out
+}
+
+// goPackageIn reports whether dir holds a Go file of the module at module. A
+// folder with its own go.mod below the module, and all below it, is not of it.
+func goPackageIn(inventory []string, module, dir string) bool {
+	holds := false
+	for _, p := range inventory {
+		at := path.Dir(p)
+		if path.Base(p) == "go.mod" && at != module && (at == dir || strings.HasPrefix(dir, at+"/")) &&
+			(module == "." || strings.HasPrefix(at, module+"/")) {
+			return false
+		}
+		holds = holds || at == dir && strings.HasSuffix(p, ".go")
+	}
+	return holds
 }
 
 // importIdentity reads the ecosystem and package name an external target asks
