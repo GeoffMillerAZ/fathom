@@ -189,6 +189,44 @@ func TestViewClosure(t *testing.T) {
 	}
 }
 
+// LP2-8: graph composition sits above the view door. pkg/depgraph/compose holds
+// the forbidden set out, imports only the packages listed here outside the
+// standard library, and links nothing those packages do not link.
+func TestComposeClosure(t *testing.T) {
+	const module = "github.com/geoffmilleraz/fathom/"
+	const self = module + "pkg/depgraph/compose"
+	allowed := []string{module + "pkg/depgraph", module + "pkg/lang", module + "pkg/lang/deps", module + "pkg/lang/view", "golang.org/x/mod/modfile"}
+	pkgs := goListDeps(t, "../depgraph/compose", self)
+	forbidden, _ := forbiddenProblems(pkgs)
+	for _, problem := range forbidden {
+		t.Error(problem)
+	}
+	linked := map[string]bool{self: true}
+	for _, dep := range []struct{ dir, path string }{
+		{"../depgraph", allowed[0]}, {".", allowed[1]}, {"./deps", allowed[2]}, {"./view", allowed[3]}, {allowed[4], allowed[4]},
+	} {
+		for _, p := range goListDeps(t, dep.dir, dep.path) {
+			linked[p.ImportPath] = true
+		}
+	}
+	for _, p := range pkgs {
+		if !linked[p.ImportPath] {
+			t.Errorf("pkg/depgraph/compose reaches %s, which no allowed import does", p.ImportPath)
+		}
+	}
+	cmd := exec.Command("go", "list", "-e", "-f", "{{join .Imports \"\\n\"}}", "../depgraph/compose")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("go list ../depgraph/compose: %v", err)
+	}
+	for _, imp := range strings.Fields(string(out)) {
+		if strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") && !slices.Contains(allowed, imp) {
+			t.Errorf("pkg/depgraph/compose imports %s: not in its allowed set", imp)
+		}
+	}
+}
+
 // The checker itself: each property it guards must fail on a set that breaks
 // it, and a clean set must pass.
 func TestClosureChecksFailOnBrokenSets(t *testing.T) {

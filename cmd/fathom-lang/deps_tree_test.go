@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -236,8 +237,7 @@ func TestDepsTreeDeadlineAfterInventoryKeepsRootTimeLimitBesideVCSkip(t *testing
 		t.Fatal(err)
 	}
 	ctx := &deadlineErrorContext{Context: t.Context(), done: make(chan struct{})}
-	tree, err := readGraphTreeFromViewAfterInventory(ctx, repo, repo.FS(), graphKinds{Deps: true},
-		linkLimits{entries: 100, files: 10, bytes: 1 << 20, fileBytes: 1 << 20}, 0, reader, ctx.expire, true)
+	tree, err := compose.ReadTree(ctx, repo, compose.ReadOptions{Kinds: compose.Kinds{Deps: true}, Reader: reader, Limits: compose.Limits{Entries: 100, Files: 10, Bytes: 1 << 20, FileBytes: 1 << 20}, AfterInventory: ctx.expire, CanceledRoot: true})
 	if err != nil {
 		t.Fatal(err)
 	}

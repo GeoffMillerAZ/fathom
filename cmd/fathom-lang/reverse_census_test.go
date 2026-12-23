@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,7 +16,7 @@ import (
 
 // lx43bReadDir reads a fixture directory the way the counter reads a pair's
 // NEW tree.
-func lx43bReadDir(t *testing.T, root string, trust string) (graphTree, map[string]bool) {
+func lx43bReadDir(t *testing.T, root string, trust string) (compose.Tree, map[string]bool) {
 	t.Helper()
 	repo, err := os.OpenRoot(root)
 	if err != nil {
@@ -137,7 +138,7 @@ func TestLX43bCountBAgainstA(t *testing.T) {
 	// B above A: the seed is a manifest that a JavaScript file with a dynamic
 	// import names by config-ref. Under A the importer is outside and may; under
 	// B it is inside.
-	above := graphTree{
+	above := compose.Tree{
 		Inventory: []string{"index.js", "package.json"},
 		Deps: []deps.FileDeps{
 			{Path: "index.js", Dialect: "javascript", Measured: true, Edges: []deps.Edge{
@@ -158,7 +159,7 @@ func TestLX43bCountBAgainstA(t *testing.T) {
 	}
 	// B below A by a directory node: a followed config-ref arc to a directory
 	// declares a node that carries directory-dependency (may) outside the set.
-	below := graphTree{
+	below := compose.Tree{
 		Inventory: []string{"app.go", "lib.go"},
 		Deps: []deps.FileDeps{
 			{Path: "app.go", Dialect: "go", Measured: true, Complete: true, Edges: []deps.Edge{
@@ -177,7 +178,7 @@ func TestLX43bCountBAgainstA(t *testing.T) {
 	// set: an outside read whose complete_kinds covers the load arcs and not
 	// config-ref is unstopped under A and stopped (unmeasured-reader, refused)
 	// under B.
-	kinds := graphTree{
+	kinds := compose.Tree{
 		Inventory: []string{"a.go", "b.go", "conf.json"},
 		Deps: []deps.FileDeps{
 			{Path: "a.go", Dialect: "go", Measured: true, Complete: true, Edges: []deps.Edge{
@@ -213,7 +214,7 @@ func TestLX43bJointIsIntersection(t *testing.T) {
 		}
 		return fd
 	}
-	tree := graphTree{
+	tree := compose.Tree{
 		Inventory: []string{"a.py", "b.py", "x.py", "y.py"},
 		Deps:      []deps.FileDeps{file("a.py", "", false), file("b.py", "", false), file("x.py", "b.py", true), file("y.py", "a.py", true)},
 	}
@@ -237,7 +238,7 @@ func TestLX43bTrustColumnPreservesMeasuredGo(t *testing.T) {
 	root := lx43bWrite(t, map[string]string{"go.mod": "module example.test/m\n\ngo 1.22\n", "a.go": "package m\n\nfunc A() {}\n"})
 	plain, _ := lx43bReadDir(t, root, "")
 	trusted, _ := lx43bReadDir(t, root, "go")
-	find := func(tree graphTree) deps.FileDeps {
+	find := func(tree compose.Tree) deps.FileDeps {
 		for _, fd := range tree.Deps {
 			if fd.Path == "a.go" {
 				return fd
@@ -246,7 +247,7 @@ func TestLX43bTrustColumnPreservesMeasuredGo(t *testing.T) {
 		t.Fatal("a.go not read")
 		return deps.FileDeps{}
 	}
-	for _, tree := range []graphTree{plain, trusted} {
+	for _, tree := range []compose.Tree{plain, trusted} {
 		fd := find(tree)
 		if !fd.Measured || fd.Trusted || !fd.Complete || len(fd.Unknowns) != 0 {
 			t.Fatalf("Go admission changed across the trust column: %+v", fd)

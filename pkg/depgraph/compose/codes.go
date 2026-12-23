@@ -1,4 +1,4 @@
-package main
+package compose
 
 import (
 	"slices"
@@ -24,7 +24,7 @@ import (
 // Two readings of one table (F28-R3, F33-R2, F40-R4). The class gives
 // tree_complete and each stopper's class: an answer is tree_complete when
 // every stop of every stopper has a code classed cannot, save addDeps's tree
-// reading of a dependency read (K401, graphBuild.stopperClass). The scalar
+// reading of a dependency read (K401, Graph.stopperClass). The scalar
 // answers (complete, the stoppers and each stop's inward flag) read the
 // direction stopInward gives, which is the class except for scalarHeldInward,
 // so they keep the meaning they had before the class of outside-tree was
@@ -108,8 +108,8 @@ func stopClassMay(code string) bool {
 // F75-R2): a file addDeps refused for the tree is may whatever its stops, and
 // a stop only explained reads added (their unmeasured-reader stop, line 0)
 // does not count (K471: keyed by stop, so another add of it counts). A
-// graphBuild with no dependency read is the table alone.
-func (b *graphBuild) stopperClass(s depgraph.Stopper) string {
+// Graph with no dependency read is the table alone.
+func (b *Graph) stopperClass(s depgraph.Stopper) string {
 	if b.treeRefused[s.ID] {
 		return classMay
 	}
@@ -121,8 +121,8 @@ func (b *graphBuild) stopperClass(s depgraph.Stopper) string {
 	return classCannot
 }
 
-// treeComplete reports whether every stopper is classed cannot: the arcs the
+// TreeComplete reports whether every stopper is classed cannot: the arcs the
 // readers could not see name no node of the tree.
-func (b *graphBuild) treeComplete(ss []depgraph.Stopper) bool {
+func (b *Graph) TreeComplete(ss []depgraph.Stopper) bool {
 	return !slices.ContainsFunc(ss, func(s depgraph.Stopper) bool { return b.stopperClass(s) == classMay })
 }

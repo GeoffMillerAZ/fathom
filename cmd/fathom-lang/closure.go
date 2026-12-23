@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -71,22 +72,22 @@ symbol, or two symbols, is refused (exit 2).
 `
 
 type closureReport struct {
-	SchemaVersion int                `json:"schema_version"`
-	Seeds         []string           `json:"seeds"`
-	Reverse       bool               `json:"reverse"`
-	Depth         int                `json:"depth"`
-	Kinds         []string           `json:"kinds"`
-	DepsKinds     []string           `json:"deps_kinds"`
-	GoConfig      deps.GoBuildConfig `json:"go_config,omitempty"`
-	Nodes         []graphNodeOut     `json:"nodes"`
-	Arcs          []graphArcOut      `json:"arcs"`
-	Complete      bool               `json:"complete"`
-	TreeComplete  bool               `json:"tree_complete"`
-	DepthCut      bool               `json:"depth_cut"`
-	Stoppers      []graphStopperOut  `json:"stoppers"`
-	Trusted       []string           `json:"trusted"`
-	FilesRead     int                `json:"files_read"`
-	Skipped       []linkSkip         `json:"skipped"`
+	SchemaVersion int                  `json:"schema_version"`
+	Seeds         []string             `json:"seeds"`
+	Reverse       bool                 `json:"reverse"`
+	Depth         int                  `json:"depth"`
+	Kinds         []string             `json:"kinds"`
+	DepsKinds     []string             `json:"deps_kinds"`
+	GoConfig      deps.GoBuildConfig   `json:"go_config,omitempty"`
+	Nodes         []compose.NodeOut    `json:"nodes"`
+	Arcs          []compose.ArcOut     `json:"arcs"`
+	Complete      bool                 `json:"complete"`
+	TreeComplete  bool                 `json:"tree_complete"`
+	DepthCut      bool                 `json:"depth_cut"`
+	Stoppers      []compose.StopperOut `json:"stoppers"`
+	Trusted       []string             `json:"trusted"`
+	FilesRead     int                  `json:"files_read"`
+	Skipped       []linkSkip           `json:"skipped"`
 }
 
 // graphVerbFlags declares the flags every graph verb shares.
@@ -101,7 +102,7 @@ func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
 	return flags, graphVerbFlags{
 		root:      flags.String("root", ".", "repository root"),
 		kinds:     flags.String("kinds", "deps", "arc sources: deps, links, order (comma separated)"),
-		depsKinds: flags.String("deps-kinds", "", "deps edge kinds to follow, comma separated (choose from "+strings.Join(depsKindNames, ", ")+"; default import, embed, build-input)"),
+		depsKinds: flags.String("deps-kinds", "", "deps edge kinds to follow, comma separated (choose from "+strings.Join(compose.DepsKindNames(), ", ")+"; default import, embed, build-input)"),
 		flags:     flags,
 		trust:     flags.String("trust-unmeasured", "", "unmeasured dependency dialect ID to trust"),
 		maxMemory: flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process"),
@@ -147,12 +148,12 @@ func (f graphVerbFlags) depsKindsSet() bool {
 	return set
 }
 
-func graphSeeds(b *graphBuild, args []string) ([]string, error) {
+func graphSeeds(b *compose.Graph, args []string) ([]string, error) {
 	var ids []string
 	for _, a := range args {
-		id, err := b.seed(a)
+		id, err := b.Seed(a)
 		if err != nil {
-			return nil, err
+			return nil, inputUsage(err)
 		}
 		ids = append(ids, id)
 	}
@@ -200,21 +201,18 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if tree.configuredGo != nil {
-		tree.configuredGo.stopSeeds(b, seeds)
-		b.finish()
-	}
+	tree.StopSeeds(b, seeds)
 	opts := depgraph.WalkOptions{Reverse: *reverse, Depth: *depth}
-	reach, err := depgraph.Closure(b.g, seeds, opts)
+	reach, err := depgraph.Closure(b.Digraph(), seeds, opts)
 	if err != nil {
 		return err
 	}
 	if *format == "dot" {
 		labels := make(map[string]string, len(reach.Nodes))
 		for _, n := range reach.Nodes {
-			labels[n.ID] = b.label(n.ID)
+			labels[n.ID] = graphLabel(b, n.ID)
 		}
-		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n// tree_complete=%t\n", strings.Join(run.kinds.followedDepsKinds(), ","), b.treeComplete(reach.Stoppers)); err != nil {
+		if _, err := fmt.Fprintf(out, "// deps_kinds=%s\n// tree_complete=%t\n", strings.Join(run.kinds.FollowedDepsKinds(), ","), b.TreeComplete(reach.Stoppers)); err != nil {
 			return err
 		}
 		if run.goConfig != nil {
@@ -238,25 +236,25 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 }
 
 // newClosureReport is the JSON answer of a closure over a read tree.
-func newClosureReport(b *graphBuild, tree graphTree, kinds graphKinds, seeds []string, reverse bool, depth int, reach depgraph.Reach) closureReport {
+func newClosureReport(b *compose.Graph, tree compose.Tree, kinds compose.Kinds, seeds []string, reverse bool, depth int, reach depgraph.Reach) closureReport {
 	report := closureReport{
-		SchemaVersion: schemaVersion, Seeds: seeds, Reverse: reverse, Depth: depth, Kinds: kinds.names(), DepsKinds: kinds.followedDepsKinds(),
-		Nodes: make([]graphNodeOut, 0, len(reach.Nodes)), Arcs: b.arcsOut(reach.Arcs),
-		Complete: reach.Complete, TreeComplete: b.treeComplete(reach.Stoppers), DepthCut: reach.DepthCut, Stoppers: b.stoppersOut(reach.Stoppers),
-		Trusted: b.trusted, FilesRead: tree.FilesRead, Skipped: tree.Skipped,
+		SchemaVersion: schemaVersion, Seeds: seeds, Reverse: reverse, Depth: depth, Kinds: kinds.Names(), DepsKinds: kinds.FollowedDepsKinds(),
+		Nodes: make([]compose.NodeOut, 0, len(reach.Nodes)), Arcs: b.ArcsOut(reach.Arcs),
+		Complete: reach.Complete, TreeComplete: b.TreeComplete(reach.Stoppers), DepthCut: reach.DepthCut, Stoppers: b.StoppersOut(reach.Stoppers),
+		Trusted: b.Trusted(), FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}
 	if report.Trusted == nil {
 		report.Trusted = []string{}
 	}
 	for _, n := range reach.Nodes {
-		report.Nodes = append(report.Nodes, b.nodeOut(n.ID, n.Depth))
+		report.Nodes = append(report.Nodes, b.Node(n.ID, n.Depth))
 	}
 	return report
 }
 
 // label is the text a DOT picture draws for a node.
-func (b *graphBuild) label(id string) string {
-	info := b.info[id]
+func graphLabel(b *compose.Graph, id string) string {
+	info := b.Node(id, 0)
 	switch info.Kind {
 	case "directory":
 		return info.Path + "/"

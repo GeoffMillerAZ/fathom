@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path"
 	"path/filepath"
@@ -165,7 +166,7 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 		t.Fatal(err)
 	}
 	limits := linkLimits{entries: 1 << 24, files: 1 << 24, bytes: 1 << 40, fileBytes: lang.DefaultMaxFileBytes}
-	gk := graphKinds{Deps: true}
+	gk := compose.Kinds{Deps: true}
 	if v := os.Getenv("FATHOM_LX40_DEPS_KINDS"); v != "" {
 		// Post-hoc M5 (F19-R4): follow only these deps edge kinds, for example import,embed.
 		if gk.DepsKinds, err = parseDepsKinds(v); err != nil {
@@ -187,7 +188,7 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 			t.Fatalf("harness skipped selected file %s: %s", p, why)
 		}
 	}
-	b := buildGraph(tree, gk, lang.CapabilityMatrix{})
+	b := compose.BuildGraph(tree, gk, lang.CapabilityMatrix{})
 	byPath := map[string]deps.FileDeps{}
 	for _, fd := range tree.Deps {
 		byPath[fd.Path] = fd
@@ -219,11 +220,11 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 		if !ok {
 			t.Fatalf("selected file %s was not read", p)
 		}
-		reach, err := depgraph.Closure(b.g, []string{"f:" + p}, depgraph.WalkOptions{Kinds: []string{"deps"}})
+		reach, err := depgraph.Closure(b.Digraph(), []string{"f:" + p}, depgraph.WalkOptions{Kinds: []string{"deps"}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		f := lx40File{Path: p, Dialect: fd.Dialect, FileComplete: fd.Complete, Measured: fd.Measured, ClosureCompl: reach.Complete, TreeComplete: b.treeComplete(reach.Stoppers), Nodes: len(reach.Nodes), Stoppers: []lx40Stopper{}, OwnCodes: []string{}}
+		f := lx40File{Path: p, Dialect: fd.Dialect, FileComplete: fd.Complete, Measured: fd.Measured, ClosureCompl: reach.Complete, TreeComplete: b.TreeComplete(reach.Stoppers), Nodes: len(reach.Nodes), Stoppers: []lx40Stopper{}, OwnCodes: []string{}}
 		for _, u := range fd.Unknowns {
 			f.OwnCodes = append(f.OwnCodes, string(u.Code))
 		}
@@ -233,7 +234,7 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 				codes = append(codes, c.Code)
 			}
 			slices.Sort(codes)
-			f.Stoppers = append(f.Stoppers, lx40Stopper{ID: st.ID, Class: b.stopperClass(st), Codes: slices.Compact(codes)})
+			f.Stoppers = append(f.Stoppers, lx40Stopper{ID: st.ID, Class: b.StoppersOut([]depgraph.Stopper{st})[0].Class, Codes: slices.Compact(codes)})
 		}
 		lib := lx40Project(s.Lang, p, reach)
 		f.LibItems = len(lib)
@@ -256,8 +257,8 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 				if it == "" || it == lx40Item0(s.Lang, a.From, path.Dir(p)) {
 					continue
 				}
-				k := a.From + "\x00" + a.To + "\x00" + strconv.Itoa(a.Line) + "\x00" + b.details[a]
-				incoming[it] = append(incoming[it], lx40Arc{From: a.From, Kind: b.details[a], Line: a.Line, Raw: rawOf[k], Res: resOf[k], Target: a.To})
+				k := a.From + "\x00" + a.To + "\x00" + strconv.Itoa(a.Line) + "\x00" + b.ArcsOut([]depgraph.Arc{a})[0].Detail
+				incoming[it] = append(incoming[it], lx40Arc{From: a.From, Kind: b.ArcsOut([]depgraph.Arc{a})[0].Detail, Line: a.Line, Raw: rawOf[k], Res: resOf[k], Target: a.To})
 			}
 			for _, it := range sortedKeys(lib) {
 				if native[it] {
@@ -279,7 +280,7 @@ func lx40Subject1(t *testing.T, work string, s lx40Subject) {
 		}
 		out = append(out, f)
 	}
-	data, err := json.Marshal(map[string]any{"subject": s.Name, "lang": s.Lang, "deps_kinds": gk.followedDepsKinds(), "files": out, "unselected_skips": len(skipped)})
+	data, err := json.Marshal(map[string]any{"subject": s.Name, "lang": s.Lang, "deps_kinds": gk.FollowedDepsKinds(), "files": out, "unselected_skips": len(skipped)})
 	if err != nil {
 		t.Fatal(err)
 	}

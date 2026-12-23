@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 )
 
 const cyclesUsage = `usage:
@@ -25,21 +26,21 @@ unknowns add no stoppers. The followed arcs have the scope described by closure.
 `
 
 type cycleOut struct {
-	Nodes []string      `json:"nodes"`
-	Arcs  []graphArcOut `json:"arcs"`
+	Nodes []string         `json:"nodes"`
+	Arcs  []compose.ArcOut `json:"arcs"`
 }
 
 type cyclesReport struct {
-	SchemaVersion int               `json:"schema_version"`
-	Kinds         []string          `json:"kinds"`
-	DepsKinds     []string          `json:"deps_kinds"`
-	Components    []cycleOut        `json:"components"`
-	Complete      bool              `json:"complete"`
-	TreeComplete  bool              `json:"tree_complete"`
-	Stoppers      []graphStopperOut `json:"stoppers"`
-	Trusted       []string          `json:"trusted"`
-	FilesRead     int               `json:"files_read"`
-	Skipped       []linkSkip        `json:"skipped"`
+	SchemaVersion int                  `json:"schema_version"`
+	Kinds         []string             `json:"kinds"`
+	DepsKinds     []string             `json:"deps_kinds"`
+	Components    []cycleOut           `json:"components"`
+	Complete      bool                 `json:"complete"`
+	TreeComplete  bool                 `json:"tree_complete"`
+	Stoppers      []compose.StopperOut `json:"stoppers"`
+	Trusted       []string             `json:"trusted"`
+	FilesRead     int                  `json:"files_read"`
+	Skipped       []linkSkip           `json:"skipped"`
 }
 
 func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
@@ -59,20 +60,20 @@ func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	b, tree := loaded.build, loaded.tree
-	scc, err := depgraph.StronglyConnected(b.g, nil)
+	scc, err := depgraph.StronglyConnected(b.Digraph(), nil)
 	if err != nil {
 		return err
 	}
 	report := cyclesReport{
-		SchemaVersion: schemaVersion, Kinds: run.kinds.names(), DepsKinds: run.kinds.followedDepsKinds(), Components: make([]cycleOut, 0, len(scc.Components)),
-		Complete: scc.Complete, TreeComplete: b.treeComplete(scc.Stoppers), Stoppers: b.stoppersOut(scc.Stoppers), Trusted: b.trusted,
+		SchemaVersion: schemaVersion, Kinds: run.kinds.Names(), DepsKinds: run.kinds.FollowedDepsKinds(), Components: make([]cycleOut, 0, len(scc.Components)),
+		Complete: scc.Complete, TreeComplete: b.TreeComplete(scc.Stoppers), Stoppers: b.StoppersOut(scc.Stoppers), Trusted: b.Trusted(),
 		FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}
 	if report.Trusted == nil {
 		report.Trusted = []string{}
 	}
 	for _, c := range scc.Components {
-		report.Components = append(report.Components, cycleOut{Nodes: c.Nodes, Arcs: b.arcsOut(c.Arcs)})
+		report.Components = append(report.Components, cycleOut{Nodes: c.Nodes, Arcs: b.ArcsOut(c.Arcs)})
 	}
 	if err := writeJSON(out, report); err != nil {
 		return err

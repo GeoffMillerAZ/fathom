@@ -1,4 +1,4 @@
-package main
+package compose
 
 import (
 	"encoding/json"
@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ import (
 func depsUnknownCodes(t *testing.T) []string {
 	t.Helper()
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "../../pkg/lang/deps/types.go", nil, 0)
+	file, err := parser.ParseFile(fset, "../../lang/deps/types.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,35 +100,17 @@ func TestGraphStopCodeTableIsClosed(t *testing.T) {
 	}
 }
 
-func nodeByID(g depgraph.Digraph, id string) (depgraph.Node, bool) {
-	for _, n := range g.Nodes {
-		if n.ID == id {
-			return n, true
-		}
-	}
-	return depgraph.Node{}, false
-}
-
-func hasArc(g depgraph.Digraph, from, to, kind string) bool {
-	for _, a := range g.Arcs {
-		if a.From == from && a.To == to && a.Kind == kind {
-			return true
-		}
-	}
-	return false
-}
-
 func TestGraphAdapterNodeIDsInjective(t *testing.T) {
 	// Raw names that would collide without a node-kind prefix.
 	inventory := []string{"x:eco:name", "d:lib/", "s:a.yml#job", "a.yml", "lib/f.go", "lib"}
-	tree := graphTree{Inventory: inventory, Deps: []deps.FileDeps{{
+	tree := Tree{Inventory: inventory, Deps: []deps.FileDeps{{
 		Path: "lib/f.go", Edges: []deps.Edge{
 			{Kind: deps.KindImport, To: "lib", Resolution: deps.ResolvedDirectory, Line: 1},
 			{Kind: deps.KindImport, To: "eco:name", Resolution: deps.ResolvedExternal, Line: 2},
 			{Kind: deps.KindImport, To: "x:eco:name", Resolution: deps.ResolvedFile, Line: 3},
 		},
 	}}}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Deps: true}, lang.CapabilityMatrix{})
 	ids := map[string]bool{}
 	for _, n := range b.g.Nodes {
 		if ids[n.ID] {
@@ -146,13 +129,13 @@ func TestGraphAdapterNodeIDsInjective(t *testing.T) {
 }
 
 func TestGraphAdapterDirectoryIsUnexpanded(t *testing.T) {
-	tree := graphTree{
+	tree := Tree{
 		Inventory: []string{"lib/README", "lib/lib.go", "lib/lib_test.go", "lib/sub/x.go", "main.go", "other/o.go"},
 		Deps: []deps.FileDeps{{Path: "main.go", Edges: []deps.Edge{
 			{Kind: deps.KindImport, To: "lib", Resolution: deps.ResolvedDirectory, Line: 3},
 		}}},
 	}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Deps: true}, lang.CapabilityMatrix{})
 	if !hasArc(b.g, "f:main.go", "d:lib/", "deps") {
 		t.Fatal("no arc from the importer to the directory")
 	}
@@ -168,13 +151,13 @@ func TestGraphAdapterDirectoryIsUnexpanded(t *testing.T) {
 }
 
 func TestGraphAdapterUnknownsBecomeClassedStops(t *testing.T) {
-	tree := graphTree{
+	tree := Tree{
 		Inventory: []string{"a.ts"},
 		Deps: []deps.FileDeps{{Path: "a.ts", Unknowns: []deps.Unknown{
 			{Code: deps.UnknownDynamicImport, Line: 4}, {Code: deps.UnknownExternalUnpinned, Line: 2},
 		}}},
 	}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Deps: true}, lang.CapabilityMatrix{})
 	n, _ := nodeByID(b.g, "f:a.ts")
 	want := []depgraph.Stop{{Code: "dynamic-import", Line: 4}, {Code: "external-unpinned", Line: 2}}
 	slices.SortFunc(n.Stops, func(a, b depgraph.Stop) int { return strings.Compare(a.Code, b.Code) })
@@ -184,15 +167,15 @@ func TestGraphAdapterUnknownsBecomeClassedStops(t *testing.T) {
 }
 
 func TestGraphAdapterNotReadStops(t *testing.T) {
-	tree := graphTree{
+	tree := Tree{
 		Inventory: []string{"a.go", "b.go"},
-		Skipped: []linkSkip{
+		Skipped: []view.TreeSkip{
 			{Path: "b.go", Reason: "byte-limit"},
 			{Path: ".git", Reason: "vcs-metadata", Subtree: true},
 			{Path: "gone", Reason: "unreadable", Subtree: true},
 		},
 	}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Deps: true}, lang.CapabilityMatrix{})
 	n, _ := nodeByID(b.g, "f:b.go")
 	if len(n.Stops) != 1 || n.Stops[0].Code != depgraph.StopNotRead || n.Stops[0].Outward {
 		t.Fatalf("skipped file: %+v", n.Stops)
@@ -218,11 +201,11 @@ func TestGraphAdapterOrderNeedsGHA(t *testing.T) {
 		{From: "test", To: "ghost", ToKey: "", Edge: "needs", Line: 10},
 		{From: "test", To: "x", ToKey: "x", Edge: "uses_action", Line: 11}, // not an order edge
 	}}
-	tree := graphTree{
+	tree := Tree{
 		Inventory: []string{"ci.yml"},
 		Results:   []view.FileResult{{Path: "ci.yml", Result: res}},
 	}
-	b := buildGraph(tree, graphKinds{Order: true}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Order: true}, lang.CapabilityMatrix{})
 	if !hasArc(b.g, "s:ci.yml#test", "s:ci.yml#build", "order") {
 		t.Fatalf("no order arc: %+v", b.g.Arcs)
 	}
@@ -251,7 +234,7 @@ func TestGraphAdapterOrderNeedsGHA(t *testing.T) {
 }
 
 func TestGraphAdapterLinksProjectToFiles(t *testing.T) {
-	b := newGraphBuild()
+	b := newGraph()
 	b.addFile("a.yml")
 	b.addFile("b.yml")
 	b.addLinks([]view.Link{
@@ -287,8 +270,8 @@ func TestGraphAdapterCapabilityStops(t *testing.T) {
 		{Path: "m.tf", Result: lang.Result{Dialect: "terraform"}},
 		{Path: "bad.yml", Err: "unreadable"},
 	}
-	tree := graphTree{Inventory: []string{"bad.yml", "ci.yml", "k.yml", "m.go", "m.tf"}, Results: results}
-	codesOf := func(b *graphBuild, id string) []string {
+	tree := Tree{Inventory: []string{"bad.yml", "ci.yml", "k.yml", "m.go", "m.tf"}, Results: results}
+	codesOf := func(b *Graph, id string) []string {
 		n, _ := nodeByID(b.g, id)
 		var out []string
 		for _, s := range n.Stops {
@@ -299,7 +282,7 @@ func TestGraphAdapterCapabilityStops(t *testing.T) {
 		}
 		return out
 	}
-	links := buildGraph(tree, graphKinds{Links: true}, matrix)
+	links := BuildGraph(tree, Kinds{Links: true}, matrix)
 	for id, want := range map[string][]string{
 		"f:ci.yml": {"capability-partial"}, "f:k.yml": nil, "f:m.go": nil, "f:m.tf": {"capability-unmeasured"},
 	} {
@@ -307,7 +290,7 @@ func TestGraphAdapterCapabilityStops(t *testing.T) {
 			t.Errorf("links %s: %v, want %v", id, got, want)
 		}
 	}
-	order := buildGraph(tree, graphKinds{Order: true}, matrix)
+	order := BuildGraph(tree, Kinds{Order: true}, matrix)
 	for id, want := range map[string][]string{
 		"f:ci.yml": {"capability-unmeasured"}, "f:k.yml": nil, "f:m.tf": nil, // only dialects with an order table
 	} {
@@ -316,7 +299,7 @@ func TestGraphAdapterCapabilityStops(t *testing.T) {
 		}
 	}
 	// deps alone consults no capability fact: the dependency reader's own admission speaks.
-	only := buildGraph(tree, graphKinds{Deps: true}, matrix)
+	only := BuildGraph(tree, Kinds{Deps: true}, matrix)
 	if got := codesOf(only, "f:ci.yml"); len(got) != 0 {
 		t.Errorf("deps kind added capability stops %v", got)
 	}
@@ -332,14 +315,14 @@ func lang0() lang.CapabilityMatrix { return lang.CapabilityMatrix{} }
 // keeps it a stopper on a reverse walk, because the stop is the only signal
 // that the importer exists.
 func TestGraphAdapterExternalUnpinnedStopsReverseWalk(t *testing.T) {
-	tree := graphTree{
+	tree := Tree{
 		Inventory: []string{"app.js", "packages/pkg/index.js"},
 		Deps: []deps.FileDeps{
 			{Path: "app.js", Unknowns: []deps.Unknown{{Code: deps.UnknownExternalUnpinned, Line: 1}}},
 			{Path: "packages/pkg/index.js"},
 		},
 	}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Deps: true}, lang.CapabilityMatrix{})
 	r, err := depgraph.Closure(b.g, []string{"f:packages/pkg/index.js"}, depgraph.WalkOptions{Reverse: true})
 	if err != nil {
 		t.Fatal(err)
@@ -354,7 +337,7 @@ func TestGraphAdapterExternalUnpinnedStopsReverseWalk(t *testing.T) {
 func TestGraphStopCodeTableCoversEveryLiteralInAdapterSource(t *testing.T) {
 	fset := token.NewFileSet()
 	var found []string
-	for _, name := range []string{"graph.go", "closure.go", "cycles.go", "paths.go"} {
+	for _, name := range []string{"graph.go", "go_packages.go", "tree.go"} {
 		file, err := parser.ParseFile(fset, name, nil, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -410,7 +393,7 @@ func TestGraphSchemasListEveryStopCode(t *testing.T) {
 	}
 	slices.Sort(want)
 	for _, name := range []string{"closure", "cycles", "paths"} {
-		raw, err := os.ReadFile("schemas/" + name + ".schema.json")
+		raw, err := os.ReadFile(filepath.Join(cliData, "..", "schemas", name+".schema.json"))
 		if err != nil {
 			t.Fatal(err)
 		}

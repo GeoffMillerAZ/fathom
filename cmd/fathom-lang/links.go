@@ -10,11 +10,11 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path"
 	"slices"
 	"strconv"
 	"time"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -283,65 +283,6 @@ func (b *linkByteBudget) read(r io.Reader, size func() (int64, error)) ([]byte, 
 	return raw, nil
 }
 
-// inventoryLinks lists regular files in lexical order. The entry cap covers
-// directories as well as files. A capped inventory is refused whole because
-// directory enumeration order may differ between filesystems.
 func inventoryLinks(ctx context.Context, tree fs.FS, maxEntries int) ([]string, []linkSkip) {
-	paths := []string{}
-	skipped := []linkSkip{}
-	dirs := []string{"."}
-	visited := 0
-	for len(dirs) > 0 {
-		if ctx.Err() != nil {
-			return nil, []linkSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
-		}
-		dir := dirs[len(dirs)-1]
-		dirs = dirs[:len(dirs)-1]
-		file, err := tree.Open(dir)
-		if err != nil {
-			skipped = append(skipped, linkSkip{Path: dir, Reason: "unreadable", Subtree: true})
-			continue
-		}
-		entries, ok := file.(fs.ReadDirFile)
-		if !ok {
-			file.Close()
-			skipped = append(skipped, linkSkip{Path: dir, Reason: "unreadable", Subtree: true})
-			continue
-		}
-		for {
-			if ctx.Err() != nil {
-				file.Close()
-				return nil, []linkSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
-			}
-			batch, err := entries.ReadDir(min(128, maxEntries-visited+1))
-			visited += len(batch)
-			if visited > maxEntries {
-				file.Close()
-				return nil, []linkSkip{{Path: ".", Reason: "inventory-limit", Subtree: true}}
-			}
-			for _, entry := range batch {
-				name := path.Join(dir, entry.Name())
-				switch {
-				case pathFilterVCSPath(name):
-					skipped = append(skipped, linkSkip{Path: name, Reason: "vcs-metadata", Subtree: entry.IsDir()})
-				case entry.IsDir():
-					dirs = append(dirs, name)
-				case entry.Type().IsRegular():
-					paths = append(paths, name)
-				default:
-					skipped = append(skipped, linkSkip{Path: name, Reason: "not-regular"})
-				}
-			}
-			if err != nil || len(batch) == 0 {
-				if err != io.EOF {
-					skipped = append(skipped, linkSkip{Path: dir, Reason: "unreadable", Subtree: true})
-				}
-				break
-			}
-		}
-		file.Close()
-	}
-	slices.Sort(paths)
-	slices.SortFunc(skipped, func(a, b linkSkip) int { return cmp.Compare(a.Path, b.Path) })
-	return paths, skipped
+	return compose.Inventory(ctx, tree, maxEntries)
 }

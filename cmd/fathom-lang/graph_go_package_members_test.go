@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path/filepath"
 	"slices"
@@ -63,8 +64,8 @@ func TestClosureExpandsUnconditionalGoPackages(t *testing.T) {
 			if !slices.Equal(expanded, fixture.MemberPaths) {
 				t.Errorf("package-member targets %v, want %v", expanded, fixture.MemberPaths)
 			}
-			if fixture.ImporterStop != "" && !slices.ContainsFunc(report.Stoppers, func(stopper graphStopperOut) bool {
-				return stopper.ID == "f:p.go" && stopper.Class == "may" && slices.ContainsFunc(stopper.Stops, func(stop graphStopOut) bool {
+			if fixture.ImporterStop != "" && !slices.ContainsFunc(report.Stoppers, func(stopper compose.StopperOut) bool {
+				return stopper.ID == "f:p.go" && stopper.Class == "may" && slices.ContainsFunc(stopper.Stops, func(stop compose.StopOut) bool {
 					return stop.Code == fixture.ImporterStop
 				})
 			}) {
@@ -76,8 +77,8 @@ func TestClosureExpandsUnconditionalGoPackages(t *testing.T) {
 			if report.Complete != fixture.Expand {
 				t.Errorf("complete = %v, want %v; stoppers %+v", report.Complete, fixture.Expand, report.Stoppers)
 			}
-			if !fixture.Expand && !slices.ContainsFunc(report.Stoppers, func(stopper graphStopperOut) bool {
-				return stopper.ID == "d:dep/" && stopper.Class == "may" && slices.ContainsFunc(stopper.Stops, func(stop graphStopOut) bool {
+			if !fixture.Expand && !slices.ContainsFunc(report.Stoppers, func(stopper compose.StopperOut) bool {
+				return stopper.ID == "d:dep/" && stopper.Class == "may" && slices.ContainsFunc(stopper.Stops, func(stop compose.StopOut) bool {
 					return stop.Code == "directory-dependency"
 				})
 			}) {

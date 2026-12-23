@@ -3,10 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
-	"errors"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -14,7 +13,6 @@ import (
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
-	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -31,23 +29,6 @@ func writeTree(t *testing.T, files map[string]string) string {
 		}
 	}
 	return dir
-}
-
-// F1: a trusted Go import of the toolchain (GOD-2a ResolvedRuntime) is a known
-// dependency. It stays in the graph as a terminal node with its import arc.
-func TestGraphKeepsGoRuntimeImportAsTerminalNode(t *testing.T) {
-	tree := graphTree{Inventory: []string{"main.go"}, Deps: []deps.FileDeps{{
-		Path: "main.go", Trusted: true, Edges: []deps.Edge{
-			{Kind: deps.KindImport, To: "go:net/http", Resolution: deps.ResolvedRuntime, Line: 3},
-		},
-	}}}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{})
-	if _, ok := nodeByID(b.g, "x:go:net/http"); !ok || !hasArc(b.g, "f:main.go", "x:go:net/http", "deps") {
-		t.Fatalf("runtime target dropped: nodes %+v arcs %+v", b.g.Nodes, b.g.Arcs)
-	}
-	if n, _ := nodeByID(b.g, "x:go:net/http"); len(n.Stops) != 0 {
-		t.Errorf("a runtime package is terminal and known: %+v", n)
-	}
 }
 
 func TestClosureShowsGoRuntimeImportInJSONAndDOT(t *testing.T) {
@@ -108,7 +89,7 @@ func TestGraphTimeoutBetweenInventoryAndReadsDisclosesUnreadSeed(t *testing.T) {
 		t.Fatalf("inventory %v", paths)
 	}
 	used := 1<<30 - counter.left
-	kinds := graphKinds{Links: true}
+	kinds := compose.Kinds{Links: true}
 	ctx := &errAfter{Context: context.Background(), left: used}
 	tree, err := readGraphTree(ctx, repo, kinds, defaultTreeLimits(), 1<<30, nil)
 	if err != nil {
@@ -117,8 +98,8 @@ func TestGraphTimeoutBetweenInventoryAndReadsDisclosesUnreadSeed(t *testing.T) {
 	if tree.FilesRead != 0 {
 		t.Fatalf("files_read %d, want 0", tree.FilesRead)
 	}
-	b := buildGraph(tree, kinds, lang.CapabilityMatrix{})
-	reach, err := depgraph.Closure(b.g, []string{"f:a.go"}, depgraph.WalkOptions{})
+	b := compose.BuildGraph(tree, kinds, lang.CapabilityMatrix{})
+	reach, err := depgraph.Closure(b.Digraph(), []string{"f:a.go"}, depgraph.WalkOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,81 +173,6 @@ func TestPathsEndpointUnknownPreventsCompleteCLI(t *testing.T) {
 	}
 }
 
-func orderTree(symbols ...string) graphTree {
-	res := lang.Result{Dialect: "github-actions", References: []lang.Reference{
-		{From: "test", To: "build", ToKey: "build", Edge: "needs", Line: 9},
-	}}
-	for _, k := range symbols {
-		res.Symbols = append(res.Symbols, lang.Symbol{Key: k, Name: k})
-	}
-	return graphTree{
-		Inventory: []string{"ci.yml"},
-		Results:   []view.FileResult{{Path: "ci.yml", Result: res}},
-	}
-}
-
-// F5: containment is built once from the read symbols, isolated ones included,
-// and naming an endpoint never changes the graph.
-func TestGraphOrderContainmentIncludesIsolatedSymbols(t *testing.T) {
-	b := buildGraph(orderTree("build", "test", "iso"), graphKinds{Order: true}, lang.CapabilityMatrix{})
-	if !hasArc(b.g, "f:ci.yml", "s:ci.yml#iso", "contains") {
-		t.Fatalf("isolated job has no containment arc: %+v", b.g.Arcs)
-	}
-	reach, _ := depgraph.Closure(b.g, []string{"f:ci.yml"}, depgraph.WalkOptions{})
-	ids := make([]string, 0, len(reach.Nodes))
-	for _, n := range reach.Nodes {
-		ids = append(ids, n.ID)
-	}
-	if !slices.Contains(ids, "s:ci.yml#iso") {
-		t.Errorf("file closure omits the isolated job: %v", ids)
-	}
-}
-
-func TestGraphSeedLookupDoesNotChangeTheGraph(t *testing.T) {
-	for _, key := range []string{"iso", "test", "build"} {
-		b := buildGraph(orderTree("build", "test", "iso"), graphKinds{Order: true}, lang.CapabilityMatrix{})
-		before := depgraph.Digraph{Nodes: slices.Clone(b.g.Nodes), Arcs: slices.Clone(b.g.Arcs)}
-		id, err := b.seed("ci.yml#" + key)
-		if err != nil || id != "s:ci.yml#"+key {
-			t.Fatalf("%s: %q %v", key, id, err)
-		}
-		if !reflect.DeepEqual(before, b.g) {
-			t.Errorf("%s: the lookup changed the graph:\nbefore %+v\nafter  %+v", key, before, b.g)
-		}
-	}
-	// A symbol of a dialect with no modelled order edge is a node with its
-	// containment arc and its stop before the lookup, and the lookup adds
-	// nothing.
-	res := lang.Result{Dialect: "go", Symbols: []lang.Symbol{{Key: "main.main", Name: "main"}}}
-	b := buildGraph(graphTree{Inventory: []string{"m.go"}, Results: []view.FileResult{{Path: "m.go", Result: res}}}, graphKinds{Order: true}, lang.CapabilityMatrix{})
-	before := depgraph.Digraph{Nodes: slices.Clone(b.g.Nodes), Arcs: slices.Clone(b.g.Arcs)}
-	id, err := b.seed("m.go#main.main")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(before, b.g) {
-		t.Errorf("unmodelled lookup changed the graph: %+v", b.g)
-	}
-	if n, ok := nodeByID(b.g, id); !ok || !slices.ContainsFunc(n.Stops, func(s depgraph.Stop) bool { return s.Code == "order-unmodelled" }) {
-		t.Errorf("order-unmodelled stop missing: %+v", n)
-	}
-	if !hasArc(b.g, "f:m.go", id, "contains") {
-		t.Error("an unmodelled symbol is contained by its file")
-	}
-}
-
-func TestGraphSeedRefusesDuplicateSymbolKey(t *testing.T) {
-	b := buildGraph(orderTree("build", "test", "dup", "dup"), graphKinds{Order: true}, lang.CapabilityMatrix{})
-	_, err := b.seed("ci.yml#dup")
-	var usage usageError
-	if err == nil || !errors.As(err, &usage) || !strings.Contains(err.Error(), "ci.yml#dup") {
-		t.Fatalf("a duplicate key must be refused as an exact endpoint: %v", err)
-	}
-	if _, err := b.seed("ci.yml#test"); err != nil {
-		t.Errorf("a unique key stays usable: %v", err)
-	}
-}
-
 func TestPathsDuplicateKeyAndIsolatedJobCLI(t *testing.T) {
 	dir := writeTree(t, map[string]string{".github/workflows/ci.yml": "name: ci\non: push\njobs:\n  build:\n    runs-on: x\n    steps:\n      - run: a\n  iso:\n    runs-on: x\n    steps:\n      - run: b\n"})
 	file := ".github/workflows/ci.yml"
@@ -305,18 +211,18 @@ func TestUnmodelledSymbolsAreNotStoppersInReverseOrCycles(t *testing.T) {
 		}
 	}
 	res := lang.Result{Dialect: "go", Symbols: []lang.Symbol{{Key: "main.main", Name: "main"}}}
-	b := buildGraph(graphTree{Inventory: []string{"m.go"}, Results: []view.FileResult{{Path: "m.go", Result: res}}}, graphKinds{Order: true}, lang.CapabilityMatrix{})
-	n, ok := nodeByID(b.g, "s:m.go#main.main")
+	b := compose.BuildGraph(compose.Tree{Inventory: []string{"m.go"}, Results: []view.FileResult{{Path: "m.go", Result: res}}}, compose.Kinds{Order: true}, lang.CapabilityMatrix{})
+	n, ok := nodeByID(b.Digraph(), "s:m.go#main.main")
 	if !ok || len(n.Stops) != 1 || !n.Stops[0].Outward {
 		t.Fatalf("an unmodelled symbol is a node with a non-inward stop: %+v", n)
 	}
-	if r, _ := depgraph.Closure(b.g, []string{"s:m.go#main.main"}, depgraph.WalkOptions{Reverse: true}); !r.Complete {
+	if r, _ := depgraph.Closure(b.Digraph(), []string{"s:m.go#main.main"}, depgraph.WalkOptions{Reverse: true}); !r.Complete {
 		t.Errorf("reverse closure counts the unmodelled symbol: %+v", r)
 	}
-	if r, _ := depgraph.Closure(b.g, []string{"f:m.go"}, depgraph.WalkOptions{}); r.Complete || len(r.Stoppers) != 1 {
+	if r, _ := depgraph.Closure(b.Digraph(), []string{"f:m.go"}, depgraph.WalkOptions{}); r.Complete || len(r.Stoppers) != 1 {
 		t.Errorf("forward closure of the file reaches the stopped symbol: %+v", r)
 	}
-	if scc, _ := depgraph.StronglyConnected(b.g, nil); !scc.Complete {
+	if scc, _ := depgraph.StronglyConnected(b.Digraph(), nil); !scc.Complete {
 		t.Errorf("cycles counts the unmodelled symbol: %+v", scc)
 	}
 }

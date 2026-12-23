@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"os/exec"
 	"path"
@@ -40,7 +41,7 @@ import (
 //
 // Counts. Each seed gets an unbounded, untrusted reverse closure, and the
 // seeds get one joint closure; tree_complete and each stopper's class are read
-// from graphBuild directly:
+// from compose.Graph directly:
 //
 //   - A: the load arcs (the verbs' default deps kinds). Official.
 //   - B: the load arcs plus config-ref, run separately.
@@ -86,7 +87,7 @@ const (
 )
 
 // lx43bStop is one may stopper: its node, group, dialect and the codes that make
-// it may (tree-refused for addDeps's tree refusal, K401).
+// it may (tree-refused when a tree refusal is all that makes it may, K401).
 type lx43bStop struct {
 	ID      string   `json:"id"`
 	Group   string   `json:"group"`
@@ -149,15 +150,15 @@ func lx43bBOverA(a, b lx43bClosure) string {
 	return ""
 }
 
-var lx43bKindsA = graphKinds{Deps: true}
+var lx43bKindsA = compose.Kinds{Deps: true}
 
-var lx43bKindsB = graphKinds{Deps: true, DepsKinds: []string{"build-input", "config-ref", "embed", "import"}}
+var lx43bKindsB = compose.Kinds{Deps: true, DepsKinds: []string{"build-input", "config-ref", "embed", "import"}}
 
 // lx43bReadTree reads a tree with the graph verbs' limits, untrusted unless
 // trust names a dialect, with no deadline (a wall clock would make the count
 // depend on the machine). It returns the tree and the dialects that have a
 // dependency reader.
-func lx43bReadTree(t *testing.T, repo *os.Root, trust string) (graphTree, map[string]bool, error) {
+func lx43bReadTree(t *testing.T, repo *os.Root, trust string) (compose.Tree, map[string]bool, error) {
 	t.Helper()
 	var opts []deps.Option
 	if trust != "" {
@@ -171,7 +172,7 @@ func lx43bReadTree(t *testing.T, repo *os.Root, trust string) (graphTree, map[st
 	for _, d := range reader.Dialects() {
 		readers[d.ID] = true
 	}
-	tree, err := readGraphTree(context.Background(), repo, graphKinds{Deps: true}, defaultTreeLimits(), 0, reader)
+	tree, err := readGraphTree(context.Background(), repo, compose.Kinds{Deps: true}, defaultTreeLimits(), 0, reader)
 	return tree, readers, err
 }
 
@@ -191,7 +192,7 @@ func lx43bSeeds(rows []diffRow, dialects map[string]string, lang string) []strin
 	return slices.Compact(out)
 }
 
-func lx43bDialects(tree graphTree) map[string]string {
+func lx43bDialects(tree compose.Tree) map[string]string {
 	m := make(map[string]string, len(tree.Deps))
 	for _, fd := range tree.Deps {
 		m[fd.Path] = fd.Dialect
@@ -204,7 +205,7 @@ func lx43bDialects(tree graphTree) map[string]string {
 // stopperClass, tree_complete must equal "no may stopper", the joint stoppers
 // must be the intersection of the per-seed stoppers, and B must stand to A as
 // lx43bBOverA says.
-func lx43bCountTree(t *testing.T, tree graphTree, readers map[string]bool, seeds []string) lx43bCount {
+func lx43bCountTree(t *testing.T, tree compose.Tree, readers map[string]bool, seeds []string) lx43bCount {
 	t.Helper()
 	dialects := lx43bDialects(tree)
 	group := func(id string) (string, string) {
@@ -223,35 +224,36 @@ func lx43bCountTree(t *testing.T, tree graphTree, readers map[string]bool, seeds
 		}
 		return lx43bOther, ""
 	}
-	run := func(b *graphBuild, ss []string) lx43bClosure {
-		r, err := depgraph.Closure(b.g, ss, depgraph.WalkOptions{Reverse: true})
+	run := func(b *compose.Graph, ss []string) lx43bClosure {
+		r, err := depgraph.Closure(b.Digraph(), ss, depgraph.WalkOptions{Reverse: true})
 		if err != nil {
 			t.Fatal(err)
 		}
-		c := lx43bClosure{Tree: b.treeComplete(r.Stoppers), Complete: r.Complete, Reached: len(r.Nodes), Stoppers: len(r.Stoppers), May: []lx43bStop{}}
+		c := lx43bClosure{Tree: b.TreeComplete(r.Stoppers), Complete: r.Complete, Reached: len(r.Nodes), Stoppers: len(r.Stoppers), May: []lx43bStop{}}
 		for _, n := range r.Nodes {
 			c.nodes = append(c.nodes, n.ID)
 		}
 		slices.Sort(c.nodes)
 		for _, s := range r.Stoppers {
 			c.ids = append(c.ids, s.ID)
-			var codes []string
-			if b.treeRefused[s.ID] {
-				codes = append(codes, "tree-refused")
+			out := b.StoppersOut([]depgraph.Stopper{s})[0]
+			if out.Class != "may" {
+				continue
 			}
-			for _, st := range s.Stops {
-				if stopClassMay(st.Code) && !b.treeExplained[stopKey(s.ID, st.Code, st.Line)] {
+			// An inward stop is a may code, except outside-tree, which is
+			// classed cannot and held inward. A may stopper with none is a
+			// dependency read the tree reading refused.
+			var codes []string
+			for _, st := range out.Stops {
+				if st.Inward && st.Code != "outside-tree" {
 					codes = append(codes, st.Code)
 				}
 			}
+			if len(codes) == 0 {
+				codes = []string{"tree-refused"}
+			}
 			slices.Sort(codes)
 			codes = slices.Compact(codes)
-			if (len(codes) > 0) != (b.stopperClass(s) == classMay) {
-				t.Fatalf("stopper %s: may codes %v disagree with class %s", s.ID, codes, b.stopperClass(s))
-			}
-			if len(codes) == 0 {
-				continue
-			}
 			g, d := group(s.ID)
 			c.May = append(c.May, lx43bStop{ID: s.ID, Group: g, Dialect: d, Codes: codes})
 		}
@@ -260,8 +262,8 @@ func lx43bCountTree(t *testing.T, tree graphTree, readers map[string]bool, seeds
 		}
 		return c
 	}
-	count := func(k graphKinds) lx43bKinds {
-		b := buildGraph(tree, k, lang.CapabilityMatrix{})
+	count := func(k compose.Kinds) lx43bKinds {
+		b := compose.BuildGraph(tree, k, lang.CapabilityMatrix{})
 		out := lx43bKinds{Joint: run(b, seeds)}
 		var meet []string
 		for i, s := range seeds {
@@ -446,7 +448,7 @@ func lx43bCensusPair(t *testing.T, repo string, p deltaPair) []lx43bPair {
 	root := filepath.Join(t.TempDir(), "new")
 	materialize(t, repo, p.child, root)
 	defer os.RemoveAll(root)
-	read := func(trust string) (graphTree, map[string]bool, error) {
+	read := func(trust string) (compose.Tree, map[string]bool, error) {
 		r, err := os.OpenRoot(root)
 		if err != nil {
 			t.Fatal(err)
@@ -470,7 +472,7 @@ func lx43bCensusPair(t *testing.T, repo string, p deltaPair) []lx43bPair {
 	if skips == nil {
 		skips = []string{}
 	}
-	var trusted graphTree
+	var trusted compose.Tree
 	hasGo := treeErr == nil && slices.ContainsFunc(tree.Deps, func(fd deps.FileDeps) bool { return fd.Dialect == "go" })
 	if hasGo {
 		var err error
@@ -600,7 +602,7 @@ func lx43bReport(records []lx43bPair, read, total int, only []string) (string, [
 	if partial {
 		pf("PARTIAL: repositories restricted to %s; no verdict", strings.Join(only, ","))
 	}
-	pf("A deps kinds %s (official); B deps kinds %s; unbounded reverse, untrusted", strings.Join(lx43bKindsA.followedDepsKinds(), ","), strings.Join(lx43bKindsB.followedDepsKinds(), ","))
+	pf("A deps kinds %s (official); B deps kinds %s; unbounded reverse, untrusted", strings.Join(lx43bKindsA.FollowedDepsKinds(), ","), strings.Join(lx43bKindsB.FollowedDepsKinds(), ","))
 	pf("official C2-A = eligible pairs whose every seed reads tree_complete under A; C3: C2-A >= 20%% of eligible pairs; C4: C2-A >= 30 pairs")
 	pf("")
 	pf("Pairs per language (every read pair classified once per language):")

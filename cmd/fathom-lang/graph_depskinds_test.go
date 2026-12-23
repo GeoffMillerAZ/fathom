@@ -2,75 +2,17 @@ package main
 
 import (
 	"encoding/json"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/geoffmilleraz/fathom/pkg/lang"
-	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 var tsconfigRoot = filepath.Join("testdata", "graph-tsconfig")
 
 // allDepsKinds is the closed set of deps.Kind wire values, sorted.
 var allDepsKinds = []string{"build-input", "config-ref", "embed", "exec", "import", "include"}
-
-type depsKindsDoc struct {
-	DepsKinds []string `json:"deps_kinds"`
-	graphDoc
-}
-
-func decodeDepsKinds(t *testing.T, out string) depsKindsDoc {
-	t.Helper()
-	var d depsKindsDoc
-	if err := json.Unmarshal([]byte(out), &d); err != nil {
-		t.Fatalf("%v\n%s", err, out)
-	}
-	if err := json.Unmarshal([]byte(out), &d.graphDoc); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
-func (d depsKindsDoc) details() []string {
-	var out []string
-	for _, a := range d.Arcs {
-		out = append(out, a.Detail)
-	}
-	return out
-}
-
-// The closed set is the deps package's own: a Kind added there fails here.
-func TestDepsKindsClosedSetMatchesDepsPackage(t *testing.T) {
-	file, err := parser.ParseFile(token.NewFileSet(), "../../pkg/lang/deps/types.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var kinds []string
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.CONST {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			vs := spec.(*ast.ValueSpec)
-			if id, ok := vs.Type.(*ast.Ident); ok && id.Name == "Kind" {
-				for _, v := range vs.Values {
-					kinds = append(kinds, strings.Trim(v.(*ast.BasicLit).Value, `"`))
-				}
-			}
-		}
-	}
-	slices.Sort(kinds)
-	if !slices.Equal(kinds, allDepsKinds) || !slices.Equal(depsKindNames, allDepsKinds) {
-		t.Fatalf("deps.Kind %v, depsKindNames %v, want %v", kinds, depsKindNames, allDepsKinds)
-	}
-}
 
 // F33-R3: without -deps-kinds the verbs follow the load arcs only.
 var defaultLoadKinds = []string{"build-input", "embed", "import"}
@@ -182,23 +124,6 @@ func TestClosureDepsKindsEachKindSelectsOnlyItsArcs(t *testing.T) {
 	out, _, _ := runGraph(t, "closure", "-root", graphRoot, "-trust-unmeasured", "go", "-deps-kinds", "import,config-ref", "main.go")
 	if got := decodeDepsKinds(t, out).DepsKinds; !slices.Equal(got, []string{"config-ref", "import"}) {
 		t.Errorf("deps_kinds %v", got)
-	}
-}
-
-func TestGraphAdapterDirectoryStopFollowsEdgeKind(t *testing.T) {
-	tree := graphTree{
-		Inventory: []string{"ctx/a", "main.go"},
-		Deps: []deps.FileDeps{{Path: "main.go", Edges: []deps.Edge{
-			{Kind: deps.KindBuildInput, To: "ctx", Resolution: deps.ResolvedDirectory, Line: 1},
-		}}},
-	}
-	imp := buildGraph(tree, graphKinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
-	if _, ok := nodeByID(imp.g, "d:ctx/"); ok {
-		t.Error("an import-only graph expanded a build-input directory")
-	}
-	bi := buildGraph(tree, graphKinds{Deps: true, DepsKinds: []string{"build-input"}}, lang.CapabilityMatrix{})
-	if !hasArc(bi.g, "f:main.go", "d:ctx/", "deps") || hasArc(bi.g, "d:ctx/", "f:ctx/a", "deps") {
-		t.Error("a build-input graph must end at the directory")
 	}
 }
 
@@ -414,17 +339,6 @@ func TestDepsKindsDeterministicGOMAXPROCS(t *testing.T) {
 	}
 }
 
-// depsKindsCases are goldens of the filter, validated against the schemas too.
-var depsKindsCases = []struct {
-	golden string
-	args   []string
-}{
-	{"graph-closure-depskinds-import.json", []string{"closure", "-root", tsconfigRoot, "-deps-kinds", "import", "src/a.ts"}},
-	{"graph-closure-depskinds-import.dot", []string{"closure", "-root", tsconfigRoot, "-format", "dot", "-deps-kinds", "import", "src/a.ts"}},
-	{"graph-cycles-depskinds.json", []string{"cycles", "-root", tsconfigRoot, "-deps-kinds", "import"}},
-	{"graph-paths-depskinds.json", []string{"paths", "-root", tsconfigRoot, "-deps-kinds", "import", "src/a.ts", "tsconfig.json"}},
-}
-
 func TestDepsKindsGoldenAndSchema(t *testing.T) {
 	check := map[string]func([]byte) error{}
 	for _, name := range []string{"closure", "cycles", "paths"} {
@@ -463,40 +377,6 @@ func TestDepsKindsGoldenAndSchema(t *testing.T) {
 	}
 }
 
-// One edge of each kind, resolved to a file, a directory and an external: only
-// the followed kinds leave an arc, and an unfollowed directory is not declared, and a followed one is never expanded.
-func TestGraphAdapterEachKindFollowedOnlyWhenSelected(t *testing.T) {
-	for _, kind := range allDepsKinds {
-		k := deps.Kind(kind)
-		tree := graphTree{
-			Inventory: []string{"ctx/a", "main.go", "t.go"},
-			Deps: []deps.FileDeps{{Path: "main.go", Edges: []deps.Edge{
-				{Kind: k, To: "t.go", Resolution: deps.ResolvedFile, Line: 1},
-				{Kind: k, To: "ctx", Resolution: deps.ResolvedDirectory, Line: 2},
-				{Kind: k, To: "ext.example/x", Resolution: deps.ResolvedExternal, Line: 3},
-			}}},
-		}
-		for _, sel := range allDepsKinds {
-			g := buildGraph(tree, graphKinds{Deps: true, DepsKinds: []string{sel}}, lang.CapabilityMatrix{}).g
-			want := sel == kind
-			if got := hasArc(g, "f:main.go", "f:t.go", "deps"); got != want {
-				t.Errorf("edge %s, filter %s: file arc %v, want %v", kind, sel, got, want)
-			}
-			if got := hasArc(g, "f:main.go", "d:ctx/", "deps"); got != want {
-				t.Errorf("edge %s, filter %s: directory arc %v, want %v", kind, sel, got, want)
-			}
-			if hasArc(g, "d:ctx/", "f:ctx/a", "deps") {
-				t.Errorf("edge %s, filter %s: a directory must not expand", kind, sel)
-			}
-		}
-		g := buildGraph(tree, graphKinds{Deps: true, DepsKinds: []string{"embed", "import"}}, lang.CapabilityMatrix{}).g
-		want := kind == "embed" || kind == "import"
-		if got := hasArc(g, "f:main.go", "f:t.go", "deps"); got != want {
-			t.Errorf("edge %s, filter embed,import: arc %v, want %v", kind, got, want)
-		}
-	}
-}
-
 func TestParseDepsKindsTrimsAndDedups(t *testing.T) {
 	got, err := parseDepsKinds("import, embed,import")
 	if err != nil || !slices.Equal(got, []string{"embed", "import"}) {
@@ -504,24 +384,40 @@ func TestParseDepsKindsTrimsAndDedups(t *testing.T) {
 	}
 }
 
-// The default (nil DepsKinds) reaches build-input, embed and import arcs and
-// drops config-ref, include and exec arcs, not only echoes the list.
-func TestGraphAdapterDefaultFollowsLoadArcsOnly(t *testing.T) {
-	for _, kind := range allDepsKinds {
-		tree := graphTree{
-			Inventory: []string{"main.go", "t.go"},
-			Deps: []deps.FileDeps{{Path: "main.go", Edges: []deps.Edge{
-				{Kind: deps.Kind(kind), To: "t.go", Resolution: deps.ResolvedFile, Line: 1},
-			}}},
-		}
-		g := buildGraph(tree, graphKinds{Deps: true}, lang.CapabilityMatrix{}).g
-		want := slices.Contains(defaultLoadKinds, kind)
-		if got := hasArc(g, "f:main.go", "f:t.go", "deps"); got != want {
-			t.Errorf("default, edge %s: arc %v, want %v", kind, got, want)
-		}
-		none := buildGraph(tree, graphKinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{}).g
-		if got := hasArc(none, "f:main.go", "f:t.go", "deps"); got != (kind == "import") {
-			t.Errorf("import-only, edge %s: arc %v", kind, got)
-		}
+type depsKindsDoc struct {
+	DepsKinds []string `json:"deps_kinds"`
+	graphDoc
+}
+
+func decodeDepsKinds(t *testing.T, out string) depsKindsDoc {
+	t.Helper()
+	var d depsKindsDoc
+	if err := json.Unmarshal([]byte(out), &d); err != nil {
+		t.Fatalf("%v\n%s", err, out)
 	}
+	if err := json.Unmarshal([]byte(out), &d.graphDoc); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func (d depsKindsDoc) details() []string {
+	var out []string
+	for _, a := range d.Arcs {
+		out = append(out, a.Detail)
+	}
+	return out
+}
+
+// The closed set is the deps package's own: a Kind added there fails here.
+
+// depsKindsCases are goldens of the filter, validated against the schemas too.
+var depsKindsCases = []struct {
+	golden string
+	args   []string
+}{
+	{"graph-closure-depskinds-import.json", []string{"closure", "-root", tsconfigRoot, "-deps-kinds", "import", "src/a.ts"}},
+	{"graph-closure-depskinds-import.dot", []string{"closure", "-root", tsconfigRoot, "-format", "dot", "-deps-kinds", "import", "src/a.ts"}},
+	{"graph-cycles-depskinds.json", []string{"cycles", "-root", tsconfigRoot, "-deps-kinds", "import"}},
+	{"graph-paths-depskinds.json", []string{"paths", "-root", tsconfigRoot, "-deps-kinds", "import", "src/a.ts", "tsconfig.json"}},
 }

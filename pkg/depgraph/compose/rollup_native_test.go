@@ -1,4 +1,4 @@
-package main
+package compose
 
 import (
 	"bytes"
@@ -115,7 +115,7 @@ type rollupNativeSubject struct {
 	ModuleMisses  []string `json:"k2_misses,omitempty"`
 }
 
-func rollupSubject(t *testing.T, root string) rollupReport {
+func rollupSubject(t *testing.T, root string) RollupReport {
 	t.Helper()
 	reader, err := deps.New()
 	if err != nil {
@@ -126,7 +126,7 @@ func rollupSubject(t *testing.T, root string) rollupReport {
 		t.Fatal(err)
 	}
 	defer repo.Close()
-	report, err := readRollup(context.Background(), repo, reader, 1<<20)
+	report, err := Rollup(context.Background(), repo, reader, 1<<20)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ var rollupRuleSixCodes = []string{rollupBuildConstraint, rollupTargetSuffix, rol
 // rule 6 condition, members equal GoFiles and test members equal TestGoFiles
 // plus XTestGoFiles, the files kept out as package documentation equal
 // IgnoredGoFiles, and the key equals the import path.
-func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, report rollupReport, sub *rollupNativeSubject) {
+func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, report RollupReport, sub *rollupNativeSubject) {
 	t.Helper()
 	native := map[string]goListPackage{}
 	// A module whose graph needs a lookup the offline tool refuses gets no
@@ -240,7 +240,7 @@ func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, 
 			sub.Silent = append(sub.Silent, u.Dir+": "+first)
 		}
 	}
-	type ours struct{ pkg, test *rollupUnit }
+	type ours struct{ pkg, test *RollupUnit }
 	byDir := map[string]*ours{}
 	for i := range report.Units {
 		u := &report.Units[i]
@@ -284,8 +284,8 @@ func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, 
 			o = &ours{}
 		}
 		causes := func(code ...string) bool {
-			for _, u := range []*rollupUnit{o.pkg, o.test} {
-				if u != nil && slices.ContainsFunc(u.Incomplete, func(c rollupCause) bool { return slices.Contains(code, c.Code) }) {
+			for _, u := range []*RollupUnit{o.pkg, o.test} {
+				if u != nil && slices.ContainsFunc(u.Incomplete, func(c RollupCause) bool { return slices.Contains(code, c.Code) }) {
 					return true
 				}
 			}
@@ -314,7 +314,7 @@ func gradeRollupPackages(t *testing.T, goBin string, env []string, root string, 
 			slices.Sort(out)
 			return out
 		}
-		members := func(u *rollupUnit) []string {
+		members := func(u *RollupUnit) []string {
 			if u == nil {
 				return []string{}
 			}

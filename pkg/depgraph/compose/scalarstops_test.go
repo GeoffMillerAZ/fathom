@@ -1,4 +1,4 @@
-package main
+package compose
 
 import (
 	"math/rand/v2"
@@ -11,12 +11,6 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
-
-// LX-40d FIX 1 (F75-R2): the stops addDeps puts in the graph, and so every
-// scalar answer (complete, the stoppers and their stops), are the
-// kind-certification commit's for every dependency read. The tree reading
-// (tree_complete, the stopper class) is pinned apart, in
-// graph_treerefusal_test.go.
 
 // commitOneDepsStops is addDeps's stop rule at the kind-certification commit
 // (52fe049f4), copied there and frozen here: each unknown stops the file in
@@ -50,8 +44,8 @@ func commitOneDepsStops(fd deps.FileDeps, followed []string) ([]depgraph.Stop, s
 // read, complete false, no complete_kinds, whose one unknown is outside-tree.
 // No reader produces it (the JSON reader emits no outside-tree), but addDeps
 // must read it as commit 1 did. data.json imports lib.py; y.py stands apart.
-func syntheticJSONOutsideTree() graphTree {
-	return graphTree{
+func syntheticJSONOutsideTree() Tree {
+	return Tree{
 		Inventory: []string{"data.json", "lib.py", "y.py"},
 		Deps: []deps.FileDeps{
 			{Path: "data.json", Dialect: "json", Measured: true, Edges: []deps.Edge{
@@ -65,9 +59,9 @@ func syntheticJSONOutsideTree() graphTree {
 
 // scalarStoppers writes each stopper as id=code:line:inward, stops in output
 // order: the scalar part of a view's stoppers.
-func scalarStoppers(b *graphBuild, ss []depgraph.Stopper) []string {
+func scalarStoppers(b *Graph, ss []depgraph.Stopper) []string {
 	var out []string
-	for _, s := range b.stoppersOut(ss) {
+	for _, s := range b.StoppersOut(ss) {
 		var stops []string
 		for _, st := range s.Stops {
 			stops = append(stops, st.Code+":"+strconv.Itoa(st.Line)+":"+strconv.FormatBool(st.Inward))
@@ -80,7 +74,7 @@ func scalarStoppers(b *graphBuild, ss []depgraph.Stopper) []string {
 // syntheticViews runs the views over the synthetic shape: forward and reverse
 // closures, a cycle search and a path search. Each result carries complete and
 // its stoppers.
-func syntheticViews(t *testing.T, b *graphBuild) map[string]struct {
+func syntheticViews(t *testing.T, b *Graph) map[string]struct {
 	complete bool
 	stoppers []depgraph.Stopper
 } {
@@ -123,15 +117,15 @@ func syntheticViews(t *testing.T, b *graphBuild) map[string]struct {
 // commit 1's (one inward outside-tree stop, no unmeasured-reader), and so is
 // every view's complete and stopper list.
 func TestDepsScalarStopsSyntheticJSONOutsideTree(t *testing.T) {
-	b := newGraphBuild()
-	b.kinds = graphKinds{Deps: true, DepsKinds: []string{"import"}}
+	b := newGraph()
+	b.kinds = Kinds{Deps: true, DepsKinds: []string{"import"}}
 	b.addDeps([]deps.FileDeps{{Path: "data.json", Dialect: "json", Measured: true,
 		Unknowns: []deps.Unknown{{Code: deps.UnknownOutsideTree, Line: 1}}}})
 	if got, want := b.nodes["f:data.json"], []depgraph.Stop{{Code: "outside-tree", Line: 1}}; !slices.Equal(got, want) {
 		t.Fatalf("data.json scalar stops %v, want commit 1's %v", got, want)
 	}
 
-	b = buildGraph(syntheticJSONOutsideTree(), graphKinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
+	b = BuildGraph(syntheticJSONOutsideTree(), Kinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
 	d := "f:data.json=outside-tree:1:true"
 	want := map[string]struct {
 		complete bool
@@ -261,19 +255,19 @@ func TestDepsScalarStopsAreCommitOnesOnRandomReads(t *testing.T) {
 	for i := range 4000 {
 		rng := rand.New(rand.NewPCG(0x4C5840D1, uint64(i)))
 		reads, followedSel := randomDepsReads(rng, pool)
-		kinds := graphKinds{Deps: true, DepsKinds: followedSel}
-		b := buildGraph(graphTree{Deps: reads}, kinds, lang.CapabilityMatrix{})
+		kinds := Kinds{Deps: true, DepsKinds: followedSel}
+		b := BuildGraph(Tree{Deps: reads}, kinds, lang.CapabilityMatrix{})
 		for _, fd := range reads {
 			id := "f:" + fd.Path
-			want, reason := commitOneDepsStops(scopedStopInput(fd, kinds.followedDepsKinds()), kinds.followedDepsKinds())
+			want, reason := commitOneDepsStops(scopedStopInput(fd, kinds.FollowedDepsKinds()), kinds.FollowedDepsKinds())
 			if got := b.nodes[id]; !slices.Equal(got, want) {
-				t.Fatalf("draw %d %+v followed %v: stops %v, want commit 1's %v", i, fd, kinds.followedDepsKinds(), got, want)
+				t.Fatalf("draw %d %+v followed %v: stops %v, want commit 1's %v", i, fd, kinds.FollowedDepsKinds(), got, want)
 			}
 			if got := b.reasons[stopKey(id, "unmeasured-reader", 0)]; reason != "" && got != reason {
 				t.Fatalf("draw %d %s: unmeasured-reader reason %q, want commit 1's %q", i, fd.Path, got, reason)
 			}
 			if !fd.Complete && len(fd.Unknowns) > 0 && !slices.ContainsFunc(fd.Unknowns, func(u deps.Unknown) bool { return u.Code != deps.UnknownOutsideTree }) &&
-				slices.ContainsFunc(kinds.followedDepsKinds(), func(k string) bool { return !slices.Contains(fd.CompleteKinds, deps.Kind(k)) }) {
+				slices.ContainsFunc(kinds.FollowedDepsKinds(), func(k string) bool { return !slices.Contains(fd.CompleteKinds, deps.Kind(k)) }) {
 				outsideOnly++
 			}
 		}

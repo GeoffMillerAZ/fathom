@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -171,9 +172,11 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 	defer cancel()
 	ctx, stop := supervisedInterrupt(ctx)
 	defer stop()
-	tree, err := readGraphTreeFromViewAfterInventory(ctx, repo, repo.FS(), graphKinds{Deps: true}, limits, 0, reader, afterInventory, true)
+	read := graphReadOptions(repo, compose.Kinds{Deps: true}, limits, 0, reader)
+	read.AfterInventory, read.CanceledRoot = afterInventory, true
+	tree, err := compose.ReadTree(ctx, repo, read)
 	if err != nil {
-		return err
+		return inputUsage(err)
 	}
 	files := tree.Deps
 	if files == nil {

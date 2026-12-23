@@ -1,4 +1,4 @@
-package main
+package compose
 
 import (
 	"fmt"
@@ -10,14 +10,6 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
-
-// LX-40d FIX 1 (F75-R2, K401): the tree reading of a dependency read is r2's
-// (8570024fb) for every read, while its scalar stops are commit 1's
-// (graph_scalarstops_test.go). Where r2's class-based rule stopped a file that
-// commit 1's rule does not, the file is refused for the tree: no stop, class
-// may. Where commit 1's rule stops a file r2's counted explained, its
-// unmeasured-reader stop does not count toward the class. Over several reads
-// of one path the class is sound rather than r2's single-read rule (K471).
 
 // r2Cannot is the stop table's cannot class at r2, frozen.
 var r2Cannot = map[string]bool{"outside-tree": true, "order-unmodelled": true}
@@ -61,16 +53,16 @@ func r2Class(s depgraph.Stopper) string {
 // whether its scalar rule adds unmeasured-reader (order-unmodelled) or not
 // (outside-tree).
 func TestTreeRefusesUnexplainedRead(t *testing.T) {
-	b := buildGraph(syntheticJSONOutsideTree(), graphKinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
+	b := BuildGraph(syntheticJSONOutsideTree(), Kinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
 	if _, explained := b.treeExplained[stopKey("f:data.json", "unmeasured-reader", 0)]; !b.treeRefused["f:data.json"] || explained {
 		t.Fatalf("data.json: tree refused %v explained %v, want refused", b.treeRefused["f:data.json"], explained)
 	}
 	for name, r := range syntheticViews(t, b) {
 		wantTree := name == "closure -reverse lib.py" // no stopper
-		if got := b.treeComplete(r.stoppers); got != wantTree {
+		if got := b.TreeComplete(r.stoppers); got != wantTree {
 			t.Errorf("%s: tree_complete %v, want r2's %v", name, got, wantTree)
 		}
-		for _, s := range b.stoppersOut(r.stoppers) {
+		for _, s := range b.StoppersOut(r.stoppers) {
 			if s.Class != classMay {
 				t.Errorf("%s: stopper %s class %q, want r2's may", name, s.ID, s.Class)
 			}
@@ -87,8 +79,8 @@ func TestTreeRefusesUnexplainedRead(t *testing.T) {
 	}
 	for _, code := range cannot {
 		for _, kinds := range [][]string{nil, {"import"}, {"embed", "import"}, {"config-ref"}} {
-			b := newGraphBuild()
-			b.kinds = graphKinds{Deps: true, DepsKinds: kinds}
+			b := newGraph()
+			b.kinds = Kinds{Deps: true, DepsKinds: kinds}
 			b.addDeps([]deps.FileDeps{{Path: "y.json", Dialect: "json", Measured: true, Edges: []deps.Edge{},
 				Unknowns: []deps.Unknown{{Code: deps.UnknownCode(code), Line: 1}}}})
 			if c := b.stopperClass(depgraph.Stopper{ID: "f:y.json", Stops: b.nodes["f:y.json"]}); c != classMay {
@@ -105,7 +97,7 @@ func TestTreeRefusesUnexplainedRead(t *testing.T) {
 // so the tree reading ignores the stop: every stopper reads cannot and every
 // answer is tree_complete, as in r2.
 func TestTreeExplainedReadIgnoresScalarUnmeasured(t *testing.T) {
-	tree := graphTree{
+	tree := Tree{
 		Inventory: []string{"f.py", "lib.py", "y.py"},
 		Deps: []deps.FileDeps{
 			{Path: "f.py", Dialect: "python", Measured: true, Edges: []deps.Edge{
@@ -115,7 +107,7 @@ func TestTreeExplainedReadIgnoresScalarUnmeasured(t *testing.T) {
 			{Path: "y.py", Dialect: "python", Measured: true, Complete: true, Edges: []deps.Edge{}, Unknowns: []deps.Unknown{}},
 		},
 	}
-	b := buildGraph(tree, graphKinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
+	b := BuildGraph(tree, Kinds{Deps: true, DepsKinds: []string{"import"}}, lang.CapabilityMatrix{})
 	if want := []depgraph.Stop{{Code: "order-unmodelled", Line: 2, Outward: true}, {Code: "unmeasured-reader"}}; !slices.Equal(b.nodes["f:f.py"], want) {
 		t.Fatalf("f.py scalar stops %v, want commit 1's %v", b.nodes["f:f.py"], want)
 	}
@@ -138,10 +130,10 @@ func TestTreeExplainedReadIgnoresScalarUnmeasured(t *testing.T) {
 		if got := scalarStoppers(b, r.Stoppers); r.Complete != c.complete || !slices.Equal(got, c.stoppers) {
 			t.Errorf("%s reverse=%v: complete %v stoppers %v, want commit 1's %v %v", c.seed, c.opts.Reverse, r.Complete, got, c.complete, c.stoppers)
 		}
-		if !b.treeComplete(r.Stoppers) {
+		if !b.TreeComplete(r.Stoppers) {
 			t.Errorf("%s reverse=%v: tree_complete false, want r2's true", c.seed, c.opts.Reverse)
 		}
-		for _, s := range b.stoppersOut(r.Stoppers) {
+		for _, s := range b.StoppersOut(r.Stoppers) {
 			if s.Class != classCannot {
 				t.Errorf("%s reverse=%v: stopper %s class %q, want cannot", c.seed, c.opts.Reverse, s.ID, s.Class)
 			}
@@ -163,21 +155,21 @@ func TestTreeReadingIsR2sOnRandomReads(t *testing.T) {
 	for i := range 4000 {
 		rng := rand.New(rand.NewPCG(0x4C5840D2, uint64(i)))
 		reads, followedSel := randomDepsReads(rng, pool)
-		kinds := graphKinds{Deps: true, DepsKinds: followedSel}
-		b := buildGraph(graphTree{Deps: reads}, kinds, lang.CapabilityMatrix{})
+		kinds := Kinds{Deps: true, DepsKinds: followedSel}
+		b := BuildGraph(Tree{Deps: reads}, kinds, lang.CapabilityMatrix{})
 		r2Stops := map[string][]depgraph.Stop{}
 		for _, fd := range reads {
 			id := "f:" + fd.Path
-			scoped := scopedStopInput(fd, kinds.followedDepsKinds())
-			r2Stops[id] = r2DepsStops(scoped, kinds.followedDepsKinds())
+			scoped := scopedStopInput(fd, kinds.FollowedDepsKinds())
+			r2Stops[id] = r2DepsStops(scoped, kinds.FollowedDepsKinds())
 			if len(r2Stops[id]) > 0 || len(b.nodes[id]) > 0 {
 				got := b.stopperClass(depgraph.Stopper{ID: id, Stops: b.nodes[id]})
 				if want := r2Class(depgraph.Stopper{ID: id, Stops: r2Stops[id]}); got != want {
-					t.Fatalf("draw %d %+v followed %v: class %s, r2's %s (stops %v, r2's %v)", i, fd, kinds.followedDepsKinds(), got, want, b.nodes[id], r2Stops[id])
+					t.Fatalf("draw %d %+v followed %v: class %s, r2's %s (stops %v, r2's %v)", i, fd, kinds.FollowedDepsKinds(), got, want, b.nodes[id], r2Stops[id])
 				}
 			}
 			hasUR := func(ss []depgraph.Stop) bool { return slices.Contains(ss, depgraph.Stop{Code: "unmeasured-reader"}) }
-			c1, _ := commitOneDepsStops(scoped, kinds.followedDepsKinds())
+			c1, _ := commitOneDepsStops(scoped, kinds.FollowedDepsKinds())
 			switch {
 			case hasUR(r2Stops[id]) && !hasUR(c1):
 				refusedOnly++
@@ -193,7 +185,7 @@ func TestTreeReadingIsR2sOnRandomReads(t *testing.T) {
 			r2g.Nodes = append(r2g.Nodes, n)
 		}
 		check := func(view string, ss, r2ss []depgraph.Stopper) {
-			if got, want := b.treeComplete(ss), r2TreeComplete(r2ss); got != want {
+			if got, want := b.TreeComplete(ss), r2TreeComplete(r2ss); got != want {
 				t.Fatalf("draw %d %s: tree_complete %v, r2's %v (stoppers %+v, r2's %+v)", i, view, got, want, ss, r2ss)
 			}
 			class := map[string]string{}
@@ -283,11 +275,11 @@ func TestTreeClassSoundOverDuplicatePathReads(t *testing.T) {
 		{"explained, then clean", []deps.FileDeps{explained, clean}, classCannot},
 		{"clean, then explained", []deps.FileDeps{clean, explained}, classCannot},
 	} {
-		kinds := graphKinds{Deps: true, DepsKinds: []string{"import"}}
-		b := buildGraph(graphTree{Inventory: []string{"f.py"}, Deps: c.reads}, kinds, lang.CapabilityMatrix{})
+		kinds := Kinds{Deps: true, DepsKinds: []string{"import"}}
+		b := BuildGraph(Tree{Inventory: []string{"f.py"}, Deps: c.reads}, kinds, lang.CapabilityMatrix{})
 		var want []depgraph.Stop
 		for _, fd := range c.reads {
-			s, _ := commitOneDepsStops(fd, kinds.followedDepsKinds())
+			s, _ := commitOneDepsStops(fd, kinds.FollowedDepsKinds())
 			want = append(want, s...)
 		}
 		if !slices.Equal(b.nodes["f:f.py"], want) {
@@ -297,11 +289,11 @@ func TestTreeClassSoundOverDuplicatePathReads(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := b.stoppersOut(r.Stoppers)
+		out := b.StoppersOut(r.Stoppers)
 		if len(out) != 1 || out[0].ID != "f:f.py" || out[0].Class != c.want {
 			t.Errorf("%s: stoppers %+v, want f:f.py class %s", c.name, out, c.want)
 		}
-		if got := b.treeComplete(r.Stoppers); got != (c.want == classCannot) {
+		if got := b.TreeComplete(r.Stoppers); got != (c.want == classCannot) {
 			t.Errorf("%s: tree_complete %v, want %v", c.name, got, c.want == classCannot)
 		}
 	}
@@ -361,9 +353,9 @@ func TestTreeClassSoundOnRandomDuplicatePathReads(t *testing.T) {
 		rng := rand.New(rand.NewPCG(0x4C5840D3, uint64(i)))
 		reads, followedSel := randomDepsReads(rng, pool)
 		reads = duplicatePathReads(rng, reads, pool)
-		kinds := graphKinds{Deps: true, DepsKinds: followedSel}
-		followed := kinds.followedDepsKinds()
-		b := buildGraph(graphTree{Deps: reads}, kinds, lang.CapabilityMatrix{})
+		kinds := Kinds{Deps: true, DepsKinds: followedSel}
+		followed := kinds.FollowedDepsKinds()
+		b := BuildGraph(Tree{Deps: reads}, kinds, lang.CapabilityMatrix{})
 		scalar := map[string][]depgraph.Stop{}
 		may := map[string]bool{}
 		ownStop, carries := map[string]bool{}, map[string]bool{}
@@ -407,4 +399,26 @@ func TestTreeClassSoundOnRandomDuplicatePathReads(t *testing.T) {
 		t.Fatalf("drawn: %d nodes where an explained read's own unmeasured-reader stop meets that unknown at line 0; want at least 20", met)
 	}
 	t.Logf("%d nodes met the K471 shape", met)
+}
+
+// A stopper is classed may exactly when it was refused for the tree or holds a
+// may code that no explained read accounts for.
+func TestStopperClassMatchesMayCodes(t *testing.T) {
+	rng := rand.New(rand.NewPCG(8, 8))
+	pool := depsUnknownPool()
+	for i := range 500 {
+		reads, _ := randomDepsReads(rng, pool)
+		b := BuildGraph(Tree{Deps: reads}, Kinds{Deps: true}, lang0())
+		for _, n := range b.g.Nodes {
+			if len(n.Stops) == 0 {
+				continue
+			}
+			may := b.treeRefused[n.ID] || slices.ContainsFunc(n.Stops, func(st depgraph.Stop) bool {
+				return stopClassMay(st.Code) && !b.treeExplained[stopKey(n.ID, st.Code, st.Line)]
+			})
+			if got := b.stopperClass(depgraph.Stopper{ID: n.ID, Stops: n.Stops}); (got == classMay) != may {
+				t.Fatalf("tree %d: stopper %s is classed %s, may codes say %v", i, n.ID, got, may)
+			}
+		}
+	}
 }

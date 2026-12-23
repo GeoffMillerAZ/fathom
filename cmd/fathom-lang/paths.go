@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 )
 
 const pathsUsage = `usage:
@@ -30,19 +31,19 @@ unknowns add no stoppers. The followed arcs have the scope described by closure.
 `
 
 type pathsReport struct {
-	SchemaVersion int               `json:"schema_version"`
-	From          string            `json:"from"`
-	To            string            `json:"to"`
-	Kinds         []string          `json:"kinds"`
-	DepsKinds     []string          `json:"deps_kinds"`
-	Found         bool              `json:"found"`
-	Complete      bool              `json:"complete"`
-	TreeComplete  bool              `json:"tree_complete"`
-	Arcs          []graphArcOut     `json:"arcs"`
-	Stoppers      []graphStopperOut `json:"stoppers"`
-	Trusted       []string          `json:"trusted"`
-	FilesRead     int               `json:"files_read"`
-	Skipped       []linkSkip        `json:"skipped"`
+	SchemaVersion int                  `json:"schema_version"`
+	From          string               `json:"from"`
+	To            string               `json:"to"`
+	Kinds         []string             `json:"kinds"`
+	DepsKinds     []string             `json:"deps_kinds"`
+	Found         bool                 `json:"found"`
+	Complete      bool                 `json:"complete"`
+	TreeComplete  bool                 `json:"tree_complete"`
+	Arcs          []compose.ArcOut     `json:"arcs"`
+	Stoppers      []compose.StopperOut `json:"stoppers"`
+	Trusted       []string             `json:"trusted"`
+	FilesRead     int                  `json:"files_read"`
+	Skipped       []linkSkip           `json:"skipped"`
 }
 
 func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
@@ -62,21 +63,21 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	b, tree := loaded.build, loaded.tree
-	from, err := b.seed(flags.Arg(0))
+	from, err := b.Seed(flags.Arg(0))
 	if err != nil {
-		return err
+		return inputUsage(err)
 	}
-	to, err := b.seed(flags.Arg(1))
+	to, err := b.Seed(flags.Arg(1))
 	if err != nil {
-		return err
+		return inputUsage(err)
 	}
-	p, err := depgraph.ShortestPath(b.g, from, to, nil)
+	p, err := depgraph.ShortestPath(b.Digraph(), from, to, nil)
 	if err != nil {
 		return err
 	}
 	report := pathsReport{
-		SchemaVersion: schemaVersion, From: from, To: to, Kinds: run.kinds.names(), DepsKinds: run.kinds.followedDepsKinds(), Found: p.Found, Complete: p.Complete, TreeComplete: b.treeComplete(p.Stoppers),
-		Arcs: b.arcsOut(p.Arcs), Stoppers: b.stoppersOut(p.Stoppers), Trusted: b.trusted,
+		SchemaVersion: schemaVersion, From: from, To: to, Kinds: run.kinds.Names(), DepsKinds: run.kinds.FollowedDepsKinds(), Found: p.Found, Complete: p.Complete, TreeComplete: b.TreeComplete(p.Stoppers),
+		Arcs: b.ArcsOut(p.Arcs), Stoppers: b.StoppersOut(p.Stoppers), Trusted: b.Trusted(),
 		FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}
 	if report.Trusted == nil {

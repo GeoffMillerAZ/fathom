@@ -15,6 +15,9 @@ const (
 	familyModule     = "github.com/geoffmilleraz/fathom"
 	enginePackage    = familyModule + "/pkg/depgraph"
 	companionPackage = familyModule + "/cmd/fathom-lang"
+	// composerPackage joins the engine to the language readers. It sits under
+	// the engine's path and is not the engine.
+	composerPackage = enginePackage + "/compose"
 )
 
 func TestDepgraphFamilyBoundary(t *testing.T) {
@@ -22,7 +25,7 @@ func TestDepgraphFamilyBoundary(t *testing.T) {
 	// package imported the engine once the companion is wired.
 	closures := nativePackageClosures(t, "../..", "./...")
 	for _, member := range []string{
-		enginePackage, enginePackage + "/hashw", enginePackage + "/conformance", enginePackage + "/mockresolver",
+		enginePackage, enginePackage + "/hashw", enginePackage + "/conformance", enginePackage + "/mockresolver", composerPackage,
 		familyModule + "/pkg/lang", familyModule + "/pkg/lang/deps", companionPackage,
 		familyModule + "/cmd/fathom", familyModule + "/pkg/client", familyModule + "/pkg/platform",
 	} {
@@ -64,6 +67,8 @@ func TestDepgraphFamilyBoundaryRejectsTransitiveImports(t *testing.T) {
 		name, source, bridge, target string
 	}{
 		{"engine to language", "pkg/depgraph", "pkg/depgraph/bridge", "pkg/lang/deps"},
+		{"engine to composer", "pkg/depgraph", "pkg/depgraph/bridge", "pkg/depgraph/compose"},
+		{"other package to composer", "pkg/other", "internal/bridge", "pkg/depgraph/compose"},
 		{"engine to proof", "pkg/depgraph", "pkg/depgraph/bridge", "internal/store"},
 		{"language to engine", "pkg/lang/deps", "internal/bridge", "pkg/depgraph/hashw"},
 		{"proof to engine", "cmd/fathom", "internal/bridge", "pkg/depgraph"},
@@ -141,12 +146,15 @@ func nativePackageClosures(t *testing.T, root string, subjects ...string) map[st
 
 func engineBoundaryCrossings(closures map[string][]string, subject string) []string {
 	var crossings []string
+	if subject == composerPackage || subject == companionPackage {
+		return nil
+	}
 	for _, dep := range closures[subject] {
 		if isEnginePackage(subject) {
 			if _, nonStandard := closures[dep]; nonStandard && !isEnginePackage(dep) {
 				crossings = append(crossings, dep)
 			}
-		} else if subject != companionPackage && isEnginePackage(dep) {
+		} else if isEnginePackage(dep) || dep == composerPackage {
 			crossings = append(crossings, dep)
 		}
 	}
@@ -154,5 +162,5 @@ func engineBoundaryCrossings(closures map[string][]string, subject string) []str
 }
 
 func isEnginePackage(pkg string) bool {
-	return pkg == enginePackage || strings.HasPrefix(pkg, enginePackage+"/")
+	return pkg != composerPackage && (pkg == enginePackage || strings.HasPrefix(pkg, enginePackage+"/"))
 }

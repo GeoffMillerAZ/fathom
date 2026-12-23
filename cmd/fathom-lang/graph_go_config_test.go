@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path/filepath"
 	"slices"
@@ -74,8 +75,8 @@ func TestClosureConfiguredGoScope(t *testing.T) {
 			if err := json.Unmarshal([]byte(wire), &report); err != nil {
 				t.Fatal(err)
 			}
-			if report.Complete || !slices.ContainsFunc(report.Stoppers, func(s graphStopperOut) bool {
-				return s.ID == "f:"+seed && slices.ContainsFunc(s.Stops, func(stop graphStopOut) bool {
+			if report.Complete || !slices.ContainsFunc(report.Stoppers, func(s compose.StopperOut) bool {
+				return s.ID == "f:"+seed && slices.ContainsFunc(s.Stops, func(stop compose.StopOut) bool {
 					return stop.Code == "unsupported-construct" && stop.Line == 0
 				})
 			}) {
@@ -195,16 +196,16 @@ func TestConfiguredGoClosureDirectories(t *testing.T) {
 				}
 			}
 			slices.Sort(members)
-			hadAlias := slices.ContainsFunc(report.Stoppers, func(s graphStopperOut) bool {
-				return s.ID == "f:p.go" && slices.ContainsFunc(s.Stops, func(s graphStopOut) bool {
+			hadAlias := slices.ContainsFunc(report.Stoppers, func(s compose.StopperOut) bool {
+				return s.ID == "f:p.go" && slices.ContainsFunc(s.Stops, func(s compose.StopOut) bool {
 					return s.Code == "unresolved-alias"
 				})
 			})
 			if report.Complete != example.complete || !slices.Equal(members, example.members) || hadAlias != example.alias {
 				t.Fatalf("complete %t, members %v, unresolved alias %t:\n%s", report.Complete, members, hadAlias, wire)
 			}
-			directoryStopped := slices.ContainsFunc(report.Stoppers, func(s graphStopperOut) bool {
-				return s.ID == "d:dep/" && slices.ContainsFunc(s.Stops, func(s graphStopOut) bool {
+			directoryStopped := slices.ContainsFunc(report.Stoppers, func(s compose.StopperOut) bool {
+				return s.ID == "d:dep/" && slices.ContainsFunc(s.Stops, func(s compose.StopOut) bool {
 					return s.Code == "directory-dependency"
 				})
 			})

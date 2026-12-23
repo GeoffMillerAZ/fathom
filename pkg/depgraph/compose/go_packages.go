@@ -1,4 +1,4 @@
-package main
+package compose
 
 import (
 	"context"
@@ -15,18 +15,11 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
-// goPackageClosure is the forward closure scope whose logical imports may
-// expand to direct regular Go members. The default also follows build inputs.
-func goPackageClosure(kinds graphKinds, reverse bool) bool {
-	return !reverse && kinds.Deps && !kinds.Links && !kinds.Order &&
-		(slices.Equal(kinds.DepsKinds, []string{"import"}) || slices.Equal(kinds.DepsKinds, []string{"embed", "import"}))
-}
-
-func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDeps, kinds graphKinds) map[string][]string {
+func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDeps, kinds Kinds) map[string][]string {
 	return goPackageExpansionsFromView(ctx, repo, repo.FS(), files, kinds)
 }
 
-func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, view fs.FS, files []deps.FileDeps, kinds graphKinds) map[string][]string {
+func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS, files []deps.FileDeps, kinds Kinds) map[string][]string {
 	follows := kinds.depsKindFilter()
 	candidates := map[string]bool{}
 	manifests := map[string]bool{}
@@ -54,7 +47,7 @@ func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, view fs.FS,
 		if !candidates[dir] {
 			continue
 		}
-		listing := deps.GoDirectoryMembers(ctx, view, dir)
+		listing := deps.GoDirectoryMembers(ctx, fsys, dir)
 		if ctx.Err() == nil && listing.Listed && listing.Package != "" && listing.Package != "main" &&
 			listing.Package != "documentation" && len(listing.Conditional) == 0 && len(listing.Excluded) == 0 {
 			members[dir] = listing.Members
@@ -84,7 +77,7 @@ func goImporterWithoutLocalReplace(repo *os.Root, file deps.FileDeps, cache map[
 		return plain
 	}
 	cache[manifest] = false
-	data, err := readPathFilterFile(repo, manifest, lang.DefaultMaxFileBytes)
+	data, err := readFile(repo, manifest, lang.DefaultMaxFileBytes)
 	if err != nil {
 		return false
 	}
@@ -97,7 +90,7 @@ func goImporterWithoutLocalReplace(repo *os.Root, file deps.FileDeps, cache map[
 	return plain
 }
 
-func (b *graphBuild) addGoPackageMembers(directories map[string][]string) {
+func (b *Graph) addGoPackageMembers(directories map[string][]string) {
 	for dir, members := range directories {
 		id := b.dirRef(dir)
 		b.nodes[id] = nil
@@ -116,7 +109,7 @@ type configuredGoFiles struct {
 	refused map[string][]deps.Unknown
 }
 
-func selectConfiguredGoFiles(ctx context.Context, view fs.FS, tree *graphTree) *configuredGoFiles {
+func selectConfiguredGoFiles(ctx context.Context, fsys fs.FS, tree *Tree) *configuredGoFiles {
 	result := &configuredGoFiles{in: make(map[string]bool), refused: make(map[string][]deps.Unknown)}
 	listed := make(map[string]bool)
 	tree.Deps = slices.DeleteFunc(tree.Deps, func(f deps.FileDeps) bool {
@@ -126,7 +119,7 @@ func selectConfiguredGoFiles(ctx context.Context, view fs.FS, tree *graphTree) *
 		dir := path.Dir(f.Path)
 		if !listed[dir] {
 			listed[dir] = true
-			for _, name := range deps.GoDirectoryMembers(ctx, view, dir).Members {
+			for _, name := range deps.GoDirectoryMembers(ctx, fsys, dir).Members {
 				result.in[name] = true
 			}
 		}
@@ -139,7 +132,7 @@ func selectConfiguredGoFiles(ctx context.Context, view fs.FS, tree *graphTree) *
 	return result
 }
 
-func (f *configuredGoFiles) stopSeeds(b *graphBuild, seeds []string) {
+func (f *configuredGoFiles) stopSeeds(b *Graph, seeds []string) {
 	for _, seed := range seeds {
 		info := b.info[seed]
 		if info.Kind != "file" || !strings.HasSuffix(info.Path, ".go") || f.in[info.Path] {
@@ -149,5 +142,14 @@ func (f *configuredGoFiles) stopSeeds(b *graphBuild, seeds []string) {
 		for _, unknown := range f.refused[info.Path] {
 			b.stop(seed, string(unknown.Code), unknown.Line, "")
 		}
+	}
+}
+
+// StopSeeds keeps the stops of a seed that lies outside the named Go build. It
+// does nothing when no build was named.
+func (t Tree) StopSeeds(b *Graph, seeds []string) {
+	if t.configuredGo != nil {
+		t.configuredGo.stopSeeds(b, seeds)
+		b.finish()
 	}
 }

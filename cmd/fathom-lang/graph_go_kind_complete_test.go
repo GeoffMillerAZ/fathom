@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,7 +53,7 @@ func TestClosureHonoursGoKindCompleteness(t *testing.T) {
 			if tc.wantComplete && len(got.Stoppers) != 0 {
 				t.Fatalf("complete closure carries stoppers: %+v", got.Stoppers)
 			}
-			if tc.wantStopper != "" && !slices.ContainsFunc(got.Stoppers, func(s graphStopperOut) bool {
+			if tc.wantStopper != "" && !slices.ContainsFunc(got.Stoppers, func(s compose.StopperOut) bool {
 				return s.ID == tc.wantStopper
 			}) {
 				t.Errorf("missing stopper %s in %+v", tc.wantStopper, got.Stoppers)

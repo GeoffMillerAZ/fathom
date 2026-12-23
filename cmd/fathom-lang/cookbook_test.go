@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"go/parser"
 	"go/token"
 	"os"
@@ -1722,7 +1723,7 @@ func mustJSON(t *testing.T, v any) []byte {
 // packages. The fixture's built-in Go reads provide complete input for this rollup.
 func checkCookbookRollup(t *testing.T, root, out string) {
 	t.Helper()
-	var d rollupReport
+	var d compose.RollupReport
 	cookbookDecode(t, "rollup", out, &d)
 	const (
 		module = "example.com/fixture"
@@ -1788,10 +1789,10 @@ func checkCookbookRollup(t *testing.T, root, out string) {
 	gotPkgs := map[string]bool{}
 	goUnits := 0
 	for _, u := range d.Units {
-		if u.Kind == rollupGoPackage {
+		if u.Kind == "go-package" {
 			gotPkgs[strings.TrimPrefix(u.ID, "go-package:")] = true
 		}
-		if u.Kind == rollupGoPackage || u.Kind == rollupGoModule || u.Kind == rollupGoTest {
+		if u.Kind == "go-package" || u.Kind == "go-module" || u.Kind == "go-test" {
 			goUnits++
 			if !u.Complete {
 				t.Errorf("Go unit %s reads incomplete: %+v", u.ID, u)

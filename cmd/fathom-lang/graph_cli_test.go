@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
-	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 var graphRoot = filepath.Join("testdata", "graph")
@@ -306,53 +305,6 @@ func TestGraphVerbsDeterministicGOMAXPROCS(t *testing.T) {
 	}
 }
 
-func TestGraphVerbsTreeLimitsDisclosed(t *testing.T) {
-	dir := t.TempDir()
-	for _, name := range []string{"a.py", "b.py", "c.py", "d.py"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("x = 1\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer root.Close()
-	reader, _ := deps.New()
-	limits := defaultTreeLimits()
-	limits.files = 2
-	tree, err := readGraphTree(context.Background(), root, graphKinds{Deps: true}, limits, 1<<30, reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var reasons []string
-	for _, s := range tree.Skipped {
-		reasons = append(reasons, s.Path+":"+s.Reason)
-	}
-	if !slices.Equal(reasons, []string{"c.py:file-limit", "d.py:file-limit"}) {
-		t.Fatalf("skipped %v", reasons)
-	}
-	if tree.FilesRead != 2 || treeReadExit(tree.Skipped, "x") == nil {
-		t.Errorf("files read %d, exit %v", tree.FilesRead, treeReadExit(tree.Skipped, "x"))
-	}
-	b := buildGraph(tree, graphKinds{Deps: true}, lang0())
-	// Unread files stop both directions, whether or not they are reached.
-	r, _ := depgraph.Closure(b.g, []string{"f:a.py"}, depgraph.WalkOptions{Reverse: true})
-	if r.Complete {
-		t.Error("an unread tree file must make a reverse closure incomplete")
-	}
-	if b.reason("f:c.py", depgraph.Stop{Code: depgraph.StopNotRead}) != "file-limit" {
-		t.Error("the stop reason names the limit")
-	}
-	// A byte limit.
-	limits = defaultTreeLimits()
-	limits.bytes = 12
-	tree, _ = readGraphTree(context.Background(), root, graphKinds{Deps: true}, limits, 1<<30, reader)
-	if len(tree.Skipped) != 2 || tree.Skipped[0].Reason != "byte-limit" {
-		t.Errorf("byte limit skipped %+v", tree.Skipped)
-	}
-}
-
 func TestGraphUsageNamesTheVerbs(t *testing.T) {
 	out, _, _ := runGraph(t, "help")
 	for _, want := range []string{
@@ -383,19 +335,6 @@ func TestGraphUsageNamesTheVerbs(t *testing.T) {
 		} else if !strings.Contains(out, "unexpanded") {
 			t.Errorf("%s -h does not name the unexpanded directory node", verb)
 		}
-	}
-}
-
-// Order edges belong to symbols, so a seed symbol must still see the file's
-// capability stop.
-func TestGraphAdapterSymbolInheritsFileOrderCapability(t *testing.T) {
-	b := newGraphBuild()
-	b.addFile("ci.yml")
-	b.capabilityStop("ci.yml", "github-actions", capFactOrder, "unmeasured", true)
-	b.symbolNode("ci.yml", "late")
-	n, _ := nodeByID(b.graph(), "s:ci.yml#late")
-	if len(n.Stops) != 1 || n.Stops[0].Code != "capability-unmeasured" {
-		t.Errorf("symbol stops %+v", n.Stops)
 	}
 }
 
@@ -766,9 +705,6 @@ func TestGraphStopTableExternalUnpinnedWorkspaceControl(t *testing.T) {
 	r := decodeGraph(t, rev)
 	if r.Complete || !slices.Contains(r.stopCodes("f:app.js"), workspaceRefusal) {
 		t.Fatalf("reverse closure of the workspace package must be incomplete with app.js stopped on %q: %+v %s", workspaceRefusal, r, errw)
-	}
-	if !stopInward(workspaceRefusal) {
-		t.Errorf("%q must stay a stopper on a reverse walk", workspaceRefusal)
 	}
 }
 
