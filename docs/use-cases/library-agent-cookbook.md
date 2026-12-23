@@ -735,6 +735,8 @@ printf '{"jsonrpc":"2.0","id":1,"method":"describe"}\n' | fathom-lang serve
 
 `describe` returns the tree digest, the method names and the tool table. Every other request names that digest and gives the verb's arguments without `-root`, as `{"jsonrpc":"2.0","id":2,"method":"find","params":{"tree":"<digest>","args":["A"]}}`. The result holds `exit` and `output`, the bytes the one-shot verb prints. Each line validates against `fathom-lang schema serve`.
 
+With `-mcp` the same session speaks MCP over stdio: `initialize`, `ping`, `tools/list` and `tools/call`. The tool list is the table above. A call needs no digest and runs on the tree the session opened. `outline_file` and `enclosing_symbol` run. The other listed tools call commands that `serve` does not answer, and return `isError` with `tool_not_served`.
+
 **Unknown here.** A request that names another digest is refused with error code -32001 and `data.reason` `unknown_tree`. A tree that changed since the session opened gives `tree_changed`: start a new session. The tree is not copied, so a change undone while a verb runs is not seen. A path that leaves the tree and a second `-root` are refused with code -32602.
 
 ## Maintained

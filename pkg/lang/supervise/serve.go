@@ -100,6 +100,11 @@ func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions
 	if err != nil {
 		return err
 	}
+	return serveLines(ctx, in, out, func(req serveRequest) (any, *serveError) { return o.answer(ctx, base, req) })
+}
+
+// serveLines answers each request line of in with handle until in ends.
+func serveLines(ctx context.Context, in io.Reader, out io.Writer, handle func(serveRequest) (any, *serveError)) error {
 	lines := bufio.NewScanner(in)
 	lines.Buffer(make([]byte, 0, 64<<10), maxRequestBytes)
 	enc := json.NewEncoder(out)
@@ -123,7 +128,7 @@ func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions
 			continue
 		default:
 			res.ID = req.ID
-			res.Result, res.Error = o.answer(ctx, base, req)
+			res.Result, res.Error = handle(req)
 		}
 		if err := enc.Encode(res); err != nil {
 			return err

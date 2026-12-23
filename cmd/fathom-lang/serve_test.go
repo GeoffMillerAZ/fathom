@@ -161,7 +161,8 @@ func TestServeFailedVerbNamesNoLocalPath(t *testing.T) {
 	if got.Result == nil || got.Result.Exit != 1 || !strings.Contains(raw, `"error":"verb_failed"`) {
 		t.Fatalf("want exit 1 with a typed reason: %s", raw)
 	}
-	if strings.Contains(raw, filepath.Base(root)) {
+	// The parent holds the test's name. The root's own name is a few digits, which a digest can hold by chance.
+	if strings.Contains(raw, filepath.Base(filepath.Dir(root))) {
 		t.Fatalf("the response names the root: %s", raw)
 	}
 }

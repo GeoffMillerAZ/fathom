@@ -25,17 +25,19 @@ const verbFailed = "verb_failed"
 
 var _ = registerVerb(verbRecord{
 	Name:        "serve",
-	Usage:       "  fathom-lang serve [-root DIR]",
+	Usage:       "  fathom-lang serve [-root DIR] [-mcp]",
 	Run:         cmdServe,
 	Schemas:     []string{"serve"},
 	Provisional: true,
 })
 
 // cmdServe answers JSON-RPC requests on standard input over one tree (supervise.ServeStdio). Each method runs the
-// verb of its name with -root set to the tree, so its output is the bytes the command prints.
+// verb of its name with -root set to the tree, so its output is the bytes the command prints. With -mcp the session
+// speaks MCP instead (supervise.ServeMCP) over the same methods.
 func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	root := flags.String("root", ".", "directory to serve")
+	mcp := flags.Bool("mcp", false, "speak MCP over standard input and output")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -76,7 +78,11 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 			return supervise.ServeAnswer{Output: buf.Bytes()}, nil
 		}
 	}
-	return supervise.ServeStdio(ctx, in, out, supervise.ServeOptions{Tree: os.DirFS(*root), Tools: agentTools, Methods: methods})
+	options := supervise.ServeOptions{Tree: os.DirFS(*root), Tools: agentTools, Methods: methods}
+	if *mcp {
+		return supervise.ServeMCP(ctx, in, out, options)
+	}
+	return supervise.ServeStdio(ctx, in, out, options)
 }
 
 // confineArgs refuses arguments that would read outside the served tree, whose digest would then not name what was

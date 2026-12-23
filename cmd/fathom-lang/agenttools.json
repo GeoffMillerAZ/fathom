@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "provisional": true,
-  "description": "Function-calling tool definitions for the six jobs of docs/use-cases/library-agent-cookbook.md, run by TestAgentCookbook in cmd/fathom-lang. A {name} command element is replaced by the parameter (an array becomes one argument per item). No server and no MCP (ADR-116). Provisional: the shapes may change in a minor release until the LP-8 readings pass and one release has shipped.",
+  "description": "Function-calling tool definitions for the six jobs of docs/use-cases/library-agent-cookbook.md, run by TestAgentCookbook in cmd/fathom-lang. A {name} command element is replaced by the parameter (an array becomes one argument per item). No server is needed. `fathom-lang serve -mcp` (provisional) lists these tools over stdio and runs those that call a served verb (ADR-121). Provisional: the shapes may change in a minor release until the LP-8 readings pass and one release has shipped.",
   "tools": [
     {
       "name": "outline_file",
