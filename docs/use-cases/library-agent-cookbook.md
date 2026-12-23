@@ -1,6 +1,6 @@
 # Agent Cookbook for the Language Library
 
-Forty-two jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Forty-three jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
 The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`, `stoppers`, `licences`, `mentions`, `tasks`, `bisect`, `mutants`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
@@ -1002,6 +1002,18 @@ fathom-lang mutants .github/workflows/ci.yml
 
 The output validates against `fathom-lang schema mutants`.
 
+## 43. One document of a tree and its gaps
+
+```sh recipe=dossier
+fathom-lang dossier
+```
+
+The command (provisional) joins the `facts`, `sbom`, `inventory`, `check` and `cycles` reports. Each section holds its report as that verb prints it. It lists every file as `read`, `skipped` with a reason or `not_applicable`.
+
+**Unknown here.** A section's `coverage.state` is `unvouched` when any file was skipped, and `grounds` says why. A section with `unknown` has no report, and its files are all skipped. The command exits 1 when a read was incomplete.
+
+The output validates against `fathom-lang schema dossier`.
+
 ## Maintained
 
-This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers, resolve, licences, mentions, tasks, bisect and mutants, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
+This doc covers: `pkg/lang/view`, `cmd/fathom-lang` (every verb in its usage text: extract -rows, at, window, outline, links, inventory, check, facts, sbom, keys, lockfile, agent-config, delta, find, occurrences, review, treedelta, closure, cycles, paths, needs, prepare-package-record, annotate, dossier, schema, rows, dialects, capabilities, resources, deps, rollup, pathfilters, boundaries, contract, catalog, stoppers, resolve, licences, mentions, tasks, bisect and mutants, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

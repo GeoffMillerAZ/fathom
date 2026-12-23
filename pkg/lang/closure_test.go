@@ -257,18 +257,18 @@ func TestComposeClosure(t *testing.T) {
 }
 
 // LP2-44: pkg/lang/change sits above compose and view. It imports those two,
-// and pkg/lang for LP2-63a, and links nothing they do not link.
+// pkg/lang for LP2-63a and coverage for LP2-62a, and links nothing they do not link.
 func TestChangeClosure(t *testing.T) {
 	const module = "github.com/geoffmilleraz/fathom/"
 	const self = module + "pkg/lang/change"
-	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang", module + "pkg/lang/view"}
+	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang", module + "pkg/lang/view", module + "pkg/lang/coverage"}
 	pkgs := goListDeps(t, "./change", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {
 		t.Error(problem)
 	}
 	linked := map[string]bool{self: true}
-	for _, dep := range []struct{ dir, path string }{{"../depgraph/compose", allowed[0]}, {"./view", allowed[1]}} {
+	for _, dep := range []struct{ dir, path string }{{"../depgraph/compose", allowed[0]}, {".", allowed[1]}, {"./view", allowed[2]}, {"./coverage", allowed[3]}} {
 		for _, p := range goListDeps(t, dep.dir, dep.path) {
 			linked[p.ImportPath] = true
 		}

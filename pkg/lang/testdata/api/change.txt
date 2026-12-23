@@ -13,6 +13,14 @@ const (
     The mutation operators. Provisional.
 
 
+FUNCTIONS
+
+func ComposeDossier(header json.RawMessage, files []DossierFile, inputs []DossierInput) ([]byte, error)
+    ComposeDossier joins the reports into one JSON document with one section per
+    input, in input order. Each section counts every file once, and carries its
+    report byte for byte less the final newline. It reads nothing. Provisional.
+
+
 TYPES
 
 type Answer string
@@ -34,6 +42,27 @@ type Doc struct {
 func ReviewTrees(in Trees) (Doc, error)
     ReviewTrees returns view.Review of the two trees joined with
     compose.DiffGraphs of their graphs. It reads nothing. Provisional.
+
+type DossierFile struct {
+	Path     string
+	Skip     string
+	Withheld bool
+}
+    DossierFile is one tracked entry of the tree. Skip says why no reader takes
+    it, and is empty for a regular file. A Withheld path is counted in each
+    section as skipped, path-withheld, and is not written. Provisional.
+
+type DossierInput struct {
+	Name, Schema  string
+	Report        []byte
+	Unknown       string
+	Coverage      []coverage.Record
+	Skipped       map[string]string
+	NotApplicable map[string]bool
+}
+    DossierInput is the finished report of one verb and what it did with the
+    tracked files. A file in neither Skipped nor NotApplicable was read. Unknown
+    says why there is no report. Provisional.
 
 type Flip struct {
 	From  Answer `json:"from"`

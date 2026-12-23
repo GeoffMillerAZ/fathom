@@ -126,7 +126,7 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 	}
 }
 
-var schemaNames = []string{"interface", "interface-diff", "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-go-packages", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "needs-target", "occurrences", "annotate", "dialects", "keys", "delta-graphql", "lockfile", "agent-config", "serve", "mutants", "archive"}
+var schemaNames = []string{"interface", "interface-diff", "extract", "rows", "at", "window", "outline", "links", "inventory", "check", "find", "facts", "closure", "closure-go-packages", "closure-rows", "cycles", "paths", "deps", "deps-rows", "deps-tree", "review", "needs", "needs-target", "occurrences", "annotate", "dialects", "keys", "delta-graphql", "lockfile", "agent-config", "serve", "dossier", "mutants", "archive"}
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
 func TestSchemaSubcommandGoldensAndPublishedCopies(t *testing.T) {

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fathom-lang dossier",
+  "type": "object",
+  "required": ["schema_version", "provenance", "sections"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "provenance": {"type": "object"},
+    "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}}
+  },
+  "$defs": {
+    "paths": {"type": "array", "items": {"type": "string"}},
+    "section": {
+      "type": "object",
+      "required": ["name", "schema", "coverage", "read", "skipped", "not_applicable", "report"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"enum": ["facts", "sbom", "inventory", "check", "cycles"]},
+        "schema": {"type": "string"},
+        "coverage": {
+          "type": "object",
+          "required": ["scope", "family", "state", "grounds"],
+          "additionalProperties": false,
+          "properties": {
+            "scope": {"const": "tree"},
+            "family": {"type": "string"},
+            "state": {"enum": ["vouched", "partial", "unvouched"]},
+            "grounds": {"type": ["array", "null"], "items": {"type": "string"}}
+          }
+        },
+        "unknown": {"type": "string"},
+        "read": {"$ref": "#/$defs/paths"},
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "reason"],
+            "additionalProperties": false,
+            "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}
+          }
+        },
+        "not_applicable": {"$ref": "#/$defs/paths"},
+        "report": {"type": ["object", "null"]}
+      }
+    }
+  }
+}
