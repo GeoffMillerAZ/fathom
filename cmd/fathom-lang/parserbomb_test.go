@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -34,25 +35,95 @@ func parserBombs() map[string]string {
 	// Balanced and 10,000 deep, so no size or nesting limit stops it before the read deadline does.
 	bombs["balanced.js"] = "x = " + strings.Repeat(strings.Repeat("[", 40)+"\n", 250) + strings.Repeat(strings.Repeat("]", 40)+"\n", 250)
 	bombs["longline.py"] = "x = " + strings.Repeat("[", 1_000_000)
-	var y strings.Builder
-	y.WriteString("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n")
-	for i := 1; i <= 30; i++ {
-		fmt.Fprintf(&y, "a%d: &a%d [%s*a%d]\n", i, i, strings.Repeat(fmt.Sprintf("*a%d, ", i-1), 9), i-1)
+	storm := aliasStorm(30)
+	bombs["alias.yaml"] = storm
+	bombs[".github/workflows/alias.yml"] = "on: push\n" + storm + "jobs: *a30\n"
+	bombs["manifest.yaml"] = stormManifest(30)
+	// The LP2-80 bombs.
+	const configMap = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: m\ndata: "
+	bombs["deepflow.yaml"] = deep(configMap, "[")
+	bombs["deep.json"] = deep("{\"x\": ", "[")
+	bombs["fanout.yaml"], _ = fanOut()
+	bombs["template.js"] = "x = `" + strings.Repeat("${a} text\n", size/10) + "`\n"
+	bombs["Dockerfile"] = "FROM scratch\nRUN a \\\n" + strings.Repeat("&& a \\\n", size/8) + "&& a\n"
+	bombs["deep.tf"] = deep("", "a {\n")
+	var md strings.Builder
+	for i := 0; i < 125; i++ { // 40 levels to a line, each line indented under the last: 5,000 levels
+		md.WriteString(strings.Repeat(" ", 80*i) + strings.Repeat("- ", 40) + "x\n")
 	}
-	bombs["alias.yaml"] = y.String()
-	bombs[".github/workflows/alias.yml"] = "on: push\n" + y.String() + "jobs: *a30\n"
-	bombs["manifest.yaml"] = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: m\n" + y.String() + "data: *a30\n"
+	bombs["nested.md"] = md.String()
 	return bombs
 }
 
-// parserBombGaps are the bombs that do not read Incomplete today, each with the skip reason it reads instead
-// ("" for a complete read). They miss the LP2-32 bar (docs/bench/readings/library-platform/lp2-32-bombs.md). This
-// pins them, so a change in either direction is seen.
+// aliasStorm is YAML anchors a0 to a<depth>, each a list naming the one before ten times.
+func aliasStorm(depth int) string {
+	var y strings.Builder
+	y.WriteString("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n")
+	for i := 1; i <= depth; i++ {
+		fmt.Fprintf(&y, "a%d: &a%d [%s*a%d]\n", i, i, strings.Repeat(fmt.Sprintf("*a%d, ", i-1), 9), i-1)
+	}
+	return y.String()
+}
+
+func stormManifest(depth int) string {
+	return "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: m\n" + aliasStorm(depth) + fmt.Sprintf("data: *a%d\n", depth)
+}
+
+// writtenStormManifest is stormManifest with every alias written out. It grows tenfold with each level.
+func writtenStormManifest(depth int) string {
+	list := "[" + strings.Repeat("x, ", 9) + "x]"
+	var y strings.Builder
+	y.WriteString("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: m\na0: " + list + "\n")
+	for i := 1; i <= depth; i++ {
+		list = "[" + strings.Repeat(list+",\n ", 9) + list + "]" // short lines, so the minified gate lets it be read
+		fmt.Fprintf(&y, "a%d: %s\n", i, list)
+	}
+	fmt.Fprintf(&y, "data: %s\n", list)
+	return y.String()
+}
+
+// fanOut is a Deployment that names one anchored container many times, under the reader's alias expansion limit,
+// and the same file with every alias written out.
+func fanOut() (aliased, written string) {
+	const n = 4000
+	const head = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: m\n"
+	const container = "{name: c, image: \"r/i:1\", securityContext: {privileged: true}}"
+	const spec = "spec:\n  template:\n    spec:\n      containers:\n"
+	aliased = head + "x: &c " + container + "\n" + spec + strings.Repeat("        - *c\n", n)
+	written = head + "x: " + container + "\n" + spec + strings.Repeat("        - "+container+"\n", n)
+	return aliased, written
+}
+
+// parserBombGaps are the bombs that do not read Incomplete, each with the skip reason it reads instead ("" for a
+// complete read, which TestParserBomb compares with the written-out file). This pins them, so a change in either
+// direction is seen.
 var parserBombGaps = map[string]string{
 	"line.go":       "oversize",
 	"alias.yaml":    "unclassified",
 	"manifest.yaml": "",
+	"fanout.yaml":   "",
 	"longline.py":   "generated",
+	"nested.md":     "generated",
+}
+
+// bombFacts is what a complete read of src returns, without positions: writing an alias out moves lines.
+func bombFacts(t *testing.T, root, name, src string) []string {
+	t.Helper()
+	write(t, root, name, src)
+	files, code, _, stderr := runBatch(t, "-root", root, "-max-memory", "512MiB", name)
+	if code != 0 || len(files) != 1 || files[0].Result == nil || files[0].Result.Incomplete {
+		t.Fatalf("%s did not read complete: exit %d: %s", name, code, stderr)
+	}
+	var out []string
+	for _, s := range files[0].Result.Symbols {
+		out = append(out, fmt.Sprint("symbol ", s.(map[string]any)["key"], " ", s.(map[string]any)["kind"]))
+	}
+	for _, f := range files[0].Result.Facts {
+		m := f.(map[string]any)
+		out = append(out, fmt.Sprint("fact ", m["entity"], " ", m["key"], " ", m["value"]))
+	}
+	slices.Sort(out)
+	return out
 }
 
 // Every bomb outside parserBombGaps ends Incomplete. Every bomb ends in time and leaves the parent alive to read
@@ -97,11 +168,32 @@ func TestParserBomb(t *testing.T) {
 			if name == "balanced.js" && (skipped != lang.SkipDeadline || len(r.Notes) != 1 || !strings.HasPrefix(r.Notes[0], "read-deadline:")) {
 				t.Errorf("%s did not end on the read deadline: skipped=%q, %d notes", name, skipped, len(r.Notes))
 			}
+			if name == "deep.tf" && (len(r.Notes) != 1 || !strings.Contains(r.Notes[0], "passed its memory limit of 536870912 bytes")) {
+				t.Errorf("%s did not end on the child's memory cap: %d notes", name, len(r.Notes))
+			}
 			if after := files[1].Result; after.Incomplete || len(after.Symbols) != 1 {
 				t.Errorf("the file after %s did not read: %+v", name, files[1])
 			}
 		})
 	}
+
+	// A complete read of an alias bomb returns what the file with its aliases written out returns. The 30-level
+	// storm cannot be written out, so it is compared with a 3-level one that can.
+	t.Run("written-out", func(t *testing.T) {
+		aliased, written := fanOut()
+		storm := bombFacts(t, root, "manifest.yaml", stormManifest(30))
+		for _, c := range []struct {
+			name      string
+			got, want []string
+		}{
+			{"fanout.yaml", bombFacts(t, root, "fanout.yaml", aliased), bombFacts(t, root, "fanout.yaml", written)},
+			{"manifest.yaml", storm, bombFacts(t, root, "manifest.yaml", writtenStormManifest(3))},
+		} {
+			if len(c.want) == 0 || !slices.Equal(c.got, c.want) {
+				t.Errorf("%s: %d symbols and facts aliased, %d written out", c.name, len(c.got), len(c.want))
+			}
+		}
+	})
 }
 
 // LP2-33: the LP2-32 corpus through the library API, under the same bar and the same recorded gaps.
