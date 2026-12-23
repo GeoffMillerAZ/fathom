@@ -23,6 +23,12 @@ const (
     The sides of a graph delta row.
 
 const (
+	NeededComplete = "complete"
+	NeededUnproven = "unproven"
+)
+    The answers of ComputeNeeded about its set.
+
+const (
 	ReachYes     = "yes"
 	ReachNo      = "no"
 	ReachUnknown = "unknown"
@@ -218,6 +224,10 @@ type Kinds struct {
     Nil follows the load arcs (defaultDepsKinds), which is what the verbs do
     without -deps-kinds (F33-R3). Every kind is the explicit list depsKindNames.
 
+func NeededKinds() Kinds
+    NeededKinds is the graph ComputeNeeded walks: the import and embed arcs.
+    Provisional.
+
 func (k Kinds) FollowedDepsKinds() []string
     FollowedDepsKinds is the deps kinds the graph follows, sorted: none when
     deps is not selected, the load arcs when no filter was given.
@@ -240,6 +250,32 @@ type LoadOptions struct {
 	GoConfig   *deps.GoBuildConfig
 }
     LoadOptions is ReadOptions and what a graph adds to a tree read.
+
+type Needed struct {
+	Target string `json:"target"`
+	// Set is complete when no stopper is reached, else unproven.
+	Set      string       `json:"set"`
+	Files    []NeededFile `json:"files"`
+	Stoppers []StopperOut `json:"stoppers"`
+}
+    Needed is the tree files one TypeScript or JavaScript file needs.
+    Provisional.
+
+func ComputeNeeded(repo fs.FS, tree Tree, b *Graph, target string) (Needed, error)
+    ComputeNeeded lists the files target needs: what the import and embed arcs
+    of b reach, and the package.json, tsconfig.json and jsconfig.json files the
+    reader read for them, with their extends chain. The configuration files are
+    inputs that need no reader, so their own stops do not count. b must be built
+    from tree with NeededKinds, and repo is the tree's root. Provisional.
+
+type NeededFile struct {
+	Path string `json:"path"`
+	// Reason is import, embed or configuration.
+	Reason string   `json:"reason"`
+	Chain  []ArcOut `json:"chain"`
+}
+    NeededFile is one kept file, why it is kept and one shortest chain from the
+    target to it. Provisional.
 
 type NodeChange struct {
 	ID      string          `json:"id"`

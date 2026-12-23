@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/needs-target.schema.json",
+  "title": "fathom-lang needs -target (provisional)",
+  "description": "LP2-66a: the tree files one TypeScript or JavaScript file needs over the import and embed arcs, with the configuration files its reader read. set is complete when no stopper is reached. Otherwise it is unproven and the files are a lower bound. Sorted and byte-identical on rerun.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "set": {
+      "enum": [
+        "complete",
+        "unproven"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
+      }
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stopper"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "target",
+    "set",
+    "files",
+    "stoppers"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Arc": {
+      "type": "object",
+      "description": "One followed arc. kind is deps, links, order or contains. detail is the dependency construct, the link family and edge, or the order edge. line 0 means no position.",
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 3
+        },
+        "to": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "deps",
+            "links",
+            "order",
+            "contains"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "detail",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Stopper": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "class": {
+          "enum": [
+            "cannot",
+            "may"
+          ],
+          "description": "may when at least one stop has a code the stop table classes may (its missing arcs may name a node of the tree, F17-R5), cannot otherwise, save for a dependency read that is incomplete, has no unknown classed may and has a followed kind its complete_kinds misses (K401): its stopper is may when the read is not explained (measured or trusted, with unknowns and no complete_kinds, in a dialect whose complete covers every kind), even when every stop is classed cannot, and its unmeasured-reader stop does not make it may when the read is explained. The class is not the inward flag: an outside-tree stop is classed cannot and counts inward. tree_complete is true exactly when no stopper is may."
+        },
+        "stops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Stop"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "class",
+        "stops"
+      ],
+      "additionalProperties": false
+    },
+    "Stop": {
+      "type": "object",
+      "description": "Why a node's arcs may be missing. inward is true when the stop counts for reverse walks and cycle searches: its class is may, or it is outside-tree, held inward for the scalar answers although it is classed cannot (F75). A reverse walk and a cycle search stop only on inward stops.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "capability-partial",
+            "capability-unmeasured",
+            "computed-path",
+            "directory-dependency",
+            "dynamic-import",
+            "external-unpinned",
+            "link-unknown",
+            "missing-config",
+            "not-read",
+            "order-unmodelled",
+            "order-unresolved",
+            "outside-tree",
+            "parse-error",
+            "read-limit",
+            "unbounded-glob",
+            "unmeasured-reader",
+            "unresolved-alias",
+            "unsupported-construct"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "inward": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "line",
+        "reason",
+        "inward"
+      ],
+      "additionalProperties": false
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "enum": [
+            "import",
+            "embed",
+            "configuration"
+          ],
+          "description": "The kind of the last step of the chain. configuration is a package.json, tsconfig.json or jsconfig.json the reader read, or a file of its extends chain."
+        },
+        "chain": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Arc"
+          },
+          "description": "One shortest chain from the target. detail is import, embed, config-ref or extends."
+        }
+      },
+      "required": [
+        "path",
+        "reason",
+        "chain"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

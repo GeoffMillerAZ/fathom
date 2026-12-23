@@ -281,7 +281,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"licences":     {r("licences", "-root", root)},
 		"treedelta":    {r("treedelta", "-list-unchanged", old, root), r("treedelta", "-graph", old, root)},
 		"review":       {r("review", old, root)},
-		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written")},
+		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written"), r("needs", "-root", root, "-target", "web/index.js")},
 		"closure":      {r("closure", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("closure", "-format", "dot", "-root", root, "main.go", "web/index.js")},
 		"cycles":       {r("cycles", "-root", root)},
 		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go"), r("paths", "-root", root, "-deps-kinds", "import", "d:lib/", "main.go")},

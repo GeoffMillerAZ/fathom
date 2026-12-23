@@ -10,10 +10,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -25,6 +27,39 @@ type needsReport struct {
 	SchemaVersion int `json:"schema_version"`
 	deps.NeedsReport
 	Deadline string `json:"deadline"`
+}
+
+// needsTargetReport is the JSON of needs -target.
+type needsTargetReport struct {
+	SchemaVersion int `json:"schema_version"`
+	compose.Needed
+}
+
+// needsTarget is LP2-66a: the tree files one TypeScript or JavaScript file
+// needs, over the composed graph. It exits 1 when the set is unproven.
+func needsTarget(ctx context.Context, root, target, maxMemory string, deadline time.Duration, out io.Writer) error {
+	ctx, cancel := context.WithTimeout(ctx, deadline)
+	defer cancel()
+	loaded, err := loadGraph(ctx, graphRun{root: root, maxMemory: maxMemory, kinds: compose.NeededKinds()})
+	if err != nil {
+		return err
+	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return errors.New("opening needs root: cannot open")
+	}
+	defer repo.Close()
+	needed, err := compose.ComputeNeeded(repo.FS(), loaded.tree, loaded.build, target)
+	if err != nil {
+		return inputUsage(err)
+	}
+	if err := writeJSON(out, needsTargetReport{SchemaVersion: deps.NeedsSchemaVersion, Needed: needed}); err != nil {
+		return err
+	}
+	if needed.Set != compose.NeededComplete {
+		return errUnreadable
+	}
+	return nil
 }
 
 type needsRequest struct {
@@ -61,6 +96,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	written := flags.Bool("written", false, "also read every file outside the provider and keep each non-Go provider file one names from the root (a written path: named, not shown to be used)")
 	var writtenExclude stringList
 	flags.Var(&writtenExclude, "written-exclude", "a file or directory, relative to -root, the -written walk does not read (repeatable; exclude any file that lists the provider's files)")
+	target := flags.String("target", "", "a TypeScript or JavaScript file, relative to -root: list the tree files it needs (not with -provider)")
 	child := flags.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
@@ -79,8 +115,23 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if flags.NArg() != 0 {
 		return usageError{errors.New("needs takes no PATH: name the provider with -provider")}
 	}
+	if *target != "" {
+		var other []string
+		flags.Visit(func(f *flag.Flag) {
+			if !slices.Contains([]string{"root", "target", "deadline", "max-memory"}, f.Name) {
+				other = append(other, "-"+f.Name)
+			}
+		})
+		if len(other) > 0 {
+			return usageError{fmt.Errorf("needs -target does not take %s", strings.Join(other, " "))}
+		}
+		if *deadline <= 0 {
+			return usageError{errors.New("-deadline must be positive")}
+		}
+		return needsTarget(ctx, rootAbs, *target, *maxMemory, *deadline, out)
+	}
 	if *provider == "" {
-		return usageError{errors.New("needs requires -provider")}
+		return usageError{errors.New("needs requires -provider or -target")}
 	}
 	if *deadline <= 0 || *maxFiles <= 0 {
 		return usageError{errors.New("-deadline and -max-files must be positive")}

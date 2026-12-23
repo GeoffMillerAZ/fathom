@@ -271,7 +271,7 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
-`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|occurrences|annotate|dialects|keys|serve|stoppers|resolve]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
+`schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|cycles|paths|deps|deps-rows|needs|needs-target|occurrences|annotate|dialects|keys|serve|stoppers|resolve]` (provisional) prints the JSON Schema (draft 2020-12) of the nested document, one line of rows, the `at`, `window` or `links` document, the `outline -format json` document, the nested `deps` document, or one line of `deps -rows`, `occurrences`, or `annotate`, embedded in the binary so a consumer gets the schema of the version it runs. The same files are under `docs/schema/fathom-lang/`.
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'
@@ -561,6 +561,8 @@ How far to trust an incomplete answer (LX-40 reading, default kinds, closures wi
 | Go | 0 of 1,391 (0%) | .329 / .40 | 1.0 / 1.0 |
 
 An incomplete answer is a useful lower bound in Python, TypeScript and JavaScript and not in Go, where directory imports end at the package node. Medians sit at 1.0 because most closures are tiny, so read pooled first. Following `config-ref` too (every kind) never reads complete in TypeScript, JavaScript or Go and adds config-file items that native closures do not list (Go precision .785). In webpack, `config-ref` also reaches 75 native items (`file:package.json`, loaded by `require("../package.json")`), so the default gives up that recall (JavaScript .8948 every kind, .8947 default). No webpack closure reads complete, so this is not unsound.
+
+`needs -root DIR -target FILE` (provisional) lists the tree files a TypeScript or JavaScript file needs. Each file has a reason (`import`, `embed` or `configuration`) and one shortest chain from the target. The configuration files are the `package.json`, `tsconfig.json` and `jsconfig.json` files the reader read, with their `extends` chain. `set` is `complete` when no stopper is reached. Otherwise it is `unproven`, the stoppers are named, the files are a lower bound and the exit code is 1. A config with `extends` or `references` reads unproven. It does not take `-provider`, and Python is not covered. The [reading](../bench/readings/library-platform/lp2-66a-needed-files.md) has the measured complete share.
 
 ## External input inventory
 

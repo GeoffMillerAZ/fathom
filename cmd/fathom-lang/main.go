@@ -13,6 +13,7 @@
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
+//	fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE] (provisional)
 //	fathom-lang needs -root DIR -provider PATH [-consumer PATH ...] [-no-tests] [-package-record FILE] [-on-unknown refuse|widen]
 //	    [-entry PATH ...] [-check [-declared FILE] [-exposure]]
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
@@ -25,7 +26,7 @@
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
 //	    occurrences|annotate|dialects|keys]
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
@@ -98,6 +99,7 @@ const usage = `usage:
                     [-entry PATH ...] [-check [-declared FILE] [-exposure]]
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
+  fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE]   (provisional)
   fathom-lang review [-old-label L] [-new-label L] [-sarif] OLD NEW
   fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
@@ -108,7 +110,7 @@ const usage = `usage:
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|occurrences|annotate|dialects|keys]
+                      closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -258,12 +260,15 @@ fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript and JavaScript identifier ranges in JSON Lines.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
+fathom-lang needs -target (provisional) lists the tree files a TypeScript or JavaScript file needs, each with a
+reason and one shortest chain. Exit 0 when the set is complete, 1 when it is unproven, 2 on misuse.
+
 fathom-lang deps -tree (provisional) reads dependencies from one bounded tree inventory and writes a companion
 with the exact transport digest, inventory, skips and dependency reader dialects. Its commit is unknown unless
 the caller supplies -commit. No Go build configuration is applied.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
 -rows), at, window, outline (the JSON form), links, inventory, check, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, occurrences,
+deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, needs, needs-target, occurrences,
 or annotate, embedded in the binary.
 The same files are under
 docs/schema/fathom-lang in the source tree.

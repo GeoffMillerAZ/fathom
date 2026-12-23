@@ -1,0 +1,4 @@
+{
+  // hand written
+  "compilerOptions": { "module": "commonjs", "resolveJsonModule": true },
+}
