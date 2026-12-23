@@ -53,6 +53,7 @@ var listIndex = regexp.MustCompile(`\.[0-9]+(\.|$)`)
 // only is an added or a removed file, so the caller names an unread file with
 // its Err and never leaves it out. Values are compared as a multiset under the
 // entity and key, so an item inserted in a list marks no other item changed.
+// Images that only changed order are unknown under image.*.
 // One old and one new value under a key is a change. A rename is a removal and
 // an addition.
 func DiffFacts(oldFiles, newFiles []FileResult) FactDelta {
@@ -213,6 +214,11 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 			continue
 		}
 		removed, added := unmatched(before, after)
+		// The last Dockerfile stage ships and each container runs its own
+		// image, so the images that stayed must also keep their order.
+		if group.key == imageGroup && !slices.EqualFunc(without(before, removed), without(after, added), sameValue) {
+			d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, imageGroup, "order-changed"})
+		}
 		row := func(key, template, change string, oldLine, newLine int) {
 			d.out.Changes = append(d.out.Changes, FactChange{path, group.entity, template, key, change, oldLine, newLine})
 		}
@@ -401,6 +407,11 @@ func unmatched(before, after []factValue) (removed, added []factValue) {
 		added = append(added, v)
 	}
 	return removed, added
+}
+
+// without returns the values that are not on the lines of the dropped ones.
+func without(values, dropped []factValue) []factValue {
+	return slices.DeleteFunc(slices.Clone(values), func(v factValue) bool { return slices.Contains(dropped, v) })
 }
 
 // gaps names the families one side's unresolved rows leave unread.

@@ -566,8 +566,8 @@ func DiffFacts(oldFiles, newFiles []FileResult) FactDelta
     only is an added or a removed file, so the caller names an unread file with
     its Err and never leaves it out. Values are compared as a multiset under the
     entity and key, so an item inserted in a list marks no other item changed.
-    One old and one new value under a key is a change. A rename is a removal and
-    an addition.
+    Images that only changed order are unknown under image.*. One old and one
+    new value under a key is a change. A rename is a removal and an addition.
 
 type FactUnknown struct {
 	Path     string `json:"path"`

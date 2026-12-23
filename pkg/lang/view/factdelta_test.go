@@ -68,6 +68,9 @@ func TestDiffFacts(t *testing.T) {
 	jobEnv := func(value string) string {
 		return "on: push\njobs:\n  b:\n    runs-on: x\n    env: " + value + "\n"
 	}
+	images := func(one, two string) string {
+		return "apiVersion: v1\nkind: Pod\nmetadata: {name: p}\nspec:\n  containers:\n    - name: c\n      image: " + one + "\n    - name: d\n      image: " + two + "\n"
+	}
 	for _, tc := range []struct{ name, path, old, new, want string }{
 		{"equal facts", wf, job(read, "a/b@v1"), "# c\n" + job(read, "a/b@v1"), ""},
 		{"head insert", wf, job(read, "a/b@v1", "c/d@v1"), job(read, "e/f@v1", "a/b@v1", "c/d@v1"),
@@ -88,6 +91,11 @@ func TestDiffFacts(t *testing.T) {
 			"added  docker.stage.index 0 2\nadded  image.pin_class 0 1\nadded  image.repository 0 1\nadded  image.tag 0 1\nadded  image.value_class 0 1\n"},
 		{"read stage beside an unread one", "Dockerfile", "FROM $B\nFROM a:1\n", "FROM $B\nFROM a:2\n",
 			"changed  image.tag 2 2\nunknown  image.* build-arg-value\n"},
+		{"stages swapped", "Dockerfile", "FROM a:1\nRUN m\nFROM z:2\nCOPY --from=0 /a /a\n", "FROM z:2\nRUN m\nFROM a:1\nCOPY --from=0 /a /a\n",
+			"unknown  image.* order-changed\n"},
+		{"container images swapped", "p.yaml", images("a:1", "z:2"), images("z:2", "a:1"), "unknown p.Pod/p image.* order-changed\n"},
+		{"stages swapped beside an added one", "Dockerfile", "FROM a:1\nFROM z:2\n", "FROM z:2\nFROM a:1\nFROM c:3\n",
+			"added  docker.stage.index 0 3\nadded  image.pin_class 0 3\nadded  image.repository 0 3\nadded  image.tag 0 3\nadded  image.value_class 0 3\nunknown  image.* order-changed\n"},
 		{"tag bump", "Dockerfile", "FROM a:1\n", "FROM a:2\n", "changed  image.tag 1 1\n"},
 		{"build argument", "Dockerfile", "FROM a:1\n", "ARG B\nFROM $B\n", "added  docker.arg.B.value_class 0 1\nunknown  image.* build-arg-value\n"},
 		{"compose env added", "compose.yaml", compose("      A: x\n"), compose("      A: x\n      B: x\n"),
