@@ -87,11 +87,12 @@ func TestValidateFactsNamesWhatTheStoredReadPassedOver(t *testing.T) {
 		"skipped":[{"path":"big","reason":"oversize"},{"path":".git","reason":"vcs-metadata"}],
 		"resources":[{"path":"a","result":{"syntax_errors":1,"resources":[]}},
 		{"path":"b","result":{"dropped":[{}],"resources":[]}},
-		{"path":"c","result":{"resources":[{"tool":"terraform","attrs":[{"path":""}]}]}}]}`))
+		{"path":"c","result":{"resources":[{"tool":"terraform","attrs":[{"path":""}]}]}},
+		{"path":"d","result":{"evidence":{"unread":["d"]},"resources":[]}}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "[{a incomplete} {b incomplete} {big skipped} {c incomplete}]"
+	want := "[{a incomplete} {b incomplete} {big skipped} {c incomplete} {d incomplete}]"
 	if have := fmt.Sprint(got.Unchecked); have != want {
 		t.Fatalf("got %s", have)
 	}

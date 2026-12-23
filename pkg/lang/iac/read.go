@@ -146,7 +146,7 @@ func guarded(ctx context.Context, c config, fn func() (*iacfacts.ResourceSet, er
 
 // ReadFile reads one file's resources. The reader is chosen by the path and, for a YAML or JSON template, by the
 // content: .tf and .tofu read as Terraform or OpenTofu, .tf.json and .tofu.json as its JSON syntax (which is not
-// read: the result holds no resource and one syntax error), Pulumi.yaml as Pulumi YAML, and any other .yaml, .yml,
+// read: the result holds no resource and lists the file as unread), Pulumi.yaml as Pulumi YAML, and any other .yaml, .yml,
 // .json or .template file that reads as a CloudFormation template as CloudFormation. Other YAML
 // files with typed Kubernetes block mappings read as Kubernetes. Flow-style Kubernetes roots are disclosed
 // as unsupported-form. Any other file returns a *NoReaderError.

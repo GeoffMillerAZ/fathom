@@ -136,7 +136,7 @@ func ReadTerraformModule(fsys fs.FS, dir string, opts ...Option) (*ResourceSet, 
 				if pf.jsonOver = readJSONOverride(p, src); pf.jsonOver == nil {
 					set.SyntaxErrors++
 				}
-			} else {
+			} else if !json.Valid(src) {
 				set.SyntaxErrors++
 			}
 			files = append(files, pf)

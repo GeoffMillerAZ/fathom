@@ -104,10 +104,10 @@ func TestReadFileRoutes(t *testing.T) {
 	}
 }
 
-func TestReadFileJSONSyntaxIsNotReadButCounted(t *testing.T) {
+func TestReadFileJSONSyntaxIsUnread(t *testing.T) {
 	set := read(t, "main.tf.json", `{"resource":{"aws_s3_bucket":{"b":{"bucket":"x"}}}}`)
-	if len(set.Resources) != 0 || set.SyntaxErrors != 1 {
-		t.Errorf("a .tf.json file must read as no resource and one syntax error, got %+v", set)
+	if len(set.Resources) != 0 || set.SyntaxErrors != 0 || len(set.Evidence.Unread) != 1 {
+		t.Errorf("a .tf.json file must read as no resource and unread, got %+v", set)
 	}
 }
 

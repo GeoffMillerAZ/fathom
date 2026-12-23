@@ -145,7 +145,10 @@ type storedFacts struct {
 		Result *struct {
 			SyntaxErrors int               `json:"syntax_errors"`
 			Dropped      []json.RawMessage `json:"dropped"`
-			Resources    []struct {
+			Evidence     struct {
+				Unread []string `json:"unread"`
+			} `json:"evidence"`
+			Resources []struct {
 				Tool  string `json:"tool"`
 				Attrs []struct {
 					Path string `json:"path"`
@@ -220,7 +223,7 @@ func ValidateFacts(data []byte) (*Validation, error) {
 			gap(file.Path, "error")
 			continue
 		}
-		if file.Result.SyntaxErrors > 0 || len(file.Result.Dropped) > 0 {
+		if file.Result.SyntaxErrors > 0 || len(file.Result.Dropped) > 0 || len(file.Result.Evidence.Unread) > 0 {
 			gap(file.Path, "incomplete")
 		}
 		for _, r := range file.Result.Resources {

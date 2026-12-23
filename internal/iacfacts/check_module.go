@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"sort"
 )
 
@@ -66,6 +67,11 @@ func CheckIaCModule(q IaCModuleQuery) (IaCModuleCheck, error) {
 	out.Evidence = set.Evidence
 	if set.SyntaxErrors > 0 {
 		out.Disclosures = append(out.Disclosures, fmt.Sprintf("%s has %d syntax errors, so a block there may be misread", cleanRepoDir(q.Dir), set.SyntaxErrors))
+	}
+	for _, unread := range set.Evidence.Unread {
+		if isTFJSON(path.Base(unread)) {
+			out.Disclosures = append(out.Disclosures, fmt.Sprintf("%s is in the JSON syntax and was not read", unread))
+		}
 	}
 	var outputs *IaCOutputSet
 	if q.Outputs {

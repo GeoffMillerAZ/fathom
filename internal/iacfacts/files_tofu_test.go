@@ -83,15 +83,15 @@ func TestReadTerraformModuleFileSetMatchesTofu(t *testing.T) {
 
 func TestReadTerraformModuleJSONFiles(t *testing.T) {
 	base := "resource \"t\" \"n\" {\n  a = 1\n  b = 2\n  blk {\n    c = 3\n  }\n}\nvariable \"v\" {\n  default = \"d\"\n}\nlocals {\n  l = \"x\"\n}\nresource \"t\" \"m\" {\n  p = var.v\n  q = local.l\n  r = 4\n}\n"
-	// a JSON file adds blocks this reader does not see: it counts, and says so.
+	// a JSON file adds blocks this reader does not see: it is unread, and that is no syntax error.
 	fsys := fstest.MapFS{"main.tf": file(base), "extra.tf.json": file(`{"resource": {"t": {"added": {"a": 1}}}}`)}
 	set, err := ReadTerraformModule(fsys, ".")
-	if err != nil || set.SyntaxErrors != 1 || resourceNames(set) != "n,m" {
+	if err != nil || set.SyntaxErrors != 0 || len(set.Evidence.Unread) != 1 || resourceNames(set) != "n,m" {
 		t.Fatalf("%v syntax %d resources %s", err, set.SyntaxErrors, resourceNames(set))
 	}
 	// .tofu.json shadows .tf.json of the same name.
 	fsys = fstest.MapFS{"main.tf": file(base), "x.tf.json": file(`{}`), "x.tofu.json": file(`{}`)}
-	if set, err = ReadTerraformModule(fsys, "."); err != nil || set.SyntaxErrors != 1 {
+	if set, err = ReadTerraformModule(fsys, "."); err != nil || len(set.Evidence.Unread) != 1 {
 		t.Fatalf("one JSON file is read: %v %d", err, set.SyntaxErrors)
 	}
 
