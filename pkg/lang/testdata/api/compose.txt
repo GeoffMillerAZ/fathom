@@ -83,6 +83,12 @@ func StitchRoots(roots []Root) (*Graph, error)
 func (b *Graph) ArcsOut(arcs []depgraph.Arc) []ArcOut
     ArcsOut describes arcs.
 
+func (b *Graph) AttachPackageURLs(n *NodeOut)
+    AttachPackageURLs sets the sorted package URLs of an external node and the
+    sorted reasons of its edges that carry none. Both come from every followed
+    external edge of the graph that names the node, so two pins give two URLs.
+    Any other node, a runtime target among them, is left as it is. Provisional.
+
 func (b *Graph) Digraph() depgraph.Digraph
     Digraph is the frozen graph.
 
@@ -213,6 +219,10 @@ type NodeOut struct {
 	Depth int    `json:"depth"`
 	// Root names the tree of a node in a multi-root graph.
 	Root string `json:"root,omitempty"`
+	// PackageURLs and PackageWithheld are set on external nodes only. See
+	// AttachPackageURLs.
+	PackageURLs     []string `json:"package_urls,omitempty"`
+	PackageWithheld []string `json:"package_withheld,omitempty"`
 }
     NodeOut is one node of an answer.
 

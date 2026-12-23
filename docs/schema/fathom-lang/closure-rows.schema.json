@@ -103,6 +103,8 @@
           "type": "integer",
           "minimum": 0
         },
+        "package_urls": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true, "description": "External nodes only. The sorted package URLs of the followed edges that name the node. Two pins give two URLs."},
+        "package_withheld": {"type": "array", "items": {"enum": ["ecosystem-unmeasured", "target-shape", "unpinned"]}, "minItems": 1, "uniqueItems": true, "description": "External nodes only. The sorted reasons of the followed edges that name the node and carry no package URL."},
         "root": {
           "type": "string"
         }

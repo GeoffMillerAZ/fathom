@@ -36,6 +36,9 @@ import, embed, build-input, the load arcs; config-ref, include and exec are
 opt-in; refused without deps in -kinds). "deps_kinds" in the answer names them.
 A closure claims the followed arcs from its seeds. Go package siblings are
 reached for their membership through build-input. External and toolchain packages are terminal.
+An external node lists "package_urls" from the followed edges that name it,
+and "package_withheld", the reasons of the edges that carry no URL. Two pins
+give two URLs. The id keeps the written target.
 The claim excludes tree files reached through an external module that imports
 back into the tree or through a local replace supplying an external module,
 workspaces above the tree root or selected by GOWORK, and the standard library

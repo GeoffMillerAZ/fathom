@@ -120,6 +120,9 @@ func (b *Graph) merge(name string, g *Graph) {
 		info.Root = name
 		b.info[at(id)] = info
 	}
+	for id, set := range g.packages {
+		b.packages[at(id)] = set
+	}
 	for id, refused := range g.treeRefused {
 		b.treeRefused[at(id)] = refused
 	}

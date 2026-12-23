@@ -160,6 +160,8 @@ type Graph struct {
 	// changes a stop, so the scalar answers never see them.
 	treeRefused   map[string]bool
 	treeExplained map[string]bool
+	// packages holds the package identity of each external node.
+	packages map[string]packageSet
 	// coverage holds the coverage records of the followed deps kinds.
 	coverage map[coverageKey]coverage.Record
 }
@@ -185,6 +187,7 @@ func newGraph() *Graph {
 
 		treeRefused:   map[string]bool{},
 		treeExplained: map[string]bool{},
+		packages:      map[string]packageSet{},
 		coverage:      map[coverageKey]coverage.Record{},
 	}
 }
@@ -399,6 +402,9 @@ func (b *Graph) addDeps(files []deps.FileDeps) {
 				// terminal: it has no arcs and no stops.
 				to = b.extRef(e.To)
 				b.declare(to)
+				if e.Resolution == deps.ResolvedExternal {
+					b.addPackage(to, e.PackageURL, e.PackageWithheld)
+				}
 			default:
 				continue // an unknown has no target: it is a stop on the file
 			}
@@ -785,6 +791,10 @@ type NodeOut struct {
 	Depth int    `json:"depth"`
 	// Root names the tree of a node in a multi-root graph.
 	Root string `json:"root,omitempty"`
+	// PackageURLs and PackageWithheld are set on external nodes only. See
+	// AttachPackageURLs.
+	PackageURLs     []string `json:"package_urls,omitempty"`
+	PackageWithheld []string `json:"package_withheld,omitempty"`
 }
 
 // ArcOut is one arc of an answer.
@@ -836,7 +846,9 @@ func (b *Graph) StoppersOut(ss []depgraph.Stopper) []StopperOut {
 // Node describes one node at a depth.
 func (b *Graph) Node(id string, depth int) NodeOut {
 	info := b.info[id]
-	return NodeOut{ID: id, Kind: info.Kind, Path: info.Path, Key: info.Key, Name: info.Name, Depth: depth, Root: info.Root}
+	n := NodeOut{ID: id, Kind: info.Kind, Path: info.Path, Key: info.Key, Name: info.Name, Depth: depth, Root: info.Root}
+	b.AttachPackageURLs(&n)
+	return n
 }
 
 // Reading the tree.
