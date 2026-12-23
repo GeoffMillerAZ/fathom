@@ -2,6 +2,7 @@
 *.out
 *.test
 coverage.*
+!coverage*.go
 /dist/*
 !/dist/agents/
 /bin/
