@@ -212,7 +212,8 @@ fathom-lang review (provisional) composes one JSON document for a change between
 treedelta, delta, inventory and resource views: header (labels, file counts, refusals, limits hit and every skipped
 path with its reason), files (added, removed, changed, moved), changed_files (dialect and completeness per side),
 symbols (exact Go token changes, residual counts, files not compared), inputs (pin class changes and weakening),
-resources (attribute class changes, unranked) and properties (yes, no or unknown each). It reads no version control,
+resources (attribute class changes, unranked), properties (yes, no or unknown each) and hazards (permission-widened
+and pin-weakened findings with both lines, unknowns with reasons, and new jobs). It reads no version control,
 no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.
 With -graph (provisional) review adds "graph", the same section treedelta -graph prints, and exits 1 when it is
 unknown. It takes OLD and NEW only, without -sarif, -base or -diff.

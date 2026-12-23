@@ -24,8 +24,9 @@ import (
 type reviewReport struct {
 	SchemaVersion int `json:"schema_version"`
 	view.ReviewDoc
-	Graph      *change.Graph `json:"graph,omitempty"`
-	Provenance *provenance   `json:"provenance,omitempty"`
+	Hazards    change.Hazards `json:"hazards"`
+	Graph      *change.Graph  `json:"graph,omitempty"`
+	Provenance *provenance    `json:"provenance,omitempty"`
 }
 
 var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
@@ -109,7 +110,8 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if *sarif {
 		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc))
 	} else {
-		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc, Graph: graphed, Provenance: header})
+		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc,
+			Hazards: change.ReadHazards(in2), Graph: graphed, Provenance: header})
 	}
 	if err != nil {
 		return err

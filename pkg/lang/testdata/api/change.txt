@@ -22,6 +22,60 @@ type Graph struct {
     Graph is what changed in the graphs of two trees. When a tree's graph was
     not built it has no rows, and Unknown gives the reason. Provisional.
 
+type Hazard struct {
+	Class   HazardClass `json:"class"`
+	Path    string      `json:"path"`
+	Job     string      `json:"job"`
+	OldLine int         `json:"old_line"`
+	NewLine int         `json:"new_line"`
+}
+    Hazard is one finding. Job is empty outside a workflow job. Provisional.
+
+type HazardClass string
+    HazardClass is one of a closed set. Provisional.
+
+const (
+	// PermissionWidened is a workflow job whose token is granted more on the
+	// new side. A job block replaces the workflow block, and a scope that a
+	// block does not list is none.
+	PermissionWidened HazardClass = "permission-widened"
+	// PinWeakened is an action that moved from a commit to another written
+	// ref, or a base image whose pin class ranks lower.
+	PinWeakened HazardClass = "pin-weakened"
+)
+    The hazard classes. Provisional.
+
+type HazardJob struct {
+	Path string `json:"path"`
+	Job  string `json:"job"`
+	Line int    `json:"line"`
+}
+    HazardJob is a job the old side does not have. A new or renamed job is not a
+    widening. Provisional.
+
+type HazardUnknown struct {
+	Class   HazardClass `json:"class"`
+	Path    string      `json:"path"`
+	Job     string      `json:"job"`
+	OldLine int         `json:"old_line"`
+	NewLine int         `json:"new_line"`
+	Reason  string      `json:"reason"`
+}
+    HazardUnknown is a place where a class could not be decided. A line
+    is 0 where that side has no position. The path "." is the whole tree.
+    Provisional.
+
+type Hazards struct {
+	Findings []Hazard        `json:"findings"`
+	Unknown  []HazardUnknown `json:"unknown"`
+	NewJobs  []HazardJob     `json:"new_jobs"`
+}
+    Hazards is what ReadHazards found. Provisional.
+
+func ReadHazards(in view.ReviewInput) Hazards
+    ReadHazards reads the hazards of the changed files of two trees. It reads
+    nothing itself. Provisional.
+
 type Trees struct {
 	Review       view.ReviewInput
 	Old, New     *compose.Graph

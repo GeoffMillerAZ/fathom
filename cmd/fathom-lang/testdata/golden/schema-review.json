@@ -17,11 +17,24 @@
     "resources_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
     "syntax": { "type": "array", "items": { "$ref": "#/$defs/SyntaxEntry" } },
     "properties": { "$ref": "#/$defs/Properties" },
+    "hazards": { "$ref": "#/$defs/Hazards" },
     "graph": { "$ref": "#/$defs/Graph" }
   },
-  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties"],
+  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties", "hazards"],
   "additionalProperties": false,
   "$defs": {
+    "Hazards": {
+      "type": "object",
+      "description": "Provisional. The hazard classes of the changed files. A line is 0 where that side has no position. new_jobs are jobs the old side does not have, which are not a widening.",
+      "properties": {
+        "findings": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 1}, "new_line": {"type": "integer", "minimum": 1}}, "required": ["class", "path", "job", "old_line", "new_line"], "additionalProperties": false} },
+        "unknown": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "minLength": 1}}, "required": ["class", "path", "job", "old_line", "new_line", "reason"], "additionalProperties": false} },
+        "new_jobs": { "type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "job": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["path", "job", "line"], "additionalProperties": false} }
+      },
+      "required": ["findings", "unknown", "new_jobs"],
+      "additionalProperties": false
+    },
+    "HazardClass": { "enum": ["permission-widened", "pin-weakened"] },
     "Graph": {
       "type": "object",
       "description": "With -graph (provisional), what changed in the dependency graphs of the two trees. A tree whose graph was not built gives unknown and no rows.",
