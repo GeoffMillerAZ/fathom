@@ -170,7 +170,8 @@
             "github-actions-use",
             "terraform-module",
             "terraform-provider",
-            "helm-chart"
+            "helm-chart",
+            "kustomize-remote"
           ]
         },
         "reference": {

@@ -18,6 +18,9 @@ const (
 	InputTerraformModule   InputKind = "terraform-module"
 	InputTerraformProvider InputKind = "terraform-provider"
 	InputHelmChart         InputKind = "helm-chart"
+	// InputKustomizeRemote is a remote base, component, generator or
+	// transformer of a kustomization. Its written URL is withheld.
+	InputKustomizeRemote InputKind = "kustomize-remote"
 )
 
 // InputSite identifies the fact that anchors one written input occurrence.
@@ -92,6 +95,8 @@ func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
 		return appendProviderBlocks(appendConstraintInventory(out, file), file)
 	case "helm":
 		return appendConstraintInventory(out, file)
+	case "kustomize":
+		return appendKustomizeInventory(out, file)
 	default:
 		return out
 	}
@@ -273,4 +278,47 @@ func constrainedInputKind(dialect, key string) InputKind {
 	default:
 		return ""
 	}
+}
+
+// appendKustomizeInventory lists the remote sources, the Helm charts and the
+// image overrides a kustomization declares. None of their versions is read, so
+// each entry reads unknown, and only a chart's name is kept.
+func appendKustomizeInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
+	add := func(kind InputKind, reference, entity, fact string, line int) {
+		if line > 0 {
+			out = append(out, InventoryEntry{Kind: kind, Reference: reference, PinClass: "unknown",
+				Source: InputSite{Path: file.Path, Entity: entity, Fact: fact, Line: line}})
+		}
+	}
+	entity := ""
+	for _, symbol := range file.Result.Symbols {
+		switch symbol.Kind {
+		case "Kustomization":
+			entity = symbol.Key
+		case "KustomizeImage":
+			add(InputImage, "", symbol.Key, "kustomize.images", symbol.Line)
+		}
+	}
+	charts := map[string]string{}
+	for _, fact := range file.Result.Facts {
+		if key, ok := strings.CutSuffix(fact.Key, ".name"); ok && strings.HasPrefix(key, "kustomize.helmCharts.") {
+			charts[key] = fact.Value
+		}
+	}
+	for _, item := range file.Result.Unresolved {
+		rest, ok := strings.CutPrefix(item.Edge, kustomizeFactPrefix)
+		if !ok {
+			continue
+		}
+		field, index, listed := strings.Cut(rest, ".")
+		switch {
+		case field == "helmCharts" && (!listed || !strings.Contains(index, ".")):
+			add(InputHelmChart, charts[item.Edge], entity, kustomizeFactPrefix+field, item.Line)
+		case item.Reason == "remote" && !strings.HasSuffix(item.Edge, ".target"):
+			// A remote patch or replacement file is also an input. Its
+			// ".target" row repeats it.
+			add(InputKustomizeRemote, "", entity, kustomizeFactPrefix+field, item.Line)
+		}
+	}
+	return out
 }

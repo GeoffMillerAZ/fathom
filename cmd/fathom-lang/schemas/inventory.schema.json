@@ -16,7 +16,7 @@
     "Input": {
       "type": "object",
       "properties": {
-        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart"] },
+        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote"] },
         "reference": { "type": "string" },
         "pin_class": { "enum": ["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"] },
         "value_class": { "enum": ["literal", "defaulted", "expression", "unknown"] },

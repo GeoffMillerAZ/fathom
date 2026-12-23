@@ -302,7 +302,7 @@
     "Input": {
       "type": "object",
       "properties": {
-        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart"] },
+        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote"] },
         "path": { "type": "string" },
         "entity": { "type": "string" },
         "fact": { "type": "string" },
