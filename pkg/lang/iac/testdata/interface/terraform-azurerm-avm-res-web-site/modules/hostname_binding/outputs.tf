@@ -1,0 +1,9 @@
+output "name" {
+  description = "The hostname binding name."
+  value       = azapi_resource.this.name
+}
+
+output "resource_id" {
+  description = "The resource ID of the hostname binding."
+  value       = azapi_resource.this.id
+}

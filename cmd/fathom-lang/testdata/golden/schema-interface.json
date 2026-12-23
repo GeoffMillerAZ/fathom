@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/interface.schema.json",
+  "title": "fathom-lang interface document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "dir": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Output"
+      }
+    },
+    "partial": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Gap"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "dir",
+    "inputs",
+    "outputs",
+    "partial"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "bool",
+            "list",
+            "set",
+            "map",
+            "object",
+            "tuple",
+            "any",
+            "unset",
+            "unknown"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "sensitive": {
+          "enum": [
+            "true",
+            "false",
+            "unknown"
+          ]
+        },
+        "nullable": {
+          "enum": [
+            "true",
+            "false",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "line",
+        "type",
+        "required",
+        "sensitive",
+        "nullable"
+      ],
+      "additionalProperties": false
+    },
+    "Output": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sensitive": {
+          "enum": [
+            "true",
+            "false",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "line",
+        "sensitive"
+      ],
+      "additionalProperties": false
+    },
+    "Gap": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "enum": [
+            "override-file",
+            "json-syntax",
+            "syntax-error",
+            "not-regular",
+            "duplicate-name",
+            "malformed-block"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

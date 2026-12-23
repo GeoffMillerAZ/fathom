@@ -1,0 +1,8 @@
+terraform-oci-oke	oracle-terraform-modules/terraform-oci-oke	07380451f8b29df00cd5b441711297d6391a4499
+terraform-azurerm-avm-res-web-site	Azure/terraform-azurerm-avm-res-web-site	398d924abefe32bff2af869d054c596b2ec42c34
+terraform-azurerm-avm-res-compute-virtualmachine	Azure/terraform-azurerm-avm-res-compute-virtualmachine	69e0d22d9a034a34e3f33fd535c31b2a76ffae1e
+terraform-aws-control_tower_account_factory	aws-ia/terraform-aws-control_tower_account_factory	68dd8b18a9e74da220a4a4ea7782872033fd6877
+terraform-azurerm-compute	Azure/terraform-azurerm-compute	39f8ceb807d33093fd826345faa63aff77be7482
+terraform-azurerm-virtual-machine	Azure/terraform-azurerm-virtual-machine	c56c70429d70d4c33b155ef50fa1c653a474b5b1
+terraform-azurerm-postgresql	Azure/terraform-azurerm-postgresql	632caf1542c01bf4e5e820957deac9e016cf3681
+terraform-google-iam	terraform-google-modules/terraform-google-iam	9b9eacfa2b4f849b5ef183cf5124b1e72aa72363

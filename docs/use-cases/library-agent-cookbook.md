@@ -1,8 +1,8 @@
 # Agent Cookbook for the Language Library
 
-Thirty-two jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
+Thirty-three jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
+The surfaces these recipes use (`outline`, `at`, `extract -rows`, `deps -rows`, `find`, `occurrences`, `interface`, `schema`, `links`, `inventory`, `treedelta`, `capabilities`, `rows`, `rollup`, `window`, `delta`, `facts`, `sbom`, `closure`, `cycles`, `paths`, `review`, `needs`, `annotate`, `keys`, `lockfile`, `serve`) are **provisional**: their shapes may change in a minor release until the LP-8 readings pass and one release has shipped. `deps` and `boundaries` are older and carry their own contracts ([dependency-edges](../contracts/dependency-edges.md)). The reference for every command is [lang-library.md](lang-library.md).
 
 Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
@@ -820,6 +820,16 @@ d=$(mktemp -d) && printf '{"lockfileVersion":3,"packages":{"":{"name":"demo","ve
 The second entry gives both names: `name` is `actual` and `install_name` is `renamed`. `source` is a class (`registry`, `git`, `archive` or `local`), never a URL. The output validates against `fathom-lang schema lockfile`.
 
 **Unknown here.** A version 1 file, a file with a syntax error or a repeated key, and a file over 16 MiB are refused: `refused` names the reason, no `entries` list is printed and the exit is 1. A name, version or source that is not written or does not read as one is absent and has a `_unknown` reason.
+
+## 33. What a Terraform module asks for
+
+```sh recipe=interface
+fathom-lang interface infra
+```
+
+The document lists each input with its type kind and its required, sensitive and nullable flags, and each output with its sensitive flag. No default is printed. A non-empty `partial` names the files that were not fully read, and the command exits 1.
+
+The output validates against `fathom-lang schema interface`.
 
 ## Maintained
 

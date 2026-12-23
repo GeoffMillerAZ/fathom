@@ -41,6 +41,16 @@ give byte-equal JSON.
 CONSTANTS
 
 const (
+	GapOverrideFile   = "override-file"
+	GapJSONFile       = "json-syntax"
+	GapSyntaxError    = "syntax-error"
+	GapNotRegular     = "not-regular"
+	GapDuplicateName  = "duplicate-name"
+	GapMalformedBlock = "malformed-block"
+)
+    Why a module interface is partial.
+
+const (
 	ToolTerraform      = "terraform"
 	ToolCloudFormation = "cloudformation"
 	ToolPulumi         = "pulumi"
@@ -88,6 +98,10 @@ var ErrLimit = iacfacts.ErrLimit
     ErrLimit is wrapped by every refusal at a limit: a file or directory over
     its size, more attributes than a read holds, a value past its bound.
     The message names the limit and a count, never source text.
+
+var ErrNoModule = errors.New("iac: the directory holds no Terraform or OpenTofu file")
+    ErrNoModule is returned for a directory that holds no Terraform or OpenTofu
+    configuration file.
 
 var ErrNotFound = errors.New("iac catalog: not found")
     ErrNotFound matches (errors.Is) a lookup the catalog cannot answer:
@@ -313,6 +327,17 @@ type Export struct {
     the operator asserts it was made at. The version is recorded as given and is
     not checked against the export.
 
+type Flag string
+    Flag is a boolean a module declares: "true", "false", or "unknown" when it
+    is written as an expression.
+
+const (
+	FlagTrue    Flag = "true"
+	FlagFalse   Flag = "false"
+	FlagUnknown Flag = "unknown"
+)
+    The values of a Flag.
+
 type ImportRequest struct {
 	// Dir is the directory the catalog is installed in, created when it is missing. A catalog's file name comes from
 	// its manifest, so one provider line, or one CloudFormation region, has one file in Dir.
@@ -387,6 +412,12 @@ func ImportCatalog(req ImportRequest) (*ImportResult, error)
     a bad request or an unreadable file is a plain error. ImportCatalog reads
     and writes only the paths in req.
 
+type InterfaceGap struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    InterfaceGap names a file that leaves the interface partial.
+
 type Kind string
     Kind names the section of a catalog a type is looked up in.
 
@@ -396,6 +427,44 @@ const (
 	KindEphemeral  Kind = "ephemeral_resource"
 )
     The kinds a catalog holds.
+
+type ModuleInput struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+	Line int    `json:"line"`
+	// Type is the outer word of the type constraint: string, number, bool, list, set, map, object, tuple or any,
+	// unset when there is none, unknown when it is none of those.
+	Type      string `json:"type"`
+	Required  bool   `json:"required"`
+	Sensitive Flag   `json:"sensitive"`
+	Nullable  Flag   `json:"nullable"`
+}
+    ModuleInput is one variable block. No default value is held, only whether
+    there is none.
+
+type ModuleInterface struct {
+	Inputs  []ModuleInput  `json:"inputs"`
+	Outputs []ModuleOutput `json:"outputs"`
+	Partial []InterfaceGap `json:"partial"`
+}
+    ModuleInterface is what a module asks for and gives back. Inputs and Outputs
+    are sorted by name. When Partial holds anything, a declaration may be
+    missing or differ.
+
+func ReadModuleInterface(ctx context.Context, fsys fs.FS, dir string, opts ...Option) (*ModuleInterface, error)
+    ReadModuleInterface reads the variable and output blocks of one module
+    directory of fsys. It follows ReadModule's file rules, limits, deadline,
+    busy and context rules. Override and JSON syntax files are not read:
+    they are named in Partial, as is a file with a syntax error, whose readable
+    blocks are still listed.
+
+type ModuleOutput struct {
+	Name      string `json:"name"`
+	Path      string `json:"path"`
+	Line      int    `json:"line"`
+	Sensitive Flag   `json:"sensitive"`
+}
+    ModuleOutput is one output block.
 
 type Multiplicity struct {
 	Kind  MultiplicityKind `json:"kind"`
