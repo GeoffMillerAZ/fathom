@@ -30,6 +30,7 @@ type factsReport struct {
 	Dependencies        []deps.FileDeps        `json:"dependencies"`
 	Links               []view.Link            `json:"links"`
 	DeclaredVersions    []view.DeclaredVersion `json:"declared_versions"`
+	Suppressions        []factsSuppressions    `json:"suppressions"`
 	DeferredLinks       int                    `json:"deferred_link_sites"`
 	UnavailableSections []factState            `json:"unavailable_sections"`
 	FilesRead           int                    `json:"files_read"`
@@ -46,6 +47,12 @@ type factsFile struct {
 	Capabilities []factState    `json:"capabilities"`
 	Facts        []lang.Fact    `json:"facts,omitempty"`
 	Unresolved   []factsUnknown `json:"unresolved,omitempty"`
+}
+
+// factsSuppressions is one file with a suppression marker, or one that was not read for them.
+type factsSuppressions struct {
+	Path string `json:"path"`
+	view.Suppressions
 }
 
 type factState struct {
@@ -65,7 +72,7 @@ const factsUsage = `usage:
   fathom-lang facts [-root DIR] [-values]
 
 Compose written facts, inventory, direct dependencies, link disclosures,
-declared language and tool versions and resources into one JSON policy input. -values includes only resource fields
+declared language and tool versions, inline suppressions and resources into one JSON policy input. -values includes only resource fields
 the source reader admits. The document identifies unavailable sections.
 `
 
@@ -139,6 +146,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		report.Skipped = append(report.Skipped, stops...)
 	}
 	report.DeclaredVersions = view.ReadDeclaredVersions(versionFiles(repo, files, skipped, limits))
+	report.Suppressions = factsSuppressionRows(ctx, repo, files, skipped, limits)
 	report.Resources = factsResources(ctx, repo, files, cfg, limits, memory)
 	report.Coverage = factsCoverage(files, skipped, report.Resources)
 	for _, row := range report.Resources {
@@ -366,6 +374,42 @@ func versionFiles(repo *os.Root, files []view.FileResult, skipped []linkSkip, li
 			row.Src = src
 		}
 		out = append(out, row)
+	}
+	return out
+}
+
+// factsSuppressionRows reads the suppression markers of every file of a language that has them.
+func factsSuppressionRows(ctx context.Context, repo *os.Root, files []view.FileResult, skipped []linkSkip, limits linkLimits) []factsSuppressions {
+	// A tree read that listed no file returns its skips only beside the files.
+	if len(files) == 0 {
+		for _, skip := range skipped {
+			files = append(files, view.FileResult{Path: skip.Path, Err: skip.Reason})
+		}
+	}
+	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
+	out := []factsSuppressions{}
+	for _, file := range files {
+		dialect := view.SuppressionDialect(file.Path)
+		// A path with no extension that was not read may be a directory that holds any language.
+		unlisted := file.Err != "" && file.Err != "vcs-metadata" && (path.Ext(file.Path) == "" || file.Path == ".")
+		if file.Err == "vcs-metadata" || dialect == "" && !unlisted {
+			continue
+		}
+		read := view.Suppressions{Reason: cmp.Or(file.Err, file.Result.Skipped), Items: []view.Suppression{}}
+		if read.Reason == "" && ctx.Err() != nil {
+			read.Reason = lang.SkipDeadline
+		}
+		if read.Reason == "" {
+			src, err := budget.readFile(repo, file.Path)
+			if err != nil {
+				read.Reason = "unread"
+			} else {
+				read = view.ReadSuppressions(ctx, file.Path, src, lang.Result{Dialect: dialect})
+			}
+		}
+		if read.Reason != "" || len(read.Items) != 0 {
+			out = append(out, factsSuppressions{file.Path, read})
+		}
 	}
 	return out
 }

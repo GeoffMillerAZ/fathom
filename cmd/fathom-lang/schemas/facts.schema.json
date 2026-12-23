@@ -53,6 +53,13 @@
         "$ref": "#/$defs/DeclaredVersion"
       }
     },
+    "suppressions": {
+      "type": "array",
+      "description": "Files with an inline suppression marker, and files not read for them, sorted by path.",
+      "items": {
+        "$ref": "#/$defs/SuppressionFile"
+      }
+    },
     "deferred_link_sites": {
       "type": "integer",
       "minimum": 0
@@ -83,6 +90,7 @@
     "dependencies",
     "links",
     "declared_versions",
+    "suppressions",
     "deferred_link_sites",
     "unavailable_sections",
     "files_read",
@@ -94,6 +102,8 @@
     "ReaderIdentity": {"type": "object", "properties": {"library_version": {"type": "string"}, "capability_matrix_digest": {"type": "string"}, "catalog_digest": {"type": "string"}, "options_digest": {"type": "string"}, "digest": {"type": "string"}, "unknown": {"type": "string"}}, "additionalProperties": false},
     "ProvenanceTree": {"type": "object", "properties": {"name": {"type": "string"}, "tree_digest": {"type": "string"}, "unknown": {"type": "string"}, "inputs": {"type": "array", "items": {"$ref": "#/$defs/ProvenanceInput"}}}, "additionalProperties": false},
     "ProvenanceInput": {"type": "object", "properties": {"path": {"type": "string"}, "path_unknown": {"type": "string"}, "digest": {"type": "string"}}, "required": ["digest"], "additionalProperties": false},
+    "SuppressionFile": {"type": "object", "properties": {"path": {"type": "string"}, "reason": {"type": "string", "minLength": 1}, "suppressions": {"type": "array", "items": {"$ref": "#/$defs/Suppression"}}}, "required": ["path", "suppressions"], "additionalProperties": false},
+    "Suppression": {"type": "object", "properties": {"tool": {"enum": ["nolint", "type-ignore", "noqa", "eslint-disable", "ts-ignore", "ts-expect-error", "checkov-skip", "tfsec-ignore", "trivy-ignore"]}, "rule": {"type": "string"}, "rule_unknown": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "start_byte": {"type": "integer", "minimum": 0}, "end_byte": {"type": "integer", "minimum": 1}, "reason_present": {"type": "boolean"}, "expiry": {"type": "string"}}, "required": ["tool", "line", "start_byte", "end_byte", "reason_present"], "additionalProperties": false},
     "DeclaredVersion": {
       "description": "A written version declaration with its source span, or a gap with a reason.",
       "type": "object",

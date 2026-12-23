@@ -334,6 +334,10 @@ func Slice(src []byte, s lang.Symbol) ([]byte, bool)
     endings, and false when the span is unknown or does not lie inside src.
     It reads nothing but src, and the returned slice shares src's memory.
 
+func SuppressionDialect(name string) string
+    SuppressionDialect is the dialect ReadSuppressions reads a file named name
+    as, "" when it reads none. It is for a file the reader did not classify.
+
 func UnfitSyntax(r lang.Result) bool
     UnfitSyntax reports whether r is a read of an honoured dialect (TypeScript,
     TSX or JavaScript) whose grammar could not fit part of the file:
@@ -1990,6 +1994,35 @@ const (
 	StatusUnknown Status = "unknown"
 )
     The closed set of Status values.
+
+type Suppression struct {
+	Tool          string `json:"tool"`
+	Rule          string `json:"rule,omitempty"`
+	RuleUnknown   string `json:"rule_unknown,omitempty"`
+	Line          int    `json:"line"`
+	StartByte     int    `json:"start_byte"`
+	EndByte       int    `json:"end_byte"`
+	ReasonPresent bool   `json:"reason_present"`
+	// Expiry is the written YYYY-MM-DD date of a tfsec or trivy marker.
+	Expiry string `json:"expiry,omitempty"`
+}
+    Suppression is one rule a comment silences. Tool is one of nolint,
+    type-ignore, noqa, eslint-disable, ts-ignore, ts-expect-error, checkov-skip,
+    tfsec-ignore and trivy-ignore. Rule is empty when the marker names none,
+    which silences all. RuleUnknown says why a written rule was not read.
+    StartByte and EndByte cover the marker and its rules, never the reason text.
+
+type Suppressions struct {
+	Reason string        `json:"reason,omitempty"`
+	Items  []Suppression `json:"suppressions"`
+}
+    Suppressions is the markers of one file in source order. A file that was not
+    read has a Reason and no items.
+
+func ReadSuppressions(ctx context.Context, name string, src []byte, r lang.Result) Suppressions
+    ReadSuppressions reads the inline suppression markers of src, the bytes r
+    was read from, inside comments only, for Go, Python, TypeScript, JavaScript
+    and Terraform. It returns positions and rule names only. Provisional.
 
 type SymbolMove struct {
 	From SymbolPosition `json:"from"`
