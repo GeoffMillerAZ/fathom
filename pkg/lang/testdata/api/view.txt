@@ -1874,11 +1874,19 @@ type SymbolTrace struct {
 	Unread []SymbolUnread `json:"unread"`
 }
     SymbolTrace says which Go and Python symbols moved between files of two
-    trees. It never reads a symbol as deleted.
+    trees. It never reads a symbol as deleted. ListUnmeasured names the files of
+    other code dialects, whose symbols it does not compare.
 
 func TraceMovedSymbols(old, new []FileResult) SymbolTrace
     TraceMovedSymbols traces the symbols of old that their file in new no longer
     declares. Each side is the reading of a whole tree, unread paths included.
+
+func (out *SymbolTrace) ListUnmeasured(delta DeltaResult, old, new []FileResult)
+    ListUnmeasured names as unread, on each side that holds it, every file the
+    delta lists as changed, added, removed or moved that is of a code dialect
+    the trace does not compare. A file is of one by its name or by the dialect
+    that read it in old or new, the readings of the two trees. An unchanged file
+    is not named.
 
 type SymbolUnknown struct {
 	From   SymbolPosition `json:"from"`

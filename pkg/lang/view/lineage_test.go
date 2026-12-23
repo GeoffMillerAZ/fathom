@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -135,5 +136,39 @@ func TestTraceMovedSymbolsGaps(t *testing.T) {
 		lineageTree(t, reader, map[string]string{"b/b.go": strings.Replace(fn, "package a", "package b", 1) + "\nvar V int\n"}))
 	if f, v := lineageVerdict(trace, "F"), lineageVerdict(trace, "V"); f != "moved" || v != "no-body" {
 		t.Errorf("F %q, V %q: %+v", f, v, trace)
+	}
+}
+
+// A changed, added, removed or renamed file of a code dialect the trace does
+// not compare is named unread on each side that holds it.
+func TestListUnmeasuredNamesTheCodeFilesNotCompared(t *testing.T) {
+	file := func(src string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(src)} }
+	old := fstest.MapFS{
+		"a.ts": file("export function foo() { return 1 }\n"), "gone.JS": file("function f() {}\n"),
+		"from.rs": file("fn moved() {}\n"), "same.java": file("class S {}\n"),
+		"Rakefile": file("def r; end\n"), "run": file("#!/bin/sh\nf() { :; }\n"),
+		"doc.md": file("a\n"), "c.yaml": file("a: 1\n"), "d.json": file("{}\n"), "g.go": file("package a\n"),
+	}
+	tree := fstest.MapFS{
+		"a.ts": file("export const z = 1\n"), "new.kt": file("fun f() {}\n"),
+		"to.rs": file("fn moved() {}\n"), "same.java": file("class S {}\n"),
+		"x.sh": file("f() { :; }\n"), "run": file("#!/bin/sh\n"),
+		"doc.md": file("b\n"), "c.yaml": file("a: 2\n"), "d.json": file("[]\n"), "g.go": file("package b\n"),
+	}
+	trace := view.TraceMovedSymbols(nil, nil)
+	script := []view.FileResult{{Path: "run", Result: lang.Result{Dialect: "bash"}}}
+	trace.ListUnmeasured(view.TreeDelta(t.Context(), old, tree, view.DeltaOptions{}), script, script)
+	var got []string
+	for _, u := range trace.Unread {
+		got = append(got, u.Side+" "+u.Path+" "+u.Reason)
+	}
+	want := []string{
+		"new a.ts unmeasured-dialect", "new new.kt unmeasured-dialect", "new run unmeasured-dialect",
+		"new to.rs unmeasured-dialect", "new x.sh unmeasured-dialect", "old Rakefile unmeasured-dialect",
+		"old a.ts unmeasured-dialect", "old from.rs unmeasured-dialect", "old gone.JS unmeasured-dialect",
+		"old run unmeasured-dialect",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

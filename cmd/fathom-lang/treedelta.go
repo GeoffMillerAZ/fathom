@@ -66,6 +66,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if *symbols {
 			trace := view.TraceMovedSymbols(oldFiles, newFiles)
+			trace.ListUnmeasured(result, oldFiles, newFiles)
 			report.Symbols = &trace
 		}
 		if *facts {

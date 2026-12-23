@@ -19,7 +19,8 @@ const (
 )
 
 // SymbolTrace says which Go and Python symbols moved between files of two
-// trees. It never reads a symbol as deleted.
+// trees. It never reads a symbol as deleted. ListUnmeasured names the files of
+// other code dialects, whose symbols it does not compare.
 type SymbolTrace struct {
 	// Same and Changed count symbols their file still declares. Uncompared
 	// counts those with a value absent on either side.
@@ -132,10 +133,81 @@ func TraceMovedSymbols(old, new []FileResult) SymbolTrace {
 	}
 	slices.SortFunc(out.Moved, func(a, b SymbolMove) int { return compareSymbolPosition(a.From, b.From) })
 	slices.SortFunc(out.Unknown, func(a, b SymbolUnknown) int { return compareSymbolPosition(a.From, b.From) })
-	slices.SortFunc(out.Unread, func(a, b SymbolUnread) int {
-		return cmp.Or(cmp.Compare(a.Side, b.Side), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
-	})
+	slices.SortFunc(out.Unread, compareSymbolUnread)
 	return out
+}
+
+// ListUnmeasured names as unread, on each side that holds it, every file the
+// delta lists as changed, added, removed or moved that is of a code dialect
+// the trace does not compare. A file is of one by its name or by the dialect
+// that read it in old or new, the readings of the two trees. An unchanged file
+// is not named.
+func (out *SymbolTrace) ListUnmeasured(delta DeltaResult, old, new []FileResult) {
+	read := map[[2]string]bool{}
+	for side, files := range map[string][]FileResult{"old": old, "new": new} {
+		for _, file := range files {
+			read[[2]string{side, file.Path}] = uncomparedDialect(file.Result.Dialect)
+		}
+	}
+	add := func(side, path string) {
+		if !uncomparedName(path) && !read[[2]string{side, path}] {
+			return
+		}
+		if !slices.ContainsFunc(out.Unread, func(u SymbolUnread) bool { return u.Side == side && u.Path == path }) {
+			out.Unread = append(out.Unread, SymbolUnread{Side: side, Path: path, Reason: SkipUnmeasuredDialect})
+		}
+	}
+	for _, entry := range delta.Entries {
+		if entry.Old != nil {
+			add("old", entry.Path)
+		}
+		if entry.New != nil {
+			add("new", entry.Path)
+		}
+	}
+	for _, move := range delta.Moves {
+		add("old", move.From)
+		add("new", move.To)
+	}
+	slices.SortFunc(out.Unread, compareSymbolUnread)
+}
+
+// uncomparedName says whether a file name is of a programming language other
+// than Go and Python. Data, markup, style and configuration formats are not.
+func uncomparedName(name string) bool {
+	switch pathpkg.Base(name) {
+	case "Rakefile", "Jenkinsfile", "Tiltfile", "Makefile", "makefile", "GNUmakefile", "CMakeLists.txt",
+		"BUILD", "BUILD.bazel", "MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel", "WORKSPACE.bzlmod",
+		"vimrc", ".vimrc", "_vimrc", "gvimrc", ".gvimrc":
+		return true
+	}
+	switch strings.ToLower(pathpkg.Ext(name)) {
+	case ".adb", ".ads", ".astro", ".bash", ".sh", ".bzl", ".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx",
+		".cmake", ".cs", ".cu", ".cuh", ".dart", ".el", ".ex", ".exs", ".lisp", ".lsp", ".asd",
+		".glsl", ".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".rgen", ".rchit", ".rmiss", ".rahit",
+		".rint", ".rcall", ".mesh", ".task", ".vsh", ".fsh", ".fs", ".hlsl", ".hlsli", ".fx", ".fxh",
+		".gradle", ".groovy", ".ipynb", ".java", ".jenkinsfile", ".js", ".jsx", ".mjs", ".cjs",
+		".kt", ".kts", ".lua", ".luau", ".m", ".mm", ".mk", ".make", ".nix", ".php", ".pl", ".pm", ".t",
+		".ps1", ".psm1", ".psd1", ".r", ".rb", ".rake", ".ru", ".rego", ".rs", ".scala", ".sc", ".sol", ".sql",
+		".svelte", ".swift", ".tcl", ".tk", ".tm", ".ts", ".tsx", ".mts", ".cts", ".vhd", ".vhdl", ".vim",
+		".vue", ".wgsl":
+		return true
+	}
+	return false
+}
+
+// uncomparedDialect says the same of the dialect that read a file, which also
+// knows a script by its first line.
+func uncomparedDialect(dialect string) bool {
+	switch dialect {
+	case "bash", "elixir", "javascript", "perl", "powershell", "r", "ruby":
+		return true
+	}
+	return false
+}
+
+func compareSymbolUnread(a, b SymbolUnread) int {
+	return cmp.Or(cmp.Compare(a.Side, b.Side), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
 }
 
 func compareSymbolPosition(a, b SymbolPosition) int {
