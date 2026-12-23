@@ -280,6 +280,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"licences":     {r("licences", "-root", root)},
 		"mentions":     {r("mentions", "-root", root)},
+		"tasks":        {r("tasks", "-root", root)},
 		"treedelta":    {r("treedelta", "-list-unchanged", old, root), r("treedelta", "-graph", old, root)},
 		"review":       {r("review", old, root), r("review", "-graph", old, root)},
 		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written"), r("needs", "-root", root, "-target", "web/index.js")},

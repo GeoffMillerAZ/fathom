@@ -76,6 +76,61 @@ func ReadHazards(in view.ReviewInput) Hazards
     ReadHazards reads the hazards of the changed files of two trees. It reads
     nothing itself. Provisional.
 
+type LeftOut struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+    LeftOut is a function that is not listed, and why. Provisional.
+
+type MaskTask struct {
+	Path    string       `json:"path"`
+	Line    int          `json:"line"`
+	Name    string       `json:"name"`
+	Body    Span         `json:"body"`
+	Tests   []string     `json:"tests"`
+	Imports []TaskImport `json:"imports"`
+}
+    MaskTask is a function whose name a test of its package uses. A use is a
+    candidate and does not prove that the test checks the function. Provisional.
+
+type MaskTasks struct {
+	Tasks     []MaskTask      `json:"tasks"`
+	LeftOut   []LeftOut       `json:"left_out"`
+	FilesRead int             `json:"files_read"`
+	Skipped   []view.TreeSkip `json:"skipped"`
+}
+    MaskTasks is the answer of ListMaskTasks. Skipped paths were not read,
+    so the lists are lower bounds when it is not empty. Provisional.
+
+func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTasks, error)
+    ListMaskTasks lists the functions under fsys that a Test function of the
+    same directory names. It reads Go and go.mod files and writes nothing.
+    It does not follow test helpers. Provisional.
+
+type Span struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+    Span is the bytes [Start,End) of a file. Provisional.
+
+type TaskImport struct {
+	Path string `json:"path"`
+	Span
+}
+    TaskImport is an import only the body of one task uses. Removing Span
+    removes it. Provisional.
+
+type TaskLimits struct {
+	Entries   int
+	Files     int
+	Bytes     int64
+	FileBytes int64
+}
+    TaskLimits bounds one ListMaskTasks. A zero field takes its default.
+    Provisional.
+
 type Trees struct {
 	Review       view.ReviewInput
 	Old, New     *compose.Graph

@@ -458,6 +458,15 @@ fathom-lang schema licences
 
 `licences` (provisional) prints one JSON line per file and a summary that names the version of the SPDX list the binary carries. A file is `written`, `none-written` or `unknown`. A listed expression is printed with its range. Any other value is `custom` and withheld. The Go SDK equivalent is `view.ReadLicences`.
 
+## Coding tasks
+
+```sh
+fathom-lang tasks -root ./source-tree
+fathom-lang schema tasks
+```
+
+`tasks` (provisional) lists the Go functions whose name a test of the same package uses, so a caller can mask a body. A use is a candidate, not proof. The Go SDK equivalent is `change.ListMaskTasks`.
+
 A lexical match can appear in multiple scopes and syntactic roles. Use
 the ranges to locate the authored tokens.
 
