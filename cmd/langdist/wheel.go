@@ -267,6 +267,8 @@ func writeWheel(dir, ver, tag string, bin, licence, notice []byte) (string, erro
 	distInfo := pkgName + "-" + ver + ".dist-info"
 	members := []member{
 		{name: pkgName + "/__init__.py", data: []byte(pyModule)},
+		{name: pkgName + "/" + pyTypesFile, data: []byte(pyTypes)},
+		{name: pkgName + "/py.typed"},
 		{name: pkgName + "-" + ver + ".data/scripts/" + distName, data: bin, exec: true},
 		{name: distInfo + "/METADATA", data: metadata(ver, "LICENSE.md", "THIRD-PARTY-NOTICES.txt")},
 		{name: distInfo + "/WHEEL", data: wheelFile(tag)},
@@ -313,7 +315,8 @@ func metadata(ver, licence, notice string) []byte {
 		"Summary: The fathom-lang binary, with a locator for it\n" +
 		"Requires-Python: >=3\n" +
 		"License-File: " + licence + "\n" +
-		"License-File: " + notice + "\n")
+		"License-File: " + notice + "\n" +
+		"Description-Content-Type: text/markdown\n\n" + readme)
 }
 
 // wheelFile lists each compatible tag on its own line, which is how a multi-tag wheel names its tags.

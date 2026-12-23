@@ -21,6 +21,17 @@ import (
 //go:embed launcher.js
 var launcherSource string
 
+// The committed types and readme. A test holds the types equal to the schemas.
+//
+//go:embed types/fathom_lang.d.ts
+var tsTypes string
+
+//go:embed types/schema_types.py
+var pyTypes string
+
+//go:embed README.md
+var readme string
+
 const (
 	launcherPlaceholder = "__PLATFORM_PREFIX__"
 	launcherPath        = "bin/" + distName + ".js"
@@ -37,6 +48,7 @@ type npmManifest struct {
 	OS                   []string          `json:"os,omitempty"`
 	CPU                  []string          `json:"cpu,omitempty"`
 	Bin                  map[string]string `json:"bin,omitempty"`
+	Types                string            `json:"types,omitempty"`
 	OptionalDependencies map[string]string `json:"optionalDependencies,omitempty"`
 	Scripts              map[string]string `json:"scripts,omitempty"`
 }
@@ -167,12 +179,15 @@ func buildNPMSet(name, ver string, licence, notice []byte, bins map[target][]byt
 			Version:              ver,
 			Description:          "Provisional. The fathom-lang binary, started through a launcher.",
 			Bin:                  map[string]string{distName: launcherPath},
+			Types:                tsTypesFile,
 			OptionalDependencies: optional,
 		},
 		files: []member{
 			{name: licenceFile, data: licence},
 			{name: noticeFile, data: notice},
 			{name: launcherPath, data: launcher, exec: true},
+			{name: tsTypesFile, data: []byte(tsTypes)},
+			{name: "README.md", data: []byte(readme)},
 		},
 	})
 	for i := range set {

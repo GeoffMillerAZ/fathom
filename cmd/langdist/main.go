@@ -2,6 +2,7 @@
 //
 // It reads one static binary per platform, named fathom-lang_<goos>_<goarch>, and writes one wheel per platform.
 // With -npm-name it also writes the npm tarballs. It needs no Python, pip or network. Publication is not its job.
+// `langdist types` writes the TypeScript and Python types of the published schemas, which both wrappers ship.
 package main
 
 import (
@@ -11,6 +12,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "types" {
+		typesMain(os.Args[2:])
+		return
+	}
 	var opts Options
 	flag.StringVar(&opts.BinDir, "bin", "", "directory of fathom-lang_<goos>_<goarch> binaries")
 	flag.StringVar(&opts.Version, "version", "", "release version, converted to PEP 440")
@@ -32,6 +37,22 @@ func main() {
 			os.Exit(1)
 		}
 		names = append(names, tarballs...)
+	}
+	for _, n := range names {
+		fmt.Println(n)
+	}
+}
+
+func typesMain(args []string) {
+	flags := flag.NewFlagSet("types", flag.ExitOnError)
+	schemas := flags.String("schemas", "docs/schema/fathom-lang", "directory of the published fathom-lang schemas")
+	out := flags.String("out", "cmd/langdist/types", "directory to write the types into")
+	// ExitOnError: Parse does not return an error.
+	_ = flags.Parse(args)
+	names, err := writeTypes(*schemas, *out)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "langdist:", err)
+		os.Exit(1)
 	}
 	for _, n := range names {
 		fmt.Println(n)
