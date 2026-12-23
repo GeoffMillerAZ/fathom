@@ -1223,8 +1223,24 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "The language-specific count and proof await the Go holdout under F46."
+        "state": "partial",
+        "reason": "Roslyn token agreement on every fingerprinted declaration of a development pool. Files with conditional directives, namespaces, fields and enum members carry no value. No holdout was run, and delta does not compare C# values yet.",
+        "scope": "Eligibility on 1,793 files of three pinned repositories; token streams compared with Roslyn, context covered by hand-written tests only.",
+        "coverage": {
+          "measure": "fingerprint_eligible_symbols",
+          "numerator": 10736,
+          "denominator": 20381,
+          "share": 0.5267651243805506
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/csharp-fingerprint.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_csharp_test.go",
+            "test": "TestCSharpFingerprintRegionsAndContext"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -5070,6 +5086,12 @@
       }
     ],
     "csharp": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-excellence/csharp-fingerprint.md",
+        "reason": "The C# reading grades declaration fingerprints. Delta does not compare C# symbols.",
+        "cap": "unmeasured"
+      },
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",

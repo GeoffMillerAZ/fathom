@@ -1,0 +1,1 @@
+An MSBuild `ProjectReference` that holds a wildcard, a property or a condition, or that a `Remove` takes back, is no longer stored as a definite project edge. It is unresolved with that reason, and a `;` list names each project. Re-extract `.csproj`, `.fsproj`, `.vbproj` and `.props` files.

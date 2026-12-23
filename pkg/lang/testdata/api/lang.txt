@@ -863,7 +863,10 @@ type Symbol struct {
 	// owner names, directive prologues, binding keyword, export/default and
 	// decorators. A direct callable assignment keeps its target in the
 	// signature. Rust includes the item's attributes and doc comments, every
-	// enclosing block's header and inner attributes, not the file's imports. Equal context means equal authored inputs in the file.
+	// enclosing block's header and inner attributes, not the file's imports.
+	// C# includes the using and other directives, the namespaces and the
+	// enclosing type headers; a C# file with a conditional directive gives
+	// no value at all. Equal context means equal authored inputs in the file.
 	// No project config is read. A Go implicit const repeat may have only
 	// this value.
 	ContextFingerprint string `json:"context,omitempty"`

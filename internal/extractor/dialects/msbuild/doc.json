@@ -14,6 +14,6 @@
     { "from": "package", "select": "$.ItemGroup[*].PackageReference[*]", "value": ".@Include", "to_kind": "package", "edge": "depends_on" }
   ],
   "cross_file": [
-    { "select": "$.ItemGroup[*].ProjectReference[*]", "value": ".@Include", "resolve": "repo-path", "edge": "project_reference" }
+    { "select": "$.ItemGroup[*].ProjectReference[*]", "value": ".@Include", "resolve": "repo-path", "edge": "project_reference", "msbuild_items": true }
   ]
 }

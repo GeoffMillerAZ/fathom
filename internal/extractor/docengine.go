@@ -266,6 +266,9 @@ type DocCrossRef struct {
 	// reference names (fusion resolves it to every entity of that kind and
 	// name) or a repo-tree reference's files declare at their root.
 	ToKind string `json:"to_kind,omitempty"`
+	// MSBuildItems reads an MSBuild project's ProjectReference items by
+	// their own rules (msbuildrefs.go) in place of the selector.
+	MSBuildItems bool `json:"msbuild_items,omitempty"`
 }
 
 // DocVia is a cross-file reference's indirection (DocCrossRef.Via).
@@ -923,6 +926,10 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 		for i := range x.cross {
 			cc := &x.cross[i]
 			if len(cc.Files) > 0 && !containsStr(cc.Files, base) {
+				continue
+			}
+			if cc.MSBuildItems {
+				msbuildProjectReferences(&res, root, relPath, cc.Edge)
 				continue
 			}
 			type origin struct {

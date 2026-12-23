@@ -177,6 +177,9 @@ package dialect
 	// entity of that kind and name, fusion's ResolveObsXrefs), or the root
 	// kind of the files a repo-tree reference reaches.
 	to_kind?: string & !=""
+	// msbuild_items: an MSBuild project's ProjectReference items are read by
+	// their own rules, not by the selector.
+	msbuild_items?: bool
 	if resolve == "entity-name" {
 		to_kind: string & !=""
 	}

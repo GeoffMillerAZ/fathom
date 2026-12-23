@@ -678,12 +678,31 @@
     {
       "dialects": [
         "c",
-        "cpp",
-        "csharp"
+        "cpp"
       ],
       "name": "fingerprint",
       "state": "unmeasured",
       "reason": "The language-specific count and proof await the Go holdout under F46."
+    },
+    {
+      "dialects": [
+        "csharp"
+      ],
+      "name": "fingerprint",
+      "state": "partial",
+      "reason": "Roslyn token agreement on every fingerprinted declaration of a development pool. Files with conditional directives, namespaces, fields and enum members carry no value. No holdout was run, and delta does not compare C# values yet.",
+      "scope": "Eligibility on 1,793 files of three pinned repositories; token streams compared with Roslyn, context covered by hand-written tests only.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| (?P<emitted>[0-9,]+) \\| (?P<eligible>[0-9,]+) \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/csharp-fingerprint.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_csharp_test.go",
+          "test": "TestCSharpFingerprintRegionsAndContext"
+        }
+      ]
     },
     {
       "dialects": [
@@ -2593,6 +2612,13 @@
       "dialect": "java",
       "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
       "reason": "The Java reading grades declaration fingerprints. Delta comparison has no Java reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "csharp",
+      "reading": "docs/bench/readings/library-excellence/csharp-fingerprint.md",
+      "reason": "The C# reading grades declaration fingerprints. Delta does not compare C# symbols.",
       "cap": "unmeasured"
     },
     {

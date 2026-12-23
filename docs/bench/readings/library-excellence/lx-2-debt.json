@@ -98,11 +98,6 @@
   },
   {
     "dialect": "csharp",
-    "capability": "fingerprint",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "csharp",
     "capability": "unit",
     "row": "LX-16"
   },
@@ -580,6 +575,11 @@
     "dialect": "helm",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "csharp",
+    "view": "delta",
+    "row": "LX-54"
   },
   {
     "dialect": "java",

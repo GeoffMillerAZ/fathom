@@ -631,15 +631,15 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
-// indexed by the returned nodes. Bash functions, Python, TypeScript, JavaScript, Java and
-// Rust supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
+// indexed by the returned nodes. Bash functions, Python, TypeScript, JavaScript, Java,
+// Rust and C# supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 // A DocSpans want is claimed only for a dialect with a doc-span rule
 // (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
-	case "bash", "python", "typescript", "javascript", "rust", "java":
+	case "bash", "python", "typescript", "javascript", "rust", "java", "csharp":
 		out.Want.Fingerprints = want.Fingerprints
 	}
 	switch dialect {
@@ -887,10 +887,13 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	var javascript *jsFingerprintFile
 	var rust *rustFile
 	var java *javaFacts
+	var csharp *csharpFingerprintFile
 	// Java reads its own tokens from src as written; the swapped tree of its
 	// same-length rewrite gives the same ranges.
 	if out.wantsFingerprints() && (!swapped || rules.id == "java") {
 		switch {
+		case rules.id == "csharp":
+			csharp = readCSharpFingerprints(p, tree, src, guardCount)
 		case rules.id == "bash":
 			bash = readBashFacts(p, tree, src)
 		case rules.id == "python":
@@ -938,6 +941,8 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 		if out.wantsFingerprints() {
 			switch rules.id {
+			case "csharp":
+				out.Fingerprints = append(out.Fingerprints, csharp.fingerprint(d))
 			case "typescript":
 				out.Fingerprints = append(out.Fingerprints, typescript.fingerprint(d))
 			case "javascript":
