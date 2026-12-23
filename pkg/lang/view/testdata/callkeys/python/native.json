@@ -1,0 +1,235 @@
+[
+ {
+  "path": "alias.py",
+  "row": "py-os-getenv",
+  "start": 102,
+  "end": 122,
+  "class": "literal",
+  "key": "ONE"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-getenv",
+  "start": 127,
+  "end": 140,
+  "class": "literal",
+  "key": "TWO"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-getenv",
+  "start": 145,
+  "end": 156,
+  "class": "computed"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-environ-item",
+  "start": 161,
+  "end": 177,
+  "class": "literal",
+  "key": "THREE"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-environ-get",
+  "start": 182,
+  "end": 205,
+  "class": "literal",
+  "key": "FOUR"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-environ-get",
+  "start": 210,
+  "end": 225,
+  "class": "literal",
+  "key": "FIVE"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-environ-item",
+  "start": 230,
+  "end": 238,
+  "class": "computed"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-environ",
+  "start": 274,
+  "end": 277,
+  "class": "whole"
+ },
+ {
+  "path": "alias.py",
+  "row": "py-os-getenv",
+  "start": 320,
+  "end": 338,
+  "class": "literal",
+  "key": "SEVEN"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 96,
+  "end": 120,
+  "class": "literal",
+  "key": "MODE"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 131,
+  "end": 148,
+  "class": "literal",
+  "key": "PORT"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 157,
+  "end": 187,
+  "class": "literal",
+  "key": "HOST"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 196,
+  "end": 232,
+  "class": "literal",
+  "key": "REGION"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-get",
+  "start": 241,
+  "end": 268,
+  "class": "literal",
+  "key": "USER_NAME"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-item",
+  "start": 277,
+  "end": 299,
+  "class": "literal",
+  "key": "DATA_DIR"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-item",
+  "start": 308,
+  "end": 334,
+  "class": "literal",
+  "key": "LOG_LEVEL"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 343,
+  "end": 358,
+  "class": "computed"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 367,
+  "end": 391,
+  "class": "computed"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-get",
+  "start": 400,
+  "end": 420,
+  "class": "computed"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-item",
+  "start": 429,
+  "end": 453,
+  "class": "computed"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 462,
+  "end": 483,
+  "class": "literal",
+  "key": "PARENS"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ",
+  "start": 492,
+  "end": 502,
+  "class": "whole"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ",
+  "start": 516,
+  "end": 526,
+  "class": "whole"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ",
+  "start": 536,
+  "end": 546,
+  "class": "whole"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ",
+  "start": 573,
+  "end": 583,
+  "class": "whole"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ",
+  "start": 592,
+  "end": 602,
+  "class": "whole"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 635,
+  "end": 644,
+  "class": "computed"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-get",
+  "start": 653,
+  "end": 667,
+  "class": "computed"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ-item",
+  "start": 734,
+  "end": 756,
+  "class": "literal",
+  "key": "APPENDED"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-getenv",
+  "start": 778,
+  "end": 824,
+  "class": "literal",
+  "key": "WRAPPED"
+ },
+ {
+  "path": "plain.py",
+  "row": "py-os-environ",
+  "start": 847,
+  "end": 857,
+  "class": "whole"
+ }
+]

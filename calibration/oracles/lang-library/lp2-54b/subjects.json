@@ -1,0 +1,5 @@
+[
+  {"subject": "pip", "repository": "pypa/pip", "revision": "4a58567566995695d5b3ca5c7699316cc92a30c0"},
+  {"subject": "celery", "repository": "celery/celery", "revision": "e24fb61da5c4f12feb76c4480422cbde993db64d"},
+  {"subject": "huggingface_hub", "repository": "huggingface/huggingface_hub", "revision": "db026174ef7ee8e24ec513de1244f896993eada2"}
+]

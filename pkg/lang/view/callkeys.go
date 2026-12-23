@@ -79,7 +79,7 @@ type CallKeyResult struct {
 }
 
 // ReadCallKeys reads the call sites of one built-in table in a bounded tree. The env table reads Go
-// environment reads. Files of other dialects are reported as skips. It fails only on an unknown table.
+// and Python environment reads. Files of other dialects are reported as skips. It fails only on an unknown table.
 // Provisional.
 func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error) {
 	if table != "env" {
@@ -90,13 +90,20 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 		return CallKeyResult{}, err
 	}
 	skipFile := func(name string) string {
-		if path.Ext(name) != ".go" {
+		if ext := path.Ext(name); ext != ".go" && ext != ".py" {
 			return SkipUnmeasuredDialect
 		}
 		return ""
 	}
 	scanned := scanTree(ctx, fsys, opts, skipFile, func() (treeReader[[]CallKeySite], func(), error) {
-		return func(_ context.Context, file lang.File) (*[]CallKeySite, string) {
+		return func(ctx context.Context, file lang.File) (*[]CallKeySite, string) {
+			if path.Ext(file.Path) == ".py" {
+				sites, reason := readPythonCallSites(ctx, rows, file.Src)
+				if sites == nil {
+					return nil, reason
+				}
+				return &sites, reason
+			}
 			uses, err := readGoCallUses(file.Src)
 			if err != nil {
 				return nil, "unreadable"

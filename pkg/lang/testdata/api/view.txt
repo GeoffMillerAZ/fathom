@@ -318,8 +318,8 @@ type CallKeyResult struct {
 
 func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error)
     ReadCallKeys reads the call sites of one built-in table in a bounded tree.
-    The env table reads Go environment reads. Files of other dialects are
-    reported as skips. It fails only on an unknown table. Provisional.
+    The env table reads Go and Python environment reads. Files of other dialects
+    are reported as skips. It fails only on an unknown table. Provisional.
 
 type CallKeySite struct {
 	Path  string           `json:"path"`
