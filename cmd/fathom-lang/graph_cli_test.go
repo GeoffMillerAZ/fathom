@@ -560,7 +560,7 @@ func TestGraphSymbolSeedInDialectWithoutOrderTableIsIncomplete(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errw)
 	}
 	d := decodeGraph(t, out)
-	if d.Complete || !slices.Contains(d.stopCodes("s:main.go#main.main"), "order-unmodelled") {
+	if d.Complete || !slices.Contains(d.stopCodes("s:main.go#main.main~7dcced62a801"), "order-unmodelled") {
 		t.Errorf("a dialect with no modelled order edges must stop its symbols: %+v", d)
 	}
 	out, _, _ = runGraph(t, "paths", "-root", graphRoot, "-kinds", "deps,order", "-trust-unmeasured", "go", "main.go#main.main", "lib/lib.go")

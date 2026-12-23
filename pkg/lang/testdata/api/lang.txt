@@ -195,10 +195,33 @@ func EnableCompilationCache(dir string) error
     the runtime is made once, and it errors on a second, different directory.
     Calling it again with the same directory is a no-op.
 
+func FormatSymbolAddress(path, key, disambiguator string) string
+    FormatSymbolAddress spells the symbol address
+    <path>#<qualified-name>[~<disambiguator>]. The qualified name is a
+    Symbol.Key. % is written %25 and # is written %23 in the path and the key,
+    so the one bare # is the separator. A ~ in the key that would read as the
+    start of a disambiguator is written %7E. An empty disambiguator is left out.
+
+    An address is a location identity. It is not stable across moves or renames.
+
 func LoadCohorts() (map[string][]Cohort, error)
     LoadCohorts reads the embedded cohort tables, keyed by dialect id,
     each oldest first. A dialect with no table has no key, and its state is
     CohortUnmeasured. Provisional.
+
+func SymbolAddresses(path string, symbols []Symbol) []string
+    SymbolAddresses returns the address of each symbol of the file at path,
+    in the order given. A symbol with no Key has no address and reads "".
+    The symbols must be all of the file's: a partial list can leave out a twin.
+
+func SymbolDisambiguators(symbols []Symbol) []string
+    SymbolDisambiguators returns the disambiguator of each symbol of one file,
+    in the order given. It is the first 12 hex characters of the signature
+    fingerprint, followed by .<n> when several symbols of one key share that
+    prefix. A symbol with no fingerprint reads empty, or the ordinal alone
+    when several symbols of its key have none. Ordinals count from 1 by line,
+    then by the order given. So a disambiguator depends only on the symbols that
+    share its key and fingerprint.
 
 
 TYPES

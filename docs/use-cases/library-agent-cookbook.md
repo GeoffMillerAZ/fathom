@@ -508,7 +508,7 @@ On this tree: containers `golang` (1.22, `Dockerfile` line 1), `alpine` (`Docker
 
 ## 22. What does this file load, and what depends on it
 
-`closure` (provisional) walks dependency arcs from a file (or `PATH#KEY`, a symbol) and prints the set it reached. `complete` says whether that set is the answer or a floor. A stopper is a node whose arcs the reader could not see, with the code that says why.
+`closure` (provisional) walks dependency arcs from a file (or `PATH#KEY`, a symbol, with `~DISAMBIGUATOR` when the file declares the key more than once) and prints the set it reached. `complete` says whether that set is the answer or a floor. A stopper is a node whose arcs the reader could not see, with the code that says why.
 
 ```sh recipe=closure
 fathom-lang closure web/index.ts

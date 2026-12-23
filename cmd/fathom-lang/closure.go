@@ -68,8 +68,9 @@ every kind), and its unmeasured-reader stop does not count when it is.
 "tree_complete" is true when no stopper is may, so the tree files in the set are
 exact. The class does not move "complete": an outside-tree stop is classed
 cannot and still stops a reverse walk. A symbol id writes % and # in the path
-and in the key as %25 and %23. A PATH#KEY spelling that names a file and a
-symbol, or two symbols, is refused (exit 2).
+and in the key as %25 and %23. A symbol id ends ~DISAMBIGUATOR when the symbol
+has a signature fingerprint or shares its key in one file, and PATH#KEY~DISAMBIGUATOR names one. A PATH#KEY
+spelling that names a file and a symbol, or two symbols, is refused (exit 2).
 
 -root NAME=DIR (provisional, repeatable) walks several trees as one graph. NAME
 matches [a-z0-9][a-z0-9._-]* and keys every id, seed and skipped path as

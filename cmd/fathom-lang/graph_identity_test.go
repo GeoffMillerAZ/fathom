@@ -15,11 +15,11 @@ func TestGraphOrderContainsUnmodelledSymbolCLI(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errw)
 	}
 	d := decodeGraph(t, out)
-	if !d.Found || d.Complete || !slices.Contains(d.stopCodes("s:m.go#main.main"), "order-unmodelled") {
+	if !d.Found || d.Complete || !slices.Contains(d.stopCodes("s:m.go#main.main~7dcced62a801"), "order-unmodelled") {
 		t.Errorf("paths over order: %+v", d)
 	}
 	out, _, _ = runGraph(t, "closure", "-root", dir, "-kinds", "order", "m.go")
-	if d := decodeGraph(t, out); d.Complete || !slices.Contains(d.nodeIDs(), "s:m.go#main.main") {
+	if d := decodeGraph(t, out); d.Complete || !slices.Contains(d.nodeIDs(), "s:m.go#main.main~7dcced62a801") {
 		t.Errorf("forward closure of the file reads past the symbol: %+v", d)
 	}
 }

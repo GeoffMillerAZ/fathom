@@ -133,6 +133,10 @@ type Graph struct {
 	// describes the files read for order, so a symbol seed can be checked.
 	kinds      Kinds
 	symbolKeys map[string]map[string]int
+	// declared lists each file's symbols by key with their node IDs, and
+	// spellings maps a file's KEY~DISAMBIGUATOR seed spellings to node IDs.
+	declared  map[string]map[string][]declaredSymbol
+	spellings map[string]map[string]string
 	// unmodelled maps a file to the dialect of its symbols when that dialect
 	// has no order model. Its symbols are nodes like any other, contained by
 	// the file, and carry the order-unmodelled stop (class cannot).
@@ -169,6 +173,8 @@ func newGraph() *Graph {
 		symbolCap: map[string]capStop{},
 
 		symbolKeys: map[string]map[string]int{},
+		declared:   map[string]map[string][]declaredSymbol{},
+		spellings:  map[string]map[string]string{},
 		unmodelled: map[string]string{},
 
 		unmodelledRef: map[string]bool{},
@@ -183,10 +189,9 @@ func stopKey(id, code string, line int) string {
 }
 
 // Node identity is a one-letter kind prefix plus the name, so a file named
-// like another node's ID cannot collide with it. A symbol ID joins its path and
-// key with the one # that is not escaped: each component has % written %25 and
-// # written %23 first (escapeSymbolPart), so distinct (path, key) pairs never
-// share an ID, and the first # of the ID is always the separator.
+// like another node's ID cannot collide with it. A symbol ID is "s:" and
+// the symbol's address (lang.FormatSymbolAddress), so distinct symbols never
+// share an ID and the first # of the ID is always the separator.
 func (b *Graph) fileRef(p string) string {
 	id := "f:" + p
 	b.info[id] = graphNodeInfo{Kind: "file", Path: p, Name: path.Base(p)}
@@ -200,12 +205,19 @@ func (b *Graph) dirRef(dir string) string {
 	return id
 }
 
-func escapeSymbolPart(s string) string {
-	return strings.NewReplacer("%", "%25", "#", "%23").Replace(s)
+// declaredSymbol is one declaration of a key and the node that stands for it.
+type declaredSymbol struct {
+	id        string
+	line, end int
 }
 
+// symRef names the symbol of a key that the file does not declare.
 func (b *Graph) symRef(p, key string) string {
-	id := "s:" + escapeSymbolPart(p) + "#" + escapeSymbolPart(key)
+	return b.addressRef(p, key, "")
+}
+
+func (b *Graph) addressRef(p, key, disambiguator string) string {
+	id := "s:" + lang.FormatSymbolAddress(p, key, disambiguator)
 	b.info[id] = graphNodeInfo{Kind: "symbol", Path: p, Key: key, Name: key}
 	return id
 }
@@ -402,11 +414,53 @@ func (b *Graph) addLinks(links []view.Link) {
 }
 
 func (b *Graph) symbolNode(p, key string) string {
-	file := b.addFile(p)
 	if key == "" {
-		return file
+		return b.addFile(p)
 	}
-	id := b.symRef(p, key)
+	return b.addSymbol(p, b.symRef(p, key))
+}
+
+// symbolNodes returns the nodes a reference's key at line can mean: the file
+// for the empty key, else the one declaration of the key, else the one whose
+// lines hold line. When the line does not tell twins apart it returns them all.
+func (b *Graph) symbolNodes(p, key string, line int) []string {
+	syms := b.declared[p][key]
+	if len(syms) == 0 {
+		return []string{b.symbolNode(p, key)}
+	}
+	var all, holding []string
+	for _, s := range syms {
+		all = append(all, s.id)
+		if s.line <= line && line <= s.end {
+			holding = append(holding, s.id)
+		}
+	}
+	if len(holding) == 1 {
+		return holding
+	}
+	return all
+}
+
+// declareSymbols makes one node per declaration of the file.
+func (b *Graph) declareSymbols(p string, symbols []lang.Symbol) {
+	keys := map[string][]declaredSymbol{}
+	spellings := map[string]string{}
+	for i, d := range lang.SymbolDisambiguators(symbols) {
+		sym := symbols[i]
+		if sym.Key == "" {
+			continue
+		}
+		id := b.addSymbol(p, b.addressRef(p, sym.Key, d))
+		keys[sym.Key] = append(keys[sym.Key], declaredSymbol{id, sym.Line, sym.EndLine})
+		if d != "" {
+			spellings[sym.Key+"~"+d] = id
+		}
+	}
+	b.declared[p], b.spellings[p] = keys, spellings
+}
+
+func (b *Graph) addSymbol(p, id string) string {
+	file := b.addFile(p)
 	if _, ok := b.nodes[id]; !ok {
 		b.declare(id)
 		b.symbolsOf[p] = append(b.symbolsOf[p], id)
@@ -446,11 +500,7 @@ func (b *Graph) addOrder(results []view.FileResult) {
 				}
 			}
 		}
-		for _, sym := range fr.Result.Symbols {
-			if sym.Key != "" {
-				b.symbolNode(fr.Path, sym.Key)
-			}
-		}
+		b.declareSymbols(fr.Path, fr.Result.Symbols)
 		if !ok {
 			continue
 		}
@@ -458,16 +508,28 @@ func (b *Graph) addOrder(results []view.FileResult) {
 			if ref.Edge != edge {
 				continue
 			}
-			from := b.symbolNode(fr.Path, ref.From)
-			if ref.ToKey == "" {
-				b.stop(from, "order-unresolved", ref.Line, "no-target")
-				continue
+			froms := b.symbolNodes(fr.Path, ref.From, ref.Line)
+			if len(froms) > 1 {
+				for _, from := range froms {
+					b.stop(from, "order-unresolved", ref.Line, "ambiguous-symbol")
+				}
 			}
-			b.arc(from, b.symbolNode(fr.Path, ref.ToKey), "order", ref.Line, edge)
+			for _, from := range froms {
+				if ref.ToKey == "" {
+					b.stop(from, "order-unresolved", ref.Line, "no-target")
+					continue
+				}
+				// ToKey is set only when one symbol of the file matches.
+				for _, to := range b.symbolNodes(fr.Path, ref.ToKey, 0) {
+					b.arc(from, to, "order", ref.Line, edge)
+				}
+			}
 		}
 		for _, u := range fr.Result.Unresolved {
 			if u.Edge == edge {
-				b.stop(b.symbolNode(fr.Path, u.From), "order-unresolved", u.Line, u.Reason)
+				for _, from := range b.symbolNodes(fr.Path, u.From, u.Line) {
+					b.stop(from, "order-unresolved", u.Line, u.Reason)
+				}
 			}
 		}
 	}
@@ -614,7 +676,7 @@ func (b *Graph) Seed(arg string) (string, error) {
 		}
 		sp := spelling{arg[:i], arg[i+1:]}
 		rightmost, found = sp, true
-		if b.symbolKeys[sp.path][sp.key] > 0 {
+		if b.symbolKeys[sp.path][sp.key] > 0 || b.spellings[sp.path][sp.key] != "" {
 			known = append(known, sp)
 		}
 	}
@@ -652,8 +714,16 @@ func (b *Graph) Seed(arg string) (string, error) {
 	if !b.kinds.Order {
 		return "", InputError{fmt.Errorf("%q: a symbol seed needs -kinds order, the only kind that has symbol edges", arg)}
 	}
-	if n := b.symbolKeys[p][key]; n > 1 && b.files[p] && !b.Unread("f:"+p) {
-		return "", InputError{fmt.Errorf("%q names %d symbols of %s: an exact endpoint needs a key the file declares once", arg, n, p)}
+	n, id := b.symbolKeys[p][key], b.spellings[p][key]
+	switch {
+	case n > 0 && id != "":
+		return "", InputError{fmt.Errorf("%q is ambiguous: it is both a key and an address of %s", arg, p)}
+	case id != "":
+		return id, nil
+	case n > 1 && b.files[p] && !b.Unread("f:"+p):
+		return "", InputError{fmt.Errorf("%q names %d symbols of %s: an exact endpoint needs a key the file declares once, or KEY~DISAMBIGUATOR", arg, n, p)}
+	case n == 1 && len(b.declared[p][key]) == 1:
+		return b.declared[p][key][0].id, nil
 	}
 	return b.symRef(p, key), nil
 }
