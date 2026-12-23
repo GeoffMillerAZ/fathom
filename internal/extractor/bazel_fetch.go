@@ -19,7 +19,7 @@ import (
 // bazelFetchRules maps each rule to whether it is a module override.
 var bazelFetchRules = map[string]bool{
 	"http_archive": false, "http_file": false, "http_jar": false, "git_repository": false,
-	"archive_override": true, "git_override": true,
+	"new_git_repository": false, "archive_override": true, "git_override": true,
 }
 
 var (
@@ -189,12 +189,24 @@ func (t bazelTree) bazelAliases() map[string]string {
 			}
 		}
 	}
+	// An assignment binds a rule only when it is the file's one assignment to
+	// that name and is not nested: any other value depends on what runs.
+	assigned := map[string]int{}
+	for _, n := range t.nodes {
+		if n.kind == "assignment" && len(n.children) == 2 {
+			assigned[t.text(n.children[0])]++
+		}
+	}
 	for i, n := range t.nodes {
 		if n.kind == "assignment" && len(n.children) == 2 {
 			call, ok := t.call(n.children[1])
 			if ok && t.text(call.function) == "use_repo_rule" && len(call.positional) == 2 {
 				if original, ok := t.literal(call.positional[1]); ok {
 					bind(t.text(n.children[0]), original)
+				}
+			} else if name := t.text(n.children[0]); assigned[name] == 1 && (n.start == 0 || t.src[n.start-1] == '\n') {
+				if original := t.rule(n.children[1], aliases); original != "" {
+					bind(name, original)
 				}
 			}
 			continue
@@ -244,7 +256,7 @@ func (t bazelTree) rule(i int, aliases map[string]string) string {
 func (t bazelTree) integrity(rule string, call bazelCall) string {
 	var attrs []string
 	switch rule {
-	case "git_repository", "git_override":
+	case "git_repository", "new_git_repository", "git_override":
 		attrs = []string{"commit"}
 	case "archive_override":
 		attrs = []string{"integrity"}

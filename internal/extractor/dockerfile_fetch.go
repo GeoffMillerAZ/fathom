@@ -378,7 +378,7 @@ var (
 	dockerWrappers = map[string]bool{"sudo": true, "env": true, "exec": true, "nohup": true, "time": true, "nice": true, "command": true, "xargs": true, "timeout": true, "gosu": true, "su-exec": true}
 	// These run a command given among their arguments in ways not read here.
 	dockerRunners = map[string]bool{"find": true, "flock": true, "chroot": true, "strace": true, "setsid": true, "stdbuf": true, "ionice": true, "retry": true, "su": true, "parallel": true, "busybox": true}
-	dockerSums    = map[string]bool{"sha1sum": true, "sha224sum": true, "sha256sum": true, "sha384sum": true, "sha512sum": true, "md5sum": true, "b2sum": true, "shasum": true, "sha256": true, "sha512": true, "gpgv": true}
+	dockerSums    = map[string]bool{"sha1sum": true, "sha224sum": true, "sha256sum": true, "sha384sum": true, "sha512sum": true, "md5sum": true, "b2sum": true, "shasum": true, "sha256": true, "sha512": true, "gpgv": true, "gpgv2": true}
 )
 
 type dockerShellWord struct {
@@ -406,6 +406,9 @@ func resolveDockerCommand(words []dockerShellWord) dockerCommandRead {
 			return dockerCommandRead{download: true}
 		case name == "eval":
 			return dockerCommandRead{gap: "nested-shell"}
+		case name == "source" || name == ".":
+			// They run what they read, which may be the pipe.
+			return dockerCommandRead{shell: true}
 		case dockerShells[name]:
 			fromStdin := true
 			for _, arg := range args {
@@ -439,7 +442,7 @@ func resolveDockerCommand(words []dockerShellWord) dockerCommandRead {
 			return slices.ContainsFunc(args, func(w dockerShellWord) bool { return slices.Contains(flags, w.text) })
 		}
 		return dockerCommandRead{verifies: dockerSums[name] ||
-			name == "gpg" && has("--verify", "--verify-files") ||
+			(name == "gpg" || name == "gpg2") && has("--verify", "--verify-files") ||
 			name == "cosign" && slices.ContainsFunc(args, func(w dockerShellWord) bool { return strings.HasPrefix(w.text, "verify") }) ||
 			name == "minisign" && has("-V", "-Vm") ||
 			name == "rpm" && has("-K", "--checksig") ||
