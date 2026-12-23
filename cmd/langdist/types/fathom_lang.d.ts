@@ -417,6 +417,7 @@ export interface Bisect_Flip {
   "at": number;
   "from": "yes" | "no";
   "line": number;
+  "note"?: "name-not-followed";
   "to": "yes" | "no";
 }
 
@@ -435,6 +436,7 @@ export interface Bisect_GitFlip {
   "at_commit": string;
   "from": "yes" | "no";
   "line": number;
+  "note"?: "name-not-followed";
   "to": "yes" | "no";
 }
 
@@ -479,7 +481,7 @@ export interface Bisect_Summary {
   "files_reused": number;
   "flips": number;
   "gaps": number;
-  "predicate": "pinned";
+  "predicate": "pinned" | "exported";
   "row": "summary";
   "schema_version": 1;
   "sites": number;

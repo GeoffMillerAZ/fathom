@@ -420,6 +420,7 @@ Bisect_Flip = TypedDict("Bisect_Flip", {
     "at": int,
     "from": Literal["yes", "no"],
     "line": int,
+    "note": NotRequired[Literal["name-not-followed"]],
     "to": Literal["yes", "no"],
 })
 
@@ -438,6 +439,7 @@ Bisect_GitFlip = TypedDict("Bisect_GitFlip", {
     "at_commit": str,
     "from": Literal["yes", "no"],
     "line": int,
+    "note": NotRequired[Literal["name-not-followed"]],
     "to": Literal["yes", "no"],
 })
 
@@ -482,7 +484,7 @@ Bisect_Summary = TypedDict("Bisect_Summary", {
     "files_reused": int,
     "flips": int,
     "gaps": int,
-    "predicate": Literal["pinned"],
+    "predicate": Literal["pinned", "exported"],
     "row": Literal["summary"],
     "schema_version": Literal[1],
     "sites": int,

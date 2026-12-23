@@ -1,0 +1,10 @@
+{
+ "seed_go": 45201,
+ "seed_python": 45202,
+ "seeded_corpus_sha256": "fa7ab10ccf4c5ba16d153af8e1b2ce28d4f86b1e62e522bd7f9b9f9f50aff477",
+ "seeded_native_sha256": "d952e83f0aa4f8701d8a3ed31c8266028f4772f28b658ac2857485b1d6aafa7f",
+ "subjects_sha256": "63ff36638c0a3770358da2accff0f5dbcdd56dbcd03cd457f559fc12e9c20e48",
+ "commits_and_native_moves_sha256": "28e474c0ab814b23a3c6155306331b63c99a8b54e68623a3cc25c15ad7d102eb",
+ "native_packed_sha256": "a1f6df9151124783b1d2e32d423863938101751aad632c904bfa393d3d5e7675",
+ "labels_sha256": "b6e30d7f841f6e45d6c9914f788a4f8536d13c89cf7774d8abc49227a44017c1"
+}

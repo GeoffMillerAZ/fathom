@@ -287,7 +287,8 @@ func (out *SymbolTrace) readSide(side string, files []FileResult, blocked map[st
 // traceUnread names the dialects a file may hold unread declarations of, and
 // why. A path the inventory or a limit left out follows the file move rule:
 // only the root .git entry is known to hide nothing. A file too large to read
-// is known by its extension.
+// is known by its extension. A Python stub declares and never defines, so one
+// that is read, or too large to read, holds no symbol and hides none.
 func traceUnread(file FileResult) ([]string, string) {
 	var byName []string
 	ext := strings.ToLower(pathpkg.Ext(file.Path))
@@ -296,6 +297,9 @@ func traceUnread(file FileResult) ([]string, string) {
 		byName = []string{"go"}
 	case ".py", ".pyi", ".pyw":
 		byName = []string{"python"}
+	}
+	if ext == ".pyi" && (file.Err == "" || file.Err == "file-byte-limit") {
+		return nil, ""
 	}
 	both := []string{"go", "python"}
 	r := file.Result
