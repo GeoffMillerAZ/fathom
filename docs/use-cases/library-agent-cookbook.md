@@ -1057,7 +1057,6 @@ A `status` is `owned`, `no-rule`, `rule-without-owner` or `unknown`. Handles are
 
 **Unknown here.** A line with syntax that is not evaluated, such as `!`, `[...]` or a backslash, makes a path `unknown` unless a later rule matches it. So does a rule that matches and has an owner that is neither a handle nor an address. GitHub does not say whether `src/x*` owns the files under a directory it matches, so those read `unknown`. Any unknown path makes the exit 1. Whether a handle exists or has write access is not checked.
 
-## Which environment variables the code reads
 ## Cut a file into pieces that join back
 
 `segment` (provisional) partitions a Go, Python, TypeScript or Markdown file into header, symbol and gap regions, for a caller that indexes or edits a file one piece at a time.
@@ -1078,7 +1077,7 @@ fathom-lang roles
 
 Each row names one file, its role and the rule that decided it. Read `source` rows first. A row with `unknown` has no role. The output validates against `fathom-lang schema roles`.
 
-## Which environment variables the Go and Python code reads
+## Which environment variables the code reads
 
 ```sh recipe=callkeys
 fathom-lang callkeys -table env
@@ -1089,6 +1088,16 @@ Each site has its file, span, table row and class. Only a `literal` site prints 
 The output validates against `fathom-lang schema callkeys`.
 
 **Unknown here.** A key that is absent is not proven unused. A `computed` site reads a key that is not written there, a `whole` site reads every key, a `withheld` site has a literal that is not a safe variable name and an `unresolved` site writes a name the file does not bind, rebinds or may take from a star import. A shadowed `process` and `globalThis.process.env` are also `unresolved`. A Python, TypeScript or JavaScript file with a syntax error keeps its sites and is also in `skipped`. `skipped` names the files that were not read. Reads through other functions or other languages are not looked for.
+
+## Whether your pinned schemas still hold
+
+```sh recipe=schema-compat
+d=$(mktemp -d) && fathom-lang schema deps-rows > "$d/deps-rows.schema.json" && fathom-lang schema -compat "$d"; code=$?; rm -rf "$d"; exit $code
+```
+
+Pin a copy of the schemas you read, then run this after an upgrade. `breaks` is empty and the exit is 0 when every pinned schema still holds. A removed key, a retyped key or a closed set that lost a value is a break and exits 1. The output validates against `fathom-lang schema compat`.
+
+**Unknown here.** Only the files in your folder are compared, and `schemas_compared` counts them. A schema you did not pin is not checked.
 
 ## Maintained
 

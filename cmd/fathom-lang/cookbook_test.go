@@ -440,6 +440,7 @@ var schemaVerb = map[string]string{
 	"delta-graphql":       "delta",
 	"catalog-diff":        "catalog",
 	"owners":              "owners",
+	"compat":              "schema",
 	"callkeys":            "callkeys",
 }
 
@@ -846,6 +847,11 @@ exit "$rc"
 			}
 		}},
 		"segment": {0, "segment", "json", nil},
+		"schema-compat": {0, "compat", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"schemas_compared"`) || !strings.Contains(out, `"deps-rows"`) {
+				t.Errorf("schema-compat: %s", out)
+			}
+		}},
 		"interface": {0, "interface", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"partial": []`) {
 				t.Errorf("interface: %s", out)
