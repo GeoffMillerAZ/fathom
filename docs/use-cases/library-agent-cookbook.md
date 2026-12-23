@@ -1102,6 +1102,19 @@ d=$(mktemp -d) && fathom-lang schema deps-rows > "$d/deps-rows.schema.json" && f
 Pin a copy of the schemas you read, then run this after an upgrade. `breaks` is empty and the exit is 0 when every pinned schema still holds. A removed key, a retyped key or a closed set that lost a value is a break and exits 1. The output validates against `fathom-lang schema compat`.
 
 **Unknown here.** Only the files in your folder are compared, and `schemas_compared` counts them. A schema you did not pin is not checked.
+## List the commands a repository declares
+
+```sh recipe=commands
+fathom-lang commands
+```
+
+Each command names its tool, the file and line that declare it, the file the tool is started on (`entry`), the directory it runs in and whether it can be called from outside. A Taskfile include adds its namespace and directory. A Make target is phony, file or pattern. No command text is printed.
+
+The output validates against `fathom-lang schema commands`.
+
+The verb is experimental. On pinned public projects 0.69 of native commands lay in files not marked partial, under the 0.80 bar, mostly because of Make ([reading](../bench/readings/library-platform/lp2-74a-commands.md)).
+
+**Unknown here.** A name or directory built from a variable reads unknown with its line. A file is `partial` when an include was not read or a condition or expansion could add a command, and `unknown` when it did not parse, which makes the exit 1. Only `package.json`, Taskfiles and Makefiles are read. `not_read` names other files such as a justfile.
 
 ## Maintained
 

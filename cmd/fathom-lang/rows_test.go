@@ -169,6 +169,7 @@ var schemaNames = []string{
 	"segment",
 	"roles",
 	"compat",
+	"commands",
 }
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.

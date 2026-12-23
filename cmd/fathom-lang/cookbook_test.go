@@ -442,6 +442,7 @@ var schemaVerb = map[string]string{
 	"owners":              "owners",
 	"compat":              "schema",
 	"callkeys":            "callkeys",
+	"commands":            "commands",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -873,6 +874,11 @@ exit "$rc"
 		"roles": {0, "roles", "jsonl", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"path":"pkg/a.go","role":"source","rule":"default-source"`) {
 				t.Errorf("unexpected roles: %s", out)
+			}
+		}},
+		"commands": {0, "commands", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"kinds_read": [`) {
+				t.Errorf("commands: %s", out)
 			}
 		}},
 		"occurrences": {0, "occurrences", "jsonl", func(t *testing.T, out, _ string) {

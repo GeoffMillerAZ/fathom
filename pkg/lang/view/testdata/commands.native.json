@@ -1,0 +1,153 @@
+[
+ {
+  "callable": [
+   "%.o",
+   "all",
+   "clean",
+   "extra",
+   "ghost",
+   "other",
+   "out.txt"
+  ],
+  "dirs": {
+   "all": "native",
+   "clean": "native",
+   "extra": "native",
+   "other": "native",
+   "out.txt": "native"
+  },
+  "entry": "native/Makefile",
+  "file": [
+   "extra",
+   "other",
+   "out.txt"
+  ],
+  "names": [
+   "%.o",
+   "all",
+   "clean",
+   "extra",
+   "ghost",
+   "other",
+   "out.txt"
+  ],
+  "phony": [
+   "all",
+   "clean",
+   "ghost"
+  ],
+  "tool": "make"
+ },
+ {
+  "callable": [
+   "build",
+   "postbuild",
+   "prebuild",
+   "test:unit"
+  ],
+  "dirs": {
+   "build": "web",
+   "postbuild": "web",
+   "prebuild": "web",
+   "test:unit": "web"
+  },
+  "entry": "web/package.json",
+  "names": [
+   "build",
+   "postbuild",
+   "prebuild",
+   "test:unit"
+  ],
+  "tool": "npm"
+ },
+ {
+  "callable": [
+   "lint"
+  ],
+  "dirs": {
+   "lint": "web/sub"
+  },
+  "entry": "web/sub/package.json",
+  "names": [
+   "lint"
+  ],
+  "tool": "npm"
+ },
+ {
+  "callable": [
+   "dirred:nest:check",
+   "dirred:one",
+   "dirred:two",
+   "flattened",
+   "list",
+   "mapped:check",
+   "moved",
+   "plain:nest:check",
+   "plain:one",
+   "plain:two",
+   "text"
+  ],
+  "dirs": {
+   "dirred:nest:check": "lib/deep",
+   "dirred:one": "lib",
+   "dirred:two": "lib/deep",
+   "flattened": ".",
+   "list": ".",
+   "mapped:check": ".",
+   "moved": "build",
+   "plain:nest:check": "lib/deep",
+   "plain:one": ".",
+   "plain:two": "deep",
+   "text": "."
+  },
+  "entry": "Taskfile.yml",
+  "names": [
+   "dirred:nest:check",
+   "dirred:one",
+   "dirred:two",
+   "flattened",
+   "hidden:secret",
+   "list",
+   "mapped:check",
+   "moved",
+   "plain:nest:check",
+   "plain:one",
+   "plain:two",
+   "private",
+   "text"
+  ],
+  "tool": "task"
+ },
+ {
+  "callable": [
+   "nest:check",
+   "one",
+   "two"
+  ],
+  "dirs": {
+   "nest:check": "lib/deep",
+   "one": "lib",
+   "two": "lib/deep"
+  },
+  "entry": "lib/Taskfile.yml",
+  "names": [
+   "nest:check",
+   "one",
+   "two"
+  ],
+  "tool": "task"
+ },
+ {
+  "callable": [
+   "check"
+  ],
+  "dirs": {
+   "check": "lib/ci"
+  },
+  "entry": "lib/ci/Taskfile.yml",
+  "names": [
+   "check"
+  ],
+  "tool": "task"
+ }
+]

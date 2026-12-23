@@ -30,6 +30,7 @@ var cookbookVerbRecipes = map[string]string{
 	"dossier":                "dossier",
 	"pack":                   "pack",
 	"roles":                  "roles",
+	"commands":               "commands",
 	"segment":                "segment",
 	"treedelta":              "treedelta",
 	"schema":                 "schema",

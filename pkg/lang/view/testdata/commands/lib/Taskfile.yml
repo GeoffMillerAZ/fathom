@@ -1,0 +1,10 @@
+version: "3"
+includes:
+  nest:
+    taskfile: ./ci
+    dir: ./deep
+tasks:
+  one: echo
+  two:
+    dir: deep
+    cmds: [echo]

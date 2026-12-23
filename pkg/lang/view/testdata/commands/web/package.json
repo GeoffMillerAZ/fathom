@@ -1,0 +1,9 @@
+{
+  "name": "fixture-web",
+  "scripts": {
+    "build": "echo build",
+    "prebuild": "echo pre",
+    "postbuild": "echo post",
+    "test:unit": "echo test"
+  }
+}

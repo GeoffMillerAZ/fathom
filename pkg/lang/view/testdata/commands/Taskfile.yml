@@ -1,0 +1,24 @@
+version: "3"
+includes:
+  plain: ./lib
+  dirred:
+    taskfile: ./lib
+    dir: ./lib
+  mapped:
+    taskfile: ./lib/ci/Taskfile.yml
+  hidden:
+    taskfile: ./parts/hidden.yml
+    internal: true
+  flat:
+    taskfile: ./parts/flat.yml
+    flatten: true
+tasks:
+  text: echo a
+  list:
+    - echo b
+  private:
+    internal: true
+    cmds: [echo c]
+  moved:
+    dir: build
+    cmds: [echo d]

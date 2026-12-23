@@ -33,6 +33,27 @@ const (
     The classes of a call site. Only a literal site carries its key.
 
 const (
+	ToolMake = "make"
+	ToolNPM  = "npm"
+	ToolTask = "task"
+)
+    The tools whose declarations ReadCommands reads.
+
+const (
+	CommandFileRead    = "read"
+	CommandFilePartial = "partial"
+	CommandFileUnknown = "unknown"
+)
+    The status of one command file.
+
+const (
+	MakePhony   = "phony"
+	MakeFile    = "file"
+	MakePattern = "pattern"
+)
+    The kinds of a Make target.
+
+const (
 	// TestsUnparsed is a side that was read and does not parse as Go.
 	TestsUnparsed = "parse-failed"
 	// TestsMoveUnread is an old side whose missing test may sit in a new
@@ -390,6 +411,67 @@ type CallKeySite struct {
 	Range lang.SourceRange `json:"range"`
 }
     CallKeySite is one use of a table callee.
+
+type Command struct {
+	Tool        string `json:"tool"`
+	Name        string `json:"name,omitempty"`
+	NameUnknown string `json:"name_unknown,omitempty"`
+	Entry       string `json:"entry"`
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	Namespace   string `json:"namespace,omitempty"`
+	Dir         string `json:"dir,omitempty"`
+	DirUnknown  string `json:"dir_unknown,omitempty"`
+	Kind        string `json:"kind,omitempty"`
+	KindUnknown string `json:"kind_unknown,omitempty"`
+	Callable    bool   `json:"callable"`
+}
+    Command is one declared command. File and Line place the declaration.
+    Entry is the file the tool is started on, and Dir is where the command runs.
+    NameUnknown, DirUnknown and KindUnknown hold the reason a value was not
+    read.
+
+type CommandFile struct {
+	Path     string           `json:"path"`
+	Tool     string           `json:"tool"`
+	Status   string           `json:"status"`
+	Gaps     []CommandGap     `json:"gaps"`
+	Includes []CommandInclude `json:"includes"`
+}
+    CommandFile is one file a tool is started on.
+
+type CommandGap struct {
+	File   string `json:"file"`
+	Line   int    `json:"line,omitempty"`
+	Reason string `json:"reason"`
+}
+    CommandGap is why a file's command list may be incomplete.
+
+type CommandInclude struct {
+	File       string `json:"file"`
+	Line       int    `json:"line"`
+	Namespace  string `json:"namespace,omitempty"`
+	Target     string `json:"target"`
+	Dir        string `json:"dir,omitempty"`
+	DirUnknown string `json:"dir_unknown,omitempty"`
+}
+    CommandInclude is one Taskfile include that was read.
+
+type CommandsReport struct {
+	KindsRead []string            `json:"kinds_read"`
+	Files     []CommandFile       `json:"files"`
+	Commands  []Command           `json:"commands"`
+	NotRead   []UnreadCommandFile `json:"not_read"`
+	FilesRead int                 `json:"files_read"`
+	Skipped   []TreeSkip          `json:"skipped"`
+}
+    CommandsReport lists the commands a tree declares.
+
+func ReadCommands(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandsReport
+    ReadCommands lists the commands declared by package.json scripts, Taskfiles
+    and Makefiles in a bounded tree. It runs nothing and returns no command
+    text. Installed packages under node_modules are not declarations of the
+    tree. The tree uses the same inventory, time and data bounds as ReadTree.
 
 type DeclaredVersion struct {
 	Dialects   []string `json:"dialects"`
@@ -2036,6 +2118,14 @@ type TreeSkipWire struct {
 
 func TreeSkipDisplay(skipped []TreeSkip) []TreeSkipWire
     TreeSkipDisplay is the wire form of skipped. A nil list stays nil.
+
+type UnreadCommandFile struct {
+	Kind string `json:"kind"`
+	Path string `json:"path"`
+}
+    UnreadCommandFile is a file that may declare commands and was not read as an
+    entry: another tool's file, a shadowed file or a Make fragment that no read
+    Makefile includes.
 
 type VersionFile struct {
 	Path    string

@@ -1,0 +1,17 @@
+[
+  ["anchore/grype", "6b0f2cddd74bdd45a7381c2466465ecccfacb768"],
+  ["anchore/syft", "ce24ad3ac1e0b91f355d244b00e66d25d6b2c866"],
+  ["arduino/arduino-cli", "9c8c41e71cb4e277705db91076753b86acaf8783"],
+  ["cli/cli", "18686526c8ca92e83c2bbc20cfe17987b2b98fb5"],
+  ["containerd/containerd", "c0933ea9fee013d1a46d1984a3b077371359c7df"],
+  ["derailed/k9s", "d09a7318edc96ab1e7abded6c40927850491c8d2"],
+  ["go-task/task", "8de77aa19d57a0640e9e7117d436d9639f37ba01"],
+  ["goreleaser/goreleaser", "86390a980a60a3b4cef4ddf5cbdb848c17bbafdf"],
+  ["helm/helm", "bf2843abef4710c16ef9550a912b6fa988d64f6a"],
+  ["junegunn/fzf", "9438a918fbdefe05b1ead1fcfe598d906c3011f1"],
+  ["prometheus/alertmanager", "448acfea2e7a9ac15e4b2d678a7e5e6e552e1700"],
+  ["redpanda-data/console", "95ff7df65a5609ef46095ea0e0e592fe24543654"],
+  ["sveltejs/svelte", "f5d22b3b5ca4bdfe007313e8af4d6db586afd8bd"],
+  ["vitejs/vite", "46e06b19a2c4052e51b7a40f60644c0a1e2eccda"],
+  ["vuejs/core", "132459294e814399d3e9e9f8f0fb8cc5bd30a4e2"]
+]

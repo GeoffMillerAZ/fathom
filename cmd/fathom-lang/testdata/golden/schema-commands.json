@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/commands.schema.json",
+  "title": "fathom-lang commands document (provisional)",
+  "x-tier": "experimental",
+  "description": "Experimental. The share of native commands in files not marked partial is under its bar, mostly for Make.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kinds_read": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "make",
+          "npm",
+          "task"
+        ]
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/File"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Command"
+      }
+    },
+    "not_read": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NotRead"
+      }
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "kinds_read",
+    "files",
+    "commands",
+    "not_read",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Command": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "enum": [
+            "make",
+            "npm",
+            "task"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name_unknown": {
+          "enum": [
+            "variable",
+            "wildcard"
+          ]
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dir_unknown": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "phony",
+            "file",
+            "pattern"
+          ]
+        },
+        "kind_unknown": {
+          "enum": [
+            "condition",
+            "variable"
+          ]
+        },
+        "callable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tool",
+        "entry",
+        "file",
+        "line",
+        "callable"
+      ],
+      "additionalProperties": false
+    },
+    "Gap": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "file",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Include": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dir_unknown": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool": {
+          "enum": [
+            "make",
+            "npm",
+            "task"
+          ]
+        },
+        "status": {
+          "enum": [
+            "read",
+            "partial",
+            "unknown"
+          ]
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Gap"
+          }
+        },
+        "includes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Include"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "tool",
+        "status",
+        "gaps",
+        "includes"
+      ],
+      "additionalProperties": false
+    },
+    "NotRead": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "path_bytes": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Original pathname bytes when path uses an escaped display for invalid UTF-8."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
