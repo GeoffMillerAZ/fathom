@@ -1,0 +1,228 @@
+=== +F
+package p
+
+func F() {}
+=== -f
+package p
+
+func f() {}
+=== +T
+package p
+
+type T struct{}
+=== -t
+package p
+
+type t struct{}
+=== +I
+package p
+
+type I interface{}
+=== -i
+package p
+
+type i interface{}
+=== +C
+package p
+
+const C = 1
+=== -c
+package p
+
+const c = 1
+=== +V
+package p
+
+var V int
+=== -v
+package p
+
+var v int
+=== +A -b
+package p
+
+const (
+	A = iota
+	b
+)
+=== +A -b
+package p
+
+var A, b int
+=== +T +T.M
+package p
+
+type T int
+
+func (T) M() {}
+=== +T -T.m
+package p
+
+type T int
+
+func (T) m() {}
+=== -t +t.M
+package p
+
+type t int
+
+func (t) M() {}
+=== +T +T.A -T.b
+package p
+
+type T struct {
+	A int
+	b int
+}
+=== -t +t.A
+package p
+
+type t struct{ A int }
+=== +T +T.M
+package p
+
+type T int
+
+func (x *T) M() {}
+=== -_f
+package p
+
+func _f() {}
+=== +Ünder
+package p
+
+func Ünder() {}
+=== -über
+package p
+
+func über() {}
+=== +F_x
+package p
+
+func F_x() {}
+=== -main
+package p
+
+func main() {}
+=== -init
+package p
+
+func init() {}
+=== +X
+package p
+
+type X = int
+=== -x
+package p
+
+type x = int
+=== +G
+package p
+
+func G[T any](v T) {}
+=== +L +L.Push
+package p
+
+type L[T any] []T
+
+func (l L[T]) Push(T) {}
+=== +E
+package p
+
+type E error
+=== +Fn
+package p
+
+var Fn = func() {}
+=== -fn
+package p
+
+var fn = func() { var Local int; _ = Local }
+=== +TestX
+package p
+
+func TestX() {}
+=== +A +B
+package p
+
+var (
+	A = 1
+	B = 2
+)
+=== -a +B
+package p
+
+var a, B = 1, 2
+=== +F
+package p
+
+// F does.
+func F() {}
+=== +F
+package p
+
+func F() {
+	type inner struct{}
+}
+=== +H +H.ServeHTTP
+package p
+
+type H struct{}
+
+func (H) ServeHTTP() {}
+=== +S +S.ID -S.url
+package p
+
+type S struct {
+	ID string `json:"id"`
+	url string
+}
+=== +S +S.X +S.Y
+package p
+
+type S struct{ X, Y int }
+=== +S -S.x -S.y
+package p
+
+type S struct{ x, y int }
+=== +A
+package p
+
+type A [4]byte
+=== +M
+package p
+
+type M map[string]int
+=== -ch
+package p
+
+type ch chan int
+=== +Func
+package p
+
+type Func func()
+=== +Err
+package p
+
+var Err = error(nil)
+=== +HTTP
+package p
+
+const HTTP = "h"
+=== -hTTP
+package p
+
+const hTTP = "h"
+=== +P -p
+package p
+
+type P int
+type p int
+=== +Z
+package p
+
+func Z() (result int) { return }
+=== +Ω
+package p
+
+const Ω = 1

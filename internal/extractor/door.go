@@ -16,6 +16,8 @@ type DoorWant struct {
 	DocSpans     bool
 	// Syntax asks for the file's syntax positions from the parse that read it.
 	Syntax bool
+	// Visibility asks for each node's declared visibility mark (LP2-40).
+	Visibility bool
 }
 
 // DoorOut is the standalone door's side channel (F15-R3): one struct for every
@@ -29,11 +31,15 @@ type DoorOut struct {
 	// Syntax is filled only by a reader that keeps a live parse (a tree-sitter
 	// dialect); the zero report means no syntax check completed.
 	Syntax SyntaxReport
+	// Visibility marks are "public", "private", "unknown:<reason>" or ""
+	// for a node that declares no name of its own (an import, a package).
+	Visibility []string
 }
 
 func (o *DoorOut) wantsCallLines() bool    { return o != nil && o.Want.CallLines }
 func (o *DoorOut) wantsFingerprints() bool { return o != nil && o.Want.Fingerprints }
 func (o *DoorOut) wantsDocSpans() bool     { return o != nil && o.Want.DocSpans }
+func (o *DoorOut) wantsVisibility() bool   { return o != nil && o.Want.Visibility }
 
 // aligned reports the first wanted sidecar whose length is not the node count:
 // a shifted index would bind one symbol's fact to another's.
@@ -43,6 +49,9 @@ func (o *DoorOut) aligned(nodes int) error {
 	}
 	if o.wantsFingerprints() && len(o.Fingerprints) != nodes {
 		return fmt.Errorf("fingerprint sidecar has %d entries for %d nodes", len(o.Fingerprints), nodes)
+	}
+	if o.wantsVisibility() && len(o.Visibility) != nodes {
+		return fmt.Errorf("visibility sidecar has %d entries for %d nodes", len(o.Visibility), nodes)
 	}
 	if o.wantsDocSpans() && len(o.DocSpans) != nodes {
 		return fmt.Errorf("doc-span sidecar has %d entries for %d nodes", len(o.DocSpans), nodes)

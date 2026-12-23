@@ -267,6 +267,20 @@ type Symbol struct {
 	// reads "no-exact-node", and the delta reads a file with both and an
 	// exact section in part. Empty otherwise.
 	FingerprintWithheld string `json:"fingerprint_withheld,omitempty"`
+	// Visibility (LP2-40) is "public", "private" or "unknown", read from the
+	// symbol's own declaration in its own file. It says nothing about whether
+	// an enclosing declaration is itself public. Go reads the identifier's
+	// case. Python reads a literal module __all__, else the underscore rule,
+	// where a dunder name is public. TypeScript reads export modifiers and
+	// export lists, and a member is public unless private or #name. Java
+	// reads modifiers: public and protected are public, as is an interface
+	// member without private. A function or block local is private. Empty
+	// means no claim: another language, an import or a package clause.
+	Visibility string `json:"visibility,omitempty"`
+	// VisibilityUnknown is why Visibility is "unknown": "computed-all",
+	// "script-file" (a TypeScript file with no import or export),
+	// "syntax-error" or "no-exact-node". Empty otherwise.
+	VisibilityUnknown string `json:"visibility_unknown,omitempty"`
 }
 
 // Reference is one edge from a symbol (or the document, From "") to a target.

@@ -257,6 +257,16 @@
             "container-heading",
             "withheld-scalar"
           ]
+        },
+        "visibility": {
+          "description": "LP2-40: the declared visibility, read from the symbol's own file. Go by identifier case, Python by a literal __all__ else the underscore rule, TypeScript by export modifiers, export lists and member modifiers, Java by modifiers. Absent means no claim.",
+          "type": "string",
+          "enum": ["public", "private", "unknown"]
+        },
+        "visibility_unknown": {
+          "description": "LP2-40: why visibility is unknown.",
+          "type": "string",
+          "enum": ["computed-all", "script-file", "syntax-error", "no-exact-node"]
         }
       },
       "required": [

@@ -23,7 +23,8 @@
           "doc_line": 13,
           "doc_end_line": 13,
           "signature": "",
-          "tier": "verified"
+          "tier": "verified",
+          "visibility": "public"
         },
         "status": "found",
         "breadcrumb": [
@@ -38,7 +39,8 @@
             "doc_line": 13,
             "doc_end_line": 13,
             "signature": "",
-            "tier": "verified"
+            "tier": "verified",
+            "visibility": "public"
           }
         ]
       },
@@ -83,7 +85,8 @@
           "doc_line": 7,
           "doc_end_line": 7,
           "signature": "",
-          "tier": "verified"
+          "tier": "verified",
+          "visibility": "public"
         },
         "status": "found",
         "breadcrumb": [
@@ -98,7 +101,8 @@
             "doc_line": 4,
             "doc_end_line": 5,
             "signature": "",
-            "tier": "verified"
+            "tier": "verified",
+            "visibility": "public"
           },
           {
             "key": "Greeter.Greeter.Name",
@@ -111,7 +115,8 @@
             "doc_line": 7,
             "doc_end_line": 7,
             "signature": "",
-            "tier": "verified"
+            "tier": "verified",
+            "visibility": "public"
           }
         ]
       },
@@ -154,7 +159,8 @@
           "line": 20,
           "end_line": 20,
           "signature": "",
-          "tier": "verified"
+          "tier": "verified",
+          "visibility": "public"
         },
         "status": "found",
         "breadcrumb": [
@@ -167,7 +173,8 @@
             "line": 20,
             "end_line": 20,
             "signature": "",
-            "tier": "verified"
+            "tier": "verified",
+            "visibility": "public"
           }
         ]
       },

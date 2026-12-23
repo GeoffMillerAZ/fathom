@@ -32,7 +32,8 @@
           "col": 1,
           "end_line": 2,
           "end_col": 14
-        }
+        },
+        "visibility": "public"
       },
       "after": {
         "key": "a.f",
@@ -55,7 +56,8 @@
           "col": 1,
           "end_line": 2,
           "end_col": 14
-        }
+        },
+        "visibility": "public"
       }
     }
   ],

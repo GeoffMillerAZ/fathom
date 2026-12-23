@@ -1,0 +1,164 @@
+=== +a
+def a(): pass
+=== -_a
+def _a(): pass
+=== +C
+class C: pass
+=== -_C
+class _C: pass
+=== +x
+x = 1
+=== -_x
+_x = 1
+=== -__x
+__x = 1
+=== +__version__
+__version__ = '1'
+=== -__all__ +a -b
+__all__ = ['a']
+def a(): pass
+def b(): pass
+=== -__all__ +_a -b
+__all__ = ['_a']
+def _a(): pass
+def b(): pass
+=== -__all__ +a +b -c
+__all__ = ('a', 'b')
+a = 1
+b = 2
+c = 3
+=== -__all__ -a
+__all__ = []
+def a(): pass
+=== -__all__ +a +b
+__all__ = ['a']
+__all__ += ['b']
+def a(): pass
+def b(): pass
+=== -__all__ +a
+__all__ = [
+    # first
+    "a",
+]
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = ['a'] + other.__all__
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = ['a']
+__all__.append('b')
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = ['a']
+__all__.extend(x)
+def a(): pass
+=== ?a:computed-all
+__all__ += ['b']
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = [n for n in dir()]
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+if x:
+    __all__ = ['a']
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = ['a']
+__all__[0] = 'b'
+def a(): pass
+=== ?__all__:computed-all ?_a:computed-all
+__all__ = sorted(x)
+def _a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = [f'a']
+def a(): pass
+=== ?a:computed-all
+from m import __all__
+def a(): pass
+=== -__all__ +a +__dir__
+__all__ = ['a', '__dir__']
+def a(): pass
+def __dir__():
+    return __all__
+=== +C +C.m
+class C:
+    def m(self): pass
+=== +C -C._m
+class C:
+    def _m(self): pass
+=== +C +C.__init__
+class C:
+    def __init__(self): pass
+=== +C -C.__m
+class C:
+    def __m(self): pass
+=== +C +C.x -C._y
+class C:
+    x = 1
+    _y = 2
+=== +C +C.__init__ +C.a -C._b
+class C:
+    def __init__(self):
+        self.a = 1
+        self._b = 2
+=== -__all__ -C +C.m
+__all__ = []
+class C:
+    def m(self): pass
+=== ?__all__:computed-all ?C:computed-all +C.m
+__all__ = make()
+class C:
+    def m(self): pass
+=== +f -g
+def f():
+    def g(): pass
+=== +f -C
+def f():
+    class C: pass
+=== -_C +_C.m
+class _C:
+    def m(self): pass
+=== +a
+async def a(): pass
+=== +a
+@dec
+def a(): pass
+=== +C +C.p
+class C:
+    @property
+    def p(self): pass
+=== +C +D
+class C:
+    class D: pass
+=== +a +b
+try:
+    def a(): pass
+except E:
+    def b(): pass
+=== +a
+if x:
+    def a(): pass
+=== +x
+x: int = 1
+=== -_x
+_x: int = 1
+=== -__all__ +a
+__all__: list = ['a']
+def a(): pass
+=== -__all__ +a
+__all__ = [u'a']
+def a(): pass
+=== ?__all__:computed-all ?a:computed-all
+__all__ = ['a' 'b']
+def a(): pass
+=== ?a:syntax-error
+def a(): pass
+def (:
+=== +C +C.f -g
+class C:
+    def f(self):
+        def g(): pass
+=== -__all__ +A -B
+__all__ = ['A']
+class A: pass
+class B: pass

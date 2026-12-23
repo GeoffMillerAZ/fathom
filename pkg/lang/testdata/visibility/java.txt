@@ -1,0 +1,202 @@
+=== +A
+package p;
+
+public class A {}
+=== -A
+package p;
+
+class A {}
+=== -A
+package p;
+
+final class A {}
+=== +I
+package p;
+
+public interface I {}
+=== -I
+package p;
+
+interface I {}
+=== +E
+package p;
+
+public enum E { X }
+=== -E
+package p;
+
+enum E { X }
+=== +R
+package p;
+
+public record R(int a) {}
+=== -R
+package p;
+
+record R(int a) {}
+=== +N
+package p;
+
+public @interface N {}
+=== -N
+package p;
+
+@interface N {}
+=== +A +A.m
+package p;
+
+public class A { public void m() {} }
+=== +A -A.m
+package p;
+
+public class A { void m() {} }
+=== +A +A.m
+package p;
+
+public class A { protected void m() {} }
+=== +A -A.m
+package p;
+
+public class A { private void m() {} }
+=== +A +x
+package p;
+
+public class A { public int x; }
+=== +A -x
+package p;
+
+public class A { int x; }
+=== +A +x
+package p;
+
+public class A { protected int x; }
+=== +A -x
+package p;
+
+public class A { private int x; }
+=== +A +x +y
+package p;
+
+public class A { public int x, y; }
+=== +A +A.A
+package p;
+
+public class A { public A() {} }
+=== +A -A.A
+package p;
+
+public class A { private A() {} }
+=== +A -A.A
+package p;
+
+public class A { A() {} }
+=== +I +I.m
+package p;
+
+public interface I { void m(); }
+=== +I +I.m
+package p;
+
+public interface I { default void m() {} }
+=== +I -I.m
+package p;
+
+public interface I { private void m() {} }
+=== +I
+package p;
+
+public interface I { int X = 1; }
+=== +I +I.K
+package p;
+
+public interface I { class K {} }
+=== +I +I.K -I.K.m
+package p;
+
+public interface I { class K { void m() {} } }
+=== -I +I.m
+package p;
+
+interface I { void m(); }
+=== +A +A.B
+package p;
+
+public class A { public static class B {} }
+=== +A -A.B
+package p;
+
+public class A { static class B {} }
+=== +A -A.B
+package p;
+
+public class A { private class B {} }
+=== +A +A.B
+package p;
+
+public class A { protected class B {} }
+=== +A -A.I +A.I.m
+package p;
+
+public class A { interface I { void m(); } }
+=== +A +A.m -L
+package p;
+
+public class A { public void m() { class L {} } }
+=== +A +A.m -L -L.z
+package p;
+
+public class A { public void m() { class L { public void z() {} } } }
+=== +N
+package p;
+
+public @interface N { String v(); }
+=== +A +A.m
+package p;
+
+public class A { @Override
+ public String m() { return "private"; } }
+=== +A -A.m
+package p;
+
+public class A { @SuppressWarnings("public") void m() {} }
+=== +A +x
+package p;
+
+public class A { @Deprecated public static final int x = 1; }
+=== +E -E.E
+package p;
+
+public enum E { X; E() {} }
+=== +E +E.m
+package p;
+
+public enum E { X; public void m() {} }
+=== +E -E.m
+package p;
+
+public enum E { X; void m() {} }
+=== +R +R.m
+package p;
+
+public record R(int a) { public int m() { return a; } }
+=== -A +A.m
+package p;
+
+class A { public void m() {} }
+=== +A +A.m
+package p;
+
+public abstract class A { public abstract void m(); }
+=== +A -A.m
+package p;
+
+public class A { static native void m(); }
+=== +A -C
+package p;
+
+public class A {}
+class C {}
+=== ?A:syntax-error
+package p;
+
+public class A { void ( }

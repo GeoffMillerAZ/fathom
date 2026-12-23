@@ -638,6 +638,10 @@ func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want Door
 	case "python", "typescript", "javascript":
 		out.Want.Fingerprints = want.Fingerprints
 	}
+	switch dialect {
+	case "python", "typescript", "java":
+		out.Want.Visibility = want.Visibility
+	}
 	nodes, why, err := e.extractReport(service, relPath, src, &out)
 	return nodes, out, why, err
 }
@@ -886,6 +890,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			javascript = readJavaScriptFingerprints(p, tree, relPath, src, guardCount)
 		}
 	}
+	var visibility *visibilityFacts
+	if out.wantsVisibility() && !swapped {
+		visibility = readVisibilityFacts(p, tree, rules.id, src)
+	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
 	for _, d := range defs {
 		p := pkg
@@ -909,6 +917,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		nodes = append(nodes, n)
 		if locations {
 			out.CallLines = append(out.CallLines, d.callLines(lineOffset))
+		}
+		if out.wantsVisibility() {
+			out.Visibility = append(out.Visibility, visibility.mark(d))
 		}
 		if out.wantsFingerprints() {
 			switch rules.id {

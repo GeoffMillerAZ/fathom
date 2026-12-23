@@ -425,6 +425,7 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 		r.Symbols[i].ByteFingerprint = "byte:sha256:" + strings.Repeat("d", 64)
 		r.Symbols[i].Node = &lang.SourceRange{StartByte: 0, EndByte: 1, Line: 1, Col: 1, EndLine: 1, EndCol: 2}
 		r.Symbols[i].FingerprintWithheld = "field"
+		r.Symbols[i].Visibility, r.Symbols[i].VisibilityUnknown = "unknown", "computed-all" // omitempty, checked for keys only
 	}
 	r.Symbols[1].DocLine, r.Symbols[1].DocEndLine = 5, 6 // omitempty: the last symbol row must show the keys
 	// The LX-55b carrier is omitted when empty, and a reader sets at most one of its two fields; this guard

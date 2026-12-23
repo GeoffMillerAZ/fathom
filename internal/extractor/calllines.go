@@ -40,6 +40,10 @@ func (n nodesAndSidecars) Swap(i, j int) {
 		facts := n.out.Fingerprints
 		facts[i], facts[j] = facts[j], facts[i]
 	}
+	if n.out.wantsVisibility() {
+		marks := n.out.Visibility
+		marks[i], marks[j] = marks[j], marks[i]
+	}
 	if n.out.wantsDocSpans() {
 		docs := n.out.DocSpans
 		docs[i], docs[j] = docs[j], docs[i]

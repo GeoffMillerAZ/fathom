@@ -628,6 +628,7 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 		}
 		res.Symbols = append(res.Symbols, sym)
 	}
+	ReadVisibility(res.Symbols, ex.Visibility)
 	// A document dialect's same-file references carry the edge it declared and
 	// the line they are written on (DocResult.Refs). Anything else in a node's
 	// Calls is a call, or a plain reference when a document dialect gave no detail.

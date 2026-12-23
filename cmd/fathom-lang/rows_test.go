@@ -391,6 +391,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if (tag == "doc_line" || tag == "doc_end_line") && (s.def == "Symbol" || s.def == "SymbolRow" || s.def == "Node") {
 					optional = true
 				}
+				// LP2-40: visibility is additive and omitted when no claim is made.
+				if (tag == "visibility" || tag == "visibility_unknown") && (s.def == "Symbol" || s.def == "SymbolRow") {
+					optional = true
+				}
 				// LX-55b: the operand range carrier is additive and omitted when empty.
 				if (tag == "range" || tag == "range_withheld") && !strings.HasPrefix(s.def, "Symbol") && s.def != "Expression" {
 					optional = true
@@ -468,7 +472,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"Node", jsonTags(view.OutlineNode{})},
 		{"File", []string{"path", "error", "outline"}},
 	})
-	notInOutline := map[string]bool{"package": true, "tier": true}
+	notInOutline := map[string]bool{"package": true, "tier": true, "visibility": true, "visibility_unknown": true}
 	for tag := range lx54Optional { // exact-node facts, not outline structure
 		notInOutline[tag] = true
 	}

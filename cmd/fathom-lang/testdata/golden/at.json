@@ -101,7 +101,8 @@
           "col": 1,
           "end_line": 3,
           "end_col": 17
-        }
+        },
+        "visibility": "public"
       },
       "touched": [
         {
@@ -125,7 +126,8 @@
             "col": 1,
             "end_line": 3,
             "end_col": 17
-          }
+          },
+          "visibility": "public"
         }
       ],
       "complete": true,

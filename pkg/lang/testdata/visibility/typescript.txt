@@ -1,0 +1,148 @@
+=== +f
+import z from 'z'
+export function f() {}
+=== -f
+import z from 'z'
+function f() {}
+=== +C
+import z from 'z'
+export class C {}
+=== -C
+import z from 'z'
+class C {}
+=== +I
+import z from 'z'
+export interface I {}
+=== -I
+import z from 'z'
+interface I {}
+=== +T
+import z from 'z'
+export type T = number
+=== -T
+import z from 'z'
+type T = number
+=== +E
+import z from 'z'
+export enum E {}
+=== -E
+import z from 'z'
+enum E {}
+=== +a
+import z from 'z'
+export const a = 1
+=== -a
+import z from 'z'
+const a = 1
+=== +a +b
+import z from 'z'
+export let a = 1, b = 2
+=== +f
+function f() {}
+export { f }
+=== +f
+function f() {}
+export { f as g }
+=== +f
+function f() {}
+export default f
+=== +f
+export default function f() {}
+=== +C
+export default class C {}
+=== +C
+class C {}
+export = C
+=== -f
+function f() {}
+export { f } from './other'
+=== -f +g
+function f() {}
+function g() {}
+export { g }
+=== +T
+type T = string
+export type { T }
+=== +I
+interface I {}
+export { I }
+=== ?f:script-file
+function f() {}
+=== ?C:script-file +C.m
+class C { m() {} }
+=== +C +C.m
+import z from 'z'
+export class C { m() {} }
+=== +C +C.m
+import z from 'z'
+export class C { public m() {} }
+=== +C +C.m
+import z from 'z'
+export class C { protected m() {} }
+=== +C -C.m
+import z from 'z'
+export class C { private m() {} }
+=== +C -C.#m
+import z from 'z'
+export class C { #m() {} }
+=== +C -C.x +C.y
+import z from 'z'
+export class C { private x = 1; y = 2 }
+=== +C +C.s -C.t
+import z from 'z'
+export class C { static s() {} private static t() {} }
+=== -C +C.m
+import z from 'z'
+class C { m() {} }
+=== +I +I.a
+import z from 'z'
+export interface I { a: string }
+=== -f -g
+import z from 'z'
+function f() { function g() {} }
+=== +f
+import z from 'z'
+export function f() { const a = 1 }
+=== +a
+import z from 'z'
+export const a = () => { const b = 1 }
+=== +f -g
+import z from 'z'
+export namespace N { export function f() {}
+ function g() {} }
+=== +f
+import z from 'z'
+namespace N { export function f() {} }
+=== +f
+import z from 'z'
+export declare namespace N { function f(): void }
+=== +f -g
+import z from 'z'
+declare namespace N { export function f(): void; function g(): void; export {} }
+=== +f
+declare module 'm' { function f(): void }
+=== +f
+import z from 'z'
+export declare function f(): void
+=== -f
+import z from 'z'
+declare function f(): void
+=== +f
+export {}
+export function f() {}
+=== -f
+export {}
+function f() {}
+=== +A +A.m
+import z from 'z'
+export abstract class A { abstract m(): void }
+=== +C +C.constructor +C.a -C.b
+import z from 'z'
+export class C { constructor(public a: number, private b: number) {} }
+=== +C +C.a
+import z from 'z'
+export class C { get a() { return 1 } }
+=== ?a:syntax-error
+import z from 'z'
+export const a = (
+}
