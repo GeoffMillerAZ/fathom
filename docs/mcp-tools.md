@@ -45,7 +45,7 @@ See [usage.md](usage.md) for how to connect a client and select a surface.
 See [architecture.md](architecture.md) for how the tool groups map to the three-layer design.
 The [standalone language CLI](use-cases/lang-library.md#from-a-shell) documents
 `fathom-lang pathfilters`, `fathom-lang links`, `fathom-lang inventory`, `fathom-lang rows`, `fathom-lang facts`, `fathom-lang keys`, `fathom-lang sbom`, `fathom-lang delta`, `fathom-lang treedelta`, `fathom-lang window`, `fathom-lang serve` and other commands that run without the daemon.
-The `facts`, `review`, `sbom` and `closure` outputs carry a provisional provenance header. It names the reader identity and the tree and input digests.
+The `facts`, `review`, `sbom` and `closure` outputs carry a provisional provenance header. It names the reader identity and the tree and input digests. `fathom-lang review -sarif` and `fathom-lang boundaries --sarif` (provisional) print SARIF 2.1.0 with that header in the run properties and unknowns as result kind `open`.
 
 `fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It has no MCP tool.
 

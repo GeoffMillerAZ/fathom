@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "automationDetails": {
+        "id": "fathom-verify/0123456789abcdef0123456789abcdef01234567"
+      },
+      "properties": {
+        "fathom": {
+          "clean": true,
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "extractor_epoch": "60",
+          "producer": {
+            "build": "2026-10-10T00:00:00Z",
+            "name": "fathom",
+            "version": "abc123def456"
+          }
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A-1 one \u003c\u0026\u003e: not found"
+          },
+          "ruleId": "symbol_present"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A-1 one \u003c\u0026\u003e: none"
+          },
+          "ruleId": "test_reaches"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A-2 two: claimed [x] but unknown under --strict (no-contract)"
+          },
+          "ruleId": "no-contract"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "no Test* reaches it"
+          },
+          "partialFingerprints": {
+            "fathomExcerpt/v1": "abababababababababababababababababababababababababababababababab"
+          },
+          "ruleId": "test_reaches"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "not found"
+          },
+          "ruleId": "symbol_present"
+        },
+        {
+          "level": "note",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/b.md"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "again"
+          },
+          "ruleId": "test_reaches"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "fathom verify",
+          "rules": [
+            {
+              "help": {
+                "text": "A plan row checked [x] reads unknown (no-contract) under --strict: fathom verify could not evaluate it. Give the row a contract fathom can check, or uncheck it."
+              },
+              "id": "no-contract",
+              "shortDescription": {
+                "text": "no-contract"
+              }
+            },
+            {
+              "help": {
+                "text": "A plan row checked [x] failed its symbol_present criterion: fathom verify cannot prove the claim. Run `fathom verify --plan \u003cplan\u003e --row \u003cid\u003e` for the evidence, then fix the code or uncheck the row."
+              },
+              "id": "symbol_present",
+              "shortDescription": {
+                "text": "symbol_present"
+              }
+            },
+            {
+              "help": {
+                "text": "A plan row checked [x] failed its test_reaches criterion: fathom verify cannot prove the claim. Run `fathom verify --plan \u003cplan\u003e --row \u003cid\u003e` for the evidence, then fix the code or uncheck the row."
+              },
+              "id": "test_reaches",
+              "shortDescription": {
+                "text": "test_reaches"
+              }
+            }
+          ],
+          "version": "abc123def456"
+        }
+      },
+      "versionControlProvenance": [
+        {
+          "repositoryUri": "https://example.invalid/acme/widgets.git",
+          "revisionId": "0123456789abcdef0123456789abcdef01234567"
+        }
+      ]
+    }
+  ],
+  "version": "2.1.0"
+}
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A-1 one \u003c\u0026\u003e: not found"
+          },
+          "ruleId": "symbol_present"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A-1 one \u003c\u0026\u003e: none"
+          },
+          "ruleId": "test_reaches"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A-2 two: claimed [x] but unknown under --strict (no-contract)"
+          },
+          "ruleId": "no-contract"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "no Test* reaches it"
+          },
+          "partialFingerprints": {
+            "fathomExcerpt/v1": "abababababababababababababababababababababababababababababababab"
+          },
+          "ruleId": "test_reaches"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/a.md"
+                },
+                "region": {
+                  "endLine": 5,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "not found"
+          },
+          "ruleId": "symbol_present"
+        },
+        {
+          "level": "note",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/plans/b.md"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "again"
+          },
+          "ruleId": "test_reaches"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "fathom verify",
+          "rules": [
+            {
+              "help": {
+                "text": "A plan row checked [x] reads unknown (no-contract) under --strict: fathom verify could not evaluate it. Give the row a contract fathom can check, or uncheck it."
+              },
+              "id": "no-contract",
+              "shortDescription": {
+                "text": "no-contract"
+              }
+            },
+            {
+              "help": {
+                "text": "A plan row checked [x] failed its symbol_present criterion: fathom verify cannot prove the claim. Run `fathom verify --plan \u003cplan\u003e --row \u003cid\u003e` for the evidence, then fix the code or uncheck the row."
+              },
+              "id": "symbol_present",
+              "shortDescription": {
+                "text": "symbol_present"
+              }
+            },
+            {
+              "help": {
+                "text": "A plan row checked [x] failed its test_reaches criterion: fathom verify cannot prove the claim. Run `fathom verify --plan \u003cplan\u003e --row \u003cid\u003e` for the evidence, then fix the code or uncheck the row."
+              },
+              "id": "test_reaches",
+              "shortDescription": {
+                "text": "test_reaches"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "automationDetails": {
+        "id": "fathom-config-audit/"
+      },
+      "properties": {
+        "fathom": {
+          "clean": false,
+          "commit": "",
+          "extractor_epoch": "",
+          "producer": {
+            "build": "",
+            "name": "",
+            "version": ""
+          }
+        }
+      },
+      "results": [],
+      "tool": {
+        "driver": {
+          "name": "fathom config audit",
+          "rules": []
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

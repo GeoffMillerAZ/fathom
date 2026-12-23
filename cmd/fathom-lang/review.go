@@ -38,6 +38,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	newLabel := flags.String("new-label", "new", "label of NEW in the header")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
+	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0 instead of JSON (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -67,7 +68,12 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return err
 	}
 	doc.Header.Canceled = doc.Header.Canceled || interrupted
-	if err := writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc, Provenance: header}); err != nil {
+	if *sarif {
+		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc))
+	} else {
+		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc, Provenance: header})
+	}
+	if err != nil {
 		return err
 	}
 	return reviewExit(doc)

@@ -1,0 +1,141 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/url"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/boundaries"
+	"github.com/geoffmilleraz/fathom/pkg/lang/export"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+// writeVerbSARIF is the -sarif output of a verb: its findings and, as kind "open", what it could not decide, with
+// the provenance header in run properties. The automation id is the verb's category with no run id.
+func writeVerbSARIF(out io.Writer, verb string, header *provenance, results []export.Result) error {
+	return export.WriteSARIF(out, export.Run{
+		Tool:         "fathom-lang " + verb,
+		Version:      header.ReaderIdentity.LibraryVersion,
+		AutomationID: "fathom-lang-" + verb + "/",
+		Properties:   map[string]any{"provenance": header},
+		Results:      results,
+	})
+}
+
+// sarifResult places a result at a repository-relative path as a URI reference. An empty path, or "***" for a
+// withheld one, has no location.
+func sarifResult(rule, name, message string, line int) export.Result {
+	r := export.Result{RuleID: rule, Message: message, Line: line}
+	if name == "" || name == "***" {
+		r.NoLocation = true
+		return r
+	}
+	r.File = (&url.URL{Path: name}).String()
+	return r
+}
+
+func sarifOpen(rule, name, message string) export.Result {
+	r := sarifResult(rule, name, message, 0)
+	r.Kind = export.KindOpen
+	return r
+}
+
+// boundarySARIF maps each violating edge to an error and each gap in a rule's evidence to an open result.
+func boundarySARIF(rules []boundaries.Result) []export.Result {
+	var out []export.Result
+	for _, rule := range rules {
+		for _, e := range rule.Violations {
+			out = append(out, sarifResult(rule.ID, e.From, fmt.Sprintf("%s: %s imports %s", rule.ID, e.From, e.To), e.Line))
+		}
+		for _, f := range rule.Unverified {
+			out = append(out, sarifOpen(rule.ID, f.Path, rule.ID+": unverified, the file's dependency evidence is incomplete"))
+		}
+		if rule.MatchedFiles == 0 {
+			out = append(out, sarifOpen(rule.ID, "", rule.ID+": unverified, no governed files in scope"))
+		}
+	}
+	return out
+}
+
+// reviewSARIF maps the review's syntax errors and weakened pins to warnings and each unknown the document states
+// to an open result. Changes that are not findings are left to the JSON document. A path removed by the change is
+// a path of the old tree.
+func reviewSARIF(doc view.ReviewDoc) []export.Result {
+	var out []export.Result
+	warn := func(rule, name, message string) {
+		r := sarifResult(rule, name, message, 0)
+		r.Level = "warning"
+		out = append(out, r)
+	}
+	open := func(name, message string) { out = append(out, sarifOpen("review/coverage", name, message)) }
+
+	for _, s := range doc.Syntax {
+		warn("review/syntax-error", s.Path, fmt.Sprintf("%d syntax errors, case %s", s.SyntaxErrorCount, s.Case))
+	}
+	for _, in := range doc.Inputs {
+		switch in.Weakened {
+		case view.ReviewYes:
+			warn("review/input-weakened", in.Path, fmt.Sprintf("%s: pin class %s to %s", in.Entity, in.PinBefore, in.PinAfter))
+		case view.ReviewUnknown:
+			open(in.Path, in.Entity+": whether the pin weakened is unknown")
+		}
+	}
+
+	h := doc.Header
+	for _, side := range []struct{ name, reason string }{{"old", h.Refused.Old}, {"new", h.Refused.New}} {
+		if side.reason != "" {
+			open("", side.name+" tree refused: "+side.reason)
+		}
+	}
+	for _, limit := range h.LimitsHit {
+		open("", "limit hit: "+limit)
+	}
+	if h.Canceled {
+		open("", "the review was canceled")
+	}
+	for _, s := range h.Skipped {
+		open(s.Path, s.Side+" side skipped: "+s.Reason)
+	}
+	for _, f := range h.Failures {
+		open(f.Path, f.Source+" failed on the "+f.Side+" side: "+f.Reason)
+	}
+	for _, r := range doc.Files.Residuals {
+		open(r.Path, r.Side+" side not compared: "+r.Reason)
+	}
+	for _, c := range doc.Changed {
+		for _, side := range []struct {
+			name string
+			read *view.ReviewSide
+		}{{"old", c.Old}, {"new", c.New}} {
+			switch {
+			case side.read == nil:
+			case side.read.Skipped != "":
+				open(c.Path, side.name+" side skipped: "+side.read.Skipped)
+			case !side.read.Complete:
+				open(c.Path, side.name+" side read is incomplete")
+			}
+		}
+	}
+	for _, u := range doc.Symbols.Unknown {
+		open(u.Path, "symbols unknown: "+u.Reason)
+	}
+	for _, r := range doc.Symbols.Residual {
+		open("", fmt.Sprintf("symbols not compared: %s, %d before, %d after", r.Reason, r.Before, r.After))
+	}
+	for _, u := range doc.InputsUnknown {
+		open(u.Path, u.Side+" side inputs unknown: "+u.Reason)
+	}
+	for _, u := range doc.ResourcesUnknown {
+		open(u.Path, u.Side+" side resources unknown: "+u.Reason)
+	}
+	p := doc.Properties
+	for _, property := range []struct{ name, value string }{
+		{"symbol_set", p.SymbolSet}, {"signature_text", p.SignatureText}, {"dependency_edges", p.DependencyEdges},
+		{"new_syntax_error", p.NewSyntaxError}, {"external_inputs", p.ExternalInputs},
+	} {
+		if property.value == view.ReviewUnknown {
+			open("", "property "+property.name+" is unknown")
+		}
+	}
+	return out
+}

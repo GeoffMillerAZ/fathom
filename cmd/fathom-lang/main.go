@@ -98,7 +98,7 @@ const usage = `usage:
                     [-entry PATH ...] [-check [-declared FILE] [-exposure]]
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
-  fathom-lang review [-old-label L] [-new-label L] OLD NEW
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] OLD NEW
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
   fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
@@ -118,7 +118,7 @@ const usage = `usage:
   fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-rows] -companion FILE [-commit ID]
   fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
   fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
-  fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
+  fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
   fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
   fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
   fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
@@ -196,6 +196,7 @@ fathom-lang facts (provisional) composes the source views into one JSON policy i
 Its coverage (provisional) says per resource file whether a missing resource may be stated.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
 fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
+With -sarif (provisional) review and boundaries print SARIF 2.1.0, what they could not decide as kind "open".
 fathom-lang review (provisional) composes one JSON document for a change between two directory trees from the
 treedelta, delta, inventory and resource views: header (labels, file counts, refusals, limits hit and every skipped
 path with its reason), files (added, removed, changed, moved), changed_files (dialect and completeness per side),

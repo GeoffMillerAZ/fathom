@@ -17,12 +17,13 @@ import (
 
 const boundariesUsage = `usage:
   fathom-lang boundaries --rules FILE [--root DIR] [--strict]
-                         [--trust-unmeasured ID] [PATH...]
+                         [--trust-unmeasured ID] [--sarif] [PATH...]
 
 Evaluate direct imports. PATHs are repository-relative slash paths. With no
 PATHs, discover governed files below --root (default the working directory).
 Print JSON to stdout and one line per finding to stderr. Exit 1 for violations
 or failed reads, and with --strict also for unverified rules. Misuse exits 2.
+With --sarif (provisional) print SARIF 2.1.0 instead of JSON, unknowns as kind "open".
 `
 
 var errBoundaryFindings = errors.New("boundary findings requested a nonzero exit")
@@ -34,6 +35,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	root := flags.String("root", ".", "repository root")
 	strict := flags.Bool("strict", false, "fail on unverified rules")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
+	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0 instead of JSON")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			if _, err := fmt.Fprint(out, boundariesUsage); err != nil {
@@ -103,7 +105,15 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 		SchemaVersion int                 `json:"schema_version"`
 		Rules         []boundaries.Result `json:"rules"`
 	}{schemaVersion, results}
-	if err := writeJSON(out, doc); err != nil {
+	if *sarif {
+		header, err := newProvenance(ctx, flags, provenanceSource{name: "root", dir: *root})
+		if err != nil {
+			return err
+		}
+		if err := writeVerbSARIF(out, "boundaries", header, boundarySARIF(results)); err != nil {
+			return errors.New("cannot write boundary SARIF")
+		}
+	} else if err := writeJSON(out, doc); err != nil {
 		return errors.New("cannot write boundary JSON")
 	}
 	failed := false

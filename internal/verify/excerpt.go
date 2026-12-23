@@ -15,12 +15,14 @@ package verify
 import (
 	"crypto/sha256"
 	"encoding/hex"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/export"
 )
 
 // ExcerptFingerprintKey is the partialFingerprints key a SARIF result's
 // excerpt digest is written under. The "/v1" names the formula above: a
 // change to the bytes it covers is a new key, never a silent re-meaning.
-const ExcerptFingerprintKey = "fathomExcerpt/v1"
+const ExcerptFingerprintKey = export.ExcerptFingerprintKey
 
 // excerptBytes returns the lines [start, end] (1-based, inclusive) of
 // content, and whether content holds them. start = end = 0 is the whole file

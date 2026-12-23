@@ -197,6 +197,8 @@ Stdout is one JSON document with a verdict per rule (`clean`, `violated` or `unv
 
 **Unknown here.** `unverified` is not `clean`. It means a rule matched no file, or a matched file was incomplete or read by an unmeasured reader, so a violation could be hiding. Exit 0 covers both `clean` and `unverified`: add `--strict` to fail on `unverified` too, which is the setting for a gate. Built-in Go uses measured admission. For an unmeasured reader, `--trust-unmeasured ID` opts in and `trusted` records the choice.
 
+Add `--sarif` (provisional) for SARIF 2.1.0 on stdout: each violating edge is an error and each gap in a rule's evidence is a result of kind `open`, with the provenance header in the run properties. Stderr and exit codes are the same.
+
 ## 6. Ad hoc questions over a tree
 
 `extract -rows` prints JSON Lines, one object per line, that SQLite or DuckDB query with no glue code. `-walk` makes every file under the working directory visible as a sibling, which some dialects need to classify a file.
@@ -598,6 +600,8 @@ fathom-lang paths web/index.ts util.py
 ```sh recipe=review
 old=$(mktemp -d) && new=$(mktemp -d) && git archive HEAD | tar -x -C "$old" && tar --exclude=.git -cf - . | tar -x -C "$new" && printf 'package pkg\n\nfunc C() {}\n' > "$new/pkg/c.go" && rm "$new/svc/svc.go" && fathom-lang review -old-label HEAD -new-label tree "$old" "$new"; code=$?; rm -rf "$old" "$new"; exit $code
 ```
+
+With `-sarif` (provisional) it prints SARIF 2.1.0 instead: syntax errors and weakened pins are warnings, and what the review could not decide is a result of kind `open`. Other changes stay in the JSON document only.
 
 What it states exactly, each checked against a byte or parser comparison of the two trees:
 

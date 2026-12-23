@@ -292,3 +292,13 @@ func TestClosureChecksFailOnBrokenSets(t *testing.T) {
 		t.Errorf("a name that only shares a prefix was caught: %v", p)
 	}
 }
+
+// LP2-23: pkg/lang/export is a leaf: it imports the standard library only.
+func TestExportClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/pkg/lang/export"
+	for _, p := range goListDeps(t, "./export", self) {
+		if !p.Standard && p.ImportPath != self {
+			t.Errorf("pkg/lang/export reaches %s: only the standard library is allowed", p.ImportPath)
+		}
+	}
+}
