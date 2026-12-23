@@ -733,7 +733,9 @@ func cmpJoin(a1, a2, b1, b2 string) int {
 // RollupDependents is the unit closure: every unit that reaches id through
 // unit edges, by pkg/depgraph's walk. A directory is never expanded into its
 // files (rule 11), and no unit depends on a go-test unit, so a test edge never
-// enters a production closure (rule 3).
+// enters a production closure (rule 3). A module stands for the units it
+// lists, which are not their own dependents. An id the report does not list
+// reads incomplete.
 func RollupDependents(report RollupReport, id string) *RollupDeps {
 	units := make([]depgraph.Unit, 0, len(report.Units))
 	index := map[string]int{}
@@ -741,13 +743,20 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 		index[u.ID] = len(units)
 		units = append(units, depgraph.Unit{Ecosystem: "unit", Name: u.ID})
 	}
+	seeds, listed := []string{id}, false
+	for _, u := range report.Units {
+		if u.ID == id {
+			listed = true
+			seeds = append(seeds, u.Packages...)
+		}
+	}
 	for _, e := range report.Edges {
 		u := &units[index[e.From]]
 		if !slices.Contains(u.Deps, e.To) {
 			u.Deps = append(u.Deps, e.To)
 		}
 	}
-	out := &RollupDeps{Of: id, Units: depgraph.Dependents(units, []string{id})}
+	out := &RollupDeps{Of: id, Units: depgraph.Dependents(units, seeds)}
 	if out.Units == nil {
 		out.Units = []string{}
 	}
@@ -756,6 +765,6 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 			out.IncompleteUnits++
 		}
 	}
-	out.Complete = out.IncompleteUnits == 0
+	out.Complete = listed && out.IncompleteUnits == 0
 	return out
 }

@@ -139,3 +139,29 @@ func rollupIDs(doc compose.RollupReport) []string {
 	}
 	return ids
 }
+
+// A module is used by whoever uses one of its packages, and a name that is no
+// unit is refused rather than answered with no dependents.
+func TestRollupDependentsOfModuleAndUnknownUnit(t *testing.T) {
+	root := writeRollupTree(t, map[string]string{
+		"go.work":  "go 1.24\n\nuse (\n\t./a\n\t./b\n)\n",
+		"a/go.mod": "module example.com/a\n\ngo 1.24\n\nrequire example.com/b v1.0.0\n",
+		"a/a.go":   "package a\n\nimport _ \"example.com/b/x\"\n",
+		"b/go.mod": "module example.com/b\n\ngo 1.24\n",
+		"b/x/x.go": "package x\n\nimport _ \"example.com/b/y\"\n",
+		"b/y/y.go": "package y\n",
+	})
+	doc := runRollupTest(t, root, "-dependents", "go-module:example.com/b")
+	want := []string{"go-package:example.com/a"}
+	if doc.Dependents == nil || !slices.Equal(doc.Dependents.Units, want) || !doc.Dependents.Complete {
+		t.Errorf("dependents %+v, want %v", doc.Dependents, want)
+	}
+	for _, id := range []string{"go-package:example.com/b", "go-package:nope", "example.com/b/x"} {
+		if out, _, code := runCmd(t, "rollup", "-root", root, "-dependents", id); code != 2 || out != "" {
+			t.Errorf("%s: exit %d, output %q, want usage error", id, code, out)
+		}
+	}
+	if got := compose.RollupDependents(doc, "go-package:nope"); got.Complete {
+		t.Errorf("unknown unit reads complete: %+v", got)
+	}
+}

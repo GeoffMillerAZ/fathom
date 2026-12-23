@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
@@ -73,6 +74,9 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	if *dependents != "" {
+		if !slices.ContainsFunc(report.Units, func(u compose.RollupUnit) bool { return u.ID == *dependents }) {
+			return usageError{errors.New("-dependents names no unit of this tree: a unit id is KIND:KEY, as in units[].id")}
+		}
 		report.Dependents = compose.RollupDependents(report, *dependents)
 	}
 	if err := writeJSON(out, report); err != nil {
