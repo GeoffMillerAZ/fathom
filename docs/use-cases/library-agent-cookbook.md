@@ -316,7 +316,7 @@ SELECT f.path, u.code, u.decidable_by FROM dep_file f JOIN dep_unknown u ON u.pa
 
 ## 9. Which file points at which, and which pointers are unresolved
 
-`links` joins the local files of the configuration dialects (kustomize, Kubernetes, GitHub Actions and the rest of the link families) and prints one link per pointer found. `-family ID` narrows it.
+`links` joins the local files of the configuration dialects (kustomize, Kubernetes, GitHub Actions, Helm templates and the rest of the link families) and prints one link per pointer found. `-family ID` narrows it.
 
 ```sh recipe=links
 fathom-lang links

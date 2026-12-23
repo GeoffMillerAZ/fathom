@@ -84,7 +84,7 @@ func cmdAnnotate(ctx context.Context, args []string, in io.Reader, out io.Writer
 				case budget.remaining == 0:
 					read.reason = "byte-limit"
 				default:
-					result, reason := readLinkResult(readCtx, repo, row.Path, &budget, &sup)
+					result, _, reason := readLinkResult(readCtx, repo, row.Path, &budget, &sup)
 					sup.stop()
 					read.reason = reason
 					if result != nil && reason == "" {

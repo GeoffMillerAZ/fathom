@@ -211,6 +211,10 @@ func DeclaresVersions(name, dialect string) bool
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
 
+func NeedsSource(name string) bool
+    NeedsSource reports whether Links reads the bytes of the file at name,
+    so its caller sets FileResult.Src. Only Helm templates do.
+
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,
     provisional. It reads git's extended headers for new, deleted, renamed and
@@ -500,6 +504,8 @@ type FileResult struct {
 	Path   string
 	Err    string
 	Result lang.Result
+	// Src is the file's bytes, read only where NeedsSource reports true.
+	Src []byte
 }
     FileResult is the outcome of reading a repository-relative path. Err is
     empty when the reader returned Result, including a skipped or partial read.

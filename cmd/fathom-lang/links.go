@@ -208,7 +208,7 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 		case budget.remaining == 0:
 			reason = "byte-limit"
 		default:
-			result, reason = readLinkResult(ctx, repo, name, &budget, &sup)
+			result, file.Src, reason = readLinkResult(ctx, repo, name, &budget, &sup)
 		}
 		if result == nil {
 			file.Err = reason
@@ -231,27 +231,31 @@ func readTreeFilesFrom(ctx context.Context, repo *os.Root, paths []string, skipp
 	return results, skippedPaths, filesRead
 }
 
-func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, string) {
+func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, []byte, string) {
 	src, err := budget.readFile(repo, name)
 	switch {
 	case ctx.Err() != nil:
-		return nil, treeContextReason(ctx)
+		return nil, nil, treeContextReason(ctx)
 	case errors.Is(err, errLinksByteLimit):
-		return nil, "byte-limit"
+		return nil, nil, "byte-limit"
 	case errors.Is(err, errPathFilterSize):
-		return nil, "file-byte-limit"
+		return nil, nil, "file-byte-limit"
 	case err != nil:
-		return nil, "unreadable"
+		return nil, nil, "unreadable"
 	}
 	request, err := json.Marshal(linkSource{Path: name, Src: src})
 	if err != nil {
-		return nil, "unreadable"
+		return nil, nil, "unreadable"
 	}
 	entry, err := sup.readInput(ctx, string(request), name)
 	if err != nil && ctx.Err() != nil {
-		return nil, treeContextReason(ctx)
+		return nil, nil, treeContextReason(ctx)
 	}
-	return linkReadReason(fileResult{Path: entry.Path, Error: entry.Error, Result: entry.Result.result()}, err)
+	result, reason := linkReadReason(fileResult{Path: entry.Path, Error: entry.Error, Result: entry.Result.result()}, err)
+	if !view.NeedsSource(name) {
+		src = nil
+	}
+	return result, src, reason
 }
 
 // linkReadReason is the result a tree read keeps for one supervised read and the reason it lists the path under

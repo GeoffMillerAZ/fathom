@@ -1,0 +1,9 @@
+name: demo
+labels:
+  tier: web
+config:
+  first: one
+  second: two
+hosts:
+  - a
+suffix: s

@@ -1,0 +1,536 @@
+package view
+
+import (
+	"bytes"
+	"path"
+	"slices"
+	"strings"
+	"text/template/parse"
+)
+
+const (
+	helmValuesFamily = "helm-values"
+	// helmPathLimit bounds a path grown through variables.
+	helmPathLimit = 64
+	// helmIncludeLimit bounds the define bodies open at once.
+	helmIncludeLimit = 8
+)
+
+// NeedsSource reports whether Links reads the bytes of the file at name, so
+// its caller sets FileResult.Src. Only Helm templates do.
+func NeedsSource(name string) bool {
+	return strings.HasPrefix(name, "templates/") || strings.Contains(name, "/templates/")
+}
+
+// helmValuesLinks links each template of a chart to the keys of the chart's
+// values.yaml that it reads. A chart is a directory with a Chart.yaml. A site
+// whose keys only a render decides is unknown.
+//
+// The family is experimental. A read that a condition turns off changes no
+// render, and the source does not say which one is off. A declared key is
+// therefore a candidate, never linked.
+func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
+	parsed := map[string]map[string]*parse.Tree{}
+	defines := map[string]map[string][]*parse.Tree{} // by chart
+	for _, file := range files {
+		if !NeedsSource(file.Path) {
+			continue
+		}
+		chart, ok := helmChart(file.Path, byPath)
+		if !ok {
+			continue
+		}
+		if defines[chart] == nil {
+			defines[chart] = helmDefines(chart, files, parsed)
+		}
+		w := &helmWalk{file: file.Path, src: file.Src, defines: defines[chart], seen: map[helmSite]bool{}, walked: map[helmVisit]int{}}
+		w.values, w.declared, w.reason = helmValues(path.Join(chart, "values.yaml"), byPath)
+		switch {
+		case file.Err != "":
+			w.add(0, "", "unreadable")
+		case file.Src != nil:
+			w.parse(parsed)
+		}
+		out = append(out, w.out...)
+	}
+	return out
+}
+
+// helmChart is the nearest directory above name's templates directory that
+// holds a Chart.yaml.
+func helmChart(name string, byPath map[string][]FileResult) (string, bool) {
+	for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+		if path.Base(dir) == "templates" {
+			if chart := path.Dir(dir); len(byPath[path.Join(chart, "Chart.yaml")]) > 0 {
+				return chart, true
+			}
+		}
+	}
+	return "", false
+}
+
+// helmValues is the declared keys of one values file, or why they are unknown.
+func helmValues(name string, byPath map[string][]FileResult) (string, map[string]bool, string) {
+	matches := byPath[name]
+	switch {
+	case len(matches) == 0:
+		return name, nil, "target-not-in-tree"
+	case len(matches) > 1:
+		return name, nil, "ambiguous"
+	case unreadableLinkFile(matches[0]):
+		return name, nil, "unreadable"
+	}
+	declared := map[string]bool{}
+	for _, symbol := range matches[0].Result.Symbols {
+		declared[symbol.Key] = true
+	}
+	return name, declared, ""
+}
+
+// helmParse is the file's templates by name, or nil when it does not parse.
+// The file's own text has the empty name.
+func helmParse(file FileResult, parsed map[string]map[string]*parse.Tree) map[string]*parse.Tree {
+	if trees, ok := parsed[file.Path]; ok {
+		return trees
+	}
+	trees := map[string]*parse.Tree{}
+	tree := parse.New("")
+	tree.Mode = parse.SkipFuncCheck
+	if _, err := tree.Parse(string(file.Src), "", "", trees); err != nil {
+		trees = nil
+	}
+	parsed[file.Path] = trees
+	return trees
+}
+
+// helmDefines is every define of a chart and of its unpacked dependencies. A
+// name maps to one body for each file that defines it.
+func helmDefines(chart string, files []FileResult, parsed map[string]map[string]*parse.Tree) map[string][]*parse.Tree {
+	prefix := ""
+	if chart != "." {
+		prefix = chart + "/"
+	}
+	defines := map[string][]*parse.Tree{}
+	for _, file := range files {
+		rest, ok := strings.CutPrefix(file.Path, prefix)
+		dependency := strings.HasPrefix(rest, "charts/") && NeedsSource(rest)
+		if !ok || file.Src == nil || !dependency && !strings.HasPrefix(rest, "templates/") {
+			continue
+		}
+		for name, tree := range helmParse(file, parsed) {
+			if name != "" {
+				defines[name] = append(defines[name], tree)
+			}
+		}
+	}
+	return defines
+}
+
+type helmVisit struct {
+	name, path string
+	kind       helmKind
+	line       int
+	used       *bool
+}
+
+type helmSite struct {
+	line        int
+	key, reason string
+}
+
+type helmWalk struct {
+	file     string
+	src      []byte
+	values   string
+	declared map[string]bool
+	reason   string // why no key of values can be looked up
+	seen     map[helmSite]bool
+	defines  map[string][]*parse.Tree
+	stack    []string          // the defines being followed
+	at       int               // the line of the include being followed, or 0
+	walked   map[helmVisit]int // the least depth each body was walked at
+	out      []Link
+}
+
+// add records one link. An empty reason asks for the key to be looked up.
+func (w *helmWalk) add(line int, key, reason string) {
+	if reason == "" {
+		reason = w.reason
+	}
+	if reason == "" {
+		// Every prefix is declared too, so a dotted key is not read as a path.
+		for i := len("values."); i <= len(key); i++ {
+			if (i == len(key) || key[i] == '.') && !w.declared[key[:i]] {
+				reason = "key-not-declared"
+				break
+			}
+		}
+	}
+	site := helmSite{line, key, reason}
+	if w.seen[site] {
+		return
+	}
+	w.seen[site] = true
+	link := Link{
+		Family: helmValuesFamily, Edge: "reads", From: LinkEnd{Path: w.file, Key: key},
+		Strategy: "template-path", Line: line, Status: "unknown", Reason: reason,
+	}
+	if w.at > 0 {
+		link.Strategy = "template-include"
+	}
+	if reason == "" {
+		link.Status, link.To = "candidate", &LinkEnd{Path: w.values, Key: key}
+	}
+	w.out = append(w.out, link)
+}
+
+// line is where a site is reported: its own line, or the include that led to it.
+func (w *helmWalk) line(pos parse.Pos) int {
+	if w.at > 0 {
+		return w.at
+	}
+	return 1 + bytes.Count(w.src[:min(int(pos), len(w.src))], []byte("\n"))
+}
+
+func (w *helmWalk) parse(parsed map[string]map[string]*parse.Tree) {
+	trees := helmParse(FileResult{Path: w.file, Src: w.src}, parsed)
+	if trees == nil {
+		w.add(1, "", "unreadable")
+		return
+	}
+	names := make([]string, 0, len(trees))
+	for name := range trees {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		// A define's argument is taken to be the root, as it is by convention.
+		root := helmValue{kind: helmRoot}
+		w.walk(trees[name].Root, root, &helmScope{vars: map[string]helmValue{"$": root}})
+	}
+}
+
+// include follows a literal name into its define, with the argument as the dot.
+// Any other include is unknown.
+func (w *helmWalk) include(pos parse.Pos, args []parse.Node, dot helmValue, scope *helmScope) {
+	line := w.line(pos)
+	values := make([]helmValue, len(args))
+	for i, a := range args {
+		values[i] = w.arg(a, dot, scope)
+	}
+	reason := "needs-render"
+	if len(args) == 2 {
+		if name, ok := args[0].(*parse.StringNode); ok {
+			reason = w.follow(name.Text, line, values[1])
+		}
+	}
+	if reason == "" {
+		return
+	}
+	w.add(line, "include", reason)
+	for i, v := range values {
+		w.use(v, args[i].Position())
+	}
+}
+
+// follow walks the body of one define, or says why it cannot.
+func (w *helmWalk) follow(name string, line int, dot helmValue) string {
+	trees := w.defines[name]
+	switch {
+	case len(trees) == 0:
+		return "target-not-in-tree"
+	case len(trees) > 1:
+		return "ambiguous"
+	case dot.kind == helmOther || dot.kind == helmMixed || len(w.stack) >= helmIncludeLimit || slices.Contains(w.stack, name):
+		return "needs-render"
+	}
+	visit := helmVisit{name: name, path: strings.Join(dot.path, "\x00"), kind: dot.kind, line: line, used: dot.used}
+	if depth, ok := w.walked[visit]; ok && depth <= len(w.stack) {
+		return ""
+	}
+	w.walked[visit] = len(w.stack)
+	at := w.at
+	w.at, w.stack = line, append(w.stack, name)
+	w.walk(trees[0].Root, dot, &helmScope{vars: map[string]helmValue{"$": dot}})
+	w.at, w.stack = at, w.stack[:len(w.stack)-1]
+	return ""
+}
+
+type helmKind int
+
+const (
+	helmOther helmKind = iota
+	helmRoot           // the chart's top object
+	helmPath           // .Values, or a path below it
+	helmMixed          // a variable whose value depends on the branch taken
+)
+
+type helmValue struct {
+	kind helmKind
+	path []string
+	used *bool // set when a with's subject is read in its body
+}
+
+func (v helmValue) field(names []string) helmValue {
+	if len(names) == 0 {
+		return v
+	}
+	switch {
+	case v.kind == helmMixed:
+		return v
+	case v.kind == helmRoot && names[0] == "Values":
+		return helmValue{kind: helmPath, path: names[1:]}
+	case v.kind == helmPath && len(v.path)+len(names) <= helmPathLimit:
+		return helmValue{kind: helmPath, path: append(slices.Clip(v.path), names...), used: v.used}
+	}
+	return helmValue{}
+}
+
+type helmScope struct {
+	parent *helmScope
+	vars   map[string]helmValue
+}
+
+func (s *helmScope) child() *helmScope {
+	return &helmScope{parent: s, vars: map[string]helmValue{}}
+}
+
+func (s *helmScope) find(name string) *helmScope {
+	for ; s != nil; s = s.parent {
+		if _, ok := s.vars[name]; ok {
+			return s
+		}
+	}
+	return nil
+}
+
+// helmVars is the value of every variable in scope at one point.
+type helmVars map[helmRef]helmValue
+
+type helmRef struct {
+	scope *helmScope
+	name  string
+}
+
+func (s *helmScope) save() helmVars {
+	vars := helmVars{}
+	for ; s != nil; s = s.parent {
+		for name, v := range s.vars {
+			vars[helmRef{s, name}] = v
+		}
+	}
+	return vars
+}
+
+func (vars helmVars) restore() {
+	for ref, v := range vars {
+		ref.scope.vars[ref.name] = v
+	}
+}
+
+// join is the variables after either of two paths. It reports whether it
+// differs from a.
+func (a helmVars) join(b helmVars) (helmVars, bool) {
+	out, changed := helmVars{}, false
+	for ref, v := range a {
+		other := b[ref]
+		if v.kind != other.kind || !slices.Equal(v.path, other.path) {
+			changed = changed || v.kind != helmMixed
+			v = helmValue{kind: helmMixed}
+		}
+		out[ref] = v
+	}
+	return out, changed
+}
+
+// branch walks two bodies of which one runs, each from the same variables.
+func (w *helmWalk) branch(scope *helmScope, first, second func()) {
+	before := scope.save()
+	first()
+	after := scope.save()
+	before.restore()
+	second()
+	joined, _ := after.join(scope.save())
+	joined.restore()
+}
+
+// repeat walks a body that runs any number of times, until the variables it
+// can start with stop changing.
+func (w *helmWalk) repeat(scope *helmScope, body func()) {
+	for state, changed := scope.save(), true; changed; {
+		state.restore()
+		body()
+		state, changed = state.join(scope.save())
+		state.restore()
+	}
+}
+
+// use records that the template reads the value here.
+func (w *helmWalk) use(v helmValue, pos parse.Pos) {
+	if v.kind == helmMixed {
+		w.add(w.line(pos), "variable", "needs-render")
+	}
+	if v.kind != helmPath {
+		return
+	}
+	if v.used != nil {
+		*v.used = true
+	}
+	if len(v.path) == 0 {
+		w.add(w.line(pos), "values", "needs-render")
+		return
+	}
+	w.add(w.line(pos), "values."+strings.Join(v.path, "."), "")
+}
+
+func (w *helmWalk) walk(node parse.Node, dot helmValue, scope *helmScope) {
+	switch n := node.(type) {
+	case *parse.ListNode:
+		if n == nil {
+			return
+		}
+		for _, child := range n.Nodes {
+			w.walk(child, dot, scope)
+		}
+	case *parse.ActionNode:
+		v := w.pipe(n.Pipe, dot, scope)
+		if len(n.Pipe.Decl) == 0 {
+			w.use(v, n.Pipe.Position())
+		}
+	case *parse.IfNode:
+		inner := scope.child()
+		w.use(w.pipe(n.Pipe, dot, inner), n.Pipe.Position())
+		w.branch(inner,
+			func() { w.walk(n.List, dot, inner.child()) },
+			func() { w.walk(n.ElseList, dot, inner.child()) })
+	case *parse.WithNode:
+		inner := scope.child()
+		v := w.pipe(n.Pipe, dot, inner)
+		used := false
+		bound := v
+		bound.used = &used
+		for _, decl := range n.Pipe.Decl {
+			inner.vars[decl.Ident[0]] = bound
+		}
+		w.branch(inner, func() {
+			w.walk(n.List, bound, inner.child())
+			// A body that reads nothing of its subject still depends on it.
+			if !used {
+				w.use(v, n.Pipe.Position())
+			}
+		}, func() { w.walk(n.ElseList, dot, inner.child()) })
+	case *parse.RangeNode:
+		inner := scope.child()
+		w.use(w.pipe(n.Pipe, dot, inner), n.Pipe.Position())
+		// An element of a collection is not a declared key.
+		for _, decl := range n.Pipe.Decl {
+			inner.vars[decl.Ident[0]] = helmValue{}
+		}
+		w.branch(inner,
+			func() { w.repeat(inner, func() { w.walk(n.List, helmValue{}, inner.child()) }) },
+			func() { w.walk(n.ElseList, dot, inner.child()) })
+	case *parse.TemplateNode:
+		w.add(w.line(n.Position()), "template", "needs-render")
+		if n.Pipe != nil {
+			w.use(w.pipe(n.Pipe, dot, scope), n.Pipe.Position())
+		}
+	}
+}
+
+// pipe is the value of a pipeline. A pipeline that only names a path yields it
+// unread. Any other one reads its arguments.
+func (w *helmWalk) pipe(p *parse.PipeNode, dot helmValue, scope *helmScope) helmValue {
+	var v helmValue
+	for i, cmd := range p.Cmds {
+		if i > 0 {
+			w.use(v, p.Position())
+		}
+		v = w.command(cmd, dot, scope)
+	}
+	for _, decl := range p.Decl {
+		name := decl.Ident[0]
+		if !p.IsAssign {
+			scope.vars[name] = v
+		} else if owner := scope.find(name); owner != nil {
+			owner.vars[name] = v
+		}
+	}
+	return v
+}
+
+func (w *helmWalk) command(cmd *parse.CommandNode, dot helmValue, scope *helmScope) helmValue {
+	name, call := cmd.Args[0].(*parse.IdentifierNode)
+	if !call {
+		if len(cmd.Args) == 1 {
+			return w.arg(cmd.Args[0], dot, scope)
+		}
+		// A method call reads its receiver and arguments.
+		for _, a := range cmd.Args {
+			w.use(w.arg(a, dot, scope), a.Position())
+		}
+		return helmValue{}
+	}
+	args := cmd.Args[1:]
+	switch name.Ident {
+	case "include":
+		w.include(name.Position(), args, dot, scope)
+		return helmValue{}
+	case "tpl":
+		w.add(w.line(name.Position()), name.Ident, "needs-render")
+	case "index", "hasKey":
+		// hasKey with a literal key reads that key, not the whole map.
+		if len(args) > 0 && (name.Ident == "index" || len(args) == 2 && args[1].Type() == parse.NodeString) {
+			v := w.index(name.Position(), args, dot, scope)
+			if name.Ident == "hasKey" {
+				w.use(v, name.Position())
+				return helmValue{}
+			}
+			return v
+		}
+	}
+	for _, a := range args {
+		w.use(w.arg(a, dot, scope), a.Position())
+	}
+	return helmValue{}
+}
+
+// index follows literal keys. A number names a list element, which is no key.
+func (w *helmWalk) index(pos parse.Pos, args []parse.Node, dot helmValue, scope *helmScope) helmValue {
+	v := w.arg(args[0], dot, scope)
+	element := false
+	for _, a := range args[1:] {
+		switch key := a.(type) {
+		case *parse.StringNode:
+			if !element {
+				v = v.field([]string{key.Text})
+			}
+		case *parse.NumberNode:
+			element = true
+		default:
+			w.use(w.arg(a, dot, scope), a.Position())
+			if v.kind == helmPath {
+				w.add(w.line(pos), "index", "needs-render")
+			}
+			v, element = helmValue{}, true
+		}
+	}
+	return v
+}
+
+func (w *helmWalk) arg(node parse.Node, dot helmValue, scope *helmScope) helmValue {
+	switch n := node.(type) {
+	case *parse.DotNode:
+		return dot
+	case *parse.FieldNode:
+		return dot.field(n.Ident)
+	case *parse.VariableNode:
+		if owner := scope.find(n.Ident[0]); owner != nil {
+			return owner.vars[n.Ident[0]].field(n.Ident[1:])
+		}
+	case *parse.ChainNode:
+		return w.arg(n.Node, dot, scope).field(n.Field)
+	case *parse.PipeNode:
+		return w.pipe(n, dot, scope)
+	}
+	return helmValue{}
+}

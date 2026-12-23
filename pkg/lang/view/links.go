@@ -16,6 +16,8 @@ type FileResult struct {
 	Path   string
 	Err    string
 	Result lang.Result
+	// Src is the file's bytes, read only where NeedsSource reports true.
+	Src []byte
 }
 
 // LinkEnd names an endpoint. Key is empty for a file-level endpoint.
@@ -102,6 +104,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: containerImageFamily, joinTree: containerImageLinks},
 	{family: "docker-compose", join: composeLinks},
 	{family: "github-actions", join: githubActionsLinks},
+	{family: helmValuesFamily, joinTree: helmValuesLinks},
 	{family: "kubernetes", join: kubernetesLinks},
 	{family: "kustomize", join: kustomizeLinks},
 	{family: "markdown", joinTree: markdownLinks},
