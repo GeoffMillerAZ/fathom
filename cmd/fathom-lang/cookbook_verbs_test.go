@@ -27,6 +27,7 @@ var cookbookVerbRecipes = map[string]string{
 	"find":                   "find",
 	"occurrences":            "occurrences",
 	"dossier":                "dossier",
+	"pack":                   "pack",
 	"treedelta":              "treedelta",
 	"schema":                 "schema",
 	"rows":                   "rows-sql-kit",

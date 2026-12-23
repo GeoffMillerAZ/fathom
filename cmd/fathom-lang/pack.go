@@ -1,0 +1,136 @@
+package main
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"io"
+	"slices"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/change"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
+)
+
+const packDefaultBudget = 32 << 10
+
+type packSpanRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	change.PackSpan
+}
+
+type packGapRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	change.PackGap
+}
+
+type packSummaryRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	Budget        int    `json:"budget"`
+	Used          int    `json:"used"`
+	FilesRead     int    `json:"files_read"`
+	Spans         int    `json:"spans"`
+	Omitted       int    `json:"omitted"`
+	Unread        int    `json:"unread"`
+	Stops         int    `json:"stops"`
+	Unheld        int    `json:"unheld"`
+}
+
+// packAnchors collects repeated -at flags.
+type packAnchors []change.PackAnchor
+
+func (a *packAnchors) String() string { return "" }
+
+func (a *packAnchors) Set(arg string) error {
+	q, err := parseAtQuery(arg)
+	if err != nil {
+		return err
+	}
+	*a = append(*a, change.PackAnchor{Path: q.path, Line: q.start, EndLine: q.end})
+	return nil
+}
+
+func cmdPack(ctx context.Context, args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("pack", flag.ContinueOnError)
+	root := flags.String("root", ".", "directory to read")
+	budget := flags.Int("budget", packDefaultBudget, "the most bytes of source the spans may hold")
+	diff := flags.String("diff", "", "unified diff whose new side is the tree, in place of -at")
+	var anchors packAnchors
+	flags.Var(&anchors, "at", "PATH:LINE or PATH:LINE-END the change is at; may repeat")
+	if err := flags.Parse(args); err != nil {
+		return parseError(err)
+	}
+	if flags.NArg() != 0 || (*diff == "") == (len(anchors) == 0) {
+		return usageError{errors.New("pack takes -at PATH:LINE[-END] flags or -diff FILE, and no other argument")}
+	}
+	if *budget < 1 {
+		return usageError{errors.New("-budget must be 1 or more")}
+	}
+	repo, err := openTreeRoot(*root)
+	if err != nil {
+		return err
+	}
+	defer repo.Close()
+	var dropped []change.PackGap
+	if *diff != "" {
+		data, err := readRegular(*diff, change.PackDiffMaxBytes)
+		if err != nil {
+			return errors.New("pack: the -diff file is unreadable")
+		}
+		if anchors, dropped, err = change.DiffAnchors(repo.FS(), data); err != nil {
+			return err
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	defer cancel()
+	plan, err := change.PlanPack(ctx, repo, anchors, *budget)
+	if err != nil {
+		return err
+	}
+	plan.Unheld = append(plan.Unheld, dropped...)
+	slices.SortFunc(plan.Unheld, func(a, b change.PackGap) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason))
+	})
+	plan.Unheld = slices.Compact(plan.Unheld)
+	writer := json.NewEncoder(out)
+	for _, list := range []struct {
+		row   string
+		spans []change.PackSpan
+	}{{"span", plan.Spans}, {"omitted", plan.Omitted}} {
+		for _, s := range list.spans {
+			if err := writer.Encode(packSpanRow{schemaVersion, list.row, s}); err != nil {
+				return err
+			}
+		}
+	}
+	for _, list := range []struct {
+		row  string
+		gaps []change.PackGap
+	}{{"unread", plan.Unread}, {"stop", plan.Stops}, {"unheld", plan.Unheld}} {
+		for _, g := range list.gaps {
+			if err := writer.Encode(packGapRow{schemaVersion, list.row, g}); err != nil {
+				return err
+			}
+		}
+	}
+	if err := writer.Encode(packSummaryRow{
+		SchemaVersion: schemaVersion, Row: "summary", Budget: plan.Budget, Used: plan.Used,
+		FilesRead: plan.FilesRead, Spans: len(plan.Spans), Omitted: len(plan.Omitted),
+		Unread: len(plan.Unread), Stops: len(plan.Stops), Unheld: len(plan.Unheld),
+	}); err != nil {
+		return err
+	}
+	for _, g := range plan.Unread {
+		if g.Reason == string(view.SkipUnmeasuredDialect) {
+			continue
+		}
+		if err := treeReadExit([]linkSkip{{Path: g.Path, Reason: g.Reason}}, "pack tree read incomplete; see unread rows"); err != nil {
+			return err
+		}
+	}
+	return nil
+}

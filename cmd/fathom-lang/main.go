@@ -27,8 +27,9 @@
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
+//	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
 //	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
-//	    occurrences|annotate|dialects|keys|delta-graphql|archive]
+//	    occurrences|pack|annotate|dialects|keys|delta-graphql|archive]
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -113,8 +114,9 @@ const usage = `usage:
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
+  fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys|delta-graphql|archive]
+                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|pack|annotate|dialects|keys|delta-graphql|archive]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -272,6 +274,11 @@ embed expands proven unconditional Go directories. Its package-member arcs reach
 Other directory dependencies carry directory-dependency. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.
+fathom-lang pack (provisional) lists the Go spans worth reading before a change, at most -budget bytes of source
+(default 32768): the declarations holding the anchors, then the headers of the same-package and imported in-tree
+declarations whose names they write, then those bodies, then the headers of the declarations naming an anchored one.
+A name match is a candidate. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
+Exit 0 on success, 1 when a file could not be read or the diff does not match the tree, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript and JavaScript identifier ranges in JSON Lines.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
@@ -284,7 +291,7 @@ with the exact transport digest, inventory, skips and dependency reader dialects
 the caller supplies -commit. No Go build configuration is applied.
 fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) of extract, rows (one line of extract
 -rows), at, window, outline (the JSON form), links, inventory, check, find, facts, closure, cycles, paths, deps (the nested
-deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, needs, needs-target, occurrences,
+deps document), deps-rows (one line of deps -rows), deps-tree (the deps -tree companion), review, needs, needs-target, occurrences, pack,
 or annotate, embedded in the binary.
 The same files are under
 docs/schema/fathom-lang in the source tree.
@@ -389,6 +396,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdAt(ctx, args[1:], out)
 	case "find":
 		err = cmdFind(ctx, args[1:], out)
+	case "pack":
+		err = cmdPack(ctx, args[1:], out)
 	case "occurrences":
 		err = cmdOccurrences(ctx, args[1:], out)
 	case "window":

@@ -12,6 +12,19 @@ const (
 )
     The mutation operators. Provisional.
 
+const (
+	PackAnchorStep   = "anchor"
+	PackHeaderStep   = "header"
+	PackBodyStep     = "body"
+	PackReferrerStep = "referrer"
+)
+    Steps of a pack, in the order they fill the budget. Provisional.
+
+const (
+	PackDiffMaxBytes = 16 << 20
+)
+    Limits of one diff.
+
 
 FUNCTIONS
 
@@ -19,6 +32,14 @@ func ComposeDossier(header json.RawMessage, files []DossierFile, inputs []Dossie
     ComposeDossier joins the reports into one JSON document with one section per
     input, in input order. Each section counts every file once, and carries its
     report byte for byte less the final newline. It reads nothing. Provisional.
+
+func DiffAnchors(tree fs.FS, diff []byte) ([]PackAnchor, []PackGap, error)
+    DiffAnchors reads the new side of a unified diff whose new side is tree:
+    the lines each hunk adds, and the two lines around what it only removes.
+    Every context and added line must be in tree where the hunk says, or the
+    whole diff is refused with a *PackRefusal. A file entry that gives no new
+    lines to read, a deletion, a binary change, a rename or a mode change alone,
+    is returned as a gap with its reason. Provisional.
 
 
 TYPES
@@ -233,6 +254,61 @@ func ListMutants(ctx context.Context, reader *lang.Reader, file lang.File) (Muta
     and read again, and one that view.DiffFacts does not report as expected is
     refused. The reader withholds a workflow with a YAML alias, so such a file
     reads unknown. Provisional.
+
+type PackAnchor struct {
+	Path          string
+	Line, EndLine int
+}
+    PackAnchor is lines Line to EndLine of one tree file. Provisional.
+
+type PackGap struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line"`
+	Reason string `json:"reason"`
+}
+    PackGap is a file that was not read, or a place where the closure stopped,
+    or an anchor no declaration holds. Line is 0 for a whole file. Provisional.
+
+type PackPlanResult struct {
+	Budget    int
+	Used      int
+	FilesRead int
+	Spans     []PackSpan
+	Omitted   []PackSpan
+	Unread    []PackGap
+	Stops     []PackGap
+	Unheld    []PackGap
+}
+    PackPlanResult is the pack. Spans are in the order they were taken and
+    Omitted in the order they did not fit. Provisional.
+
+func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int) (PackPlanResult, error)
+    PlanPack lists the spans of Go source worth reading before a change at the
+    anchors, under budget bytes. The order is fixed: the declarations that hold
+    the anchors, then the headers of the declarations in the same package or in
+    imported in-tree packages whose names they write, then those declarations'
+    bodies, then the headers of the declarations that name an anchored one.
+    A span is taken whole or listed in Omitted. Provisional.
+
+type PackRefusal struct {
+	Reason string // "malformed", "not-in-tree", "too-large"
+	Line   int    // 1-based diff line, 0 for the diff as a whole
+}
+    PackRefusal is why a diff gave no anchors. It names a diff line, never text.
+    Provisional.
+
+func (r *PackRefusal) Error() string
+
+type PackSpan struct {
+	Path      string           `json:"path"`
+	Range     lang.SourceRange `json:"range"`
+	Address   string           `json:"address"`
+	Step      string           `json:"step"`
+	Bytes     int              `json:"bytes"`
+	Candidate bool             `json:"candidate"`
+}
+    PackSpan is whole lines of one file. Candidate says that a name match chose
+    it and nothing proved that the name means it. Provisional.
 
 type Predicate struct {
 	Name  string

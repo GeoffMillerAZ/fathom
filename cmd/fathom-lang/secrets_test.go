@@ -283,6 +283,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"find":         {r("find", "-root", root, "*"), r("find", "-root", root, "-kind", "function", "*")},
 		"interface":    {r("interface", "-root", root, "infra"), r("interface", "-root", root, "-base", "infra", "infra")},
 		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
+		"pack":         {r("pack", "-root", root, "-at", "F:1"), r("pack", "-root", root, "-at", "f:1")},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
 		"licences":     {r("licences", "-root", root)},
 		"mentions":     {r("mentions", "-root", root)},

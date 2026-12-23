@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/pack.schema.json",
+  "title": "fathom-lang pack row (provisional)",
+  "oneOf": [{"$ref": "#/$defs/Span"}, {"$ref": "#/$defs/Gap"}, {"$ref": "#/$defs/Summary"}],
+  "$defs": {
+    "Span": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"enum": ["span", "omitted"]},
+        "path": {"type": "string", "minLength": 1},
+        "range": {"$ref": "#/$defs/SourceRange"},
+        "address": {"type": "string", "description": "Empty when the extractor reads no symbol for the declaration."},
+        "step": {"enum": ["anchor", "header", "body", "referrer"]},
+        "bytes": {"type": "integer", "minimum": 0},
+        "candidate": {"type": "boolean", "description": "A name match chose the span and nothing proved what the name means."}
+      },
+      "required": ["schema_version", "row", "path", "range", "address", "step", "bytes", "candidate"],
+      "additionalProperties": false
+    },
+    "Gap": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"enum": ["unread", "stop", "unheld"]},
+        "path": {"type": "string"},
+        "line": {"type": "integer", "minimum": 0},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["schema_version", "row", "path", "line", "reason"],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"const": "summary"},
+        "budget": {"type": "integer", "minimum": 1},
+        "used": {"type": "integer", "minimum": 0},
+        "files_read": {"type": "integer", "minimum": 0},
+        "spans": {"type": "integer", "minimum": 0},
+        "omitted": {"type": "integer", "minimum": 0},
+        "unread": {"type": "integer", "minimum": 0},
+        "stops": {"type": "integer", "minimum": 0},
+        "unheld": {"type": "integer", "minimum": 0}
+      },
+      "required": ["schema_version", "row", "budget", "used", "files_read", "spans", "omitted", "unread", "stops", "unheld"],
+      "additionalProperties": false
+    },
+    "SourceRange": {
+      "description": "Byte offsets identify the half-open range in one file. Line and column coordinates describe those same offsets. LF starts a new line. A byte order mark, CR and invalid UTF-8 bytes occupy their authored byte positions.",
+      "type": "object",
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "col",
+        "end_line",
+        "end_col"
+      ],
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based inclusive start byte offset."
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based exclusive end byte offset."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the inclusive start offset."
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the inclusive start offset."
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the exclusive end offset."
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the exclusive end offset."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

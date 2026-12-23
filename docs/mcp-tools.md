@@ -55,6 +55,8 @@ The `hazards` section of `fathom-lang review` (provisional) names widened workfl
 
 `fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It joins Go and npm packages by ecosystem and written name, and marks each such arc `version_match: unknown`. It has no MCP tool. `fathom-lang closure -rows` (provisional) prints the walk as JSON Lines rows, also with no MCP tool. `fathom-lang closure -reverse -go-packages` (provisional) prints the Go packages a change to a Go file can reach. It has no MCP tool either.
 
+`fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It joins Go and npm packages by ecosystem and written name, and marks each such arc `version_match: unknown`. It has no MCP tool. `fathom-lang closure -rows` (provisional) prints the walk as JSON Lines rows, also with no MCP tool. `fathom-lang closure -reverse -go-packages` (provisional) prints the Go packages a change to a Go file can reach. It has no MCP tool either. `fathom-lang pack` (provisional) lists the Go spans worth reading before a change under a byte budget. It has no MCP tool.
+
 `fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.
 
 For Well-Architected and production-readiness evidence, inventory consumers and

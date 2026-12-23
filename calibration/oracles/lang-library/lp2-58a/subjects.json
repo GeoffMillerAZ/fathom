@@ -1,0 +1,5 @@
+[
+  {"subject": "caddy", "repository": "caddyserver/caddy", "revision": "5e8b49ad6fd12e6509f48b92b66b8c1416917f09"},
+  {"subject": "gin", "repository": "gin-gonic/gin", "revision": "fb80bbdcf8d22f4e2fdc49adaae49ea2b58509f7"},
+  {"subject": "prometheus", "repository": "prometheus/prometheus", "revision": "21d90f7532e3c6e6ad77ef7d89a5fc78af362a83"}
+]
