@@ -146,6 +146,14 @@
         "line": {
           "type": "integer",
           "minimum": 0
+        },
+        "pin": {
+          "type": "string",
+          "description": "Set on an arc that joins two roots: the version the import is pinned to, empty when it is unpinned."
+        },
+        "version_match": {
+          "const": "unknown",
+          "description": "Set with pin: nothing says the in-tree package has the pinned version."
         }
       },
       "required": [

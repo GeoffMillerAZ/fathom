@@ -83,12 +83,18 @@ spelling that names a file and a symbol, or two symbols, is refused (exit 2).
 -root NAME=DIR (provisional, repeatable) walks several trees as one graph. NAME
 matches [a-z0-9][a-z0-9._-]* and keys every id, seed and skipped path as
 NAME:..., and each node carries "root". An external import gains an arc into
-another root only when the importing manifest (go.mod, package.json or
-Cargo.toml) declares a package name and a manifest of the same file name in that
-root declares the same name, byte for byte. The arc ends at the package directory, which carries
-directory-dependency, so the walk does not read into that package. A name two
-places declare, a Go import two require paths cover, a manifest nobody could read or a missing package directory is
-an unresolved-alias stop, never an arc. -go-config does not apply.
+another root only when a go.mod or package.json there declares the package name
+the import writes, byte for byte and in the same ecosystem. A Go import takes
+the longest declared module path at a slash boundary. An npm import needs the
+importing package.json to declare the name, and a package.json below a root's
+top one provides a name only as its workspace member (identity-not-member
+otherwise). No package URL is compared. The arc
+carries "pin", empty when unpinned, and "version_match": "unknown". It ends at
+the package directory, which carries directory-dependency, so the walk does not
+read into that package. A name two places declare, a longer required Go module
+that covers the import, a manifest nobody could read, a missing Go package
+directory and a Cargo name another root declares (ecosystem-unmeasured) are
+unresolved-alias stops, never arcs. -go-config does not apply.
 `
 
 type closureReport struct {

@@ -124,6 +124,7 @@ type Graph struct {
 	arcs    map[depgraph.Arc]bool
 	info    map[string]graphNodeInfo
 	details map[depgraph.Arc]string
+	pins    map[depgraph.Arc]string // arcs that join two roots
 	reasons map[string]string
 	trusted []string
 	files   map[string]bool
@@ -172,6 +173,7 @@ func newGraph() *Graph {
 		arcs:    map[depgraph.Arc]bool{},
 		info:    map[string]graphNodeInfo{},
 		details: map[depgraph.Arc]string{},
+		pins:    map[depgraph.Arc]string{},
 		reasons: map[string]string{},
 		files:   map[string]bool{},
 
@@ -804,6 +806,10 @@ type ArcOut struct {
 	Kind   string `json:"kind"`
 	Detail string `json:"detail"`
 	Line   int    `json:"line"`
+	// Pin and VersionMatch are set on an arc that joins two roots only. Pin is
+	// empty for an unpinned import.
+	Pin          *string `json:"pin,omitempty"`
+	VersionMatch string  `json:"version_match,omitempty"`
 }
 
 // StopOut is one stop of a stopper.
@@ -825,7 +831,11 @@ type StopperOut struct {
 func (b *Graph) ArcsOut(arcs []depgraph.Arc) []ArcOut {
 	out := make([]ArcOut, 0, len(arcs))
 	for _, a := range arcs {
-		out = append(out, ArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line})
+		o := ArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line}
+		if pin, ok := b.pins[a]; ok {
+			o.Pin, o.VersionMatch = &pin, "unknown"
+		}
+		out = append(out, o)
 	}
 	return out
 }

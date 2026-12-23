@@ -94,7 +94,8 @@ func stitchProviders(t *testing.T, goModule, npm, cargo string) []Root {
 
 func TestStitchRootsExactIdentityOnly(t *testing.T) {
 	exact := crossArcs(t, append(stitchConsumers(t, "app"), stitchProviders(t, "example.com/lib", "@acme/util", "shared_core")...)...)
-	want := []string{"app:f:main.go lib:d:sub/", "crate:f:src/lib.rs core:d:./", "web:f:index.ts util:d:./"}
+	// Cargo is not admitted, so the crate joins nothing.
+	want := []string{"app:f:main.go lib:d:sub/", "web:f:index.ts util:d:./"}
 	if !slices.Equal(exact, want) {
 		t.Fatalf("exact arcs = %q, want %q", exact, want)
 	}
@@ -190,7 +191,7 @@ func TestStitchRootsNestedRequires(t *testing.T) {
 	})
 	for module, reason := range map[string]string{
 		"example.com/lib":     "identity-ambiguous",
-		"example.com/lib/sub": "identity-ambiguous",
+		"example.com/lib/sub": "cross-root-target-missing", // the module root holds no package
 		"example.com/other":   "",
 	} {
 		g, err := StitchRoots([]Root{app, stitchRoot(t, "lib", map[string]string{"go.mod": "module " + module + "\n", "sub/sub.go": "package sub\n"})})
@@ -199,6 +200,70 @@ func TestStitchRootsNestedRequires(t *testing.T) {
 		}
 		if got := g.reasons[stopKey("app:f:main.go", "unresolved-alias", 3)]; got != reason {
 			t.Errorf("%s: reason = %q, want %q", module, got, reason)
+		}
+	}
+}
+
+// The match reads the ecosystem and name of the written target: a seeded pair
+// of one name in two ecosystems, or names that differ only in case, join
+// nothing, and an unpinned Go import takes the longest declared module.
+func TestMatchRootPackages(t *testing.T) {
+	app := stitchRoot(t, "app", map[string]string{
+		"go.mod":       "module example.com/app\n",
+		"main.go":      "package main\n\nimport _ \"example.com/mono/api/v1\"\n\nfunc main() {}\n",
+		"package.json": `{"name":"app","dependencies":{"@acme/util":"1.0.0"}}`,
+		"index.ts":     "import \"@acme/util/deep/path\";\n",
+	})
+	mono := stitchRoot(t, "mono", map[string]string{"go.mod": "module example.com/mono\n", "api/v1/a.go": "package v1\n"})
+	api := stitchRoot(t, "api", map[string]string{"go.mod": "module example.com/mono/api\n", "v1/a.go": "package v1\n"})
+	util := stitchRoot(t, "util", map[string]string{"package.json": `{"name":"@acme/util"}`})
+	describe := func(roots ...Root) []string {
+		var out []string
+		for _, m := range MatchRootPackages(roots) {
+			out = append(out, strings.TrimRight(strings.Join([]string{m.File, m.Target, m.Dir, m.Pin, m.Reason}, " "), " "))
+		}
+		return out
+	}
+	// A required module does not hide a longer one that a root declares.
+	required := stitchRoot(t, "req", map[string]string{
+		"go.mod":  "module example.com/req\n\ngo 1.22\n\nrequire example.com/lib v1.0.0\n",
+		"go.sum":  "example.com/lib v1.0.0 h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n",
+		"main.go": "package main\n\nimport _ \"example.com/lib/sub/p\"\n\nfunc main() {}\n",
+	})
+	outer := stitchRoot(t, "outer", map[string]string{"go.mod": "module example.com/lib\n", "sub/p/p.go": "package p\n"})
+	inner := stitchRoot(t, "inner", map[string]string{"go.mod": "module example.com/lib/sub\n", "p/p.go": "package p\n"})
+	for name, tc := range map[string]struct {
+		roots []Root
+		want  []string
+	}{
+		"longest": {[]Root{app, mono, api, util}, []string{"index.ts util . 1.0.0", "main.go api v1"}},
+		"shorter": {[]Root{app, mono}, []string{"main.go mono api/v1"}},
+		"two declare": {[]Root{app, api, stitchRoot(t, "copy", map[string]string{"go.mod": "module example.com/mono/api\n"})},
+			[]string{"main.go    identity-ambiguous"}},
+		"other ecosystem": {[]Root{app, stitchRoot(t, "crate", map[string]string{"Cargo.toml": "[package]\nname = \"@acme/util\"\n"})}, nil},
+		"fixture": {[]Root{app, util, stitchRoot(t, "other", map[string]string{"package.json": `{"name":"other"}`, "test/fixtures/x/package.json": `{"name":"@acme/util"}`})},
+			[]string{"index.ts util . 1.0.0"}},
+		"member": {[]Root{app, stitchRoot(t, "ws", map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "packages/u/package.json": `{"name":"@acme/util"}`})},
+			[]string{"index.ts ws packages/u 1.0.0"}},
+		"not a member": {[]Root{app, stitchRoot(t, "ex", map[string]string{"package.json": `{}`, "examples/u/package.json": `{"name":"@acme/util"}`})},
+			[]string{"index.ts   1.0.0 identity-not-member"}},
+		"required, longer declared": {[]Root{required, outer, inner}, []string{"main.go inner p v1.0.0"}},
+		"required, longer alone":    {[]Root{required, inner}, []string{"main.go inner p v1.0.0"}},
+		"case":                      {[]Root{app, stitchRoot(t, "upper", map[string]string{"go.mod": "module example.com/Mono\n", "package.json": `{"name":"@Acme/util"}`})}, nil},
+	} {
+		got := describe(tc.roots...)
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+	g, err := StitchRoots([]Root{app, util})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range g.ArcsOut(g.Digraph().Arcs) {
+		cross := a.To == "util:d:./"
+		if cross != (a.VersionMatch == "unknown" && a.Pin != nil && *a.Pin == "1.0.0") {
+			t.Errorf("arc %s %s: version_match = %q", a.From, a.To, a.VersionMatch)
 		}
 	}
 }

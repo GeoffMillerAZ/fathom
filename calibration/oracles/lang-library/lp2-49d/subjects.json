@@ -1,0 +1,9 @@
+[
+  {"subject": "etcd", "ecosystem": "go", "repository": "etcd-io/etcd", "revision": "f85a0b355cd1fc7a80dd6bc58e0ecde7e41262c1"},
+  {"subject": "google-cloud-go", "ecosystem": "go", "repository": "googleapis/google-cloud-go", "revision": "ee4f0e52b9ef90eab07036e6ba4b3751910235ae", "modules": [".", "auth", "auth/oauth2adapt", "bigquery", "bigtable", "compute", "compute/metadata", "datastore", "firestore", "iam", "kms", "logging", "longrunning", "monitoring", "pubsub", "secretmanager", "spanner", "storage", "translate", "vision"]},
+  {"subject": "grpc-go", "ecosystem": "go", "repository": "grpc/grpc-go", "revision": "e8ebf478b8ff4def6d594804409418f60e4c2861"},
+  {"subject": "opentelemetry-go", "ecosystem": "go", "repository": "open-telemetry/opentelemetry-go", "revision": "a8467500ce9dbacb236b03db0a7d9c1461466106"},
+  {"subject": "cli", "ecosystem": "npm", "repository": "npm/cli", "revision": "7acc37758c66bd6c7fb04d80e21b61c2e886a71a"},
+  {"subject": "opentelemetry-js", "ecosystem": "npm", "repository": "open-telemetry/opentelemetry-js", "revision": "a1964c49a33c94bad4b89a8639a805c1a8849e7f"},
+  {"subject": "socket.io", "ecosystem": "npm", "repository": "socketio/socket.io", "revision": "14be6b2215da7c359cc3fd4cd7d5b8e0d1850f6f"}
+]

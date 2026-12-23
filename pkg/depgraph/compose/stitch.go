@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 	toml "github.com/pelletier/go-toml/v2"
@@ -39,6 +40,7 @@ type manifest struct {
 	name     string
 	requires []string // go.mod
 	declared map[string]string
+	members  []string // package.json workspaces
 }
 
 type rootManifests struct {
@@ -46,24 +48,25 @@ type rootManifests struct {
 	unread bool
 }
 
-// identity is a package name in the ecosystem of one manifest file name.
-type identity struct{ manifest, name string }
+// identity is a package name in one ecosystem, both as written.
+type identity struct{ ecosystem, name string }
+
+var manifestEcosystems = map[string]string{"go.mod": "go", "package.json": "npm", "Cargo.toml": "cargo"}
+
+// admittedEcosystems are the ones LP2-49b measured against their native tools.
+var admittedEcosystems = map[string]bool{"go": true, "npm": true}
 
 type provider struct{ root, dir string }
 
 // StitchRoots joins the graphs of named trees. Every node ID is the root name,
 // a colon and the ID the node has in its own graph. An external import gains an
-// arc into another root only where the importer's manifest declares a package
-// name and a manifest of the same file name in that root declares the same
-// name, byte for byte. A Go import that two require paths cover, a name that
-// two places declare, a manifest nobody could read and a declared package
-// with no directory are stops on the importing file, not arcs.
+// arc into another root only where MatchRootPackages names one, and a stop on
+// the importing file where it names a reason.
 func StitchRoots(roots []Root) (*Graph, error) {
 	roots = slices.Clone(roots)
 	slices.SortFunc(roots, func(a, b Root) int { return strings.Compare(a.Name, b.Name) })
 	out := newGraph()
 	out.roots = map[string]*Graph{}
-	inventory := map[string][]string{}
 	for _, r := range roots {
 		if !ValidRootName(r.Name) {
 			return nil, InputError{fmt.Errorf("root name %q: want [a-z0-9][a-z0-9._-]*", r.Name)}
@@ -72,27 +75,26 @@ func StitchRoots(roots []Root) (*Graph, error) {
 			return nil, InputError{fmt.Errorf("root name %q is declared twice", r.Name)}
 		}
 		out.roots[r.Name] = r.Graph
-		inventory[r.Name] = r.Tree.Inventory
 		out.kinds = r.Graph.kinds
 		out.merge(r.Name, r.Graph)
 	}
-	manifests := map[string]rootManifests{}
-	providers := map[identity][]provider{}
-	unread := false
-	for _, r := range roots {
-		m := readManifests(r)
-		manifests[r.Name] = m
-		unread = unread || m.unread
-		for p, found := range m.byPath {
-			if found.name != "" {
-				id := identity{path.Base(p), found.name}
-				providers[id] = append(providers[id], provider{r.Name, path.Dir(p)})
-			}
+	for _, m := range MatchRootPackages(roots) {
+		from := m.Root + ":f:" + m.File
+		if m.Reason != "" {
+			out.stop(from, string(deps.UnknownUnresolvedAlias), m.Line, m.Reason)
+			continue
 		}
-	}
-	if len(roots) > 1 {
-		for _, r := range roots {
-			out.crossRoots(r, manifests[r.Name], providers, inventory, unread)
+		node := m.Target + ":" + out.roots[m.Target].dirRef(m.Dir)
+		if _, ok := out.nodes[node]; !ok {
+			info := out.roots[m.Target].info["d:"+m.Dir+"/"]
+			info.Root = m.Target
+			out.info[node] = info
+			out.addStop(node, "directory-dependency", 0, "the dependency names a directory: the graph ends here and does not read the files in it", false)
+		}
+		out.arc(from, node, "deps", m.Line, string(m.Kind))
+		a := depgraph.Arc{From: from, To: node, Kind: "deps", Line: m.Line}
+		if old, ok := out.pins[a]; !ok || m.Pin < old {
+			out.pins[a] = m.Pin
 		}
 	}
 	out.finish()
@@ -198,11 +200,17 @@ func readManifest(fsys fs.FS, p string) (manifest, error) {
 			DevDependencies      map[string]string
 			PeerDependencies     map[string]string
 			OptionalDependencies map[string]string
+			Workspaces           json.RawMessage
 		}
 		if err := json.Unmarshal(data, &doc); err != nil {
 			return manifest{}, err
 		}
 		out.name, out.declared = doc.Name, map[string]string{}
+		if json.Unmarshal(doc.Workspaces, &out.members) != nil {
+			var object struct{ Packages []string }
+			_ = json.Unmarshal(doc.Workspaces, &object)
+			out.members = object.Packages
+		}
 		for _, section := range []map[string]string{doc.Dependencies, doc.DevDependencies, doc.PeerDependencies, doc.OptionalDependencies} {
 			for name, spec := range section {
 				out.declared[name] = spec
@@ -218,6 +226,29 @@ func readManifest(fsys fs.FS, p string) (manifest, error) {
 	return out, nil
 }
 
+// publishes reports whether the manifest at p names a package of the root. A
+// package.json below a top one does so only as a workspace member of it, since
+// a fixture or an example may claim any name.
+func (m rootManifests) publishes(p string) bool {
+	top, ok := m.byPath["package.json"]
+	if !ok || path.Base(p) != "package.json" || p == "package.json" {
+		return true
+	}
+	dir, member := path.Dir(p), false
+	for _, pattern := range top.members {
+		pattern, excluded := strings.CutPrefix(pattern, "!")
+		pattern = path.Clean(pattern)
+		matched, _ := path.Match(pattern, dir)
+		if under, deep := strings.CutSuffix(pattern, "/**"); deep {
+			matched = strings.HasPrefix(dir, under+"/")
+		}
+		if matched {
+			member = !excluded
+		}
+	}
+	return member
+}
+
 // nearest is the manifest of that base name at or above the file.
 func (m rootManifests) nearest(file, base string) (manifest, bool) {
 	for dir := path.Dir(file); ; dir = path.Dir(dir) {
@@ -227,81 +258,139 @@ func (m rootManifests) nearest(file, base string) (manifest, bool) {
 	}
 }
 
-// declaredImports are the identities an external edge of a file may ask for:
-// none when the file's manifest declares no package for it, more than one when
-// nested Go modules both cover the import. suffix is the Go package path under
-// the module, set for a single identity.
-func (m rootManifests) declaredImports(file string, e deps.Edge) (ids []identity, suffix string) {
-	switch {
-	case strings.HasPrefix(e.To, "go:"):
-		found, _ := m.nearest(file, "go.mod")
-		for _, req := range found.requires {
-			if e.Raw == req || strings.HasPrefix(e.Raw, req+"/") {
-				ids = append(ids, identity{"go.mod", req})
+// RootMatch is one external import of one root that names a package another
+// root declares, or that could name one. An empty Reason is a join. Pin is the
+// version the import is pinned to, empty when it is unpinned, and nothing says
+// the in-tree package has that version. Provisional.
+type RootMatch struct {
+	Root, File string
+	Line       int
+	Kind       deps.Kind
+	Package    string // the declared name, empty when none matched
+	Target     string // the root that declares it
+	Dir        string // the directory the import names in that root
+	Pin        string
+	Reason     string
+}
+
+// MatchRootPackages matches the external imports of each root against the
+// package names the manifests of the others declare. The match needs the same
+// ecosystem and the same name, byte for byte, both read from the written edge
+// target. No package URL is compared, because its form may fold letter case. A
+// Go import takes the longest declared module path at a slash boundary. A name
+// two places declare, a manifest nobody could read, a missing Go package
+// directory and an ecosystem that was not measured each carry a reason and no
+// target. Provisional.
+func MatchRootPackages(roots []Root) []RootMatch {
+	if len(roots) < 2 {
+		return nil
+	}
+	roots = slices.Clone(roots)
+	slices.SortFunc(roots, func(a, b Root) int { return strings.Compare(a.Name, b.Name) })
+	manifests := map[string]rootManifests{}
+	inventory := map[string][]string{}
+	providers := map[identity][]provider{}
+	outsiders := map[identity][]string{} // roots whose non-members claim a name
+	unread := false
+	for _, r := range roots {
+		m := readManifests(r)
+		manifests[r.Name], inventory[r.Name] = m, r.Tree.Inventory
+		unread = unread || m.unread
+		for p, found := range m.byPath {
+			if found.name != "" {
+				id := identity{manifestEcosystems[path.Base(p)], found.name}
+				if !m.publishes(p) {
+					outsiders[id] = append(outsiders[id], r.Name)
+					continue
+				}
+				providers[id] = append(providers[id], provider{r.Name, path.Dir(p)})
 			}
 		}
-		if len(ids) == 1 {
-			suffix = strings.TrimPrefix(strings.TrimPrefix(e.Raw, ids[0].name), "/")
+	}
+	var out []RootMatch
+	for _, r := range roots {
+		follows := r.Graph.kinds.depsKindFilter()
+		for _, fd := range r.Tree.Deps {
+			for _, e := range fd.Edges {
+				if e.Resolution != deps.ResolvedExternal || !follows(e.Kind) {
+					continue
+				}
+				m := RootMatch{Root: r.Name, File: fd.Path, Line: e.Line, Kind: e.Kind, Pin: e.Version}
+				id, suffix, shadowed := manifests[r.Name].importIdentity(fd.Path, e.To, providers)
+				found := providers[id]
+				switch {
+				case len(found) == 0:
+					switch {
+					case slices.ContainsFunc(outsiders[id], func(root string) bool { return root != r.Name }):
+						m.Reason = "identity-not-member"
+					case !unread:
+						continue
+					case strings.HasPrefix(e.To, "cargo:"):
+						m.Reason = "ecosystem-unmeasured"
+					default:
+						m.Reason = "identity-unread"
+					}
+				case len(found) == 1 && found[0].root == r.Name:
+					continue
+				case !admittedEcosystems[id.ecosystem]:
+					m.Reason = "ecosystem-unmeasured"
+				case len(found) > 1 || shadowed:
+					m.Reason = "identity-ambiguous"
+				default:
+					to := found[0]
+					dir := path.Join(to.dir, suffix)
+					if id.ecosystem == "go" && !slices.ContainsFunc(inventory[to.root], func(p string) bool {
+						return path.Dir(p) == dir && strings.HasSuffix(p, ".go")
+					}) {
+						m.Reason = "cross-root-target-missing"
+						break
+					}
+					m.Package, m.Target, m.Dir = id.name, to.root, dir
+				}
+				out = append(out, m)
+			}
 		}
-	case strings.HasPrefix(e.To, "npm:"):
-		found, _ := m.nearest(file, "package.json")
-		parts := strings.Split(strings.TrimPrefix(e.To, "npm:"), "/")
+	}
+	return out
+}
+
+// importIdentity reads the ecosystem and package name an external target asks
+// for. Both are empty when no root can provide the target. suffix is
+// the Go package path under the module. shadowed says the importer's go.mod
+// requires a longer module path that covers the import.
+func (m rootManifests) importIdentity(file, to string, providers map[identity][]provider) (id identity, suffix string, shadowed bool) {
+	ecosystem, operand, _ := strings.Cut(to, ":")
+	switch ecosystem {
+	case "go":
+		mod, pkg, paired := strings.Cut(operand, "+")
+		if !paired {
+			pkg = operand
+		}
+		// A paired target names the required module. A root may declare a
+		// longer one that holds the package.
+		for mod = pkg; len(providers[identity{ecosystem, mod}]) == 0 && strings.Contains(mod, "/"); {
+			mod = mod[:strings.LastIndexByte(mod, '/')]
+		}
+		own, _ := m.nearest(file, "go.mod")
+		shadowed = slices.ContainsFunc(own.requires, func(req string) bool {
+			return len(req) > len(mod) && (pkg == req || strings.HasPrefix(pkg, req+"/"))
+		})
+		return identity{ecosystem, mod}, strings.TrimPrefix(strings.TrimPrefix(pkg, mod), "/"), shadowed
+	case "npm":
+		own, _ := m.nearest(file, "package.json")
+		parts := strings.Split(operand, "/")
 		name := parts[0]
 		if strings.HasPrefix(name, "@") && len(parts) > 1 {
 			name += "/" + parts[1]
 		}
 		// An "npm:" spec installs another package under this name.
-		if spec, ok := found.declared[name]; ok && !strings.HasPrefix(spec, "npm:") {
-			ids = []identity{{"package.json", name}}
+		if spec, ok := own.declared[name]; !ok || strings.HasPrefix(spec, "npm:") {
+			return identity{}, "", false
 		}
-	case strings.HasPrefix(e.To, "cargo:"):
+		return identity{ecosystem, name}, "", false
+	case "cargo":
 		// The reader mints this target only from a declared dependency.
-		ids = []identity{{"Cargo.toml", strings.TrimPrefix(e.To, "cargo:")}}
+		return identity{ecosystem, operand}, "", false
 	}
-	return ids, suffix
-}
-
-func (b *Graph) crossRoots(r Root, own rootManifests, providers map[identity][]provider, inventory map[string][]string, unread bool) {
-	follows := b.kinds.depsKindFilter()
-	for _, fd := range r.Tree.Deps {
-		from := r.Name + ":f:" + fd.Path
-		for _, e := range fd.Edges {
-			if e.Resolution != deps.ResolvedExternal || !follows(e.Kind) {
-				continue
-			}
-			stop := func(reason string) {
-				b.stop(from, string(deps.UnknownUnresolvedAlias), e.Line, reason)
-			}
-			ids, suffix := own.declaredImports(fd.Path, e)
-			var found []provider
-			for _, id := range ids {
-				found = append(found, providers[id]...)
-			}
-			switch {
-			case len(found) == 0:
-				if unread {
-					stop("identity-unread")
-				}
-			case len(found) > 1 || len(ids) > 1 && found[0].root != r.Name:
-				stop("identity-ambiguous")
-			case found[0].root != r.Name:
-				to := found[0]
-				dir := path.Join(to.dir, suffix)
-				if ids[0].manifest == "go.mod" && !slices.ContainsFunc(inventory[to.root], func(p string) bool {
-					return path.Dir(p) == dir && strings.HasSuffix(p, ".go")
-				}) {
-					stop("cross-root-target-missing")
-					continue
-				}
-				node := to.root + ":" + b.roots[to.root].dirRef(dir)
-				if _, ok := b.nodes[node]; !ok {
-					info := b.roots[to.root].info["d:"+dir+"/"]
-					info.Root = to.root
-					b.info[node] = info
-					b.addStop(node, "directory-dependency", 0, "the dependency names a directory: the graph ends here and does not read the files in it", false)
-				}
-				b.arc(from, node, "deps", e.Line, string(e.Kind))
-			}
-		}
-	}
+	return identity{}, "", false
 }

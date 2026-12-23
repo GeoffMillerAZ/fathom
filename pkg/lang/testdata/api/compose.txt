@@ -59,6 +59,10 @@ type ArcOut struct {
 	Kind   string `json:"kind"`
 	Detail string `json:"detail"`
 	Line   int    `json:"line"`
+	// Pin and VersionMatch are set on an arc that joins two roots only. Pin is
+	// empty for an unpinned import.
+	Pin          *string `json:"pin,omitempty"`
+	VersionMatch string  `json:"version_match,omitempty"`
 }
     ArcOut is one arc of an answer.
 
@@ -74,11 +78,8 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph
 func StitchRoots(roots []Root) (*Graph, error)
     StitchRoots joins the graphs of named trees. Every node ID is the root name,
     a colon and the ID the node has in its own graph. An external import gains
-    an arc into another root only where the importer's manifest declares a
-    package name and a manifest of the same file name in that root declares
-    the same name, byte for byte. A Go import that two require paths cover,
-    a name that two places declare, a manifest nobody could read and a declared
-    package with no directory are stops on the importing file, not arcs.
+    an arc into another root only where MatchRootPackages names one, and a stop
+    on the importing file where it names a reason.
 
 func (b *Graph) ArcsOut(arcs []depgraph.Arc) []ArcOut
     ArcsOut describes arcs.
@@ -372,6 +373,31 @@ type Root struct {
 }
     Root is one named tree of a multi-root graph: the files it was read from,
     what the read produced and the graph built from it.
+
+type RootMatch struct {
+	Root, File string
+	Line       int
+	Kind       deps.Kind
+	Package    string // the declared name, empty when none matched
+	Target     string // the root that declares it
+	Dir        string // the directory the import names in that root
+	Pin        string
+	Reason     string
+}
+    RootMatch is one external import of one root that names a package another
+    root declares, or that could name one. An empty Reason is a join. Pin is the
+    version the import is pinned to, empty when it is unpinned, and nothing says
+    the in-tree package has that version. Provisional.
+
+func MatchRootPackages(roots []Root) []RootMatch
+    MatchRootPackages matches the external imports of each root against the
+    package names the manifests of the others declare. The match needs the same
+    ecosystem and the same name, byte for byte, both read from the written edge
+    target. No package URL is compared, because its form may fold letter case.
+    A Go import takes the longest declared module path at a slash boundary.
+    A name two places declare, a manifest nobody could read, a missing Go
+    package directory and an ecosystem that was not measured each carry a reason
+    and no target. Provisional.
 
 type SourceReader func(ctx context.Context, paths []string, skipped []view.TreeSkip) ([]view.FileResult, []view.TreeSkip, int)
     SourceReader reads the language results of the inventoried paths, for the
