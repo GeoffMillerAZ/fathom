@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "targets": [
+    "f:main.go",
+    "f:py/a.py",
+    "f:py/b.py",
+    "f:py/c.py",
+    "f:ts/index.ts",
+    "f:ts/util.ts"
+  ],
+  "reverse": false,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "verdicts": 6,
+  "complete_verdicts": 1,
+  "stoppers": [
+    {
+      "id": "d:lib/",
+      "kind": "directory",
+      "path": "lib",
+      "codes": [
+        "directory-dependency"
+      ],
+      "blocks": 1,
+      "unblocks": 1
+    },
+    {
+      "id": "f:ts/index.ts",
+      "kind": "file",
+      "path": "ts/index.ts",
+      "codes": [
+        "dynamic-import"
+      ],
+      "blocks": 1,
+      "unblocks": 1
+    },
+    {
+      "id": "f:py/a.py",
+      "kind": "file",
+      "path": "py/a.py",
+      "codes": [
+        "missing-config"
+      ],
+      "blocks": 3,
+      "unblocks": 0
+    },
+    {
+      "id": "f:py/b.py",
+      "kind": "file",
+      "path": "py/b.py",
+      "codes": [
+        "missing-config"
+      ],
+      "blocks": 3,
+      "unblocks": 0
+    },
+    {
+      "id": "f:py/c.py",
+      "kind": "file",
+      "path": "py/c.py",
+      "codes": [
+        "missing-config"
+      ],
+      "blocks": 1,
+      "unblocks": 0
+    }
+  ],
+  "trusted": [],
+  "files_read": 10,
+  "skipped": []
+}

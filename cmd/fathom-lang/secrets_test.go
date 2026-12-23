@@ -283,6 +283,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"closure":      {r("closure", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("closure", "-format", "dot", "-root", root, "main.go", "web/index.js")},
 		"cycles":       {r("cycles", "-root", root)},
 		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go")},
+		"stoppers":     {r("stoppers", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("stoppers", "-reverse", "-root", root, "main.go", "web/index.js")},
 		"schema":       {r("schema", "extract")},
 		"rows":         {r("rows")},
 		"keys":         {r("keys"), r("keys", "-check", stored)},
@@ -376,6 +377,11 @@ func TestSeededSecretsAcrossVerbs(t *testing.T) {
 		t.Fatal(err)
 	}
 	verbs := dispatchVerbs(string(src))
+	for _, v := range registeredVerbs() {
+		if v.Name != "serve" && v.Name != "lockfile" { // serve runs the other verbs, lockfile has its own reading below
+			verbs = append(verbs, v.Name)
+		}
+	}
 	slices.Sort(verbs)
 	if len(verbs) == 0 {
 		t.Fatal("no verb found in main.go's dispatch switch")

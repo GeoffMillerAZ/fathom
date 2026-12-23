@@ -197,6 +197,22 @@ type NodeOut struct {
 }
     NodeOut is one node of an answer.
 
+type RankedStopper struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+	Path string `json:"path"`
+	// Codes are the ground codes: the distinct codes of its counted stops, sorted.
+	Codes []string `json:"codes"`
+	// Blocks counts the verdicts it is a stopper of.
+	Blocks int `json:"blocks"`
+	// Unblocks counts the verdicts it alone blocks. Clearing its stops
+	// completes exactly these when the read adds no arc and no stop.
+	Unblocks int `json:"unblocks"`
+}
+    RankedStopper is one file, directory or external node that blocks verdicts.
+    A file stands for itself and its symbols, since one read answers for all of
+    them. Provisional.
+
 type ReadOptions struct {
 	Kinds  Kinds
 	Limits Limits
@@ -323,6 +339,19 @@ type StopperOut struct {
 	Stops []StopOut `json:"stops"`
 }
     StopperOut is one node the walk could not see past.
+
+type StopperRank struct {
+	Verdicts         int             `json:"verdicts"`
+	CompleteVerdicts int             `json:"complete_verdicts"`
+	Stoppers         []RankedStopper `json:"stoppers"`
+}
+    StopperRank is the stoppers of a target set. Stoppers are sorted by Unblocks
+    then Blocks, both descending, then ID. Provisional.
+
+func RankStoppers(b *Graph, targets []string, o depgraph.WalkOptions) (StopperRank, error)
+    RankStoppers walks one closure per distinct target node id and counts how
+    many of those verdicts each stopper blocks. A verdict is complete when its
+    closure is (depgraph.Closure). Provisional.
 
 type Tree struct {
 	Inventory        []string            // regular files, sorted

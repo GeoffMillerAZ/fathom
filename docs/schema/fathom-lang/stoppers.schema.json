@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/stoppers.schema.json",
+  "title": "fathom-lang stoppers (provisional)",
+  "description": "The files that block the closure verdicts of a target set. A verdict is one target's closure, and it is complete when that closure is. stoppers is sorted by unblocks then blocks, both descending, then id.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      },
+      "minItems": 1,
+      "description": "The node ids of the targets, sorted and distinct."
+    },
+    "reverse": {
+      "type": "boolean",
+      "description": "True when each verdict is a reverse closure, what depends on the target."
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "deps",
+          "links",
+          "order"
+        ]
+      },
+      "minItems": 1
+    },
+    "deps_kinds": {
+      "description": "The deps edge kinds followed. Without -deps-kinds: import, embed, build-input (the load arcs). config-ref, include and exec are opt-in.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "verdicts": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The number of targets."
+    },
+    "complete_verdicts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The number of targets whose closure is complete."
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RankedStopper"
+      }
+    },
+    "trusted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files whose unmeasured dependency reader the caller trusted with -trust-unmeasured."
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The largest number of files any feeder read."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "targets",
+    "reverse",
+    "kinds",
+    "deps_kinds",
+    "verdicts",
+    "complete_verdicts",
+    "stoppers",
+    "trusted",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RankedStopper": {
+      "type": "object",
+      "description": "One unread or partly read node. A file stands for itself and its symbols.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory",
+            "external"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The ground codes: the distinct stop codes that block, sorted."
+        },
+        "blocks": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The verdicts this node is a stopper of."
+        },
+        "unblocks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The verdicts only this node blocks. Clearing its stops completes these when the read adds no arc and no stop."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path",
+        "codes",
+        "blocks",
+        "unblocks"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
