@@ -85,6 +85,8 @@ type policyReader struct {
 	template bool
 	resource string
 	property string
+	// kind is the CloudFormation type of the resource being read.
+	kind string
 }
 
 func (r *policyReader) gap(n *node, member, reason string) {
@@ -492,7 +494,7 @@ func (r *policyReader) readTemplate(root *node) {
 				continue
 			}
 		}
-		r.resource = p.key.value
+		r.resource, r.kind = p.key.value, typ.value
 		// A SAM connector writes statements that the template does not.
 		if c := p.val.get("Connectors"); c != nil {
 			r.gap(c, "resource", "sam-shorthand")
@@ -571,8 +573,52 @@ func (r *policyReader) shape(list *node) (effect, opaque bool) {
 	return effect, opaque
 }
 
+// cfnPolicyProperties is the policy document property of types whose name for it says little.
+var cfnPolicyProperties = map[string]string{
+	"AWS::S3::MultiRegionAccessPointPolicy":      "Policy",
+	"AWS::S3Outposts::AccessPoint":               "Policy",
+	"AWS::S3Express::AccessPoint":                "Policy",
+	"AWS::Lex::ResourcePolicy":                   "Policy",
+	"AWS::SSM::ResourcePolicy":                   "Policy",
+	"AWS::S3Tables::TableBucketPolicy":           "ResourcePolicy",
+	"AWS::S3Tables::TablePolicy":                 "ResourcePolicy",
+	"AWS::Backup::LogicallyAirGappedBackupVault": "AccessPolicy",
+	"AWS::Redshift::Cluster":                     "NamespaceResourcePolicy",
+	"AWS::ECR::Repository":                       "RepositoryPolicyText",
+	"AWS::ECR::PublicRepository":                 "RepositoryPolicyText",
+	"AWS::ECR::RegistryPolicy":                   "PolicyText",
+	"AWS::ECR::RepositoryCreationTemplate":       "RepositoryPolicy",
+	"AWS::SecretsManager::ResourcePolicy":        "ResourcePolicy",
+	"AWS::Kinesis::ResourcePolicy":               "ResourcePolicy",
+	"AWS::CloudTrail::ResourcePolicy":            "ResourcePolicy",
+	"AWS::SSO::PermissionSet":                    "InlinePolicy",
+	"AWS::EFS::FileSystem":                       "FileSystemPolicy",
+	"AWS::OpenSearchService::Domain":             "AccessPolicies",
+	"AWS::Elasticsearch::Domain":                 "AccessPolicies",
+	"AWS::Glacier::Vault":                        "AccessPolicy",
+	"AWS::Backup::BackupVault":                   "AccessPolicy",
+	"AWS::Logs::Destination":                     "DestinationPolicy",
+	"AWS::S3::AccessPoint":                       "Policy",
+	"AWS::ApiGateway::RestApi":                   "Policy",
+	"AWS::MediaStore::Container":                 "Policy",
+	"AWS::Transfer::User":                        "Policy",
+	"AWS::Transfer::Access":                      "Policy",
+	"AWS::VpcLattice::AuthPolicy":                "Policy",
+	"AWS::VpcLattice::ResourcePolicy":            "Policy",
+	"AWS::MSK::ClusterPolicy":                    "Policy",
+	"AWS::Events::EventBus":                      "Policy",
+	"AWS::EventSchemas::RegistryPolicy":          "Policy",
+	"AWS::Organizations::Policy":                 "Content",
+	"AWS::Organizations::ResourcePolicy":         "Content",
+	"AWS::CodeArtifact::Domain":                  "PermissionsPolicyDocument",
+	"AWS::CodeArtifact::Repository":              "PermissionsPolicyDocument",
+}
+
 // policyProperty reports a property path that ends at a property holding a policy document.
-func policyProperty(at string) bool {
+func policyProperty(kind, at string) bool {
+	if name, ok := cfnPolicyProperties[kind]; ok && at == name {
+		return true
+	}
 	switch at[strings.LastIndexByte(at, '.')+1:] {
 	case "PolicyDocument", "AssumeRolePolicyDocument", "KeyPolicy":
 		return true
@@ -591,7 +637,7 @@ func (r *policyReader) find(n *node, at string, conditional bool, depth int) {
 		case isNoValue(n):
 		case holdsPolicyText(arg), name == "Join" && joinedPolicyText(arg):
 			r.gap(n, "document", "policy-text")
-		case policyProperty(at) && (name == "Ref" || name == "GetAtt" || name == "ImportValue" || name == "FindInMap"):
+		case policyProperty(r.kind, at) && (name == "Ref" || name == "GetAtt" || name == "ImportValue" || name == "FindInMap"):
 			r.gap(n, "document", "reference")
 		case name == "If" && arg.kind == nodeSeq && len(arg.items) == 3:
 			r.find(arg.items[1], at, true, depth+1)

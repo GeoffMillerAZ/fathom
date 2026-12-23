@@ -87,7 +87,7 @@ func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
 		r.resource = address
 		r.expression(a.Expr, at+a.Name, false)
 		// An ECR lifecycle policy holds expiry rules and no IAM statement.
-		if strings.HasPrefix(address, "aws_") && !strings.HasPrefix(address, "aws_ecr_lifecycle_policy.") && tfPolicyAttributes[at+a.Name] {
+		if strings.HasPrefix(address, "aws_") && !strings.HasPrefix(address, "aws_ecr_lifecycle_policy.") && tfPolicyAttribute(address, at+a.Name) {
 			r.referenced(a.Expr, at+a.Name)
 		}
 	}
@@ -112,6 +112,28 @@ func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
 var tfPolicyAttributes = map[string]bool{
 	"policy": true, "assume_role_policy": true, "access_policy": true, "access_policies": true, "key_policy": true,
 	"inline_policy.policy": true, "dynamic.inline_policy.content.policy": true,
+}
+
+// Attributes that hold an IAM policy document on the named resource types only.
+var tfTypedPolicyAttributes = map[string]bool{
+	"aws_ssoadmin_permission_set_inline_policy.inline_policy": true,
+	"aws_organizations_policy.content":                        true,
+	"aws_organizations_resource_policy.content":               true,
+}
+
+// Resource types whose policy_document holds no IAM statement.
+var tfNoIAMPolicyDocument = map[string]bool{
+	"aws_networkmanager_core_network_policy_attachment": true,
+	"aws_cloudwatch_log_account_policy":                 true,
+	"aws_cloudwatch_log_data_protection_policy":         true,
+}
+
+func tfPolicyAttribute(address, at string) bool {
+	kind, _, _ := strings.Cut(address, ".")
+	if tfTypedPolicyAttributes[kind+"."+at] {
+		return true
+	}
+	return tfPolicyAttributes[at] || at == "policy_document" && !tfNoIAMPolicyDocument[kind]
 }
 
 // referenced names a policy attribute written as a reference, whose document is not read there.

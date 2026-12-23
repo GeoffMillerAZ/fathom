@@ -172,7 +172,7 @@ func (t bazelTree) call(i int) (bazelCall, bool) {
 
 // bazelAliases are the names this file binds by load, use_repo_rule and def. An
 // empty value is a rule's name bound to something else.
-func (t bazelTree) bazelAliases() map[string]string {
+func (t bazelTree) bazelAliases() (map[string]string, map[string]bool) {
 	aliases := map[string]string{}
 	bind := func(local, original string) {
 		if _, rule := bazelFetchRules[original]; rule {
@@ -226,7 +226,34 @@ func (t bazelTree) bazelAliases() map[string]string {
 			}
 		}
 	}
-	return aliases
+	return aliases, t.bazelMaybeAliases(aliases)
+}
+
+// bazelMaybeAliases are the unbound names that some assignment may bind to a
+// download rule, so a call through one cannot be read.
+func (t bazelTree) bazelMaybeAliases(aliases map[string]string) map[string]bool {
+	maybe := map[string]bool{}
+	var may func(int) bool
+	may = func(i int) bool {
+		switch t.nodes[i].kind {
+		case "conditional_expression", "parenthesized_expression", "boolean_operator":
+			return slices.ContainsFunc(t.nodes[i].children, may)
+		}
+		return t.rule(i, aliases) != "" || maybe[t.text(i)]
+	}
+	for grown := true; grown; {
+		grown = false
+		for _, n := range t.nodes {
+			if n.kind != "assignment" || len(n.children) != 2 {
+				continue
+			}
+			name := t.text(n.children[0])
+			if _, bound := aliases[name]; !bound && !maybe[name] && may(n.children[1]) {
+				maybe[name], grown = true, true
+			}
+		}
+	}
+	return maybe
 }
 
 // rule is the download rule an expression names, or "".
@@ -307,7 +334,7 @@ func readBazelFetches(file string, src []byte) ([]DocFact, []DocUnresolved) {
 	}
 	base := path.Base(file)
 	module := base == "MODULE.bazel" || strings.HasSuffix(base, ".MODULE.bazel")
-	aliases := tree.bazelAliases()
+	aliases, maybe := tree.bazelAliases()
 	var facts []DocFact
 	found := 0
 	for i := range tree.nodes {
@@ -316,6 +343,7 @@ func readBazelFetches(file string, src []byte) ([]DocFact, []DocUnresolved) {
 			continue
 		}
 		rule := tree.rule(call.function, aliases)
+		through := maybe[tree.text(call.function)]
 		if rule == "" {
 			// maybe(http_archive, name = ...) calls the rule it is given.
 			given, keyword := call.keywords["repo_rule"]
@@ -325,7 +353,11 @@ func readBazelFetches(file string, src []byte) ([]DocFact, []DocUnresolved) {
 			_, named := call.keywords["name"]
 			if (keyword || len(call.positional) > 0) && (named || call.splat || strings.HasSuffix(tree.text(call.function), "maybe")) {
 				rule = tree.rule(given, aliases)
+				through = through || rule == "" && maybe[tree.text(given)]
 			}
+		}
+		if rule == "" && through {
+			unresolved = append(unresolved, gap("expression", tree.nodes[i].line))
 		}
 		override := bazelFetchRules[rule]
 		if rule == "" || override && !module {

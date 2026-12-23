@@ -140,3 +140,18 @@ func TestKubernetesReferenceDisclosesIncompleteTarget(t *testing.T) {
 		t.Fatalf("accepted object in incomplete target file: %+v", got)
 	}
 }
+
+func TestKubernetesSelectorCountsCopiesItsLabelsDoNotMatch(t *testing.T) {
+	service := k8sGraphFile("service.yaml", "svc", "Service", "demo", "web", "", "v1",
+		k8sGraphFact("k8s.reference.spec.selector", "selects", 5),
+		k8sGraphFact("k8s.reference.spec.selector.matchLabels.app", "web", 5),
+	)
+	a := k8sGraphFile("a.yaml", "a", "Pod", "demo", "web", "", "v1", k8sGraphFact("k8s.object.labels.app", "web", 4))
+	b := k8sGraphFile("b.yaml", "b", "Pod", "demo", "web", "", "v1", k8sGraphFact("k8s.object.labels.app", "api", 4))
+	for _, files := range [][]FileResult{{service, a, b}, {b, a, service}} {
+		got := Links(files)
+		if len(got) != 1 || got[0].To != nil || got[0].Status != "unknown" || got[0].Reason != "ambiguous" {
+			t.Fatalf("one of two copies was chosen: %+v", got)
+		}
+	}
+}

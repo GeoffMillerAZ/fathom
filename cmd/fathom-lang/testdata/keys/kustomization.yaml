@@ -196,6 +196,11 @@
    ]
   }
  ],
+ "helmChartInflationGenerator": [
+  {
+   "chartName": "sample"
+  }
+ ],
  "configMapGenerator": [
   {
    "name": "settings",

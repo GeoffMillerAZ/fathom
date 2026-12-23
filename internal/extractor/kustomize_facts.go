@@ -90,6 +90,11 @@ func readKustomizeDeclarations(src []byte, out *DocResult) {
 		m.scalar(key+".name", node.get("name"))
 		m.unknown(key, node.line, "needs-render")
 	})
+	// The graph row above stays for links. These rows name each chart.
+	m.list(root, "helmChartInflationGenerator", func(key string, node *docNode) {
+		m.scalar(key+".chartName", node.get("chartName"))
+		m.unknown(key, node.line, "needs-render")
+	})
 	for _, field := range []string{"namePrefix", "nameSuffix", "namespace"} {
 		m.scalar("transform."+field, root.get(field))
 	}
@@ -141,7 +146,7 @@ func (m kustomizeDeclarations) labelPairs(key string, node *docNode) {
 
 // Match the pinned oracle's remote-source classification. Absolute paths are
 // outside the caller's tree and remain unknown as well.
-var kustomizeRemote = regexp.MustCompile(`(?i)^(?:[a-z][a-z0-9+.-]*::|[a-z][a-z0-9+.-]*://|git@|github\.com[/:]|gitlab\.com[/:]|bitbucket\.org[/:])`)
+var kustomizeRemote = regexp.MustCompile(`(?i)^(?:[a-z][a-z0-9+.-]*::|[a-z][a-z0-9+.-]*://|[^/@:]+@[^/:]+:|git@|github\.com[/:]|gitlab\.com[/:]|bitbucket\.org[/:])`)
 
 // The fallback covers literal path characters that YAML can treat as
 // syntax, such as an initial @, brackets in a basename or an inline #.

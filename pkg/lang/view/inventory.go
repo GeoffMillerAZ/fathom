@@ -304,6 +304,9 @@ func appendKustomizeInventory(out []InventoryEntry, file FileResult) []Inventory
 		if key, ok := strings.CutSuffix(fact.Key, ".name"); ok && strings.HasPrefix(key, "kustomize.helmCharts.") {
 			charts[key] = fact.Value
 		}
+		if key, ok := strings.CutSuffix(fact.Key, ".chartName"); ok && strings.HasPrefix(key, "kustomize.helmChartInflationGenerator.") {
+			charts[key] = fact.Value
+		}
 	}
 	for _, item := range file.Result.Unresolved {
 		rest, ok := strings.CutPrefix(item.Edge, kustomizeFactPrefix)
@@ -312,7 +315,7 @@ func appendKustomizeInventory(out []InventoryEntry, file FileResult) []Inventory
 		}
 		field, index, listed := strings.Cut(rest, ".")
 		switch {
-		case field == "helmCharts" && (!listed || !strings.Contains(index, ".")):
+		case (field == "helmCharts" || field == "helmChartInflationGenerator") && (!listed || !strings.Contains(index, ".")):
 			add(InputHelmChart, charts[item.Edge], entity, kustomizeFactPrefix+field, item.Line)
 		case item.Reason == "remote" && !strings.HasSuffix(item.Edge, ".target"):
 			// A remote patch or replacement file is also an input. Its

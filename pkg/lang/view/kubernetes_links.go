@@ -384,6 +384,9 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if !candidate.coreKind("Pod") && !candidate.pod {
 			continue
 		}
+		// Every copy of an object counts, whether or not its labels match.
+		identity := strings.Join([]string{candidate.fields["group"], candidate.fields["kind"], candidateNS, candidate.fields["name"]}, "/")
+		declared[identity]++
 		unavailable := !site.empty() && candidate.fields["labelsUnavailable"] == "true"
 		if !unavailable && !site.matches(candidate.labels) {
 			continue
@@ -419,8 +422,6 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if unavailable {
 			return nil, "needs-render"
 		}
-		identity := strings.Join([]string{candidate.fields["group"], candidate.fields["kind"], candidateNS, candidate.fields["name"]}, "/")
-		declared[identity]++
 		identities = append(identities, identity)
 		matches = append(matches, candidate.end)
 	}
