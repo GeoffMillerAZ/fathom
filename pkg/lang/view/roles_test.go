@@ -154,3 +154,25 @@ func TestClassifyFilesGeneratedHeaderShapes(t *testing.T) {
 		}
 	}
 }
+
+// Ruby, PHP and Swift name their tests by file suffix.
+func TestClassifyFilesReadsTestSuffixes(t *testing.T) {
+	want := map[string]string{
+		"spec/models/user_spec.rb": "test", "lib/user_test.rb": "test", "app/FooTest.php": "test",
+		"Tests/AppTests/AppTests.swift": "test", "Sources/App/FooTest.swift": "test", "Sources/App/URLTests.swift": "test",
+		"spec/spec_helper.rb": "source", "app/Contest.php": "source", "Sources/App/Latest.swift": "source",
+	}
+	tree := fstest.MapFS{}
+	for name := range want {
+		tree[name] = &fstest.MapFile{}
+	}
+	files := view.ClassifyFiles(context.Background(), tree, view.TreeOptions{}).Files
+	if len(files) != len(want) {
+		t.Fatalf("classified %d files, want %d", len(files), len(want))
+	}
+	for _, f := range files {
+		if f.Role != want[f.Path] {
+			t.Errorf("%s: role %q by %s, want %q", f.Path, f.Role, f.Rule, want[f.Path])
+		}
+	}
+}

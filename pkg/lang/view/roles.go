@@ -287,7 +287,7 @@ func generatedDir(dirs []string) bool {
 	return slices.Contains(dirs, "__generated__")
 }
 
-var testNames = regexp.MustCompile(`^(test_.*\.py|.*_test\.py|conftest\.py|.*(Test|Tests|TestCase|IT)\.java|.*\.(test|spec)\.[cm]?[jt]sx?)$`)
+var testNames = regexp.MustCompile(`^(test_.*\.py|.*_test\.py|conftest\.py|.*(Test|Tests|TestCase|IT)\.java|.*\.(test|spec)\.[cm]?[jt]sx?|.*_(spec|test)\.rb|.+Tests?\.(php|swift))$`)
 
 // pathRole applies the rules that need only the path.
 func pathRole(file string, dirs []string) (role, rule string) {
