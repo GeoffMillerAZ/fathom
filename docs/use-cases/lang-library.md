@@ -410,6 +410,15 @@ Other dialects appear with reason `unmeasured-dialect`. An unreadable or
 bounded input returns the completed rows, a summary and exit status 1.
 The Go SDK equivalent is `view.ReadOccurrences`.
 
+## SPDX headers
+
+```sh
+fathom-lang licences -root ./source-tree
+fathom-lang schema licences
+```
+
+`licences` (provisional) prints one JSON line per file and a summary that names the version of the SPDX list the binary carries. A file is `written`, `none-written` or `unknown`. A listed expression is printed with its range. Any other value is `custom` and withheld. The Go SDK equivalent is `view.ReadLicences`.
+
 A lexical match can appear in multiple scopes and syntactic roles. Use
 the ranges to locate the authored tokens.
 

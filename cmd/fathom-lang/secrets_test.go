@@ -278,6 +278,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"interface":    {r("interface", "-root", root, "infra"), r("interface", "-root", root, "-base", "infra", "infra")},
 		"resolve":      {r("resolve", "-root", root, "main.go#main.main"), r("resolve", "-root", root, "app/main.py#main.f")},
 		"occurrences":  {r("occurrences", "-root", root, "F"), r("occurrences", "-root", root, "f")},
+		"licences":     {r("licences", "-root", root)},
 		"treedelta":    {r("treedelta", "-list-unchanged", old, root)},
 		"review":       {r("review", old, root)},
 		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written")},

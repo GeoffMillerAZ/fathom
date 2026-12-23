@@ -1,0 +1,42 @@
+{
+ "files": {
+  "a.c": [
+   "MIT"
+  ],
+  "b.c": [
+   "(mit OR apache-2.0) AND GPL-2.0-only WITH Classpath-exception-2.0"
+  ],
+  "c.html": [
+   "GPL-2.0+",
+   "LicenseRef-foo"
+  ],
+  "d.py": [
+   "Apache-2.0\\n\"",
+   "ISC\");",
+   "MIT\""
+  ],
+  "e.py": [
+   "",
+   "MIT",
+   "MIT",
+   "MIT OR MIT",
+   "Zlib"
+  ],
+  "f.py": [
+   "BSD-3-Clause.",
+   "MIT some words here"
+  ],
+  "g.txt": [
+   "BSL-1.0",
+   "ISC",
+   "MIT  # and more",
+   "MIT AND (ISC OR Zlib) */",
+   "X11"
+  ],
+  "h.bin": [],
+  "i.sh": [
+   "CC0-1.0, MIT"
+  ]
+ },
+ "tool": "reuse 6.3.0"
+}

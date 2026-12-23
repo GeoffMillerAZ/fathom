@@ -22,6 +22,24 @@ from the bytes the caller supplies.
 CONSTANTS
 
 const (
+	// LicenceWritten is a file with at least one SPDX tag.
+	LicenceWritten = "written"
+	// LicenceNoneWritten is a file read whole with no tag. It never says that the file has no licence.
+	LicenceNoneWritten = "none-written"
+	// LicenceUnknown is a file that was not read or is binary.
+	LicenceUnknown = "unknown"
+)
+    States of a file.
+
+const (
+	// LicenceListed is an expression that parses and uses only listed ids.
+	LicenceListed = "listed"
+	// LicenceCustom is any other written value. Its text is withheld.
+	LicenceCustom = "custom"
+)
+    States of one tag.
+
+const (
 	TraceNoEqualTokens = "no-equal-tokens" // no symbol of the new tree is equal
 	TraceTie           = "tie"             // more than one holder of the body and signature
 	TraceNoBody        = "no-body"         // the declaration has no body value
@@ -133,6 +151,10 @@ const ReviewSchemaVersion = 1
 
 const RowsVersion = 2
     RowsVersion is the version of the row shape. Provisional (CH-D6).
+
+const SPDXListVersion = "3.29.0"
+    SPDXListVersion is the version of the SPDX License List that this binary
+    carries.
 
 const SkipUnmeasuredDialect = "unmeasured-dialect"
     SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
@@ -597,6 +619,36 @@ func Inventory(files []FileResult) []InventoryEntry
     Inventory projects written external inputs from standalone file results.
     It preserves occurrence multiplicity and the source of every entry. When
     facts on the same source line cannot be paired, each entry reads unknown.
+
+type LicenceExpression struct {
+	Expression string           `json:"expression,omitempty"`
+	State      string           `json:"state"`
+	Range      lang.SourceRange `json:"range"`
+}
+    LicenceExpression is the value of one SPDX tag and where it is written.
+
+type LicenceFile struct {
+	Path        string              `json:"path"`
+	State       string              `json:"state"`
+	Reason      string              `json:"reason,omitempty"`
+	Expressions []LicenceExpression `json:"expressions"`
+}
+    LicenceFile is what one file states. Reason is set for an unknown file.
+
+type LicenceTreeResult struct {
+	SPDXListVersion string        `json:"spdx_list_version"`
+	Files           []LicenceFile `json:"files"`
+	FilesRead       int           `json:"files_read"`
+	Skipped         []TreeSkip    `json:"skipped"`
+}
+    LicenceTreeResult lists every file of a tree, the version of the SPDX list
+    that judged the ids, and what the walk skipped.
+
+func ReadLicences(ctx context.Context, fsys fs.FS, opts TreeOptions) LicenceTreeResult
+    ReadLicences reads the SPDX-License-Identifier tags of every file
+    in a bounded tree. Copyright lines are not read. Regions between
+    REUSE-IgnoreStart and REUSE-IgnoreEnd are skipped. It gives no verdict on
+    use. The tree uses the same inventory, time and data bounds as ReadTree.
 
 type Link struct {
 	Family   string      `json:"family"`

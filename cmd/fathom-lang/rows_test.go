@@ -384,7 +384,11 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					optional = true
 				}
 				// LX-55b: the operand range carrier is additive and omitted when empty.
-				if (tag == "range" || tag == "range_withheld") && !strings.HasPrefix(s.def, "Symbol") {
+				if (tag == "range" || tag == "range_withheld") && !strings.HasPrefix(s.def, "Symbol") && s.def != "Expression" {
+					optional = true
+				}
+				// LP2-56d: a licences file has a reason only when unknown, and a custom tag has no expression.
+				if tag == "reason" && s.def == "File" && which == "licences" || tag == "expression" && s.def == "Expression" {
 					optional = true
 				}
 				if optional && contains(required, tag) {
