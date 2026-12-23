@@ -1,4 +1,8 @@
-// Package coverage is provisional: it holds the catalog of the fact keys fathom's language readers write.
+// Package coverage is provisional: it holds the coverage record with its algebra, and the catalog of the fact keys
+// fathom's language readers write.
+//
+// A Record says how far an analysis stands behind the absence of a fact. MeetCoverage is its only composition. A
+// code this package does not recognize reads as the weakest: may-hide and Unvouched.
 //
 // A template is a key with its variable segments named. "[]" after a segment is
 // a list index (kustomize.resources[].path covers kustomize.resources.0.path).
