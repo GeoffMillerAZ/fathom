@@ -591,7 +591,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	given := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
 	if given["archive"] {
-		for _, name := range []string{"root", "siblings", "walk", "rows", "in-process"} {
+		for _, name := range []string{"root", "siblings", "walk", "rows", "in-process", "result-cache"} {
 			if given[name] {
 				return usageError{fmt.Errorf("-%s does not apply with -archive", name)}
 			}

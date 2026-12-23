@@ -83,6 +83,31 @@ func TestExtractArchiveKilledReadIsAnIncompleteRow(t *testing.T) {
 	}
 }
 
+// A file read out of a tarball reads as the same file does on disk.
+func TestExtractArchiveReadsBazelFetchesAsDiskDoes(t *testing.T) {
+	body := "http_archive(name = \"x\", urls = [\"https://example.com/x.tar.gz\"])\nhttp_archive(name = \"y\", urls = [URL])\n"
+	out, errw, code := extractRun("-archive", writeTar(t, "WORKSPACE", body))
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "WORKSPACE"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	disk, errw, code := extractRun("-root", root, "WORKSPACE")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	facts := func(doc string) string {
+		_, after, _ := strings.Cut(doc, `"facts":`)
+		list, _, _ := strings.Cut(after, "]")
+		return strings.Join(strings.Fields(list), "")
+	}
+	if got, want := facts(out), facts(disk); got != want || !strings.Contains(want, "bazel.fetch.1.") {
+		t.Errorf("archive facts %s\ndisk facts %s", got, want)
+	}
+}
+
 func TestExtractArchiveRefusals(t *testing.T) {
 	src := writeTar(t, "a.go", "package a\n")
 	bad := writeTar(t, "../a.go", "package a\n")
@@ -98,6 +123,7 @@ func TestExtractArchiveRefusals(t *testing.T) {
 		"rows":             {[]string{"-archive", src, "-rows"}, 2},
 		"in process":       {[]string{"-archive", src, "-in-process"}, 2},
 		"two unnamed":      {[]string{"-archive", src, "-archive", src}, 2},
+		"result cache":     {[]string{"-archive", src, "-result-cache", t.TempDir()}, 2},
 		"name twice":       {[]string{"-archive", "a=" + src, "-archive", "a=" + src}, 2},
 		"shards":           {[]string{"-archive", src, "-shards", "0"}, 2},
 		"out alone":        {[]string{"-out", out, "a.go"}, 2},

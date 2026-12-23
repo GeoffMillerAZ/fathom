@@ -134,6 +134,7 @@ func runArchiveChild(ctx context.Context, cfg readConfig, memory uint64, in io.R
 			}
 			discloseJSONManifest(&got, f.Src)
 			discloseRegoTypes(&got, f.Src)
+			discloseBazelFetches(f.Path, &got, f.Src)
 			return fileResult{Path: f.Path, Result: &got}, nil
 		}
 		return read, func() { r.Close() }, nil
