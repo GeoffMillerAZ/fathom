@@ -56,12 +56,12 @@ func TestLX55GoOccurrencesUseBoundedTree(t *testing.T) {
 		"a.go":      {Data: []byte("package a\nvar alpha = 1\n")},
 		"b.go":      {Data: []byte("package a\nvar beta = 2 // alpha\n")},
 		"broken.go": {Data: []byte("package a\nvar alpha = \"unterminated\n")},
-		"other.py":  {Data: []byte("alpha = 3\n")},
+		"other.rb":  {Data: []byte("alpha = 3\n")},
 	}
 	one := ReadOccurrences(t.Context(), files, "alpha", TreeOptions{Workers: 1})
 	four := ReadOccurrences(t.Context(), files, "alpha", TreeOptions{Workers: 4})
 	if !reflect.DeepEqual(one, four) || one.FilesRead != 2 || len(one.Files) != 2 ||
-		!reflect.DeepEqual(one.Skipped, []TreeSkip{{Path: "broken.go", Reason: "unreadable"}, {Path: "other.py", Reason: SkipUnmeasuredDialect}}) {
+		!reflect.DeepEqual(one.Skipped, []TreeSkip{{Path: "broken.go", Reason: "unreadable"}, {Path: "other.rb", Reason: SkipUnmeasuredDialect}}) {
 		t.Fatalf("unexpected per-file lexical reads: %+v, %+v", one, four)
 	}
 	if one.Files[0].Path != "a.go" || len(one.Files[0].Ranges) != 1 ||
@@ -83,6 +83,80 @@ func TestLX55GoOccurrencesUseRecognizedTokensAroundInvalidBytes(t *testing.T) {
 	} {
 		if _, err := readGoOccurrences([]byte(source), "needle"); err == nil {
 			t.Fatalf("malformed token stream reported a complete read: %q", source)
+		}
+	}
+}
+
+func TestPythonOccurrencesReadNamesAndFStringFields(t *testing.T) {
+	source := "\xef\xbb\xbfmatch = case = type = _ = 1if x else 0x1f\r\n" +
+		"x = f'x {x!r:>{x}} {{x}} {f'{x}'} \\N{DASH} {x=}' # x\r\n" +
+		"\fy = rf\"\\{x}\" 'x'\r\n"
+	got, reason := readPythonOccurrences(t.Context(), []byte(source), "x")
+	if reason != "" || len(got.Ranges) != 7 || got.CommentMatches != 1 || got.StringMatches != 3 {
+		t.Fatalf("occurrences = %+v, reason %q", got, reason)
+	}
+	for _, span := range got.Ranges {
+		if source[span.StartByte:span.EndByte] != "x" {
+			t.Errorf("range %+v does not read back the name", span)
+		}
+	}
+	for name, want := range map[string]int{"match": 1, "case": 1, "type": 1, "_": 1, "if": 0, "DASH": 0, "f": 0, "r": 1} {
+		if got, _ := readPythonOccurrences(t.Context(), []byte(source), name); len(got.Ranges) != want {
+			t.Errorf("%s: %d ranges, want %d", name, len(got.Ranges), want)
+		}
+	}
+}
+
+func TestPythonOccurrencesSkipWhatTheyCannotRead(t *testing.T) {
+	for source, want := range map[string]string{
+		"x = 'open\n":         "syntax-error",
+		"x = (\n":             "syntax-error",
+		"def f(:\n  x\n":      "syntax-error",
+		"if x:\n    x\n  x\n": "syntax-error",
+		"print x\n":           "syntax-error",
+		"x = t'{x}'\n":        "syntax-error",
+		"try:\n    pass\nexcept A, B:\n    pass\n": "syntax-error",
+		"raise E, \"m\"\n":                         "syntax-error",
+		"def f((a, b)):\n    pass\n":               "syntax-error",
+		"x = 0777\n":                               "syntax-error",
+		"x = 10L\n":                                "syntax-error",
+		"x = 1 <> 2\n":                             "syntax-error",
+		"x = ur\"a\"\n":                            "syntax-error",
+		"x = b\"é\"\n":                             "syntax-error",
+		"x = 1\n    y = 2\n":                       "syntax-error",
+		"  x = 1\n":                                "syntax-error",
+		"if x:\ny = 1\n":                           "syntax-error",
+		"if x:\n":                                  "syntax-error",
+		"def f(a=1, b):\n    pass\n":               "syntax-error",
+		"x = lambda a=1, b: a\n":                   "syntax-error",
+		"# coding: latin-1\nx = 1\n":               "unreadable",
+		"x = '\xff'\n":                             "unreadable",
+	} {
+		if got, reason := readPythonOccurrences(t.Context(), []byte(source), "x"); got != nil || reason != want {
+			t.Errorf("%q: result %+v, reason %q, want %q", source, got, reason, want)
+		}
+	}
+	files := fstest.MapFS{"a.py": {Data: []byte("x = 1\n")}, "b.pyi": {Data: []byte("x: int\n")}, "c.py": {Data: []byte("x = (\n")}}
+	got := ReadOccurrences(t.Context(), files, "x", TreeOptions{})
+	if len(got.Files) != 2 || got.Files[0].Dialect != "python" ||
+		!reflect.DeepEqual(got.Skipped, []TreeSkip{{Path: "c.py", Reason: "syntax-error"}}) {
+		t.Fatalf("tree read: %+v", got)
+	}
+}
+
+func TestPythonOccurrencesReadTheNeighborsOfRefusedForms(t *testing.T) {
+	for _, source := range []string{
+		"try:\n    pass\nexcept (A, B) as e:\n    pass\n",
+		"raise E(1, 2) from x\n",
+		"x = 00 + 0_0 + 09.5 + 0777j + 1_000 + 0x_F + 1. + .5 + 1if x else 2\n",
+		"x = b\"a\" if\"é\" else rb'b'\n",
+		"def f(a, /, b=1, *, c, d=2, **e):\n    pass\n",
+		"def f(a=1, *x: int, b): return lambda c=1, *, d: d\n",
+		"class A:  # c\n\n    # c\n    x = y[1:\n2]\n    if x: pass\n",
+		"match x:\n    case\"a\":\n        pass\n",
+	} {
+		if _, reason := readPythonOccurrences(t.Context(), []byte(source), "x"); reason != "" {
+			t.Errorf("%q: skipped as %s", source, reason)
 		}
 	}
 }

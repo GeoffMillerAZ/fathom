@@ -84,7 +84,7 @@ func TestLX55OccurrencesUsesExplicitLexicalOutput(t *testing.T) {
 	const literalPath = "feature[one]/sample#(copy).go"
 	write(t, root, literalPath, "package a\n//line generated.go:700\nvar copy = \"sample\" // sample\nfunc sample() {}\n")
 	write(t, root, "broken.go", "package a\nvar bad = \"unterminated\n")
-	write(t, root, "second.py", "sample = 1\n")
+	write(t, root, "second.rb", "sample = 1\n")
 	out, stderr, code := runCmd(t, "occurrences", "-root", root, "sample")
 	if code != 1 || stderr == "" {
 		t.Fatalf("partial lexical read exit %d: %s", code, stderr)
@@ -111,7 +111,7 @@ func TestLX55OccurrencesUsesExplicitLexicalOutput(t *testing.T) {
 	}
 	if summary.FilesRead != 1 || summary.FilesSkipped != 2 || len(summary.Skipped) != 2 ||
 		summary.Skipped[0].Path != "broken.go" || summary.Skipped[0].Reason != "unreadable" ||
-		summary.Skipped[1].Path != "second.py" || summary.Skipped[1].Reason != "unmeasured-dialect" {
+		summary.Skipped[1].Path != "second.rb" || summary.Skipped[1].Reason != "unmeasured-dialect" {
 		t.Fatalf("wrong scope disclosure: %+v", summary)
 	}
 	if _, _, code := runCmd(t, "occurrences"); code != 2 {
@@ -122,7 +122,7 @@ func TestLX55OccurrencesUsesExplicitLexicalOutput(t *testing.T) {
 func TestLX55OccurrencesReportsUnmeasuredFilesWithoutFailingTheGoRead(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "a.go", "package a\nvar name = 1\n")
-	write(t, root, "other.py", "name = 1\n")
+	write(t, root, "other.rb", "name = 1\n")
 	out, stderr, code := runCmd(t, "occurrences", "-root", root, "name")
 	if code != 0 || stderr != "" || !strings.Contains(out, `"reason":"unmeasured-dialect"`) {
 		t.Fatalf("mixed lexical read exit %d, output %q, error %q", code, out, stderr)
@@ -175,5 +175,27 @@ func TestLX55OccurrencesRetainRangesAcrossInvalidUTF8(t *testing.T) {
 	}
 	if summary.FilesRead != 2 || summary.FilesSkipped != 0 || len(summary.Skipped) != 0 {
 		t.Fatalf("invalid-byte summary: %+v", summary)
+	}
+}
+
+func TestPythonOccurrencesRowsAndSkips(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.py", "name = f'name {name}'  # name\n")
+	write(t, root, "b.py", "name = (\n")
+	out, stderr, code := runCmd(t, "occurrences", "-root", root, "name")
+	if code != 1 || stderr == "" {
+		t.Fatalf("partial Python read exit %d: %s", code, stderr)
+	}
+	if err := validateRows(validator(t, "occurrences"), out); err != nil {
+		t.Fatal(err)
+	}
+	var first occurrenceFileRow
+	line, rest, _ := strings.Cut(out, "\n")
+	if err := json.Unmarshal([]byte(line), &first); err != nil {
+		t.Fatal(err)
+	}
+	if first.Dialect != "python" || len(first.Ranges) != 2 || first.CommentMatches != 1 || first.StringMatches != 1 ||
+		!strings.Contains(rest, `"path":"b.py","reason":"syntax-error"`) {
+		t.Fatalf("wrong Python rows: %q", out)
 	}
 }

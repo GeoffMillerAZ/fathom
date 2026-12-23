@@ -387,16 +387,26 @@ fathom-lang occurrences -root ./source-tree handler
 fathom-lang schema occurrences
 ```
 
-The Go lexical view emits a JSON Lines file row for each path with a
+The Go and Python lexical view emits a JSON Lines file row for each path with a
 matching identifier, comment or string. Every identifier range points
 into the authored bytes. Byte offsets start at zero. Lines and UTF-8 byte
 columns start at one. An exclusive end marks the first byte after the token.
 Comments and strings have separate counts of the written spelling.
 A string escape contributes only the bytes written in the source.
 
+Python files are `.py` and `.pyi`. A reserved keyword is never an
+identifier, and a soft keyword such as `match` is. A name inside an f-string
+replacement field is an identifier, and the literal text around it counts in
+`string_matches`. A file with a syntax error is skipped as `syntax-error`.
+The check is the pinned grammar plus rules for Python 2 forms, indentation,
+number and bytes literals and parameter defaults. It is not CPython's parser.
+Some files CPython refuses are still read, for example a positional argument
+after a keyword argument or `return` outside a function. A coding cookie other than UTF-8 and invalid
+UTF-8 are skipped as `unreadable`.
+
 Read the final summary for the number of files examined and skipped.
 Other dialects appear with reason `unmeasured-dialect`. An unreadable or
-bounded Go input returns the completed rows, a summary and exit status 1.
+bounded input returns the completed rows, a summary and exit status 1.
 The Go SDK equivalent is `view.ReadOccurrences`.
 
 A lexical match can appear in multiple scopes and syntactic roles. Use

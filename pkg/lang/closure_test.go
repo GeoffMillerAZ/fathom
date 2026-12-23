@@ -203,6 +203,8 @@ func TestViewClosure(t *testing.T) {
 	for _, imp := range strings.Fields(string(out)) {
 		switch imp {
 		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage,
+			// pkg/lang already links it. It holds the Python name scanner.
+			"github.com/geoffmilleraz/fathom/internal/extractor",
 			"github.com/hashicorp/hcl/v2", "github.com/hashicorp/hcl/v2/hclsyntax", "github.com/zclconf/go-cty/cty",
 			"github.com/pelletier/go-toml/v2", "github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3":
 			continue

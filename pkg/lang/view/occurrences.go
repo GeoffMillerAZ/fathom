@@ -41,17 +41,20 @@ type OccurrenceTreeResult struct {
 const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go
-// sources and reports files outside its lexical scope as skips. The tree
-// uses the same inventory, time and data bounds as ReadTree.
+// and Python sources and reports files outside its lexical scope as skips.
+// The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	skipFile := func(name string) string {
-		if path.Ext(name) != ".go" {
+		if occurrenceDialect(name) == "" {
 			return SkipUnmeasuredDialect
 		}
 		return ""
 	}
 	scanned := scanTree(ctx, fsys, opts, skipFile, func() (treeReader[OccurrenceResult], func(), error) {
-		return func(_ context.Context, file lang.File) (*OccurrenceResult, string) {
+		return func(ctx context.Context, file lang.File) (*OccurrenceResult, string) {
+			if occurrenceDialect(file.Path) == "python" {
+				return readPythonOccurrences(ctx, file.Src, name)
+			}
 			result, err := readGoOccurrences(file.Src, name)
 			if err != nil {
 				return nil, "unreadable"
@@ -64,10 +67,20 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 	}
 	for _, file := range scanned.files {
 		if file.result != nil {
-			result.Files = append(result.Files, OccurrenceFile{Path: file.path, Dialect: "go", OccurrenceResult: *file.result})
+			result.Files = append(result.Files, OccurrenceFile{Path: file.path, Dialect: occurrenceDialect(file.path), OccurrenceResult: *file.result})
 		}
 	}
 	return result
+}
+
+func occurrenceDialect(name string) string {
+	switch path.Ext(name) {
+	case ".go":
+		return "go"
+	case ".py", ".pyi":
+		return "python"
+	}
+	return ""
 }
 
 func readGoOccurrences(source []byte, name string) (OccurrenceResult, error) {
