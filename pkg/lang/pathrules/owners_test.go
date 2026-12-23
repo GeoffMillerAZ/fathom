@@ -45,6 +45,13 @@ func checkOwners(t *testing.T, file string, want map[string]string) {
 	}
 }
 
+// A pattern ending in "**/" names directories, as in git, so a file directly
+// in the directory before it is not owned.
+func TestMatchOwnersTrailingDoubleStarSlash(t *testing.T) {
+	checkOwners(t, "/foo/**/ @a\n", map[string]string{"foo/x": "no-rule", "foo/sub/y": "owned 01 handle@a", "foo/s/t/y": "owned 01 handle@a"})
+	checkOwners(t, "/**/ @a\n", map[string]string{"x": "no-rule", "d/x": "owned 01 handle@a"})
+}
+
 // Every pattern of GitHub's CODEOWNERS documentation, with owners and paths of our own.
 func TestMatchOwnersDocumentationExamples(t *testing.T) {
 	checkOwners(t, "*       @a @b\n", map[string]string{"x/y.c": "owned 01 handle@a handle@b"})

@@ -169,6 +169,9 @@ func matchSegments(ps, xs []string, dirOnly, cascade bool) bool {
 	}
 	if ps[0] == "**" {
 		if len(ps) == 1 {
+			if dirOnly {
+				return len(xs) > 1 // "docs/**/": the directories inside, so not a file directly in docs
+			}
 			return len(xs) > 0 // "docs/**": everything inside
 		}
 		for i := 0; i <= len(xs); i++ {
