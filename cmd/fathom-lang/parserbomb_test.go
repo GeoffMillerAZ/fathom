@@ -136,12 +136,16 @@ func TestParserBomb(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			write(t, root, name, src)
 			start := time.Now()
-			deadline := "5s"
-			if name == "balanced.js" {
+			deadline, bound := "5s", 15*time.Second
+			switch name {
+			case "balanced.js":
 				deadline = "1s" // well under what the read takes, so a fast machine still passes it
+			case "deep.tf":
+				// The memory cap must end this read, and a slow machine needs more than 5s to reach it.
+				deadline, bound = "60s", 75*time.Second
 			}
 			files, code, raw, stderr := runBatch(t, "-root", root, "-deadline", deadline, "-max-memory", "512MiB", name, "after.go")
-			if took := time.Since(start); took > 15*time.Second {
+			if took := time.Since(start); took > bound {
 				t.Errorf("%s took %v", name, took)
 			}
 			if code != 0 || len(files) != 2 || files[0].Result == nil || files[1].Result == nil {
@@ -169,7 +173,7 @@ func TestParserBomb(t *testing.T) {
 				t.Errorf("%s did not end on the read deadline: skipped=%q, %d notes", name, skipped, len(r.Notes))
 			}
 			if name == "deep.tf" && (len(r.Notes) != 1 || !strings.Contains(r.Notes[0], "passed its memory limit of 536870912 bytes")) {
-				t.Errorf("%s did not end on the child's memory cap: %d notes", name, len(r.Notes))
+				t.Errorf("%s did not end on the child's memory cap: %q", name, r.Notes)
 			}
 			if after := files[1].Result; after.Incomplete || len(after.Symbols) != 1 {
 				t.Errorf("the file after %s did not read: %+v", name, files[1])
