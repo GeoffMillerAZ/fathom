@@ -8,6 +8,8 @@ import (
 	"go/token"
 	"io/fs"
 	"path"
+	"strconv"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -54,11 +56,14 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 // references of expressions, and a name is scoped to the directory of its file. A context name such
 // as secrets.X or needs.J.outputs.O also matches the expressions of GitHub Actions workflows and
 // action files, without case.
+// Go files are skipped for a dotted name, which no Go identifier can equal.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	asContext := actionsName(name)
-	skipFile := func(name string) string {
-		if searchedDialect(name, asContext) == "" {
+	dotted := strings.Contains(name, ".")
+	skipFile := func(file string) string {
+		// A Go identifier holds no dot, so a dotted name cannot be searched there.
+		if dialect := searchedDialect(file, asContext); dialect == "" || dialect == "go" && dotted {
 			return SkipUnmeasuredDialect
 		}
 		return ""
@@ -140,7 +145,15 @@ func readGoOccurrences(source []byte, name string) (OccurrenceResult, error) {
 		case token.COMMENT:
 			out.CommentMatches += spellingCount(string(text), name)
 		case token.STRING:
-			out.StringMatches += spellingCount(string(text), name)
+			literal := string(text)
+			// An interpreted string is counted in its value, where an escape
+			// is the character it encodes. A raw string is counted as written.
+			if literal[0] == '"' {
+				if value, err := strconv.Unquote(literal); err == nil {
+					literal = value
+				}
+			}
+			out.StringMatches += spellingCount(literal, name)
 		}
 	})
 	if err != nil {

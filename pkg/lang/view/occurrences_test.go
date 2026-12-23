@@ -20,7 +20,7 @@ func TestLX55GoOccurrencesRetainAuthoredRanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := OccurrenceResult{
-		CommentMatches: 2, StringMatches: 2,
+		CommentMatches: 2, StringMatches: 3,
 		Ranges: []lang.SourceRange{
 			{StartByte: 24, EndByte: 29, Line: 2, Col: 6, EndLine: 2, EndCol: 11},
 			{StartByte: 34, EndByte: 39, Line: 2, Col: 16, EndLine: 2, EndCol: 21},
@@ -158,5 +158,28 @@ func TestPythonOccurrencesReadTheNeighborsOfRefusedForms(t *testing.T) {
 		if _, reason := readPythonOccurrences(t.Context(), []byte(source), "x"); reason != "" {
 			t.Errorf("%q: skipped as %s", source, reason)
 		}
+	}
+}
+
+func TestGoOccurrencesStringEscapesEndNoWord(t *testing.T) {
+	source := []byte("package p\nvar s = \"a\\nfoo\\tfoo\" // foo\n")
+	got, err := readGoOccurrences(source, "foo")
+	if err != nil || got.StringMatches != 2 || got.CommentMatches != 1 {
+		t.Fatalf("occurrences = %+v, error %v", got, err)
+	}
+	source = []byte("package p\nvar s = \"\\x41foo \\u00e9foo \\U0001F600foo \\101foo \\\"foo \\\\nfoo\"\nvar r = `\\nfoo`\n")
+	for name, want := range map[string]int{"foo": 2, "nfoo": 2, "Afoo": 2, "x41foo": 0} {
+		if got, err := readGoOccurrences(source, name); err != nil || got.StringMatches != want {
+			t.Errorf("%s: occurrences = %+v, error %v, want %d", name, got, err, want)
+		}
+	}
+}
+
+func TestGoOccurrencesSkipDottedNames(t *testing.T) {
+	files := fstest.MapFS{"a.go": {Data: []byte("package a\nfunc f() { fmt.Println() }\n")}}
+	got := ReadOccurrences(t.Context(), files, "fmt.Println", TreeOptions{})
+	if got.FilesRead != 0 || len(got.Files) != 0 ||
+		!reflect.DeepEqual(got.Skipped, []TreeSkip{{Path: "a.go", Reason: SkipUnmeasuredDialect}}) {
+		t.Fatalf("dotted name on Go = %+v", got)
 	}
 }
