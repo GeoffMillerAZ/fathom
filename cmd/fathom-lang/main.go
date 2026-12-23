@@ -21,12 +21,13 @@
 //	fathom-lang review [-old-label L] [-new-label L] [-graph] OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+//	fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
 //	fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE]
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang occurrences [-root DIR] NAME
-//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
+//	fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|
 //	    occurrences|annotate|dialects|keys]
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
@@ -104,13 +105,14 @@ const usage = `usage:
   fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE] PATH[#KEY]...
+  fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
   fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                      [-max-memory SIZE]
   fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                     [-max-memory SIZE] A B
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang schema [extract|rows|at|window|outline|links|inventory|check|find|facts|closure|
-                      closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys]
+                      closure-go-packages|closure-rows|cycles|paths|deps|deps-rows|deps-tree|needs|needs-target|occurrences|annotate|dialects|keys]
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -250,7 +252,8 @@ fathom-lang closure, cycles and paths (provisional) answer graph questions over 
 PATH or PATH#KEY (a symbol) along dependency arcs, or with -reverse to what depends on it, and prints the reached
 set as JSON (or Graphviz DOT with -format dot). Its set is a lower bound unless "complete" is true: every stopper is
 a node whose arcs the reader could not see, with the code that says why. closure -rows (provisional) prints
-node, arc, stopper and coverage rows as JSON Lines. In reverse only a stop that may name a tree
+node, arc, stopper and coverage rows as JSON Lines. closure -reverse -go-packages (provisional) prints the Go
+packages a change to a Go file can reach, from the written imports of every Go file. In reverse only a stop that may name a tree
 file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order.
 -deps-kinds picks the deps edge kinds (default import, embed, build-input; config-ref, include and exec are
 opt-in), and every answer states the kinds followed. Forward dependency-only closure with import and optional

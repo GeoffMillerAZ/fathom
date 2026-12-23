@@ -19,6 +19,7 @@ const closureUsage = `usage:
                       [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE]
                       [-go-config GOOS/GOARCH/cgo0|cgo1] PATH[#KEY]...
   fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...
+  fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
 
 Walk the dependency graph of the tree from each PATH (or PATH#KEY, a symbol) and
 print the reached set as JSON, or as Graphviz DOT with -format dot. The set is a
@@ -95,6 +96,20 @@ read into that package. A name two places declare, a longer required Go module
 that covers the import, a manifest nobody could read, a missing Go package
 directory and a Cargo name another root declares (ecosystem-unmeasured) are
 unresolved-alias stops, never arcs. -go-config does not apply.
+
+-go-packages (provisional, with -reverse) prints which Go package folders a
+change to each FILE.go can reach (schema closure-go-packages). Arcs come from
+the written imports of every Go file, tests and build-tagged files included, so
+the answer covers every build. "build_tagged" marks an arc whose file a build
+can leave out, and "test" one that a test file writes. A package with
+"test_only" is reached only in its tests, and the walk ends there. A README or a
+file of another language stops nothing. "complete" is false while a Go file is
+unread or its imports do not parse, or while a replace, a workspace or a vendor
+folder may move an import to a reached folder. Each stopper says which. The
+claim is module mode over written imports. It leaves out external modules that
+import back into the tree, a go.work or a replace above the tree root, and Go
+files read or embedded as data. An import that another module of the tree takes
+at a required version is no arc. Only -root applies beside it.
 `
 
 type closureReport struct {
@@ -198,6 +213,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	format := flags.String("format", "json", "json or dot")
 	goConfig := flags.String("go-config", "", "Go build configuration: GOOS/GOARCH/cgo0 or cgo1")
 	rows := flags.Bool("rows", false, "print JSON Lines graph rows (provisional)")
+	goPackages := flags.Bool("go-packages", false, "with -reverse, print the Go packages a Go file can reach (provisional)")
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
 	}
@@ -210,6 +226,8 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		return usageError{fmt.Errorf("-format %q: want json or dot", *format)}
 	case *rows && *format == "dot":
 		return usageError{errors.New("-rows does not apply to -format dot")}
+	case *goPackages:
+		return cmdClosureGoPackages(ctx, flags, *reverse, *common.roots, out)
 	}
 	run, err := common.run()
 	if err != nil {

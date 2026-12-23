@@ -440,7 +440,7 @@ Trust a dialect for a question when its capability for that question is `proven`
 fathom-lang schema inventory
 ```
 
-The names `fathom-lang schema` prints are `at`, `check`, `closure`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
+The names `fathom-lang schema` prints are `at`, `check`, `closure`, `closure-go-packages`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
 
 **Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
 
@@ -566,6 +566,18 @@ the walk follows only the requested kinds. A directory whose membership depends
 on a dotted build tag keeps its stopper.
 
 **Unknown here.** Never conclude "nothing depends on this" or "this loads nothing else" from a set with `complete` false. Exit 0 means the question was answered, complete or not. Exit 1 says the tree read was incomplete or a seed was never read.
+
+### Which Go packages a change to a Go file can reach
+
+`closure -reverse -go-packages` (provisional) walks package folders and reads the written imports of every Go file.
+
+```sh recipe=closure-go-packages
+fathom-lang closure -reverse -go-packages pkg/a.go
+```
+
+`packages` lists `pkg` itself and `cmd/app`, `cmd/tool` and `svc`, and `complete` is true although the tree holds YAML, Terraform and a `Dockerfile`. A package with `test_only` true is reached only in its tests. An arc with `build_tagged` true comes from a file that some builds leave out.
+
+**Unknown here.** When `complete` is false, test everything or read the `stoppers`: each names the Go file, `go.mod`, replace, workspace or vendor folder that could hide a dependent. The answer covers imports. A test that reads a Go file as data, and an external module that imports back into the tree, are outside it.
 
 ### The same walk as rows, for recursive SQL
 
@@ -746,6 +758,18 @@ d=$(mktemp -d) && mkdir -p "$d/lib/core" "$d/lib/docs" && printf 'module example
 The report counts two files and 49 bytes. The first directory, `lib/core`, has an `import` proof with one step from `main.go`. The second, `lib/docs`, has a declared file under the exact reason `read by people`. The Go package row lists `Idle` and `Run` as declared. One consumer file writes `Run`, giving a written share of one half. Refused files make the written list a lower bound. Symbolic links have their own count. An unproven check reports `"withheld": "unproven"`. The recipe prints the JSON and validates it against `fathom-lang schema needs`.
 
 **Unknown here.** Only `complete` true makes the kept set a sufficient one, and it is read only inside a narrowed set: no `-consumer` flag, no native file in a needed directory, no `replace` line in `go.mod`, and no `go.work` file or `vendor/` directory at the root. Anything else is an `outside-complete-set` stopper with its reason in `detail`, next to the other causes (`U1` to `U7`, `no-module-file`, `widen-incomplete`) listed in the schema. Complete covers the tree: a module in `outside_modules` is not read, so a package of it that imports this module back is not seen, and a `go.work` above the root or one named by `GOWORK` is not read either. `-on-unknown widen` keeps the smallest unit that holds every possible target, listed in `kept_without_proof`, never as proof. Exit 0 means complete, 1 means a stopper fired.
+
+### Which tree files one TypeScript or JavaScript file needs
+
+`needs -target` (provisional) lists the files a target needs, each with its reason and one shortest chain.
+
+```sh recipe=needs-target
+d=$(mktemp -d) && printf '{"name":"x"}\n' > "$d/package.json" && printf "import './b.js';\n" > "$d/a.js" && printf 'export {};\n' > "$d/b.js" && fathom-lang needs -root "$d" -target a.js; code=$?; rm -rf "$d"; exit $code
+```
+
+`set` is `complete`, `files` holds what `a.js` needs, and the output validates against `fathom-lang schema needs-target`.
+
+**Unknown here.** When `set` is `unproven`, `files` is a lower bound and each of the `stoppers` says why. Exit 1.
 
 ## 27. Find exact identifier spellings
 

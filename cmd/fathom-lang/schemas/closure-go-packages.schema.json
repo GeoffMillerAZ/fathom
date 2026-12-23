@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/closure-go-packages.schema.json",
+  "title": "fathom-lang closure -reverse -go-packages (provisional)",
+  "description": "The Go package folders a change to the seed files can reach through written imports, over every build in module mode. The set is a lower bound unless complete is true. A stopper names a file or folder that could hide a dependent. The claim leaves out external modules that import back into the tree, a go.work or a replace above the tree root, and Go files read or embedded as data.",
+  "type": "object",
+  "properties": {
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Package"
+      }
+    },
+    "arcs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Arc"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stopper"
+      }
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "seeds",
+    "packages",
+    "arcs",
+    "complete",
+    "stoppers",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "reader_identity": {
+          "$ref": "#/$defs/ReaderIdentity"
+        },
+        "binary_digest": {
+          "type": "string"
+        },
+        "binary_digest_unknown": {
+          "type": "string"
+        },
+        "trees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProvenanceTree"
+          }
+        }
+      },
+      "required": [
+        "reader_identity",
+        "trees"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderIdentity": {
+      "type": "object",
+      "properties": {
+        "library_version": {
+          "type": "string"
+        },
+        "capability_matrix_digest": {
+          "type": "string"
+        },
+        "catalog_digest": {
+          "type": "string"
+        },
+        "options_digest": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProvenanceTree": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tree_digest": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProvenanceInput"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProvenanceInput": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "path_unknown": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Package": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "import_path": {
+          "type": "string",
+          "description": "Empty when no go.mod in the tree names the folder."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test_only": {
+          "type": "boolean",
+          "description": "Only the tests of the folder are reached."
+        }
+      },
+      "required": [
+        "path",
+        "import_path",
+        "depth",
+        "test_only"
+      ],
+      "additionalProperties": false
+    },
+    "Arc": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test": {
+          "type": "boolean"
+        },
+        "build_tagged": {
+          "type": "boolean",
+          "description": "A build constraint, a target file name or an import of C can keep the file out of a build."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "file",
+        "line",
+        "test",
+        "build_tagged"
+      ],
+      "additionalProperties": false
+    },
+    "Stopper": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "unread-seed",
+            "unread-path",
+            "unread-go-file",
+            "unparsed-go-file",
+            "unread-go-mod",
+            "unread-go-work",
+            "no-module",
+            "standard-name",
+            "replace",
+            "workspace",
+            "vendor",
+            "relative-import"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to": {
+          "type": "string",
+          "description": "The folder the import may name. Empty when the stop has no single target."
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "path",
+        "line",
+        "to",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,887 @@
+{
+ "pool_sha256": "76ac10a343dc459312617aa8e47a1fbea02072873f95c6b4095a894c410e22f6",
+ "go": "go1.27.4",
+ "builds": [
+  "linux/0",
+  "linux/1",
+  "darwin/0",
+  "darwin/1",
+  "windows/0",
+  "windows/1"
+ ],
+ "summary": {
+  "pairs": 84,
+  "complete": 84,
+  "complete_with_five_dependents": 45,
+  "complete_with_missing": 0,
+  "complete_with_extra": 5,
+  "complete_with_unexplained_extra": 0,
+  "complete_with_test_only_differs": 0,
+  "native_dependents": 1211,
+  "missing_dependents": 0
+ },
+ "pairs": [
+  {
+   "repo": "cobra",
+   "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "a97f9fd47b290016526c8af2dac0531fea5cd773",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "24ada7fe71e3a3a8741dd52e0a7fc3b97450535a",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "8cb30f9ca53a004a6fe88c5cfcc79ac7b24fc638",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "ab5cadcc1bbe224b329726fc5f8b99d6f93e9805",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "4ba5566f5704a9c0d205e1ef3efc4896156d33fa",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "41b26ec8bb59dfba580f722201bf371c4f5703dd",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "611e16c322e3b0413a9ba4e489fcd98ef904e406",
+   "seeds": 5,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "09d5664f34e3f7571560e48ccb74c8904b671e87",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "6c3c1163c6df19860515103199e880122ba49e80",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "01ffff4eca5a08384ef2b85f39ec0dac192a5f7b",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "0745e5576205cd05fada5bb2e01500d97e1a04be",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "d1e9d85fcf592461f3bc2f4b6d5e140c4c0aabf8",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "85196307501d10f7723712ca0b81e37a1c2e7bf8",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "5a138f143f25d616c6c195356a6560ed4fbbfdd4",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "5bef9d8d87ad1a1c73e74361bad9e38b3469a58e",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "511af59cb3602540a636d8f5ed52f09e60804ce1",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "756ba6dad61458cbbf7abecfc502d230574c57d2",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "371ae25d2c82e519feb48c82d142e6a696fd06dd",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "e94f6d0dd9a5e5738dca6bce03c4b1207ffbc0ec",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "8003b74a10ef0d0d84fe3c408d3939d86fdeb210",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "5c2c1d627d35a00153764a3d37400efc66eaca1c",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "6b5f577ebce858ee70fcdd1f062ea3af4b1c03ab",
+   "seeds": 5,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "bd914e58d69d65e494b45bdb40e90ca816b92fcc",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cobra",
+   "commit": "1f80fa2e23cc550c131e8a54dc72d11b265c6fcf",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 1,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "69fff52026428c0130d812037573b5c9cc0e77bb",
+   "seeds": 10,
+   "complete": true,
+   "reader_dependents": 17,
+   "native_dependents": 15,
+   "arcs": 31,
+   "build_tagged_arcs": 2,
+   "extra": [
+    "acceptance",
+    "pkg/cmd/attestation/verify"
+   ]
+  },
+  {
+   "repo": "cli",
+   "commit": "0c8591064dec9ed95d7fba10a9decb5fff1ee605",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 7,
+   "native_dependents": 6,
+   "arcs": 15,
+   "build_tagged_arcs": 1,
+   "extra": [
+    "acceptance"
+   ]
+  },
+  {
+   "repo": "cli",
+   "commit": "9b8cd7babd342a0a295d92078ef960cbc3cb0c2a",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "31bff5b5a8020b684566c73e2618fc65b3b8daa4",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 11,
+   "native_dependents": 10,
+   "arcs": 66,
+   "build_tagged_arcs": 1,
+   "extra": [
+    "acceptance"
+   ]
+  },
+  {
+   "repo": "cli",
+   "commit": "d4c70009bffb0e7cb4521f56fa0d7d55de9ee299",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 4,
+   "arcs": 7,
+   "build_tagged_arcs": 1,
+   "extra": [
+    "acceptance"
+   ]
+  },
+  {
+   "repo": "cli",
+   "commit": "34d7ef7a0efb07b5be163d971c97df0c64655abd",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 9,
+   "native_dependents": 9,
+   "arcs": 23,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "9a0a7d427e8c2bd6f9bb785bc92b01b3d1045796",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 9,
+   "native_dependents": 9,
+   "arcs": 23,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "192f57ef429b4e89937c87dcbd330520730d4a3a",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "8305a49c3f7d5331d662c72e9956219fcfe37eae",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 9,
+   "native_dependents": 9,
+   "arcs": 23,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "91eb34011c1904c16c0c9ac93471a7f0e81e32a8",
+   "seeds": 6,
+   "complete": true,
+   "reader_dependents": 119,
+   "native_dependents": 119,
+   "arcs": 161,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "c81ccab4b8bb1ef1c774f4ba9851e9dcb11fa5e7",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "1886fb46aba416e01e5b6ab43fc8e744342d8fb1",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 3,
+   "native_dependents": 3,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "18d58b8d84bf1998dd3a0c6a292690069cf9d6b8",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 6,
+   "native_dependents": 6,
+   "arcs": 11,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "ab34d868aa8d99fc33eedcbf5ad64122aa814a34",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "658f125ab365af7e442ddf58542cf47af1684a17",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 10,
+   "native_dependents": 10,
+   "arcs": 35,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "fd51a6930832d7bbc61ad6b8d56ab67b99f3fc39",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 194,
+   "native_dependents": 194,
+   "arcs": 847,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "a81a1f7e906ef3666ef3913efd1232afea634bd4",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "f972050dc92c435c75b6ae7559592bfe28fa3dbd",
+   "seeds": 8,
+   "complete": true,
+   "reader_dependents": 6,
+   "native_dependents": 6,
+   "arcs": 23,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "c572383bda78534ec4fa41939e0a0db8531887fe",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 9,
+   "native_dependents": 9,
+   "arcs": 23,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "f647131e1d19da4d470cfeb5e936589e12e42960",
+   "seeds": 6,
+   "complete": true,
+   "reader_dependents": 12,
+   "native_dependents": 12,
+   "arcs": 32,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "cd5562f5ac6e14bf905b1ffc3fe8bcc8a6fe9b2a",
+   "seeds": 5,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "8d0518645f309d5ceec8eab9663299e4b75f33b4",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "08a5589abe296482fc439df1c08a1ba36c1ec809",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 4,
+   "native_dependents": 4,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "105bafd2ec2d4f73f9b48bd7d0a00a8ddaad16b6",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 14,
+   "native_dependents": 14,
+   "arcs": 32,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "140edf7327beb9af5a51ee6975fed08648dca9e1",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 199,
+   "native_dependents": 199,
+   "arcs": 1034,
+   "build_tagged_arcs": 4
+  },
+  {
+   "repo": "cli",
+   "commit": "1d382306755effa57f9ff4a6a814f6def4a6bba4",
+   "seeds": 146,
+   "complete": true,
+   "reader_dependents": 113,
+   "native_dependents": 113,
+   "arcs": 953,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "cli",
+   "commit": "c9e8fd6c64f9030366990b5ce14ae2675226defd",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "6f350827d27d7dea21c8f4c8dab5f816d72cf253",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "7c4e45cc9dd39764a7d11ae206dd011c885d2759",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 4,
+   "native_dependents": 4,
+   "arcs": 6,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "7d432bcd3aade1d3e06837052fe7d228138f60cb",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "93113e12ea6fe5f19005aa5a724dcd12fb2fcab9",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 12,
+   "native_dependents": 12,
+   "arcs": 20,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "28c4d3075b5916acdb6974a7e4f5c49d2c274a86",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 4,
+   "native_dependents": 4,
+   "arcs": 6,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "63640b16a72f4752e7642e0b6bd8639b6b564183",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 9,
+   "native_dependents": 9,
+   "arcs": 48,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "cli",
+   "commit": "e30dd40c9ef3f9f6c797520f5b471d1d321b9400",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 7,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "f1719fa1d4e56303f608031fb809c6e8b7b945b8",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 1,
+   "native_dependents": 1,
+   "arcs": 1,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "4c7377f543aa1e656ea6a68aca2e254a43eb4d45",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "146080186d963e1b91a90b3d047b3bd30e052f83",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "c94101d023462a0657b2ced8a3334fc69d1c0f80",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 13,
+   "native_dependents": 13,
+   "arcs": 52,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "prometheus",
+   "commit": "c2b86775b6f51fe4383f0e6b6a3f460a88263f99",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 7,
+   "native_dependents": 7,
+   "arcs": 22,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "583bc01cc9f37bed237880083d44cab0d01e056a",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 15,
+   "native_dependents": 15,
+   "arcs": 68,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "prometheus",
+   "commit": "3239723098143242b6ab5419e88e2e9ff75ba14e",
+   "seeds": 10,
+   "complete": true,
+   "reader_dependents": 46,
+   "native_dependents": 46,
+   "arcs": 877,
+   "build_tagged_arcs": 7
+  },
+  {
+   "repo": "prometheus",
+   "commit": "f6ca7145ca2ffe8bdd81e373657c740544abc5ac",
+   "seeds": 5,
+   "complete": true,
+   "reader_dependents": 14,
+   "native_dependents": 14,
+   "arcs": 52,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "prometheus",
+   "commit": "0e682a70a6819838cbc36fe9f51f144c8bbdb674",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 19,
+   "native_dependents": 19,
+   "arcs": 135,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "prometheus",
+   "commit": "8a1086a128f5b02143c2cea4a3301242b6854646",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 13,
+   "native_dependents": 13,
+   "arcs": 52,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "prometheus",
+   "commit": "b0649e08c4391c68009266779154adc72085d8cc",
+   "seeds": 4,
+   "complete": true,
+   "reader_dependents": 4,
+   "native_dependents": 4,
+   "arcs": 12,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "30be1483d147970ec1abd0cb0818767e2e46e20b",
+   "seeds": 8,
+   "complete": true,
+   "reader_dependents": 49,
+   "native_dependents": 49,
+   "arcs": 385,
+   "build_tagged_arcs": 1
+  },
+  {
+   "repo": "prometheus",
+   "commit": "7bb95d548cf7f0aa6fa5b76facfc8155f2ac5a4b",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 11,
+   "native_dependents": 11,
+   "arcs": 70,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "e7999528fab9a2668bfb2b6cb1394dc11c06c54c",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 0,
+   "native_dependents": 0,
+   "arcs": 0,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "a66c696530e2305566c74871d0509b9fa9c502ac",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 22,
+   "native_dependents": 22,
+   "arcs": 287,
+   "build_tagged_arcs": 2
+  },
+  {
+   "repo": "prometheus",
+   "commit": "e43f1bafca5b6cc0b0451a52fd56321f1c1350b0",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 11,
+   "native_dependents": 11,
+   "arcs": 70,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "b2eb2bc98930080822d62bf2f44003bb77dd31e3",
+   "seeds": 3,
+   "complete": true,
+   "reader_dependents": 45,
+   "native_dependents": 45,
+   "arcs": 866,
+   "build_tagged_arcs": 7
+  },
+  {
+   "repo": "prometheus",
+   "commit": "b8d19543b8ddaac0c528f73db308a5771d423304",
+   "seeds": 14,
+   "complete": true,
+   "reader_dependents": 28,
+   "native_dependents": 28,
+   "arcs": 537,
+   "build_tagged_arcs": 3
+  },
+  {
+   "repo": "prometheus",
+   "commit": "1174b0ce4f1f302b96bc0dcc1112e142801b5eb1",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 15,
+   "native_dependents": 8,
+   "arcs": 95,
+   "build_tagged_arcs": 1,
+   "extra": [
+    "model/rulefmt",
+    "promql",
+    "promql/promqltest",
+    "promql/promqltest/cmd/migrate",
+    "rules",
+    "template",
+    "util/httputil"
+   ]
+  },
+  {
+   "repo": "prometheus",
+   "commit": "1193e6389694b7e4c2c3e613d927e9a092ddfe00",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 11,
+   "native_dependents": 11,
+   "arcs": 70,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "5087a258481215c468de2027862ddbbaa35e4d5a",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 9,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "cefefc689766827a8c933e3181e9dd548656e71a",
+   "seeds": 7,
+   "complete": true,
+   "reader_dependents": 21,
+   "native_dependents": 21,
+   "arcs": 294,
+   "build_tagged_arcs": 2
+  },
+  {
+   "repo": "prometheus",
+   "commit": "d99f8dacc4c13368583759ea260327af30c50f62",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 6,
+   "native_dependents": 6,
+   "arcs": 10,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "4aa8941eb186264e570ee76eda8b23ff8989abc5",
+   "seeds": 2,
+   "complete": true,
+   "reader_dependents": 5,
+   "native_dependents": 5,
+   "arcs": 6,
+   "build_tagged_arcs": 0
+  },
+  {
+   "repo": "prometheus",
+   "commit": "ae00fd45abb8e2e3f0a75cef8f4c8c43f33832cd",
+   "seeds": 1,
+   "complete": true,
+   "reader_dependents": 23,
+   "native_dependents": 23,
+   "arcs": 331,
+   "build_tagged_arcs": 2
+  }
+ ]
+}

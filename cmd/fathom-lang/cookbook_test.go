@@ -402,7 +402,7 @@ func checkOutline(t *testing.T, out string) {
 var schemaVerb = map[string]string{
 	"dialects": "dialects", "extract": "extract", "rows": "extract", "at": "at", "window": "window", "outline": "outline", "find": "find", "occurrences": "occurrences", "interface": "interface", "interface-diff": "interface",
 	"deps": "deps", "deps-rows": "deps", "deps-tree": "deps", "links": "links", "inventory": "inventory", "facts": "facts",
-	"closure": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config",
+	"closure": "closure", "closure-go-packages": "closure", "closure-rows": "closure", "cycles": "cycles", "paths": "paths", "review": "review", "needs": "needs", "needs-target": "needs", "annotate": "annotate", "check": "check", "keys": "keys", "serve": "serve", "lockfile": "lockfile", "agent-config": "agent-config",
 }
 
 // printedSchemaNames reads the names the binary accepts from the usage error of `schema` with no name.
@@ -652,6 +652,19 @@ exit "$rc"
 		"rows":         {0, "rows", "jsonl", nil},
 		"deps-rows":    {0, "deps-rows", "jsonl", nil},
 		"closure-rows": {0, "closure-rows", "jsonl", nil},
+		"closure-go-packages": {0, "closure-go-packages", "json", func(t *testing.T, out, _ string) {
+			var doc goPackageReport
+			if err := json.Unmarshal([]byte(out), &doc); err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, p := range doc.Packages {
+				got = append(got, p.Path)
+			}
+			if !doc.Complete || !slices.Equal(got, []string{"cmd/app", "cmd/tool", "pkg", "svc"}) {
+				t.Errorf("go packages %v, complete %v, stoppers %+v", got, doc.Complete, doc.Stoppers)
+			}
+		}},
 		"check-file": {0, "check", "json", func(t *testing.T, out, _ string) {
 			var doc struct {
 				Files []checkFile `json:"files"`
@@ -704,6 +717,12 @@ exit "$rc"
 		"review":                     {0, "review", "json", func(t *testing.T, out, _ string) { checkCookbookReview(t, root, out) }},
 		"extract-json":               {0, "extract", "json", func(t *testing.T, out, _ string) { checkCookbookExtractJSON(t, out) }},
 		"needs":                      {0, "needs", "json", func(t *testing.T, out, _ string) { checkCookbookNeeds(t, out) }},
+		"needs-target": {0, "needs-target", "json", func(t *testing.T, out, _ string) {
+			var r needsTargetReport
+			if err := json.Unmarshal([]byte(out), &r); err != nil || r.Set != compose.NeededComplete || len(r.Files) == 0 {
+				t.Fatalf("expected a complete needed-file list: %s (%v)", out, err)
+			}
+		}},
 		"prepare-package-record": {0, "needs", "json", func(t *testing.T, out, _ string) {
 			var r needsReport
 			if err := json.Unmarshal([]byte(out), &r); err != nil || !r.Complete || r.PackageRecord == nil || len(r.PackageRecord.SHA256) != 64 {

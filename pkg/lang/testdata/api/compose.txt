@@ -97,6 +97,63 @@ type ArcOut struct {
 }
     ArcOut is one arc of an answer.
 
+type GoPackageArc struct {
+	From        string `json:"from"`
+	To          string `json:"to"`
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	Test        bool   `json:"test"`
+	BuildTagged bool   `json:"build_tagged"`
+}
+    GoPackageArc is one written import between two package folders. File and
+    Line place it. BuildTagged says a build constraint, a target file name or an
+    import of "C" can keep the file out of a build.
+
+type GoPackageNode struct {
+	Path       string `json:"path"`
+	ImportPath string `json:"import_path"`
+	Depth      int    `json:"depth"`
+	TestOnly   bool   `json:"test_only"`
+}
+    GoPackageNode is one reached package folder. TestOnly says the change
+    reaches only the tests of the folder, so nothing that imports the folder is
+    reached through it. ImportPath is empty when no go.mod names the folder.
+
+type GoPackageReach struct {
+	Packages  []GoPackageNode `json:"packages"`
+	Arcs      []GoPackageArc  `json:"arcs"`
+	Complete  bool            `json:"complete"`
+	Stoppers  []GoPackageStop `json:"stoppers"`
+	FilesRead int             `json:"files_read"`
+	Skipped   []view.TreeSkip `json:"skipped"`
+}
+    GoPackageReach is the set of Go packages a change to the seed files can
+    reach through written imports. Provisional. Every list is sorted.
+
+func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limits Limits) (GoPackageReach, error)
+    ReverseGoPackages answers which Go packages a change to the seed files can
+    reach. Provisional. A seed is the path of a Go file of the tree. An import
+    path under a module path names one folder in every build, so the arcs come
+    from the written imports of every Go file, tests and build-tagged files
+    included, whatever its size. The deps reader is not used.
+
+    The claim is module mode over written imports. It leaves out a package
+    outside the tree that imports back into it, a go.work or a replace above the
+    tree root, and a file that is read or embedded and not imported. A module
+    that takes another module of the tree at a required version does not read
+    the tree folder, so that import is no arc. Complete is true when no stop is
+    left. Only Entries and Bytes of limits apply.
+
+type GoPackageStop struct {
+	Code   string `json:"code"`
+	Path   string `json:"path"`
+	Line   int    `json:"line"`
+	To     string `json:"to"`
+	Reason string `json:"reason"`
+}
+    GoPackageStop is one reason the set may miss a package. To is the folder an
+    import may name, and is empty when the stop has no single target.
+
 type Graph struct {
 	// Has unexported fields.
 }
