@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -39,6 +40,8 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
 	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0 instead of JSON (provisional)")
+	base := flags.String("base", "", "tree a unified diff applies to, with -diff, in place of OLD and NEW (provisional)")
+	diff := flags.String("diff", "", "unified diff file applied to -base in memory; nothing is written (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -49,17 +52,36 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if *child {
 		return serveReviewChild(ctx, memory, in, out)
 	}
-	if flags.NArg() != 2 {
+	patched := *base != "" || *diff != ""
+	switch {
+	case patched && (*base == "" || *diff == "" || flags.NArg() != 0):
+		return usageError{errors.New("review -base DIR -diff FILE takes both flags and no OLD or NEW")}
+	case !patched && flags.NArg() != 2:
 		return usageError{errors.New("review takes OLD and NEW")}
+	}
+	oldPath, newPath := flags.Arg(0), flags.Arg(1)
+	var patch []byte
+	if patched {
+		oldPath = *base
+		if patch, err = readPatchFile(*diff); err != nil {
+			return err
+		}
 	}
 	ctx, stop := supervisedInterrupt(ctx)
 	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
 	defer cancel()
-	doc, err := review(ctx, flags.Arg(0), flags.Arg(1), *oldLabel, *newLabel, memory)
+	newSource := reviewSource{dir: newPath}
+	var refusal *view.PatchRefusal
+	if patched {
+		newSource = patchSource(oldPath, patch)
+		refusal = newSource.refusal
+	}
+	defer newSource.close()
+	doc, err := reviewFrom(ctx, oldPath, newSource, *oldLabel, *newLabel, memory)
 	var header *provenance
 	if err == nil {
-		header, err = newProvenance(ctx, flags,
-			provenanceSource{name: "old", dir: flags.Arg(0)}, provenanceSource{name: "new", dir: flags.Arg(1)})
+		header, err = newProvenance(ctx, flags, provenanceSource{name: "old", dir: oldPath},
+			provenanceSource{name: "new", dir: newSource.dir, fsys: newSource.fsys, unknown: newSource.unknown()})
 	}
 	// stop cancels ctx, so read whether the run was interrupted first.
 	interrupted := errors.Is(ctx.Err(), context.Canceled)
@@ -75,6 +97,10 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	}
 	if err != nil {
 		return err
+	}
+	if refusal != nil {
+		// The message carries the file section and diff line.
+		return fmt.Errorf("%w: %w", errReviewIncomplete, refusal)
 	}
 	return reviewExit(doc)
 }
@@ -213,27 +239,40 @@ func reviewKilledReason(why string) string {
 }
 
 func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
+	return reviewFrom(ctx, oldPath, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
+}
+
+// reviewFrom reviews the OLD directory against the NEW side.
+func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
 	if memory == 0 {
 		var err error
 		if memory, err = parseSize(defaultMaxMemory); err != nil {
 			return view.ReviewDoc{}, err
 		}
 	}
-	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel,
-		Delta: treeDelta(ctx, oldPath, newPath, true, 0)}
+	refused := func(side, reason string) (view.ReviewDoc, error) {
+		return view.Review(view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot(side, reason)}), nil
+	}
+	if newSource.refused != "" {
+		return refused("new", newSource.refused)
+	}
+	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: newSource.delta(ctx, oldPath)}
 	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
 		return view.Review(in), nil
 	}
 	oldRoot, reason := openDeltaRoot(oldPath)
 	if reason != "" {
-		return view.Review(view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot("old", reason)}), nil
+		return refused("old", reason)
 	}
 	defer oldRoot.Close()
-	newRoot, reason := openDeltaRoot(newPath)
-	if reason != "" {
-		return view.Review(view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot("new", reason)}), nil
+	newRoot, newFS := (*os.Root)(nil), newSource.fsys
+	if newFS == nil {
+		if newRoot, reason = openDeltaRoot(newSource.dir); reason != "" {
+			return refused("new", reason)
+		}
+		defer newRoot.Close()
+		newFS = newRoot.FS()
 	}
-	defer newRoot.Close()
 	depsReader, err := deps.New()
 	if err != nil {
 		return view.ReviewDoc{}, err
@@ -257,8 +296,8 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 		},
 	}
 	defer sup.kill()
-	oldSide := newReviewTree(ctx, oldRoot, in.Delta.Old, &sup)
-	newSide := newReviewTree(ctx, newRoot, in.Delta.New, &sup)
+	oldSide := newReviewTree(ctx, oldRoot, oldRoot.FS(), in.Delta.Old, &sup)
+	newSide := newReviewTree(ctx, newRoot, newFS, in.Delta.New, &sup)
 	for _, e := range in.Delta.Entries {
 		oldSide.list(e.Path, e.Old != nil)
 		newSide.list(e.Path, e.New != nil)
@@ -284,7 +323,7 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
 	}
 	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
-	in.DepsErr.New = readReviewDeps(ctx, depsReader, newRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
+	in.DepsErr.New = readReviewDeps(ctx, depsReader, newFS, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
 	// E3's second readings are optional work: they run after every incumbent
 	// read, so a deadline they reach stops E3 alone (N43e-D6) and is reported
 	// as that side's E3 failure.
@@ -352,7 +391,8 @@ func reviewCheck(o *checkObservation) *view.ReviewCheck {
 // child, under the tree limits links uses.
 type reviewTree struct {
 	ctx      context.Context
-	root     *os.Root
+	root     *os.Root // nil for a patched tree
+	fsys     fs.FS
 	sup      *supervisor[*reviewChildResult]
 	budget   linkByteBudget
 	files    int
@@ -367,9 +407,9 @@ type reviewTree struct {
 	syntaxRead map[string]bool
 }
 
-func newReviewTree(ctx context.Context, root *os.Root, delta view.DeltaRoot, sup *supervisor[*reviewChildResult]) *reviewTree {
+func newReviewTree(ctx context.Context, root *os.Root, fsys fs.FS, delta view.DeltaRoot, sup *supervisor[*reviewChildResult]) *reviewTree {
 	limits := defaultTreeLimits()
-	t := &reviewTree{ctx: ctx, root: root, sup: sup, limits: limits,
+	t := &reviewTree{ctx: ctx, root: root, fsys: fsys, sup: sup, limits: limits,
 		budget:  linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes},
 		classes: map[string]*view.ReviewFileClass{}, reviewed: map[string]*view.ReviewRead{}, syntaxRead: map[string]bool{}}
 	t.paths = append(t.paths, delta.Unchanged...)
@@ -397,9 +437,14 @@ func (t *reviewTree) list(name string, present bool) {
 const reviewListingUnknown = "listing: the tree delta left a subtree unread, so an unread .gitattributes, go.mod or vendor/modules.txt could decide the class"
 
 func (t *reviewTree) classify() {
-	if !t.partial {
-		t.classer = repofacts.NewFileClasser(repofacts.RootTree(t.root), t.paths)
+	if t.partial {
+		return
 	}
+	var tree repofacts.FileClassTree = fsClassTree{t.fsys}
+	if t.root != nil {
+		tree = repofacts.RootTree(t.root)
+	}
+	t.classer = repofacts.NewFileClasser(tree, t.paths)
 }
 
 // class is the fileclass fact of one path, passed through unchanged.
@@ -447,7 +492,7 @@ func (t *reviewTree) readFile(name, kind string) *view.ReviewRead {
 		return &view.ReviewRead{Err: "byte-limit"}
 	}
 	t.files++
-	src, err := t.budget.readFile(t.root, name)
+	src, err := t.readSource(name)
 	switch {
 	case t.ctx.Err() != nil:
 		return &view.ReviewRead{Err: treeContextReason(t.ctx)}

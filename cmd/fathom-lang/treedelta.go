@@ -115,7 +115,19 @@ func treeDeltaRead(ctx context.Context, oldPath, newPath string, listUnchanged b
 	}
 	defer newRoot.Close()
 	limits := defaultTreeLimits()
-	result := view.TreeDelta(ctx, oldRoot.FS(), newRoot.FS(), view.DeltaOptions{
+	result := view.TreeDelta(ctx, oldRoot.FS(), newRoot.FS(), treeDeltaOptions(limits, listUnchanged, workers))
+	if !digest {
+		return result, treeDigests{}
+	}
+	return result, treeDigests{
+		Old: digestSide(ctx, oldRoot.FS(), result.Old, limits.bytes),
+		New: digestSide(ctx, newRoot.FS(), result.New, limits.bytes),
+	}
+}
+
+// treeDeltaOptions bounds a comparison by the tree limits.
+func treeDeltaOptions(limits linkLimits, listUnchanged bool, workers int) view.DeltaOptions {
+	return view.DeltaOptions{
 		Tree: view.TreeOptions{
 			Workers:      workers,
 			MaxEntries:   limits.entries,
@@ -125,13 +137,6 @@ func treeDeltaRead(ctx context.Context, oldPath, newPath string, listUnchanged b
 			Timeout:      linksDeadline,
 		},
 		ListUnchanged: listUnchanged,
-	})
-	if !digest {
-		return result, treeDigests{}
-	}
-	return result, treeDigests{
-		Old: digestSide(ctx, oldRoot.FS(), result.Old, limits.bytes),
-		New: digestSide(ctx, newRoot.FS(), result.New, limits.bytes),
 	}
 }
 
@@ -219,6 +224,15 @@ func (g *digestGuard) ReadDir(name string) ([]fs.DirEntry, error) {
 		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool { return e.Name() == ".git" })
 	}
 	return entries, err
+}
+
+// Lstat with ReadLink makes the guard a fs.ReadLinkFS, without which a tree
+// holding a symlink has no digest.
+func (g *digestGuard) Lstat(name string) (fs.FileInfo, error) {
+	if g.hidden(name) {
+		return nil, fs.ErrNotExist
+	}
+	return fs.Lstat(g.fsys, name)
 }
 
 func (g *digestGuard) ReadLink(name string) (string, error) {

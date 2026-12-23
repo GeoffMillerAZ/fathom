@@ -99,6 +99,7 @@ const usage = `usage:
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
   fathom-lang review [-old-label L] [-new-label L] [-sarif] OLD NEW
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE] PATH[#KEY]...
   fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
@@ -198,6 +199,11 @@ Its coverage (provisional) says per resource file whether a missing resource may
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
 fathom-lang sbom (provisional) exports observed inventory inputs as CycloneDX 1.6 with source lines and coverage.
 With -sarif (provisional) review and boundaries print SARIF 2.1.0, what they could not decide as kind "open".
+With -base DIR -diff FILE (provisional) review applies a unified diff to DIR in memory and reviews the result, so a
+patch is checked before it touches the tree. Nothing is written. A hunk applies only at its stated line with its
+exact context. A refused diff is refused whole: header.refused.new reads patch- and a reason (context-mismatch,
+binary, outside-root, beyond-symlink, named-twice, missing, exists, mode-mismatch, unsupported, unreadable,
+too-large, malformed), stderr names the file section and diff line, and the exit is 1.
 fathom-lang review (provisional) composes one JSON document for a change between two directory trees from the
 treedelta, delta, inventory and resource views: header (labels, file counts, refusals, limits hit and every skipped
 path with its reason), files (added, removed, changed, moved), changed_files (dialect and completeness per side),

@@ -297,6 +297,8 @@ repository-relative JSON map. The command reports misses, incomplete evidence
 and unused patterns. Exit 1 covers both misses and unverified results.
 See the [coverage map and output contract](../contracts/dependency-edges.md#github-actions-path-filters).
 
+`review -base DIR -diff FILE` (provisional) applies a unified diff to DIR in memory and reviews the result, so an agent can check a patch before it touches the tree. Nothing is written. It reads git's headers for new, deleted, renamed and mode-changed files. A hunk applies only at its stated line with its exact context, with no fuzz and no offset. One refusal refuses the whole diff: `header.refused.new` reads `patch-` and the reason, and stderr names the file section and diff line. A binary patch, a copy and a submodule change are refused. Go callers use `view.PatchTree`.
+
 `boundaries --sarif` and `review -sarif` (provisional) print SARIF 2.1.0 through `pkg/lang/export`, with unknowns as result kind `open`.
 
 `boundaries` checks direct imports against a JSON rule file. Pass repository-relative

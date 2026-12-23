@@ -31,6 +31,27 @@ const (
     Unknown reasons of SymbolTrace: a closed set.
 
 const (
+	PatchMalformed     = "malformed"
+	PatchBinary        = "binary"
+	PatchOutsideRoot   = "outside-root"
+	PatchBeyondSymlink = "beyond-symlink"
+	PatchNamedTwice    = "named-twice"
+	PatchContext       = "context-mismatch"
+	PatchMissing       = "missing"
+	PatchExists        = "exists"
+	PatchModeMismatch  = "mode-mismatch"
+	PatchUnsupported   = "unsupported"
+	PatchUnreadable    = "unreadable"
+	PatchTooLarge      = "too-large"
+)
+    Reasons PatchTree refuses a diff, provisional.
+
+const (
+	PatchMaxBytes = 16 << 20
+)
+    Limits of one patch.
+
+const (
 	ReviewYes     = "yes"
 	ReviewNo      = "no"
 	ReviewUnknown = "unknown"
@@ -122,6 +143,14 @@ func DeclaresVersions(name, dialect string) bool
 
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
+
+func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
+    PatchTree applies a unified diff to base in memory and returns the result,
+    provisional. It reads git's extended headers for new, deleted, renamed and
+    mode-changed files. A hunk applies only at its stated line with its exact
+    context. Any refusal refuses the whole diff with a *PatchRefusal. Nothing is
+    written. The result reads unchanged files from base, so base must not change
+    while the result is in use.
 
 func ReviewSyntaxAdmitted() []string
     ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.
@@ -718,6 +747,16 @@ type OutlineReport struct {
 
 func NewOutlineReport(files []OutlineFile) OutlineReport
     NewOutlineReport wraps the files in the outline document.
+
+type PatchRefusal struct {
+	Reason string
+	File   int // 1-based file section, 0 for the diff as a whole
+	Line   int // 1-based diff line, 0 when no line applies
+}
+    PatchRefusal is why a diff was not applied. It names a position, never text
+    of the diff or of the tree.
+
+func (r *PatchRefusal) Error() string
 
 type ReviewAttrClass struct {
 	Path        string `json:"path"`

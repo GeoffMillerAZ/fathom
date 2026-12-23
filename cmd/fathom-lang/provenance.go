@@ -50,7 +50,13 @@ type provenanceInput struct {
 
 // provenanceSource is a tree to name: its directory and the name the verb
 // gives it.
-type provenanceSource struct{ name, dir string }
+// A source is a directory, or a tree held in memory. unknown says why there
+// is no tree to read.
+type provenanceSource struct {
+	name, dir string
+	fsys      fs.FS
+	unknown   string
+}
 
 // pinProvenance lets a golden test fix the values that move with each commit.
 var pinProvenance func(*provenance)
@@ -65,11 +71,12 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 	matrix := reader.CapabilityMatrix()
 	reader.Close()
 
-	// Directories, the rules file and the internal child flags name a host, not a reading. -sarif chooses the
+	// Directories, the diff file, the rules file and the internal child flags name a host, not a reading. -sarif chooses the
 	// output format only.
 	options := map[string]string{"verb": flags.Name()}
 	flags.VisitAll(func(f *flag.Flag) {
-		if f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "supervised-child" {
+		if f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "supervised-child" &&
+			(flags.Name() != "review" || f.Name != "base" && f.Name != "diff") {
 			options[f.Name] = f.Value.String()
 		}
 	})
@@ -134,13 +141,21 @@ func binaryDigest() (digest, unknown string) {
 
 func readProvenanceTree(ctx context.Context, source provenanceSource) provenanceTree {
 	out := provenanceTree{Name: source.name}
-	root, reason := openDeltaRoot(source.dir)
-	if reason != "" {
-		out.Unknown = reason
+	fsys := source.fsys
+	switch {
+	case source.unknown != "":
+		out.Unknown = source.unknown
 		return out
+	case fsys == nil:
+		root, reason := openDeltaRoot(source.dir)
+		if reason != "" {
+			out.Unknown = reason
+			return out
+		}
+		defer root.Close()
+		fsys = root.FS()
 	}
-	defer root.Close()
-	recorder := &inputRecorder{FS: root.FS(), inputs: []provenanceInput{}}
+	recorder := &inputRecorder{FS: fsys, inputs: []provenanceInput{}}
 	got := digestSide(ctx, recorder, view.DeltaRoot{}, defaultTreeLimits().bytes)
 	if got.Digest == "" {
 		out.Unknown = got.Unknown

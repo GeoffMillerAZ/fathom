@@ -1,0 +1,35 @@
+{
+  "git": "2.54.0",
+  "subjects": [
+    {
+      "subject": "axios",
+      "repository": "axios/axios",
+      "revision": "b2cb45d5a533a5465c99559b16987e4d5fc08cbc",
+      "patches": 147
+    },
+    {
+      "subject": "prometheus",
+      "repository": "prometheus/prometheus",
+      "revision": "9ec59baffb547e24f1468a53eb82901e58feabd8",
+      "patches": 154
+    },
+    {
+      "subject": "webpack-dev-server",
+      "repository": "webpack/webpack-dev-server",
+      "revision": "bcb3725ce40fadae133b78a5b7abbf70eef87031",
+      "patches": 160
+    }
+  ],
+  "patches": 461,
+  "agree": 458,
+  "refused": {
+    "binary": 3
+  },
+  "added": 93,
+  "deleted": 55,
+  "renamed": 46,
+  "no_final_newline": 63,
+  "changed_context": 120,
+  "changed_context_both_refused": 120,
+  "git_failed": 1
+}
