@@ -134,11 +134,18 @@ type storedFacts struct {
 			Line  int             `json:"line"`
 		} `json:"facts"`
 	} `json:"files"`
+	// Skipped names what the tree read passed over, some of it in no other list.
+	Skipped []struct {
+		Path   string `json:"path"`
+		Reason string `json:"reason"`
+	} `json:"skipped"`
 	Resources []struct {
 		Path   string `json:"path"`
 		Error  string `json:"error"`
 		Result *struct {
-			Resources []struct {
+			SyntaxErrors int               `json:"syntax_errors"`
+			Dropped      []json.RawMessage `json:"dropped"`
+			Resources    []struct {
 				Tool  string `json:"tool"`
 				Attrs []struct {
 					Path string `json:"path"`
@@ -202,10 +209,19 @@ func ValidateFacts(data []byte) (*Validation, error) {
 			out.Violations = append(out.Violations, Violation{file.Path, file.Dialect, SurfaceFact, f.Key, f.Line, reason})
 		}
 	}
+	for _, skip := range doc.Skipped {
+		// Version control metadata is never part of the tree being read.
+		if skip.Reason != "vcs-metadata" {
+			gap(skip.Path, "skipped")
+		}
+	}
 	for _, file := range doc.Resources {
 		if file.Error != "" || file.Result == nil {
 			gap(file.Path, "error")
 			continue
+		}
+		if file.Result.SyntaxErrors > 0 || len(file.Result.Dropped) > 0 {
+			gap(file.Path, "incomplete")
 		}
 		for _, r := range file.Result.Resources {
 			dialect := r.Tool
@@ -215,6 +231,7 @@ func ValidateFacts(data []byte) (*Validation, error) {
 			for _, a := range r.Attrs {
 				// The one attribute with no path stands for properties not walked.
 				if a.Path == "" {
+					gap(file.Path, "incomplete")
 					continue
 				}
 				out.Checked++

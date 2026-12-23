@@ -50,7 +50,7 @@ func TestValidateFactsReadsMasksGapsAndResources(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "{2 [{b dockerfile fact docker.stage.index 1 outside-range} {b dockerfile fact no.such 3 unlisted-key}]" +
-		" [{a dialect-not-cataloged} {b incomplete} {s error}]}"
+		" [{a dialect-not-cataloged} {b incomplete} {r incomplete} {s error}]}"
 	if have := fmt.Sprint(struct {
 		C int
 		V []Violation
@@ -79,5 +79,20 @@ func TestValidateFactsCatalogCitesMayHideGrounds(t *testing.T) {
 				t.Errorf("%s cites %q", entry.Template, code)
 			}
 		}
+	}
+}
+
+func TestValidateFactsNamesWhatTheStoredReadPassedOver(t *testing.T) {
+	got, err := ValidateFacts([]byte(`{"schema_version":1,"files":[],
+		"skipped":[{"path":"big","reason":"oversize"},{"path":".git","reason":"vcs-metadata"}],
+		"resources":[{"path":"a","result":{"syntax_errors":1,"resources":[]}},
+		{"path":"b","result":{"dropped":[{}],"resources":[]}},
+		{"path":"c","result":{"resources":[{"tool":"terraform","attrs":[{"path":""}]}]}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "[{a incomplete} {b incomplete} {big skipped} {c incomplete}]"
+	if have := fmt.Sprint(got.Unchecked); have != want {
+		t.Fatalf("got %s", have)
 	}
 }
