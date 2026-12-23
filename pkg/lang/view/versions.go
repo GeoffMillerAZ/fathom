@@ -78,11 +78,11 @@ var (
 // declare, nil when it declares none.
 func versionDialects(name, dialect string) []string {
 	switch base := path.Base(name); {
-	case base == "go.mod":
+	case base == "go.mod" || base == "go.work":
 		return goDialects
-	case base == "pyproject.toml" || base == ".python-version":
+	case base == "pyproject.toml" || base == ".python-version" || base == "setup.py" || base == "setup.cfg":
 		return pythonDialects
-	case base == "package.json" || base == "tsconfig.json":
+	case base == "package.json" || base == "tsconfig.json" || base == ".nvmrc" || base == ".node-version":
 		return scriptDialects
 	case base == "pom.xml" || base == "build.gradle" || base == "build.gradle.kts":
 		return javaDialects
@@ -204,13 +204,31 @@ func tooNested(src []byte) bool {
 }
 
 func (r *versionRead) read() {
-	switch path.Base(r.file.Path) {
-	case "go.mod":
+	base := path.Base(r.file.Path)
+	// A UTF-8 byte order mark is not text. The Go tool rejects one in its own
+	// files, so those keep it. Spans stay offsets into the file as written.
+	if bom := []byte("\ufeff"); base != "go.mod" && base != "go.work" && bytes.HasPrefix(r.file.Src, bom) {
+		r.file.Src = r.file.Src[len(bom):]
+		defer func() {
+			for i := range r.out {
+				if r.out[i].EndByte > 0 {
+					r.out[i].StartByte += len(bom)
+					r.out[i].EndByte += len(bom)
+				}
+			}
+		}()
+	}
+	switch base {
+	case "go.mod", "go.work":
 		r.goMod()
 	case "pyproject.toml":
 		r.pyproject()
 	case ".python-version":
-		r.pythonVersion()
+		r.versionLines("python-version")
+	case ".nvmrc", ".node-version":
+		r.versionLines(strings.TrimPrefix(base, "."))
+	case "setup.py", "setup.cfg":
+		r.setup()
 	case "package.json", "tsconfig.json":
 		r.json()
 	case "pom.xml":
@@ -229,22 +247,36 @@ func (r *versionRead) read() {
 	}
 }
 
+// goMod reads the go and toolchain lines of go.mod and go.work.
 func (r *versionRead) goMod() {
-	parsed, err := modfile.Parse("go.mod", r.file.Src, func(_, v string) (string, error) { return v, nil })
-	if err != nil {
-		r.gap("", "parse-error", 0, 0)
-		return
+	var goLine *modfile.Go
+	var toolchain *modfile.Toolchain
+	keep := func(_, v string) (string, error) { return v, nil }
+	if path.Base(r.file.Path) == "go.work" {
+		parsed, err := modfile.ParseWork("go.work", r.file.Src, keep)
+		if err != nil {
+			r.gap("", "parse-error", 0, 0)
+			return
+		}
+		goLine, toolchain = parsed.Go, parsed.Toolchain
+	} else {
+		parsed, err := modfile.Parse("go.mod", r.file.Src, keep)
+		if err != nil {
+			r.gap("", "parse-error", 0, 0)
+			return
+		}
+		goLine, toolchain = parsed.Go, parsed.Toolchain
 	}
 	add := func(key, value string, line *modfile.Line, shape *regexp.Regexp) {
 		from := line.Start.Byte
 		start := from + max(0, bytes.Index(r.file.Src[from+len(key):line.End.Byte], []byte(value))) + len(key)
 		r.add(key, value, shape, start, start+len(value))
 	}
-	if parsed.Go != nil {
-		add("go", parsed.Go.Version, parsed.Go.Syntax, versionLiteral)
+	if goLine != nil {
+		add("go", goLine.Version, goLine.Syntax, versionLiteral)
 	}
-	if parsed.Toolchain != nil {
-		add("toolchain", parsed.Toolchain.Name, parsed.Toolchain.Syntax, toolchainLiteral)
+	if toolchain != nil {
+		add("toolchain", toolchain.Name, toolchain.Syntax, toolchainLiteral)
 	}
 }
 
@@ -252,6 +284,7 @@ func (r *versionRead) pyproject() {
 	const classifier = "Programming Language :: Python :: "
 	var p unstable.Parser
 	p.Reset(r.file.Src)
+	const poetry = "tool.poetry.dependencies"
 	table := ""
 	keyOf := func(n *unstable.Node) string {
 		parts := []string{}
@@ -267,6 +300,9 @@ func (r *versionRead) pyproject() {
 		e := p.Expression()
 		if e.Kind == unstable.Table || e.Kind == unstable.ArrayTable {
 			table = keyOf(e) + "."
+			if table == poetry+".python." {
+				r.gap(poetry+".python", "unread-form", 0, 0)
+			}
 			continue
 		}
 		if e.Kind != unstable.KeyValue {
@@ -277,6 +313,19 @@ func (r *versionRead) pyproject() {
 		case "project.requires-python":
 			start, end := span(value)
 			r.add("requires-python", string(value.Data), versionLiteral, start, end)
+		case poetry + ".python":
+			if value.Kind != unstable.String {
+				r.gap(poetry+".python", "unread-form", 0, 0)
+				continue
+			}
+			start, end := span(value)
+			r.add(poetry+".python", string(value.Data), versionLiteral, start, end)
+		case poetry:
+			for it := value.Children(); it.Next(); {
+				if keyOf(it.Node()) == "python" {
+					r.gap(poetry+".python", "unread-form", 0, 0)
+				}
+			}
 		case "project.classifiers":
 			for it := value.Children(); it.Next(); {
 				n := it.Node()
@@ -294,12 +343,51 @@ func (r *versionRead) pyproject() {
 	}
 }
 
-func (r *versionRead) pythonVersion() {
+// setup names a python_requires that setup.py or setup.cfg writes. Its value
+// is not read.
+func (r *versionRead) setup() {
+	const key = "python_requires"
+	at := 0
+	python := path.Base(r.file.Path) == "setup.py"
+	for _, line := range strings.SplitAfter(string(r.file.Src), "\n") {
+		code := line
+		if python {
+			code = beforeHash(line)
+		} else if t := strings.TrimSpace(line); strings.HasPrefix(t, "#") || strings.HasPrefix(t, ";") {
+			code = ""
+		}
+		if i := strings.Index(code, key); i >= 0 {
+			r.gap(key, "unread-form", at+i, at+i+len(key))
+		}
+		at += len(line)
+	}
+}
+
+// beforeHash is line up to its Python comment. A # inside quotes opens none.
+func beforeHash(line string) string {
+	var quote byte
+	for i := 0; i < len(line); i++ {
+		switch c := line[i]; {
+		case quote != 0 && c == '\\':
+			i++
+		case c == quote:
+			quote = 0
+		case quote == 0 && (c == '"' || c == '\''):
+			quote = c
+		case quote == 0 && c == '#':
+			return line[:i]
+		}
+	}
+	return line
+}
+
+// versionLines reads a file that holds a version alone on a line.
+func (r *versionRead) versionLines(key string) {
 	at := 0
 	for _, line := range strings.SplitAfter(string(r.file.Src), "\n") {
 		if v := strings.TrimSpace(line); v != "" && !strings.HasPrefix(v, "#") {
 			start := at + strings.Index(line, v)
-			r.add("python-version", v, versionLiteral, start, start+len(v))
+			r.add(key, v, versionLiteral, start, start+len(v))
 		}
 		at += len(line)
 	}

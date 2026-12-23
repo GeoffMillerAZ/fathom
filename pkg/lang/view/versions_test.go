@@ -179,3 +179,33 @@ func TestReadDeclaredVersionsAgreesWithGo(t *testing.T) {
 		t.Fatalf("got %q, go reads %q", got, want)
 	}
 }
+
+func TestReadDeclaredVersionsOtherForms(t *testing.T) {
+	const ts = "typescript,javascript "
+	for name, c := range map[string]struct {
+		file view.VersionFile
+		want []string
+	}{
+		"poetry":        {vf("pyproject.toml", "", "[tool.poetry.dependencies]\npython = \"^3.9\"\n"), []string{"python tool.poetry.dependencies.python=^3.9"}},
+		"poetry table":  {vf("pyproject.toml", "", "[tool.poetry.dependencies.python]\nversion = \"^3.9\"\n"), []string{"python tool.poetry.dependencies.python!unread-form"}},
+		"poetry inline": {vf("pyproject.toml", "", "[tool.poetry]\ndependencies = { python = \"^3.9\" }\n"), []string{"python tool.poetry.dependencies.python!unread-form"}},
+		"poetry list":   {vf("pyproject.toml", "", "[tool.poetry.dependencies]\npython = [{ version = \"^3.9\" }]\n"), []string{"python tool.poetry.dependencies.python!unread-form"}},
+		"setup.py":      {vf("setup.py", "python", "setup(name=\"x\", python_requires=\">=3.8\")\n"), []string{"python python_requires!unread-form"}},
+		"setup.cfg":     {vf("setup.cfg", "", "[options]\npython_requires = >=3.8\n"), []string{"python python_requires!unread-form"}},
+		"setup comment": {vf("setup.py", "python", "# python_requires=\">=3.8\"\nsetup()\n"), []string{"python !undeclared"}},
+		"cfg semicolon": {vf("setup.cfg", "python", "[options]\n; python_requires = >=3.8\n"), []string{"python !undeclared"}},
+		"setup trailer": {vf("setup.py", "python", "setup()  # no python_requires\n"), []string{"python !undeclared"}},
+		"setup hash":    {vf("setup.py", "python", "setup(url=\"a#b\", python_requires=\">=3.8\")\n"), []string{"python python_requires!unread-form"}},
+		"go.work":       {vf("go.work", "", "go 1.22\ntoolchain go1.23.1\n"), []string{"go go=1.22", "go toolchain=go1.23.1"}},
+		"nvmrc":         {vf(".nvmrc", "", "18.17.0\n"), []string{ts + "nvmrc=18.17.0"}},
+		"node-version":  {vf(".node-version", "", "v20\n"), []string{ts + "node-version=v20"}},
+		"nvmrc alias":   {vf(".nvmrc", "", "lts/*\n"), []string{ts + "nvmrc!not-a-version-literal"}},
+		"bom directive": {vf("Dockerfile", "dockerfile", "\ufeff# syntax=docker/dockerfile:1.7\nFROM a\n"), []string{"dockerfile syntax=1.7"}},
+		"bom python":    {vf(".python-version", "", "\ufeff3.12\n"), []string{"python python-version=3.12"}},
+		"bom compose":   {vf("compose.yaml", "docker-compose", "\ufeffversion: \"3.8\"\n"), []string{"docker-compose version=3.8"}},
+	} {
+		if got := declared(t, c.file); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
+	}
+}
