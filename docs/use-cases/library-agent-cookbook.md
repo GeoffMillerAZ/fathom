@@ -1091,7 +1091,7 @@ Each region is whole lines, with byte offsets `start` and `end`, and `end` is ex
 fathom-lang roles
 ```
 
-Each row names one file, its role and the rule that decided it. Read `source` rows first. A row with `unknown` has no role. The output validates against `fathom-lang schema roles`.
+Each row names one file, its role and the rule that decided it. Read `source` rows first. A row with `unknown` has no role. `entry_points` marks where programs start, and `fan_in_rank` 1 marks the files most others reach. When the summary reads `fan_in` `partial`, each count is a lower bound. The output validates against `fathom-lang schema roles`.
 
 ## Which environment variables the code reads
 

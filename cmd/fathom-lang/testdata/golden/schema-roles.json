@@ -43,6 +43,29 @@
         "unknown": {
           "type": "string",
           "minLength": 1
+        },
+        "entry_points": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Entry"
+          }
+        },
+        "entry_unknown": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fan_in": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fan_in_rank": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [
@@ -106,6 +129,20 @@
           "items": {
             "$ref": "#/$defs/Skip"
           }
+        },
+        "fan_in": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "fan_in_unknown": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "required": [
@@ -113,7 +150,8 @@
         "row",
         "files_read",
         "files_skipped",
-        "skipped"
+        "skipped",
+        "fan_in"
       ],
       "additionalProperties": false
     },
@@ -138,6 +176,36 @@
       "required": [
         "path",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Entry": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "go-main",
+            "go-handler",
+            "python-main-guard",
+            "console-script",
+            "workflow-entry-job"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conditional": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "line"
       ],
       "additionalProperties": false
     }

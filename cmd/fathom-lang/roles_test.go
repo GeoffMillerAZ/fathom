@@ -15,8 +15,8 @@ func TestRolesPrintsOneRuledRowPerFile(t *testing.T) {
 		}
 	}
 	out, stderr, code := runCmd(t, "roles", "-root", root)
-	want := `{"schema_version":1,"row":"file","path":"a.go","role":"source","rule":"default-source"}
-{"schema_version":1,"row":"file","path":"a_test.go","role":"test","rule":"E5"}
+	want := `{"schema_version":1,"row":"file","path":"a.go","role":"source","rule":"default-source","fan_in":1,"fan_in_rank":1}
+{"schema_version":1,"row":"file","path":"a_test.go","role":"test","rule":"E5","fan_in":0}
 `
 	if code != 0 || !strings.HasPrefix(out, want) {
 		t.Fatalf("roles exit %d: %s\n%s", code, stderr, out)

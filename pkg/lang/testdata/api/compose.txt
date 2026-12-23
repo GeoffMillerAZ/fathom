@@ -23,6 +23,15 @@ const (
     The sides of a graph delta row.
 
 const (
+	EntryGoMain          = "go-main"
+	EntryGoHandler       = "go-handler"
+	EntryPythonMainGuard = "python-main-guard"
+	EntryConsoleScript   = "console-script"
+	EntryWorkflowJob     = "workflow-entry-job"
+)
+    The closed set of entry-point kinds.
+
+const (
 	NeededComplete = "complete"
 	NeededUnproven = "unproven"
 )
@@ -114,6 +123,51 @@ type Build struct {
 }
     Build is one Compose build read for the build-context feeder. Reason says
     why its inputs are unknown. Read is empty then.
+
+type EntryPoint struct {
+	Kind        string `json:"kind"`
+	Line        int    `json:"line"`
+	Name        string `json:"name,omitempty"`
+	Conditional bool   `json:"conditional,omitempty"`
+}
+    EntryPoint is one place a program starts. Name is a script, job or handler
+    name, empty where there is none. Conditional marks a Go main that a build
+    constraint or file name may leave out of a build.
+
+type FanInReport struct {
+	Files   []FileFanIn
+	Unknown []string
+}
+    FanInReport holds one entry per tree file in path order. Unknown names the
+    stop codes that may hide an arc. While it is not empty each count is a lower
+    bound and the ranks are partial. Provisional.
+
+func FanIn(b *Graph) FanInReport
+    FanIn ranks the files of b. A file reaches another by an arc from itself or
+    one of its symbols into the other file, one of its symbols, or a directory
+    node that has an arc to it.
+
+type FileEntries struct {
+	Path    string
+	Entries []EntryPoint
+	Unknown []string
+}
+    FileEntries is what one file declares. Unknown holds the reasons an entry
+    point of this file may be missing.
+
+func FindEntryPoints(ctx context.Context, fsys fs.FS, tree Tree, maxFileBytes int64) []FileEntries
+    FindEntryPoints reads the entry points of tree: Go mains, standard-library
+    mux registrations, Python __main__ guards, console-script declarations
+    and GitHub Actions jobs that need no other job. Workflows come from
+    tree.Results, so the tree must be read with a kind that reads sources.
+    Only files with an entry or a gap are returned, in path order. Provisional.
+
+type FileFanIn struct {
+	Path        string
+	FanIn, Rank int
+}
+    FileFanIn counts the other tree files with an arc into one file. Rank is
+    dense, 1 for the highest count, and 0 for a file nothing reaches.
 
 type GoPackageArc struct {
 	From        string `json:"from"`

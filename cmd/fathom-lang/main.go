@@ -335,7 +335,10 @@ The per-file rows count spelling matches in comments and strings separately. The
 
 fathom-lang roles (provisional) prints one JSON line per file with its role (generated, vendored, test, fixture,
 example, docs or source) and the id of the rule that decided it. A file whose role needs something that was
-not read carries unknown with the reason instead. The final row reports skips.
+not read carries unknown with the reason instead. A row also lists its entry points (Go mains, standard-library
+mux handlers, Python __main__ guards, console scripts, workflow jobs with no needs), or entry_unknown, and its
+fan-in: how many other files reach it, with a dense rank. The final row reports skips. It reads fan_in partial,
+with stop codes, when an unread dependency may make a count too low.
 fathom-lang segment (provisional) partitions Go, Python, TypeScript and Markdown files into header, symbol and gap
 regions of whole lines, as byte offsets with exclusive ends that cover the whole file. status is partial, with
 reasons, when a region may hide a symbol. For Go, Python and TypeScript, lexical.spans also cuts the file into code,

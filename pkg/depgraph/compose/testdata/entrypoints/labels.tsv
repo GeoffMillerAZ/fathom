@@ -1,0 +1,210 @@
+go/c1/x.go	3:go-main	package main\n\nfunc main() {}
+go/c2/x.go	5:go-main	package main\n\nimport "fmt"\n\nfunc main() { fmt.Println() }
+go/c3/x.go	4:go-main	package main\n\n// main starts.\nfunc main() {\n}
+go/c4/x.go	5:go-main	package main\n\nfunc run() {}\n\nfunc main() { run() }
+go/c5/x.go	3:go-main	// Command x.\npackage main\nfunc main() {}
+go/c6/x.go	-	package main\n\nfunc run() {}
+go/c7/x.go	-	package main\n\ntype T struct{}\n\nfunc (T) main() {}
+go/c8/x.go	-	package lib\n\nfunc main() {}
+go/c9/x.go	-	package main_test\n\nfunc main() {}
+go/c10/x.go	-	package main\n\nfunc Main() {}
+go/c11/x.go	-	package main\n\nvar s = `\nfunc main() {}\n`
+go/c12/x.go	-	package main\n\n// func main() {}
+go/c13/x.go	-	package main\n\n/*\nfunc main() {}\n*/
+go/c14/x.go	-	package main\n\nvar main = 1
+go/c15/x.go	-	package lib\n\nfunc Run() {}
+go/c16/x.go	?	package main\n\nfunc main( {
+go/c17/x.go	?	not go
+go/c18/x.go	5:go-main	//go:build ignore\n\npackage main\n\nfunc main() {}
+go/c19/x.go	6:go-main	package main\n\nimport (\n\t"os"\n)\nfunc main() { os.Exit(0) }
+go/c20/x.go	3:go-main	package main\n\nfunc main() {}\n\nfunc init() {}
+go/c21/x.go	5:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() { http.HandleFunc("/", h) }
+go/c22/x.go	5:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() { http.Handle("/", h) }
+go/c23/x.go	5:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() { http.DefaultServeMux.HandleFunc("/", h) }
+go/c24/x.go	7:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() {\n\tm := http.NewServeMux()\n\tm.HandleFunc("GET /x", h)\n}
+go/c25/x.go	7:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() {\n\tvar m = http.NewServeMux()\n\tm.Handle("/", h)\n}
+go/c26/x.go	7:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() {\n\tm := &http.ServeMux{}\n\tm.HandleFunc("/", h)\n}
+go/c27/x.go	5:go-handler:h	package w\n\nimport "net/http"\n\nfunc f(m *http.ServeMux) { m.HandleFunc("/", h) }
+go/c28/x.go	7:go-handler:h	package w\n\nimport "net/http"\n\nvar m *http.ServeMux\n\nfunc f() { m.HandleFunc("/", h) }
+go/c29/x.go	5:go-handler:a.b	package w\n\nimport "net/http"\n\nfunc f() { http.HandleFunc("/", a.b) }
+go/c30/x.go	5:go-handler:h	package w\n\nimport "net/http"\n\nfunc f() { http.Handle("/", http.HandlerFunc(h)) }
+go/c31/x.go	5:go-handler	package w\n\nimport "net/http"\n\nfunc f() { http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {}) }
+go/c32/x.go	5:go-handler	package w\n\nimport "net/http"\n\nfunc f() { http.Handle("/", http.FileServer(d)) }
+go/c33/x.go	5:go-handler:a,6:go-handler:b	package w\n\nimport "net/http"\n\nfunc f() { http.HandleFunc("/a", a)\n\thttp.HandleFunc("/b", b) }
+go/c34/x.go	5:go-handler:h	package w\n\nimport web "net/http"\n\nfunc f() { web.HandleFunc("/", h) }
+go/c35/x.go	?	package w\n\nimport "net/http"\n\nfunc f(r Router) { r.HandleFunc("/", h) }
+go/c36/x.go	?	package w\n\nimport "net/http"\n\nfunc f(s S) { s.mux.HandleFunc("/", h) }
+go/c37/x.go	?	package w\n\nimport "net/http"\n\nfunc f() { router.Handle("/", h) }
+go/c38/x.go	?	package w\n\nimport "net/http"\n\nfunc f() {\n\tr := chi.NewRouter()\n\tr.HandleFunc("/", h)\n}
+go/c39/x.go	?	package w\n\nfunc f(a App) { a.Mux.HandleFunc("/", h) }
+go/c40/x.go	-	package w\n\nfunc f(b Bus) { b.Handle("topic", h) }
+go/c41/x.go	-	package w\n\nimport "net/http"\n\nfunc f() { http.Get("/") }
+go/c42/x.go	-	package w\n\nimport "net/http"\n\nfunc f(m *http.ServeMux) { _, _ = m.Handler(nil) }
+go/c43/x.go	-	package w\n\nimport "net/http"\n\n// http.HandleFunc("/", h)
+go/c44/x.go	-	package w\n\nimport "net/http"\n\nvar s = `http.HandleFunc("/", h)`
+go/c45/x.go	-	package w\n\nimport "net/http"\n\nfunc HandleFunc(p string, h int) {}
+go/c46/x.go	-	package w\n\nimport "net/http"\n\nfunc f() { x.HandleFunc(h) }
+go/c47/x.go	-	package w\n\nimport "net/http"\n\nfunc f() { x.Register("/", h) }
+go/c48/x.go	5:go-main,6:go-handler:h	package main\n\nimport "net/http"\n\nfunc main() {\n\thttp.HandleFunc("/", h)\n}
+go/c49/x.go	3:go-main	package main\n\nfunc main() { println("x") }
+go/c50/x.go	-	package lib\n\ntype main struct{}
+go/c51/x.go	-	package main\n\ntype main struct{}
+go/t/x_test.go	-	package main\n\nfunc main() {}
+go/t/_x.go	-	package main\n\nfunc main() {}
+py/m1.py	1:python-main-guard	if __name__ == "__main__":\n    pass
+py/m2.py	1:python-main-guard	if __name__ == '__main__':\n    pass
+py/m3.py	1:python-main-guard	if "__main__" == __name__:\n    pass
+py/m4.py	1:python-main-guard	if (__name__ == "__main__"):\n    pass
+py/m5.py	1:python-main-guard	if __name__=="__main__": main()
+py/m6.py	2:python-main-guard	import sys\nif __name__ == "__main__":\n    sys.exit()
+py/m7.py	3:python-main-guard	def main():\n    pass\nif __name__ == "__main__":\n    main()
+py/m8.py	3:python-main-guard	# a\n# b\nif __name__ == "__main__":\n    pass
+py/m9.py	4:python-main-guard	"""\nif __name__ == "__main__":\n"""\nif __name__ == "__main__":\n    pass
+py/m10.py	1:python-main-guard	if __name__ == "__main__":  # run\n    pass
+py/m11.py	1:python-main-guard	if __name__ == "__main__":\n    print(__name__)
+py/m12.py	2:python-main-guard	log = get(__name__)\nif __name__ == "__main__":\n    pass
+py/m13.py	-	x = 1
+py/m14.py	-	# if __name__ == "__main__":
+py/m15.py	-	x = "if __name__ == \"__main__\":"
+py/m16.py	-	"""\nif __name__ == "__main__":\n"""
+py/m17.py	-	'''\nif __name__ == '__main__':\n'''
+py/m18.py	-	x = "__main__"
+py/m19.py	-	import __main__
+py/m20.py	-	from __main__ import app
+py/m21.py	-	log = get(__name__)
+py/m22.py	-	def f():\n    return __name__
+py/m23.py	-	if mod == "__main__":\n    pass
+py/m24.py	?	if __name__ in ("__main__",):\n    pass
+py/m25.py	?	if __name__ != "__main__":\n    pass\nelse:\n    main()
+py/m26.py	?	if __name__ == "__main__" and ready:\n    pass
+py/m27.py	?	if ready and __name__ == "__main__":\n    pass
+py/m28.py	?	def f():\n    if __name__ == "__main__":\n        pass
+py/m29.py	?	try:\n    pass\nfinally:\n    if __name__ == "__main__":\n        pass
+py/m30.py	?	if __name__ in (\n    "__main__",\n):\n    pass
+py/m31.py	?	if __name__ == \\\n    "__main__":\n    pass
+py/m32.py	?	match __name__:\n    case "__main__":\n        pass
+py/m33.py	?	is_main = __name__ == "__main__"\nif is_main:\n    pass
+py/m34.py	?	if __name__.startswith("__main__"):\n    pass
+py/m35.py	?	elif_ = 0\nif x:\n    pass\nelif __name__ == "__main__":\n    pass
+py/m36.py	?	while __name__ == "__main__":\n    break
+py/m37.py	?	def f(:\n    pass\nif __name__ == "__main__":\n    pass
+py/m38.py	1:python-main-guard	if __name__ == "__main__":\n    pass\n# __name__ == "__main__"
+py/m39.py	1:python-main-guard	if '__main__'==__name__:\n    pass
+py/m40.py	-	s = f"{x} __main__"
+py/m41.py	-	__all__ = ["__main__"]
+py/m42.py	-	name = "__name__"
+py/m43.py	-	# __name__ in ("__main__",)
+py/m44.py	-	class A:\n    """__name__ == "__main__" """
+py/m45.py	2:python-main-guard	\nif __name__ == "__main__":\n    pass
+py/m46.py	1:python-main-guard	if __name__ == "__main__":\n    import a\n    a.run()
+py/m47.py	-	print("run as __main__")
+py/m48.py	-	def __main__():\n    pass
+py/m49.py	-	x = {"__main__": 1}
+py/m50.py	-	# nothing
+.github/workflows/w1.yml	3:workflow-entry-job:build	on: push\njobs:\n  build:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w2.yml	3:workflow-entry-job:a,6:workflow-entry-job:b	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w3.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: a\n    steps: [{run: e}]
+.github/workflows/w4.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: [a]\n    steps: [{run: e}]
+.github/workflows/w5.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs:\n      - a\n    steps: [{run: e}]
+.github/workflows/w6.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: "a"\n    steps: [{run: e}]
+.github/workflows/w7.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: 'a'\n    steps: [{run: e}]
+.github/workflows/w8.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    "needs": a\n    steps: [{run: e}]
+.github/workflows/w9.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: ghost\n    steps: [{run: e}]
+.github/workflows/w10.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: ${{ x }}\n    steps: [{run: e}]
+.github/workflows/w11.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: [a, ghost]\n    steps: [{run: e}]
+.github/workflows/w12.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    needs: a\n    steps: [{run: e}]\n  c:\n    runs-on: x\n    needs: [a, b]\n    steps: [{run: e}]
+.github/workflows/w13.yml	7:workflow-entry-job:b	on: push\njobs:\n  a:\n    runs-on: x\n    needs: b\n    steps: [{run: e}]\n  b:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w14.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    needs: []\n    steps: [{run: e}]
+.github/workflows/w15.yml	3:workflow-entry-job:a-b_1	on: push\njobs:\n  a-b_1:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w16.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    # needs: z\n    steps: [{run: e}]
+.github/workflows/w17.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    env: {needs: z}\n    steps: [{run: e}]
+.github/workflows/w18.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    with:\n      needs: z\n    steps: [{run: e}]
+.github/workflows/w19.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: |\n          needs: z
+.github/workflows/w20.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    uses: ./.github/workflows/c.yml
+.github/workflows/w21.yml	-	on: push\njobs:\n  a:\n    needs: z\n    uses: o/r/.github/workflows/c.yml@v1
+.github/workflows/w22.yml	3:workflow-entry-job:a	on: workflow_call\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w23.yml	3:workflow-entry-job:a	on: [push]\njobs:\n  a: {runs-on: x, steps: [{run: e}]}
+.github/workflows/w24.yml	3:workflow-entry-job:a	on: push\njobs:\n  a: {runs-on: x, steps: [{run: e}]}\n  b: {needs: a, runs-on: x, steps: [{run: e}]}
+.github/workflows/w25.yml	4:workflow-entry-job:a	name: n\non: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w26.yml	6:workflow-entry-job:a	on:\n  push:\n    branches: [main]\n\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w27.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\nenv:\n  needs: z
+.github/workflows/w28.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    if: needs.z.result\n    steps: [{run: e}]
+.github/workflows/w29.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    strategy:\n      matrix:\n        needs: [z]\n    steps: [{run: e}]
+.github/workflows/w30.yml	?	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]\n  b:\n    <<: *x
+.github/workflows/w31.yml	?	on: push\njobs:\n  a: &x\n    runs-on: x\n  b:\n    <<: *x
+.github/workflows/w32.yml	?	on: push\njobs:\n  a: [unclosed
+.github/workflows/w33.yml	?	on: push\njobs:\n  a:\n    needs: *gone
+.github/workflows/w34.yml	?	on: push\n\tjobs: {
+.github/workflows/w35.yml	-	on: push
+.github/workflows/w36.yml	-	on: push\njobs: {}
+.github/workflows/w37.yml	-	name: n\non: push\nenv:\n  a: b
+.github/workflows/w38.yml	3:workflow-entry-job:lint	on: push\njobs:\n  lint:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: lint\n    steps: [{run: e}]
+.github/workflows/w39.yml	3:workflow-entry-job:test	on: push\njobs:\n  test:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: test\n    steps: [{run: e}]
+.github/workflows/w40.yml	3:workflow-entry-job:docs	on: push\njobs:\n  docs:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: docs\n    steps: [{run: e}]
+.github/workflows/w41.yml	3:workflow-entry-job:e2e	on: push\njobs:\n  e2e:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: e2e\n    steps: [{run: e}]
+.github/workflows/w42.yml	3:workflow-entry-job:bench	on: push\njobs:\n  bench:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: bench\n    steps: [{run: e}]
+.github/workflows/w43.yml	3:workflow-entry-job:scan	on: push\njobs:\n  scan:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: scan\n    steps: [{run: e}]
+.github/workflows/w44.yml	3:workflow-entry-job:pack	on: push\njobs:\n  pack:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: pack\n    steps: [{run: e}]
+.github/workflows/w45.yml	3:workflow-entry-job:smoke	on: push\njobs:\n  smoke:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: smoke\n    steps: [{run: e}]
+.github/workflows/w46.yml	3:workflow-entry-job:tag	on: push\njobs:\n  tag:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: tag\n    steps: [{run: e}]
+.github/workflows/w47.yml	3:workflow-entry-job:sync	on: push\njobs:\n  sync:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: sync\n    steps: [{run: e}]
+.github/workflows/w48.yml	4:workflow-entry-job:one	on: push\n\njobs:\n  one:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w49.yml	4:workflow-entry-job:two	on: push\n\njobs:\n  two:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/w50.yml	4:workflow-entry-job:three	on: push\n\njobs:\n  three:\n    runs-on: x\n    steps: [{run: e}]
+.github/workflows/sub/x.yml	-	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]
+other/ci.yml	-	on: push\njobs:\n  a:\n    runs-on: x\n    steps: [{run: e}]
+pp/p1/pyproject.toml	2:console-script:a	[project.scripts]\na = "m:f"
+pp/p2/pyproject.toml	2:console-script:a,3:console-script:b	[project.scripts]\na = "m:f"\nb = "m:g"
+pp/p3/pyproject.toml	2:console-script:a	[project.gui-scripts]\na = "m:f"
+pp/p4/pyproject.toml	2:console-script:a	[tool.poetry.scripts]\na = "m:f"
+pp/p5/pyproject.toml	2:console-script:a	[tool.poetry.scripts]\na = { callable = "m:f" }
+pp/p6/pyproject.toml	1:console-script:a	[tool.poetry.scripts.a]\ncallable = "m:f"
+pp/p7/pyproject.toml	2:console-script:a	[project]\nscripts = { a = "m:f" }
+pp/p8/pyproject.toml	2:console-script:a	[project]\nscripts.a = "m:f"
+pp/p9/pyproject.toml	1:console-script:a	project.scripts.a = "m:f"
+pp/p10/pyproject.toml	2:console-script:a-b	[project.scripts]\n"a-b" = "m:f"
+pp/p11/pyproject.toml	3:console-script:a	[project.scripts]\n# x = "m:f"\na = "m:f"
+pp/p12/pyproject.toml	-	[project]\nname = "x"
+pp/p13/pyproject.toml	-	[project.scripts]
+pp/p14/pyproject.toml	-	[project.optional-dependencies]\nscripts = ["a"]
+pp/p15/pyproject.toml	-	[tool.other.scripts]\na = "m:f"
+pp/p16/pyproject.toml	-	[scripts]\na = "m:f"
+pp/p17/pyproject.toml	-	[project.entry-points.pytest11]\na = "m"
+pp/p18/pyproject.toml	-	[project]\ndynamic = ["version"]
+pp/p19/pyproject.toml	-	[tool.x]\ns = """\n[project.scripts]\na = "m:f"\n"""
+pp/p20/pyproject.toml	?	[project]\ndynamic = ["scripts"]
+pp/p21/pyproject.toml	?	[project]\ndynamic = ["version", "gui-scripts"]
+pp/p22/pyproject.toml	?	[project.scripts\na = 1
+pp/p23/pyproject.toml	?	a =
+pp/p24/pyproject.toml	4:console-script:serve	[project]\nname = "x"\n[project.scripts]\nserve = "m:f"
+pp/p25/pyproject.toml	4:console-script:lint	[project]\nname = "x"\n[project.scripts]\nlint = "m:f"
+pp/p26/pyproject.toml	4:console-script:build	[project]\nname = "x"\n[project.scripts]\nbuild = "m:f"
+pp/p27/pyproject.toml	4:console-script:sync	[project]\nname = "x"\n[project.scripts]\nsync = "m:f"
+pp/p28/pyproject.toml	4:console-script:run	[project]\nname = "x"\n[project.scripts]\nrun = "m:f"
+pp/p29/pyproject.toml	4:console-script:check	[project]\nname = "x"\n[project.scripts]\ncheck = "m:f"
+pp/p30/pyproject.toml	4:console-script:pack	[project]\nname = "x"\n[project.scripts]\npack = "m:f"
+cfg/c1/setup.cfg	3:console-script:a	[options.entry_points]\nconsole_scripts =\n    a = m:f
+cfg/c2/setup.cfg	3:console-script:a,4:console-script:b	[options.entry_points]\nconsole_scripts =\n    a = m:f\n    b = m:g
+cfg/c3/setup.cfg	3:console-script:a	[options.entry_points]\ngui_scripts =\n    a = m:f
+cfg/c4/setup.cfg	4:console-script:a	[options.entry_points]\nconsole_scripts =\n    # n = m:f\n    a = m:f
+cfg/c5/setup.cfg	-	[metadata]\nname = x
+cfg/c6/setup.cfg	-	[options.entry_points]\nflake8.extension =\n    X = m:f
+cfg/c7/setup.cfg	-	[other]\nconsole_scripts =\n    a = m:f
+cfg/c8/setup.cfg	-	[options]\npackages = find:
+cfg/c9/setup.cfg	?	[options.entry_points]\nconsole_scripts = a = m:f
+cfg/c10/setup.cfg	?	[options]\nentry_points = file: e.ini
+sp/s1/setup.py	?	setup(entry_points={"console_scripts": ["a = m:f"]})
+sp/s2/setup.py	?	setup(entry_points=E)
+sp/s3/setup.py	-	setup(name="x")
+sp/s4/setup.py	-	from setuptools import setup\nsetup()
+sp/s5/setup.py	1:python-main-guard	if __name__ == "__main__":\n    setup()
+pp/q1/pyproject.toml	4:console-script:api	[build-system]\nrequires = []\n[tool.poetry.scripts]\napi = "m:f"
+pp/q2/pyproject.toml	4:console-script:admin	[build-system]\nrequires = []\n[tool.poetry.scripts]\nadmin = "m:f"
+pp/q3/pyproject.toml	4:console-script:worker	[build-system]\nrequires = []\n[tool.poetry.scripts]\nworker = "m:f"
+pp/q4/pyproject.toml	4:console-script:gen	[build-system]\nrequires = []\n[tool.poetry.scripts]\ngen = "m:f"
+pp/q5/pyproject.toml	4:console-script:fmt	[build-system]\nrequires = []\n[tool.poetry.scripts]\nfmt = "m:f"
+pp/q6/pyproject.toml	4:console-script:docs	[build-system]\nrequires = []\n[tool.poetry.scripts]\ndocs = "m:f"
+pp/q7/pyproject.toml	4:console-script:seed	[build-system]\nrequires = []\n[tool.poetry.scripts]\nseed = "m:f"
+pp/q8/pyproject.toml	4:console-script:migrate	[build-system]\nrequires = []\n[tool.poetry.scripts]\nmigrate = "m:f"
+pp/q9/pyproject.toml	4:console-script:report	[build-system]\nrequires = []\n[tool.poetry.scripts]\nreport = "m:f"
+pp/q10/pyproject.toml	-	[build-system]\nrequires = ["setuptools"]
