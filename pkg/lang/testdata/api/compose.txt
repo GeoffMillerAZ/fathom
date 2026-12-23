@@ -19,6 +19,9 @@ func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, e
     Load reads the tree behind the one seam LX-4's tree reader will replace and
     builds the view graph. Options.View is set from GoConfig.
 
+func ValidRootName(name string) bool
+    ValidRootName reports whether a name may name a root.
+
 
 TYPES
 
@@ -40,6 +43,15 @@ type Graph struct {
 func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph
     BuildGraph composes the feeders selected by kinds into one view graph.
 
+func StitchRoots(roots []Root) (*Graph, error)
+    StitchRoots joins the graphs of named trees. Every node ID is the root name,
+    a colon and the ID the node has in its own graph. An external import gains
+    an arc into another root only where the importer's manifest declares a
+    package name and a manifest of the same file name in that root declares
+    the same name, byte for byte. A Go import that two require paths cover,
+    a name that two places declare, a manifest nobody could read and a declared
+    package with no directory are stops on the importing file, not arcs.
+
 func (b *Graph) ArcsOut(arcs []depgraph.Arc) []ArcOut
     ArcsOut describes arcs.
 
@@ -55,7 +67,7 @@ func (b *Graph) Seed(arg string) (string, error)
     whatever its dialect), so a symbol with no known edge is a node with no
     arcs and not an unread one. Symbol edges exist only in the order kind,
     so a symbol seed needs it. A key the file declares more than once names no
-    single symbol and is refused.
+    single symbol and is refused. A multi-root graph takes NAME:PATH[#KEY].
 
     A # may be part of a path or of a key, so a spelling can split into more
     than one (path, key) pair. Every split whose path is a read file and whose
@@ -126,6 +138,8 @@ type NodeOut struct {
 	Key   string `json:"key"`
 	Name  string `json:"name"`
 	Depth int    `json:"depth"`
+	// Root names the tree of a node in a multi-root graph.
+	Root string `json:"root,omitempty"`
 }
     NodeOut is one node of an answer.
 
@@ -226,6 +240,15 @@ type RollupUnit struct {
 	Incomplete []RollupCause `json:"incomplete"`
 }
     RollupUnit is one unit.
+
+type Root struct {
+	Name  string
+	FS    fs.FS
+	Tree  Tree
+	Graph *Graph
+}
+    Root is one named tree of a multi-root graph: the files it was read from,
+    what the read produced and the graph built from it.
 
 type SourceReader func(ctx context.Context, paths []string, skipped []view.TreeSkip) ([]view.FileResult, []view.TreeSkip, int)
     SourceReader reads the language results of the inventoried paths, for the

@@ -121,6 +121,74 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 	return graphLoaded{tree: tree, build: build}, nil
 }
 
+// rootList is the -root flag. A verb that reads one tree takes the last value.
+type rootList []string
+
+func (r *rootList) String() string { return strings.Join(*r, ",") }
+
+func (r *rootList) Set(v string) error { *r = append(*r, v); return nil }
+
+func (r rootList) last() string {
+	if len(r) == 0 {
+		return "."
+	}
+	return r[len(r)-1]
+}
+
+type namedRoot struct{ name, dir string }
+
+// named splits NAME=DIR values. It is nil when no value is one, so a plain
+// directory reads as before.
+func (r rootList) named() ([]namedRoot, error) {
+	var out []namedRoot
+	for _, v := range r {
+		name, dir, ok := strings.Cut(v, "=")
+		if !ok || !compose.ValidRootName(name) || dir == "" {
+			continue
+		}
+		if slices.ContainsFunc(out, func(n namedRoot) bool { return n.name == name }) {
+			return nil, fmt.Errorf("-root name %q is declared twice", name)
+		}
+		out = append(out, namedRoot{name, dir})
+	}
+	if out != nil && len(out) != len(r) {
+		return nil, errors.New("-root: name every root as NAME=DIR, or give one directory")
+	}
+	return out, nil
+}
+
+// loadStitched reads each named root and stitches their graphs. Skipped paths
+// are keyed NAME:PATH.
+func loadStitched(ctx context.Context, run graphRun, named []namedRoot) (graphLoaded, error) {
+	slices.SortFunc(named, func(a, b namedRoot) int { return strings.Compare(a.name, b.name) })
+	var roots []compose.Root
+	all := compose.Tree{Skipped: []view.TreeSkip{}}
+	for _, n := range named {
+		one := run
+		one.root = n.dir
+		loaded, err := loadGraph(ctx, one)
+		if err != nil {
+			return graphLoaded{}, fmt.Errorf("root %s: %w", n.name, err)
+		}
+		repo, err := os.OpenRoot(n.dir)
+		if err != nil {
+			return graphLoaded{}, fmt.Errorf("root %s: cannot open", n.name)
+		}
+		defer repo.Close()
+		roots = append(roots, compose.Root{Name: n.name, FS: repo.FS(), Tree: loaded.tree, Graph: loaded.build})
+		all.FilesRead += loaded.tree.FilesRead
+		for _, s := range loaded.tree.Skipped {
+			s.Path = n.name + ":" + s.Path
+			all.Skipped = append(all.Skipped, s)
+		}
+	}
+	build, err := compose.StitchRoots(roots)
+	if err != nil {
+		return graphLoaded{}, inputUsage(err)
+	}
+	return graphLoaded{tree: all, build: build}, nil
+}
+
 // graphExit is the exit decision of a graph verb after its JSON is written: 1
 // when a non-benign skip left the tree incompletely read or a seed was never
 // read.

@@ -199,7 +199,7 @@ func TestViewClosure(t *testing.T) {
 func TestComposeClosure(t *testing.T) {
 	const module = "github.com/geoffmilleraz/fathom/"
 	const self = module + "pkg/depgraph/compose"
-	allowed := []string{module + "pkg/depgraph", module + "pkg/lang", module + "pkg/lang/deps", module + "pkg/lang/view", "golang.org/x/mod/modfile"}
+	allowed := []string{module + "pkg/depgraph", module + "pkg/lang", module + "pkg/lang/deps", module + "pkg/lang/view", "golang.org/x/mod/modfile", "github.com/pelletier/go-toml/v2"}
 	pkgs := goListDeps(t, "../depgraph/compose", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {
@@ -207,7 +207,7 @@ func TestComposeClosure(t *testing.T) {
 	}
 	linked := map[string]bool{self: true}
 	for _, dep := range []struct{ dir, path string }{
-		{"../depgraph", allowed[0]}, {".", allowed[1]}, {"./deps", allowed[2]}, {"./view", allowed[3]}, {allowed[4], allowed[4]},
+		{"../depgraph", allowed[0]}, {".", allowed[1]}, {"./deps", allowed[2]}, {"./view", allowed[3]}, {allowed[4], allowed[4]}, {allowed[5], allowed[5]},
 	} {
 		for _, p := range goListDeps(t, dep.dir, dep.path) {
 			linked[p.ImportPath] = true

@@ -711,3 +711,41 @@ func TestGraphStopTableExternalUnpinnedWorkspaceControl(t *testing.T) {
 // workspaceRefusal is the typed refusal the JavaScript resolver gives a bare
 // import of a package that exists in the tree (provePackageAbsent).
 const workspaceRefusal = "unresolved-alias"
+
+func TestGraphNamedRoots(t *testing.T) {
+	app, lib := t.TempDir(), t.TempDir()
+	for file, body := range map[string]string{
+		filepath.Join(app, "package.json"): `{"name":"app","dependencies":{"kit":"workspace:*"}}`,
+		filepath.Join(app, "index.ts"):     "import \"kit\";\n",
+		filepath.Join(lib, "package.json"): `{"name":"kit"}`,
+	} {
+		if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	args := []string{"closure", "-root", "app=" + app, "-root", "lib=" + lib, "app:index.ts"}
+	out, errw, code := runGraph(t, args...)
+	if code != 0 {
+		t.Fatalf("code %d: %s", code, errw)
+	}
+	for _, want := range []string{`"lib:d:./"`, `"root":"lib"`} {
+		if !strings.Contains(strings.ReplaceAll(string(out), " ", ""), want) {
+			t.Errorf("output lacks %s: %s", want, out)
+		}
+	}
+	if strings.Contains(string(out), app) || strings.Contains(string(out), lib) {
+		t.Error("output names a filesystem path")
+	}
+	if again, _, _ := runGraph(t, args...); string(again) != string(out) {
+		t.Error("rerun differs")
+	}
+	for _, bad := range [][]string{
+		{"closure", "-root", "app=" + app, "-root", lib, "app:index.ts"},
+		{"closure", "-root", "app=" + app, "-root", "app=" + lib, "app:index.ts"},
+		{"closure", "-root", "app=" + app, "index.ts"},
+	} {
+		if _, _, code := runGraph(t, bad...); code != 2 {
+			t.Errorf("%v: code %d, want 2", bad[1:], code)
+		}
+	}
+}

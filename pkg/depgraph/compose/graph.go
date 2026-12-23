@@ -111,7 +111,7 @@ type Tree struct {
 }
 
 type graphNodeInfo struct {
-	Kind, Path, Key, Name string
+	Kind, Path, Key, Name, Root string
 }
 
 // Graph accumulates a Digraph and the facts the engine does not carry:
@@ -140,6 +140,8 @@ type Graph struct {
 	// unmodelledRef marks an unmodelled file whose reader emitted a reference
 	// that is not a call, resolved or not: that reference may order symbols,
 	// so its symbols carry order-unresolved (class may) instead.
+	// roots holds the graphs a multi-root graph was stitched from, by name.
+	roots         map[string]*Graph
 	unmodelledRef map[string]bool
 	// treeRefused and treeExplained are the tree reading of a dependency read
 	// where it parts from the scalar stops (K401, F75-R2; see addDeps): a
@@ -586,7 +588,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 // its dialect), so a symbol with no known edge is a node with no arcs and not
 // an unread one. Symbol edges exist only in the order kind, so a symbol seed
 // needs it. A key the file declares more than once names no single symbol and
-// is refused.
+// is refused. A multi-root graph takes NAME:PATH[#KEY].
 //
 // A # may be part of a path or of a key, so a spelling can split into more than
 // one (path, key) pair. Every split whose path is a read file and whose key that
@@ -596,6 +598,9 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 // rightmost split at a read file is the unread endpoint, so a symbol the file
 // does not declare reads as not read.
 func (b *Graph) Seed(arg string) (string, error) {
+	if b.roots != nil {
+		return b.seedRoot(arg)
+	}
 	invalid := InputError{fmt.Errorf("invalid path %q: want a repository-relative slash path, optionally with #KEY", arg)}
 	type spelling struct{ path, key string }
 	var known []spelling
@@ -688,6 +693,8 @@ type NodeOut struct {
 	Key   string `json:"key"`
 	Name  string `json:"name"`
 	Depth int    `json:"depth"`
+	// Root names the tree of a node in a multi-root graph.
+	Root string `json:"root,omitempty"`
 }
 
 // ArcOut is one arc of an answer.
@@ -739,7 +746,7 @@ func (b *Graph) StoppersOut(ss []depgraph.Stopper) []StopperOut {
 // Node describes one node at a depth.
 func (b *Graph) Node(id string, depth int) NodeOut {
 	info := b.info[id]
-	return NodeOut{ID: id, Kind: info.Kind, Path: info.Path, Key: info.Key, Name: info.Name, Depth: depth}
+	return NodeOut{ID: id, Kind: info.Kind, Path: info.Path, Key: info.Key, Name: info.Name, Depth: depth, Root: info.Root}
 }
 
 // Reading the tree.

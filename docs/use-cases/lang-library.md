@@ -93,6 +93,7 @@ fathom-lang treedelta OLD NEW
 fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST] [-go-config GOOS/GOARCH/cgo0|cgo1]
                     [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...
 fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
                    [-max-memory SIZE]
 fathom-lang paths [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]

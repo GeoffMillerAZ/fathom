@@ -18,6 +18,7 @@ const closureUsage = `usage:
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE]
                       [-go-config GOOS/GOARCH/cgo0|cgo1] PATH[#KEY]...
+  fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...
 
 Walk the dependency graph of the tree from each PATH (or PATH#KEY, a symbol) and
 print the reached set as JSON, or as Graphviz DOT with -format dot. The set is a
@@ -69,6 +70,16 @@ exact. The class does not move "complete": an outside-tree stop is classed
 cannot and still stops a reverse walk. A symbol id writes % and # in the path
 and in the key as %25 and %23. A PATH#KEY spelling that names a file and a
 symbol, or two symbols, is refused (exit 2).
+
+-root NAME=DIR (provisional, repeatable) walks several trees as one graph. NAME
+matches [a-z0-9][a-z0-9._-]* and keys every id, seed and skipped path as
+NAME:..., and each node carries "root". An external import gains an arc into
+another root only when the importing manifest (go.mod, package.json or
+Cargo.toml) declares a package name and a manifest of the same file name in that
+root declares the same name, byte for byte. The arc ends at the package directory, which carries
+directory-dependency, so the walk does not read into that package. A name two
+places declare, a Go import two require paths cover, a manifest nobody could read or a missing package directory is
+an unresolved-alias stop, never an arc. -go-config does not apply.
 `
 
 type closureReport struct {
@@ -92,15 +103,18 @@ type closureReport struct {
 
 // graphVerbFlags declares the flags every graph verb shares.
 type graphVerbFlags struct {
-	root, kinds, depsKinds, trust, maxMemory *string
-	flags                                    *flag.FlagSet
+	roots                              *rootList
+	kinds, depsKinds, trust, maxMemory *string
+	flags                              *flag.FlagSet
 }
 
 func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
+	roots := &rootList{}
+	flags.Var(roots, "root", "repository root; closure takes a repeatable NAME=DIR")
 	return flags, graphVerbFlags{
-		root:      flags.String("root", ".", "repository root"),
+		roots:     roots,
 		kinds:     flags.String("kinds", "deps", "arc sources: deps, links, order (comma separated)"),
 		depsKinds: flags.String("deps-kinds", "", "deps edge kinds to follow, comma separated (choose from "+strings.Join(compose.DepsKindNames(), ", ")+"; default import, embed, build-input)"),
 		flags:     flags,
@@ -139,7 +153,7 @@ func (f graphVerbFlags) run() (graphRun, error) {
 		}
 		kinds.DepsKinds = list
 	}
-	return graphRun{root: *f.root, trust: *f.trust, maxMemory: *f.maxMemory, kinds: kinds}, nil
+	return graphRun{root: f.roots.last(), trust: *f.trust, maxMemory: *f.maxMemory, kinds: kinds}, nil
 }
 
 func (f graphVerbFlags) depsKindsSet() bool {
@@ -182,6 +196,10 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	named, err := common.roots.named()
+	if err != nil {
+		return usageError{err}
+	}
 	run.expandGoPackages = goPackageClosure(run.kinds, *reverse)
 	flags.Visit(func(f *flag.Flag) {
 		if f.Name == "go-config" {
@@ -192,7 +210,15 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if run.goConfig != nil && !run.expandGoPackages {
 		return usageError{errors.New("-go-config requires forward closure with -kinds deps and -deps-kinds import or import,embed")}
 	}
-	loaded, err := loadGraph(ctx, run)
+	if run.goConfig != nil && named != nil {
+		return usageError{errors.New("-go-config does not apply to named roots")}
+	}
+	var loaded graphLoaded
+	if named != nil {
+		loaded, err = loadStitched(ctx, run, named)
+	} else {
+		loaded, err = loadGraph(ctx, run)
+	}
 	if err != nil {
 		return err
 	}
@@ -255,13 +281,17 @@ func newClosureReport(b *compose.Graph, tree compose.Tree, kinds compose.Kinds, 
 // label is the text a DOT picture draws for a node.
 func graphLabel(b *compose.Graph, id string) string {
 	info := b.Node(id, 0)
+	at := ""
+	if info.Root != "" {
+		at = info.Root + ":"
+	}
 	switch info.Kind {
 	case "directory":
-		return info.Path + "/"
+		return at + info.Path + "/"
 	case "symbol":
-		return info.Path + "#" + info.Key
+		return at + info.Path + "#" + info.Key
 	case "external":
-		return info.Name
+		return at + info.Name
 	}
-	return info.Path
+	return at + info.Path
 }

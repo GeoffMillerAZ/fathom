@@ -175,6 +175,10 @@
         "name": {
           "type": "string"
         },
+        "root": {
+          "type": "string",
+          "description": "The root name of the node in a multi-root closure (-root NAME=DIR). Ids, seeds, trusted and skipped paths are then keyed NAME:..."
+        },
         "depth": {
           "type": "integer",
           "minimum": 0,

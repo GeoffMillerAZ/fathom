@@ -502,7 +502,7 @@ On this tree: containers `golang` (1.22, `Dockerfile` line 1), `alpine` (`Docker
 fathom-lang closure web/index.ts
 ```
 
-`web/index.ts` imports `./lib`, so the closure is `web/index.ts` and `web/lib.ts` (depth 1), `complete` is true and `stoppers` is empty: every file in it was read whole, and membership is exact. Now `app.py`:
+`web/index.ts` imports `./lib`, so the closure is `web/index.ts` and `web/lib.ts` (depth 1), `complete` is true and `stoppers` is empty: every file in it was read whole, and membership is exact. To walk several trees at once, name each with a repeated `-root NAME=DIR` and write seeds as `NAME:PATH`. An arc crosses trees only where both manifests of one ecosystem declare the same package name exactly, and it ends at the package directory (provisional). Now `app.py`:
 
 ```sh recipe=closure-floor
 fathom-lang closure app.py

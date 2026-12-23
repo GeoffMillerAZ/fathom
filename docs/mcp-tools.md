@@ -46,6 +46,8 @@ See [architecture.md](architecture.md) for how the tool groups map to the three-
 The [standalone language CLI](use-cases/lang-library.md#from-a-shell) documents
 `fathom-lang pathfilters`, `fathom-lang links`, `fathom-lang inventory`, `fathom-lang rows`, `fathom-lang facts`, `fathom-lang sbom`, `fathom-lang delta`, `fathom-lang treedelta`, `fathom-lang window` and other commands that run without the daemon.
 
+`fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It has no MCP tool.
+
 `fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.
 
 For Well-Architected and production-readiness evidence, inventory consumers and
