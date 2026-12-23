@@ -15,6 +15,114 @@
   "tree_complete": true,
   "arcs": [],
   "stoppers": [],
+  "reach": {
+    "answer": "unknown",
+    "witness": [],
+    "stoppers": [
+      {
+        "id": "f:.github/workflows/ci.yml",
+        "class": "may",
+        "stops": [
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed, import",
+            "inward": true
+          },
+          {
+            "code": "unsupported-construct",
+            "line": 0,
+            "reason": "",
+            "inward": true
+          }
+        ]
+      },
+      {
+        "id": "f:go.mod",
+        "class": "may",
+        "stops": [
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed, import",
+            "inward": true
+          },
+          {
+            "code": "unsupported-construct",
+            "line": 0,
+            "reason": "",
+            "inward": true
+          }
+        ]
+      },
+      {
+        "id": "f:lib/lib.go",
+        "class": "may",
+        "stops": [
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed",
+            "inward": true
+          }
+        ]
+      },
+      {
+        "id": "f:lib/lib_test.go",
+        "class": "may",
+        "stops": [
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed",
+            "inward": true
+          }
+        ]
+      },
+      {
+        "id": "f:main.go",
+        "class": "may",
+        "stops": [
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed",
+            "inward": true
+          }
+        ]
+      },
+      {
+        "id": "f:ts/index.ts",
+        "class": "may",
+        "stops": [
+          {
+            "code": "dynamic-import",
+            "line": 2,
+            "reason": "",
+            "inward": true
+          },
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed, import",
+            "inward": true
+          }
+        ]
+      },
+      {
+        "id": "f:ts/util.ts",
+        "class": "may",
+        "stops": [
+          {
+            "code": "unmeasured-reader",
+            "line": 0,
+            "reason": "coverage is not vouched for build-input, embed",
+            "inward": true
+          }
+        ]
+      }
+    ]
+  },
   "trusted": [],
   "files_read": 10,
   "skipped": []

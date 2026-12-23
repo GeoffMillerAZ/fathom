@@ -7,6 +7,13 @@ pkg/lang/view, so view never imports compose.
 
 CONSTANTS
 
+const (
+	ReachYes     = "yes"
+	ReachNo      = "no"
+	ReachUnknown = "unknown"
+)
+    The answers of FindReachWitness.
+
 const GraphCoverageFamily coverage.Family = "closure"
     GraphCoverageFamily is the fact family of a walk's coverage record.
 
@@ -27,6 +34,10 @@ func Inventory(ctx context.Context, tree fs.FS, maxEntries int) ([]string, []vie
 func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, error)
     Load reads the tree behind the one seam LX-4's tree reader will replace and
     builds the view graph. Options.View is set from GoConfig.
+
+func PackageTargets(args []string) []string
+    PackageTargets lists the directories that args name by node id (d:DIR/),
+    for LoadOptions.GoPackages. Provisional.
 
 func ValidRootName(name string) bool
     ValidRootName reports whether a name may name a root.
@@ -93,6 +104,11 @@ func (b *Graph) Seed(arg string) (string, error)
     the spelling cannot say which node it means. One candidate is that node.
     With none, the rightmost split at a read file is the unread endpoint,
     so a symbol the file does not declare reads as not read.
+
+func (b *Graph) SeedTarget(arg string) (string, error)
+    SeedTarget is Seed that also takes the node id of a directory, d:DIR/.
+    The directory of a Go package stands for the package: an import names it,
+    and its arcs go to its files. Provisional.
 
 func (b *Graph) StoppersOut(ss []depgraph.Stopper) []StopperOut
     StoppersOut describes stoppers.
@@ -162,7 +178,10 @@ type Limits struct {
 type LoadOptions struct {
 	ReadOptions
 	ExpandGoPackages bool
-	GoConfig         *deps.GoBuildConfig
+	// GoPackages names directories the caller asks about. ExpandGoPackages also
+	// expands one that no import names, and then package main too.
+	GoPackages []string
+	GoConfig   *deps.GoBuildConfig
 }
     LoadOptions is ReadOptions and what a graph adds to a tree read.
 
@@ -212,6 +231,30 @@ type RankedStopper struct {
     RankedStopper is one file, directory or external node that blocks verdicts.
     A file stands for itself and its symbols, since one read answers for all of
     them. Provisional.
+
+type ReachWitness struct {
+	Answer string `json:"answer"`
+	// Witness is the shortest path in the arcs read, for the answer yes.
+	Witness []ArcOut `json:"witness"`
+	// Stoppers are what keeps the answer unknown from being no.
+	Stoppers []StopperOut `json:"stoppers"`
+}
+    ReachWitness says whether one node reaches another along the followed kinds.
+    Provisional.
+
+func FindReachWitness(b *Graph, from, to string) (ReachWitness, error)
+    FindReachWitness answers whether from reaches to. Both are node ids,
+    as SeedTarget gives them.
+
+    The answer is yes when the arcs read hold a path. It is no only when
+    nothing outside the set that reaches the target may hide an arc into it:
+    every file there has a vouched coverage record for each followed kind, and
+    no node there has a stop classed may. Otherwise it is unknown and Stoppers
+    lists those nodes. An unread endpoint, or a package endpoint whose files are
+    not proven, is a stopper too.
+
+    The links and order kinds have no coverage record, and a multi-root graph
+    has none, so neither answers no. Provisional.
 
 type ReadOptions struct {
 	Kinds  Kinds

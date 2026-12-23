@@ -13,6 +13,11 @@
   "tree_complete": true,
   "arcs": [],
   "stoppers": [],
+  "reach": {
+    "answer": "no",
+    "witness": [],
+    "stoppers": []
+  },
   "trusted": [],
   "files_read": 4,
   "skipped": []

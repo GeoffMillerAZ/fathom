@@ -282,7 +282,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"needs":        {r("needs", "-root", root, "-provider", "lib"), r("needs", "-root", root, "-provider", "lib", "-check", "-exposure", "-written")},
 		"closure":      {r("closure", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("closure", "-format", "dot", "-root", root, "main.go", "web/index.js")},
 		"cycles":       {r("cycles", "-root", root)},
-		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go")},
+		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go"), r("paths", "-root", root, "-deps-kinds", "import", "d:lib/", "main.go")},
 		"stoppers":     {r("stoppers", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("stoppers", "-reverse", "-root", root, "main.go", "web/index.js")},
 		"schema":       {r("schema", "extract")},
 		"rows":         {r("rows")},
@@ -378,7 +378,7 @@ func TestSeededSecretsAcrossVerbs(t *testing.T) {
 	}
 	verbs := dispatchVerbs(string(src))
 	for _, v := range registeredVerbs() {
-		if v.Name != "serve" && v.Name != "lockfile" { // serve runs the other verbs, lockfile has its own reading below
+		if !slices.Contains([]string{"serve", "lockfile", "agent-config"}, v.Name) { // serve runs the other verbs, the others have their own readings below
 			verbs = append(verbs, v.Name)
 		}
 	}

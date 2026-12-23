@@ -671,6 +671,8 @@ fathom-lang paths web/index.ts util.py
 
 `found` is false and `complete` is true: nothing reachable from `web/index.ts` is hidden, so there is no import chain to `util.py`. That is a sound "no".
 
+`reach` (provisional) gives the same question three answers. `yes` has a shortest `witness`. `no` means that every file with no known path to B is vouched for each followed kind. `unknown` lists the files that are not. Only `import` is ever vouched, so ask for `no` with `-deps-kinds import`. A file no reader reads, such as a README or a `go.mod`, keeps the answer `unknown`, also where `complete` is true. With `-kinds deps` it goes through proven Go packages, and an endpoint can be a Go package, written `d:DIR/`.
+
 **Unknown here.** A not-found with `complete` false means only "no path seen": a stopper anywhere reachable from A could hide one. Only a not-found that is complete is an answer. `-kinds deps,links` adds link arcs (a kustomization to its resource) and `-deps-kinds` the opt-in edge kinds. Exit 0 means answered, 1 means the tree read was incomplete or an endpoint was never read.
 
 ## 25. What a change between two trees touches, in one document

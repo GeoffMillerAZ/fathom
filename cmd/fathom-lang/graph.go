@@ -59,6 +59,7 @@ type graphRun struct {
 	root, trust, maxMemory string
 	kinds                  compose.Kinds
 	expandGoPackages       bool
+	goPackages             []string
 	goConfig               *deps.GoBuildConfig
 }
 
@@ -113,6 +114,7 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 	tree, build, err := compose.Load(ctx, repo, compose.LoadOptions{
 		ReadOptions:      graphReadOptions(repo, run.kinds, defaultTreeLimits(), memory, reader),
 		ExpandGoPackages: run.expandGoPackages,
+		GoPackages:       run.goPackages,
 		GoConfig:         run.goConfig,
 	})
 	if err != nil {

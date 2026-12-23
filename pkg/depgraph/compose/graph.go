@@ -20,6 +20,7 @@ import (
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -102,6 +103,7 @@ const (
 // Tree is what one tree read produced.
 type Tree struct {
 	configuredGo     *configuredGoFiles
+	packages         []string            // LoadOptions.GoPackages
 	Inventory        []string            // regular files, sorted
 	GoPackageMembers map[string][]string // only for the approved forward Go closure
 	Deps             []deps.FileDeps     // when deps is selected
@@ -158,6 +160,8 @@ type Graph struct {
 	// changes a stop, so the scalar answers never see them.
 	treeRefused   map[string]bool
 	treeExplained map[string]bool
+	// coverage holds the coverage records of the followed deps kinds.
+	coverage map[coverageKey]coverage.Record
 }
 
 func newGraph() *Graph {
@@ -181,6 +185,7 @@ func newGraph() *Graph {
 
 		treeRefused:   map[string]bool{},
 		treeExplained: map[string]bool{},
+		coverage:      map[coverageKey]coverage.Record{},
 	}
 }
 
@@ -321,6 +326,7 @@ func (b *Graph) addDeps(files []deps.FileDeps) {
 	followed := b.kinds.FollowedDepsKinds()
 	for _, fd := range files {
 		from := b.addFile(fd.Path)
+		b.addCoverage(from, fd, follows)
 		if fd.Trusted {
 			b.trusted = append(b.trusted, fd.Path)
 		}
@@ -621,6 +627,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 		b.addFile(p)
 	}
 	b.addSkips(tree.Skipped)
+	b.addPackageTargets(tree)
 	if kinds.Deps {
 		b.addDeps(tree.Deps)
 		b.addGoPackageMembers(tree.GoPackageMembers)
@@ -865,7 +872,10 @@ type ReadOptions struct {
 type LoadOptions struct {
 	ReadOptions
 	ExpandGoPackages bool
-	GoConfig         *deps.GoBuildConfig
+	// GoPackages names directories the caller asks about. ExpandGoPackages also
+	// expands one that no import names, and then package main too.
+	GoPackages []string
+	GoConfig   *deps.GoBuildConfig
 }
 
 // InputError is a refusal of what the caller asked for, not of the tree.
@@ -895,8 +905,10 @@ func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, e
 	if opts.GoConfig != nil {
 		tree.configuredGo = selectConfiguredGoFiles(ctx, fsys, &tree)
 	}
+	tree.packages = opts.GoPackages
 	if opts.ExpandGoPackages {
 		tree.GoPackageMembers = goPackageExpansionsFromView(ctx, repo, fsys, tree.Deps, opts.Kinds)
+		expandPackageTargets(ctx, fsys, tree, opts.Kinds)
 	}
 	var matrix lang.CapabilityMatrix
 	if opts.Kinds.Links || opts.Kinds.Order {

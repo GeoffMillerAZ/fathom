@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
 const pathsUsage = `usage:
@@ -28,6 +30,16 @@ deps edge kinds followed (default import, embed, build-input; see closure);
 "deps_kinds" in the answer names them.
 When complete_kinds covers every followed dependency kind, the file's
 unknowns add no stoppers. The followed arcs have the scope described by closure.
+
+"reach" (provisional) answers whether A reaches B. "yes" has the shortest
+"witness" in the arcs read. "no" needs every file with no known path to B to be
+vouched for each followed kind (see "coverage" in deps). "unknown" lists the
+other files in its own "stoppers". Only import is ever vouched, so "no" needs
+-deps-kinds import. A file no reader reads, such as a README, keeps the answer
+unknown. With -kinds deps, "reach" goes through a proven Go package to its files
+("package-member" arcs). The fields above do not, so "found" can be false where
+the answer is yes. A or B can be a Go package, written d:DIR/. A file does not
+reach its own package unless an import leads back to it.
 `
 
 type pathsReport struct {
@@ -41,6 +53,7 @@ type pathsReport struct {
 	TreeComplete  bool                 `json:"tree_complete"`
 	Arcs          []compose.ArcOut     `json:"arcs"`
 	Stoppers      []compose.StopperOut `json:"stoppers"`
+	Reach         compose.ReachWitness `json:"reach"`
 	Trusted       []string             `json:"trusted"`
 	FilesRead     int                  `json:"files_read"`
 	Skipped       []linkSkip           `json:"skipped"`
@@ -58,16 +71,24 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	run.expandGoPackages = run.kinds.Deps && !run.kinds.Links && !run.kinds.Order && slices.Contains(run.kinds.FollowedDepsKinds(), "import")
+	run.goPackages = compose.PackageTargets(flags.Args())
 	loaded, err := loadGraph(ctx, run)
 	if err != nil {
 		return err
 	}
 	b, tree := loaded.build, loaded.tree
-	from, err := b.Seed(flags.Arg(0))
+	expanded := b
+	if run.expandGoPackages {
+		// Only reach goes through packages. The matrix serves links and order.
+		tree.GoPackageMembers = nil
+		b = compose.BuildGraph(tree, run.kinds, lang.CapabilityMatrix{})
+	}
+	from, err := b.SeedTarget(flags.Arg(0))
 	if err != nil {
 		return inputUsage(err)
 	}
-	to, err := b.Seed(flags.Arg(1))
+	to, err := b.SeedTarget(flags.Arg(1))
 	if err != nil {
 		return inputUsage(err)
 	}
@@ -75,9 +96,13 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	reach, err := compose.FindReachWitness(expanded, from, to)
+	if err != nil {
+		return err
+	}
 	report := pathsReport{
 		SchemaVersion: schemaVersion, From: from, To: to, Kinds: run.kinds.Names(), DepsKinds: run.kinds.FollowedDepsKinds(), Found: p.Found, Complete: p.Complete, TreeComplete: b.TreeComplete(p.Stoppers),
-		Arcs: b.ArcsOut(p.Arcs), Stoppers: b.StoppersOut(p.Stoppers), Trusted: b.Trusted(),
+		Arcs: b.ArcsOut(p.Arcs), Stoppers: b.StoppersOut(p.Stoppers), Reach: reach, Trusted: b.Trusted(),
 		FilesRead: tree.FilesRead, Skipped: tree.Skipped,
 	}
 	if report.Trusted == nil {

@@ -63,6 +63,9 @@
       },
       "description": "Nodes whose missing arcs could change the answer. The answer is a lower bound unless complete."
     },
+    "reach": {
+      "$ref": "#/$defs/Reach"
+    },
     "trusted": {
       "type": "array",
       "items": {
@@ -93,6 +96,7 @@
     "tree_complete",
     "arcs",
     "stoppers",
+    "reach",
     "trusted",
     "files_read",
     "skipped"
@@ -268,6 +272,39 @@
         "id",
         "class",
         "stops"
+      ],
+      "additionalProperties": false
+    },
+    "Reach": {
+      "type": "object",
+      "description": "Provisional. Whether from reaches to along the followed kinds. yes has the shortest witness in the arcs read. no means every file with no known path to the target is vouched for each followed kind. unknown lists the nodes that keep it from being no. With -kinds deps the search goes through proven Go packages (package-member arcs), which found and arcs do not.",
+      "properties": {
+        "answer": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "witness": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Arc"
+          },
+          "description": "The arcs from from to to, in order. Empty unless answer is yes, and empty when from is to."
+        },
+        "stoppers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Stopper"
+          },
+          "description": "Empty unless answer is unknown. An unmeasured-reader stop at line 0 names in its reason the kinds the file is not vouched for."
+        }
+      },
+      "required": [
+        "answer",
+        "witness",
+        "stoppers"
       ],
       "additionalProperties": false
     }

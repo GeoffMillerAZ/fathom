@@ -48,6 +48,19 @@
       ]
     }
   ],
+  "reach": {
+    "answer": "yes",
+    "witness": [
+      {
+        "from": "f:b.py",
+        "to": "f:a.py",
+        "kind": "deps",
+        "detail": "import",
+        "line": 1
+      }
+    ],
+    "stoppers": []
+  },
   "trusted": [],
   "files_read": 2,
   "skipped": []

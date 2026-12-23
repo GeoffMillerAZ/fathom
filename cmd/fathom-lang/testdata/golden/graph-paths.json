@@ -67,6 +67,26 @@
       ]
     }
   ],
+  "reach": {
+    "answer": "yes",
+    "witness": [
+      {
+        "from": "f:py/c.py",
+        "to": "f:py/a.py",
+        "kind": "deps",
+        "detail": "import",
+        "line": 1
+      },
+      {
+        "from": "f:py/a.py",
+        "to": "f:py/b.py",
+        "kind": "deps",
+        "detail": "import",
+        "line": 1
+      }
+    ],
+    "stoppers": []
+  },
   "trusted": [],
   "files_read": 10,
   "skipped": []
