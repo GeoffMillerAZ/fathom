@@ -199,3 +199,15 @@ func TestPythonOccurrencesRowsAndSkips(t *testing.T) {
 		t.Fatalf("wrong Python rows: %q", out)
 	}
 }
+
+func TestOccurrencesListsATerraformFileThatMayReadTheName(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "main.tf", "output \"all\" {\n  value = module.net\n}\n")
+	out, stderr, code := runCmd(t, "occurrences", "-root", root, "module.net.vpc_id")
+	if code != 0 || stderr != "" || !strings.Contains(out, `"dialect":"terraform"`) || !strings.Contains(out, `"reason":"whole-value"`) {
+		t.Fatalf("exit %d, output %q, error %q", code, out, stderr)
+	}
+	if err := validateRows(validator(t, "occurrences"), out); err != nil {
+		t.Fatal(err)
+	}
+}

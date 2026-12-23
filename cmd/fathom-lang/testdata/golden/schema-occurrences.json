@@ -26,7 +26,7 @@
           "minLength": 1
         },
         "dialect": {
-          "enum": ["go", "java", "javascript", "python", "typescript"]
+          "enum": ["go", "java", "javascript", "python", "terraform", "typescript"]
         },
         "ranges": {
           "type": "array",
@@ -41,6 +41,23 @@
         "string_matches": {
           "type": "integer",
           "minimum": 0
+        },
+        "unknown": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "range": {
+                "$ref": "#/$defs/SourceRange"
+              },
+              "reason": {
+                "enum": ["computed-access", "whole-value"]
+              }
+            },
+            "required": ["range", "reason"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

@@ -46,7 +46,7 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 	})
 	writer := json.NewEncoder(out)
 	for _, file := range report.Files {
-		if len(file.Ranges) == 0 && file.CommentMatches == 0 && file.StringMatches == 0 {
+		if len(file.Ranges) == 0 && len(file.Unknown) == 0 && file.CommentMatches == 0 && file.StringMatches == 0 {
 			continue
 		}
 		row := occurrenceFileRow{SchemaVersion: schemaVersion, Row: "file", OccurrenceFile: file}

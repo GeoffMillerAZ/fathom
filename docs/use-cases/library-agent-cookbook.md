@@ -814,7 +814,9 @@ fathom-lang occurrences A
 ```
 
 Use the exclusive authored byte ranges to locate the identifier tokens in your source.
-Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go, two Python and two script files read and names each skipped file.
+Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go, two Python, two script and two Terraform files read and names each skipped file.
+
+In a Terraform or OpenTofu tree, `fathom-lang occurrences var.region` lists the expressions that read the variable, and `local.NAME`, `module.NAME.OUTPUT`, `data.TYPE.NAME` and `TYPE.NAME` work the same way. A name belongs to the directory of its file. **Unknown here.** A row's `unknown` entries use the whole object, such as `values(module.net)` for `module.net.vpc_id`, so they may read the name, or a computed key such as `local.tags[var.env]`. The addresses in `moved`, `import` and `removed` blocks are not reads.
 
 The output validates against `fathom-lang schema occurrences`.
 

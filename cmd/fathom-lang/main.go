@@ -306,6 +306,10 @@ A name match is a candidate. Omitted spans, unread files, closure stops and unhe
 Exit 0 on success, 1 when a file could not be read or the diff does not match the tree, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript and JavaScript identifier ranges in JSON Lines.
+In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or
+aws_s3_bucket.logs matches the references of expressions. Such a name belongs to the directory of its file. A
+reference to the whole object holding NAME, or one with a computed key that may be a part of NAME, is listed in
+unknown, because the text does not say it reads NAME.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
 fathom-lang roles (provisional) prints one JSON line per file with its role (generated, vendored, test, fixture,

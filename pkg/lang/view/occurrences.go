@@ -20,6 +20,14 @@ type OccurrenceResult struct {
 	Ranges         []lang.SourceRange `json:"ranges"`
 	CommentMatches int                `json:"comment_matches"`
 	StringMatches  int                `json:"string_matches"`
+	// Unknown lists places that may read the name and whose text does not say.
+	Unknown []OccurrenceUnknown `json:"unknown,omitempty"`
+}
+
+// OccurrenceUnknown is one such place and why it cannot be decided.
+type OccurrenceUnknown struct {
+	Range  lang.SourceRange `json:"range"`
+	Reason string           `json:"reason"`
 }
 
 // OccurrenceFile holds one complete lexical read and its logical path.
@@ -41,7 +49,9 @@ type OccurrenceTreeResult struct {
 const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
-// Python, Java, TypeScript and JavaScript sources and reports files outside its lexical scope as skips.
+// Python, Java, TypeScript, JavaScript and Terraform sources and reports files outside its lexical scope as skips.
+// In Terraform a dotted name such as var.x or module.m.out matches the references of expressions, and a name is
+// scoped to the directory of its file.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	skipFile := func(name string) string {
@@ -59,6 +69,8 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 				return readJavaOccurrences(ctx, file.Src, name)
 			case "typescript", "javascript":
 				return readScriptOccurrences(ctx, file, name)
+			case "terraform":
+				return readTerraformOccurrences(file.Src, name)
 			}
 			result, err := readGoOccurrences(file.Src, name)
 			if err != nil {
@@ -90,6 +102,8 @@ func occurrenceDialect(name string) string {
 		return "typescript"
 	case ".js", ".jsx", ".mjs", ".cjs":
 		return "javascript"
+	case ".tf", ".tofu":
+		return "terraform"
 	}
 	return ""
 }
