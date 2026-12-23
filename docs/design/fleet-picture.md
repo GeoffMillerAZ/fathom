@@ -149,12 +149,12 @@ slow transport looks slow and never looks idle.
 ### FV-D4 Rendering
 
 UI work follows the app-kit doctrine in `cmd/fathom/AGENTS.md`: never hand-write observatory markup, role utilities only, CSS
-through `task ui:css`. Before any panel, read `docs/app-kit.md` and route through the app-kit guidance.
+through `task ui:css`. Before any panel, read `docs/app-kit.md`.
 
 - New panels are projections in the console package, each a verb first: `fleet health`, `fleet lanes`, `fleet overlap`,
   `fleet attention`. Kit components only.
-- Notify and refresh until the kit offers a live region. A live region that updates rows in place without reordering is a kit
-  contribution with its own kit decision (FLT-7).
+- Notify and refresh until the kit offers a live region. A live region that updates rows in place without reordering is built in
+  app-kit, or here with the reason (FLT-7).
 - Relations start as indented trees and tables. The layered graph renderer waits for its kit row.
 
 ### FV-D5 The board writes nothing

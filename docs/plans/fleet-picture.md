@@ -37,7 +37,7 @@ row, each opening with a verdict line. A row flips only through `fathom verify -
 
 ## Phase 5: kit and docs
 
-- [ ] A live region that updates rows in place without reordering is recorded as a kit contribution with its own kit decision {id: FLT-7, oracle: lexical, path: docs/app-kit.md, pattern: "live region", needs: FLT-1}
+- [ ] A live region that updates rows in place without reordering is built in app-kit, or here with the reason, and `docs/app-kit.md` says which {id: FLT-7, oracle: lexical, path: docs/app-kit.md, pattern: "live region", needs: FLT-1}
 - [ ] Docs: the use-case doc names `fleet health`, `fleet lanes`, `fleet overlap` and `fleet attention`, and a change note ships {id: FLT-8, oracle: lexical, path: docs/use-cases/fleet-picture.md, pattern: "^## Maintained", needs: "FLT-5,FLT-6"}
 - [ ] (op) The console's 30-day page-view log is read and every page with no views is listed by name. The cut itself is a `gone:` row the integrator writes once the pages are named (ADR-104 decision 5), and no page with a view is cut {id: FLT-9, oracle: lexical, path: docs/bench/readings/fleet-picture/page-views.md, pattern: "^FLT-9 verdict:"}
 

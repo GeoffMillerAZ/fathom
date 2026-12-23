@@ -70,8 +70,8 @@ For appearance review without real measurements, the separate
 `fathom theme-guide -addr 127.0.0.1:18767` command serves `/dev/theme` with fixed
 synthetic complete/partial/missing/error states. It is not mounted by `serve-http`;
 preview/reset/export do not write tokens or application preferences. See
-[app-kit adoption](../app-kit.md#local-theme-guide-integration-2026-09-22) for the
-exact mirror, kit-tracking baseline palette, source-preserving export and acceptance limits.
+[the app-kit page](../app-kit.md#theme-guide) for the
+mirror's baseline palette and the source-preserving export.
 
 The service page draws four 30-day series — queried, discovering,
 preventing, gating — from real call-log rows. A day with **no call-log

@@ -2820,6 +2820,9 @@ amendment's "the user's own `[decide] sites`" becomes the user-only `[decide] se
 - `obligations` gains an additive `--explain`, and `intent audit` gains `--read-only`.
 - App-kit gains experimental capabilities carrying fathom contribution records.
 
+**Note (2026-12-23).** App-kit retired its contribution loop and contribution records. Decision 7 now means: build what
+the kit lacks and say so (`docs/app-kit.md`). The rest stands.
+
 **Revisit when.**
 - UX-M1 fails: an operator task needs more than three clicks from Now, or a page answer differs from its verb.
 - UX-M4 finds pages nobody opened in 30 days of a real consumer population.

@@ -11,7 +11,7 @@ Surfaces: Go (`pkg/client`), CLI (`cmd/fathom`), stdio/HTTP MCP. **agentic-kit**
 | **Gate** — `task validate` (every step `Taskfile.yml`'s `validate:unleased` lists, ending in `go test -race`, with the perfgate timing test in its own non-race step; the test step runs under a symlinked `_`/`.` TMPDIR and GOTMPDIR, `scripts/temp-path-canary.sh`) stays green, and CI runs it on Linux, as parallel jobs, for every pull request and every push to `main` (`.github/workflows/ci.yml`; a branch with no pull request gets no run); `lefthook install` once (pre-commit fmt+cue, pre-push validate+verify) | `Taskfile.yml`, `lefthook.yml` |
 | **Done means proven** — a `docs/plans/*.md` box flips to `[x]` only when `fathom verify` proves it, never on claim | `docs/AGENTS.md`, `docs/plans/README.md` |
 | **Deploy = `task deploy`, NEVER a raw `cp`** — cp truncates a running executable, and an unsigned binary loses the daemon's macOS file-access grant (deploy signs with a local code-signing identity, then asserts the daemon serves HEAD) | `Taskfile.yml` deploy, `.fathom/observations.md` O10; `docs/dogfood-observations.md` O25 (the incident) |
-| **UI = app-kit doctrine** — never hand-write observatory markup; role utilities only; CSS via `task ui:css` | `cmd/fathom/AGENTS.md` |
+| **UI = app-kit first** — declare or reuse a kit part before writing markup; role utilities only; CSS via `task ui:css` | `cmd/fathom/AGENTS.md` |
 | **Org-agnostic (ADR-011)** — zero org-specific names/hosts/catalogs in code, docs, tests, fixtures; anything org-specific is configuration | `ADR.md` |
 
 ## Project intent
@@ -40,17 +40,11 @@ raw-`cp` the daemon, skip a gate, or claim done without `Verified:`.
   fallback with provider `none`, the opt-out, and the measurement that proves or kills each, or one line saying why
   none applies (ADR-073; DP-41 enforces).
 
-<!-- appkit:begin -->
 ## App-kit
 
-App-kit adoption lives at docs/app-kit.md: selected layers/profile, design context,
-revision, proof commands and divergences. Before material UI/CLI work, consult it and
-the kit's intent router through appkit MCP or the pinned local docs. Select a fitting
-capability/recipe; verify the actual task and states in the target UI. Record reusable
-improvements or a reasoned divergence and return applicable fixes upstream.
-<!-- appkit:end -->
-
-Contribution routing and disposition evidence: `docs/app-kit.md#selected-metadata-and-reusable-contributions-2026-09-16`; shared contract via app-kit MCP `get_kit_decision("contribution-loop")`.
+What should move to a kit declaration, and what the kit lacks here: `docs/app-kit.md`. Kit code arrives as the
+`third_party/app-kit/` mirror (`task sync-kit`; never edit it). This repository's design documents and
+`cmd/fathom/AGENTS.md` win on look, brand and wording, and absent is never shown as 0 (law 3).
 
 ## Path-scoped instructions (nested AGENTS.md: Claude Code loads one on demand when it reads a file there with the Read tool, Codex root-down)
 
@@ -71,14 +65,14 @@ Contribution routing and disposition evidence: `docs/app-kit.md#selected-metadat
 | Vision series (numbered; the README carries status) | `docs/vision/` |
 | Plans — gated checklists + grammar | `docs/plans/`, `docs/plans/README.md` |
 | Orientation, read first (entry points, CLI, hooks, plan grammar, language recipe, tenancy, daemon) | `.fathom/pack.cue` `orientation:` (`fathom config audit` checks each anchor); `docs/mcp-tools.md` |
-| Kits (adopted kits, pins, adoption records) | `docs/app-kit.md`, `appkit.adoption.json`; `third_party/app-kit/`, `third_party/agentic-kit/` (pinned by each `.vendor-commit`, refreshed by `task sync-kit`); `schema/testkit/` (the test kit mirror); the mirrors are packages of this module by import-path rewrite (`cmd/kitrewrite`, ADR-070), no kit in `go.mod`; ADR-063 (kit overlaps) |
+| Kits (mirrors and pins) | `docs/app-kit.md`; `third_party/app-kit/`, `third_party/agentic-kit/` (pinned by each `.vendor-commit`, refreshed by `task sync-kit`); `schema/testkit/` (the test kit mirror); the mirrors are packages of this module by import-path rewrite (`cmd/kitrewrite`, ADR-070), no kit in `go.mod`; ADR-063 (kit overlaps) |
 | Fleet index, daemon ops, deploy, dogfood discipline | `docs/guides/fleet-index.md` |
 | Cloud sessions (Claude Code on the web, Codex cloud) | `docs/adoption/cloud-sessions.md`, `docs/plans/cloud-sessions.md`, `scripts/cloud-setup.sh` |
 | Release (the changelog, release narratives, the ritual: tag after a green wave) | `CHANGELOG.md`, `docs/changelog/`, `third_party/agentic-kit/.claude/skills/intent-release/SKILL.md`, `docs/intent/autonomy.md` |
 | CLI/workspace; use-case guides (keep `## Maintained` current) | `docs/usage.md`, `docs/use-cases/` |
 | Early testers: install, what works, known limits | `docs/early-testers.md` |
 | Friction log (`fathom observe`; the narrative log is frozen) | `.fathom/observations/` (live, one file per entry; `.fathom/observations.md` the legacy log); `docs/dogfood-observations.md` (historical) |
-<!-- fathom:begin v3 sha256:d59da76e6a86b74251b72568b3acbd9c06018cf7ce06bfb3cec0921d6c767b20 -->
+<!-- fathom:begin v3 sha256:5b8d0aaad2079e6b6a2e4c381accad86906a1c0a90831bba932d8a62943fb4f3 -->
 ## fathom code intelligence
 
 This repo is indexed by fathom as service "fathom". Route by
@@ -96,6 +90,12 @@ Read files to *edit* them, not to discover them. The wider verb set
 more) lives one hop away at `/rpc/extended` (or its `/rpc/companion`
 alias); register that surface instead of `/rpc/agent` for a session
 that needs it.
+
+Opening moves by task shape (first 2-3 calls, then edit):
+- bug report / stack trace / failing test: search -> symbol_context -> read_source
+- feature/change: search -> obligations -> symbol_context
+- review/verify: review_diff -> obligations -> verify_plan
+- refactor/delete: blast_radius -> review_diff -> verify_plan
 
 The index refreshes itself: a read of a drifted service answers from
 what it has and queues a re-ingest in the background: nothing to call.

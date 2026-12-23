@@ -10,7 +10,7 @@ Developers operating indexed repositories and the coding agents working in them.
 The Observatory helps a human inspect whether Fathom is wired, being used, and
 producing defensible results, then follow evidence or an exact repair command.
 Source: [product vision](docs/design/product-vision.md) and the page framing in
-`cmd/fathom/observatory_render.go`.
+`cmd/fathom/console_*.go`.
 
 ## Product Purpose
 
@@ -41,7 +41,8 @@ Sources: [principles](docs/intent/principles.md),
 1. Separate configuration, observed invocation, static proof and runtime outcomes.
 2. Keep absent, unreadable, partial and stale states visible alongside the result.
 3. Present the next evidence link or repair command without silently applying it.
-4. Compose existing app-kit primitives and tokens; return reusable improvements.
+4. Declare a page with app-kit where it fits, reuse its parts and tokens otherwise,
+   and say what the kit lacks.
 5. Keep the CLI and web projections on the same state and policy boundaries.
 
 ## Accessibility & Inclusion

@@ -1,31 +1,24 @@
-# cmd/fathom — the observatory UI is an app-kit app (never hand-write markup)
+# cmd/fathom — the observatory UI is an app-kit app
 
 The web surfaces — the Observatory console (vision 35, ADR-045: `/`, `/fleet`,
 `/projects/{svc}`, `/impact`, `/sessions`, `/brief`, `/wiring`, `/statusz`,
 `/search`, `/plans`, `/certifications`, `/refactors`, `/support`, `/rules`, served by serve-http;
 the legacy `/observatory*` routes redirect) —
-are rendered by Go files here on **app-kit** (Path A, Go server-rendered).
+are rendered by Go files here on **app-kit** (Go server-rendered).
 **Every console page and component lives in its own `console_<name>.go` and
 registers in `init()` (`declarePage` → `registerPage`, `console_registry.go`):
 the one table drives routing, the grouped sidebar, search and the JSON parity
 test.** Page projections that a CLI verb also shows live in `internal/console`
-(no UI imports; values carry a truth state). Kit parts: `appkit/ui/dashboard`
-for the shell and grouped nav, `chrome` for the page heading (each page's one
-`h1`; the shell sets `PageHeading`), breadcrumbs and description lists,
-`appearance` for the theme (key `fathom-theme`), `palette` for the ⌘K palette
-over `/search` (`console_palette.go`), `live` for "updated — refresh this panel" over
-`/events` (`console_live.go`: every panel names its sources), `table` for tables, `topology` for the fleet's health rollup, `stat` for
-KPIs (`stat.Absent` for uninstrumented metrics — law 3; `valueStat` maps a
-projected value), `viz` for charts, `kanban` for the proof board (read-only:
-`readOnlyBoard`), `overlay` for drawers, `code` for source excerpts; a panel
-is `renderPanel` (question, verb chip, source/denominator/freshness footer).
-The doctrine, binding:
+(no UI imports; values carry a truth state). A panel is `renderPanel`: the
+question, the verb that reproduces it and a source, denominator and freshness
+footer. Use the kit's shell, heading, theme (key `fathom-theme`), ⌘K palette
+(`console_palette.go`) and `live` "updated — refresh this panel" over `/events`
+(`console_live.go`: every panel names its sources). The rules, binding:
 
-1. **Search before writing.** Query the `appkit` MCP (`search_components`,
-   TailwindPlus + MatDash) and the kit packages before authoring ANY
-   markup — hand-writing a component the corpus or kit already has is the
-   named failure mode, and this repo already deleted one hand-rolled tile
-   set the same day it was written (2026-08-08).
+1. **Declare before composing.** If a kit declaration (records, overview,
+   settings, actions, checks) covers the whole page and its command, use it
+   (`docs/app-kit.md` says which pages and what blocks them). Otherwise use a
+   kit part; otherwise build it here. No hand-rolled look-alike of a kit part.
 2. **Role utilities only** (`bg-surface-raised`, `text-ink-muted`,
    `text-caution`…): never a palette color, never an inline color, never
    `dark:` color variants — the kit tokens carry light/dark.
@@ -39,8 +32,8 @@ The doctrine, binding:
    outside that glob does (and `scripts/ui-css.sh`'s audited closure with it).
 4. **A 200 is not a rendering.** Open the pages in a browser (or
    Playwright-screenshot both themes) before claiming UI work done.
-5. **Promote upward (D13).** A generalizable piece moves into app-kit with
-   a rationale — `stat.Absent` (the honest-absence tile) is the precedent.
+5. **Say what the kit lacks.** Name the gap in your summary and, if it
+   lasts, in `docs/app-kit.md`.
 6. **Absent is never 0.** No call-log rows for a day, or an unreadable
    store/log, renders `stat.Absent` with a reason; sparklines never draw
    across an absent day (`observatory_series.go`); JSON carries no zero for it.

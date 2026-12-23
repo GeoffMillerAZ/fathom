@@ -58,5 +58,5 @@ friction log; new entries go to `.fathom/observations/`) and [dogfood/](dogfood/
 | `.fathom/` | fathom's own wiring of itself: config, guards, concerns, layer packs, the friction log |
 | `.reviewkit/`, `CODEOWNERS` | the review kit packs and dispositions, and who may approve them |
 | `ADR.md`, `CHANGELOG.md` | every decision record; the release history |
-| `PRODUCT.md`, `appkit.adoption.json` | the observatory UI's design brief and its app-kit adoption record |
+| `PRODUCT.md` | the observatory UI's design brief |
 | `AGENTS.md` (`CLAUDE.md` imports it) | instructions for coding agents working on this repository |

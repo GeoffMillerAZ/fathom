@@ -46,7 +46,7 @@ level (ADR-048 decision 2, I54, extended to every kind).
 - [x] Progress over time: burn-up of entries at target per kind from the readings ledger, milestone lines from the queue, an absent day drawn as absent {id: SM-23, symbol: SupportBurnUp, package: internal/console, reachable_from: TestSupportBurnUpAbsentNeverZero, needs: "SM-8,SM-20"}
 - [x] What's next: target rows whose `depends_on`/`needs` are all claimed or dispositioned, by wave (the `plans next --eligible-only` rule) {id: SM-24, symbol: SupportNext, package: internal/console, reachable_from: TestSupportNextEligibleByWave, needs: "SM-20"}
 - [x] Filters by kind, wave, engine and state, held in the URL {id: SM-25, symbol: supportFilters, package: cmd/fathom, reachable_from: TestSupportFiltersInURL, needs: "SM-20"}
-- [ ] (op) The kit is searched for a heatmap before any markup; if none exists it is built in app-kit and promoted upward (D13), recorded in `docs/app-kit.md` {id: SM-26, oracle: lexical, path: docs/app-kit.md, pattern: "Support page heatmap", needs: "SM-21"}
+- [ ] (op) The `/support` matrix of named states is built in app-kit, or kept here with the reason, and `docs/app-kit.md` says which {id: SM-26, oracle: lexical, path: docs/app-kit.md, pattern: "Support page heatmap", needs: "SM-21"}
 
 ## Measurements
 

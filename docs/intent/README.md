@@ -24,7 +24,7 @@ design work, then `intent-decide`, `intent-doctor`, `intent-audit`, `intent-prun
 | How to cross a breaking change | `../rename-migration.md` (precedent); new notes: `../upgrades/<version>-<slug>.md` |
 | Work orders and their proof | `../plans/` (grammar: `../plans/README.md`; progress: `fathom plans status`) |
 | Design records and the vision series | `../design/`, `../vision/README.md` (status per doc) |
-| App-kit selection, UI context, delivery and consumer proof | `../app-kit.md`, `../../PRODUCT.md` |
+| What moves to app-kit, what it lacks, UI context | `../app-kit.md`, `../../PRODUCT.md` |
 | Architecture, surfaces, configuration, usage | `../architecture.md`, `../mcp-tools.md`, `../configuration.md`, `../usage.md` |
 
 ## Routing: what to read for which task
@@ -48,7 +48,7 @@ design work, then `intent-decide`, `intent-doctor`, `intent-audit`, `intent-prun
 | `internal/mcp/**` | surface membership, budgets, doc sync (I11) | `TestMcpToolsDocMatchesRegistry`; `TestMaintainedLinesNameRegisteredToolsAndVerbs`; `docs/mcp-tools.md` and the use-case `## Maintained` line updated in the same change |
 | `internal/semantic/**`, `schema/semantic/**` | claim governance: citations, scopes, tiers, sweep | eval fixtures with scope traps at precision ≥0.90; `TestCompile_RejectsBadAnchorsAndScopes`; `TestObligationsCorpusNeverWidensToIntent`; `task cue-vet` |
 | `cmd/fathom/*hook*.go`, `cmd/fathom/brief.go`, `cmd/fathom/sessionhook.go` | injected into every session of every adopter; fail-open (I9, I12) | mutation-RED tests for the property changed; `TestBriefBudgetAndSourceGating`; `TestWholePrimerCap` |
-| `cmd/fathom/observatory*.go`, `cmd/fathom/ui/**` | app-kit doctrine; generated CSS | `TestObservatoryFleetPage`; `TestObservatoryServicePage`; `TestObservatoryImpactPage`; `task ui:css`; a browser or Playwright screenshot in both themes |
+| `cmd/fathom/console_*.go`, `cmd/fathom/observatory*.go`, `cmd/fathom/ui/**` | app-kit doctrine; generated CSS | `TestObservatoryFleetPage`; `TestObservatoryServicePage`; `TestObservatoryImpactPage`; `task ui:css`; a browser or Playwright screenshot in both themes |
 | `docs/plans/*.md` | gated claims | `fathom verify --service fathom --plan <plan>` exit 0 before any `[x]`; `TestPlanContractsNameUnreadablePlans`; `TestCmdPlansArchive_RefusesClaimedRowsNotGreen` |
 | `Taskfile.yml` (deploy), `lefthook.yml`, `scripts/*.sh` | the gates and the daemon install path | `task validate`; `bash -n`; `TestCheckLefthookGates`; `TestLefthookGates_VariableIndirection`; `task deploy`'s serving assertion for deploy changes |
 | `go.mod` (kit pin), `third_party/agentic-kit/**` | mirror drift (I15) | `task sync-kit` then `task vendor-check`; `TestPackFilesMatchSource` |
