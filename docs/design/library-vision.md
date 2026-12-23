@@ -18,13 +18,13 @@ The roadmap fixes those in dependency order, delivers every existing verb to eve
 | Wave | Theme | Capabilities, in build order | Use cases fully enabled | Cumulative |
 |---|---|---|---|---|
 | W0 | Release what exists | C1 (tag) | 0 | 0 |
-| W1 | Trust, the open graph and every caller | C5, C7, C23, C6, C2, then delivery: C8 (serve and stdio MCP over existing verbs), C35 (SARIF and graph rows), C1 (contract tiers, npm and Python wrappers) | 0 | 0 |
+| W1 | Trust, the open graph and every caller | C5, C7, C23, C6, C2, then delivery: C8 (serve and stdio MCP over existing verbs), C35 (SARIF and graph rows), C1 (contract tiers, npm and Python wrappers), and depth: C40 (bring-up harness), C41 (version cohorts) | 0 | 0 |
 | W2 | Identity everywhere | C19, C18, C4, C9, C20, C21, C29 (Go test-conservation harvest), C33 (`cite`) | 0 | 0 |
 | W3 | Reach, batch and history sources | C26, C14, C35 (rest of first slice), C8 (batch, overlays, result cache), C37, C22, C25, C1 (wasm) | 8 | 8 |
 | W4 | Change and claims | C27, C15, C17, C13, C31, C29, C30, C33, C32 | 18 | 26 |
 | W5 | Fact families and joins | C12, C11, C16, C10, C24, C34, C38, C39 | 25 | 51 |
 | W6 | Composition | C36, C28 | 5 | 56 |
-| Track | Dialect depth (C3), beside every wave | C3 | deepens 5 | |
+| Track | Dialect depth, beside every wave from the first day, in band order | C3 through C40 | deepens 5, and turns unknown into answers in all of them | |
 
 "Fully enabled" means every capability the use case needs, including transitive prerequisites, has landed the first slice the data set scored. A capability split across waves counts at the wave where that scored slice completes: C8 and C35 at W3, C29 and C33 at W4, and C1 at W0 except for S53, which needs the wasm slice of W3. Most use cases gain partial value earlier: by the end of W1 every existing verb reaches Go, CLI, JSON-RPC, MCP, npm and Python callers, and S14, S30, S54 and S55 can start on partial answers. A use case reads Ready only when its readiness probe passes (section 3.3), so the counts above are the waves where probes are expected to pass.
 
@@ -441,7 +441,7 @@ Unlocks 5: S8, S12, S28, S39, S40. Flagships: S39 self-assembling service catalo
 
 ### Depth track. Dialect depth and admission (C3)
 
-Runs beside every wave and gates none. First slice: name the stoppers behind the zero reverse-completeness census and close the largest class, then a measured verdict for unmeasured dialects. New readers, such as text-serialized engine assets and shader includes, enter only by measured admission. Proof: the complete share per ecosystem reaches a numeric target the split row states before dispatch, on the pinned corpus, and a dialect level changes only with a filed reading. It deepens S7, S13, S21, S46 and S54.
+Runs beside every wave from the first day. It blocks no other capability's code, but a wave's use cases read ready per dialect, only where that dialect's cells are proven. The reason is measured: of 174 applicable ring 1 cells, 58 are proven, and every coverage, reachability and claim answer is unknown where a cell is open. `docs/design/language-bringup.md` holds the bands, the target profiles, the version cohorts, the effort per language and the harness that does the work. First slice: name the stoppers behind the zero reverse-completeness census and close the largest class, then a measured verdict for unmeasured dialects. New readers, such as text-serialized engine assets and shader includes, enter only by measured admission. Proof: the complete share per ecosystem reaches a numeric target the split row states before dispatch, on the pinned corpus, and a dialect level changes only with a filed reading. It deepens S7, S13, S21, S46 and S54.
 
 ## 7. Ranked capabilities
 
@@ -495,6 +495,8 @@ Added after scoring. These carry no score and no rank. The effort and risk shown
 | C37 | Git tree source: verified read-only `fs.FS` over an object store | read | no | 3 | 3 | none directly. It feeds C32, S7 corpus mining and every history-paired proof | W3 | - |
 | C38 | Command entry points as closed facts | facts | no | 3 | 3 | LV-X16 | W5 (may start after C9) | C9 |
 | C39 | Agent configuration surface | facts | no | 3 | 3 | LV-X13 | W5 | C4 |
+| C40 | Bring-up harness: a cell queue, briefs, a grader and a model-ladder runner (repository tooling, not a product surface) | read | partial | 2 | 2 | none directly. It pays for C3 and for every per-dialect column the waves add | W1 | - |
+| C41 | Version cohorts: which releases of a language or tool a dialect is proven on, and which one a tree declares | identity | no | 3 | 3 | none directly. It feeds C6, C7 and C13 | W1 | - |
 
 ## 8. Risks
 
@@ -515,7 +517,7 @@ Added after scoring. These carry no score and no rank. The effort and risk shown
 | LV-R13 | Linux CI goes red while macOS passes | The tag waits on Linux CI |
 | LV-R14 | Grammars already run through wazero, so wasm-in-wasm is unproven | Separate slice with a go or no-go reading |
 | LV-R15 | The ranking comes from model judges and critics, not outside use | Readings decide keep or cut. Scores only order the work |
-| LV-R16 | Gate time and maintenance load grow with 39 capabilities, each with oracle corpora on Linux CI | A per-capability gate-time budget recorded at admission. Recorded oracle outputs instead of live oracle tools. The cut rule counts gate cost |
+| LV-R16 | Gate time and maintenance load grow with 41 capabilities, each with oracle corpora on Linux CI | A per-capability gate-time budget recorded at admission. Recorded oracle outputs instead of live oracle tools. The cut rule counts gate cost |
 | LV-R17 | A git packfile or a large archive is hostile input (zlib bombs, deep delta chains) | Limits on object size and delta depth, and untrusted repositories read through the supervisor |
 
 ## 9. What we refuse
@@ -555,6 +557,8 @@ ADR-121, landing with this document, carries these, each with its Revisit when. 
 | LV-D12 | T-IaC and OQ15 gate product delivery only. Library computation no longer waits on them or on "a consumer asks" | Library roadmap §7, vision 46 OQ15 | none beyond LV-D1 |
 | LV-D13 | Values stay withheld: slot values, sizing included, only under `WithValues` from a closed allowlist and never to the product. Call-table key names are names. A digest only for a file, a tree or a span holding no withheld scalar | Restates ADR-092 decision 7 | One leaked seeded secret or one guessable digest |
 | LV-D14 | A census share below 20 percent no longer blocks a joiner whose precision bar passes. It ships partial with the share first | ADR-118 LX-D2 (T18) | none beyond LV-D1 |
+| LV-D15 | Depth is worked from the first day in bands with target profiles, through a harness built in W1, instead of beside the waves without order | The depth track's place | Lanes on roadmap rows wait on capacity the harness holds |
+| LV-D16 | Support is stated per version cohort. A file that declares a version newer than the newest proven cohort reads partial with a ground, never whole | Levels stated without a version | A dialect needs semantics per patch release |
 
 ## Decision models
 

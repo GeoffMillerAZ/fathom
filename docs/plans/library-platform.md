@@ -10,7 +10,7 @@ Goal: the standalone library (`pkg/lang` with its `deps`, `iac`, `cue` and `view
 
 | Item | Meaning |
 |---|---|
-| Rank, effort, risk, unlocks, reach, priority | From the capability ranking in `docs/design/library-vision-data.json`. Effort and risk run 1 to 5. Unlocks counts the use cases that need the capability directly or through a dependency. Reach sums those use cases' values (1 to 5). Priority is reach divided by effort plus risk. C37 to C39 were added after scoring and carry no score. |
+| Rank, effort, risk, unlocks, reach, priority | From the capability ranking in `docs/design/library-vision-data.json`. Effort and risk run 1 to 5. Unlocks counts the use cases that need the capability directly or through a dependency. Reach sums those use cases' values (1 to 5). Priority is reach divided by effort plus risk. C37 to C41 were added after scoring and carry no score. |
 | Waves | W0 to W6 of `docs/design/library-vision.md` sections 1 and 6, one plan section per wave. Every capability's dependencies sit in an earlier wave or earlier in the same wave. A capability split across waves lists its rows in each. |
 | Fully specified rows | Every row not marked (split). A lane takes one without further design. |
 | (split) rows | Before dispatch the integrator splits each into rows shaped like W1's, binds each part to a symbol new in its change, and marks the (split) row `[-]` with `disposition: refused` and a reason naming its parts, as LX-4 and LX-25 were split. In the same edit it rewrites every `needs` that names the split row to name the part it actually waits on (today: LP2-59 on LP2-54's first part). |
@@ -76,6 +76,8 @@ Sorted by priority. The Rows column names this plan's rows. The Reuses column na
 | - | C37 | Git tree source (added after scoring) | read | - | - | - | - | - | W3 | LP2-73 |  |
 | - | C38 | Command entry points (added after scoring) | facts | - | - | - | - | - | W5 | LP2-74 |  |
 | - | C39 | Agent configuration surface (added after scoring) | facts | - | - | - | - | - | W5 | LP2-75 | |
+| - | C40 | Bring-up harness (added after scoring) | read | - | - | - | - | - | W1 | `language-bringup.md` LBU-1 to LBU-4, LBU-9 | |
+| - | C41 | Version cohorts (added after scoring) | identity | - | - | - | - | - | W1 | `language-bringup.md` LBU-5 to LBU-8, LBU-10 | |
 
 ## Use cases by wave
 

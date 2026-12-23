@@ -7996,6 +7996,8 @@ C37 to C39 were added after scoring and carry no score.
 14. LV-D14 *A census share no longer blocks a correct reader.* The T18 census still runs before a joiner's first build.
     A share below 20 percent no longer stops a joiner whose precision bar passes: it ships with the matrix cell partial
     and the share leading its reading.
+15. LV-D15 *Depth is worked from the first day.* Dialects are brought to named profiles in bands, through a harness whose grader decides and whose runner starts the cheapest model that suits the cell (`docs/design/language-bringup.md`). The harness is repository tooling. Fathom still never schedules or places work.
+16. LV-D16 *Support is stated per version cohort.* A file that declares a version newer than the newest proven cohort reads partial with the ground `version-unmeasured`.
 
 *Clause map.* "Amended" names the new reading. Clauses the map does not list are kept. Some kept clauses are listed
 where this record relies on them.
