@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/extract.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang extract (provisional)",
   "description": "The nested document fathom-lang extract prints. Provisional: the shape may change in a minor release. The compose.env and compose.envfile facts are experimental.",
   "type": "object",

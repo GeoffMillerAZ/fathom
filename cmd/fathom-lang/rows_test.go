@@ -168,6 +168,7 @@ var schemaNames = []string{
 	"callkeys",
 	"segment",
 	"roles",
+	"compat",
 }
 
 // HLP-3: the schemas the binary embeds are pinned by binary goldens and equal the published copies.
@@ -726,5 +727,42 @@ func TestSQLExampleIsInTheGuide(t *testing.T) {
 		if !strings.Contains(string(b), q) {
 			t.Errorf("docs/use-cases/lang-library.md does not show the executed query:\n%s", q)
 		}
+	}
+}
+
+// LP2-52: every schema declares a tier, the embedded set passes against its
+// published copy and a copy that promises more fails.
+func TestSchemaTiersAndCompat(t *testing.T) {
+	for _, name := range schemaNameList() {
+		out, _, _ := runCmd(t, "schema", name)
+		var head struct {
+			Tier string `json:"x-tier"`
+		}
+		if err := json.Unmarshal([]byte(out), &head); err != nil || !slices.Contains([]string{"stable", "provisional", "experimental"}, head.Tier) {
+			t.Errorf("schema %s declares tier %q (%v)", name, head.Tier, err)
+		}
+	}
+	published := filepath.Join("..", "..", "docs", "schema", "fathom-lang")
+	out, errw, code := runCmd(t, "schema", "-compat", published)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	if err := validator(t, "compat")([]byte(out)); err != nil {
+		t.Errorf("report does not validate: %v", err)
+	}
+	if again, _, _ := runCmd(t, "schema", "-compat", published); again != out {
+		t.Error("rerun differs")
+	}
+	dir := t.TempDir()
+	more := `{"type":"object","properties":{"gone":{}}}`
+	if err := os.WriteFile(filepath.Join(dir, "at.schema.json"), []byte(more), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code = runCmd(t, "schema", "-compat", dir)
+	if code != 1 || !strings.Contains(out, "#/properties/gone") {
+		t.Errorf("removed key: exit %d, output %s", code, out)
+	}
+	if out, _, code = runCmd(t, "schema", "-compat", t.TempDir()); code == 0 || out != "" {
+		t.Errorf("empty copy: exit %d, output %q", code, out)
 	}
 }

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/stoppers.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang stoppers (provisional)",
   "description": "The files that block the closure verdicts of a target set. A verdict is one target's closure, and it is complete when that closure is. stoppers is sorted by unblocks then blocks, both descending, then id.",
   "type": "object",

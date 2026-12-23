@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/closure-rows.schema.json",
   "title": "fathom-lang closure -rows line (provisional)",
   "description": "One line of closure -rows: a header, then node, arc, stopper and coverage rows. A node with no node row is shown unreached, over the followed kinds, only when the coverage state is vouched.",

@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/tasks.schema.json",
   "title": "fathom-lang tasks (provisional)",
   "description": "Go functions whose name a test of the same package uses. A use is a candidate and does not prove that the test checks the function. Byte ranges are [start,end). Nothing is written. The lists are lower bounds when skipped is not empty.",

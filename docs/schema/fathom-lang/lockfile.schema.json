@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/lockfile.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang lockfile (provisional)",
   "description": "Every entry of one npm lockfile or Cargo.lock, or the reason the file was refused (provisional).",
   "type": "object",

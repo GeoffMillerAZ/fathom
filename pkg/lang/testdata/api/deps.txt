@@ -1,5 +1,7 @@
 package deps // import "github.com/geoffmilleraz/fathom/pkg/lang/deps"
 
+Tier: provisional.
+
 Package deps reads direct file dependencies using a caller-supplied repository
 view. Results disclose uncertainty so consumers can widen or run when inputs are
 incomplete. The package performs no toolchain calls, closure or hashing.

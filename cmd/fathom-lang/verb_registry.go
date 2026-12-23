@@ -53,6 +53,7 @@ var fixedSchemas = []string{
 	"catalog-diff",
 	"segment",
 	"roles",
+	"compat",
 }
 
 // schemaFiles is where cmdSchema reads from.

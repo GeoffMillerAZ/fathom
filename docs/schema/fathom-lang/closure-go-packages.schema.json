@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/closure-go-packages.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang closure -reverse -go-packages (provisional)",
   "description": "The Go package folders a change to the seed files can reach through written imports, over every build in module mode. The set is a lower bound unless complete is true. A stopper names a file or folder that could hide a dependent. The claim leaves out external modules that import back into the tree, a go.work or a replace above the tree root, and Go files read or embedded as data.",
   "type": "object",

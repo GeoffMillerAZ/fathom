@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/review.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang review (provisional)",
   "description": "One document for a change between two directory trees, composed from the treedelta, delta, inventory, resource and fileclass views. Every property is yes, no or unknown; nothing says a change is safe, and equal fingerprints carry no entry (tokens-equal), never a bare unchanged.",
   "type": "object",

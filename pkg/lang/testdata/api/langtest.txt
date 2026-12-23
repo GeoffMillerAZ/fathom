@@ -1,5 +1,7 @@
 package langtest // import "github.com/geoffmilleraz/fathom/pkg/lang/langtest"
 
+Tier: provisional.
+
 Package langtest is the conformance check for a dialect pack (ADR-092, design
 §6). A pack author calls CheckPack from a test:
 

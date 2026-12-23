@@ -459,6 +459,8 @@ fathom-lang schema inventory
 
 The names `fathom-lang schema` prints are `archive`, `at`, `check`, `closure`, `closure-go-packages`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
 
+Each schema declares its tier as `x-tier`. `fathom-lang schema -compat DIR` (provisional) compares the embedded schemas with a copy you pinned in DIR. It prints the breaks and exits 1 on a removed or retyped key or a shrunk closed set. A directory with no schema, or a file that does not parse, fails too. The report validates against `fathom-lang schema compat`.
+
 **Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
 
 ## Which Go packages depend on this package, and which could not be decided

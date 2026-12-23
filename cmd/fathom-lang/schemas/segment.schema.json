@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "title": "fathom-lang segment",
   "description": "Provisional. Each file partitioned into header, symbol and gap regions of whole lines. Positions and names only.",
   "type": "object",

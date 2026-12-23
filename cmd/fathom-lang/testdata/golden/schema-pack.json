@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/pack.schema.json",
   "title": "fathom-lang pack row (provisional)",
   "oneOf": [{"$ref": "#/$defs/Span"}, {"$ref": "#/$defs/Gap"}, {"$ref": "#/$defs/Summary"}],

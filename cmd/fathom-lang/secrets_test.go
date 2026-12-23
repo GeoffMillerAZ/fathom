@@ -305,6 +305,16 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A pinned schema copy that holds the catalog seed in a closed set the embedded schema does not keep.
+	seeded, err := os.ReadFile(exportFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := t.TempDir()
+	body := fmt.Sprintf(`{"properties":{"schema_version":{"enum":[%q]}}}`, seeded)
+	if err := os.WriteFile(filepath.Join(pinned, "extract.schema.json"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	runs := map[string][]secretRun{
 		"extract":      {with([]string{"extract", "-walk", "-root", root}), with([]string{"extract", "-rows", "-root", root})},
@@ -339,7 +349,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"cycles":       {r("cycles", "-root", root)},
 		"paths":        {r("paths", "-root", root, "main.go", "lib/lib.go"), r("paths", "-root", root, "-deps-kinds", "import", "d:lib/", "main.go")},
 		"stoppers":     {r("stoppers", "-root", root, "main.go", "web/index.js", "app/main.py", "infra/main.tf"), r("stoppers", "-reverse", "-root", root, "main.go", "web/index.js")},
-		"schema":       {r("schema", "extract")},
+		"schema":       {r("schema", "extract"), r("schema", "-compat", pinned)},
 		"rows":         {r("rows")},
 		"keys":         {r("keys"), r("keys", "-check", stored)},
 		"segment":      {with([]string{"segment", "-root", root})},

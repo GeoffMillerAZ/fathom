@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/deps.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang deps, the nested document (provisional)",
   "description": "The output of fathom-lang deps without -rows or -export. Provisional: the shape may change in a minor release. Every field of an unknown is required, and so is every field of an edge except the optional implied, and every field of a file except supplied_resolver and complete_kinds, which are optional. coverage is always written and the schema does not require it.",
   "type": "object",

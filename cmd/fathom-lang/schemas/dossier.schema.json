@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "title": "fathom-lang dossier",
   "type": "object",
   "required": ["schema_version", "provenance", "sections"],

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/needs-target.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang needs -target (provisional)",
   "description": "LP2-66a: the tree files one TypeScript or JavaScript file needs over the import and embed arcs, with the configuration files its reader read. set is complete when no stopper is reached. Otherwise it is unproven and the files are a lower bound. Sorted and byte-identical on rerun.",
   "type": "object",

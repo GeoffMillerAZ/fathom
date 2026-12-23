@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/dialects.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang dialects document (provisional)",
   "type": "object",
   "properties": {

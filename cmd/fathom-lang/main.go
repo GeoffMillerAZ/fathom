@@ -33,6 +33,7 @@
 //	fathom-lang roles [-root DIR]
 //	fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
 //	fathom-lang schema NAME
+//	fathom-lang schema -compat DIR
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -123,6 +124,7 @@ const usage = `usage:
   fathom-lang roles [-root DIR]
   fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
   fathom-lang schema NAME
+  fathom-lang schema -compat DIR
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
@@ -321,7 +323,8 @@ fathom-lang schema (provisional) prints the JSON Schema (draft 2020-12) that one
 the binary. The names are listed at the end. extract is the nested document, rows is one line of extract -rows,
 deps-rows is one line of deps -rows, deps-tree is the deps -tree companion, and outline is the JSON form.
 The same files are under
-docs/schema/fathom-lang in the source tree.
+docs/schema/fathom-lang in the source tree. schema -compat DIR compares them with the copy in DIR and exits 1
+on a removed or retyped key or a shrunk closed set. schema compat prints the schema of that report.
 dialects (cohort_state and cohorts are provisional) prints {"schema_version":1,"dialects":[...]} with every dialect and
 its measured level and provisional capability evidence.
 capabilities prints the provisional JSON capability matrix (schema_version 1),
@@ -469,7 +472,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	case "paths":
 		err = cmdPaths(ctx, args[1:], out)
 	case "schema":
-		err = cmdSchema(args[1:], out)
+		err = cmdSchema(ctx, args[1:], out)
 	case "rows":
 		err = cmdRows(args[1:], out)
 	case "keys":

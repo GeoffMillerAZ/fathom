@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/paths.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang paths (provisional)",
   "description": "The shortest path from one node to another, the lexicographically smallest by node ID among the shortest, and between parallel arcs the smallest (kind, line). found false means no path in the graph read. complete true means nothing unread can change the answer. Found: a stopper on the target or on a node nearer the start than the path's length keeps the answer incomplete, since a hidden arc there could give a shorter path. Not found: a stopper on any node reachable from the start keeps the answer incomplete, since a hidden arc could give a path. A directory a dependency edge names is a node with no outgoing arcs and carries the stop directory-dependency, so no path runs through it.",
   "type": "object",

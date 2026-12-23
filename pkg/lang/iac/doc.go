@@ -26,4 +26,6 @@
 // kill: `fathom-lang resources` does, by default.
 //
 // Output is deterministic. Every slice is non-nil and sorted, and equal inputs give byte-equal JSON.
+//
+// Tier: provisional.
 package iac

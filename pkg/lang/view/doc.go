@@ -16,4 +16,6 @@
 // Result does not already carry, except Slice, which returns the caller's own
 // bytes to the caller, and ReadDeclaredVersions, which returns version literals
 // from the bytes the caller supplies.
+//
+// Tier: provisional.
 package view

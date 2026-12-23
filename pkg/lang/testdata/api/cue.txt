@@ -10,6 +10,8 @@ out.
 
     r, err := lang.New(cue.Option())
 
+Tier: provisional.
+
 FUNCTIONS
 
 func Option() lang.Option

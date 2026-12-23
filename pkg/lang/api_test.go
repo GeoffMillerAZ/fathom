@@ -6,11 +6,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 )
 
 var updateAPI = flag.Bool("update-api", false, "rewrite the go doc -all snapshots under testdata/api")
+
+var tierRE = regexp.MustCompile(`(?m)^(?:Package \w+ is |Tier: )?([Ss]table|[Pp]rovisional|[Ee]xperimental)[.:]`)
 
 // LL-22 (design section 8, row 3): the exported API is pinned by a go doc -all
 // snapshot, so a break is a deliberate edit of a reviewed file and never a side
@@ -42,6 +46,16 @@ func TestLangAPISnapshot(t *testing.T) {
 		}
 		if len(got) < 200 {
 			t.Fatalf("go doc -all %s printed %d bytes", pkg.dir, len(got))
+		}
+		// LP2-52: the snapshot states the package's tier, and only an x/ path is experimental.
+		// The root package does not state one yet.
+		tier := tierRE.FindSubmatch(got)
+		if tier == nil {
+			if pkg.dir != "." {
+				t.Errorf("%s declares no tier in its package doc", pkg.dir)
+			}
+		} else if strings.EqualFold(string(tier[1]), "experimental") && !strings.Contains(pkg.dir, "/x/") {
+			t.Errorf("%s is experimental and not under x/", pkg.dir)
 		}
 		path := filepath.Join("testdata", "api", pkg.golden)
 		if *updateAPI {

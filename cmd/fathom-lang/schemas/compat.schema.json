@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/compat.schema.json",
+  "title": "fathom-lang schema -compat (provisional)",
+  "description": "What a copy of the schemas promises and the embedded schemas no longer do. Positions are JSON pointers into the copy. Required lists and bounds are not compared.",
+  "x-tier": "provisional",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "compat" },
+    "schema_version": { "const": 1 },
+    "tier": { "const": "provisional" },
+    "provenance": { "type": "object" },
+    "coverage": {
+      "type": "object",
+      "properties": { "schemas_compared": { "type": "integer" } },
+      "required": ["schemas_compared"],
+      "additionalProperties": false
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "breaks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "schema": { "type": "string" },
+              "position": { "type": "string" },
+              "kind": { "enum": ["removed-schema", "removed-key", "removed-branch", "retyped", "shrunk-closed-set"] }
+            },
+            "required": ["schema", "position", "kind"],
+            "additionalProperties": false
+          }
+        },
+        "schemas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "tier": { "enum": ["stable", "provisional", "experimental"] }
+            },
+            "required": ["name", "tier"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["breaks", "schemas"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema", "schema_version", "tier", "provenance", "coverage", "payload"],
+  "additionalProperties": false
+}

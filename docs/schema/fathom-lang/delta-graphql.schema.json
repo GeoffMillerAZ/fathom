@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/delta-graphql.schema.json",
   "title": "fathom-lang delta -schema document (provisional)",
   "type": "object",

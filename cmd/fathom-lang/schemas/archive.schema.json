@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/archive.schema.json",
   "title": "fathom-lang extract -archive, one line (provisional)",
   "description": "One line of fathom-lang extract -archive. Provisional: the shape may change in a minor release.",

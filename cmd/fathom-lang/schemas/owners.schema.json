@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/owners.schema.json",
   "title": "fathom-lang owners (provisional)",
   "description": "Who owns a path under GitHub's CODEOWNERS rules (provisional). The last matching rule wins. Handles are printed. An email address is not.",

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/outline.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang outline -format json (provisional)",
   "description": "The document fathom-lang outline -format json prints. Provisional: the shape may change in a minor release. The text form is not described by a schema.",
   "type": "object",

@@ -126,6 +126,17 @@ type CoverageStop struct {
     CoverageStop is a path or subtree the tree read did not cover, with the
     reason.
 
+type Envelope struct {
+	Schema        string `json:"schema"`
+	SchemaVersion int    `json:"schema_version"`
+	Tier          string `json:"tier"`
+	Provenance    any    `json:"provenance"`
+	Coverage      any    `json:"coverage"`
+	Payload       any    `json:"payload"`
+}
+    Envelope is the frame of a machine output: the schema it follows, that
+    schema's version and tier, what produced it, what it read and the answer.
+
 type Import struct {
 	Path     string
 	Line     int
@@ -206,6 +217,21 @@ type Run struct {
 	Results    []Result
 }
     Run is one SARIF run. Every empty field but Tool and Results is left out.
+
+type SchemaBreak struct {
+	Schema   string `json:"schema"`
+	Position string `json:"position"`
+	Kind     string `json:"kind"`
+}
+    SchemaBreak is one incompatible change, at a JSON pointer into the older
+    schema.
+
+func CompareSchemas(older, current fs.FS) ([]SchemaBreak, error)
+    CompareSchemas lists what each *.schema.json of older promises and current
+    no longer does: a removed schema or key, a retyped value and a shrunk closed
+    set. Added schemas, keys and members pass. A file that cannot be read or
+    parsed, a reference that does not resolve and an older tree with no schema
+    are errors, never a pass. It does not compare required lists or bounds.
 
 type Subject struct {
 	Path   string

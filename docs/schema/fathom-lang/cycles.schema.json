@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/cycles.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang cycles (provisional)",
   "description": "Every cycle: a strongly connected set of more than one node, or one node that depends on itself. complete is false when an inward stop or an unread node could hide an arc that closes a cycle, or when a component holds a directory import, which is exact in neither direction.",
   "type": "object",

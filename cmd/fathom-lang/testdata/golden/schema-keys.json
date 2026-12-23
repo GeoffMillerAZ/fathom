@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "title": "fathom-lang keys",
   "description": "The fact-key catalog, or the result of -check (provisional).",
   "oneOf": [

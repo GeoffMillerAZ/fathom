@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/window.schema.json",
+  "x-tier": "provisional",
   "title": "fathom-lang window (provisional)",
   "description": "The document fathom-lang window prints. Provisional: the shape may change in a minor release.",
   "type": "object",

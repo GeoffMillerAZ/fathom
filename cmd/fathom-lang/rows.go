@@ -1,14 +1,20 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
 	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/export"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -37,7 +43,13 @@ var schemaFS embed.FS
 
 // cmdSchema prints the JSON Schema (draft 2020-12) of one output shape, embedded in the binary so a consumer gets
 // the schema of the version it runs. Provisional (CH-D6).
-func cmdSchema(args []string, out io.Writer) error {
+func cmdSchema(ctx context.Context, args []string, out io.Writer) error {
+	if len(args) > 0 && args[0] == "-compat" {
+		if len(args) != 2 {
+			return usageError{errors.New("schema -compat takes one directory")}
+		}
+		return schemaCompat(ctx, args[1], out)
+	}
 	names := schemaNameList()
 	list := strings.Join(names[:len(names)-1], ", ") + ", or " + names[len(names)-1]
 	if len(args) != 1 {
@@ -53,4 +65,58 @@ func cmdSchema(args []string, out io.Writer) error {
 	}
 	_, err = out.Write(b)
 	return err
+}
+
+// schemaCompat compares the embedded schemas with the copy in dir and prints
+// the breaks, then fails when there is one.
+func schemaCompat(ctx context.Context, dir string, out io.Writer) error {
+	current, err := fs.Sub(schemaFiles, "schemas")
+	if err != nil {
+		return err
+	}
+	older := os.DirFS(dir)
+	breaks, err := export.CompareSchemas(older, current)
+	if err != nil {
+		return err
+	}
+	compared, err := fs.Glob(older, "*.schema.json")
+	if err != nil {
+		return err
+	}
+	type schemaTier struct {
+		Name string `json:"name"`
+		Tier string `json:"tier"`
+	}
+	var tiers []schemaTier
+	for _, name := range slices.Sorted(slices.Values(schemaNameList())) {
+		data, err := fs.ReadFile(current, name+".schema.json")
+		if err != nil {
+			return err
+		}
+		var head struct {
+			Tier string `json:"x-tier"`
+		}
+		if err := json.Unmarshal(data, &head); err != nil {
+			return err
+		}
+		tiers = append(tiers, schemaTier{name, head.Tier})
+	}
+	header, err := newProvenance(ctx, flag.NewFlagSet("schema", flag.ContinueOnError), provenanceSource{name: "copy", dir: dir})
+	if err != nil {
+		return err
+	}
+	if err := writeJSON(out, export.Envelope{
+		Schema: "compat", SchemaVersion: schemaVersion, Tier: "provisional", Provenance: header,
+		Coverage: map[string]int{"schemas_compared": len(compared)},
+		Payload: struct {
+			Breaks  []export.SchemaBreak `json:"breaks"`
+			Schemas []schemaTier         `json:"schemas"`
+		}{breaks, tiers},
+	}); err != nil {
+		return err
+	}
+	if len(breaks) > 0 {
+		return fmt.Errorf("schema -compat: %d incompatible change(s)", len(breaks))
+	}
+	return nil
 }

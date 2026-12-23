@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/callkeys.schema.json",
   "title": "fathom-lang callkeys document (provisional)",
   "type": "object",

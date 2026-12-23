@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/agent-config.schema.json",
   "title": "fathom-lang agent-config (provisional)",
   "description": "The MCP servers a repository asks an agent to start or to reach, what runs by itself when it is opened, and the paths its instruction files name (provisional). No command, argument, URL or value is printed. A path is printed only when it is in the tree.",
