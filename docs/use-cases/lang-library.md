@@ -109,6 +109,7 @@ fathom-lang schema NAME
 fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-deadline D] [-max-memory SIZE] [-in-process] ADDRESS
 fathom-lang mentions [-root DIR]
 fathom-lang bisect DIR...
+fathom-lang bisect -git DIR OLD..NEW
 fathom-lang mutants [-root DIR] FILE
 fathom-lang receipt [-declare ADDR]... OLD NEW
 fathom-lang receipt [-declare ADDR]... -base DIR -diff FILE
@@ -548,7 +549,7 @@ fathom-lang schema mentions
 
 `mentions` (provisional) prints one JSON line per inline code span of the `.md` and `.markdown` files, and a summary. A `candidate` row lists the address of every Go, Python or TypeScript symbol the span may name. A span matches when its whole text, less a trailing call, is a name or a dotted owner and name. Any other span is `unknown` with its reason. A candidate is a spelling match and proves no binding. The Go SDK equivalent is `view.ResolveMentions`.
 
-`bisect` (provisional) reads an ordered list of tree directories and prints each step where a workflow step or a base image changes between pinned and not pinned. A step that gives no answer widens the flip to a window. A file is read again only when its content digest changes. The Go SDK equivalent is `change.FindFlips`.
+`bisect` (provisional) reads an ordered list of tree directories and prints each step where a workflow step or a base image changes between pinned and not pinned. A step that gives no answer widens the flip to a window. A file is read again only when its content digest changes. With `-git DIR OLD..NEW` the steps are OLD and its first-parent commits up to NEW, read from the object store. The Go SDK equivalents are `change.FindFlips` and `gittree.ListFirstParents`.
 
 ### Check syntax
 

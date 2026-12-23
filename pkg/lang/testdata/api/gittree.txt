@@ -25,13 +25,38 @@ var (
 	// ErrUnsupported is a repository or entry this package does not read.
 	ErrUnsupported = errors.New("not supported")
 )
+var (
+	// ErrShallow is a walk that reaches the boundary of a shallow repository.
+	ErrShallow = errors.New("shallow boundary")
+	// ErrNotFirstParent is an old commit that is not on the first-parent chain.
+	ErrNotFirstParent = errors.New("not on the first-parent chain")
+	// ErrReplaced is a repository with replace refs or grafts, which change
+	// the parents git reports.
+	ErrReplaced = errors.New("replaced or grafted history")
+)
 
 TYPES
+
+type Chain struct {
+	Old     string   // the excluded commit
+	Commits []string // oldest first, the new commit last
+	// Has unexported fields.
+}
+    Chain is the first-parent chain of one commit range.
+
+func ListFirstParents(dir, oldRev, newRev string, limits Limits) (*Chain, error)
+    ListFirstParents walks from newRev along first parents down to oldRev, which
+    is excluded. A revision is what OpenGitTree takes. The order is the parent
+    order and never a date. It returns no chain rather than a shorter one.
+
+func (c *Chain) Open(rev string) (*Tree, error)
+    Open opens the tree of a commit of the chain, as OpenGitTree does.
 
 type Limits struct {
 	MaxObjectBytes int64 // one object or delta, default 64 MiB
 	MaxDeltaDepth  int   // deltas applied to rebuild one object, default 4095
 	MaxEntries     int   // files and directories of the tree, default 200000
+	MaxCommits     int   // commits of one ListFirstParents range, default 100000
 }
     Limits bound what one Tree reads. Zero takes the default.
 

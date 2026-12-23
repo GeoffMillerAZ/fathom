@@ -8,10 +8,16 @@
       "$ref": "#/$defs/Site"
     },
     {
+      "$ref": "#/$defs/GitSite"
+    },
+    {
       "$ref": "#/$defs/Gap"
     },
     {
       "$ref": "#/$defs/Summary"
+    },
+    {
+      "$ref": "#/$defs/Refused"
     }
   ],
   "$defs": {
@@ -207,6 +213,137 @@
         "gaps",
         "files_read",
         "files_reused"
+      ],
+      "additionalProperties": false
+    },
+    "Refused": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "refused"
+        },
+        "reason": {
+          "enum": [
+            "shallow-boundary",
+            "old-not-on-chain",
+            "replaced-history",
+            "not-found",
+            "limit",
+            "corrupt",
+            "unsupported",
+            "unreadable"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "GitFlip": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "to": {
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "after_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "at_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "after",
+        "at",
+        "line",
+        "after_commit",
+        "at_commit"
+      ],
+      "additionalProperties": false
+    },
+    "GitSite": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "row": {
+          "const": "commit-site"
+        },
+        "path": {
+          "type": "string"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "last_known": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "flips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GitFlip"
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Span"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "row",
+        "path",
+        "entity",
+        "name",
+        "occurrence",
+        "last_known",
+        "flips",
+        "unknown"
       ],
       "additionalProperties": false
     }

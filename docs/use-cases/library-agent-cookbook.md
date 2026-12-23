@@ -1033,6 +1033,8 @@ Each directory is one step, in the order given, such as a checkout of each commi
 
 **Unknown here.** `unknown` lists the steps with no answer and why, such as `expression`, `site-absent` or `incomplete`. A change that was undone inside such a span does not show. A `gap` row names a file or a tree that was not read. The steps of a composite action are not read.
 
+`fathom-lang bisect -git DIR OLD..NEW` takes the steps from git instead of directories. Step 0 is OLD, then each first-parent commit up to NEW. A `commit-site` row names each flip by `after_commit` and `at_commit`. A range that cannot be walked whole, such as in a shallow clone, gives one `refused` row with its reason.
+
 The output validates against `fathom-lang schema bisect`.
 
 ## Which one-line edits weaken a workflow or a Dockerfile

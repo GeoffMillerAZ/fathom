@@ -42,10 +42,11 @@ type Limits struct {
 	MaxObjectBytes int64 // one object or delta, default 64 MiB
 	MaxDeltaDepth  int   // deltas applied to rebuild one object, default 4095
 	MaxEntries     int   // files and directories of the tree, default 200000
+	MaxCommits     int   // commits of one ListFirstParents range, default 100000
 }
 
 func (l Limits) withDefaults() (Limits, error) {
-	if l.MaxObjectBytes < 0 || l.MaxDeltaDepth < 0 || l.MaxEntries < 0 {
+	if l.MaxObjectBytes < 0 || l.MaxDeltaDepth < 0 || l.MaxEntries < 0 || l.MaxCommits < 0 {
 		return l, errors.New("a git read limit is negative")
 	}
 	if l.MaxObjectBytes == 0 {
@@ -56,6 +57,9 @@ func (l Limits) withDefaults() (Limits, error) {
 	}
 	if l.MaxEntries == 0 {
 		l.MaxEntries = 200000
+	}
+	if l.MaxCommits == 0 {
+		l.MaxCommits = 100000
 	}
 	return l, nil
 }
@@ -100,13 +104,18 @@ func OpenGitTree(dir, rev string, limits Limits) (*Tree, error) {
 	if err != nil {
 		return nil, withoutHostPath(err)
 	}
+	t, err := s.openTree(rev)
+	return t, withoutHostPath(err)
+}
+
+func (s *store) openTree(rev string) (*Tree, error) {
 	id, content, err := s.treeOf(rev)
 	if err != nil {
-		return nil, withoutHostPath(err)
+		return nil, err
 	}
 	t := &Tree{store: s, id: id, nodes: map[string]*node{".": {mode: modeDir, id: id}}}
 	if err := t.load(".", content, 0); err != nil {
-		return nil, withoutHostPath(err)
+		return nil, err
 	}
 	return t, nil
 }
