@@ -39,6 +39,9 @@
           "items": {
             "$ref": "#/$defs/Expression"
           }
+        },
+        "manifest": {
+          "$ref": "#/$defs/Manifest"
         }
       },
       "required": [
@@ -154,6 +157,47 @@
       "required": [
         "path",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Manifest": {
+      "description": "The licence a package.json or Cargo.toml declares for its package.",
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Canonical SPDX expression. Present only when listed."
+        },
+        "state": {
+          "enum": [
+            "listed",
+            "custom",
+            "by-file",
+            "legacy-form",
+            "none-written",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "from_path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The workspace manifest an inherited Cargo licence comes from."
+        },
+        "from_line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "state"
       ],
       "additionalProperties": false
     },

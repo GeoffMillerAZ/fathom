@@ -133,9 +133,9 @@ func TestReadLockfileUnknowns(t *testing.T) {
 		`"node_modules/b":{"link":true,"resolved":"gone"},` +
 		`"node_modules/c":{"name":"two words"}}}`))
 	want := []deps.LockEntry{
-		{Path: "node_modules/a", Name: "a", VersionUnknown: "not-a-version", SourceUnknown: "unrecognized"},
-		{Path: "node_modules/b", NameUnknown: "link-target-not-listed", VersionUnknown: "link-target-not-listed", InstallName: "b", Link: true, Source: "local"},
-		{Path: "node_modules/c", NameUnknown: "not-a-package-name", InstallName: "c", VersionUnknown: "not-written", SourceUnknown: "not-written"},
+		{Path: "node_modules/a", Name: "a", VersionUnknown: "not-a-version", SourceUnknown: "unrecognized", LicenceState: "none-written"},
+		{Path: "node_modules/b", NameUnknown: "link-target-not-listed", VersionUnknown: "link-target-not-listed", InstallName: "b", Link: true, Source: "local", LicenceState: "unknown", LicenceUnknown: "link-target-not-listed"},
+		{Path: "node_modules/c", NameUnknown: "not-a-package-name", InstallName: "c", VersionUnknown: "not-written", SourceUnknown: "not-written", LicenceState: "none-written"},
 	}
 	for i := range got.Entries {
 		got.Entries[i].StartByte, got.Entries[i].EndByte, got.Entries[i].Line = 0, 0, 0

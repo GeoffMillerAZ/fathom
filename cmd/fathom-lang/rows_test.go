@@ -391,6 +391,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if tag == "reason" && s.def == "File" && which == "licences" || tag == "expression" && s.def == "Expression" {
 					optional = true
 				}
+				// LP2-56e: only a manifest file has one, and only its state is always written.
+				if tag == "manifest" && s.def == "File" && which == "licences" || tag != "state" && s.def == "Manifest" && which == "licences" {
+					optional = true
+				}
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}

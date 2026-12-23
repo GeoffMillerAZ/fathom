@@ -37,6 +37,11 @@
     "format": {
       "const": "cargo"
     },
+    "licence_unknown": {
+      "enum": [
+        "not-in-lockfile"
+      ]
+    },
     "reading": {
       "enum": [
         "measured",
@@ -51,7 +56,8 @@
   },
   "then": {
     "required": [
-      "reading"
+      "reading",
+      "licence_unknown"
     ],
     "properties": {
       "entries": {
@@ -112,7 +118,8 @@
         "dev_optional",
         "link",
         "bundled",
-        "integrity"
+        "integrity",
+        "licence_state"
       ],
       "properties": {
         "path": {
@@ -183,6 +190,25 @@
             "git",
             "archive",
             "local"
+          ]
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "licence_state": {
+          "enum": [
+            "listed",
+            "custom",
+            "by-file",
+            "legacy-form",
+            "none-written",
+            "unknown"
+          ]
+        },
+        "licence_unknown": {
+          "enum": [
+            "link-target-not-listed"
           ]
         },
         "source_unknown": {

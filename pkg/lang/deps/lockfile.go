@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 // MaxLockfileBytes is the largest npm lockfile ReadLockfile reads.
@@ -63,6 +65,11 @@ type LockEntry struct {
 	Integrity      bool   `json:"integrity"`
 	Source         string `json:"source,omitempty"`
 	SourceUnknown  string `json:"source_unknown,omitempty"`
+	// Licence is the canonical SPDX expression npm wrote on the entry, set only when LicenceState is listed. No other
+	// written text is returned.
+	Licence        string `json:"licence,omitempty"`
+	LicenceState   string `json:"licence_state"`
+	LicenceUnknown string `json:"licence_unknown,omitempty"`
 }
 
 var lockName = regexp.MustCompile(`^(@[A-Za-z0-9~_.-]+/)?[A-Za-z0-9~_-][A-Za-z0-9._~-]*$`)
@@ -174,12 +181,14 @@ func lockEntry(m lockMember) (*lockFields, bool) {
 	}
 	text := func(key string) string { s, _ := fields[key].(string); return s }
 	mark := func(key string) bool { return fields[key] == true }
+	licence, state := view.ReadNPMLicence(fields)
 	return &lockFields{
 		name: text("name"), version: text("version"), resolved: text("resolved"),
 		entry: LockEntry{
 			Path: m.key, StartByte: m.start, EndByte: m.end,
 			Dev: mark("dev"), Optional: mark("optional"), Peer: mark("peer"), DevOptional: mark("devOptional"),
 			Link: mark("link"), Bundled: mark("inBundle"), Integrity: text("integrity") != "",
+			Licence: licence, LicenceState: state,
 		},
 	}, true
 }
@@ -209,6 +218,7 @@ func lockFinish(f *lockFields, read map[string]*lockFields) LockEntry {
 		target, ok := read[f.resolved]
 		if !ok || target.entry.Link {
 			e.NameUnknown, e.VersionUnknown = "link-target-not-listed", "link-target-not-listed"
+			e.Licence, e.LicenceState, e.LicenceUnknown = "", view.LicenceUnknown, "link-target-not-listed"
 			if installed && lockName.MatchString(folder) {
 				e.InstallName = folder
 			}
@@ -219,6 +229,7 @@ func lockFinish(f *lockFields, read map[string]*lockFields) LockEntry {
 			name, _ = lockFolder(f.resolved)
 		}
 		t := target.entry
+		e.Licence, e.LicenceState = t.Licence, t.LicenceState
 		e.Dev, e.Optional, e.Peer, e.DevOptional = t.Dev, t.Optional, t.Peer, t.DevOptional
 	} else {
 		e.Source, e.SourceUnknown = lockSource(f.resolved, installed)

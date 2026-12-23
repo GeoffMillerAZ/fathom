@@ -41,6 +41,9 @@ type LicenceFile struct {
 	State       string              `json:"state"`
 	Reason      string              `json:"reason,omitempty"`
 	Expressions []LicenceExpression `json:"expressions"`
+	// Manifest is set for a package.json and for a Cargo.toml that describes a package or was not read.
+	Manifest *ManifestLicence `json:"manifest,omitempty"`
+	source   *manifestSource
 }
 
 // LicenceTreeResult lists every file of a tree, the version of the SPDX list
@@ -55,11 +58,14 @@ type LicenceTreeResult struct {
 // ReadLicences reads the SPDX-License-Identifier tags of every file in a
 // bounded tree. Copyright lines are not read. Regions between
 // REUSE-IgnoreStart and REUSE-IgnoreEnd are skipped. It gives no verdict on
-// use. The tree uses the same inventory, time and data bounds as ReadTree.
+// use. A package.json and a Cargo.toml also give the licence they declare. The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadLicences(ctx context.Context, fsys fs.FS, opts TreeOptions) LicenceTreeResult {
 	scanned := scanTree(ctx, fsys, opts, nil, func() (treeReader[LicenceFile], func(), error) {
 		return func(_ context.Context, file lang.File) (*LicenceFile, string) {
 			read := readLicenceFile(file.Src)
+			if read.State != LicenceUnknown {
+				read.source = readManifestSource(file.Path, file.Src)
+			}
 			return &read, ""
 		}, func() {}, nil
 	})
@@ -84,6 +90,7 @@ func ReadLicences(ctx context.Context, fsys fs.FS, opts TreeOptions) LicenceTree
 			})
 		}
 	}
+	readManifestLicences(result.Files)
 	return result
 }
 

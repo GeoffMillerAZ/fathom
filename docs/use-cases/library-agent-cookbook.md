@@ -827,11 +827,11 @@ With `-mcp` the same session speaks MCP over stdio: `initialize`, `ping`, `tools
 d=$(mktemp -d) && printf '{"lockfileVersion":3,"packages":{"":{"name":"demo","version":"1.0.0"},"node_modules/renamed":{"name":"actual","version":"2.0.0","resolved":"https://registry.example.test/actual/-/actual-2.0.0.tgz","dev":true}}}\n' > "$d/package-lock.json" && fathom-lang lockfile "$d/package-lock.json"; code=$?; rm -rf "$d"; exit $code
 ```
 
-The second entry gives both names: `name` is `actual` and `install_name` is `renamed`. `source` is a class (`registry`, `git`, `archive` or `local`), never a URL. The output validates against `fathom-lang schema lockfile`.
+Each entry also gives `licence_state` and, when `listed`, the `licence` npm wrote on it. So dependency licences need no network. The second entry gives both names: `name` is `actual` and `install_name` is `renamed`. `source` is a class (`registry`, `git`, `archive` or `local`), never a URL. The output validates against `fathom-lang schema lockfile`.
 
 **Unknown here.** A version 1 file, a file with a syntax error or a repeated key, and a file over 16 MiB are refused: `refused` names the reason, no `entries` list is printed and the exit is 1. A name, version or source that is not written or does not read as one is absent and has a `_unknown` reason.
 
-A file named `Cargo.lock` of version 3 or 4 is read as Cargo's. Each entry gives name, version, byte range, line, the source class (`registry`, `git` or `in-tree`) and whether a checksum is written. An unused patch has `unused_patch: true`. `dev`, `build` and `optional` are `unknown` with reason `not-in-lockfile`, because Cargo does not write them there. The output says `reading: "measured"`: name, version and source class equalled `cargo metadata` on the graded workspaces. An unknown lock version or a syntax error is refused with no `entries` list.
+A file named `Cargo.lock` of version 3 or 4 is read as Cargo's. Each entry gives name, version, byte range, line, the source class (`registry`, `git` or `in-tree`) and whether a checksum is written. An unused patch has `unused_patch: true`. `dev`, `build` and `optional` are `unknown` with reason `not-in-lockfile`, because Cargo does not write them there. It writes no licence either, so the file reads `licence_unknown: "not-in-lockfile"`. The output says `reading: "measured"`: name, version and source class equalled `cargo metadata` on the graded workspaces. An unknown lock version or a syntax error is refused with no `entries` list.
 
 ## 33. What a Terraform module asks for
 
@@ -904,6 +904,8 @@ fathom-lang licences
 Each file has one row with its `state`: `written`, `none-written` or `unknown`. A written file lists each `SPDX-License-Identifier` tag with its range and, when the value parses and every id is on the SPDX list, the `expression`. Any other value is `custom` and its text is withheld. The last row names the `spdx_list_version`. The answer is what the file states. It is no verdict on use.
 
 **Unknown here.** An unread or binary file is `unknown` with its `reason`. `none-written` never means that the file has no licence. `REUSE.toml`, `.license` files and copyright lines are not read, and regions between `REUSE-IgnoreStart` and `REUSE-IgnoreEnd` are skipped.
+
+A `package.json` row and a `Cargo.toml` row that describes a package also have `manifest`: the declared licence. Its `state` is `listed`, `custom`, `by-file`, `legacy-form`, `none-written` or `unknown`, and only `listed` has an `expression`. An inherited Cargo licence names the workspace manifest in `from_path` and `from_line`. A workspace root outside the tree reads `unknown`.
 
 The output validates against `fathom-lang schema licences`.
 

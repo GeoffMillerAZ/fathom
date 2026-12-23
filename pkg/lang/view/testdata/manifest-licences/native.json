@@ -1,0 +1,97 @@
+{
+ "subjects": [
+  {
+   "ecosystem": "cargo",
+   "locks": {},
+   "name": "fixtures",
+   "refused": 0,
+   "single": {},
+   "trees": [
+    {
+     "manifests": {
+      "crates/bare/Cargo.toml": {},
+      "crates/by-file/Cargo.toml": {
+       "license_file": true
+      },
+      "crates/custom/Cargo.toml": {
+       "license": "private-words"
+      },
+      "crates/file-inherits/Cargo.toml": {
+       "license_file": true
+      },
+      "crates/inherits/Cargo.toml": {
+       "license": "MIT OR Apache-2.0"
+      },
+      "crates/inline/Cargo.toml": {
+       "license": "MIT OR Apache-2.0"
+      },
+      "crates/own/Cargo.toml": {
+       "license": "Apache-2.0 WITH LLVM-exception"
+      },
+      "crates/slash/Cargo.toml": {
+       "license": "MIT/Apache-2.0"
+      },
+      "nested/Cargo.toml": {
+       "license": "MIT OR Apache-2.0"
+      }
+     },
+     "root": "tree/cargo"
+    }
+   ]
+  },
+  {
+   "ecosystem": "npm",
+   "locks": {
+    "lock/package-lock.json": {
+     "": {
+      "license": "ISC"
+     },
+     "node_modules/a": {
+      "license": "mit"
+     },
+     "node_modules/b": {
+      "license": "private-words"
+     },
+     "node_modules/c": {
+      "license": "SEE LICENSE IN TERMS"
+     },
+     "node_modules/d": {}
+    }
+   },
+   "name": "fixtures",
+   "refused": 0,
+   "single": {},
+   "trees": [
+    {
+     "manifests": {
+      "bare/package.json": {},
+      "by-file/package.json": {
+       "license": "SEE LICENSE IN TERMS"
+      },
+      "custom/package.json": {
+       "license": "private-words"
+      },
+      "list/package.json": {
+       "licenses": true
+      },
+      "lock/package.json": {
+       "license": "ISC"
+      },
+      "object/package.json": {
+       "license": {
+        "type": "MIT"
+       }
+      },
+      "package.json": {
+       "license": "(MIT OR Apache-2.0)"
+      },
+      "unlicensed/package.json": {
+       "license": "UNLICENSED"
+      }
+     },
+     "root": "tree/npm"
+    }
+   ]
+  }
+ ]
+}

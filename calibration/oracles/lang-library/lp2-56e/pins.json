@@ -1,0 +1,17 @@
+{
+  "row": "LP2-56e",
+  "subjects": [
+    {"ecosystem": "npm", "name": "npm/cli", "commit": "7acc37758c66bd6c7fb04d80e21b61c2e886a71a"},
+    {"ecosystem": "npm", "name": "lerna/lerna", "commit": "28d09c00e46d4a4f02f527e1ecaf241113c03886"},
+    {"ecosystem": "npm", "name": "open-telemetry/opentelemetry-js", "commit": "a1964c49a33c94bad4b89a8639a805c1a8849e7f"},
+    {"ecosystem": "npm", "name": "nestjs/nest", "commit": "4f555bf9f80a5ca229f84780bdea7d0196f8d514"},
+    {"ecosystem": "npm", "name": "axios/axios", "commit": "c044b62edc4eca49a19928a12cd480d706054e9f"},
+    {"ecosystem": "npm", "name": "babel/babel", "commit": "82e6e99b5d33e4e058474c8eb1e61a7c356661c3"},
+    {"ecosystem": "cargo", "name": "BurntSushi/ripgrep", "commit": "4649aa9700619f94cf9c66876e9549d83420e16c"},
+    {"ecosystem": "cargo", "name": "clap-rs/clap", "commit": "ac5fda6a799e4c640d671edd1111d4a5e723dc1a"},
+    {"ecosystem": "cargo", "name": "nushell/nushell", "commit": "9d9b5bd62f818f160df11c0e6cea6482fb7459d0"},
+    {"ecosystem": "cargo", "name": "astral-sh/uv", "commit": "5fa93ac02c84eea0a6dd6eb672562b94d79a75a6"},
+    {"ecosystem": "cargo", "name": "zellij-org/zellij", "commit": "af1cb35679f933382fd846325babe1a080508c5c"},
+    {"ecosystem": "cargo", "name": "lapce/lapce", "commit": "b012cef466741528f338879fa708355217fc40bd"}
+  ]
+}

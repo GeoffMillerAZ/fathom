@@ -23,6 +23,7 @@ var _ = registerVerbTest(verbTest{
 		"licences": {
 			{"File", append(jsonTags(licenceFileRow{}), jsonTags(view.LicenceFile{})...)},
 			{"Expression", jsonTags(view.LicenceExpression{})},
+			{"Manifest", jsonTags(view.ManifestLicence{})},
 			{"Summary", jsonTags(licenceSummaryRow{})},
 		},
 	},
@@ -36,6 +37,9 @@ func TestLicences(t *testing.T) {
 		"b.sh": "# " + tag + "private-words here\n",
 		"c":    "plain\n",
 		"d":    "\x00",
+
+		"package.json": `{"license": "private-words"}`,
+		"Cargo.toml":   "[package]\nlicense = \"Apache-2.0\"\n",
 	} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
@@ -48,7 +52,7 @@ func TestLicences(t *testing.T) {
 	if err := validateRows(validator(t, "licences"), out); err != nil {
 		t.Error(err)
 	}
-	for _, want := range []string{`"expression":"MIT"`, `"state":"custom"`, `"state":"none-written"`, `"reason":"binary"`, `"files_read":4`} {
+	for _, want := range []string{`"expression":"MIT"`, `"state":"custom"`, `"state":"none-written"`, `"reason":"binary"`, `"files_read":6`, `"manifest":{"state":"custom","line":1}`, `"manifest":{"expression":"Apache-2.0","state":"listed","line":2}`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s: %s", want, out)
 		}

@@ -40,6 +40,15 @@ const (
     States of one tag.
 
 const (
+	// LicenceByFile is a licence that a manifest gives by naming a file.
+	LicenceByFile = "by-file"
+	// LicenceLegacyForm is a form the ecosystem accepts that is not an SPDX expression.
+	LicenceLegacyForm = "legacy-form"
+)
+    Further states of a declared licence. The others are those of a file and a
+    tag.
+
+const (
 	TraceNoEqualTokens = "no-equal-tokens" // no symbol of the new tree is equal
 	TraceTie           = "tie"             // more than one holder of the body and signature
 	TraceNoBody        = "no-body"         // the declaration has no body value
@@ -180,6 +189,11 @@ func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     context. Any refusal refuses the whole diff with a *PatchRefusal. Nothing is
     written. The result reads unchanged files from base, so base must not change
     while the result is in use.
+
+func ReadNPMLicence(fields map[string]any) (expression, state string)
+    ReadNPMLicence classes the license field of a decoded package.json or
+    npm lockfile entry. The expression is set only when the state is listed,
+    and no other written text is returned.
 
 func ReviewSyntaxAdmitted() []string
     ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.
@@ -632,6 +646,9 @@ type LicenceFile struct {
 	State       string              `json:"state"`
 	Reason      string              `json:"reason,omitempty"`
 	Expressions []LicenceExpression `json:"expressions"`
+	// Manifest is set for a package.json and for a Cargo.toml that describes a package or was not read.
+	Manifest *ManifestLicence `json:"manifest,omitempty"`
+	// Has unexported fields.
 }
     LicenceFile is what one file states. Reason is set for an unknown file.
 
@@ -648,7 +665,8 @@ func ReadLicences(ctx context.Context, fsys fs.FS, opts TreeOptions) LicenceTree
     ReadLicences reads the SPDX-License-Identifier tags of every file
     in a bounded tree. Copyright lines are not read. Regions between
     REUSE-IgnoreStart and REUSE-IgnoreEnd are skipped. It gives no verdict on
-    use. The tree uses the same inventory, time and data bounds as ReadTree.
+    use. A package.json and a Cargo.toml also give the licence they declare.
+    The tree uses the same inventory, time and data bounds as ReadTree.
 
 type Link struct {
 	Family   string      `json:"family"`
@@ -754,6 +772,19 @@ type MCPStart struct {
     MCPStart is what starts a process server. Class is set for a package and a
     container. An exact class says one version or digest is written. It does not
     say that version is safe.
+
+type ManifestLicence struct {
+	Expression string `json:"expression,omitempty"`
+	State      string `json:"state"`
+	Reason     string `json:"reason,omitempty"`
+	Line       int    `json:"line,omitempty"`
+	FromPath   string `json:"from_path,omitempty"`
+	FromLine   int    `json:"from_line,omitempty"`
+}
+    ManifestLicence is what one package.json or Cargo.toml declares for its
+    package. Line is the line of the field. FromPath and FromLine locate the
+    workspace field an inherited Cargo licence comes from. Reason is set for
+    unknown.
 
 type OccurrenceFile struct {
 	Path    string `json:"path"`

@@ -224,6 +224,8 @@ type CargoLockfile struct {
 	LockfileVersion int              `json:"lockfile_version,omitempty"`
 	Refused         string           `json:"refused,omitempty"`
 	Entries         []CargoLockEntry `json:"entries,omitempty"`
+	// LicenceUnknown says why no entry has a licence: Cargo does not write one in Cargo.lock.
+	LicenceUnknown string `json:"licence_unknown"`
 }
     CargoLockfile is the reading of one Cargo.lock. Entries is nil when Refused
     is set. Reading says whether the listing has been measured against cargo
@@ -397,6 +399,11 @@ type LockEntry struct {
 	Integrity      bool   `json:"integrity"`
 	Source         string `json:"source,omitempty"`
 	SourceUnknown  string `json:"source_unknown,omitempty"`
+	// Licence is the canonical SPDX expression npm wrote on the entry, set only when LicenceState is listed. No other
+	// written text is returned.
+	Licence        string `json:"licence,omitempty"`
+	LicenceState   string `json:"licence_state"`
+	LicenceUnknown string `json:"licence_unknown,omitempty"`
 }
     LockEntry is one member of the file's packages object. Path is the install
     path, and the root project's is empty. Name is the package's own name.

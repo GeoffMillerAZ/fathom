@@ -29,6 +29,8 @@ type CargoLockfile struct {
 	LockfileVersion int              `json:"lockfile_version,omitempty"`
 	Refused         string           `json:"refused,omitempty"`
 	Entries         []CargoLockEntry `json:"entries,omitempty"`
+	// LicenceUnknown says why no entry has a licence: Cargo does not write one in Cargo.lock.
+	LicenceUnknown string `json:"licence_unknown"`
 }
 
 // CargoLockEntry is one [[package]] or [[patch.unused]] table. StartByte, EndByte (exclusive) and Line locate it, from
@@ -59,7 +61,7 @@ var cargoCrateName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 // ReadCargoLockfile lists every package and unused patch of a Cargo.lock of version 3 or 4, sorted by name, version
 // and position. It runs no resolver and returns no URL and no checksum.
 func ReadCargoLockfile(src []byte) CargoLockfile {
-	out := CargoLockfile{Format: "cargo", Reading: cargoReading}
+	out := CargoLockfile{Format: "cargo", Reading: cargoReading, LicenceUnknown: "not-in-lockfile"}
 	out.LockfileVersion, out.Entries, out.Refused = readCargoLock(src)
 	return out
 }
