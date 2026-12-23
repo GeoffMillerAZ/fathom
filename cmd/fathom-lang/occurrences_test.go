@@ -51,7 +51,12 @@ func TestLX55OccurrencesCapabilityEvidence(t *testing.T) {
 			if row.State != "proven" || evidence.Reading != reading || evidence.Cap != "" || evidence.Row != "" {
 				t.Errorf("%s Go proof: %+v, evidence %+v", dialect.ID, row, evidence)
 			}
-		case "python", "javascript", "typescript":
+		case "python":
+			const pythonReading = "docs/bench/readings/library-platform/lp2-47b-python-occurrences.md"
+			if row.State != "proven" || evidence.Reading != pythonReading || evidence.Cap != "" || evidence.Row != "" {
+				t.Errorf("%s Python proof: %+v, evidence %+v", dialect.ID, row, evidence)
+			}
+		case "javascript", "typescript":
 			if row.State != "unmeasured" || evidence.Reading != reading || evidence.Cap != "unmeasured" || evidence.Row != "" {
 				t.Errorf("%s native precheck: %+v, evidence %+v", dialect.ID, row, evidence)
 			}

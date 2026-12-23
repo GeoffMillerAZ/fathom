@@ -27,8 +27,8 @@ refused by CPython include positional arguments after keyword arguments,
 `break` or `await` outside their blocks. No refused file is in the pinned
 subjects. Comment and string match counts have no native grade.
 
-The capability table still reports Python occurrences as unmeasured. Its input
-file was outside this change.
+The capability table cites this reading and reports the Python occurrences view
+as proven.
 
 ## Reproduce
 

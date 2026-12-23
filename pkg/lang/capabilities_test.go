@@ -338,3 +338,13 @@ func TestSyntaxCheckCeilingForDefaultLineScanners(t *testing.T) {
 		}
 	}
 }
+
+// LP2-47b measured Python occurrences against CPython tokenize.
+func TestCapabilitiesPythonOccurrencesProven(t *testing.T) {
+	row := dialectCapability(t, newReader(t).CapabilityMatrix(), "python")
+	i := slices.IndexFunc(row.Views, func(v lang.ViewCapability) bool { return v.Name == "occurrences" })
+	const reading = "docs/bench/readings/library-platform/lp2-47b-python-occurrences.md"
+	if i < 0 || row.Views[i].State != "proven" || row.Views[i].Evidence == nil || row.Views[i].Evidence.Reading != reading {
+		t.Fatalf("python occurrences %+v", row.Views)
+	}
+}

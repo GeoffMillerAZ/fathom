@@ -5400,9 +5400,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "The T21 precheck matched every identifier range in 1,075 of 1,314 Python files. The native range bar remains open.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-47b-python-occurrences.md",
+        "reason": "All 1,314 native-readable files of three pinned subjects read with exactly the 135,893 name ranges of CPython tokenize (LP2-47b). The syntax-error skip is not complete, comment and string counts have no native grade, and .pyi stubs were not graded."
       },
       {
         "view": "needs",
