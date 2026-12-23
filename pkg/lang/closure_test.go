@@ -151,6 +151,23 @@ func TestSuperviseClosure(t *testing.T) {
 	}
 }
 
+// LP2-69a: cmd/langdist is a standard-library-only main package. Its closure
+// holds nothing outside the standard library but itself, so the wheel builder
+// links no network, Python or CUE code.
+func TestLangdistClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/cmd/langdist"
+	pkgs := goListDeps(t, "../../cmd/langdist", self)
+	forbidden, _ := forbiddenProblems(pkgs)
+	for _, problem := range forbidden {
+		t.Error(problem)
+	}
+	for _, p := range pkgs {
+		if p.ImportPath != self && !p.Standard {
+			t.Errorf("cmd/langdist reaches %s, which is outside the standard library", p.ImportPath)
+		}
+	}
+}
+
 // HLP-1 (CH-D5, ESCALATE-26 Q1): the door's budget is pkg/lang's and does not grow. pkg/lang/view holds the
 // forbidden set out, and its closure is pkg/lang's closure plus view itself and nothing else, so a consumer of
 // view links one package more than a pkg/lang-only consumer. It imports pkg/lang, the standard library
