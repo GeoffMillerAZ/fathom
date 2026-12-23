@@ -1,0 +1,11 @@
+{
+  "disableAllHooks": true,
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "a"}, {"type": "command", "command": "b"}]}
+    ],
+    "PreToolUse": [
+      {"matcher": "Bash", "hooks": [{"type": "prompt", "prompt": "p"}]}
+    ]
+  }
+}

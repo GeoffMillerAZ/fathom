@@ -568,6 +568,19 @@ func TestSeededSecretsInAgentConfig(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".mcp.json"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	open := map[string]string{
+		".devcontainer.json":    `{"image":"` + token + `","initializeCommand":"` + key + `","postCreateCommand":{"` + token + `":["` + password + `"]}}`,
+		".vscode/tasks.json":    `{"tasks":[{"label":"` + token + `","command":"` + key + `","args":["` + password + `"],"runOptions":{"runOn":"folderOpen"}}]}`,
+		".claude/settings.json": `{"hooks":{"` + token + `":[{"matcher":"` + key + `","hooks":[{"type":"command","command":"` + password + `"}]}]}}`,
+	}
+	for name, content := range open {
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	out, errw, code := runCmd(t, "agent-config", "-root", root)
 	if code != 0 {
 		t.Fatalf("agent-config exit %d: %s", code, errw)

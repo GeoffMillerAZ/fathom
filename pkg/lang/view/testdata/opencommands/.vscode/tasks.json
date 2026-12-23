@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "quiet", "type": "shell", "command": "echo"},
+    {
+      "label": "open",
+      "type": "shell",
+      "command": "echo",
+      "runOptions": {"runOn": "folderOpen"},
+    },
+    {"label": "all", "dependsOn": ["quiet"], "runOptions": {"runOn": "folderOpen"}},
+    {"type": "npm", "script": "watch", "runOptions": {"runOn": "folderOpen"}},
+    {"label": "default", "command": "x", "runOptions": {"runOn": "default"}},
+  ],
+  "osx": {"tasks": [{"label": "mac", "command": "say", "runOptions": {"runOn": "folderOpen"}}]}
+}

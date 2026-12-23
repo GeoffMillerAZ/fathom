@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/agent-config.schema.json",
   "title": "fathom-lang agent-config (provisional)",
-  "description": "The MCP servers a repository asks an agent to start or to reach (provisional). No argument, URL or value is printed.",
+  "description": "The MCP servers a repository asks an agent to start or to reach, and what runs by itself when it is opened (provisional). No command, argument, URL or value is printed.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "files"
+    "files",
+    "open_files"
   ],
   "properties": {
     "schema_version": {
@@ -236,6 +237,93 @@
             "required": [
               "servers"
             ]
+          }
+        }
+      }
+    },
+    "open_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(\\.claude/settings\\.json|\\.devcontainer\\.json|\\.devcontainer(/([^/]+/)?devcontainer\\.json)?|\\.vscode/tasks\\.json)$"
+          },
+          "status": {
+            "enum": [
+              "read",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "unreadable",
+              "not-a-regular-file",
+              "too-large",
+              "syntax-error",
+              "duplicate-key",
+              "bad-shape"
+            ]
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "commands",
+                "where"
+              ],
+              "properties": {
+                "event": {
+                  "type": "string"
+                },
+                "event_withheld": {
+                  "const": true
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "commands": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "where": {
+                  "enum": [
+                    "host",
+                    "container"
+                  ]
+                },
+                "other_handlers": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "commands_unknown": {
+                  "enum": [
+                    "bad-shape",
+                    "depends-on"
+                  ]
+                }
+              }
+            }
+          },
+          "inherited_unknown": {
+            "enum": [
+              "image",
+              "feature",
+              "image-and-feature"
+            ]
+          },
+          "hooks_disabled": {
+            "const": true
           }
         }
       }

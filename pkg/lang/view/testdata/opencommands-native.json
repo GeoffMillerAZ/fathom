@@ -1,0 +1,22 @@
+{
+  "Parsers": "jsonc-parser 3.3.1, @devcontainers/cli 0.93.0",
+  "Entries": [
+    ".claude/settings.json read",
+    ".claude/settings.json:5 SessionStart 2 host",
+    ".claude/settings.json:8 PreToolUse 0 host",
+    ".devcontainer.json read",
+    ".devcontainer.json:1 postStartCommand 1 container",
+    ".devcontainer/devcontainer.json read",
+    ".devcontainer/devcontainer.json:11 postCreateCommand 0 container",
+    ".devcontainer/devcontainer.json:13 postAttachCommand 0 container",
+    ".devcontainer/devcontainer.json:4 initializeCommand 1 host",
+    ".devcontainer/devcontainer.json:5 onCreateCommand 1 container",
+    ".devcontainer/devcontainer.json:6 updateContentCommand 2 container",
+    ".devcontainer/go/devcontainer.json read",
+    ".vscode/tasks.json read",
+    ".vscode/tasks.json:11 folderOpen 0 host",
+    ".vscode/tasks.json:12 folderOpen 1 host",
+    ".vscode/tasks.json:15 folderOpen 1 host",
+    ".vscode/tasks.json:9 folderOpen 1 host"
+  ]
+}

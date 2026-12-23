@@ -748,7 +748,7 @@ fathom-lang occurrences A
 ```
 
 Use the exclusive authored byte ranges to locate the identifier tokens in your source.
-Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go files read and names each skipped file.
+Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go and two Python files read and names each skipped file.
 
 The output validates against `fathom-lang schema occurrences`.
 
@@ -854,6 +854,8 @@ fathom-lang stoppers web/index.ts cmd/app/main.go cmd/tool/main.go
 ## 35. List the MCP servers a repository asks an agent to start
 
 `agent-config` (provisional) reads `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `.codex/config.toml` under `-root`. Each server gives its name, line, transport (`process` or `remote`) and what starts it: a package runner, a container, a file in the tree or another program. It starts nothing and fetches nothing.
+
+`open_files` lists what runs by itself when the folder is opened: the six lifecycle commands of a devcontainer file, VS Code tasks with `runOn` `folderOpen` and the hooks in `.claude/settings.json`. Each entry gives the event, the line, the number of commands and `host` or `container`. Command text is never printed. Tasks and hooks read `host`, and a folder opened inside a container runs them there. `inherited_unknown` says a devcontainer file names an image or a Feature that can add commands of its own. A task with `dependsOn` reads `commands_unknown`. `hooks_disabled` reports `disableAllHooks`.
 
 ```sh recipe=agent-config
 d=$(mktemp -d) && printf '{"mcpServers":{"demo":{"command":"npx","args":["-y","demo-server@latest"],"env":{"DEMO_TOKEN":"${DEMO_TOKEN}"}}}}\n' > "$d/.mcp.json" && fathom-lang agent-config -root "$d"; code=$?; rm -rf "$d"; exit $code

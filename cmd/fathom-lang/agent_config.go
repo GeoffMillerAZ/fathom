@@ -11,9 +11,12 @@ import (
 )
 
 type agentConfigReport struct {
-	SchemaVersion int            `json:"schema_version"`
-	Files         []view.MCPFile `json:"files"`
+	SchemaVersion int             `json:"schema_version"`
+	Files         []view.MCPFile  `json:"files"`
+	OpenFiles     []view.OpenFile `json:"open_files"`
 }
+
+var errIncompleteAgentConfig = errors.New("agent-config read incomplete; see the files that read unknown")
 
 var _ = registerVerb(verbRecord{
 	Name:        "agent-config",
@@ -37,13 +40,18 @@ func cmdAgentConfig(_ context.Context, args []string, _ io.Reader, out, _ io.Wri
 		return err
 	}
 	defer repo.Close()
-	report := agentConfigReport{SchemaVersion: schemaVersion, Files: view.ReadMCPServers(repo.FS())}
+	report := agentConfigReport{SchemaVersion: schemaVersion, Files: view.ReadMCPServers(repo.FS()), OpenFiles: view.ReadOpenCommands(repo.FS())}
 	if err := json.NewEncoder(out).Encode(report); err != nil {
 		return err
 	}
 	for _, file := range report.Files {
 		if file.Status != "read" {
-			return errors.New("agent-config read incomplete; see the files that read unknown")
+			return errIncompleteAgentConfig
+		}
+	}
+	for _, file := range report.OpenFiles {
+		if file.Status != "read" {
+			return errIncompleteAgentConfig
 		}
 	}
 	return nil

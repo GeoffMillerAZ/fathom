@@ -1,0 +1,14 @@
+// hand-written
+{
+  "image": "registry.example.test/base:1",
+  "initializeCommand": "echo host",
+  "onCreateCommand": ["echo", "one"],
+  "updateContentCommand": {
+    "a": "echo a",
+    "b": ["echo", "b"],
+  },
+  /* block */
+  "postCreateCommand": "",
+  "postStartCommand": null,
+  "postAttachCommand": 3,
+}
