@@ -344,6 +344,8 @@ Add `-symbols` (provisional) to read both trees and get a `symbols` section for 
 
 Add `-facts` (provisional) to read both trees and get a `facts` section. `changes` lists each added, removed or changed fact with its `path`, `entity`, `template`, `key` and both lines (0 on the absent side), never a value. Values are compared as a multiset, and one old and one new value under a key is a change. A rename is a removal and an addition. Read `facts.unknown` before saying a fact did not change: it names what was not compared and why.
 
+Add `-locks` (provisional) to get a `locks` section that says what a lockfile change did, so you need not read its lines. `files` has one entry per `package-lock.json`, `npm-shrinkwrap.json` or `Cargo.lock` path whose bytes differ, with `added`, `removed`, `changed` (one old and one new version of a name), `source_changed`, `integrity_removed` and `moved` (npm install paths, not a change). `file` says `new` or `gone`. An entry with `unknown` was refused and has no rows, so it does not say nothing changed. Entries in `uncompared` were left out by position. Read `locks.unread` before saying no other lockfile changed.
+
 **Unknown here.** `complete` false (exit 1) says the delta is partial: `residuals` name each path it could not decide and the side and reason (`oversize`, `nested-repo`, `unreadable`, `not-regular`, `under-skip`), a root's `skipped` paths (such as `.git`) also make it false, and a root over the inventory limits is refused with nothing decided. A path in a residual is neither changed nor unchanged. A move is reported only when the identity is unique, so a copy with a changed twin is a `group`, not a move.
 
 ## 12. Which attributes of a Terraform resource are literal, and which are not known

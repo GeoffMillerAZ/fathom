@@ -22,6 +22,7 @@ type treeDeltaReport struct {
 	view.DeltaResult
 	Symbols *view.SymbolTrace `json:"symbols,omitempty"`
 	Facts   *view.FactDelta   `json:"facts,omitempty"`
+	Locks   *lockSection      `json:"locks,omitempty"`
 }
 
 // treeDigests names each root by lang.DigestTree. A side with no digest
@@ -46,6 +47,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
 	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files (provisional)")
 	facts := flags.Bool("facts", false, "also compare the facts of the files that differ (provisional)")
+	locks := flags.Bool("locks", false, "also list what changed in npm and Cargo lockfiles (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -67,6 +69,9 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 			delta := view.DiffFacts(factSides(oldFiles, newFiles, result))
 			report.Facts = &delta
 		}
+	}
+	if *locks {
+		report.Locks = diffTreeLocks(flags.Arg(0), flags.Arg(1), result)
 	}
 	if err := writeJSON(out, report); err != nil {
 		return err

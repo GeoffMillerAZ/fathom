@@ -1,0 +1,13 @@
+{
+ "rule": "Per project, the newest 40 first-parent commits at or before the pinned head that change a lockfile (any package-lock.json or npm-shrinkwrap.json for npm, any Cargo.lock for cargo), each compared with its first parent. When a floor of the bar is short, the number rises for every project of that ecosystem. No commit is dropped or made.",
+ "commits": 40,
+ "projects": [
+  {"name": "npm/cli", "ecosystem": "npm", "head": "7acc37758c66bd6c7fb04d80e21b61c2e886a71a"},
+  {"name": "microsoft/playwright", "ecosystem": "npm", "head": "fc76d166768430e7303e7580ba1dfdf9b0fb06a0"},
+  {"name": "open-telemetry/opentelemetry-js", "ecosystem": "npm", "head": "a1964c49a33c94bad4b89a8639a805c1a8849e7f"},
+  {"name": "puppeteer/puppeteer", "ecosystem": "npm", "head": "b357be9576481a091673dc4ce493ef73695a94c1"},
+  {"name": "BurntSushi/ripgrep", "ecosystem": "cargo", "head": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f"},
+  {"name": "nushell/nushell", "ecosystem": "cargo", "head": "2fe61c80188a55176b69e4661e8cc1f8624fcca1"},
+  {"name": "astral-sh/uv", "ecosystem": "cargo", "head": "1bd308f6848f211c09685ee8dbc4475e12c3d0e9"}
+ ]
+}

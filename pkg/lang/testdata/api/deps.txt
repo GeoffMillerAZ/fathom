@@ -154,6 +154,10 @@ var ErrNeedsInput = errors.New("needs: invalid input")
 
 FUNCTIONS
 
+func LockfileFormat(name string) string
+    LockfileFormat is "npm" or "cargo" for the path of a lockfile DiffLockfiles
+    reads, and empty for any other path.
+
 func NeedsModuleProvider(fsys fs.FS, provider string) (string, error)
     NeedsModuleProvider identifies the preparer's local replacement and checks
     that local replacement paths remain inside the copy. The pinned Go binary
@@ -400,6 +404,42 @@ type LockEntry struct {
     StartByte, EndByte (exclusive) and Line locate the entry's object. A link
     takes its name, version and marks from its target, as npm does.
 
+type LockPackage struct {
+	Name           string `json:"name,omitempty"`
+	Version        string `json:"version,omitempty"`
+	VersionUnknown string `json:"version_unknown,omitempty"`
+	Copies         int    `json:"copies,omitempty"`
+}
+    LockPackage is a name and version. Copies is set when the row stands for
+    more than one entry.
+
+type LockSourceChange struct {
+	Name    string `json:"name,omitempty"`
+	Version string `json:"version,omitempty"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+}
+    LockSourceChange is an entry whose source class differs. Version is the new
+    side's. A source that the reader could not class reads "unknown".
+
+type LockUncompared struct {
+	Side   string `json:"side"`
+	Line   int    `json:"line"`
+	Reason string `json:"reason"`
+}
+    LockUncompared is an entry left out of the comparison because its name or
+    version could not be read.
+
+type LockVersionChange struct {
+	Name       string `json:"name,omitempty"`
+	From       string `json:"from,omitempty"`
+	To         string `json:"to,omitempty"`
+	FromCopies int    `json:"from_copies,omitempty"`
+	ToCopies   int    `json:"to_copies,omitempty"`
+}
+    LockVersionChange is a name that lost entries of one version only and gained
+    entries of one other version only.
+
 type Lockfile struct {
 	LockfileVersion int         `json:"lockfile_version,omitempty"`
 	Refused         string      `json:"refused,omitempty"`
@@ -412,6 +452,31 @@ func ReadLockfile(src []byte) Lockfile
     ReadLockfile lists every entry of an npm lockfile of version 2 or 3,
     sorted by install path. It runs no resolver, and it does not read the legacy
     dependencies object of version 2.
+
+type LockfileDelta struct {
+	Path             string              `json:"path"`
+	Format           string              `json:"format"`
+	File             string              `json:"file,omitempty"`
+	Unknown          string              `json:"unknown,omitempty"`
+	UnknownSide      string              `json:"unknown_side,omitempty"`
+	Added            []LockPackage       `json:"added,omitzero"`
+	Removed          []LockPackage       `json:"removed,omitzero"`
+	Changed          []LockVersionChange `json:"changed,omitzero"`
+	SourceChanged    []LockSourceChange  `json:"source_changed,omitzero"`
+	IntegrityRemoved []LockPackage       `json:"integrity_removed,omitzero"`
+	Uncompared       []LockUncompared    `json:"uncompared,omitempty"`
+	// Moved counts the npm packages that are on both sides at another install path. A move is no change.
+	Moved *int `json:"moved,omitempty"`
+}
+    LockfileDelta is what changed between the two sides of one lockfile.
+    Unknown is set when a side could not be read, and then there are no rows and
+    Moved is nil. File is "new" or "gone" when one side has no file. Packages
+    are compared as a multiset of name and version.
+
+func DiffLockfiles(name string, oldSrc, newSrc []byte) LockfileDelta
+    DiffLockfiles compares the two sides of the lockfile at name, whose base
+    name says the format. A nil side is a file that does not exist. It returns
+    names, versions, source classes and line numbers, and no URL or checksum.
 
 type NeedsAbsent struct {
 	Path string `json:"path"`

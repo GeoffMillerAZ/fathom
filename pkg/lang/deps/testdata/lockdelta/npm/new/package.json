@@ -1,0 +1,17 @@
+{
+ "name": "fixture",
+ "version": "1.0.0",
+ "workspaces": [
+  "pkgs/*"
+ ],
+ "dependencies": {
+  "bumped": "*",
+  "fresh": "*",
+  "many": "*",
+  "alias": "*",
+  "moved": "*",
+  "sourced": "*",
+  "unsigned": "*",
+  "twice": "*"
+ }
+}

@@ -1,0 +1,32 @@
+[
+ {
+  "name": "bitflags",
+  "version": "2.6.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index"
+ },
+ {
+  "name": "fixture",
+  "version": "0.1.0",
+  "source": null
+ },
+ {
+  "name": "itoa",
+  "version": "1.0.11",
+  "source": "registry+https://github.com/rust-lang/crates.io-index"
+ },
+ {
+  "name": "m",
+  "version": "1.1.0",
+  "source": null
+ },
+ {
+  "name": "memchr",
+  "version": "2.6.4",
+  "source": "git+https://github.com/BurntSushi/memchr?tag=2.6.4#ce7b8e606410f6c81a63f45abb24c5b5aab5d741"
+ },
+ {
+  "name": "ryu",
+  "version": "1.0.18",
+  "source": "registry+https://github.com/rust-lang/crates.io-index"
+ }
+]

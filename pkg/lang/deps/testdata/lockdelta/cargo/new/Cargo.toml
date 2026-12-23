@@ -1,0 +1,14 @@
+[package]
+name = "fixture"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+members = ["m"]
+
+[dependencies]
+m = { path = "m" }
+itoa = "=1.0.11"
+ryu = "=1.0.18"
+new_flags = { package = "bitflags", version = "=2.6.0" }
+memchr = { git = "https://github.com/BurntSushi/memchr", tag = "2.6.4" }

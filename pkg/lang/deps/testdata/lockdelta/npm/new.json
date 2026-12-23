@@ -1,0 +1,75 @@
+[
+ {
+  "location": "",
+  "name": "fixture",
+  "version": "1.0.0",
+  "resolved": null
+ },
+ {
+  "location": "node_modules/alias",
+  "name": "second",
+  "version": "1.0.0",
+  "resolved": "https://registry.npmjs.org/second/-/second-1.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "node_modules/bumped",
+  "name": "bumped",
+  "version": "2.0.0",
+  "resolved": "https://registry.npmjs.org/bumped/-/bumped-2.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "node_modules/bumped/node_modules/twice",
+  "name": "twice",
+  "version": "1.0.0",
+  "resolved": "https://registry.npmjs.org/twice/-/twice-1.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "node_modules/fresh",
+  "name": "fresh",
+  "version": "1.0.0",
+  "resolved": "https://registry.npmjs.org/fresh/-/fresh-1.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "pkgs/m",
+  "name": "m",
+  "version": "1.1.0",
+  "resolved": null
+ },
+ {
+  "location": "node_modules/many",
+  "name": "many",
+  "version": "3.0.0",
+  "resolved": "https://registry.npmjs.org/many/-/many-3.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "node_modules/moved",
+  "name": "moved",
+  "version": "1.0.0",
+  "resolved": "https://registry.npmjs.org/moved/-/moved-1.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "node_modules/sourced",
+  "name": "sourced",
+  "version": "1.0.0",
+  "resolved": "git+ssh://git@github.com/example/sourced.git#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "location": "node_modules/twice",
+  "name": "twice",
+  "version": "1.0.0",
+  "resolved": "https://registry.npmjs.org/twice/-/twice-1.0.0.tgz",
+  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+ },
+ {
+  "location": "node_modules/unsigned",
+  "name": "unsigned",
+  "version": "1.0.0",
+  "resolved": "https://registry.npmjs.org/unsigned/-/unsigned-1.0.0.tgz"
+ }
+]
