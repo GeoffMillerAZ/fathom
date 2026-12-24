@@ -122,7 +122,8 @@ rm -f "${work}/.tracked"
 (
   cd "${tree}"
   git init -q
-  git add .
+  # A personal core.safecrlf refuses the CRLF fixtures. The copy keeps their bytes.
+  git -c core.autocrlf=false -c core.safecrlf=false add .
   git -c user.name=stranger -c user.email=stranger@example.invalid commit -q -m "stranger-check: the tracked tree" --no-verify
 ) >"${work}/git.log" 2>&1 || {
   echo "stranger-check: FAIL could not make the copy its own repository:" >&2
@@ -179,7 +180,7 @@ fi
 [ "${stranger}" = "${tree}" ] || (
   cd "${stranger}"
   git init -q
-  git add .
+  git -c core.autocrlf=false -c core.safecrlf=false add .
   git -c user.name=stranger -c user.email=stranger@example.invalid commit -q -m "stranger-check: a stranger's repository" --no-verify
 ) >>"${work}/git.log" 2>&1 || {
   echo "stranger-check: FAIL could not make the stranger's repository:" >&2
