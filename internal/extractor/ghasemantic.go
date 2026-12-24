@@ -209,6 +209,7 @@ func addGitHubActionsFacts(result *DocResult, src []byte) ghaUseOccurrences {
 	}
 	// Scripts stay readable where anchors make the other declarations ambiguous.
 	readGHAScriptExpressions(result, doc, src, workflow, action)
+	readGHATriggers(result, doc, workflow, action)
 	if !unambiguousPathFilterYAML(doc, 0) {
 		result.Incomplete = "unsupported Actions declaration shape"
 		if action != "" {

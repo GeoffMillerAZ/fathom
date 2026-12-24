@@ -1,0 +1,95 @@
+{
+  "events.yml": {
+    "events": [
+      "pull_request",
+      "push",
+      "workflow_dispatch"
+    ],
+    "inputs": {
+      "build/steps[0]": [],
+      "build/steps[1]": [
+        "persist-credentials"
+      ],
+      "build/steps[2]": [
+        "persist-credentials",
+        "ref"
+      ],
+      "build/steps[3]": [
+        "persist-credentials",
+        "ref"
+      ]
+    },
+    "artipacked": [
+      "build/steps[0]",
+      "build/steps[2]",
+      "build/steps[3]"
+    ],
+    "untrusted": []
+  },
+  "followup.yml": {
+    "events": [
+      "workflow_run"
+    ],
+    "inputs": {
+      "report/steps[0]": [
+        "ref"
+      ],
+      "report/steps[1]": [
+        "persist-credentials",
+        "ref"
+      ]
+    },
+    "artipacked": [
+      "report/steps[0]"
+    ],
+    "untrusted": [
+      "report/steps[0]",
+      "report/steps[1]"
+    ]
+  },
+  "list.yml": {
+    "events": [
+      "issues",
+      "push",
+      "workflow_call"
+    ],
+    "inputs": {
+      "one/steps[0]": [],
+      "one/steps[1]": []
+    },
+    "artipacked": [
+      "one/steps[0]",
+      "one/steps[1]"
+    ],
+    "untrusted": []
+  },
+  "target.yml": {
+    "events": [
+      "pull_request_target"
+    ],
+    "inputs": {
+      "build/steps[0]": [
+        "persist-credentials",
+        "ref"
+      ],
+      "build/steps[1]": [
+        "ref",
+        "repository"
+      ],
+      "build/steps[2]": [
+        "ref"
+      ],
+      "build/steps[3]": []
+    },
+    "artipacked": [
+      "build/steps[1]",
+      "build/steps[2]",
+      "build/steps[3]"
+    ],
+    "untrusted": [
+      "build/steps[0]",
+      "build/steps[1]",
+      "build/steps[2]"
+    ]
+  }
+}

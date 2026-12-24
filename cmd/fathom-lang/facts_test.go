@@ -146,6 +146,7 @@ func assertAdmittedFacts(t *testing.T, root string, file factsFile, name string)
 	for _, fact := range report.Files[0].Result.Facts {
 		switch fact.Key {
 		case "gha.workflow.permissions", "gha.workflow.permissions.contents.grant", "gha.uses.pin_class", "gha.uses.reference",
+			"gha.workflow.trigger", "gha.checkout.persist", "gha.checkout.ref",
 			"image.registry", "image.repository", "image.tag", "image.digest", "image.pin_class", "image.value_class":
 			want = append(want, fact)
 		}
@@ -385,5 +386,35 @@ func TestFactsAdmitsScriptExpressions(t *testing.T) {
 		return fact.Key == "gha.script.expression" && fact.Line == 6 && fact.Value == "untrusted:github.event.issue.title"
 	}) {
 		t.Fatalf("no script expression fact: %+v", report.Files[0].Facts)
+	}
+}
+
+func TestFactsAdmitsTriggersAndCheckouts(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, ".github", "workflows", "check.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	source := "on: workflow_run\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n          ref: withheld-ref-canary\n      - uses: actions/checkout@v4\n        with: ${{ fromJSON(vars.WITH) }}\n"
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, verb := range []string{"facts", "extract"} {
+		args := []string{verb, "-root", root}
+		if verb == "extract" {
+			args = append(args, ".github/workflows/check.yaml")
+		}
+		out, stderr, code := runCmd(t, args...)
+		if code != 0 || stderr != "" {
+			t.Fatalf("%s exit %d: %s%s", verb, code, stderr, out)
+		}
+		if verb == "facts" && strings.Contains(out, "withheld-ref-canary") {
+			t.Fatalf("facts printed the ref: %s", out)
+		}
+		for _, want := range []string{`"gha.workflow.trigger"`, `"workflow_run"`, `"gha.checkout.persist"`, `"off"`, `"literal"`, `"unreadable-with"`} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: no %s in %s", verb, want, out)
+			}
+		}
 	}
 }

@@ -4,6 +4,12 @@
   "entries": [],
   "residuals": [
     {
+      "record": "fact",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
+    },
+    {
       "record": "symbol",
       "reason": "no-fingerprint",
       "before": 3,

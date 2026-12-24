@@ -1,0 +1,9 @@
+name: list
+"on": [push, issues, workflow_call]
+jobs:
+  one:
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+      - *checkout

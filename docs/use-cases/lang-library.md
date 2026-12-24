@@ -135,6 +135,11 @@ class. `untrusted:` names the entries of GitHub's list of contexts an outside pe
 `steps`, `needs`, `inputs` or `matrix`, whose source is not followed, so it is not a safe verdict. `trusted` reads none
 of these. `unknown:` carries the reason. The fact states no severity and prints no other expression text.
 
+A `gha.workflow.trigger` fact (provisional) names one event that starts a workflow. For each `actions/checkout` step,
+`gha.checkout.persist` reads `not-set`, `on`, `off` or `expression` from `persist-credentials`, and `gha.checkout.ref`
+reads `not-set`, `literal`, `fork-head` or `expression`. `fork-head` means the ref or repository reads the head of the
+pull request or of the triggering run. A value that cannot be read is an unknown. No fact joins the two into a verdict.
+
 `facts`, `review`, `sbom` and `closure` carry a provisional `provenance`
 field. In `sbom` it is the `fathom:provenance` metadata property, and
 `closure -format dot` has none. It holds the reader identity, the binary digest

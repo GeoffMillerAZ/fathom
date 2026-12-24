@@ -1,0 +1,24 @@
+name: events
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Actions/Checkout@main
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: "true"
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: ${{ vars.PERSIST }}
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout/sub@v4
+      - run: "true"
