@@ -25,11 +25,13 @@ const (
 	CallInActions   = "actions"
 	CallInNPMScript = "npm-script"
 	CallInTaskfile  = "taskfile"
+	CallInLefthook  = "lefthook"
+	CallInShell     = "shell"
 )
 
 // CommandCall is one name a CI step or a package script asks a tool to run.
 // Entry is the command file the call resolves to. From is the task that makes a
-// Taskfile's call. TargetFile and TargetLine are where a linked call's command
+// Taskfile's call, or the hook.name of a lefthook call. TargetFile and TargetLine are where a linked call's command
 // is declared. Reason says why the status is unknown.
 type CommandCall struct {
 	File   string `json:"file"`
@@ -103,7 +105,8 @@ func actionFile(name string) bool {
 }
 
 // ReadCommandCalls reads the run steps of GitHub Actions, the scripts of
-// package.json and the calls of Taskfiles, and joins each call of make, task, npm, pnpm or yarn to a
+// package.json, the calls of Taskfiles, lefthook run strings and shell files,
+// and joins each call of make, task, npm, pnpm or yarn to a
 // command ReadCommands lists for the directory it runs in. It runs nothing and
 // returns no script text.
 func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport {
@@ -113,7 +116,10 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 	opts = opts.limits()
 	ctx, cancel := context.WithTimeout(ctx, opts.Timeout)
 	defer cancel()
-	commands, source := readCommandTree(ctx, fsys, opts, func(name string) bool { return workflowFile(name) || actionFile(name) })
+	commands, source := readCommandTree(ctx, fsys, opts, func(name string) bool {
+		_, hooks := lefthookFolder(name, lefthookNames)
+		return hooks || workflowFile(name) || actionFile(name) || shellCandidate(name)
+	})
 	report := CommandCallsReport{CommandsReport: commands, Calls: []CommandCall{}, CallGaps: []CommandGap{}, Unmatched: []UnmatchedCommand{}}
 	r := &callReader{ctx: ctx, source: source, report: &report, dirs: map[string]bool{".": true}, reached: map[[2]string]bool{}, declared: map[declaredTask]bool{}}
 	names := make([]string, 0, len(source.listed))
@@ -141,6 +147,7 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 		}
 	}
 	r.taskfileCalls()
+	r.hookAndScriptCalls(names)
 	for _, skip := range report.Skipped {
 		r.gap(skip.Path, 0, skip.Reason)
 	}

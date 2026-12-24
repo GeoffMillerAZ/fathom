@@ -1,0 +1,59 @@
+pre-commit:
+  parallel: true
+  commands:
+    one:
+      run: make r01 {staged_files}
+    two:
+      run: |
+        make r02
+        make r03 && make w01
+        task r24
+    three:
+      root: "sub/"
+      run: make r23
+    four:
+      root: sub/
+      run: make w02
+    five:
+      run: >-
+        make r04 &&
+        make r05
+    six:
+      run: npm run r30 -- {all_files}
+      skip:
+        - run: make r06
+    seven:
+      run: 'make r07 "{push_files}"'
+      only:
+        - run: make w03
+  jobs:
+    - run: make r08
+    - name: named
+      run: make r09 r10
+    - name: grouped
+      root: sub/
+      group:
+        jobs:
+          - run: make w04
+          - group:
+              jobs:
+                - run: make -C .. r11
+                - root: ./
+                  run: make r12
+pre-push:
+  jobs:
+    - script: check.sh
+      runner: bash
+    - run: task r25 {1}
+    - run: task w05
+    - run: pnpm run r31
+    - run: yarn r32
+    - run: cd sub && make w06
+commit-msg:
+  commands:
+    lint:
+      run: |
+        if test -f {1}; then
+          make r13
+        fi
+        make w07

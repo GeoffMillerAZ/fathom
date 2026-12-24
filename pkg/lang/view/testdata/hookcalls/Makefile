@@ -1,0 +1,46 @@
+r01:
+	@true
+r02:
+	@true
+r03:
+	@true
+r04:
+	@true
+r05:
+	@true
+r06:
+	@true
+r07:
+	@true
+r08:
+	@true
+r09:
+	@true
+r10:
+	@true
+r11:
+	@true
+r12:
+	@true
+r13:
+	@true
+r14:
+	@true
+r15:
+	@true
+r16:
+	@true
+r17:
+	@true
+r18:
+	@true
+r19:
+	@true
+r20:
+	@true
+r21:
+	@true
+r22:
+	@true
+u01:
+	@true

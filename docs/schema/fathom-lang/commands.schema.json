@@ -310,7 +310,9 @@
           "enum": [
             "actions",
             "npm-script",
-            "taskfile"
+            "taskfile",
+            "lefthook",
+            "shell"
           ]
         },
         "tool": {

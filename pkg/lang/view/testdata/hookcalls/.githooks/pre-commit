@@ -1,0 +1,4 @@
+#!/bin/sh
+task r29
+pnpm run r35
+pnpm run w12

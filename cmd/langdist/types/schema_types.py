@@ -876,7 +876,7 @@ Commands_Call = TypedDict("Commands_Call", {
     "line": int,
     "name": NotRequired[str],
     "reason": NotRequired[str],
-    "source": Literal["actions", "npm-script", "taskfile"],
+    "source": Literal["actions", "npm-script", "taskfile", "lefthook", "shell"],
     "status": Literal["linked", "missing", "unknown"],
     "target_file": NotRequired[str],
     "target_line": NotRequired[int],

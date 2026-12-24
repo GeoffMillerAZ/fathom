@@ -1,0 +1,8 @@
+version: '3'
+tasks:
+  r24: echo
+  r25: echo
+  r26: echo
+  r27: echo
+  r28: echo
+  r29: echo

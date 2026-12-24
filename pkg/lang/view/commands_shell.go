@@ -10,6 +10,9 @@ import (
 	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
 
+// computedPart stands in a script for a part its tool fills in.
+const computedPart = "${_gha}"
+
 // computedDir stands for a directory option whose value the shell computes.
 const computedDir = "$"
 
@@ -59,7 +62,7 @@ func stripExpressions(text, mark string) (string, []int) {
 		}
 		end += open + 2
 		write(text[at:open], at, 1)
-		write("${_gha}", open, 0)
+		write(computedPart, open, 0)
 		write(strings.Repeat("\n", strings.Count(text[open:end], "\n")), open, 0)
 		at = end
 	}
@@ -87,7 +90,16 @@ func (r *callReader) script(site scriptSite) {
 			r.gap(site.file, site.line(0), "template")
 		}
 	}
-	text, origin := stripExpressions(site.text, mark)
+	var text string
+	var origin []int
+	switch site.source {
+	case CallInLefthook:
+		text, origin = stripPlaceholders(site.text)
+	case CallInShell:
+		text = site.text
+	default:
+		text, origin = stripExpressions(site.text, mark)
+	}
 	nodes, invalid, reason := shellTree(r.ctx, text)
 	if reason != "" || invalid {
 		if reason == "" {
@@ -97,7 +109,12 @@ func (r *callReader) script(site scriptSite) {
 		return
 	}
 	line := site.line
-	site.line = func(at int) int { return line(origin[at]) }
+	site.line = func(at int) int {
+		if origin != nil {
+			at = origin[at]
+		}
+		return line(at)
+	}
 	s := &shellCalls{r: r, site: site, src: text, nodes: nodes}
 	s.moved = slices.ContainsFunc(nodes, func(n shellNode) bool { return n.kind == "command_name" && movesShell(text[n.start:n.end]) })
 	dir := site.dir
@@ -296,6 +313,8 @@ func (s *shellCalls) command(i int, dir *taskDir) {
 			at = s.nodes[c].start
 		}
 		value, literal := s.word(c)
+		// Quotes do not fix what a tool fills in.
+		literal = literal && !strings.Contains(value, computedPart)
 		if !literal {
 			value = s.text(c)
 			// An assignment argument keeps its literal name.

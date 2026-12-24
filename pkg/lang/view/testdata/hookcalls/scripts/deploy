@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+task r28
+task w11
+npm run r34

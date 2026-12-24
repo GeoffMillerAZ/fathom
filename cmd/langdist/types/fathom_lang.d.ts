@@ -873,7 +873,7 @@ export interface Commands_Call {
   "line": number;
   "name"?: string;
   "reason"?: string;
-  "source": "actions" | "npm-script" | "taskfile";
+  "source": "actions" | "npm-script" | "taskfile" | "lefthook" | "shell";
   "status": "linked" | "missing" | "unknown";
   "target_file"?: string;
   "target_line"?: number;
