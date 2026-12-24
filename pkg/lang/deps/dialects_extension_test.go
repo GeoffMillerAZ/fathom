@@ -11,6 +11,7 @@ import (
 func TestDependencyDialects(t *testing.T) {
 	want := []DialectInfo{
 		{ID: "c", Kinds: []Kind{KindInclude}},
+		{ID: "cue", Measured: true, Kinds: []Kind{KindBuildInput, KindImport}},
 		{ID: "dockerfile", Kinds: []Kind{KindBuildInput, KindConfigRef}},
 		{ID: "go", Measured: true, Kinds: []Kind{KindBuildInput, KindConfigRef, KindEmbed, KindImport}},
 		{ID: "godot", Measured: true, Kinds: []Kind{KindImport}},

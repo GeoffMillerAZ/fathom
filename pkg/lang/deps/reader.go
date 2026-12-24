@@ -121,7 +121,7 @@ func (r *Reader) ReadFile(ctx context.Context, repo fs.FS, in Input, src []byte)
 	if err := validateInput(repo, in); err != nil {
 		return FileDeps{}, err
 	}
-	return r.readFile(ctx, repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, java: &javaTree{}, pyAbsence: &pythonAbsenceInventory{}, godot: &godotTree{}, goPackages: newGoPackageCache()}, in, src)
+	return r.readFile(ctx, repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, java: &javaTree{}, pyAbsence: &pythonAbsenceInventory{}, godot: &godotTree{}, cue: &cueTree{}, goPackages: newGoPackageCache()}, in, src)
 }
 
 func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src []byte) (FileDeps, error) {
@@ -151,6 +151,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "godot":
 		readGodotScene(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "cue":
+		readCUEDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "c":
 		readCDependencies(ctx, repo, src, &f)
 	case "rust":
@@ -187,7 +189,7 @@ func (r *Reader) ReadFiles(ctx context.Context, repo fs.FS, inputs []Input) ([]F
 		}
 	}
 
-	view := repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, java: &javaTree{}, pyAbsence: &pythonAbsenceInventory{}, godot: &godotTree{}, goPackages: newGoPackageCache()}
+	view := repositoryFS{view: repo, tsPackages: &tsjsPackageInventory{}, java: &javaTree{}, pyAbsence: &pythonAbsenceInventory{}, godot: &godotTree{}, cue: &cueTree{}, goPackages: newGoPackageCache()}
 	var readErr error
 	for _, input := range inputs {
 		if err := ctx.Err(); err != nil {
@@ -278,6 +280,8 @@ func inferDialect(file, dialect string) string {
 		return "java"
 	case ".rs":
 		return "rust"
+	case ".cue":
+		return "cue"
 	case ".tscn", ".tres", ".scn", ".res":
 		return "godot"
 	}

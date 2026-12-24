@@ -15,6 +15,7 @@ type repositoryFS struct {
 	java       *javaTree
 	pyAbsence  *pythonAbsenceInventory
 	godot      *godotTree
+	cue        *cueTree
 	goPackages *goPackageCache
 }
 

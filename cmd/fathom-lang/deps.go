@@ -64,6 +64,10 @@ line names the tree file its res:// path gives, counted from the nearest
 project.godot. A missing target, a uid with no path, a uid the tree gives to
 another file, a path outside the project and a file with no project are
 unknowns. .scn and .res files are not read, and neither is loading by script.
+A .cue file reads as dialect cue (provisional, measured): the other files of its
+package here and in the directories above it, its imports inside the module or
+under cue.mod, and cue.mod/module.cue. A registry module outside the tree, @embed,
+a missing module file and a parse error are unknowns.
 `
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
