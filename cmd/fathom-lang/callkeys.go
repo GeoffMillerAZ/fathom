@@ -33,12 +33,14 @@ type callKeysReport struct {
 // cmdCallKeys prints the call sites of one built-in table or of a caller's table file. It exits 1 when a file the table reads was not read.
 func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("callkeys", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	table := flags.String("table", "", "call table to read: env or routes")
 	file := flags.String("tables", "", "JSON file of a caller's call table")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 || (*table == "") == (*file == "") || *table != "" && *table != "env" && *table != "routes" {
 		return usageError{errors.New("callkeys needs -table env, -table routes or -tables FILE and no other argument")}
 	}
@@ -54,10 +56,10 @@ func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	options := view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	}
 	var got view.CallKeyResult
 	if *file != "" {
@@ -79,7 +81,7 @@ func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		if skip.Reason == view.SkipUnmeasuredDialect {
 			continue
 		}
-		if err := treeReadExit(got.Skipped[i:i+1], "callkeys tree read incomplete; see skipped paths"); err != nil {
+		if err := treeReadExit(ctx, got.Skipped[i:i+1], "callkeys tree read incomplete; see skipped paths"); err != nil {
 			return err
 		}
 	}

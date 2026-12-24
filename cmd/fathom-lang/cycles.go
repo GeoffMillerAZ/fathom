@@ -48,6 +48,7 @@ func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
 	if help, err := parseGraphFlags(flags, args, cyclesUsage, out); help || err != nil {
 		return err
 	}
+	ctx = common.bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("cycles takes no PATH")}
 	}
@@ -78,5 +79,5 @@ func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return graphExit(b, tree.Skipped)
+	return graphExit(ctx, b, tree.Skipped)
 }

@@ -30,6 +30,7 @@ func treeSkipDisplay(skipped []linkSkip) []treeSkipWire { return view.TreeSkipDi
 
 func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("find", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	kind := flags.String("kind", "", "only symbols with this canonical kind")
 	dialect := flags.String("dialect", "", "only results from this dialect")
@@ -37,6 +38,7 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 1 || flags.Arg(0) == "" {
 		return usageError{errors.New("find needs one nonempty name pattern")}
 	}
@@ -56,14 +58,14 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	tree := supervise.OverlayTree(ctx)
 	if tree == nil {
 		tree = repo.FS()
 	}
 	report := view.ReadTree(ctx, tree, view.TreeOptions{
 		Workers: 1, MaxEntries: limits.entries, MaxFiles: limits.files,
-		MaxBytes: limits.bytes, MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxBytes: limits.bytes, MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	found := view.Find(report, view.FindOptions{Pattern: pattern, Kind: *kind, Dialect: *dialect, Max: *max})
 	writer := json.NewEncoder(out)
@@ -77,12 +79,12 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	}
 	skipped, unfit := found.Summary.Skipped, found.Summary.Unfit
 	if len(unfit) != 0 {
-		if treeReadExit(skipped, "") != nil {
+		if treeReadExit(ctx, skipped, "") != nil {
 			return errors.New("find tree read incomplete; see skipped and unfit paths")
 		}
 		return errors.New("find tree read incomplete; see unfit paths")
 	}
-	return treeReadExit(skipped, "find tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, skipped, "find tree read incomplete; see skipped paths")
 }
 
 func openTreeRoot(root string) (*os.Root, error) {

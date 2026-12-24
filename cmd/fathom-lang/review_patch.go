@@ -60,7 +60,7 @@ func (s reviewSource) delta(ctx context.Context, oldPath string) view.DeltaResul
 		return view.RefusedRoot("old", reason)
 	}
 	defer root.Close()
-	return view.TreeDelta(ctx, root.FS(), s.fsys, treeDeltaOptions(defaultTreeLimits(), true, 0))
+	return view.TreeDelta(ctx, root.FS(), s.fsys, treeDeltaOptions(treeLimits(ctx), true, 0))
 }
 
 // readPatchFile reads the diff, one byte past the limit so PatchTree refuses

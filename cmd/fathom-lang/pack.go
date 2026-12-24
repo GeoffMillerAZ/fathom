@@ -11,6 +11,7 @@ import (
 	"path"
 	"slices"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -74,6 +75,7 @@ func (a *packAnchors) Set(arg string) error {
 
 func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("pack", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	budget := flags.Int("budget", packDefaultBudget, "the most bytes of source the spans may hold")
 	diff := flags.String("diff", "", "unified diff whose new side is the tree, in place of -at")
@@ -83,6 +85,7 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 || btoi(*diff != "")+btoi(*trace != "")+btoi(len(anchors) != 0) != 1 {
 		return usageError{errors.New("pack takes -at PATH:LINE[-END] flags, -diff FILE or -trace FILE, and no other argument")}
 	}
@@ -104,7 +107,7 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	var traced *change.TraceResult
 	if *trace != "" {
@@ -114,13 +117,16 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 		}
 		result, err := change.ReadTraceAnchors(ctx, repo.FS(), data)
 		if err != nil {
-			return err
+			return timeLimitError(ctx, err)
 		}
 		traced, anchors, dropped = &result, result.Anchors, result.Gaps
 	}
-	plan, err := change.PlanPack(ctx, repo, anchors, *budget)
+	plan, err := change.PlanPack(ctx, repo, anchors, *budget, lang.TreeBounds{
+		Entries: treeLimits(ctx).entries, Files: treeLimits(ctx).files,
+		Bytes: treeLimits(ctx).bytes, Deadline: treeLimits(ctx).timeout(),
+	})
 	if err != nil {
-		return err
+		return timeLimitError(ctx, err)
 	}
 	plan.Unheld = append(plan.Unheld, dropped...)
 	slices.SortFunc(plan.Unheld, func(a, b change.PackGap) int {
@@ -171,7 +177,7 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 		if g.Reason == string(view.SkipUnmeasuredDialect) {
 			continue
 		}
-		if err := treeReadExit([]linkSkip{{Path: g.Path, Reason: g.Reason}}, "pack tree read incomplete; see unread rows"); err != nil {
+		if err := treeReadExit(ctx, []linkSkip{{Path: g.Path, Reason: g.Reason}}, "pack tree read incomplete; see unread rows"); err != nil {
 			return err
 		}
 	}

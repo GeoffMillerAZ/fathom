@@ -31,10 +31,12 @@ type envJoinReport struct {
 // It exits 1 when a source file or a manifest was not read.
 func cmdEnvJoin(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("envjoin", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("envjoin takes no argument")}
 	}
@@ -43,10 +45,10 @@ func cmdEnvJoin(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	opts := view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	}
 	tree := view.ReadEnvTree(ctx, repo.FS(), opts)
 	reads, err := view.ReadCallKeys(ctx, repo.FS(), "env", opts)
@@ -62,7 +64,7 @@ func cmdEnvJoin(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	}
 	for _, gap := range got.Gaps {
 		if gap.Reason == "source-unread" || gap.Reason == "manifest-unread" {
-			return treeReadExit([]view.TreeSkip{{Path: gap.Path, Reason: "unreadable"}}, "envjoin tree read incomplete; see gaps")
+			return treeReadExit(ctx, []view.TreeSkip{{Path: gap.Path, Reason: "unreadable"}}, "envjoin tree read incomplete; see gaps"+stoppedBy(ctx, tree.Skipped))
 		}
 	}
 	return nil

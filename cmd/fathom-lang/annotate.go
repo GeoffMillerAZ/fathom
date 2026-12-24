@@ -38,10 +38,12 @@ type annotationRead struct {
 
 func cmdAnnotate(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("annotate", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags, "max-files", "max-bytes")
 	root := flags.String("root", ".", "directory that contains the hit paths")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("annotate takes PATH:LINE[:TEXT] records on stdin")}
 	}
@@ -58,7 +60,7 @@ func cmdAnnotate(ctx context.Context, args []string, in io.Reader, out io.Writer
 	defer sup.kill()
 	rootIdentity, _ := repo.Stat(".")
 	rootPrefix := absoluteRootPrefix(repo.Name())
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 	reads := make(map[string]annotationRead)
 

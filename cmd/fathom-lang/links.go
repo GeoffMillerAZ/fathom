@@ -57,16 +57,14 @@ type linksReport struct {
 type linkLimits struct {
 	entries, files   int
 	bytes, fileBytes int64
+	deadline         time.Duration
 }
 
-const linksDeadline = 30 * time.Second
-
-func defaultTreeLimits() linkLimits {
-	return linkLimits{entries: 16384, files: 4096, bytes: 64 << 20, fileBytes: lang.DefaultMaxFileBytes}
-}
+var linksDeadline = lang.DefaultTreeBounds().Deadline
 
 func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("links", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "repository root")
 	family := flags.String("family", "", "only emit links of one implemented family (provisional)")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
@@ -74,6 +72,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("links takes no PATH")}
 	}
@@ -94,9 +93,9 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	defer repo.Close()
 	ctx, stop := supervisedInterrupt(ctx)
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	results, skipped, filesRead := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
+	results, skipped, filesRead := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
 	stop()
 	links := view.Links(results)
 	if *family != "" {
@@ -111,15 +110,15 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return treeReadExit(report.Skipped, "links tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, report.Skipped, "links tree read incomplete; see skipped paths")
 }
 
-func treeReadExit(skippedPaths []linkSkip, message string) error {
+func treeReadExit(ctx context.Context, skippedPaths []linkSkip, message string) error {
 	for _, skipped := range skippedPaths {
 		switch skipped.Reason {
 		case "vcs-metadata", lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
 		default:
-			return errors.New(message)
+			return errors.New(message + stoppedBy(ctx, skippedPaths))
 		}
 	}
 	return nil

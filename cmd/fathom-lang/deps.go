@@ -68,6 +68,7 @@ unknowns. .scn and .res files are not read, and neither is loading by script.
 
 func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("deps", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	dialect := flags.String("dialect", "", "dependency dialect ID")
@@ -87,8 +88,12 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return usageError{errors.New("invalid deps flags; see fathom-lang deps -h")}
 	}
+	ctx = bounds(ctx)
 	seen := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { seen[f.Name] = true })
+	if !*tree && slices.ContainsFunc(treeBounds, func(b treeBound) bool { return seen[b.flag] }) {
+		return usageError{errors.New("deps takes tree limit flags only with -tree")}
+	}
 	if seen["build-context"] {
 		if flags.NArg() != 1 || *tree || seen["export"] || seen["rows"] || seen["companion"] || seen["commit"] ||
 			seen["dialect"] && *dialect != "dockerfile" {
@@ -227,7 +232,7 @@ type depsTreeCompanion struct {
 }
 
 func cmdDepsTree(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, out io.Writer) error {
-	return cmdDepsTreeWithLimits(ctx, root, trust, rows, companionPath, commit, commitSet, defaultTreeLimits(), nil, out)
+	return cmdDepsTreeWithLimits(ctx, root, trust, rows, companionPath, commit, commitSet, treeLimits(ctx), nil, out)
 }
 
 func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, limits linkLimits, afterInventory func(), out io.Writer) error {
@@ -244,7 +249,7 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 		return errors.New("cannot open dependency root")
 	}
 	defer repo.Close()
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, limits.timeout())
 	defer cancel()
 	ctx, stop := supervisedInterrupt(ctx)
 	defer stop()
@@ -298,7 +303,7 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 	if _, err := out.Write(transport.Bytes()); err != nil {
 		return errors.New("cannot write dependency tree transport")
 	}
-	return treeReadExit(tree.Skipped, "deps -tree read incomplete; see companion skips")
+	return treeReadExit(ctx, tree.Skipped, "deps -tree read incomplete; see companion skips")
 }
 
 func nonNilClone(values []string) []string {

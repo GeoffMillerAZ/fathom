@@ -28,10 +28,12 @@ var _ = registerVerb(verbRecord{
 
 func cmdTasks(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("tasks", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("tasks takes no arguments")}
 	}
@@ -40,14 +42,14 @@ func cmdTasks(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer)
 		return err
 	}
 	defer repo.Close()
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	listed, err := change.ListMaskTasks(ctx, repo.FS(), change.TaskLimits{
 		Entries: limits.entries, Files: limits.files, Bytes: limits.bytes, FileBytes: int64(limits.fileBytes),
 	})
 	if err != nil {
-		return err
+		return timeLimitError(ctx, err)
 	}
 	// A path is repository bytes. A row with one that is not UTF-8 cannot say
 	// which file it means, so it is refused.
@@ -71,5 +73,5 @@ func cmdTasks(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer)
 	}); err != nil {
 		return err
 	}
-	return treeReadExit(listed.Skipped, "tasks tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, listed.Skipped, "tasks tree read incomplete; see skipped paths")
 }

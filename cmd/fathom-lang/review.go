@@ -38,6 +38,7 @@ var errReviewIncomplete = errors.New("review incomplete; see header.refused, hea
 // tree deadline and tree limits.
 func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("review", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	oldLabel := flags.String("old-label", "old", "label of OLD in the header")
 	newLabel := flags.String("new-label", "new", "label of NEW in the header")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
@@ -50,6 +51,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
@@ -84,7 +86,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		}
 	}
 	ctx, stop := supervisedInterrupt(ctx)
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	newSource := reviewSource{dir: newPath}
 	var refusal *view.PatchRefusal
@@ -142,7 +144,17 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if graphed != nil && graphed.Unknown != "" {
 		return errReviewIncomplete
 	}
-	return reviewExit(doc)
+	if err := reviewExit(doc); err != nil {
+		var skipped []linkSkip
+		for _, s := range doc.Header.Skipped {
+			skipped = append(skipped, linkSkip{Path: s.Path, Reason: s.Reason})
+		}
+		for _, reason := range doc.Header.LimitsHit {
+			skipped = append(skipped, linkSkip{Reason: reason})
+		}
+		return fmt.Errorf("%w%s", err, stoppedBy(ctx, skipped))
+	}
+	return nil
 }
 
 // reviewSemver reads the semver candidates of the changed Go packages. A
@@ -550,7 +562,7 @@ type reviewTree struct {
 }
 
 func newReviewTree(ctx context.Context, root *os.Root, fsys fs.FS, delta view.DeltaRoot, sup *supervisor[*reviewChildResult]) *reviewTree {
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	t := &reviewTree{ctx: ctx, root: root, fsys: fsys, sup: sup, limits: limits,
 		budget:  linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes},
 		classes: map[string]*view.ReviewFileClass{}, reviewed: map[string]*view.ReviewRead{}, syntaxRead: map[string]bool{}}

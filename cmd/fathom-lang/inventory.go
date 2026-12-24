@@ -21,11 +21,13 @@ type inventoryReport struct {
 
 func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("inventory", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "repository root")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("inventory takes no PATH")}
 	}
@@ -39,13 +41,13 @@ func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 	}
 	defer repo.Close()
 	ctx, stop := supervisedInterrupt(ctx)
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	results, skipped, filesRead := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
+	results, skipped, filesRead := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
 	stop()
 	report := inventoryReport{SchemaVersion: schemaVersion, Inputs: view.Inventory(results), FilesRead: filesRead, Skipped: skipped}
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return treeReadExit(skipped, "inventory tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, skipped, "inventory tree read incomplete; see skipped paths")
 }

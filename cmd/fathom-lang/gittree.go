@@ -21,7 +21,7 @@ type extractTree struct {
 // gitDigest is the tree digest and verified git tree id of tree. A tree with an
 // entry the digest cannot read, such as a submodule, has unknown in its place.
 func gitDigest(ctx context.Context, tree *gittree.Tree) extractTree {
-	got := digestSide(ctx, tree, view.DeltaRoot{}, defaultTreeLimits().bytes)
+	got := digestSide(ctx, tree, view.DeltaRoot{}, treeLimits(ctx).bytes)
 	got.GitTree = tree.TreeID()
 	return extractTree{got}
 }

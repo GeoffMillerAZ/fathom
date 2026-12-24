@@ -36,6 +36,7 @@ type sbomProperty = export.BOMProperty
 
 func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("sbom", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	statement := flags.Bool("statement", false, "wrap the document in an in-toto Statement")
@@ -46,6 +47,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return usageError{errors.New("invalid sbom flags. See fathom-lang sbom -h")}
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("sbom takes no PATH")}
 	}
@@ -72,9 +74,9 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	}
 	reader.Close()
 
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	files, skipped, _ := readTreeFiles(ctx, repo, defaultTreeLimits(), memory)
+	files, skipped, _ := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
 	imports, dependencyStops, skipped, err := sbomImports(ctx, repo.FS(), files, skipped)
 	if err != nil {
 		return err
@@ -112,7 +114,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 		if err := export.WriteCycloneDX(out, input); err != nil {
 			return err
 		}
-		return treeReadExit(skipped, "sbom tree read incomplete; see metadata properties")
+		return treeReadExit(ctx, skipped, "sbom tree read incomplete; see metadata properties")
 	}
 	var doc bytes.Buffer
 	if err := export.WriteCycloneDX(&doc, input); err != nil {
@@ -121,7 +123,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	if err := export.WriteStatement(out, subjects, doc.Bytes()); err != nil {
 		return err
 	}
-	return treeReadExit(skipped, "sbom tree read incomplete; see metadata properties")
+	return treeReadExit(ctx, skipped, "sbom tree read incomplete; see metadata properties")
 }
 
 // statementSubjects lists every input file the header covers, with its digest. A tree with no input list leaves

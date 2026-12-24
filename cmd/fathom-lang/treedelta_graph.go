@@ -42,10 +42,10 @@ func loadTreeGraphs(ctx context.Context, oldPath, newPath string, delta view.Del
 			return nil, refused, nil
 		}
 		defer root.Close()
-		ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+		ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 		defer cancel()
 		kinds := compose.Kinds{Deps: true}
-		tree, graph, err := compose.Load(ctx, root, compose.LoadOptions{ReadOptions: graphReadOptions(root, kinds, defaultTreeLimits(), memory, reader)})
+		tree, graph, err := compose.Load(ctx, root, compose.LoadOptions{ReadOptions: graphReadOptions(root, kinds, treeLimits(ctx), memory, reader)})
 		if err != nil {
 			return nil, "", inputUsage(err)
 		}

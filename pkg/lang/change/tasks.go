@@ -16,6 +16,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -97,14 +98,15 @@ type goDir struct {
 // same directory names. It reads Go and go.mod files and writes nothing. It
 // does not follow test helpers. Provisional.
 func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTasks, error) {
+	bounds := lang.DefaultTreeBounds()
 	if limits.Entries == 0 {
-		limits.Entries = 16384
+		limits.Entries = bounds.Entries
 	}
 	if limits.Files == 0 {
-		limits.Files = 4096
+		limits.Files = bounds.Files
 	}
 	if limits.Bytes == 0 {
-		limits.Bytes = 64 << 20
+		limits.Bytes = bounds.Bytes
 	}
 	if limits.FileBytes == 0 {
 		limits.FileBytes = 4 << 20

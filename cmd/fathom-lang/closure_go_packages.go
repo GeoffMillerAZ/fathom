@@ -44,9 +44,9 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 		return errors.New("cannot open the closure root")
 	}
 	defer repo.Close()
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	seeds := slices.Compact(slices.Sorted(slices.Values(flags.Args())))
 	reach, err := compose.ReverseGoPackages(ctx, repo, seeds, compose.Limits{Entries: limits.entries, Bytes: limits.bytes})
 	if err != nil {
@@ -64,5 +64,5 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 			return fmt.Errorf("%s was not read; see stoppers", s.Path)
 		}
 	}
-	return treeReadExit(reach.Skipped, "graph tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, reach.Skipped, "graph tree read incomplete; see skipped paths")
 }

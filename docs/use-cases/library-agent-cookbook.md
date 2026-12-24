@@ -1276,6 +1276,14 @@ Each key has one outcome and every site. Writers are Kubernetes `env` and `envFr
 
 **Unknown here.** `gaps` names what was not read. A source gap turns every `written-unmatched` key `unknown`: unread source, a language with no reader, a computed, whole, withheld or unresolved read, or an import of a settings library. So does a writer whose container image the tree does not build. A manifest gap turns every `read-unmatched` key `unknown`: an unread manifest or a set that was not read, such as an `env_file`, a missing ConfigMap or an `envFrom` prefix.
 
+## A tree too large for the default limits
+
+A read that stops early keeps its reason under `skipped` and exits 1. The error names the flag that raises the limit. Verbs that read a whole tree take `-max-entries` (16384), `-max-files` (4096), `-max-bytes` (64MiB) and `-deadline` (30s).
+
+```sh
+fathom-lang links -root . -max-entries 200000 -max-files 50000 -max-bytes 1GiB -deadline 5m
+```
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

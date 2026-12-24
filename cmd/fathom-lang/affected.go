@@ -66,6 +66,7 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if help, err := parseGraphFlags(flags, args, affectedUsage, out); help || err != nil {
 		return err
 	}
+	ctx = common.bounds(ctx)
 	if flags.NArg() == 0 {
 		return usageError{errors.New("affected needs at least one PATH")}
 	}
@@ -83,10 +84,10 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	roles := view.ClassifyFiles(ctx, repo.FS(), view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	b, tree := loaded.build, loaded.tree
 	answer, err := compose.ComputeAffected(b, flags.Args(), roles.Files)
@@ -103,5 +104,5 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return graphExit(b, tree.Skipped, answer.Changed...)
+	return graphExit(ctx, b, tree.Skipped, answer.Changed...)
 }

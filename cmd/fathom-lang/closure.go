@@ -142,6 +142,7 @@ type graphVerbFlags struct {
 	roots                              *rootList
 	kinds, depsKinds, trust, maxMemory *string
 	flags                              *flag.FlagSet
+	bounds                             func(context.Context) context.Context
 }
 
 func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
@@ -151,6 +152,7 @@ func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
 	flags.Var(roots, "root", "repository root; closure takes a repeatable NAME=DIR")
 	return flags, graphVerbFlags{
 		roots:     roots,
+		bounds:    treeBoundFlags(flags),
 		kinds:     flags.String("kinds", "deps", "arc sources: deps, links, order, build-context, image-name (comma separated)"),
 		depsKinds: flags.String("deps-kinds", "", "deps edge kinds to follow, comma separated (choose from "+strings.Join(compose.DepsKindNames(), ", ")+"; default import, embed, build-input)"),
 		flags:     flags,
@@ -222,6 +224,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
 	}
+	ctx = common.bounds(ctx)
 	switch {
 	case flags.NArg() == 0:
 		return usageError{errors.New("closure needs at least one PATH")}
@@ -333,7 +336,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	return graphExit(b, tree.Skipped, seeds...)
+	return graphExit(ctx, b, tree.Skipped, seeds...)
 }
 
 // newClosureReport is the JSON answer of a closure over a read tree.

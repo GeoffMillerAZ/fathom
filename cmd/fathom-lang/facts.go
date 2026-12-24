@@ -78,6 +78,7 @@ the source reader admits. The document identifies unavailable sections.
 
 func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("facts", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	values := flags.Bool("values", false, "include values admitted by the resource reader")
@@ -89,6 +90,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		}
 		return usageError{errors.New("invalid facts flags. See fathom-lang facts -h")}
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("facts takes no PATH")}
 	}
@@ -117,9 +119,9 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	matrix := reader.CapabilityMatrix()
 	reader.Close()
 
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	files, skipped, count := readTreeFiles(ctx, repo, limits, memory)
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 	for i, file := range files {
@@ -168,7 +170,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return treeReadExit(report.Skipped, "facts tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, report.Skipped, "facts tree read incomplete; see skipped paths")
 }
 
 func readFactsDependencies(ctx context.Context, reader *deps.Reader, repo fs.FS, inputs []deps.Input) ([]deps.FileDeps, []linkSkip) {

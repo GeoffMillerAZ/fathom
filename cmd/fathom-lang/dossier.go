@@ -44,6 +44,7 @@ const dossierEntries = 1 << 20
 
 func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("dossier", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	if err := flags.Parse(args); err != nil {
@@ -53,6 +54,7 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return usageError{errors.New("invalid dossier flags. See fathom-lang dossier -h")}
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("dossier takes no PATH")}
 	}
@@ -90,11 +92,18 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 	slices.Sort(regular)
 
 	incomplete := false
+	var stopped []linkSkip
 	// read runs one verb. A verb that exits 1 after its report still has one.
 	read := func(name, schema string, run func(io.Writer) error) change.DossierInput {
 		var report bytes.Buffer
 		err := run(&report)
 		incomplete = incomplete || err != nil
+		for _, b := range treeBounds {
+			// The verb's own error already names the limit that stopped it.
+			if err != nil && strings.Contains(err.Error(), b.reason+" at -"+b.flag) {
+				stopped = append(stopped, linkSkip{Reason: b.reason})
+			}
+		}
 		in := change.DossierInput{Name: name, Schema: schema, Report: report.Bytes(),
 			Skipped: map[string]string{}, NotApplicable: map[string]bool{}}
 		switch {
@@ -124,6 +133,9 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	incomplete = incomplete || partial
+	for _, reason := range components.Skipped {
+		stopped = append(stopped, linkSkip{Reason: reason})
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -150,7 +162,7 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	if incomplete {
-		return errors.New("dossier read incomplete; see each section")
+		return errors.New("dossier read incomplete; see each section" + stoppedBy(ctx, stopped))
 	}
 	return nil
 }

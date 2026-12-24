@@ -27,10 +27,12 @@ type occurrenceSummaryRow struct {
 
 func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("occurrences", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 1 || flags.Arg(0) == "" || !utf8.ValidString(flags.Arg(0)) {
 		return usageError{errors.New("occurrences needs one nonempty UTF-8 name")}
 	}
@@ -39,10 +41,10 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	report := view.ReadOccurrences(ctx, repo.FS(), flags.Arg(0), view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	writer := json.NewEncoder(out)
 	for _, file := range report.Files {
@@ -65,7 +67,7 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 		if skip.Reason == view.SkipUnmeasuredDialect {
 			continue
 		}
-		if err := treeReadExit(report.Skipped[i:i+1], "occurrences tree read incomplete; see skipped paths"); err != nil {
+		if err := treeReadExit(ctx, report.Skipped[i:i+1], "occurrences tree read incomplete; see skipped paths"); err != nil {
 			return err
 		}
 	}

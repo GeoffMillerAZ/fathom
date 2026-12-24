@@ -34,11 +34,13 @@ var _ = registerVerb(verbRecord{
 
 func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("commands", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	calls := flags.Bool("calls", false, "also say which command each CI step and package script runs")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("commands takes no PATH")}
 	}
@@ -47,10 +49,10 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	opts := view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	}
 	var document commandsDocument
 	var report view.CommandsReport
@@ -71,11 +73,11 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	}
 	for _, file := range report.Files {
 		if file.Status == view.CommandFileUnknown {
-			return errors.New("commands could not read a command file; see files")
+			return errors.New("commands could not read a command file; see files" + stoppedBy(ctx, report.Skipped))
 		}
 	}
 	for i := range report.Skipped {
-		if err := treeReadExit(report.Skipped[i:i+1], "commands tree read incomplete; see skipped paths"); err != nil {
+		if err := treeReadExit(ctx, report.Skipped[i:i+1], "commands tree read incomplete; see skipped paths"); err != nil {
 			return err
 		}
 	}

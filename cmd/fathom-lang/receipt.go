@@ -31,6 +31,7 @@ var errReceiptNotInside = errors.New("receipt is not inside; see answer, regions
 
 func cmdReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("receipt", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	var declared []string
 	flags.Func("declare", "an address the edit may change: PATH, PATH#KEY or PATH##GAP; repeatable", func(v string) error {
 		declared = append(declared, v)
@@ -41,6 +42,7 @@ func cmdReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	patched := *base != "" || *diff != ""
 	if patched && (*base == "" || *diff == "" || flags.NArg() != 0) || !patched && flags.NArg() != 2 {
 		return usageError{errors.New("receipt takes OLD and NEW, or -base DIR -diff FILE")}
@@ -64,7 +66,11 @@ func cmdReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 		return err
 	}
 	if report.Answer != change.ReceiptInside {
-		return errReceiptNotInside
+		var unread []linkSkip
+		for _, gap := range report.Unknown {
+			unread = append(unread, linkSkip{Path: gap.Path, Reason: gap.Reason})
+		}
+		return fmt.Errorf("%w%s", errReceiptNotInside, stoppedBy(ctx, unread))
 	}
 	return nil
 }
@@ -93,9 +99,9 @@ func readReceipt(ctx context.Context, oldDir string, source reviewSource, declar
 		return change.Receipt{}, err
 	}
 	defer reader.Close()
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	report, err := change.ReadReceipt(ctx, reader, oldRoot.FS(), newFS, declared, treeDeltaOptions(limits, false, 0).Tree)
 	if err != nil {
 		return report, usageError{err}

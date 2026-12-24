@@ -67,8 +67,10 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 	// Directories, the diff file, the rules file and the internal child flags name a host, not a reading. -sarif and
 	// sbom -statement choose the output format only.
 	options := map[string]string{"verb": flags.Name()}
+	set := map[string]bool{}
+	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	flags.VisitAll(func(f *flag.Flag) {
-		if f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "supervised-child" && f.Name != "catalog" &&
+		if (!isTreeBound(f.Name) || set[f.Name]) && f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "supervised-child" && f.Name != "catalog" &&
 			(flags.Name() != "review" || f.Name != "base" && f.Name != "diff") {
 			options[f.Name] = f.Value.String()
 		}
@@ -176,7 +178,7 @@ func readProvenanceTree(ctx context.Context, source provenanceSource) provenance
 		fsys = root.FS()
 	}
 	recorder := &inputRecorder{FS: fsys, inputs: []provenanceInput{}}
-	got := digestSide(ctx, recorder, view.DeltaRoot{}, defaultTreeLimits().bytes)
+	got := digestSide(ctx, recorder, view.DeltaRoot{}, treeLimits(ctx).bytes)
 	if got.Digest == "" {
 		out.Unknown = got.Unknown
 		return out

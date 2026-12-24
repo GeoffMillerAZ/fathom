@@ -122,8 +122,14 @@ type packer struct {
 // the anchors, then the headers of the declarations in the same package or in
 // imported in-tree packages whose names they write, then those declarations'
 // bodies, then the headers of the declarations that name an anchored one. A
-// span is taken whole or listed in Omitted. Provisional.
-func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int) (PackPlanResult, error) {
+// span is taken whole or listed in Omitted. The first of bounds, if given,
+// replaces lang.DefaultTreeBounds for the tree read; a zero Deadline sets
+// none beyond ctx. Provisional.
+func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int, bounds ...lang.TreeBounds) (PackPlanResult, error) {
+	read := lang.DefaultTreeBounds()
+	if len(bounds) > 0 {
+		read = bounds[0]
+	}
 	dependencies, err := deps.New()
 	if err != nil {
 		return PackPlanResult{}, err
@@ -131,7 +137,7 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 	tree, err := compose.ReadTree(ctx, repo, compose.ReadOptions{
 		Reader: dependencies,
 		Kinds:  compose.Kinds{Deps: true, DepsKinds: []string{"import"}},
-		Limits: compose.Limits{Entries: 16384, Files: 4096, Bytes: 64 << 20, FileBytes: lang.DefaultMaxFileBytes},
+		Limits: compose.Limits{Entries: read.Entries, Files: read.Files, Bytes: read.Bytes, FileBytes: lang.DefaultMaxFileBytes},
 	})
 	if err != nil {
 		return PackPlanResult{}, err

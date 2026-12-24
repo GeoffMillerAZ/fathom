@@ -47,7 +47,7 @@ func cmdMutants(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	if err != nil {
 		return err
 	}
-	limit := int64(defaultTreeLimits().fileBytes)
+	limit := int64(treeLimits(ctx).fileBytes)
 	if !info.Mode().IsRegular() || info.Size() > limit {
 		return fmt.Errorf("mutants reads a regular file of at most %d bytes", limit)
 	}

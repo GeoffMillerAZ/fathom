@@ -35,10 +35,12 @@ var _ = registerVerb(verbRecord{
 
 func cmdLicences(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("licences", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("licences takes no arguments")}
 	}
@@ -47,10 +49,10 @@ func cmdLicences(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	report := view.ReadLicences(ctx, repo.FS(), view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	writer := json.NewEncoder(out)
 	for _, file := range report.Files {
@@ -65,5 +67,5 @@ func cmdLicences(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err := writer.Encode(summary); err != nil {
 		return err
 	}
-	return treeReadExit(report.Skipped, "licences tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, report.Skipped, "licences tree read incomplete; see skipped paths")
 }

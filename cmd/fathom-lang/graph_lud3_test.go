@@ -109,7 +109,7 @@ func TestGraphTimeoutBetweenInventoryAndReadsDisclosesUnreadSeed(t *testing.T) {
 	if len(reach.Stoppers) != 1 || reach.Stoppers[0].ID != "f:a.go" || reach.Stoppers[0].Stops[0].Code != depgraph.StopNotRead {
 		t.Errorf("seed must carry not-read: %+v", reach.Stoppers)
 	}
-	if err := graphExit(b, tree.Skipped, "f:a.go"); err == nil {
+	if err := graphExit(t.Context(), b, tree.Skipped, "f:a.go"); err == nil {
 		t.Error("an unread seed must exit non-zero")
 	}
 	// The JSON answer says the same: not complete, nothing read.

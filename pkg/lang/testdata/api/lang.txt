@@ -925,6 +925,22 @@ type SyntaxError struct {
     SyntaxError is a parser observation with 1-based positions. A zero position
     means the parser did not report it.
 
+type TreeBounds struct {
+	// Entries is the most directory entries listed.
+	Entries int
+	// Files is the most files read.
+	Files int
+	// Bytes is the most file bytes read in total.
+	Bytes int64
+	// Deadline is how long the read may take.
+	Deadline time.Duration
+}
+    TreeBounds limits one read of a whole tree. Provisional.
+
+func DefaultTreeBounds() TreeBounds
+    DefaultTreeBounds is what a tree read takes when the caller sets no limit.
+    Provisional.
+
 type Unresolved struct {
 	From   string `json:"from"`
 	Edge   string `json:"edge"`

@@ -109,10 +109,10 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 		return graphLoaded{}, fmt.Errorf("opening graph root: %w", lang.PublicReadError(run.root, err))
 	}
 	defer repo.Close()
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	tree, build, err := compose.Load(ctx, repo, compose.LoadOptions{
-		ReadOptions:      graphReadOptions(repo, run.kinds, defaultTreeLimits(), memory, reader),
+		ReadOptions:      graphReadOptions(repo, run.kinds, treeLimits(ctx), memory, reader),
 		ExpandGoPackages: run.expandGoPackages,
 		GoPackages:       run.goPackages,
 		GoConfig:         run.goConfig,
@@ -194,11 +194,11 @@ func loadStitched(ctx context.Context, run graphRun, named []namedRoot) (graphLo
 // graphExit is the exit decision of a graph verb after its JSON is written: 1
 // when a non-benign skip left the tree incompletely read or a seed was never
 // read.
-func graphExit(b *compose.Graph, skipped []linkSkip, endpoints ...string) error {
+func graphExit(ctx context.Context, b *compose.Graph, skipped []linkSkip, endpoints ...string) error {
 	for _, id := range endpoints {
 		if b.Unread(id) {
-			return fmt.Errorf("%s was not read; see skipped paths", b.Node(id, 0).Path)
+			return fmt.Errorf("%s was not read; see skipped paths%s", b.Node(id, 0).Path, stoppedBy(ctx, skipped))
 		}
 	}
-	return treeReadExit(skipped, "graph tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, skipped, "graph tree read incomplete; see skipped paths")
 }

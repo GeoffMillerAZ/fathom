@@ -44,10 +44,12 @@ var _ = registerVerb(verbRecord{
 
 func cmdMentions(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("mentions", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("mentions takes no arguments")}
 	}
@@ -56,10 +58,10 @@ func cmdMentions(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	report := view.ResolveMentions(ctx, repo.FS(), view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	writer := json.NewEncoder(out)
 	summary := mentionSummaryRow{
@@ -83,7 +85,7 @@ func cmdMentions(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		if skip.Reason == view.SkipUnmeasuredDialect {
 			continue
 		}
-		if err := treeReadExit(report.Skipped[i:i+1], "mentions tree read incomplete; see skipped paths"); err != nil {
+		if err := treeReadExit(ctx, report.Skipped[i:i+1], "mentions tree read incomplete; see skipped paths"); err != nil {
 			return err
 		}
 	}

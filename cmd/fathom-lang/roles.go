@@ -29,10 +29,12 @@ type rolesSummaryRow struct {
 
 func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("roles", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("roles takes no arguments; name the directory with -root")}
 	}
@@ -41,10 +43,10 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	defer repo.Close()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	report := view.ClassifyFiles(ctx, repo.FS(), view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	graph, err := loadGraph(ctx, graphRun{
 		root: *root, maxMemory: defaultMaxMemory, expandGoPackages: true,
@@ -53,7 +55,7 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	readCtx, cancel := context.WithTimeout(ctx, linksDeadline)
+	readCtx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	entries := map[string]compose.FileEntries{}
 	for _, file := range compose.FindEntryPoints(readCtx, repo.FS(), graph.tree, limits.fileBytes) {
@@ -92,5 +94,5 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 	if err := writer.Encode(summary); err != nil {
 		return err
 	}
-	return treeReadExit(report.Skipped, "roles tree read incomplete; see skipped paths")
+	return treeReadExit(ctx, report.Skipped, "roles tree read incomplete; see skipped paths")
 }

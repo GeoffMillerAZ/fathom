@@ -22,9 +22,9 @@ func dossierComponents(ctx context.Context, repo *os.Root, files []change.Dossie
 	if err != nil {
 		return in, false, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 
 	var manifests []string

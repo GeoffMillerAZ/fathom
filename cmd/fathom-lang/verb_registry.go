@@ -98,7 +98,7 @@ func usageText() string {
 			text += "\nfathom-lang " + v.Name + " (provisional: its output may change in a minor release)"
 		}
 	}
-	return text + "\nschema names:\n  " + strings.Join(schemaNameList(), "\n  ")
+	return text + "\n" + treeBoundsUsage + "\nschema names:\n  " + strings.Join(schemaNameList(), "\n  ")
 }
 
 // schemaNameList is the fixed schema names followed by each record's.

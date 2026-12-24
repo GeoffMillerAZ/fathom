@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -52,6 +53,7 @@ var errTreeDeltaIncomplete = errors.New("tree delta incomplete; see refused, ski
 // control and reads no network and no store.
 func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("treedelta", flag.ContinueOnError)
+	bounds := treeBoundFlags(flags)
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
 	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files (provisional)")
 	facts := flags.Bool("facts", false, "also compare the facts of the files that differ (provisional)")
@@ -61,6 +63,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
+	ctx = bounds(ctx)
 	if flags.NArg() != 2 {
 		return usageError{errors.New("treedelta takes OLD and NEW")}
 	}
@@ -105,7 +108,9 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	if !result.Complete {
-		return errTreeDeltaIncomplete
+		return fmt.Errorf("%w%s", errTreeDeltaIncomplete, stoppedBy(ctx, slices.Concat(
+			[]linkSkip{{Reason: result.Old.Refused}, {Reason: result.New.Refused}},
+			result.Old.Skipped, result.Old.Residuals, result.New.Skipped, result.New.Residuals)))
 	}
 	return nil
 }
@@ -159,9 +164,9 @@ func readDeltaTrees(ctx context.Context, oldSide, newSide comparedTree, delta vi
 		if refused != "" {
 			return []view.FileResult{{Path: ".", Err: refused}}
 		}
-		ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+		ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 		defer cancel()
-		limits := defaultTreeLimits()
+		limits := treeLimits(ctx)
 		if side.root != nil {
 			files, _, _ := readTreeFiles(ctx, side.root, limits, memory)
 			return files
@@ -246,7 +251,7 @@ func treeDeltaRead(ctx context.Context, oldSide, newSide comparedTree, listUncha
 	if reason := newSide.refused; reason != "" {
 		return view.RefusedRoot("new", reason), treeDigests{Old: treeDigest{Unknown: unreadRoot}, New: treeDigest{Unknown: reason}}
 	}
-	limits := defaultTreeLimits()
+	limits := treeLimits(ctx)
 	result := view.TreeDelta(ctx, oldSide.fsys, newSide.fsys, treeDeltaOptions(limits, listUnchanged, workers))
 	if !digest {
 		return result, treeDigests{}
@@ -268,7 +273,7 @@ func treeDeltaOptions(limits linkLimits, listUnchanged bool, workers int) view.D
 			MaxFiles:     limits.files,
 			MaxBytes:     limits.bytes,
 			MaxFileBytes: limits.fileBytes,
-			Timeout:      linksDeadline,
+			Timeout:      limits.timeout(),
 		},
 		ListUnchanged: listUnchanged,
 	}
@@ -293,7 +298,7 @@ func digestSide(ctx context.Context, fsys fs.FS, side view.DeltaRoot, maxBytes i
 			return treeDigest{Unknown: skip.Reason}
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, linksDeadline)
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	guard := &digestGuard{ctx: ctx, fsys: fsys, max: maxBytes}
 	sum, err := lang.DigestTree(guard)

@@ -50,24 +50,25 @@ type TreeResult struct {
 }
 
 func (o TreeOptions) limits() TreeOptions {
+	bounds := lang.DefaultTreeBounds()
 	if o.Workers == 0 {
 		o.Workers = min(4, runtime.GOMAXPROCS(0))
 	}
 	if o.MaxEntries == 0 {
-		o.MaxEntries = 16384
+		o.MaxEntries = bounds.Entries
 	}
 	if o.MaxFiles == 0 {
-		o.MaxFiles = 4096
+		o.MaxFiles = bounds.Files
 	}
 	if o.MaxBytes == 0 {
-		o.MaxBytes = 64 << 20
+		o.MaxBytes = bounds.Bytes
 	}
 	if o.MaxFileBytes == 0 {
 		o.MaxFileBytes = lang.DefaultMaxFileBytes
 	}
 	o.MaxFileBytes = min(o.MaxFileBytes, lang.DefaultMaxFileBytes)
 	if o.Timeout == 0 {
-		o.Timeout = lang.DefaultReadDeadline
+		o.Timeout = bounds.Deadline
 	}
 	return o
 }

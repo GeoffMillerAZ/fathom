@@ -64,6 +64,7 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 	if help, err := parseGraphFlags(flags, args, pathsUsage, out); help || err != nil {
 		return err
 	}
+	ctx = common.bounds(ctx)
 	if flags.NArg() != 2 {
 		return usageError{errors.New("paths takes exactly two PATH arguments: A B")}
 	}
@@ -111,5 +112,5 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return graphExit(b, tree.Skipped, from, to)
+	return graphExit(ctx, b, tree.Skipped, from, to)
 }

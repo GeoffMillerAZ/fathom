@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
@@ -44,7 +45,7 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
-	maxFiles := flags.Int("max-files", 4096, "most Go files read")
+	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go files read")
 	dependents := flags.String("dependents", "", "unit ID whose transitive dependents to print")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

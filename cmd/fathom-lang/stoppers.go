@@ -50,6 +50,7 @@ func cmdStoppers(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if help, err := parseGraphFlags(flags, args, stoppersUsage, out); help || err != nil {
 		return err
 	}
+	ctx = common.bounds(ctx)
 	if flags.NArg() == 0 {
 		return usageError{errors.New("stoppers needs at least one PATH")}
 	}
@@ -81,5 +82,5 @@ func cmdStoppers(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
-	return graphExit(b, tree.Skipped, targets...)
+	return graphExit(ctx, b, tree.Skipped, targets...)
 }
