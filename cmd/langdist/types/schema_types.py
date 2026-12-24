@@ -495,10 +495,12 @@ Callkeys = TypedDict("Callkeys", {
     "files_read": int,
     "files_skipped": int,
     "looked_for": List["Callkeys_looked_for_item"],
+    "measured": NotRequired[Literal[False]],
     "schema_version": Literal[1],
     "sites": List["Callkeys_Site"],
     "skipped": List["Callkeys_Skip"],
-    "table": Literal["env"],
+    "table": Literal["env", "caller"],
+    "table_digest": NotRequired[str],
 })
 
 # Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"required":["key"]}}
@@ -529,6 +531,7 @@ Callkeys_SourceRange = TypedDict("Callkeys_SourceRange", {
 Callkeys_looked_for_item = TypedDict("Callkeys_looked_for_item", {
     "callee": str,
     "dialect": str,
+    "family": NotRequired[str],
     "row": str,
 })
 

@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path"
+	"regexp"
 	"strconv"
 )
 
@@ -26,7 +27,7 @@ func readGoCallUses(source []byte) ([]callUse, error) {
 		}
 		switch {
 		case spec.Name == nil:
-			imports[path.Base(module)] = module
+			imports[goImportName(module)] = module
 		case spec.Name.Name == ".":
 			dots = append(dots, module)
 		case spec.Name.Name != "_":
@@ -53,6 +54,9 @@ func readGoCallUses(source []byte) ([]callUse, error) {
 					read = callArg{literal: err == nil, value: value}
 				}
 				use.args = append(use.args, read)
+			}
+			if call.Ellipsis.IsValid() && len(use.args) > 0 {
+				use.args[len(use.args)-1] = callArg{spread: true}
 			}
 		}
 		use.start, use.end = set.Position(node.Pos()).Offset, set.Position(node.End()).Offset
@@ -103,4 +107,19 @@ func readGoCallUses(source []byte) ([]callUse, error) {
 		return true
 	})
 	return uses, nil
+}
+
+var (
+	majorElement = regexp.MustCompile(`^v[0-9]+$`)
+	dottedMajor  = regexp.MustCompile(`\.v[0-9]+$`)
+)
+
+// goImportName is the conventional name of an unaliased import: the last element, without a major
+// version. A package that declares some other name is not found.
+func goImportName(module string) string {
+	name := path.Base(module)
+	if majorElement.MatchString(name) && path.Dir(module) != "." {
+		name = path.Base(path.Dir(module))
+	}
+	return dottedMajor.ReplaceAllString(name, "")
 }

@@ -20,7 +20,7 @@ func readPythonCallSites(ctx context.Context, rows []callRow, source []byte) ([]
 	if err != nil {
 		return nil, "unreadable"
 	}
-	file := pyFile{source: source, scopes: map[*pyNode]*pyScope{}}
+	file := pyFile{source: source, scopes: map[*pyNode]*pyScope{}, wanted: callerCallees(rows, "python")}
 	module := &pyScope{names: map[string][]string{}}
 	file.bind(root, module, module)
 	file.read(root, module, false)
@@ -95,6 +95,9 @@ const (
 	pyGet     = "environ.get"
 	pyItem    = "environ[]"
 	pyOther   = ""
+	// The prefixes of a caller's module, and of a member as module, space, name.
+	pyModule = "module "
+	pyMember = "member "
 )
 
 type pyScope struct {
@@ -121,6 +124,51 @@ type pyFile struct {
 	uses   []callUse
 	// star records a star import of any module.
 	star bool
+	// wanted holds the callees of a caller's table. It is nil for the built-in env read.
+	wanted *calleeSet
+}
+
+// moduleValue is what a name bound to the module is.
+func (f *pyFile) moduleValue(module string) string {
+	switch {
+	case f.wanted != nil && f.wanted.modules[module]:
+		return pyModule + module
+	case f.wanted == nil && module == "os":
+		return pyOS
+	}
+	return pyOther
+}
+
+// memberValue is what a name imported from a module is.
+func (f *pyFile) memberValue(module, name string) string {
+	switch {
+	case f.wanted == nil:
+		if module == "os" && (name == pyGetenv || name == pyEnviron) {
+			return name
+		}
+	case f.wanted.modules[module+"."+name]:
+		return pyModule + module + "." + name
+	case f.wanted.members[module+"."+name]:
+		return pyMember + module + " " + name
+	}
+	return pyOther
+}
+
+// starValue is what a name may be when a star import may have provided it.
+func (f *pyFile) starValue(name string) (string, bool) {
+	if f.wanted == nil {
+		return name, name == pyGetenv || name == pyEnviron
+	}
+	modules := []string{}
+	for callee := range f.wanted.members {
+		if at := strings.LastIndexByte(callee, '.'); callee[at+1:] == name {
+			modules = append(modules, callee[:at])
+		}
+	}
+	if len(modules) == 0 {
+		return "", false
+	}
+	return pyMember + slices.Min(modules) + " " + name, true
 }
 
 func (f *pyFile) text(n *pyNode) string { return string(f.source[n.start:n.end]) }
@@ -160,17 +208,9 @@ func (f *pyFile) bind(n *pyNode, scope, module *pyScope) {
 			switch {
 			case kid.kind == "dotted_name" && len(kid.kids) > 0:
 				name := f.text(kid.kids[0])
-				value := pyOther
-				if name == "os" {
-					value = pyOS
-				}
-				f.add(scope, name, value)
+				f.add(scope, name, f.moduleValue(name))
 			case kid.kind == "aliased_import" && len(kid.kids) == 2:
-				value := pyOther
-				if f.text(kid.kids[0]) == "os" {
-					value = pyOS
-				}
-				f.add(scope, f.text(kid.kids[1]), value)
+				f.add(scope, f.text(kid.kids[1]), f.moduleValue(f.text(kid.kids[0])))
 			}
 		}
 		return
@@ -178,11 +218,11 @@ func (f *pyFile) bind(n *pyNode, scope, module *pyScope) {
 		if len(n.kids) == 0 {
 			return
 		}
-		fromOS := f.text(n.kids[0]) == "os"
+		from := f.text(n.kids[0])
 		for _, kid := range n.kids[1:] {
 			if kid.kind == "wildcard_import" {
 				f.star = true
-				if !fromOS {
+				if f.moduleValue(from) == pyOther {
 					scope.starRebinds()
 				}
 				continue
@@ -191,11 +231,7 @@ func (f *pyFile) bind(n *pyNode, scope, module *pyScope) {
 			if kid.kind == "aliased_import" && len(kid.kids) == 2 {
 				name, alias = f.text(kid.kids[0]), f.text(kid.kids[1])
 			}
-			value := pyOther
-			if fromOS && (name == pyGetenv || name == pyEnviron) {
-				value = name
-			}
-			f.add(scope, alias, value)
+			f.add(scope, alias, f.memberValue(from, name))
 		}
 		return
 	case "global_statement":
@@ -288,17 +324,54 @@ func (f *pyFile) lookup(scope *pyScope, name string) (value string, bound, ok bo
 		rebound := slices.ContainsFunc(values, func(v string) bool { return v != values[at] })
 		return values[at], !rebound, true
 	}
-	switch {
-	case name == pyOS:
-		return pyOS, false, true
-	case f.star && (name == pyGetenv || name == pyEnviron):
-		return name, false, true
+	if value := f.moduleValue(name); value != pyOther {
+		return value, false, true
+	}
+	if value, ok := f.starValue(name); ok && f.star {
+		return value, false, true
 	}
 	return "", false, false
 }
 
-// resolve gives the os member an expression names.
+// module gives the caller's module an expression names.
+func (f *pyFile) module(n *pyNode, scope *pyScope) (module string, bound, ok bool) {
+	switch {
+	case n.kind == "parenthesized_expression" && len(n.kids) == 1:
+		return f.module(n.kids[0], scope)
+	case n.kind == "identifier":
+		value, bound, ok := f.lookup(scope, f.text(n))
+		module, isModule := strings.CutPrefix(value, pyModule)
+		return module, bound, ok && isModule
+	case n.kind == "attribute" && len(n.kids) == 2:
+		if outer, bound, ok := f.module(n.kids[0], scope); ok {
+			inner := outer + "." + f.text(n.kids[1])
+			return inner, bound, f.wanted.modules[inner]
+		}
+	}
+	return "", false, false
+}
+
+// callerMember gives the member of a caller's table that an expression names.
+func (f *pyFile) callerMember(n *pyNode, scope *pyScope) (member string, bound, ok bool) {
+	switch {
+	case n.kind == "parenthesized_expression" && len(n.kids) == 1:
+		return f.callerMember(n.kids[0], scope)
+	case n.kind == "identifier":
+		value, bound, ok := f.lookup(scope, f.text(n))
+		return value, bound, ok && strings.HasPrefix(value, pyMember)
+	case n.kind == "attribute" && len(n.kids) == 2:
+		module, bound, ok := f.module(n.kids[0], scope)
+		name := f.text(n.kids[1])
+		return pyMember + module + " " + name, bound, ok && f.wanted.members[module+"."+name]
+	}
+	return "", false, false
+}
+
+// resolve gives the member an expression names: an os member, or one of a caller's table.
 func (f *pyFile) resolve(n *pyNode, scope *pyScope) (member string, bound, ok bool) {
+	if f.wanted != nil {
+		return f.callerMember(n, scope)
+	}
 	switch n.kind {
 	case "parenthesized_expression":
 		if len(n.kids) == 1 {
@@ -325,9 +398,13 @@ func (f *pyFile) resolve(n *pyNode, scope *pyScope) (member string, bound, ok bo
 }
 
 func (f *pyFile) use(n *pyNode, member string, bound, called bool, args []callArg) {
-	use := callUse{module: pyOS, member: member, start: n.start, end: n.end, called: called, args: args}
+	module := pyOS
+	if f.wanted != nil {
+		module, member, _ = strings.Cut(strings.TrimPrefix(member, pyMember), " ")
+	}
+	use := callUse{module: module, member: member, start: n.start, end: n.end, called: called, args: args}
 	if !bound {
-		use.module, use.receiver = "", pyOS
+		use.module, use.receiver = "", module
 	}
 	f.uses = append(f.uses, use)
 }
@@ -401,6 +478,9 @@ func (f *pyFile) read(n *pyNode, scope *pyScope, store bool) {
 		}
 		store = false
 	case "dotted_name":
+		if f.wanted != nil {
+			return
+		}
 		// Outside an import it is in a match pattern, where only os.environ is a use of the environment.
 		if len(n.kids) == 2 && f.text(n.kids[1]) == pyEnviron {
 			if value, bound, ok := f.lookup(scope, f.text(n.kids[0])); ok && value == pyOS {
@@ -419,8 +499,12 @@ func (f *pyFile) read(n *pyNode, scope *pyScope, store bool) {
 		"list_splat", "parenthesized_expression", "expression_list":
 	case "call":
 		if len(n.kids) == 2 {
-			if member, bound, ok := f.resolve(n.kids[0], scope); ok && (member == pyGetenv || member == pyGet) {
-				f.use(n, member, bound, true, f.arguments(n.kids[1]))
+			if member, bound, ok := f.resolve(n.kids[0], scope); ok && (f.wanted != nil || member == pyGetenv || member == pyGet) {
+				arguments := f.arguments
+				if f.wanted != nil {
+					arguments = f.allArguments
+				}
+				f.use(n, member, bound, true, arguments(n.kids[1]))
 				f.read(n.kids[1], scope, false)
 				return
 			}
@@ -487,6 +571,27 @@ func (f *pyFile) arguments(list *pyNode) []callArg {
 		}
 	}
 	return nil
+}
+
+// allArguments gives every argument of a call, keywords with their names.
+func (f *pyFile) allArguments(list *pyNode) []callArg {
+	if list.kind != "argument_list" {
+		return []callArg{{spread: true}}
+	}
+	var out []callArg
+	for _, arg := range list.kids {
+		switch {
+		case arg.kind == "list_splat" || arg.kind == "dictionary_splat":
+			out = append(out, callArg{spread: true})
+		case arg.kind == "keyword_argument" && len(arg.kids) == 2:
+			value := f.argument(arg.kids[1])
+			value.name = f.text(arg.kids[0])
+			out = append(out, value)
+		default:
+			out = append(out, f.argument(arg))
+		}
+	}
+	return out
 }
 
 // argument reads a plain string literal, or adjacent ones. A byte string or an f-string is computed.

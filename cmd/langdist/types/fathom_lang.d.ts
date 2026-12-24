@@ -492,10 +492,12 @@ export interface Callkeys {
   "files_read": number;
   "files_skipped": number;
   "looked_for": Callkeys_looked_for_item[];
+  "measured"?: false;
   "schema_version": 1;
   "sites": Callkeys_Site[];
   "skipped": Callkeys_Skip[];
-  "table": "env";
+  "table": "env" | "caller";
+  "table_digest"?: string;
 }
 
 // Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"required":["key"]}}
@@ -526,6 +528,7 @@ export interface Callkeys_SourceRange {
 export interface Callkeys_looked_for_item {
   "callee": string;
   "dialect": string;
+  "family"?: string;
   "row": string;
 }
 

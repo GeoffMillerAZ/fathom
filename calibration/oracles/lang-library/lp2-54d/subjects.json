@@ -1,0 +1,11 @@
+[
+  {"dialect": "go", "subject": "tools", "repository": "golang/tools", "revision": "505531a880e04a94d70ff66774a4ddb40834e8db"},
+  {"dialect": "go", "subject": "syzkaller", "repository": "google/syzkaller", "revision": "a52fedbfba4505b00cb931f4945ff05bce76149b"},
+  {"dialect": "go", "subject": "tailscale", "repository": "tailscale/tailscale", "revision": "71dd0c84df5ff1b85cbe07bf5bdcef1a51b48238"},
+  {"dialect": "python", "subject": "pip", "repository": "pypa/pip", "revision": "4a58567566995695d5b3ca5c7699316cc92a30c0"},
+  {"dialect": "python", "subject": "celery", "repository": "celery/celery", "revision": "e24fb61da5c4f12feb76c4480422cbde993db64d"},
+  {"dialect": "python", "subject": "huggingface_hub", "repository": "huggingface/huggingface_hub", "revision": "db026174ef7ee8e24ec513de1244f896993eada2"},
+  {"dialect": "script", "subject": "vite", "repository": "vitejs/vite", "revision": "46e06b19a2c4052e51b7a40f60644c0a1e2eccda"},
+  {"dialect": "script", "subject": "vitest", "repository": "vitest-dev/vitest", "revision": "6dcac14e55bd7143081a03f0d3fedf1c67d515e3"},
+  {"dialect": "script", "subject": "netlify-cli", "repository": "netlify/cli", "revision": "34fe1e88e763ebfd2e7b879b029e3af53014db45"}
+]

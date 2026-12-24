@@ -1129,6 +1129,14 @@ Each site has its file, span, table row and class. Only a `literal` site prints 
 
 The output validates against `fathom-lang schema callkeys`.
 
+A caller can read other callees with its own table. `-tables FILE` takes a JSON array of rows. `dialect` is `go`, `python` or `script`. `form` is `key` or `whole`. A `key` row gives `key_arg`, counted from 0, and Python can add the keyword `key_name`. `family` starts with `x.` and states one `key_form`: `identifier`, `dotted` or `path`. Metric names, topics, SQL tables, feature flags and translation keys fit this shape.
+
+```sh recipe=callkeys-tables
+d=$(mktemp -d) && printf '[{"id":"py-logger","family":"x.logger","dialect":"python","module":"logging","member":"getLogger","form":"key","key_arg":0,"key_name":"name","key_form":"dotted"}]' > "$d/table.json" && fathom-lang callkeys -tables "$d/table.json"; code=$?; rm -rf "$d"; exit $code
+```
+
+A fault in the file refuses the whole file with exit 2 and names the row and the rule. The results of a caller's table read `measured: false` and carry `table_digest`, the SHA-256 of the file. A table names a module and one member of it. A method on a value is not looked for. In Go a package whose name differs from the last element of its import path, apart from a major version, is found only under an alias. In a script file a callee is found through an import or a `require` of the module. A call without its key argument reads `unresolved`.
+
 **Unknown here.** A key that is absent is not proven unused. A `computed` site reads a key that is not written there, a `whole` site reads every key, a `withheld` site has a literal that is not a safe variable name and an `unresolved` site writes a name the file does not bind, rebinds or may take from a star import. A shadowed `process` and `globalThis.process.env` are also `unresolved`. A Python, TypeScript or JavaScript file with a syntax error keeps its sites and is also in `skipped`. `skipped` names the files that were not read. Reads through other functions or other languages are not looked for.
 
 ## Whether your pinned schemas still hold

@@ -34,6 +34,12 @@ type callRow struct {
 	Member  string `json:"member"`
 	Form    string `json:"form"`
 	KeyArg  int    `json:"key_arg"`
+	// KeyName is the Python keyword that may carry the key.
+	KeyName string `json:"key_name,omitempty"`
+	// KeyForm is what a key of the family looks like. Empty reads as identifier.
+	KeyForm string `json:"key_form,omitempty"`
+	// caller marks a row of a caller's table. No file can set it.
+	caller bool
 }
 
 //go:embed calltables/env.json
@@ -51,6 +57,9 @@ type callUse struct {
 type callArg struct {
 	literal bool
 	value   string
+	// name is a Python keyword. spread marks an argument that may fill any later position.
+	name   string
+	spread bool
 }
 
 // CallKeyCallee is one callee the read looked for.
@@ -58,6 +67,7 @@ type CallKeyCallee struct {
 	Row     string `json:"row"`
 	Dialect string `json:"dialect"`
 	Callee  string `json:"callee"`
+	Family  string `json:"family,omitempty"`
 }
 
 // CallKeySite is one use of a table callee.
@@ -77,6 +87,9 @@ type CallKeyResult struct {
 	Sites     []CallKeySite   `json:"sites"`
 	FilesRead int             `json:"files_read"`
 	Skipped   []TreeSkip      `json:"skipped"`
+	// Measured is false for a caller's table: no oracle graded its callees. It is nil for a built-in one.
+	Measured    *bool  `json:"measured,omitempty"`
+	TableDigest string `json:"table_digest,omitempty"`
 }
 
 // ReadCallKeys reads the call sites of one built-in table in a bounded tree. The env table reads Go,
@@ -90,6 +103,10 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 	if err := json.Unmarshal(envCallTable, &rows); err != nil {
 		return CallKeyResult{}, err
 	}
+	return readCallRows(ctx, fsys, table, rows, opts), nil
+}
+
+func readCallRows(ctx context.Context, fsys fs.FS, table string, rows []callRow, opts TreeOptions) CallKeyResult {
 	skipFile := func(name string) string {
 		if ext := path.Ext(name); ext != ".go" && ext != ".py" && scriptGrammar(ext) == "" {
 			return SkipUnmeasuredDialect
@@ -125,7 +142,11 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 		FilesRead: scanned.filesRead, Skipped: scanned.skipped,
 	}
 	for _, row := range rows {
-		out.LookedFor = append(out.LookedFor, CallKeyCallee{Row: row.ID, Dialect: row.Dialect, Callee: row.Module + "." + row.Member})
+		callee := CallKeyCallee{Row: row.ID, Dialect: row.Dialect, Callee: row.Module + "." + row.Member}
+		if row.caller {
+			callee.Family = row.Family
+		}
+		out.LookedFor = append(out.LookedFor, callee)
 	}
 	for _, file := range scanned.files {
 		if file.result == nil {
@@ -136,7 +157,18 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 			out.Sites = append(out.Sites, site)
 		}
 	}
-	return out, nil
+	return out
+}
+
+// unboundName is the name a file writes for a module it never imported.
+func unboundName(row callRow) string {
+	switch row.Dialect {
+	case "go":
+		return goImportName(row.Module)
+	case "python":
+		return row.Module
+	}
+	return path.Base(row.Module)
 }
 
 // templateNames are the variables os.ExpandEnv looks up in template, each once,
@@ -158,33 +190,36 @@ func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse
 	sites := []CallKeySite{}
 	for _, use := range uses {
 		for _, row := range rows {
-			unbound := use.module == "" && use.receiver == path.Base(row.Module)
+			unbound := use.module == "" && use.receiver == unboundName(row)
 			if row.Dialect != dialect || row.Member != use.member || (use.module != row.Module && !unbound) {
 				continue
 			}
 			span, _ := index.Range(use.start, use.end)
 			site := CallKeySite{Row: row.ID, Range: span}
+			arg, found := keyArgument(use.args, row)
 			switch {
 			case unbound:
 				site.Class = CallKeyUnresolved
 			case row.Form == "whole":
 				site.Class = CallKeyWhole
-			case !use.called || row.KeyArg >= len(use.args) || !use.args[row.KeyArg].literal:
+			case row.caller && use.called && !found:
+				site.Class = CallKeyUnresolved
+			case !use.called || !arg.literal:
 				site.Class = CallKeyComputed
 			case row.Form == "template":
 				// The literal writes the names it reads: one site for each.
-				for _, name := range templateNames(use.args[row.KeyArg].value) {
+				for _, name := range templateNames(arg.value) {
 					named := site
-					if named.Class = CallKeyWithheld; printableKey(name) {
+					if named.Class = CallKeyWithheld; printableFormKey(row.KeyForm, name) {
 						named.Class, named.Key = CallKeyLiteral, name
 					}
 					sites = append(sites, named)
 				}
 				continue
-			case !printableKey(use.args[row.KeyArg].value):
+			case !printableFormKey(row.KeyForm, arg.value):
 				site.Class = CallKeyWithheld
 			default:
-				site.Class, site.Key = CallKeyLiteral, use.args[row.KeyArg].value
+				site.Class, site.Key = CallKeyLiteral, arg.value
 			}
 			sites = append(sites, site)
 		}
@@ -192,36 +227,95 @@ func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse
 	return sites
 }
 
+// keyArgument gives the key argument of a call: the one at the position, else the one with the
+// keyword. found is false when the call passes neither. A spread that may hold it is not literal.
+func keyArgument(args []callArg, row callRow) (arg callArg, found bool) {
+	position := 0
+	for _, a := range args {
+		if a.name != "" {
+			continue
+		}
+		if a.spread {
+			return callArg{}, true
+		}
+		if position == row.KeyArg {
+			return a, true
+		}
+		position++
+	}
+	for _, a := range args {
+		if row.KeyName != "" && a.name == row.KeyName {
+			return a, true
+		}
+	}
+	return callArg{}, slices.ContainsFunc(args, func(a callArg) bool { return a.spread })
+}
+
+// The key forms a family may state.
+const (
+	keyIdentifier = "identifier"
+	keyDotted     = "dotted"
+	keyPath       = "path"
+)
+
 var (
 	variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	dottedName   = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
+	pathName     = regexp.MustCompile(`^[A-Za-z0-9_.@~+/-]+$`)
 	// The issued-token prefixes that are also valid variable names.
 	// A prefix needs its token's length, so npm_config_registry stays a name.
 	tokenName = regexp.MustCompile(`(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9]{22}_` +
 		`|hf_[A-Za-z0-9]{30}|npm_[A-Za-z0-9]{36}|sk_live_[A-Za-z0-9]{16}`)
+	// The issued prefixes with a dash or a dot, which only a dotted or path key can carry.
+	dashedTokenName = regexp.MustCompile(`sk-[A-Za-z0-9_-]{20}|xox[abprs]-[A-Za-z0-9-]{10}|glpat-[A-Za-z0-9_-]{20}` +
+		`|eyJ[A-Za-z0-9_-]{10,}\.eyJ`)
 )
 
-// printableKey reports whether a literal is a variable name with no credential shape: no issued
-// token prefix and no generated run. A generated run is long, has no
-// underscore and mixes letters with several digits, or with a digit and both cases.
-func printableKey(key string) bool {
-	if !variableName.MatchString(key) || tokenName.MatchString(key) {
+// printableKey reports whether a literal is a printable variable name.
+func printableKey(key string) bool { return printableFormKey(keyIdentifier, key) }
+
+// printableFormKey reports whether a literal has the key form and no credential shape: no issued
+// token prefix and no generated run. A dotted or path key is also read with the separators that
+// base64 and base64url use taken out, because they cut a generated secret into short parts.
+func printableFormKey(form, key string) bool {
+	shape := variableName
+	switch form {
+	case keyDotted:
+		shape = dottedName
+	case keyPath:
+		shape = pathName
+	}
+	if !shape.MatchString(key) || tokenName.MatchString(key) || dashedTokenName.MatchString(key) {
 		return false
 	}
-	for part := range strings.SplitSeq(key, "_") {
-		var digits, lower, upper int
-		for _, c := range part {
-			switch {
-			case c >= '0' && c <= '9':
-				digits++
-			case c >= 'a' && c <= 'z':
-				lower++
-			default:
-				upper++
-			}
-		}
-		if len(part) >= 16 && lower+upper > 0 && (digits >= 3 || digits > 0 && lower > 0 && upper > 0) {
-			return false
+	if slices.ContainsFunc(splitKey(key, "_.-/@~+"), generatedRun) {
+		return false
+	}
+	if form != keyDotted && form != keyPath {
+		return true
+	}
+	return !slices.ContainsFunc(splitKey(key, ".@~"), func(run string) bool {
+		return generatedRun(strings.Join(splitKey(run, "_-/+"), ""))
+	})
+}
+
+func splitKey(key, separators string) []string {
+	return strings.FieldsFunc(key, func(c rune) bool { return strings.ContainsRune(separators, c) })
+}
+
+// generatedRun reports whether a run is long and mixes letters with several digits, or with a
+// digit and both cases.
+func generatedRun(run string) bool {
+	var digits, lower, upper int
+	for _, c := range run {
+		switch {
+		case c >= '0' && c <= '9':
+			digits++
+		case c >= 'a' && c <= 'z':
+			lower++
+		default:
+			upper++
 		}
 	}
-	return true
+	return len(run) >= 16 && lower+upper > 0 && (digits >= 3 || digits > 0 && lower > 0 && upper > 0)
 }

@@ -38,10 +38,14 @@ func readScriptCallSites(ctx context.Context, rows []callRow, name string, sourc
 	if err != nil {
 		return nil, "unreadable"
 	}
-	file := jsFile{source: source, scopes: map[*pyNode]*jsScope{}, declared: map[*pyNode]bool{}}
+	file := jsFile{source: source, scopes: map[*pyNode]*jsScope{}, declared: map[*pyNode]bool{}, wanted: callerCallees(rows, "script")}
 	top := &jsScope{function: true, names: map[string][]string{}}
 	file.bind(root, top)
-	file.read(root, top)
+	if file.wanted != nil {
+		file.calls(root, top)
+	} else {
+		file.read(root, top)
+	}
 	reason := ""
 	if broken {
 		reason = "syntax-error"
@@ -69,6 +73,8 @@ type jsFile struct {
 	// declared marks the identifiers that declare a name, so they are not read as uses.
 	declared map[*pyNode]bool
 	uses     []callUse
+	// wanted holds the callees of a caller's table. It is nil for the built-in env read.
+	wanted *calleeSet
 }
 
 func (f *jsFile) text(n *pyNode) string { return string(f.source[n.start:n.end]) }
@@ -276,6 +282,10 @@ func (f *jsFile) declarator(n *pyNode, scope *jsScope) {
 	name, value := n.kids[0], n.kids[len(n.kids)-1]
 	loads := len(n.kids) > 1 && f.loadsProcess(value)
 	source := bare(value)
+	if f.wanted != nil {
+		f.requires(name, value, len(n.kids) > 1, scope)
+		return
+	}
 	switch {
 	case name.kind == "identifier" && loads:
 		f.declare(name, scope, jsProcess)
@@ -289,6 +299,10 @@ func (f *jsFile) declarator(n *pyNode, scope *jsScope) {
 }
 
 func (f *jsFile) imports(n *pyNode, scope *jsScope) {
+	if f.wanted != nil {
+		f.callerImports(n, scope)
+		return
+	}
 	from := slices.ContainsFunc(n.kids, func(k *pyNode) bool { return k.kind == "string" && f.processModule(k) })
 	bound := func(value string, ok bool) string {
 		if from && ok {

@@ -866,6 +866,11 @@ exit "$rc"
 				t.Errorf("interface-diff: %s", out)
 			}
 		}},
+		"callkeys-tables": {0, "callkeys", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"measured": false`) {
+				t.Errorf("callkeys-tables: %s", out)
+			}
+		}},
 		"callkeys": {0, "callkeys", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"looked_for"`) {
 				t.Errorf("callkeys: %s", out)

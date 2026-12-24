@@ -33,6 +33,11 @@ const (
     The classes of a call site. Only a literal site carries its key.
 
 const (
+	MaxCallTableBytes = 64 << 10
+)
+    The bounds of a caller's table file.
+
+const (
 	ToolMake = "make"
 	ToolNPM  = "npm"
 	ToolTask = "task"
@@ -412,6 +417,7 @@ type CallKeyCallee struct {
 	Row     string `json:"row"`
 	Dialect string `json:"dialect"`
 	Callee  string `json:"callee"`
+	Family  string `json:"family,omitempty"`
 }
     CallKeyCallee is one callee the read looked for.
 
@@ -421,6 +427,9 @@ type CallKeyResult struct {
 	Sites     []CallKeySite   `json:"sites"`
 	FilesRead int             `json:"files_read"`
 	Skipped   []TreeSkip      `json:"skipped"`
+	// Measured is false for a caller's table: no oracle graded its callees. It is nil for a built-in one.
+	Measured    *bool  `json:"measured,omitempty"`
+	TableDigest string `json:"table_digest,omitempty"`
 }
     CallKeyResult names what was looked for, every site found and every file
     not read. A key absent from Sites is not proven unused: see the computed,
@@ -432,6 +441,11 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
     Files of other dialects are reported as skips. It fails only on an unknown
     table. Provisional.
 
+func ReadCallKeysWithTables(ctx context.Context, fsys fs.FS, tables CallTables, opts TreeOptions) (CallKeyResult, error)
+    ReadCallKeysWithTables reads the call sites of a caller's table in a bounded
+    tree. Its results are not measured: no oracle graded the caller's callees.
+    Provisional.
+
 type CallKeySite struct {
 	Path  string           `json:"path"`
 	Row   string           `json:"row"`
@@ -440,6 +454,17 @@ type CallKeySite struct {
 	Range lang.SourceRange `json:"range"`
 }
     CallKeySite is one use of a table callee.
+
+type CallTables struct {
+	// Has unexported fields.
+}
+    CallTables is a caller's call table, checked whole.
+
+func ParseCallTables(data []byte) (CallTables, error)
+    ParseCallTables reads a table file: a strict JSON array of rows in the
+    shape of the built-in tables, for the dialects go, python and script.
+    Any fault refuses the whole file. An error names the row, counted from 0,
+    and the rule, never the row's text. Provisional.
 
 type Command struct {
 	Tool        string `json:"tool"`

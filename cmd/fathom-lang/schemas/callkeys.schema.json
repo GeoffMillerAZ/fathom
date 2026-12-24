@@ -9,7 +9,10 @@
       "const": 1
     },
     "table": {
-      "const": "env"
+      "enum": [
+        "env",
+        "caller"
+      ]
     },
     "looked_for": {
       "type": "array",
@@ -27,6 +30,10 @@
           "callee": {
             "type": "string",
             "minLength": 1
+          },
+          "family": {
+            "type": "string",
+            "pattern": "^x\\."
           }
         },
         "required": [
@@ -56,6 +63,13 @@
       "items": {
         "$ref": "#/$defs/Skip"
       }
+    },
+    "measured": {
+      "const": false
+    },
+    "table_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
     }
   },
   "required": [
@@ -91,7 +105,7 @@
         },
         "key": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          "pattern": "^[A-Za-z0-9_.@~+/-]+$"
         },
         "range": {
           "$ref": "#/$defs/SourceRange"

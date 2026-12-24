@@ -1,0 +1,6 @@
+[
+  {"id": "go-flag-string", "family": "x.flag", "dialect": "go", "module": "flag", "member": "String", "form": "key", "key_arg": 0, "key_form": "dotted"},
+  {"id": "go-flag-stringvar", "family": "x.flag", "dialect": "go", "module": "flag", "member": "StringVar", "form": "key", "key_arg": 1, "key_form": "dotted"},
+  {"id": "py-logging-getlogger", "family": "x.logger", "dialect": "python", "module": "logging", "member": "getLogger", "form": "key", "key_arg": 0, "key_name": "name", "key_form": "dotted"},
+  {"id": "js-path-join", "family": "x.path", "dialect": "script", "module": "path", "member": "join", "form": "key", "key_arg": 1, "key_form": "path"}
+]

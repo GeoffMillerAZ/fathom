@@ -1,0 +1,5 @@
+[
+  {"id": "go-os-getenv", "family": "x.env", "dialect": "go", "module": "os", "member": "Getenv", "form": "key", "key_arg": 0, "key_form": "identifier"},
+  {"id": "py-getlogger", "family": "x.logger", "dialect": "python", "module": "logging", "member": "getLogger", "form": "key", "key_arg": 0, "key_name": "name", "key_form": "dotted"},
+  {"id": "js-path-join", "family": "x.path", "dialect": "script", "module": "path", "member": "join", "form": "key", "key_arg": 1, "key_form": "path"}
+]
