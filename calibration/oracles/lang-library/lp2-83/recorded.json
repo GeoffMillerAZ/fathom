@@ -1,0 +1,901 @@
+{
+ "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+ "cases": [
+  {
+   "src": "#!/bin/bash\nx=$()\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=$(\n)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor a do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nselect a do break; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in\n  *\"a\"*\"b\") ;;\nesac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=${r#*{}\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=\"${r%%]*}\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=$((0x$h))\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ -n a &&\n  (b == *\" d \"*) ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<E\n\\$a = f('${b}')\nE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nf() { }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nif true; then\nfi\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nfor x in a; do\ndone\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nwhile true; do :; done; done\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nthen\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nfi\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nelse\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nesac\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n}\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ndo :; done\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ -n ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n# only a comment\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nelif\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ndone\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ndo\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nin\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n{\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n{ }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n{ :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n{ :\n}\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n{ : }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n( )\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n()\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n(:)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n( (:) )\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n((:))\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n((1+(2*3)))\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n((echo a); echo b)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=$((echo a); echo b)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho $((1+2))\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho $[1+2]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif then fi\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nif :; then :; else\nfi\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nif :; then :; elif :; then :; else :; fi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nwhile do :; done\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nuntil false; do break; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif :; then :; fi fi\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n{ if :; then :; fi }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n( : ) }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n{ ( : ) }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nf() echo\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nf() (:)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nf()\n{\n:\n}\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nf() if :; then :; fi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nf() [[ a ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfunction f { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfunction f() { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfunction f (echo)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfunction f\n{ :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na-b.c:d() { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nf() { :; } >x\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=1 f() { :; }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho f() { :; }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nfor x; do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor x in; do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor x in a b\ndo :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor x\nin a\ndo :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor x in a; { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor x in a do :; done\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nfor ((;;)); do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor ((i=0;i<3;i++)) { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor ((i=0;i<3)); do :; done\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nfor ((;;)) do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor in in in; do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nfor; do :; done\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nwhile :; { :; }\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nfor do do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x\nin\nesac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in a) ;; b) :; esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in (a|b) :;& c) ;;& esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in a) esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in esac) ;; esac\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ncase x in (esac) ;; esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in a) ;; ;; esac\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ncase x in a b) ;; esac\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ncase in in in) ;; esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=$(case a in a) echo;; esac)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in ) ;; esac\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ncase x in a) echo }; esac\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncase x in\n@(a|b)) ;;\nesac\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ a ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a b ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ -z $a ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ ! -f x || (a < b) ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a =~ ^(x| y)+$ ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a =~ a|b ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a =~ ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ a == @(x|y) ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a = b= ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a -eq ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ a && ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ a ]] ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[\na\n]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ a ==\nb ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ -n\na ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[ -n ]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ $a -nt $b ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a; ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ == ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ -n == ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a == b c ]]\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ (a) && ! (b) ]]\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n[[ a > b ]] >x\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=$(then)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nx=$(fi)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nx=`then`\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho \"$(echo \")\")\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho '\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho \"\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho `\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho $(\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho ${\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho )\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho a(b)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho @(a)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho a=(1)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na=(1 2\n# c\n [3]=4)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na+=(x)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na=(;)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na=(|)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ndeclare -a a=(1)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nlocal a=(1)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nexport a=(x)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na[1 + 2]=3\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho a[1\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho \"${x:-'}\"\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho \"${x#'}'}\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho ${x:-'}'}\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho ${x/a/\"}\"}\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho \"${x:-\"y\"}\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho $'a\\'b'\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho $\"a\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho ${#x[@]} ${!y*} $# $$ $\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ndiff <(sort a) >(cat)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho a#b # c (\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho a \\\n b\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nec\\\nho a\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho \\\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na |\n\nb\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na &&\n b\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na\n&& b\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na |\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na &&\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n| a\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n; a\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na ;; b\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na & ;\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\na & b &\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na;\n;\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n! a\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n!\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n! ! a\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na | ! b\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ntime\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ntime -p a | b\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n! time a\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na &>x 2>&1 >>y <<<z\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n{fd}>x echo\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n2>x\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n>\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\necho >;\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n> x if\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na=1 if\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=1; then\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ncoproc a\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncoproc n { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncoproc { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\necho if then fi done }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n\\then\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n'fi'\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\neval \"then\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n((x = a[0] > 1 ? 2 : 3))\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n(( x ) )\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif ((1)) then :; fi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif (:) then :; fi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif [[ a ]] then :; fi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nwhile (( i-- )) do :; done\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif ! { a && { b; }; }; then\n  :\nfi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\na()(\n :\n)\nb() { :; }\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<E\nthen\nE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<'E'\n$(\nE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<-E\n\tfi\n\tE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<E\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<E\nx\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat << E | a\nx\nE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<A <<B\n)\nA\n(\nB\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=$(cat <<E\n'\nE\n)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nx=\"$(cat <<E\n)\"\nE\n)\"\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<\nx\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nif :; then cat <<E\nfi\nE\nfi\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<E &&\nx\nE\n:\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncommand declare a=(1)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nbuiltin declare a=(1)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\nx=1 declare a=(1)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n>f declare a=(1)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\neval x a=(1)\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ntrap 'command rm x' 0\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ntype command\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncommand -v builtin\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nelse\\\n\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\n[[ a ]]\\\n\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n{ ( : ) }\\\n\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif :; then :; fi\\\n\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\neval< x a=(1)\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ntime&\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\n!& ! a\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif :; then cat <<E\nfi\\\nE\nfi\n",
+   "clean": false
+  },
+  {
+   "src": "#!/bin/bash\ncat <<E\na\\\nE\nE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\ncat <<'E'\nfi\\\nE\n",
+   "clean": true
+  },
+  {
+   "src": "#!/bin/bash\nif :; then cat <<E\nx\\\\\nE\nfi\n",
+   "clean": true
+  }
+ ]
+}

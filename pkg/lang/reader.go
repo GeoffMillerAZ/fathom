@@ -382,6 +382,13 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		if syntax.Positions == nil {
 			syntax = extractor.ReadNativeSyntax(ex.Extractor, res.Dialect, path, f.Src, err)
 		}
+		if res.Dialect == "bash" && syntax.Positions != nil {
+			// The pinned grammar's verdict is not bash's (extractor.BashSyntax).
+			var unknown string
+			if syntax, unknown = extractor.BashSyntax(f.Src); unknown != "" {
+				res.Notes = append(res.Notes, "shell-syntax-unknown: "+unknown)
+			}
+		}
 		res.fillSyntax(syntax)
 	}
 	if res.Dialect == "bash" {

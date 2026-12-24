@@ -1,0 +1,385 @@
+{
+ "files_by_project": {
+  "acmesh-official/acme.sh": 310,
+  "astral-sh/ruff": 16,
+  "bats-core/bats-core": 69,
+  "cli/cli": 32,
+  "docker/build-push-action": 3,
+  "nvm-sh/nvm": 556,
+  "prometheus/prometheus": 18,
+  "pyenv/pyenv": 66,
+  "rust-lang/rustup": 11
+ },
+ "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+ "projects": {
+  "acmesh-official/acme.sh": "f5e0d74f8472e1088ee9c9b116da1e1ef609fe75",
+  "astral-sh/ruff": "c43b2afd786a3169a2dae50238f41932bfa81474",
+  "bats-core/bats-core": "76427d91811320feb57b36edb6107ef6791af692",
+  "cli/cli": "0c8853fe5d5b5ec65e967daaf026b1f8ea130771",
+  "docker/build-push-action": "37a9a50a6e0ab3f85e96699f7746522ae80dce0c",
+  "nvm-sh/nvm": "f31a1667db309181d917379ddd29ef496903fabb",
+  "prometheus/prometheus": "3633f9285bfd15eb22404b45e8875e5a92dae9fa",
+  "pyenv/pyenv": "5d0b59c65816bf2b7b533ad984634a943c78bbb5",
+  "rust-lang/rustup": "8a5817139a439da992c1e28a65fb3fd94352dae0"
+ },
+ "rows_sha256": "9a75279763be6450df6b896387f13ff145ea018575583ab9bf21b0cc06dbbf37",
+ "seeded_by_mutation": {
+  "double-done": 72,
+  "drop-brace": 112,
+  "drop-done": 38,
+  "drop-esac": 32,
+  "drop-fi": 41,
+  "empty-function": 72,
+  "empty-loop": 72,
+  "empty-test": 72,
+  "empty-then": 58,
+  "lone-brace": 72,
+  "lone-done": 72,
+  "lone-fi": 72,
+  "lone-then": 151,
+  "open-quote": 72,
+  "open-substitution": 72
+ },
+ "summary": {
+  "after": {
+   "bash_rejects": 1,
+   "bash_rejects_read_clean": 0,
+   "seeded": 1080,
+   "seeded_not_clean": 1080,
+   "valid": 1080,
+   "valid_not_clean": 0
+  },
+  "before": {
+   "bash_rejects": 1,
+   "bash_rejects_read_clean": 0,
+   "seeded": 1080,
+   "seeded_not_clean": 380,
+   "valid": 1080,
+   "valid_not_clean": 23
+  }
+ },
+ "valid_not_clean": [
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 2174
+   },
+   "path": "acme.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 516
+   },
+   "path": "deploy/synology_dsm.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 184
+   },
+   "path": "deploy/truenas_websocat.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 105
+   },
+   "path": "deploy/windows_rdp.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 765
+   },
+   "path": "dnsapi/dns_baidu.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 70
+   },
+   "path": "dnsapi/dns_edgedns.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 179
+   },
+   "path": "dnsapi/dns_schlundtech.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 16
+   },
+   "path": "dnsapi/dns_servercow.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 218
+   },
+   "path": "dnsapi/dns_simply.sh",
+   "project": "acmesh-official/acme.sh"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 93
+   },
+   "path": "libexec/bats-core/bats-format-junit",
+   "project": "bats-core/bats-core"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 103
+   },
+   "path": "libexec/bats-core/bats-gather-tests",
+   "project": "bats-core/bats-core"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 19
+   },
+   "path": "libexec/bats-core/bats-preprocess",
+   "project": "bats-core/bats-core"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 18
+   },
+   "path": "run-evals",
+   "project": "cli/cli"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 1
+   },
+   "path": "nvm.sh",
+   "project": "nvm-sh/nvm"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 35
+   },
+   "path": "test/fast/Unit tests/nvm debug does not let npm load the project npmrc",
+   "project": "nvm-sh/nvm"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 29
+   },
+   "path": "test/fast/Unit tests/nvm install passes explicit make jobs",
+   "project": "nvm-sh/nvm"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 42
+   },
+   "path": "test/fast/Unit tests/nvm_die_on_prefix forwards the resolved version",
+   "project": "nvm-sh/nvm"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 52
+   },
+   "path": "test/fast/Unit tests/nvm_ls_remote LTS codename control characters",
+   "project": "nvm-sh/nvm"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 88
+   },
+   "path": "test/install_script/nvm_install_profile_commented",
+   "project": "nvm-sh/nvm"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 87
+   },
+   "path": "libexec/pyenv-rehash",
+   "project": "pyenv/pyenv"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 44
+   },
+   "path": "pyenv.d/rehash/conda.bash",
+   "project": "pyenv/pyenv"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 325
+   },
+   "path": "tools/bench/bench.sh",
+   "project": "pyenv/pyenv"
+  },
+  {
+   "after": {
+    "checked": true,
+    "clean": true,
+    "line": null
+   },
+   "before": {
+    "checked": true,
+    "clean": false,
+    "line": 723
+   },
+   "path": "rustup-init.sh",
+   "project": "rust-lang/rustup"
+  }
+ ]
+}
