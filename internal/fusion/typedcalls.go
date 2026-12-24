@@ -783,6 +783,9 @@ type typedRun struct {
 	policy            func(rel string) bool
 	// skips names every package the run skipped, by reason (EW-81).
 	skips typedSkipTally
+	// tables holds the package variables that hold functions, of every
+	// module loaded so far (functionTableEdges).
+	tables map[string]bool
 	// rootPackages are the package paths the root module's load produced
 	// (nil until it ran): a nested module calling into the root module
 	// through a replace directive reaches first-party code.
@@ -831,6 +834,11 @@ func (r *typedRun) enrichModule(m goModule, fset *token.FileSet, pkgs []*package
 		globalCandidates = append(globalCandidates, gatherCandidates(pkg.Types)...)
 	}
 
+	if r.tables == nil {
+		r.tables = map[string]bool{}
+	}
+	functionTableEdges(serviceID, repoPath, fset, pkgs, firstParty, allowed, r.tables)
+
 	for _, pkg := range pkgs {
 		if onTypedPassPackage != nil {
 			onTypedPassPackage(pkg.ID)
@@ -862,7 +870,7 @@ func (r *typedRun) enrichModule(m goModule, fset *token.FileSet, pkgs []*package
 			}
 			continue
 		}
-		hash, hashErr := packageContentHash(repoPath, pkg)
+		hash, hashErr := packageContentHash(repoPath, pkg, usedTables(serviceID, repoPath, fset, pkg, r.tables)...)
 		if hashErr != nil {
 			report.PackagesFailed++
 			continue
@@ -909,7 +917,7 @@ func (r *typedRun) enrichModule(m goModule, fset *token.FileSet, pkgs []*package
 					continue // ignored file within a partially allowed package
 				}
 			}
-			fr := resolveFileEdges(serviceID, repoPath, fset, file, pkg, firstParty, candidates, allowed)
+			fr := resolveFileEdges(serviceID, repoPath, fset, file, pkg, firstParty, candidates, allowed, r.tables)
 			edges = append(edges, fr.edges...)
 			report.EdgesDroppedOutOfScope += fr.droppedOutOfScope
 			for _, f := range fr.droppedSample {
@@ -1100,6 +1108,7 @@ func resolveFileEdges(
 	firstParty *typedFirstParty,
 	candidates []*types.Named,
 	allowed map[string]bool,
+	tables map[string]bool,
 ) fileEdgeResult {
 	var edges []core.Edge
 	var droppedOutOfScope int
@@ -1511,6 +1520,7 @@ func resolveFileEdges(
 		}
 		fromFile := repoRelSlash(repoPath, goSourcePosition(fset, repoPath, fn.Pos()).Filename)
 		walk(fn.Body, callerKey, fromFile)
+		edges = append(edges, tableReadEdges(serviceID, repoPath, fset, info, fn.Body, callerKey, fromFile, tables)...)
 		sig, _ := callerFn.Type().(*types.Signature)
 		addConversions(fn.Body, sig, callerKey, fromFile)
 	}
@@ -1791,13 +1801,16 @@ func concreteMethod(mset *types.MethodSet, from *types.Package, methodName strin
 // (goSourcePosition), so a goyacc file stays in scope; rows written before
 // it lack edges from and into such a file, and its unresolved markers carry
 // the directive's line.
-const TypedEdgeEpoch = "9"
+// Epoch 10: a function that uses a package variable holding functions gets
+// a func-value edge to it (functiontables.go); rows written before it lead
+// nowhere into such a table.
+const TypedEdgeEpoch = "10"
 
 // packageContentHash hashes pkg's compiled Go files by repo-relative path +
 // content, sorted, under the TypedEdgeEpoch salt — the per-package cache
-// key. Repo-relative (not absolute) paths keep the cache portable across
+// key. tables (usedTables) is mixed in when non-empty. Repo-relative (not absolute) paths keep the cache portable across
 // machines/worktrees (ADR-017).
-func packageContentHash(repoPath string, pkg *packages.Package) (string, error) {
+func packageContentHash(repoPath string, pkg *packages.Package, tables ...string) (string, error) {
 	files := append([]string(nil), pkg.CompiledGoFiles...)
 	sort.Strings(files)
 	h := sha256.New()
@@ -1813,6 +1826,10 @@ func packageContentHash(repoPath string, pkg *packages.Package) (string, error) 
 		h.Write([]byte(repoRelSlash(repoPath, f)))
 		h.Write([]byte{0})
 		h.Write(data)
+		h.Write([]byte{0})
+	}
+	for _, key := range tables {
+		h.Write([]byte("table:" + key))
 		h.Write([]byte{0})
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
