@@ -33,7 +33,7 @@ func TestGoToolchainImportResolution(t *testing.T) {
 		{name: "required prefix", manifest: goDirectiveModule + "require net v1.0.0\n", operand: "net/http", want: deps.ResolvedExternal, unknown: deps.UnknownExternalUnpinned},
 		{name: "unrelated replacement", manifest: goDirectiveModule + "replace other.example/lib => ./replacement\n", operand: "net/http", want: deps.ResolvedRuntime},
 		{name: "replacement prefix", manifest: goDirectiveModule + "replace net => ./replacement\n", operand: "net/http", unknown: deps.UnknownUnresolvedAlias},
-		{name: "workspace", manifest: goDirectiveModule, operand: "net/http", extra: fstest.MapFS{"go.work": {Data: []byte("go 1.26\nuse .\n")}}, unknown: deps.UnknownUnresolvedAlias},
+		{name: "workspace", manifest: goDirectiveModule, operand: "net/http", extra: fstest.MapFS{"go.work": {Data: []byte("go 1.26\nuse .\n")}}, want: deps.ResolvedRuntime},
 		{name: "vendor", manifest: goDirectiveModule, operand: "net/http", extra: fstest.MapFS{"vendor/modules.txt": {}}, unknown: deps.UnknownUnresolvedAlias},
 		{name: "unknown directive", manifest: goDirectiveModule + "future net\n", operand: "net/http", unknown: deps.UnknownUnresolvedAlias},
 		{name: "malformed module", manifest: "module\n", operand: "net/http", unknown: deps.UnknownUnresolvedAlias},

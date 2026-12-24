@@ -50,9 +50,9 @@ func TestGoImportTargetConditionalSources(t *testing.T) {
 		{name: "directory limit", limit: true, wantStops: []goConstraintStop{{deps.UnknownReadLimit, "target", 0}, alias}},
 		{name: "conditional only", files: map[string]string{"target/a_base.go": "//go:build windows\n\npackage target\n"}, wantStops: []goConstraintStop{unsupported("target/a_base.go"), alias}},
 		{name: "conditional file fixes the baseline clause", files: map[string]string{"target/a_base.go": "//go:build windows\n\npackage first\n", "target/z.go": "package target\n"}, wantStops: []goConstraintStop{unsupported("target/a_base.go"), unsupported("target/z.go"), alias}},
-		{name: "workspace build comment", workspace: true, files: map[string]string{"target/z.go": "//go:build windows\n\npackage target\n"}, wantStops: []goConstraintStop{alias}},
-		{name: "workspace platform filename", workspace: true, files: map[string]string{"target/z_linux.go": "package target\n"}, wantStops: []goConstraintStop{alias}},
-		{name: "workspace cgo import", workspace: true, files: map[string]string{"target/z.go": "package target\nimport \"C\"\n"}, wantStops: []goConstraintStop{alias}},
+		{name: "workspace build comment", workspace: true, files: map[string]string{"target/z.go": "//go:build windows\n\npackage target\n"}, wantEdge: true},
+		{name: "workspace platform filename", workspace: true, files: map[string]string{"target/z_linux.go": "package target\n"}, wantEdge: true},
+		{name: "workspace cgo import", workspace: true, files: map[string]string{"target/z.go": "package target\nimport \"C\"\n"}, wantEdge: true},
 		{name: "conditional sibling", files: map[string]string{"sibling_windows.go": "package importer\n", "target/z_linux.go": "package target\n"}, wantEdge: true, wantStops: []goConstraintStop{unsupported("sibling_windows.go")}},
 	}
 	reader, err := deps.New(deps.TrustUnmeasured("go"))

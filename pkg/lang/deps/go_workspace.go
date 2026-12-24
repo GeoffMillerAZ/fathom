@@ -3,12 +3,14 @@ package deps
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"path"
 	"strings"
 
 	goversion "go/version"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
+	"golang.org/x/mod/semver"
 )
 
 // A workspace is usable only when its entire module map is inspectable.
@@ -16,6 +18,13 @@ import (
 type goWorkspace struct {
 	modules   map[string]string
 	manifests []string
+	// What the used modules say about modules outside the workspace.
+	requires map[string]string         // module path -> highest required version
+	altered  map[string]bool           // module path named by a replace or exclude
+	sums     map[module.Version]string // source pins
+	graph    map[module.Version]string // /go.mod pins
+	unread   bool                      // a checksum file exists but says nothing
+	legacy   bool                      // a used module's requirements can omit part of its graph
 }
 
 func (g goRead) workspace(name string, cfg *goConfig) *goWorkspace {
@@ -35,7 +44,11 @@ func (g goRead) workspace(name string, cfg *goConfig) *goWorkspace {
 	if work.Go != nil {
 		workVersion = "go" + work.Go.Version
 	}
-	model := &goWorkspace{modules: make(map[string]string, len(work.Use))}
+	model := &goWorkspace{modules: make(map[string]string, len(work.Use)), requires: map[string]string{},
+		altered: map[string]bool{}, sums: map[module.Version]string{},
+		graph: map[module.Version]string{}}
+	// config() already records go.work.sum as an input.
+	model.addSums(g.repo, path.Join(path.Dir(name), "go.work.sum"))
 	roots := make(map[string]bool, len(work.Use))
 	replacements := make(map[module.Version]module.Version)
 	for _, use := range work.Use {
@@ -67,6 +80,21 @@ func (g goRead) workspace(name string, cfg *goConfig) *goWorkspace {
 		}
 		model.modules[identity] = root
 		model.manifests = append(model.manifests, path.Join(root, "go.mod"))
+		if sum := path.Join(root, "go.sum"); model.addSums(g.repo, sum) {
+			model.manifests = append(model.manifests, sum)
+		}
+		if len(manifest.Require) != 0 &&
+			(manifest.Go == nil || goversion.Compare("go"+manifest.Go.Version, "go1.17") < 0) {
+			model.legacy = true
+		}
+		for _, require := range manifest.Require {
+			if semver.Compare(require.Mod.Version, model.requires[require.Mod.Path]) > 0 {
+				model.requires[require.Mod.Path] = require.Mod.Version
+			}
+		}
+		for _, exclude := range manifest.Exclude {
+			model.altered[exclude.Mod.Path] = true
+		}
 		for _, replace := range manifest.Replace {
 			target := replace.New
 			if target.Version == "" {
@@ -83,6 +111,7 @@ func (g goRead) workspace(name string, cfg *goConfig) *goWorkspace {
 				return nil
 			}
 			replacements[replace.Old] = target
+			model.altered[replace.Old.Path] = true
 		}
 	}
 	if !roots[cfg.dir] || model.modules[cfg.manifest.Module.Mod.Path] != cfg.dir {
@@ -113,10 +142,30 @@ func (g goRead) workspaceUseDir(at, operand string) (string, bool) {
 	return at, true
 }
 
+// addSums records the pins of one checksum file and reports whether it was
+// read. A file that is present and unreadable leaves every version unknown.
+func (w *goWorkspace) addSums(repo repositoryFS, name string) bool {
+	if _, err := repo.Stat(name); errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	body, code := readSource(repo, name)
+	payloads, manifests := goModuleSums(body)
+	if code != "" || payloads == nil {
+		w.unread = true
+		return false
+	}
+	maps.Copy(w.sums, payloads)
+	maps.Copy(w.graph, manifests)
+	return true
+}
+
 func (g goRead) resolveWorkspaceImport(cfg *goConfig, work *goWorkspace, fromDir, raw string, line int) {
 	refuse := func() { g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile) }
-	first, _, _ := strings.Cut(raw, "/")
-	if !strings.Contains(first, ".") {
+	// The standard library wins over a dotless workspace module.
+	if g.resolveRuntimeImport(cfg.manifest, raw, line) {
+		return
+	}
+	if first, _, _ := strings.Cut(raw, "/"); !strings.Contains(first, ".") {
 		refuse()
 		return
 	}
@@ -132,11 +181,50 @@ func (g goRead) resolveWorkspaceImport(cfg *goConfig, work *goWorkspace, fromDir
 		}
 		root, suffix = candidate, s
 	}
-	if root == "" || !goInternalImportVisible(cfg, fromDir, raw) {
+	if !goInternalImportVisible(cfg, fromDir, raw) {
 		refuse()
 		return
 	}
+	var required []module.Version
+	for name, version := range work.requires {
+		if _, used := work.modules[name]; used {
+			continue
+		}
+		if _, covers := importSuffix(raw, name); covers {
+			required = append(required, module.Version{Path: name, Version: version})
+		}
+	}
 	target := path.Join(root, suffix)
+	if root != "" && len(required) != 0 {
+		// Both may hold the package, which Go rejects as ambiguous. A missing
+		// directory leaves the requirement as the only supplier.
+		if _, err := g.repo.Stat(target); !errors.Is(err, fs.ErrNotExist) {
+			refuse()
+			return
+		}
+		root = ""
+	}
+	if root == "" {
+		if !work.pinned(required) {
+			refuse()
+			return
+		}
+		// With two covering modules the supplier is not known, so name neither.
+		to, version := "go:"+raw, ""
+		if len(required) == 1 {
+			to, version = "go:"+required[0].Path+"+"+raw, required[0].Version
+		}
+		g.edge(KindImport, raw, to, ResolvedExternal, version, line)
+		return
+	}
+	// The importer's own module binds as it does without the workspace, which
+	// reports a conditional file as a stop and keeps the edge.
+	if root == cfg.dir {
+		if target == fromDir || !g.withinPackage(root, target) || !g.bindImportTarget(target, raw, line) {
+			refuse()
+		}
+		return
+	}
 	scratch := newResult(g.out.Path, "go")
 	probe := goRead{ctx: g.ctx, repo: g.repo, out: &scratch}
 	if target == fromDir || !probe.withinPackage(root, target) ||
@@ -145,4 +233,26 @@ func (g goRead) resolveWorkspaceImport(cfg *goConfig, work *goWorkspace, fromDir
 		return
 	}
 	g.edge(KindImport, raw, target, ResolvedDirectory, "", line)
+}
+
+// pinned reports whether every covering module has a known selected version.
+// A dependency's own manifest can still raise a version without a trace here.
+func (w *goWorkspace) pinned(required []module.Version) bool {
+	if len(required) == 0 || w.legacy || w.unread {
+		return false
+	}
+	for _, m := range required {
+		if _, pinned := w.sums[m]; !pinned || w.altered[m.Path] {
+			return false
+		}
+		// A pin for a later version means the graph may select it.
+		for _, pins := range []map[module.Version]string{w.sums, w.graph} {
+			for other := range pins {
+				if other.Path == m.Path && semver.Compare(other.Version, m.Version) > 0 {
+					return false
+				}
+			}
+		}
+	}
+	return true
 }
