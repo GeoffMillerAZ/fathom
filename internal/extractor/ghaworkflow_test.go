@@ -84,6 +84,8 @@ func TestWorkflowStructureCases(t *testing.T) {
 		{"jobs list", "", "on: push\njobs: [a]\n", 1},
 		{"no steps", "", job, 1},
 		{"no runs-on", "", "on: push\njobs:\n  a:\n    steps:\n      - run: x\n", 1},
+		{"empty needs", "", job + "    needs: []\n    steps:\n      - run: x\n", 0},
+		{"with on a job of steps", "", job + "    with: {a: b}\n    steps:\n      - run: x\n", 1},
 		{"unknown keys", "", "zz: 1\n" + job + "    zz: 1\n    steps:\n      - run: x\n", 2},
 		{"new keys", "", "cache-mode: x\n" + job + "    concurrency: {group: g, queue: max}\n    steps:\n      - parallel:\n          - run: x\n      - run: y\n        background: true\n      - wait-all:\n", 0},
 		{"recursive alias", "", "on: push\njobs:\n  a:\n    runs-on: x\n    steps: &s\n      - parallel: *s\n", -1},

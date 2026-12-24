@@ -228,6 +228,15 @@ func (s *ghaStructure) list(n *yaml.Node, mayEmpty bool, rule ghaRule) {
 
 func ghaStrings(s *ghaStructure, n *yaml.Node) { s.list(n, false, ghaString) }
 
+// ghaNeeds is one job name or a list of them. GitHub's workflow schema accepts
+// an empty list, which actionlint rejects.
+func ghaNeeds(s *ghaStructure, n *yaml.Node) {
+	if n.Kind == yaml.SequenceNode && len(n.Content) == 0 {
+		return
+	}
+	ghaStringOrStrings(s, n)
+}
+
 func ghaStringOrStrings(s *ghaStructure, n *yaml.Node) {
 	if n.Kind == yaml.ScalarNode {
 		ghaString(s, n)
@@ -441,7 +450,7 @@ func (s *ghaStructure) snapshot(n *yaml.Node) {
 
 func (s *ghaStructure) job(n *yaml.Node) {
 	seen := s.section(n, ghaNonEmpty, ghaExact, map[string]ghaRule{
-		"name": ghaText, "needs": ghaStringOrStrings, "runs-on": (*ghaStructure).runsOn,
+		"name": ghaText, "needs": ghaNeeds, "runs-on": (*ghaStructure).runsOn,
 		"permissions": (*ghaStructure).permissions, "environment": (*ghaStructure).environment,
 		"concurrency": (*ghaStructure).concurrency, "env": (*ghaStructure).env,
 		"defaults": (*ghaStructure).defaults, "if": ghaString,

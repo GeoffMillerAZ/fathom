@@ -49,6 +49,8 @@ go run ./calibration/oracles/lang-library/lp2-85 -actionlint <actionlint> -check
 
 ## Beyond actionlint
 
+The check accepts an empty `needs` list, because GitHub's published workflow schema (`workflow-v1.0.json` in actions/languageservices) allows a list of any length. actionlint rejects it. This changed after the reading. The 500 cases of the test were run again and all read not clean. The 500 mutants of the audited workflows were not run again.
+
 The check accepts `queue`, `cache-mode` and the step keys `parallel`, `background`, `wait`, `wait-all` and `cancel`.
 
 ## Misses

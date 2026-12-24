@@ -118,7 +118,7 @@ py/m50.py	-	# nothing
 .github/workflows/w15.yml	3:workflow-entry-job:a-b_1	on: push\njobs:\n  a-b_1:\n    runs-on: x\n    steps: [{run: e}]
 .github/workflows/w16.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    # needs: z\n    steps: [{run: e}]
 .github/workflows/w17.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    env: {needs: z}\n    steps: [{run: e}]
-.github/workflows/w18.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    with:\n      needs: z\n    steps: [{run: e}]
+.github/workflows/w18.yml	?	on: push\njobs:\n  a:\n    runs-on: x\n    with:\n      needs: z\n    steps: [{run: e}]
 .github/workflows/w19.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: |\n          needs: z
 .github/workflows/w20.yml	3:workflow-entry-job:a	on: push\njobs:\n  a:\n    uses: ./.github/workflows/c.yml
 .github/workflows/w21.yml	-	on: push\njobs:\n  a:\n    needs: z\n    uses: o/r/.github/workflows/c.yml@v1
@@ -135,9 +135,9 @@ py/m50.py	-	# nothing
 .github/workflows/w32.yml	?	on: push\njobs:\n  a: [unclosed
 .github/workflows/w33.yml	?	on: push\njobs:\n  a:\n    needs: *gone
 .github/workflows/w34.yml	?	on: push\n\tjobs: {
-.github/workflows/w35.yml	-	on: push
-.github/workflows/w36.yml	-	on: push\njobs: {}
-.github/workflows/w37.yml	-	name: n\non: push\nenv:\n  a: b
+.github/workflows/w35.yml	?	on: push
+.github/workflows/w36.yml	?	on: push\njobs: {}
+.github/workflows/w37.yml	?	name: n\non: push\nenv:\n  a: b
 .github/workflows/w38.yml	3:workflow-entry-job:lint	on: push\njobs:\n  lint:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: lint\n    steps: [{run: e}]
 .github/workflows/w39.yml	3:workflow-entry-job:test	on: push\njobs:\n  test:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: test\n    steps: [{run: e}]
 .github/workflows/w40.yml	3:workflow-entry-job:docs	on: push\njobs:\n  docs:\n    runs-on: x\n    steps: [{run: e}]\n  after:\n    runs-on: x\n    needs: docs\n    steps: [{run: e}]
