@@ -5,7 +5,7 @@
       "kind": "IAMPolicy",
       "package": "basic",
       "line": 1,
-      "end_line": 29,
+      "end_line": 32,
       "signature": "2012-10-17",
       "tier": "verified"
     },
@@ -14,7 +14,7 @@
       "kind": "IAMStatement",
       "package": "basic",
       "line": 5,
-      "end_line": 9,
+      "end_line": 10,
       "signature": "Allow",
       "calls": [
         "arn:aws:s3:::example-bucket/*",
@@ -28,7 +28,7 @@
       "kind": "IAMStatement",
       "package": "basic",
       "line": 11,
-      "end_line": 15,
+      "end_line": 16,
       "signature": "Allow",
       "calls": [
         "arn:aws:s3:::example-bucket",
@@ -41,7 +41,7 @@
       "kind": "IAMStatement",
       "package": "basic",
       "line": 17,
-      "end_line": 23,
+      "end_line": 24,
       "signature": "Deny",
       "calls": [
         "*",
@@ -55,7 +55,7 @@
       "kind": "IAMStatement",
       "package": "basic",
       "line": 25,
-      "end_line": 29,
+      "end_line": 30,
       "signature": "Allow",
       "calls": [
         "arn:aws:iam::123456789012:role/reader",

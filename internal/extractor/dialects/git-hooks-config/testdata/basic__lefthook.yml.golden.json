@@ -2,7 +2,7 @@
   "symbols": [
     { "name": "pre-commit", "kind": "LefthookHook", "package": "lefthook", "line": 21, "end_line": 37, "tier": "verified" },
     { "name": "lint", "kind": "LefthookCommand", "package": "lefthook", "line": 24, "end_line": 26, "signature": "npx eslint {staged_files}", "tier": "verified" },
-    { "name": "fmt:go", "kind": "LefthookCommand", "package": "lefthook", "line": 27, "end_line": 29, "signature": "gofmt -l {staged_files}\ngo vet ./...\n", "tier": "verified" },
+    { "name": "fmt:go", "kind": "LefthookCommand", "package": "lefthook", "line": 27, "end_line": 31, "signature": "gofmt -l {staged_files}\ngo vet ./...\n", "tier": "verified" },
     { "name": "todo", "kind": "LefthookCommand", "package": "lefthook", "line": 32, "end_line": 32, "tier": "verified" },
     { "name": "check-size.sh", "kind": "LefthookScript", "package": "lefthook", "line": 34, "end_line": 35, "signature": "bash", "tier": "verified" },
     { "name": "good_job.js", "kind": "LefthookScript", "package": "lefthook", "line": 36, "end_line": 37, "signature": "node", "tier": "verified" },

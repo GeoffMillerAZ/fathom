@@ -5,7 +5,7 @@
       "kind": "GrafanaDashboard",
       "package": "v2",
       "line": 1,
-      "end_line": 21,
+      "end_line": 23,
       "signature": "title=Payments (v2)",
       "tier": "verified"
     },
@@ -14,7 +14,7 @@
       "kind": "GrafanaPanel",
       "package": "v2",
       "line": 8,
-      "end_line": 15,
+      "end_line": 18,
       "signature": "title=Payment rate",
       "tier": "verified"
     },

@@ -5,7 +5,7 @@
       "kind": "OpenAPIDocument",
       "package": "petstore",
       "line": 1,
-      "end_line": 26,
+      "end_line": 29,
       "signature": "3.1.0",
       "tier": "verified"
     },
@@ -14,7 +14,7 @@
       "kind": "OpenAPIOperation",
       "package": "petstore",
       "line": 6,
-      "end_line": 11,
+      "end_line": 14,
       "signature": "getItem",
       "calls": [
         "Item"

@@ -5,7 +5,7 @@
       "kind": "GrafanaDashboard",
       "package": "wrapped",
       "line": 1,
-      "end_line": 12,
+      "end_line": 13,
       "signature": "title=Wrapped",
       "tier": "verified"
     },

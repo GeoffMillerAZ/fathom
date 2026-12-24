@@ -88,7 +88,7 @@
       "kind": "ArgoTemplate",
       "package": "workflow-steps",
       "line": 30,
-      "end_line": 37,
+      "end_line": 38,
       "signature": "registry.example.com/tools/tester:2.3",
       "tier": "verified"
     },
@@ -97,7 +97,7 @@
       "kind": "ArgoContainer",
       "package": "workflow-steps",
       "line": 34,
-      "end_line": 37,
+      "end_line": 38,
       "tier": "verified"
     },
     {

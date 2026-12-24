@@ -5,7 +5,7 @@
       "kind": "GrafanaDashboard",
       "package": "legacy-rows",
       "line": 1,
-      "end_line": 15,
+      "end_line": 16,
       "signature": "title=Legacy / Rows",
       "tier": "verified"
     },
@@ -14,7 +14,7 @@
       "kind": "GrafanaRow",
       "package": "legacy-rows",
       "line": 6,
-      "end_line": 11,
+      "end_line": 13,
       "signature": "title=Queries",
       "tier": "verified"
     },

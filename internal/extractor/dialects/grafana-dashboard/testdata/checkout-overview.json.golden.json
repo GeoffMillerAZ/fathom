@@ -5,7 +5,7 @@
       "kind": "GrafanaDashboard",
       "package": "checkout-overview",
       "line": 1,
-      "end_line": 48,
+      "end_line": 51,
       "signature": "title=Checkout / Overview",
       "tier": "verified"
     },
@@ -62,7 +62,7 @@
       "kind": "GrafanaRow",
       "package": "checkout-overview",
       "line": 22,
-      "end_line": 30,
+      "end_line": 34,
       "signature": "title=Requests",
       "tier": "verified"
     },
@@ -71,7 +71,7 @@
       "kind": "GrafanaPanel",
       "package": "checkout-overview",
       "line": 25,
-      "end_line": 30,
+      "end_line": 32,
       "signature": "type=timeseries; title=Request rate",
       "calls": [
         "datasource",
@@ -84,7 +84,7 @@
       "kind": "GrafanaPanel",
       "package": "checkout-overview",
       "line": 35,
-      "end_line": 39,
+      "end_line": 40,
       "signature": "type=stat; title=Errors",
       "calls": [
         "job"
@@ -96,7 +96,7 @@
       "kind": "GrafanaPanel",
       "package": "checkout-overview",
       "line": 41,
-      "end_line": 44,
+      "end_line": 45,
       "signature": "type=logs; title=Logs",
       "tier": "verified"
     },
@@ -105,7 +105,7 @@
       "kind": "GrafanaPanel",
       "package": "checkout-overview",
       "line": 46,
-      "end_line": 48,
+      "end_line": 49,
       "calls": [
         "lib-latency"
       ],
