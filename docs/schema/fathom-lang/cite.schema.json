@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/cite.schema.json",
+  "title": "fathom-lang cite document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Cited"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "claims"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Cited": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "defines",
+            "encloses",
+            "imports"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "ground": {
+          "enum": [
+            "symbol",
+            "arc",
+            "absent",
+            "not-vouched",
+            "unread-file",
+            "misread",
+            "several-of-key",
+            "span-unknown",
+            "fingerprint-unknown",
+            "not-a-definition",
+            "implied-arc",
+            "directory-arc",
+            "unresolved-arc",
+            "external-target"
+          ]
+        },
+        "evidence_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
+        }
+      },
+      "required": [
+        "kind",
+        "subject",
+        "answer",
+        "ground",
+        "coverage"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "answer": {
+              "const": "yes"
+            },
+            "ground": {
+              "enum": [
+                "symbol",
+                "arc"
+              ]
+            }
+          },
+          "type": "object",
+          "required": [
+            "answer",
+            "ground"
+          ]
+        },
+        {
+          "properties": {
+            "answer": {
+              "const": "no"
+            },
+            "ground": {
+              "enum": [
+                "absent"
+              ]
+            },
+            "coverage": {
+              "properties": {
+                "state": {
+                  "const": "vouched"
+                }
+              },
+              "type": "object",
+              "required": [
+                "state"
+              ]
+            }
+          },
+          "type": "object",
+          "required": [
+            "answer",
+            "ground",
+            "coverage"
+          ]
+        },
+        {
+          "properties": {
+            "answer": {
+              "const": "unknown"
+            },
+            "ground": {
+              "enum": [
+                "not-vouched",
+                "unread-file",
+                "misread",
+                "several-of-key",
+                "span-unknown",
+                "fingerprint-unknown",
+                "not-a-definition",
+                "implied-arc",
+                "directory-arc",
+                "unresolved-arc",
+                "external-target"
+              ]
+            }
+          },
+          "type": "object",
+          "required": [
+            "answer",
+            "ground"
+          ]
+        }
+      ]
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "file",
+            "unit",
+            "tree"
+          ]
+        },
+        "family": {
+          "enum": [
+            "symbols",
+            "import"
+          ]
+        },
+        "state": {
+          "enum": [
+            "vouched",
+            "partial",
+            "unvouched"
+          ]
+        },
+        "grounds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "scope",
+        "family",
+        "state",
+        "grounds"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

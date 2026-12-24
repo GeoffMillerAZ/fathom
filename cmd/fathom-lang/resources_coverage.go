@@ -69,8 +69,9 @@ func resourceErrorGround(text string) coverage.Code {
 }
 
 // factsCoverage records every resource row, every path the tree read skipped and every file factsResources passes
-// over. A skipped path that has a row was read by the resource reader, so its row speaks for it.
-func factsCoverage(files []view.FileResult, skipped []linkSkip, rows []resourceResult) []iac.ResourceCoverage {
+// over. A skipped path that has a row was read by the resource reader, so its row speaks for it. unread names the
+// files that hold a manifest no resource reader takes.
+func factsCoverage(files []view.FileResult, skipped []linkSkip, rows []resourceResult, unread []string) []iac.ResourceCoverage {
 	out := coverageByPath{}
 	for _, row := range rows {
 		out.read(row, false)
@@ -100,6 +101,9 @@ func factsCoverage(files []view.FileResult, skipped []linkSkip, rows []resourceR
 		case reason == "not-regular" || maybeResourcePath(skip.Path):
 			gap(skip.Path, coverage.ScopeFile, reason)
 		}
+	}
+	for _, name := range unread {
+		gap(name, coverage.ScopeFile, string(coverage.CodeUnclassified))
 	}
 	return out.sorted()
 }

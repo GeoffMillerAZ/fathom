@@ -3,6 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
+	"path"
+	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -44,9 +48,9 @@ func holdsK8sEnvironment(document any) bool {
 		}
 		return false
 	}
-	for _, path := range []string{"spec", "spec.template.spec", "spec.jobTemplate.spec.template.spec", "template.spec"} {
+	for _, slot := range []string{"spec", "spec.template.spec", "spec.jobTemplate.spec.template.spec", "template.spec"} {
 		pod := object
-		for _, key := range strings.Split(path, ".") {
+		for _, key := range strings.Split(slot, ".") {
 			pod, _ = pod[key].(map[string]any)
 		}
 		for _, list := range []string{"initContainers", "containers"} {
@@ -59,6 +63,43 @@ func holdsK8sEnvironment(document any) bool {
 				if !ok || container["env"] != nil || container["envFrom"] != nil {
 					return true
 				}
+			}
+		}
+	}
+	return false
+}
+
+// mayHoldJSONManifest reports whether a .json file holds a Kubernetes object at any depth. No resource reader reads
+// one. A generic-json file that does not decode may hold one too.
+func mayHoldJSONManifest(name, dialect string, src []byte) bool {
+	if !strings.EqualFold(path.Ext(name), ".json") {
+		return false
+	}
+	decoder := json.NewDecoder(bytes.NewReader(bytes.TrimPrefix(src, []byte("\ufeff"))))
+	for {
+		var document any
+		if err := decoder.Decode(&document); err != nil {
+			return dialect == "generic-json" && !errors.Is(err, io.EOF)
+		}
+		if holdsK8sObject(document) {
+			return true
+		}
+	}
+}
+
+func holdsK8sObject(value any) bool {
+	switch value := value.(type) {
+	case []any:
+		return slices.ContainsFunc(value, holdsK8sObject)
+	case map[string]any:
+		version, _ := value["apiVersion"].(string)
+		kind, _ := value["kind"].(string)
+		if version != "" && kind != "" {
+			return true
+		}
+		for _, item := range value {
+			if holdsK8sObject(item) {
+				return true
 			}
 		}
 	}

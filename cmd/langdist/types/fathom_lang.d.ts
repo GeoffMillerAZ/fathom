@@ -598,6 +598,30 @@ export interface Check_files_item {
   "syntax_errors": Check_SyntaxError[];
 }
 
+export interface Cite {
+  "claims": Cite_Cited[];
+  "schema_version": 1;
+}
+
+// Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target"]}},"required":["answer","ground"],"type":"object"}
+export interface Cite_Cited {
+  "answer": "yes" | "no" | "unknown";
+  "coverage": Cite_Coverage;
+  "evidence_line"?: number;
+  "ground": "symbol" | "arc" | "absent" | "not-vouched" | "unread-file" | "misread" | "several-of-key" | "span-unknown" | "fingerprint-unknown" | "not-a-definition" | "implied-arc" | "directory-arc" | "unresolved-arc" | "external-target";
+  "kind": "defines" | "encloses" | "imports";
+  "line"?: number;
+  "subject": string;
+  "target"?: string;
+}
+
+export interface Cite_Coverage {
+  "family": "symbols" | "import";
+  "grounds": string[];
+  "scope": "file" | "unit" | "tree";
+  "state": "vouched" | "partial" | "unvouched";
+}
+
 export interface Closure {
   "arcs": Closure_Arc[];
   "complete": boolean;

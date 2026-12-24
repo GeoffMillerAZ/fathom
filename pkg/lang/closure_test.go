@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -147,6 +148,44 @@ func TestSuperviseClosure(t *testing.T) {
 	for _, imp := range strings.Fields(string(out)) {
 		if imp != door && imp != door+"/view" && imp != "github.com/geoffmilleraz/fathom/internal/readlimit" && strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {
 			t.Errorf("pkg/lang/supervise imports %s: it is not in the allowed set", imp)
+		}
+	}
+}
+
+// LP2-79: the claim checker imports only pkg/lang, pkg/lang/iac, pkg/lang/coverage and the standard library, so
+// dependency arcs reach it as the caller's data. The door never reaches it.
+func TestClaimClosure(t *testing.T) {
+	const door = "github.com/geoffmilleraz/fathom/pkg/lang"
+	const self = door + "/claim"
+	pkgs := goListDeps(t, "./claim", self)
+	forbidden, _ := forbiddenProblems(pkgs)
+	for _, problem := range forbidden {
+		t.Error(problem)
+	}
+	allowed := map[string]bool{self: true}
+	for _, dir := range []string{".", "./iac", "./coverage"} {
+		for _, p := range goListDeps(t, dir, path.Join(door, dir)) {
+			if p.ImportPath == self {
+				t.Errorf("%s reaches pkg/lang/claim", dir)
+			}
+			allowed[p.ImportPath] = true
+		}
+	}
+	for _, p := range pkgs {
+		if !p.Standard && !allowed[p.ImportPath] {
+			t.Errorf("pkg/lang/claim reaches %s", p.ImportPath)
+		}
+	}
+	cmd := exec.Command("go", "list", "-e", "-f", "{{join .Imports \"\\n\"}}", "./claim")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("go list ./claim: %v", err)
+	}
+	direct := []string{door, door + "/iac", door + "/coverage"}
+	for _, imp := range strings.Fields(string(out)) {
+		if strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") && !slices.Contains(direct, imp) {
+			t.Errorf("pkg/lang/claim imports %s: it is not in the allowed set", imp)
 		}
 	}
 }

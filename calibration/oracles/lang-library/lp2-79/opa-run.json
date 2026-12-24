@@ -1,0 +1,110 @@
+{
+  "engine": "opa 1.21.2",
+  "files": {
+    "clean/k8s/config.yaml": "957ae098ac317819b622ba23ae90d99e8d985f65b0d5da648228d74051ec9cae",
+    "json/k8s/config.yaml": "957ae098ac317819b622ba23ae90d99e8d985f65b0d5da648228d74051ec9cae",
+    "json/k8s/other.json": "4d6bb9b17fbc9e9fe1095a08f2098b6b17e278109b790e3bd44052fec6259957",
+    "no_written_secret.rego": "e5819044d819589c864ccc4c64779a7169f8cce56330186ce33fbc1ad4bc5351",
+    "secret/k8s/config.yaml": "8f74fbeb5d03830b4eccf3c752f8d706456227203a9d044ed2a88e3b00cb5147",
+    "unread/k8s/broken.yaml": "27f2308771ad41ee4b6729941402a5cbf91a55fd833c6b26be7eacefa41e5084",
+    "unread/k8s/config.yaml": "957ae098ac317819b622ba23ae90d99e8d985f65b0d5da648228d74051ec9cae",
+    "verdict.rego": "7717bbd32bc3c559191b35eb962362ed35a71febb6c85ccf87073b517ce7b112"
+  },
+  "queries": [
+    {
+      "input_sha256": "006ae60bb96977c9dbd3be9a9f2ac88595b919fe5240e8c45b0a639d412bc8d9",
+      "query": "data.no_written_secret.deny",
+      "result": "[]"
+    },
+    {
+      "input_sha256": "87ff5bf8884f7fdc72a0648cc23906cb1fa8268dd15debab7e3e2b370b1250b4",
+      "query": "data.no_written_secret.deny",
+      "result": "[\"fail:written-kubernetes-secret\"]"
+    },
+    {
+      "input_sha256": "004ac72157627a420bfeab4c0608d2423cc353db2031020ad01861838283ce66",
+      "query": "data.no_written_secret.deny",
+      "result": "[\"unknown:resource-coverage-not-vouched\"]"
+    },
+    {
+      "input_sha256": "d5f4600fc1113288298c6672965ae327747d6e3a7da2403c0d417b689d1b3822",
+      "query": "data.no_written_secret.deny",
+      "result": "[\"unknown:resource-coverage-not-vouched\"]"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "pass:cited-families-vouched"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited(set(), {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "pass:cited-families-vouched"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([\"v\", \"w\"], {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "fail:v"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited({\"v\", \"w\"}, {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "fail:v"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited(\"v\", {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "unknown:invalid-violations"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], set(), [], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], {\"a\"}, [], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], {\"a\", \"b\"}, [{\"family\": \"a\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}, {\"family\": \"a\", \"state\": \"partial\"}], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}, {\"family\": \"b\", \"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess_cited([], {\"a\"}, [{\"family\": \"a\", \"state\": \"vouched\"}, {\"state\": \"vouched\"}], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess([], \"r\")[k]])",
+      "result": "unknown:r"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess([\"v\"], \"r\")[k]])",
+      "result": "fail:v"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess({\"v\"}, \"r\")[k]])",
+      "result": "fail:v"
+    },
+    {
+      "input_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "query": "concat(\":\", [x | some k in [\"verdict\", \"reason\"]; x := data.fathom.verdict.assess(\"v\", \"r\")[k]])",
+      "result": "unknown:invalid-violations"
+    }
+  ]
+}

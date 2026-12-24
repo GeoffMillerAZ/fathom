@@ -461,6 +461,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if tag == "note" && (s.def == "Flip" || s.def == "GitFlip") && which == "bisect" {
 					optional = true
 				}
+				// LP2-79: a claim has the line or the target its kind takes, and only yes has a known evidence line.
+				if s.def == "Cited" && (tag == "line" || tag == "target" || tag == "evidence_line") {
+					optional = true
+				}
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}

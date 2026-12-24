@@ -60,6 +60,8 @@ The `hazards` section of `fathom-lang review` (provisional) names widened workfl
 
 `fathom-lang extract -git DIR -rev REV` and `fathom-lang treedelta -git DIR A B` (provisional) read revisions from the object store of a repository with no git binary and no daemon. They have no MCP tool.
 
+`fathom-lang cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line or that a file imports a target with yes, no or unknown. It has no MCP tool.
+
 `fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.
 
 For Well-Architected and production-readiness evidence, inventory consumers and

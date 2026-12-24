@@ -1206,6 +1206,18 @@ fathom-lang receipt . .
 
 The output validates against `fathom-lang schema receipt`.
 
+## Check what you cite
+
+```sh recipe=cite
+fathom-lang cite -defines 'app.py#app.main' -encloses 'app.py#app.main:9' -imports app.py=util.py -imports util.py=app.py
+```
+
+`cite` (provisional) answers each claim with `yes`, `no` or `unknown`. `defines` says that a file declares a symbol, `encloses` that a symbol's lines hold a line and `imports` that a file imports a target directly. An address is `PATH#KEY` or `PATH#KEY~DISAMBIGUATOR`. A target is a file or directory in the tree, or `ECOSYSTEM:NAME`. Each answer has its `ground`, the `coverage` record behind it and, for `yes`, the `evidence_line`. Exit 0 says that the claims were answered, not that they hold.
+
+**Unknown here.** `no` needs vouched coverage. Only imports can have it, so a symbol that is not listed reads `unknown` with ground `not-vouched`. A Go import names a directory, so a claim about one file in it reads `directory-arc`. An external package reads `no` only when the file imports nothing. A file that was not read whole reads `misread` or `unread-file`, also when the symbol seems to be there. `no` does not say that the target exists.
+
+The output validates against `fathom-lang schema cite`.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

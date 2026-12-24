@@ -12,8 +12,16 @@ trust rules.
 
 Use [the verdict helper](verdict.rego) with a policy you supply. The examples
 below are proof fixtures to adapt. A written violation returns `fail` with a
-reason. All other results return `unknown` with a reason. Conftest exits
-nonzero for both, using `unknown:` to distinguish unresolved evidence.
+reason. `verdict.assess` returns `unknown` with a reason for all other results.
+Conftest exits nonzero for both, using `unknown:` to distinguish unresolved
+evidence.
+
+`verdict.assess_cited` can also return `pass`. It takes the coverage families
+the policy cites and their coverage records. It passes only when there is no
+violation, each cited family has a record and every record reads `vouched`. A
+pass has no denial message, so Conftest exits zero on a clean tree. Give the
+violations, the families and the records as array or set comprehensions. A
+missing input is then empty, and not an undefined call that denies nothing.
 
 The workflow example reads `fathom_policy.allowed_workflow_write_scopes` from
 consumer data. The proof fixture uses an empty list. The registry example
@@ -124,8 +132,49 @@ result := verdict.assess([], "registry-evidence-ceiling")
 deny contains verdict.message(result)
 ```
 
+## No written Kubernetes Secret
+
+This policy cites the `resources` family. A tree passes when no file that
+`facts` lists in `coverage` writes a Secret and each of them is `vouched`.
+`facts` looks for resources in `.tf`, `.tofu`, `.json`, `.yaml`, `.yml` and
+`.template` files. It reads no Kubernetes manifest in JSON, so such a file is
+`unvouched` and the tree returns `unknown`. A manifest under any other
+extension is not seen, so a pass says nothing about it. A tree with no
+coverage record returns `unknown`.
+
+```rego
+package no_written_secret
+
+import data.fathom.verdict
+import rego.v1
+
+violations := ["written-kubernetes-secret" |
+	some file in input.resources
+	some resource in file.result.resources
+	resource.tool == "kubernetes"
+	endswith(resource.type, "/Secret")
+]
+
+records := [record | some record in input.coverage]
+
+result := verdict.assess_cited(violations, {"resources"}, records, "resource-coverage-not-vouched")
+
+deny contains verdict.message(result)
+```
+
+A policy can also read a `fathom-lang cite` document. Count a claim that
+answers `unknown` as a violation, because an answer can be `unknown` while its
+coverage is `vouched`.
+
 ## Reproduce the policy proof
 
 Use the native commands named in the LX-46 reading. The probe runs the exact
 guide fixtures with the same OPA version in both engines and checks typed
 verdicts, denial prefixes and the process exit.
+
+`TestFactsPolicyPassesCleanTree` in `cmd/fathom-lang` holds the Kubernetes
+example to a recorded OPA run on a clean tree, a tree with a Secret, a tree
+with an unread file and a tree with a Secret in JSON. The record is bound to the digests of the helper, the
+policy, the trees and the facts read from them, so a change to any of them
+fails the test until the run is recorded again. Where `opa` is installed, the
+test also evaluates every answer.

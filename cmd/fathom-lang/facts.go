@@ -147,8 +147,9 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	report.DeclaredVersions = view.ReadDeclaredVersions(versionFiles(repo, files, skipped, limits))
 	report.Suppressions = factsSuppressionRows(ctx, repo, files, skipped, limits)
-	report.Resources = factsResources(ctx, repo, files, cfg, limits, memory)
-	report.Coverage = factsCoverage(files, skipped, report.Resources)
+	var unread []string
+	report.Resources, unread = factsResources(ctx, repo, files, cfg, limits, memory)
+	report.Coverage = factsCoverage(files, skipped, report.Resources, unread)
 	for _, row := range report.Resources {
 		if row.Error != "" {
 			report.Skipped = append(report.Skipped, linkSkip{Path: row.Path, Reason: "resource-read-incomplete"})
@@ -290,7 +291,8 @@ type factsResource struct {
 	Inapplicable bool             `json:"inapplicable,omitempty"`
 }
 
-func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult, cfg resourcesConfig, limits linkLimits, memory uint64) []resourceResult {
+// factsResources returns a row per file a resource reader takes, and the paths that hold a manifest none takes.
+func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult, cfg resourcesConfig, limits linkLimits, memory uint64) ([]resourceResult, []string) {
 	sup := supervisor[*factsResource]{
 		deadline: cfg.deadline, memory: memory,
 		task: task[*factsResource]{
@@ -312,6 +314,7 @@ func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult,
 	}
 	defer sup.kill()
 	out := []resourceResult{}
+	var unread []string
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 	for _, file := range files {
 		if file.Err != "" || !maybeResourcePath(file.Path) {
@@ -341,9 +344,11 @@ func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult,
 			out = append(out, resourceResult{Path: file.Path, Error: "resource reader returned no observation"})
 		case !row.Result.Inapplicable:
 			out = append(out, resourceResult{Path: file.Path, Result: row.Result.Set})
+		case mayHoldJSONManifest(file.Path, file.Result.Dialect, src):
+			unread = append(unread, file.Path)
 		}
 	}
-	return out
+	return out, unread
 }
 
 // versionFiles loads the bytes of the files that can declare a version.

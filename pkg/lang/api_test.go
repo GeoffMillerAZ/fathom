@@ -32,6 +32,7 @@ func TestLangAPISnapshot(t *testing.T) {
 		{"../depgraph/compose", "compose.txt"},
 		{"./change", "change.txt"},
 		{"./coverage", "factcoverage.txt"},
+		{"./claim", "claim.txt"},
 		{"./export", "export.txt"},
 		{"../../examples/usecases", "usecases.txt"},
 		{"./pathrules", "pathrules.txt"},

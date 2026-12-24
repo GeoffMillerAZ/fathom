@@ -55,6 +55,34 @@ func TestFactsCoverageGolden(t *testing.T) {
 	checkGolden(t, "facts-coverage.json", coverageSection(t, 1, "facts", "-root", root))
 }
 
+// No reader reads a Kubernetes manifest in JSON, so each such file has a record that is not vouched.
+func TestFactsCoverageOfJSONManifest(t *testing.T) {
+	const secret = `{"apiVersion":"v1","kind":"Secret"}`
+	root := writeTree(t, map[string]string{
+		"array.json":   "[" + secret + "]",
+		"list.json":    `{"apiVersion":"v1","kind":"List","items":[` + secret + "]}",
+		"one.json":     secret,
+		"pretty.json":  "{\n  \"kind\": \"Secret\",\n  \"apiVersion\": \"v1\"\n}\n",
+		"escaped.json": `{"apiVersion":"v1","\u006bind":"Secret"}`,
+		"other.json":   `{"kind":"x"}`,
+		"package.json": `{"name":"p","version":"1.0.0"}`,
+	})
+	var got []iac.ResourceCoverage
+	if err := json.Unmarshal(coverageSection(t, 0, "facts", "-root", root), &got); err != nil {
+		t.Fatal(err)
+	}
+	var want []iac.ResourceCoverage
+	for _, name := range []string{"array.json", "escaped.json", "list.json", "one.json", "pretty.json"} {
+		want = append(want, iac.ResourceCoverage{Path: name, Record: coverage.Record{
+			Scope: coverage.ScopeFile, Family: iac.FamilyResources, State: coverage.Unvouched,
+			Grounds: []coverage.Code{coverage.CodeUnclassified},
+		}})
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("coverage = %+v, want %+v", got, want)
+	}
+}
+
 func TestFactsCoverageOfSkippedSubtree(t *testing.T) {
 	root := writeTree(t, map[string]string{"locked/a.tf": "resource \"x_y\" \"a\" {}\n"})
 	locked := filepath.Join(root, "locked")

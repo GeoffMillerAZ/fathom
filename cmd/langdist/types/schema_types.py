@@ -601,6 +601,30 @@ Check_files_item = TypedDict("Check_files_item", {
     "syntax_errors": List["Check_SyntaxError"],
 })
 
+Cite = TypedDict("Cite", {
+    "claims": List["Cite_Cited"],
+    "schema_version": Literal[1],
+})
+
+# Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target"]}},"required":["answer","ground"],"type":"object"}
+Cite_Cited = TypedDict("Cite_Cited", {
+    "answer": Literal["yes", "no", "unknown"],
+    "coverage": "Cite_Coverage",
+    "evidence_line": NotRequired[int],
+    "ground": Literal["symbol", "arc", "absent", "not-vouched", "unread-file", "misread", "several-of-key", "span-unknown", "fingerprint-unknown", "not-a-definition", "implied-arc", "directory-arc", "unresolved-arc", "external-target"],
+    "kind": Literal["defines", "encloses", "imports"],
+    "line": NotRequired[int],
+    "subject": str,
+    "target": NotRequired[str],
+})
+
+Cite_Coverage = TypedDict("Cite_Coverage", {
+    "family": Literal["symbols", "import"],
+    "grounds": List[str],
+    "scope": Literal["file", "unit", "tree"],
+    "state": Literal["vouched", "partial", "unvouched"],
+})
+
 Closure = TypedDict("Closure", {
     "arcs": List["Closure_Arc"],
     "complete": bool,

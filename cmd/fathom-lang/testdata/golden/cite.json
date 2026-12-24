@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "claims": [
+    {
+      "kind": "defines",
+      "subject": "main.go#main.gone",
+      "answer": "unknown",
+      "ground": "not-vouched",
+      "coverage": {
+        "scope": "file",
+        "family": "symbols",
+        "state": "partial",
+        "grounds": [
+          "kind-not-complete"
+        ]
+      }
+    },
+    {
+      "kind": "defines",
+      "subject": "main.go#main.main",
+      "answer": "yes",
+      "ground": "symbol",
+      "evidence_line": 5,
+      "coverage": {
+        "scope": "file",
+        "family": "symbols",
+        "state": "partial",
+        "grounds": [
+          "kind-not-complete"
+        ]
+      }
+    },
+    {
+      "kind": "encloses",
+      "subject": "py/a.py#a.\u003cmodule\u003e",
+      "line": 1,
+      "answer": "yes",
+      "ground": "symbol",
+      "evidence_line": 1,
+      "coverage": {
+        "scope": "file",
+        "family": "symbols",
+        "state": "partial",
+        "grounds": [
+          "kind-not-complete"
+        ]
+      }
+    },
+    {
+      "kind": "imports",
+      "subject": "gone.py",
+      "target": "py/a.py",
+      "answer": "unknown",
+      "ground": "unread-file",
+      "coverage": {
+        "scope": "file",
+        "family": "import",
+        "state": "unvouched",
+        "grounds": []
+      }
+    },
+    {
+      "kind": "imports",
+      "subject": "lib/lib.go",
+      "target": "main.go",
+      "answer": "no",
+      "ground": "absent",
+      "coverage": {
+        "scope": "file",
+        "family": "import",
+        "state": "vouched",
+        "grounds": []
+      }
+    },
+    {
+      "kind": "imports",
+      "subject": "main.go",
+      "target": "lib",
+      "answer": "yes",
+      "ground": "arc",
+      "evidence_line": 3,
+      "coverage": {
+        "scope": "file",
+        "family": "import",
+        "state": "vouched",
+        "grounds": []
+      }
+    },
+    {
+      "kind": "imports",
+      "subject": "main.go",
+      "target": "lib/lib.go",
+      "answer": "unknown",
+      "ground": "directory-arc",
+      "coverage": {
+        "scope": "file",
+        "family": "import",
+        "state": "vouched",
+        "grounds": []
+      }
+    },
+    {
+      "kind": "imports",
+      "subject": "ts/index.ts",
+      "target": "ts/util.ts",
+      "answer": "yes",
+      "ground": "arc",
+      "evidence_line": 1,
+      "coverage": {
+        "scope": "file",
+        "family": "import",
+        "state": "partial",
+        "grounds": [
+          "dynamic-import"
+        ]
+      }
+    }
+  ]
+}

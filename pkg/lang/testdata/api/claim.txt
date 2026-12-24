@@ -1,0 +1,128 @@
+package claim // import "github.com/geoffmilleraz/fathom/pkg/lang/claim"
+
+Package claim is provisional: it answers claims about source files with yes,
+no or unknown.
+
+A claim says that a file defines a symbol, that a symbol encloses a line or that
+a file imports a target. The caller reads the files and hands over the symbols,
+the import arcs and their coverage records. The package reads nothing itself.
+Every answer has a ground and the coverage record it rests on. "No" needs a
+record that reads Vouched. Everything else that is not shown reads unknown.
+
+CONSTANTS
+
+const (
+	FamilySymbols coverage.Family = "symbols"
+	FamilyImports coverage.Family = "import"
+)
+    The fact families a claim cites. FamilyImports is the import family of
+    pkg/lang/deps.
+
+
+FUNCTIONS
+
+func SymbolCoverage(r lang.Result) coverage.Record
+    SymbolCoverage is the coverage record of a file's symbols. It never reads
+    Vouched, because no reading has proved the symbols of a dialect complete.
+
+
+TYPES
+
+type Answer string
+    Answer is yes, no or unknown.
+
+const (
+	Yes     Answer = "yes"
+	No      Answer = "no"
+	Unknown Answer = "unknown"
+)
+    The answers.
+
+type Arc struct {
+	To      string
+	Line    int
+	Implied bool
+}
+    Arc is one import of a file, as the caller's reader resolved it. To is a
+    file or directory path in the tree, an ecosystem:name, or empty when the
+    reader gave no target. Implied marks an arc that no statement wrote.
+
+type Cited struct {
+	Claim
+	Answer       Answer          `json:"answer"`
+	Ground       Ground          `json:"ground"`
+	EvidenceLine int             `json:"evidence_line,omitempty"`
+	Coverage     coverage.Record `json:"coverage"`
+}
+    Cited is the answer to one claim. EvidenceLine is where the symbol or the
+    import starts for Yes, and 0 when it is not known. Coverage is the record
+    the answer rests on.
+
+func CiteClaims(claims []Claim, files []File) ([]Cited, error)
+    CiteClaims answers each claim from the files, sorted by kind, subject, line
+    and target with repeats removed. A claim whose file is not in files reads
+    Unknown. The error is for a malformed claim and for a path given twice.
+    It names positions only.
+
+type Claim struct {
+	Kind    Kind   `json:"kind"`
+	Subject string `json:"subject"`
+	Line    int    `json:"line,omitempty"`
+	Target  string `json:"target,omitempty"`
+}
+    Claim is one statement to check. Subject is a symbol address (see
+    lang.FormatSymbolAddress) for Defines and Encloses, and a slash path for
+    Imports. PATH#KEY stands for every symbol of that key. Line is set for
+    Encloses only. Target is set for Imports only: a slash path in the tree,
+    or the ecosystem:name of an external package.
+
+func (c Claim) Path() (string, error)
+    Path returns the path of the file the claim is about, or an error when the
+    claim is malformed.
+
+type File struct {
+	Path     string
+	Result   lang.Result
+	Arcs     []Arc
+	Coverage []coverage.Record
+}
+    File is what the caller read of one file. Result answers Defines and
+    Encloses, and Arcs answer Imports. Coverage holds the records of the
+    families. A family with no record is Unvouched, and two records of a family
+    meet.
+
+type Ground string
+    Ground is why an answer is what it is. The set is closed.
+
+const (
+	GroundSymbol Ground = "symbol" // yes: the reader lists the symbol
+	GroundArc    Ground = "arc"    // yes: the reader lists the import
+	GroundAbsent Ground = "absent" // no: it is not listed, and the coverage is vouched
+)
+    The grounds of Yes and No.
+
+const (
+	GroundNotVouched         Ground = "not-vouched"         // it is not listed, and the coverage does not vouch for absence
+	GroundUnreadFile         Ground = "unread-file"         // the caller gave no read of the file
+	GroundMisread            Ground = "misread"             // the read broke off or is not measured, so what it lists may be wrong
+	GroundSeveralOfKey       Ground = "several-of-key"      // the address names several symbols
+	GroundSpanUnknown        Ground = "span-unknown"        // the symbol's last line is not known
+	GroundFingerprintUnknown Ground = "fingerprint-unknown" // a symbol of the key has no fingerprint to compare
+	GroundNotADefinition     Ground = "not-a-definition"    // the symbol's kind has no canonical meaning
+	GroundImpliedArc         Ground = "implied-arc"         // the file depends on the target, and no statement says so
+	GroundDirectoryArc       Ground = "directory-arc"       // one of the target and an import is a directory that holds the other
+	GroundUnresolvedArc      Ground = "unresolved-arc"      // an import has no target
+	GroundExternalTarget     Ground = "external-target"     // an import may name the package another way
+)
+    The grounds of Unknown.
+
+type Kind string
+    Kind is what a claim says.
+
+const (
+	Defines  Kind = "defines"  // the file of the address declares the symbol
+	Encloses Kind = "encloses" // the symbol's lines, first to last, hold the line
+	Imports  Kind = "imports"  // a statement of the file imports the target directly
+)
+    The kinds.
+
