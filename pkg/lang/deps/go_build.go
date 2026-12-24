@@ -304,13 +304,17 @@ func goPackageEntries(repo repositoryFS, dir string) ([]fs.DirEntry, UnknownCode
 	if view, ok := repo.view.(*goBuildView); ok {
 		return view.entries(dir)
 	}
-	return packageEntries(repo, dir)
+	return repo.goPackages.entries(repo, dir)
 }
 
 func goPackageFile(repo repositoryFS, name string) (*ast.File, error, UnknownCode) {
 	if view, ok := repo.view.(*goBuildView); ok {
 		return view.parsed(name)
 	}
+	return repo.goPackages.parsed(repo, name)
+}
+
+func parseGoPackageFile(repo repositoryFS, name string) (*ast.File, error, UnknownCode) {
 	src, code := readSource(repo, name)
 	if code != "" {
 		return nil, nil, code

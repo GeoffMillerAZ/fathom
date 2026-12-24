@@ -25,8 +25,8 @@ var treeBounds = []treeBound{
 }
 
 const treeBoundsUsage = `
-Tree limits (provisional): -max-entries N (16384), -max-files N (4096),
--max-bytes SIZE (64MiB) and -deadline DURATION (30s) change what one read of a
+Tree limits (provisional): -max-entries N (200000), -max-files N (65536),
+-max-bytes SIZE (512MiB) and -deadline DURATION (10m) change what one read of a
 whole tree may take. They apply to affected, callkeys, closure, commands,
 cycles, deps -tree, dossier, envjoin, facts, find, inventory, licences, links,
 mentions, occurrences, pack, paths, receipt, review, roles, sbom, stoppers,

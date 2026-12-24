@@ -182,7 +182,7 @@ func TestLX42TreeDeltaRefusesRoots(t *testing.T) {
 		{"missing root", small, filepath.Join(t.TempDir(), "absent"), "new", "unreadable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			report, code := runTreeDelta(t, tc.old, tc.new)
+			report, code := runTreeDelta(t, tc.old, tc.new, "-max-files", "4096")
 			refused := report.Old.Refused
 			if tc.side == "new" {
 				refused = report.New.Refused

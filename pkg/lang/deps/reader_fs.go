@@ -15,6 +15,7 @@ type repositoryFS struct {
 	java       *javaTree
 	pyAbsence  *pythonAbsenceInventory
 	godot      *godotTree
+	goPackages *goPackageCache
 }
 
 func (r repositoryFS) Open(name string) (fs.File, error) {

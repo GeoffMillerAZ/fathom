@@ -17,5 +17,5 @@ type TreeBounds struct {
 // DefaultTreeBounds is what a tree read takes when the caller sets no limit.
 // Provisional.
 func DefaultTreeBounds() TreeBounds {
-	return TreeBounds{Entries: 16384, Files: 4096, Bytes: 64 << 20, Deadline: 30 * time.Second}
+	return TreeBounds{Entries: 200000, Files: 65536, Bytes: 512 << 20, Deadline: 10 * time.Minute}
 }

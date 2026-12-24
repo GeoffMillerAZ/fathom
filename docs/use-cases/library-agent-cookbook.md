@@ -1282,7 +1282,7 @@ Each key has one outcome and every site. Writers are Kubernetes `env` and `envFr
 
 ## A tree too large for the default limits
 
-A read that stops early keeps its reason under `skipped` and exits 1. The error names the flag that raises the limit. Verbs that read a whole tree take `-max-entries` (16384), `-max-files` (4096), `-max-bytes` (64MiB) and `-deadline` (30s).
+A read that stops early keeps its reason under `skipped` and exits 1. The error names the flag that raises the limit. Verbs that read a whole tree take `-max-entries` (200000), `-max-files` (65536), `-max-bytes` (512MiB) and `-deadline` (10m).
 
 ```sh
 fathom-lang links -root . -max-entries 200000 -max-files 50000 -max-bytes 1GiB -deadline 5m
