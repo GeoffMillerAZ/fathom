@@ -1,0 +1,32 @@
+on:
+  workflow_call:
+    inputs:
+      name:
+        type: string
+        required: true
+        description: who
+        default: all
+    secrets:
+      token:
+        required: false
+    outputs:
+      tag:
+        description: the tag
+        value: ${{ jobs.a.outputs.tag }}
+  workflow_dispatch:
+    inputs:
+      level:
+        type: choice
+        options: [low, high]
+        default: low
+  repository_dispatch:
+    types: [ping]
+jobs:
+  a:
+    runs-on: [self-hosted, linux]
+    permissions: read-all
+    concurrency: a
+    outputs:
+      tag: v1
+    steps:
+      - run: echo

@@ -122,7 +122,7 @@ func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
 		}
 		if file.Result.Dialect == "github-actions" {
 			for _, pin := range facts[actionsPinFact] {
-				if pin != "local" && pin != "container" {
+				if pin != "local" && pin != "container" && !invalidLocalCall(file.Result, point) {
 					site := InputSite{Path: file.Path, Entity: point.entity, Fact: actionsPinFact, Line: point.line}
 					out = append(out, inventoryAction(site, facts))
 				}
@@ -130,6 +130,15 @@ func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
 		}
 	}
 	return out
+}
+
+// invalidLocalCall reports a job's call of a local path that names no
+// workflow file. It is no external input, and unresolved keeps the site.
+func invalidLocalCall(r lang.Result, at inputPoint) bool {
+	return slices.ContainsFunc(r.Unresolved, func(u lang.Unresolved) bool {
+		return u.Edge == "calls_workflow" && u.Reason == "invalid-uses" && strings.HasPrefix(u.Raw, "./") &&
+			u.From == at.entity && u.Line == at.line
+	})
 }
 
 // appendDockerUnknowns lists the images the reader saw named but did not read:

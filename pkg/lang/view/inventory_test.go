@@ -1,6 +1,7 @@
 package view
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"slices"
@@ -150,5 +151,23 @@ func TestInventoryListsAComposeImageAMergeBringsIn(t *testing.T) {
 	entries := Inventory([]FileResult{{Path: "compose.yaml", Result: got}})
 	if len(entries) != 1 || entries[0].Source.Entity != "compose.a" || entries[0].PinClass != "unknown" {
 		t.Fatalf("entries %+v", entries)
+	}
+}
+
+func TestInventoryListsNoActionForALocalCallWithoutItsFolder(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	const path = ".github/workflows/u.yml"
+	got, err := reader.Extract(context.Background(), lang.File{Path: path, Src: []byte(
+		"on: push\njobs:\n  a:\n    uses: ./x/action.yml\n  b:\n    uses: owner/repo/.github/workflows/w.yml@v1\n")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := Inventory([]FileResult{{Path: path, Result: got}})
+	if len(entries) != 1 || entries[0].Source.Line != 6 {
+		t.Fatalf("want only the remote call, got %+v", entries)
 	}
 }

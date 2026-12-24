@@ -1,0 +1,15 @@
+on: [push, release]
+jobs:
+  local:
+    uses: ./.github/workflows/reuse.yml
+    with:
+      name: x
+    secrets: inherit
+  remote:
+    needs: local
+    if: github.ref == 'refs/heads/main'
+    uses: owner/repo/.github/workflows/reuse.yml@v1
+    secrets:
+      token: ${{ secrets.TOKEN }}
+    strategy:
+      matrix: ${{ fromJSON(needs.local.outputs.tag) }}

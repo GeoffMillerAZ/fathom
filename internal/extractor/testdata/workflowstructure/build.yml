@@ -1,0 +1,76 @@
+name: build
+run-name: build of a ref
+on:
+  push:
+    branches: [main]
+    paths-ignore: [docs/**]
+  pull_request:
+    types: [opened]
+  schedule:
+    - cron: "0 3 * * 1"
+permissions:
+  contents: read
+env:
+  MODE: fast
+defaults:
+  run:
+    shell: bash
+    working-directory: src
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: false
+    environment:
+      name: staging
+      url: https://example.invalid
+    outputs:
+      tag: ${{ steps.one.outputs.tag }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        go: ["1.0", "2.0"]
+        include:
+          - go: "3.0"
+    container:
+      image: alpine
+      ports: ["80"]
+      volumes: ["/a:/a"]
+      options: --init
+      credentials:
+        username: someone
+        password: ${{ secrets.TOKEN }}
+    services:
+      db:
+        image: postgres
+        env:
+          A: b
+    steps:
+      - id: one
+        name: first
+        uses: actions/checkout@v4
+        with:
+          depth: 1
+      - run: make test
+        if: always()
+        env:
+          B: c
+        shell: sh
+        working-directory: .
+        timeout-minutes: 5
+        continue-on-error: true
+  ship:
+    needs: [test]
+    runs-on:
+      group: big
+      labels: [linux]
+    steps:
+      - uses: docker://alpine
+        with:
+          entrypoint: sh
+          args: -c true
