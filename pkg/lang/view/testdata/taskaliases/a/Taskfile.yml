@@ -1,0 +1,14 @@
+version: "3"
+includes:
+  n:
+    taskfile: ../n.yml
+    aliases: [nn]
+tasks:
+  default:
+    aliases: [d0]
+    cmds: [echo]
+  one:
+    aliases: [o1]
+    cmds: [echo]
+  two:
+    cmds: [echo]

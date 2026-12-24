@@ -135,6 +135,8 @@ type taskWalk struct {
 	budget   int
 	stack    []string
 	commands []Command
+	// spellings counts the names built from aliases.
+	spellings int
 }
 
 // taskContext is what the includes above a file give its tasks.
@@ -143,10 +145,15 @@ type taskContext struct {
 	hidden    bool
 }
 
-// taskLeaf is a task with its directory still relative to an include.
+// taskLeaf is a task with its directory still relative to an include. names
+// are what it answers to there, its own name first. An absent leaf stands for an
+// optional include that is not in the tree: its names are those the missing file
+// could declare, and one ending in ":" or empty is a prefix.
 type taskLeaf struct {
 	command Command
 	dir     taskDir
+	names   []string
+	absent  bool
 }
 
 func (w *taskWalk) gap(file string, line int, reason string) {
@@ -163,6 +170,10 @@ func readTaskCommands(source *commandSource, entry *CommandFile, src []byte) ([]
 	seen := map[string]bool{}
 	entryDir := taskDir{path: path.Dir(entry.Path), rooted: true}
 	for _, leaf := range leaves {
+		if leaf.absent {
+			entry.absent = append(entry.absent, leaf.names...)
+			continue
+		}
 		command := leaf.command
 		dir := entryDir.join(leaf.dir)
 		command.Dir, command.DirUnknown = dir.path, dir.unknown
@@ -172,6 +183,11 @@ func readTaskCommands(source *commandSource, entry *CommandFile, src []byte) ([]
 				continue
 			}
 			seen[command.Name] = true
+		}
+		if len(leaf.names) > 1 {
+			command.Aliases = slices.Clone(leaf.names[1:])
+			slices.Sort(command.Aliases)
+			command.Aliases = slices.DeleteFunc(slices.Compact(command.Aliases), func(alias string) bool { return alias == command.Name })
 		}
 		walk.commands = append(walk.commands, command)
 	}
@@ -204,10 +220,17 @@ func (w *taskWalk) file(name string, members [][2]*yaml.Node, context taskContex
 				command.Name = strings.Join(append(slices.Clone(context.namespace), key.Value), ":")
 			}
 			dir := taskDir{}
+			var names []string
+			if command.Name != "" {
+				names = []string{key.Value}
+			}
 			if value != nil && value.Kind == yaml.MappingNode {
 				fields, _ := yamlMembers(value, &w.budget)
 				if yamlTrue(yamlField(fields, "internal")) {
 					command.Callable = false
+				}
+				if node := yamlField(fields, "aliases"); node != nil && names != nil {
+					names = append(names, w.aliases(name, key.Line, node)...)
 				}
 				if written := yamlField(fields, "dir"); written != nil && written.Value != "" {
 					if reason := writtenPath(written.Value); reason != "" {
@@ -217,7 +240,7 @@ func (w *taskWalk) file(name string, members [][2]*yaml.Node, context taskContex
 					}
 				}
 			}
-			out = append(out, taskLeaf{command: command, dir: dir})
+			out = append(out, taskLeaf{command: command, dir: dir, names: names})
 		}
 	}
 	includes := yamlField(members, "includes")
@@ -240,7 +263,8 @@ func (w *taskWalk) file(name string, members [][2]*yaml.Node, context taskContex
 func (w *taskWalk) include(from string, key, value *yaml.Node, context taskContext) []taskLeaf {
 	line := key.Line
 	written, writtenDir := "", ""
-	flatten, internal, advanced := false, false, false
+	flatten, internal, advanced, optional := false, false, false, false
+	var aliases *yaml.Node
 	var excludes []string
 	switch {
 	case value != nil && value.Kind == yaml.ScalarNode:
@@ -255,6 +279,7 @@ func (w *taskWalk) include(from string, key, value *yaml.Node, context taskConte
 			writtenDir = node.Value
 		}
 		flatten, internal = yamlTrue(yamlField(fields, "flatten")), yamlTrue(yamlField(fields, "internal"))
+		optional, aliases = yamlTrue(yamlField(fields, "optional")), yamlField(fields, "aliases")
 		if node := yamlField(fields, "excludes"); node != nil {
 			_ = node.Decode(&excludes)
 		}
@@ -276,8 +301,22 @@ func (w *taskWalk) include(from string, key, value *yaml.Node, context taskConte
 		target = w.source.first(target, taskfileNames)
 	}
 	if target == "" {
-		w.gap(from, line, "include-not-in-tree")
-		return nil
+		if !optional {
+			w.gap(from, line, "include-not-in-tree")
+			return nil
+		}
+		spaces, ok := w.spaces(from, key, aliases, flatten)
+		if !ok {
+			return nil
+		}
+		leaf := taskLeaf{names: []string{"default", ""}, absent: true}
+		if !flatten {
+			leaf.names = nil
+			for _, space := range spaces {
+				leaf.names = append(leaf.names, space+":", space)
+			}
+		}
+		return []taskLeaf{leaf}
 	}
 	if slices.Contains(w.stack, target) || len(w.stack) > maxTaskDepth || w.reads >= maxTaskIncludes {
 		w.gap(from, line, "include-limit")
@@ -305,11 +344,11 @@ func (w *taskWalk) include(from string, key, value *yaml.Node, context taskConte
 		}
 	}
 	next := taskContext{namespace: slices.Clone(context.namespace), hidden: context.hidden || internal}
+	spaces, ok := w.spaces(from, key, aliases, flatten)
+	if !ok {
+		return nil
+	}
 	if !flatten {
-		if strings.Contains(key.Value, "{{") {
-			w.gap(from, line, "variable-namespace")
-			return nil
-		}
 		next.namespace = append(next.namespace, key.Value)
 	}
 	record := CommandInclude{File: from, Line: line, Namespace: strings.Join(next.namespace, ":"), Target: target, DirUnknown: base.unknown}
@@ -332,10 +371,76 @@ func (w *taskWalk) include(from string, key, value *yaml.Node, context taskConte
 			return name == excluded
 		})
 	})
-	if advanced {
-		for i := range leaves {
+	for i := range leaves {
+		if advanced {
 			leaves[i].dir = base.join(leaves[i].dir)
+		}
+		if !flatten {
+			leaves[i].names = w.prefixed(from, line, spaces, leaves[i].names)
 		}
 	}
 	return leaves
+}
+
+// aliases reads a list of names a task or a namespace also answers to.
+func (w *taskWalk) aliases(file string, line int, node *yaml.Node) []string {
+	if node.Tag == "!!null" {
+		return nil
+	}
+	if node.Kind != yaml.SequenceNode {
+		w.gap(file, line, "aliases-not-read")
+		return nil
+	}
+	var out []string
+	for _, item := range node.Content {
+		switch item = yamlTarget(item); {
+		case item == nil || item.Kind != yaml.ScalarNode:
+			w.gap(file, line, "aliases-not-read")
+		case strings.Contains(item.Value, "{{"):
+			w.gap(file, line, "variable-alias")
+		default:
+			out = append(out, item.Value)
+		}
+	}
+	return out
+}
+
+// spaces lists the spellings of an include's namespace, its key first. A
+// flattened include has none.
+func (w *taskWalk) spaces(from string, key, aliases *yaml.Node, flatten bool) ([]string, bool) {
+	if flatten {
+		return nil, true
+	}
+	if strings.Contains(key.Value, "{{") {
+		w.gap(from, key.Line, "variable-namespace")
+		return nil, false
+	}
+	out := []string{key.Value}
+	if aliases != nil {
+		out = append(out, w.aliases(from, key.Line, aliases)...)
+	}
+	return out, true
+}
+
+// prefixed spells names below each namespace spelling, as go-task's include
+// merge does. A default task also answers to the namespace alone.
+func (w *taskWalk) prefixed(from string, line int, spaces, names []string) []string {
+	if len(names) == 0 {
+		return nil
+	}
+	// Each level multiplies the spellings, so their total is bounded.
+	if w.spellings += len(spaces) * len(names); w.spellings > maxTaskNodes {
+		w.gap(from, line, "aliases-not-read")
+		spaces, names = spaces[:1], names[:1]
+	}
+	var out []string
+	for _, space := range spaces {
+		for _, name := range names {
+			out = append(out, space+":"+name)
+		}
+	}
+	if names[0] == "default" {
+		out = append(out, spaces...)
+	}
+	return out
 }

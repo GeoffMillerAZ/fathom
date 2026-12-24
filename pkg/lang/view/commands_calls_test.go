@@ -87,8 +87,8 @@ func TestReadCommandCalls(t *testing.T) {
 		".github/workflows/w.yaml:4 make a . linked ",
 		".github/workflows/w.yaml:4 make gone . missing ",
 		".github/workflows/w.yaml:4 make x.o . unknown pattern-target",
-		".github/workflows/w.yaml:5 task n . unknown namespace-default",
-		".github/workflows/w.yaml:5 task u . unknown task-alias",
+		".github/workflows/w.yaml:5 task n . missing ",
+		".github/workflows/w.yaml:5 task u . linked ",
 		".github/workflows/w.yaml:5 task w:1 . unknown wildcard-task",
 		".github/workflows/w.yaml:6 make gone part unknown partial-list",
 		".github/workflows/w.yaml:7 make   unknown outside-tree",
@@ -113,7 +113,7 @@ func TestReadCommandCalls(t *testing.T) {
 	for _, c := range report.Unmatched {
 		unmatched = append(unmatched, c.Entry+" "+c.Name)
 	}
-	if want := []string{"Makefile %.o", "Taskfile.yml n:default", "Taskfile.yml t", "Taskfile.yml w:*",
+	if want := []string{"Makefile %.o", "Taskfile.yml n:default", "Taskfile.yml w:*",
 		"package.json s", "package.json start", "part/Makefile b"}; !slices.Equal(unmatched, want) {
 		t.Errorf("unmatched: %v", unmatched)
 	}

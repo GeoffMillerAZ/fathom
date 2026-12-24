@@ -881,6 +881,7 @@ Commands_Call = TypedDict("Commands_Call", {
 })
 
 Commands_Command = TypedDict("Commands_Command", {
+    "aliases": NotRequired[List[str]],
     "callable": bool,
     "dir": NotRequired[str],
     "dir_unknown": NotRequired[str],

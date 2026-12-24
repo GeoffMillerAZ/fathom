@@ -1,0 +1,34 @@
+version: "3"
+includes:
+  a:
+    taskfile: ./a
+    aliases: [al, aa]
+  flat:
+    taskfile: ./flat.yml
+    flatten: true
+  hid:
+    taskfile: ./hid.yml
+    internal: true
+    aliases: [hh]
+  opt:
+    taskfile: ./opt.yml
+    optional: true
+    aliases: [op]
+  here:
+    taskfile: ./here.yml
+    optional: true
+    aliases: [hr]
+  s:
+    taskfile: ./s.yml
+    aliases: [sb]
+tasks:
+  default:
+    cmds: [echo]
+  build:
+    aliases: [b]
+    cmds: [echo]
+  lint:
+    aliases: [l, check]
+    cmds: [echo]
+  gen:
+    cmds: [echo]

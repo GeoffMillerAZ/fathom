@@ -1,0 +1,208 @@
+{
+ "tasks": [
+  {
+   "name": "a:default",
+   "aliases": [
+    "a",
+    "a:d0",
+    "aa",
+    "aa:d0",
+    "aa:default",
+    "al",
+    "al:d0",
+    "al:default"
+   ]
+  },
+  {
+   "name": "a:n:deep",
+   "aliases": [
+    "a:n:dp",
+    "a:nn:deep",
+    "a:nn:dp",
+    "aa:n:deep",
+    "aa:n:dp",
+    "aa:nn:deep",
+    "aa:nn:dp",
+    "al:n:deep",
+    "al:n:dp",
+    "al:nn:deep",
+    "al:nn:dp"
+   ]
+  },
+  {
+   "name": "a:n:default",
+   "aliases": [
+    "a:n",
+    "a:nn",
+    "a:nn:default",
+    "aa:n",
+    "aa:n:default",
+    "aa:nn",
+    "aa:nn:default",
+    "al:n",
+    "al:n:default",
+    "al:nn",
+    "al:nn:default"
+   ]
+  },
+  {
+   "name": "a:one",
+   "aliases": [
+    "a:o1",
+    "aa:o1",
+    "aa:one",
+    "al:o1",
+    "al:one"
+   ]
+  },
+  {
+   "name": "a:two",
+   "aliases": [
+    "aa:two",
+    "al:two"
+   ]
+  },
+  {
+   "name": "build",
+   "aliases": [
+    "b"
+   ]
+  },
+  {
+   "name": "default",
+   "aliases": []
+  },
+  {
+   "name": "fmt",
+   "aliases": [
+    "f"
+   ]
+  },
+  {
+   "name": "gen",
+   "aliases": []
+  },
+  {
+   "name": "here:default",
+   "aliases": [
+    "here",
+    "here:h0",
+    "hr",
+    "hr:default",
+    "hr:h0"
+   ]
+  },
+  {
+   "name": "here:x",
+   "aliases": [
+    "hr:x"
+   ]
+  },
+  {
+   "name": "lint",
+   "aliases": [
+    "check",
+    "l"
+   ]
+  },
+  {
+   "name": "s:default",
+   "aliases": [
+    "s",
+    "s:dd",
+    "sb",
+    "sb:dd",
+    "sb:default"
+   ]
+  },
+  {
+   "name": "vet",
+   "aliases": []
+  }
+ ],
+ "runs": [
+  "a",
+  "a:d0",
+  "a:default",
+  "a:n",
+  "a:n:deep",
+  "a:n:default",
+  "a:n:dp",
+  "a:nn",
+  "a:nn:deep",
+  "a:nn:default",
+  "a:nn:dp",
+  "a:o1",
+  "a:one",
+  "a:two",
+  "aa",
+  "aa:d0",
+  "aa:default",
+  "aa:n",
+  "aa:n:deep",
+  "aa:n:default",
+  "aa:n:dp",
+  "aa:nn",
+  "aa:nn:deep",
+  "aa:nn:default",
+  "aa:nn:dp",
+  "aa:o1",
+  "aa:one",
+  "aa:two",
+  "al",
+  "al:d0",
+  "al:default",
+  "al:n",
+  "al:n:deep",
+  "al:n:default",
+  "al:n:dp",
+  "al:nn",
+  "al:nn:deep",
+  "al:nn:default",
+  "al:nn:dp",
+  "al:o1",
+  "al:one",
+  "al:two",
+  "b",
+  "build",
+  "check",
+  "default",
+  "f",
+  "fmt",
+  "gen",
+  "here",
+  "here:default",
+  "here:h0",
+  "here:x",
+  "hr",
+  "hr:default",
+  "hr:h0",
+  "hr:x",
+  "l",
+  "lint",
+  "s",
+  "s:dd",
+  "s:default",
+  "sb",
+  "sb:dd",
+  "sb:default",
+  "vet"
+ ],
+ "wrong": [
+  "a:deep",
+  "a:nn:nope",
+  "al:dp",
+  "b:default",
+  "d0",
+  "dd",
+  "dp",
+  "flat:fmt",
+  "here:dp",
+  "hid",
+  "n",
+  "nn",
+  "o1",
+  "s:d",
+  "sb:default:x"
+ ]
+}

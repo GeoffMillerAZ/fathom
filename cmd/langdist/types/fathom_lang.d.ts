@@ -878,6 +878,7 @@ export interface Commands_Call {
 }
 
 export interface Commands_Command {
+  "aliases"?: string[];
   "callable": boolean;
   "dir"?: string;
   "dir_unknown"?: string;

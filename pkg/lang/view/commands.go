@@ -41,15 +41,17 @@ type Command struct {
 	Tool        string `json:"tool"`
 	Name        string `json:"name,omitempty"`
 	NameUnknown string `json:"name_unknown,omitempty"`
-	Entry       string `json:"entry"`
-	File        string `json:"file"`
-	Line        int    `json:"line"`
-	Namespace   string `json:"namespace,omitempty"`
-	Dir         string `json:"dir,omitempty"`
-	DirUnknown  string `json:"dir_unknown,omitempty"`
-	Kind        string `json:"kind,omitempty"`
-	KindUnknown string `json:"kind_unknown,omitempty"`
-	Callable    bool   `json:"callable"`
+	// Aliases are the other names go-task runs a task by.
+	Aliases     []string `json:"aliases,omitempty"`
+	Entry       string   `json:"entry"`
+	File        string   `json:"file"`
+	Line        int      `json:"line"`
+	Namespace   string   `json:"namespace,omitempty"`
+	Dir         string   `json:"dir,omitempty"`
+	DirUnknown  string   `json:"dir_unknown,omitempty"`
+	Kind        string   `json:"kind,omitempty"`
+	KindUnknown string   `json:"kind_unknown,omitempty"`
+	Callable    bool     `json:"callable"`
 }
 
 // CommandGap is why a file's command list may be incomplete.
@@ -76,6 +78,9 @@ type CommandFile struct {
 	Status   string           `json:"status"`
 	Gaps     []CommandGap     `json:"gaps"`
 	Includes []CommandInclude `json:"includes"`
+	// absent holds the names an optional include that is not in the tree could
+	// declare. One ending in ":" or empty is a prefix.
+	absent []string
 }
 
 // UnreadCommandFile is a file that may declare commands and was not read as

@@ -1,0 +1,7 @@
+version: "3"
+tasks:
+  default:
+    aliases: [h0]
+    cmds: [echo]
+  x:
+    cmds: [echo]

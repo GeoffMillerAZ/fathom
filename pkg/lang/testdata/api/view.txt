@@ -515,15 +515,17 @@ type Command struct {
 	Tool        string `json:"tool"`
 	Name        string `json:"name,omitempty"`
 	NameUnknown string `json:"name_unknown,omitempty"`
-	Entry       string `json:"entry"`
-	File        string `json:"file"`
-	Line        int    `json:"line"`
-	Namespace   string `json:"namespace,omitempty"`
-	Dir         string `json:"dir,omitempty"`
-	DirUnknown  string `json:"dir_unknown,omitempty"`
-	Kind        string `json:"kind,omitempty"`
-	KindUnknown string `json:"kind_unknown,omitempty"`
-	Callable    bool   `json:"callable"`
+	// Aliases are the other names go-task runs a task by.
+	Aliases     []string `json:"aliases,omitempty"`
+	Entry       string   `json:"entry"`
+	File        string   `json:"file"`
+	Line        int      `json:"line"`
+	Namespace   string   `json:"namespace,omitempty"`
+	Dir         string   `json:"dir,omitempty"`
+	DirUnknown  string   `json:"dir_unknown,omitempty"`
+	Kind        string   `json:"kind,omitempty"`
+	KindUnknown string   `json:"kind_unknown,omitempty"`
+	Callable    bool     `json:"callable"`
 }
     Command is one declared command. File and Line place the declaration.
     Entry is the file the tool is started on, and Dir is where the command runs.
@@ -566,6 +568,8 @@ type CommandFile struct {
 	Status   string           `json:"status"`
 	Gaps     []CommandGap     `json:"gaps"`
 	Includes []CommandInclude `json:"includes"`
+
+	// Has unexported fields.
 }
     CommandFile is one file a tool is started on.
 

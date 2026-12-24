@@ -136,8 +136,17 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 			linked[[2]string{call.Entry, call.Name}] = true
 		}
 	}
+	declared := map[[2]string]bool{}
 	for _, c := range report.Commands {
-		if c.Name != "" && !linked[[2]string{c.Entry, c.Name}] {
+		declared[[2]string{c.Entry, c.Name}] = true
+	}
+	for _, c := range report.Commands {
+		// A call by an alias links the task unless the word is a task's own name.
+		byAlias := slices.ContainsFunc(c.Aliases, func(alias string) bool {
+			key := [2]string{c.Entry, alias}
+			return linked[key] && !declared[key]
+		})
+		if c.Name != "" && !byAlias && !linked[[2]string{c.Entry, c.Name}] {
 			report.Unmatched = append(report.Unmatched, UnmatchedCommand{Tool: c.Tool, Name: c.Name, Entry: c.Entry, File: c.File, Line: c.Line})
 		}
 	}
@@ -409,6 +418,7 @@ func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 		return
 	}
 	other := ""
+	aliased := 0
 	for _, c := range r.report.Commands {
 		if c.Entry != file || c.Tool != tool {
 			continue
@@ -417,22 +427,30 @@ func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 			call.Status = CallLinked
 			return
 		}
+		if slices.Contains(c.Aliases, asked.name) {
+			aliased++
+		}
 		switch {
-		case tool == ToolTask && c.Name == asked.name+":default":
-			other = "namespace-default"
-		case tool == ToolTask && strings.Contains(c.Name, "*") && wildcardName(c.Name, "*", asked.name):
+		case tool == ToolTask && slices.ContainsFunc(append([]string{c.Name}, c.Aliases...), func(declared string) bool {
+			return wildcardName(declared, "*", asked.name)
+		}):
 			other = "wildcard-task"
 		case tool == ToolMake && c.Kind == MakePattern && wildcardName(c.Name, "%", asked.name):
 			other = "pattern-target"
 		}
 	}
+	// An exact name wins over an alias, so aliases count after the loop.
 	switch {
+	case aliased == 1:
+		call.Status = CallLinked
+	case aliased > 1:
+		call.Reason = "ambiguous-alias"
 	case entry.Status != CommandFileRead:
 		call.Reason = "partial-list"
 	case other != "":
 		call.Reason = other
-	case tool == ToolTask && r.aliased(entry):
-		call.Reason = "task-alias"
+	case tool == ToolTask && absentName(entry.absent, asked.name):
+		call.Reason = "optional-include"
 	case asked.shorthand:
 		call.Reason = "may-be-binary"
 	case asked.tool == ToolNPM && asked.name == "start" && r.source.listed[path.Join(path.Dir(file), "server.js")]:
@@ -442,16 +460,10 @@ func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 	}
 }
 
-// aliased reports whether a Taskfile or one it includes may name tasks by
-// alias, which the command list does not hold.
-func (r *callReader) aliased(entry CommandFile) bool {
-	files := []string{entry.Path}
-	for _, include := range entry.Includes {
-		files = append(files, include.Target)
-	}
-	return slices.ContainsFunc(files, func(name string) bool {
-		src, reason := r.source.read(name)
-		return reason != "" || bytes.Contains(src, []byte("aliases"))
+// absentName reports whether a file that is not in the tree could declare name.
+func absentName(absent []string, name string) bool {
+	return slices.ContainsFunc(absent, func(a string) bool {
+		return a == name || (a == "" || strings.HasSuffix(a, ":")) && strings.HasPrefix(name, a)
 	})
 }
 

@@ -1167,13 +1167,13 @@ Pin a copy of the schemas you read, then run this after an upgrade. `breaks` is 
 fathom-lang commands
 ```
 
-Each command names its tool, the file and line that declare it, the file the tool is started on (`entry`), the directory it runs in and whether it can be called from outside. A Taskfile include adds its namespace and directory. A Make target is phony, file or pattern. No command text is printed.
+Each command names its tool, the file and line that declare it, the file the tool is started on (`entry`), the directory it runs in and whether it can be called from outside. A Taskfile include adds its namespace and directory. A task lists its `aliases`, the other names go-task runs it by, those of an include alias and a namespace default task among them. A Make target is phony, file or pattern. No command text is printed.
 
 The output validates against `fathom-lang schema commands`.
 
 The verb is experimental. On pinned public projects 0.69 of native commands lay in files not marked partial, under the 0.80 bar, mostly because of Make ([reading](../bench/readings/library-platform/lp2-74a-commands.md)).
 
-`fathom-lang commands -calls` also reads the `run` steps of GitHub Actions and the scripts of `package.json`. Each call of `make`, `task`, `npm`, `pnpm` or `yarn` is `linked`, `missing` or `unknown` with a reason. `unmatched` lists declared commands that no read call links to, which does not mean they are unused. `call_gaps` names the files and steps whose calls may be missing. No script text is printed. On pinned public projects 0.24 of calls read unknown, over the 0.10 bar ([reading](../bench/readings/library-platform/lp2-74b-command-calls.md)).
+`fathom-lang commands -calls` also reads the `run` steps of GitHub Actions and the scripts of `package.json`. Each call of `make`, `task`, `npm`, `pnpm` or `yarn` is `linked`, `missing` or `unknown` with a reason. `unmatched` lists declared commands that no read call links to, which does not mean they are unused. `call_gaps` names the files and steps whose calls may be missing. No script text is printed. A call by an alias is `linked`. A name two tasks share as an alias reads unknown (`ambiguous-alias`), and so does a name an absent optional include could declare (`optional-include`), since that file may exist on another machine. A templated alias makes the file `partial` (`variable-alias`). On pinned public projects 0.24 of calls read unknown, over the 0.10 bar ([reading](../bench/readings/library-platform/lp2-74b-command-calls.md)).
 
 **Unknown here.** A name or directory built from a variable reads unknown with its line. A file is `partial` when an include was not read or a condition or expansion could add a command, and `unknown` when it did not parse, which makes the exit 1. Only `package.json`, Taskfiles and Makefiles are read. `not_read` names other files such as a justfile.
 ## Did a schema I pinned break
