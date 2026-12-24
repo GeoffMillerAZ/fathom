@@ -1,0 +1,14 @@
+[
+ {"subject": "opentelemetry-demo", "repository": "open-telemetry/opentelemetry-demo", "revision": "312df1f4dd3e8e32800bf1be195d85057e0daf20"},
+ {"subject": "microservices-demo", "repository": "GoogleCloudPlatform/microservices-demo", "revision": "097f332bca595d1fa12c1550cf993467bbf5dab3"},
+ {"subject": "dub", "repository": "dubinc/dub", "revision": "d491d094ff6d0285916338ce9df27a21690df4e8"},
+ {"subject": "documenso", "repository": "documenso/documenso", "revision": "1af80278910157ec04783552cfeafd2ce017fbad"},
+ {"subject": "umami", "repository": "umami-software/umami", "revision": "71b7be542490e6b7b342e4cf6873af592fbc1833"},
+ {"subject": "mealie", "repository": "mealie-recipes/mealie", "revision": "46fc3cd632f25de6a75d48affe7f333137479dbe"},
+ {"subject": "hoppscotch", "repository": "hoppscotch/hoppscotch", "revision": "f690151d3f262c97305f87ddf141c6c39699b21e"},
+ {"subject": "linkwarden", "repository": "linkwarden/linkwarden", "revision": "0a8b8d18896f62239c9547323a0c8af0bea19ec7"},
+ {"subject": "rallly", "repository": "lukevella/rallly", "revision": "1ee7bb74412177270063285f00215f7324d20db8"},
+ {"subject": "zipline", "repository": "diced/zipline", "revision": "eb21009b54039c8c8d61379676b9cf21abe056cb"},
+ {"subject": "karakeep", "repository": "karakeep-app/karakeep", "revision": "8be59b31c01e4e8d396266940daf6dd8899a5e33"},
+ {"subject": "outline", "repository": "outline/outline", "revision": "e70ac4813500d9fca2f2dabc024d57f745d7f547"}
+]

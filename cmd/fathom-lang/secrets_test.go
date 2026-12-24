@@ -355,6 +355,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 			r("pack", "-root", root, "-trace", write("trace.txt", strings.Join(trace, "\n")+"\n"))},
 		"cite":         {r("cite", "-root", root, "-defines", "main.go#main.main", "-encloses", "app/main.py#main.f:1", "-imports", "main.go=lib", "-imports", "web/index.js=main.go")},
 		"callkeys":     {r("callkeys", "-table", "env", "-root", root)},
+		"envjoin":      {r("envjoin", "-root", root)},
 		"agent-config": {r("agent-config", "-root", root)},
 		"owners":       {r("owners", "-root", root, "main.go", "lib/lib.go")},
 		"ignored":      {r("ignored", "-root", root, "main.go", "lib/lib.go")},

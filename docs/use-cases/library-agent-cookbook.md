@@ -1217,6 +1217,15 @@ fathom-lang cite -defines 'app.py#app.main' -encloses 'app.py#app.main:9' -impor
 **Unknown here.** `no` needs vouched coverage. Only imports can have it, so a symbol that is not listed reads `unknown` with ground `not-vouched`. A Go import names a directory, so a claim about one file in it reads `directory-arc`. An external package reads `no` only when the file imports nothing. A file that was not read whole reads `misread` or `unread-file`, also when the symbol seems to be there. `no` does not say that the target exists.
 
 The output validates against `fathom-lang schema cite`.
+## Which environment keys the manifests set and the code reads
+
+```sh recipe=envjoin
+fathom-lang envjoin
+```
+
+Each key has one outcome and every site. Writers are Kubernetes `env` and `envFrom`, Compose `environment` and Dockerfile `ENV`. Readers are the sites of `callkeys -table env`. A `matched` key is a candidate: the names are equal, and `candidates` pairs each writer with each reader. `written-unmatched` and `read-unmatched` speak of this tree and this strategy, never of the running program. The output validates against `fathom-lang schema envjoin`.
+
+**Unknown here.** `gaps` names what was not read. A source gap turns every `written-unmatched` key `unknown`: unread source, a language with no reader, a computed, whole, withheld or unresolved read, or an import of a settings library. So does a writer whose container image the tree does not build. A manifest gap turns every `read-unmatched` key `unknown`: an unread manifest or a set that was not read, such as an `env_file`, a missing ConfigMap or an `envFrom` prefix.
 
 ## Maintained
 

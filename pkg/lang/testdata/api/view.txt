@@ -76,6 +76,15 @@ const (
     Reasons a test file is unknown to test conservation, beside a read's own.
 
 const (
+	EnvKeyMatched          = "matched"
+	EnvKeyWrittenUnmatched = "written-unmatched"
+	EnvKeyReadUnmatched    = "read-unmatched"
+	EnvKeyUnknown          = "unknown"
+)
+    The outcomes of an environment key. A match is a candidate: an equal name
+    does not prove that the reader runs where the writer sets it.
+
+const (
 	GraphQLBreaking  = "breaking"
 	GraphQLDangerous = "dangerous"
 	GraphQLSafe      = "safe"
@@ -685,6 +694,61 @@ type DeltaRoot struct {
 }
     DeltaRoot is the read evidence of one root: a refusal, the named skips and
     residuals as read, and, on request, the unchanged paths.
+
+type EnvCandidate struct {
+	Writer int `json:"writer"`
+	Reader int `json:"reader"`
+}
+    EnvCandidate pairs one writer and one reader of a matched key by their
+    index.
+
+type EnvGap struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line,omitempty"`
+	Side   string `json:"side"`
+	Reason string `json:"reason"`
+}
+    EnvGap is one place that was not read. Line is 0 for a whole path.
+
+type EnvJoinResult struct {
+	Strategy        string   `json:"strategy"`
+	Keys            []EnvKey `json:"keys"`
+	Gaps            []EnvGap `json:"gaps"`
+	WritersWithheld int      `json:"writers_withheld"`
+}
+    EnvJoinResult is the join of one tree. Unmatched speaks of this tree and the
+    exact-name strategy, never of the running program. WritersWithheld counts
+    the slots whose name is not printed.
+
+func JoinEnvKeys(tree TreeResult, reads CallKeyResult) EnvJoinResult
+    JoinEnvKeys joins the environment keys that Kubernetes, Compose and
+    Dockerfile slots write to the keys that source reads, on the exact name.
+    It takes the results of ReadEnvTree and of ReadCallKeys over the same tree
+    with the env table, and opens no file. Provisional.
+
+type EnvKey struct {
+	Key        string         `json:"key"`
+	Outcome    string         `json:"outcome"`
+	Reasons    []string       `json:"reasons"`
+	Writers    []EnvWriter    `json:"writers"`
+	Readers    []CallKeySite  `json:"readers"`
+	Candidates []EnvCandidate `json:"candidates"`
+}
+    EnvKey is one exact name with every site that writes or reads it. Reasons
+    say why an unmatched key is unknown.
+
+type EnvWriter struct {
+	Path       string `json:"path"`
+	Line       int    `json:"line"`
+	Owner      string `json:"owner"`
+	Slot       string `json:"slot"`
+	Container  string `json:"container,omitempty"`
+	Object     string `json:"object,omitempty"`
+	ImageBuilt bool   `json:"image_built"`
+}
+    EnvWriter is one manifest slot that sets a key. Object names the ConfigMap
+    or Secret of an envFrom entry. ImageBuilt says that the tree builds the
+    image of the slot's container.
 
 type FactChange struct {
 	Path     string `json:"path"`
@@ -2192,6 +2256,13 @@ type TreeResult struct {
     includes skipped paths as FileResult entries so a tree join can use them as
     evidence. FilesRead also counts a reader result that disclosed a partial or
     skipped extraction.
+
+func ReadEnvTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult
+    ReadEnvTree reads a tree for JoinEnvKeys. It differs from ReadTree in two
+    ways. A Dockerfile with a suffix, such as Dockerfile.base, is read as a
+    Dockerfile. FileResult.Src is set on the files the join reads again: source
+    a call table reads and manifests with an envFrom entry. A file it could not
+    read again has no Src, and the join reports it. Provisional.
 
 func ReadTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult
     ReadTree reads an fs.FS in memory. Defaults are four workers (or fewer

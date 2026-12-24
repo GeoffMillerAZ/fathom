@@ -1309,6 +1309,69 @@ Dossier_section_skipped_item = TypedDict("Dossier_section_skipped_item", {
     "reason": str,
 })
 
+Envjoin = TypedDict("Envjoin", {
+    "files_read": int,
+    "gaps": List["Envjoin_gaps_item"],
+    "keys": List["Envjoin_keys_item"],
+    "looked_for": List["Envjoin_looked_for_item"],
+    "schema_version": Literal[1],
+    "strategy": Literal["exact-name"],
+    "writers_withheld": int,
+})
+
+Envjoin_Reader = TypedDict("Envjoin_Reader", {
+    "class": Literal["literal"],
+    "path": str,
+    "range": "Envjoin_SourceRange",
+    "row": str,
+})
+
+Envjoin_SourceRange = TypedDict("Envjoin_SourceRange", {
+    "col": int,
+    "end_byte": int,
+    "end_col": int,
+    "end_line": int,
+    "line": int,
+    "start_byte": int,
+})
+
+Envjoin_Writer = TypedDict("Envjoin_Writer", {
+    "container": NotRequired[str],
+    "image_built": bool,
+    "line": int,
+    "object": NotRequired[str],
+    "owner": str,
+    "path": str,
+    "slot": Literal["compose-environment", "dockerfile-env", "kubernetes-env", "kubernetes-envfrom"],
+})
+
+Envjoin_gaps_item = TypedDict("Envjoin_gaps_item", {
+    "line": NotRequired[int],
+    "path": str,
+    "reason": Literal["computed-read", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"],
+    "side": Literal["manifest", "source"],
+})
+
+Envjoin_keys_item = TypedDict("Envjoin_keys_item", {
+    "candidates": List["Envjoin_keys_item_candidates_item"],
+    "key": str,
+    "outcome": Literal["matched", "written-unmatched", "read-unmatched", "unknown"],
+    "readers": List["Envjoin_Reader"],
+    "reasons": List[Literal["computed-read", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"]],
+    "writers": List["Envjoin_Writer"],
+})
+
+Envjoin_keys_item_candidates_item = TypedDict("Envjoin_keys_item_candidates_item", {
+    "reader": int,
+    "writer": int,
+})
+
+Envjoin_looked_for_item = TypedDict("Envjoin_looked_for_item", {
+    "callee": str,
+    "dialect": str,
+    "row": str,
+})
+
 Extract = TypedDict("Extract", {
     "files": List["Extract_files_item"],
     "schema_version": Literal[1],

@@ -63,6 +63,7 @@ var cookbookVerbRecipes = map[string]string{
 	"serve":                  "serve",
 	"interface":              "interface",
 	"callkeys":               "callkeys",
+	"envjoin":                "envjoin",
 }
 
 // cookbookPendingVerbs names the verbs the plan promises that are in neither the usage text nor the dispatch switch

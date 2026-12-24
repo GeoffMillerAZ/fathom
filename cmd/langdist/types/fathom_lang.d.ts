@@ -1306,6 +1306,69 @@ export interface Dossier_section_skipped_item {
   "reason": string;
 }
 
+export interface Envjoin {
+  "files_read": number;
+  "gaps": Envjoin_gaps_item[];
+  "keys": Envjoin_keys_item[];
+  "looked_for": Envjoin_looked_for_item[];
+  "schema_version": 1;
+  "strategy": "exact-name";
+  "writers_withheld": number;
+}
+
+export interface Envjoin_Reader {
+  "class": "literal";
+  "path": string;
+  "range": Envjoin_SourceRange;
+  "row": string;
+}
+
+export interface Envjoin_SourceRange {
+  "col": number;
+  "end_byte": number;
+  "end_col": number;
+  "end_line": number;
+  "line": number;
+  "start_byte": number;
+}
+
+export interface Envjoin_Writer {
+  "container"?: string;
+  "image_built": boolean;
+  "line": number;
+  "object"?: string;
+  "owner": string;
+  "path": string;
+  "slot": "compose-environment" | "dockerfile-env" | "kubernetes-env" | "kubernetes-envfrom";
+}
+
+export interface Envjoin_gaps_item {
+  "line"?: number;
+  "path": string;
+  "reason": "computed-read" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read";
+  "side": "manifest" | "source";
+}
+
+export interface Envjoin_keys_item {
+  "candidates": Envjoin_keys_item_candidates_item[];
+  "key": string;
+  "outcome": "matched" | "written-unmatched" | "read-unmatched" | "unknown";
+  "readers": Envjoin_Reader[];
+  "reasons": ("computed-read" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read")[];
+  "writers": Envjoin_Writer[];
+}
+
+export interface Envjoin_keys_item_candidates_item {
+  "reader": number;
+  "writer": number;
+}
+
+export interface Envjoin_looked_for_item {
+  "callee": string;
+  "dialect": string;
+  "row": string;
+}
+
 export interface Extract {
   "files": Extract_files_item[];
   "schema_version": 1;

@@ -445,6 +445,7 @@ var schemaVerb = map[string]string{
 	"ignored":             "ignored",
 	"compat":              "schema",
 	"callkeys":            "callkeys",
+	"envjoin":             "envjoin",
 	"commands":            "commands",
 }
 
@@ -868,6 +869,11 @@ exit "$rc"
 		"callkeys": {0, "callkeys", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"looked_for"`) {
 				t.Errorf("callkeys: %s", out)
+			}
+		}},
+		"envjoin": {0, "envjoin", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"exact-name"`) {
+				t.Errorf("envjoin: %s", out)
 			}
 		}},
 		"segment": {0, "segment", "json", nil},

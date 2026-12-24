@@ -1,0 +1,19 @@
+{
+  "writers": [
+    {"path": "app/Dockerfile", "line": 2, "key": "CACHE_DIR"},
+    {"path": "compose.yaml", "line": 6, "key": "LISTEN_ADDR"},
+    {"path": "compose.yaml", "line": 7, "key": "TOKEN_URL"},
+    {"path": "deploy/app.yaml", "line": 12, "key": "LISTEN_ADDR"},
+    {"path": "deploy/app.yaml", "line": 14, "key": "UNREAD_FLAG"},
+    {"path": "deploy/app.yaml", "line": 17, "key": "REGION"}
+  ],
+  "readers": [
+    {"path": "app/main.go", "line": 6, "key": "LISTEN_ADDR"},
+    {"path": "app/main.go", "line": 7, "key": "REGION"},
+    {"path": "app/main.go", "line": 8, "key": "DATABASE_URL"},
+    {"path": "app/server.ts", "line": 1, "key": "LISTEN_ADDR"},
+    {"path": "app/server.ts", "line": 2, "key": "LOG_LEVEL"},
+    {"path": "app/worker.py", "line": 3, "key": "CACHE_DIR"},
+    {"path": "app/worker.py", "line": 4, "key": "TOKEN_URL"}
+  ]
+}

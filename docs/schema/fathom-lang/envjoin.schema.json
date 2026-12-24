@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/envjoin.schema.json",
+  "title": "fathom-lang envjoin document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "strategy": {
+      "const": "exact-name"
+    },
+    "looked_for": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dialect": {
+            "type": "string",
+            "minLength": 1
+          },
+          "callee": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "row",
+          "dialect",
+          "callee"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "outcome": {
+            "enum": [
+              "matched",
+              "written-unmatched",
+              "read-unmatched",
+              "unknown"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "computed-read",
+                "image-not-built",
+                "manifest-unread",
+                "set-unread",
+                "settings-library",
+                "source-no-reader",
+                "source-unread",
+                "unresolved-read",
+                "whole-read",
+                "withheld-read"
+              ]
+            }
+          },
+          "writers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Writer"
+            }
+          },
+          "readers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Reader"
+            }
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "writer": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reader": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "writer",
+                "reader"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "key",
+          "outcome",
+          "reasons",
+          "writers",
+          "readers",
+          "candidates"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "side": {
+            "enum": [
+              "manifest",
+              "source"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "computed-read",
+              "image-not-built",
+              "manifest-unread",
+              "set-unread",
+              "settings-library",
+              "source-no-reader",
+              "source-unread",
+              "unresolved-read",
+              "whole-read",
+              "withheld-read"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "side",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "writers_withheld": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "strategy",
+    "looked_for",
+    "keys",
+    "gaps",
+    "writers_withheld",
+    "files_read"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Writer": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "enum": [
+            "compose-environment",
+            "dockerfile-env",
+            "kubernetes-env",
+            "kubernetes-envfrom"
+          ]
+        },
+        "container": {
+          "type": "string",
+          "minLength": 1
+        },
+        "object": {
+          "type": "string",
+          "minLength": 1
+        },
+        "image_built": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "line",
+        "owner",
+        "slot",
+        "image_built"
+      ],
+      "additionalProperties": false
+    },
+    "Reader": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "row": {
+          "type": "string",
+          "minLength": 1
+        },
+        "class": {
+          "const": "literal"
+        },
+        "range": {
+          "$ref": "#/$defs/SourceRange"
+        }
+      },
+      "required": [
+        "path",
+        "row",
+        "class",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRange": {
+      "description": "Byte offsets identify the half-open range in one file. Line and column coordinates describe those same offsets. LF starts a new line. A byte order mark, CR and invalid UTF-8 bytes occupy their authored byte positions.",
+      "type": "object",
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "col",
+        "end_line",
+        "end_col"
+      ],
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based inclusive start byte offset."
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based exclusive end byte offset."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the inclusive start offset."
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the inclusive start offset."
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the exclusive end offset."
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the exclusive end offset."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
