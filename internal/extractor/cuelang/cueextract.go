@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"cuelang.org/go/cue/ast"
+	cueerrors "cuelang.org/go/cue/errors"
 	"cuelang.org/go/cue/literal"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
@@ -174,7 +175,9 @@ func extractCUEFile(service, relPath string, src []byte, door bool) extractor.Do
 		byValue: map[ast.Node]*cueDecl{}, byField: map[*ast.Field]*cueDecl{}, byName: map[string][]*cueDecl{}, byStruct: map[*ast.StructLit][]*cueDecl{},
 		imports: map[*ast.ImportSpec]cueImport{}, lets: map[ast.Node]ast.Expr{},
 	}
-	var res extractor.DocResult
+	// Set for both readers: Timoni reads through ExtractDoc, and the product
+	// ignores Syntax.
+	res := extractor.DocResult{Syntax: cueSyntax(perr)}
 	if name := f.PackageName(); name != "" && name != "_" {
 		for _, d := range f.Decls {
 			if p, ok := d.(*ast.Package); ok {
@@ -223,6 +226,20 @@ func extractCUEFile(service, relPath string, src []byte, door bool) extractor.Do
 	res.Nodes = w.nodes
 	res.Incomplete = reason
 	return res
+}
+
+// cueSyntax is the positions of the errors the parser gave for a file it
+// read. The error text quotes source and is never carried.
+func cueSyntax(err error) extractor.SyntaxReport {
+	r := extractor.CleanSyntax()
+	if err == nil {
+		return r
+	}
+	for _, e := range cueerrors.Errors(err) {
+		p := e.Position()
+		r.AddError(p.Line(), p.Column())
+	}
+	return r
 }
 
 // cueIncomplete is the one-line reason for a file the CUE parser reported

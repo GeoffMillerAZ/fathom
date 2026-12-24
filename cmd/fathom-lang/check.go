@@ -230,6 +230,11 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 // operational and never compared: a refused reading is not evidence that the
 // tree matters.
 func treeDependent(ctx context.Context, r *lang.Reader, root, path string, src []byte, alone lang.Result) (tree, operational bool, err error) {
+	// CUE and Timoni differ by the tree, and their parse does not: one parser
+	// reads both.
+	if alone.Skipped == "" && (alone.Dialect == "cue" || alone.Dialect == "timoni") {
+		return false, false, nil
+	}
 	_, shown, classified := resolvePath(root, path)
 	again, err := secondRead(ctx, r, lang.File{Path: classified, Src: src, Siblings: langroute.TreeMarkers(classified)})
 	if err != nil {
@@ -250,8 +255,7 @@ var secondRead = func(ctx context.Context, r *lang.Reader, f lang.File) (lang.Re
 // siblingsEmptyNote is the door's own disclosure that a file's classification
 // reads sibling paths (chart, role or module roots) and none were given. A
 // file the door says that of is not decided by the file alone, even when the
-// two readings agree (a CUE file the door does not link reads the same with
-// or without the tree).
+// two readings agree. CUE and Timoni are the exception (treeDependent).
 const siblingsEmptyNote = "siblings-empty:"
 
 func disclosesSiblings(r lang.Result) bool {

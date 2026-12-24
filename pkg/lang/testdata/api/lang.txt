@@ -549,6 +549,7 @@ func New(opts ...Option) (r *Reader, err error)
     New builds a Reader. It returns the error a bad option or a bad built-in
     dialect gives, and never panics. The Reader links every built-in dialect
     except CUE and Timoni, which a consumer adds by importing pkg/lang/cue.
+    A program may also link them into every Reader, as fathom-lang does.
 
 func (r *Reader) CapabilityMatrix() CapabilityMatrix
     CapabilityMatrix returns the capability evidence for this Reader, including

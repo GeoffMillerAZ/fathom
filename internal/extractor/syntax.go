@@ -46,6 +46,13 @@ func (r *SyntaxReport) addError(line, column, endLine int) {
 	r.add(SyntaxPosition{Line: line, Column: column, EndLine: endLine, Kind: "error"})
 }
 
+// CleanSyntax is the report of a completed syntax check that found nothing.
+func CleanSyntax() SyntaxReport { return cleanSyntax() }
+
+// AddError counts one parser error at a position and keeps it while the
+// sample has room.
+func (r *SyntaxReport) AddError(line, column int) { r.addError(line, column, line) }
+
 // ReadNativeSyntax projects the syntax diagnostics for a native or document
 // reader. The original extraction and its diagnostics retain their contract.
 func ReadNativeSyntax(e Extractor, dialect, relPath string, src []byte, readErr error) SyntaxReport {

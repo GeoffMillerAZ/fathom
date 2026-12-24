@@ -13,7 +13,8 @@
       "deny": ["pkg/lang/cue/**", "internal/extractor/cuelang/**", "go:cuelang.org/**"],
       "except": [
         {"from": ["pkg/lang/cue/*.go"], "to": ["internal/extractor/cuelang"]},
-        {"from": ["internal/extractor/cuelang/*.go"], "to": ["go:cuelang.org/**"]}
+        {"from": ["internal/extractor/cuelang/*.go"], "to": ["go:cuelang.org/**"]},
+        {"from": ["cmd/fathom-lang/cuelink.go"], "to": ["pkg/lang/cue"]}
       ],
       "reason": "CUE is an opt-in sibling door with its own adapter and dependency closure."
     },

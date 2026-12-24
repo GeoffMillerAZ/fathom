@@ -111,7 +111,8 @@ type Reader struct {
 
 // New builds a Reader. It returns the error a bad option or a bad built-in
 // dialect gives, and never panics. The Reader links every built-in dialect
-// except CUE and Timoni, which a consumer adds by importing pkg/lang/cue.
+// except CUE and Timoni, which a consumer adds by importing pkg/lang/cue. A
+// program may also link them into every Reader, as fathom-lang does.
 func New(opts ...Option) (r *Reader, err error) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -137,7 +138,7 @@ func New(opts ...Option) (r *Reader, err error) {
 	}
 	linked := map[string]bool{}
 	var routerOpts []langroute.Option
-	for _, name := range cfg.families {
+	for _, name := range append(cfg.families, langlink.Defaults()...) {
 		if linked[name] {
 			continue
 		}

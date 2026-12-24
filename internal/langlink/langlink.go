@@ -31,6 +31,7 @@ type Family struct {
 var (
 	mu       sync.RWMutex
 	registry = map[string]Family{}
+	defaults = map[string]bool{}
 )
 
 // Register makes f available to Lookup. A second registration of a name
@@ -39,6 +40,26 @@ func Register(f Family) {
 	mu.Lock()
 	defer mu.Unlock()
 	registry[f.Name] = f
+}
+
+// LinkByDefault makes every Reader built after it link the family called name,
+// as if each had asked for it. A program calls it from init.
+func LinkByDefault(name string) {
+	mu.Lock()
+	defer mu.Unlock()
+	defaults[name] = true
+}
+
+// Defaults is every family LinkByDefault named, sorted.
+func Defaults() []string {
+	mu.RLock()
+	defer mu.RUnlock()
+	out := make([]string, 0, len(defaults))
+	for n := range defaults {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // Lookup is the registered family called name.

@@ -53,8 +53,9 @@ func TestCheckNeedsTreeContext(t *testing.T) {
 		}
 	}
 	unobserved := []string{"chart/templates/cm.yaml", "chart/templates/compose.yaml", "chart/templates/values.yaml",
-		"web/vars/main.yml", "mod/templates/config.cue"}
-	observed := []string{"chart/Chart.yaml", "chart/values.yaml", "deploy/app.yaml", "compose.yaml", "main.go"}
+		"web/vars/main.yml"}
+	observed := []string{"chart/Chart.yaml", "chart/values.yaml", "deploy/app.yaml", "compose.yaml", "main.go",
+		"mod/templates/config.cue"}
 	read := func(args ...string) []checkFile {
 		t.Helper()
 		out, stderr, code := runCmd(t, append([]string{"check", "-strict"}, args...)...)
@@ -157,11 +158,11 @@ func TestTreeContextDialectsPinned(t *testing.T) {
 		list = append(list, d)
 	}
 	slices.Sort(list)
-	want := []string{"ansible", "cloudformation", "cue", "docker-compose", "helm", "kubernetes"}
+	want := []string{"ansible", "cloudformation", "docker-compose", "helm", "kubernetes"}
 	if !slices.Equal(list, want) {
 		t.Errorf("tree-context dialects %v, pinned %v", list, want)
 	}
-	wantDecided := []string{"main.go", "deploy/app.yaml", "chart/Chart.yaml", "chart/values.yaml", "compose.yaml", "main.tf", "stacks/t.yaml"}
+	wantDecided := []string{"svc/config.cue", "mod/templates/config.cue", "main.go", "deploy/app.yaml", "chart/Chart.yaml", "chart/values.yaml", "compose.yaml", "main.tf", "stacks/t.yaml"}
 	if !slices.Equal(decided, wantDecided) {
 		t.Errorf("files decided alone %v, want %v", decided, wantDecided)
 	}
