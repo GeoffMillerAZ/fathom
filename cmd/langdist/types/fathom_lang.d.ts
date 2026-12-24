@@ -5,7 +5,9 @@ export interface Affected {
   "core": Affected_AffectedFile[];
   "deps_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
   "files_read": number;
+  "go_packages"?: Affected_GoPackage[];
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
+  "not_in_tree"?: string[];
   "schema_version": 1;
   "skipped": Affected_Skip[];
   "stoppers": Affected_Stopper[];
@@ -21,6 +23,13 @@ export interface Affected_AffectedFile {
   "path": string;
   "role": "" | "generated" | "vendored" | "test" | "fixture" | "example" | "docs" | "source";
   "role_unknown": string;
+}
+
+export interface Affected_GoPackage {
+  "depth": number | null;
+  "import_path": string;
+  "path": string;
+  "test_only": boolean;
 }
 
 export interface Affected_Skip {

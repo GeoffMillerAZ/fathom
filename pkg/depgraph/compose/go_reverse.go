@@ -148,31 +148,97 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			return GoPackageReach{}, InputError{fmt.Errorf("%q: a Go package seed is the path of a .go file in the tree", seed)}
 		}
 	}
-	paths, skipped := Inventory(ctx, repo.FS(), limits.Entries)
-	out := GoPackageReach{Packages: []GoPackageNode{}, Arcs: []GoPackageArc{}, Stoppers: []GoPackageStop{}, Skipped: skipped}
-	stop := func(code, file string, line int, to string) {
-		out.Stoppers = append(out.Stoppers, GoPackageStop{Code: code, Path: file, Line: line, To: to, Reason: goStopReasons[code]})
+	lib, tests := map[string]bool{}, map[string]bool{}
+	for _, seed := range seeds {
+		// A test file and a file the go command ignores reach no importer.
+		switch {
+		case goIgnoredName(seed):
+		case strings.HasSuffix(seed, "_test.go"):
+			tests[path.Dir(seed)] = true
+		default:
+			lib[path.Dir(seed)] = true
+		}
 	}
-
-	// A test file and a file the go command ignores reach no importer.
-	queue, depth, testDepth := []string{}, map[string]int{}, map[string]int{}
+	paths, skipped := Inventory(ctx, repo.FS(), limits.Entries)
+	var unread []string
 	for _, seed := range slices.Compact(slices.Sorted(slices.Values(seeds))) {
-		dir := path.Dir(seed)
-		if _, found := slices.BinarySearch(paths, seed); !found {
-			stop(goStopSeed, seed, 0, "")
-		} else if goIgnoredName(seed) {
+		if _, found := slices.BinarySearch(paths, seed); found {
 			continue
 		}
+		unread = append(unread, seed)
+		// An ignored name that was not read still seeds its folder.
 		if strings.HasSuffix(seed, "_test.go") {
-			testDepth[dir] = 0
-		} else if _, seen := depth[dir]; !seen {
-			depth[dir] = 0
-			queue = append(queue, dir)
+			tests[path.Dir(seed)] = true
+		} else {
+			lib[path.Dir(seed)] = true
 		}
 	}
+	t, err := readGoTree(ctx, repo, paths, skipped, len(lib) > 0, nil, limits)
+	if err != nil {
+		return GoPackageReach{}, err
+	}
+	q := t.query(lib, tests)
+	out := GoPackageReach{Packages: []GoPackageNode{}, Arcs: q.arcs, Stoppers: q.stops, FilesRead: t.filesRead, Skipped: skipped}
+	for _, seed := range unread {
+		out.Stoppers = append(out.Stoppers, newGoStop(goStopSeed, seed, 0, ""))
+	}
+	for dir := range maps.Keys(q.testDepth) {
+		if _, library := q.depth[dir]; !library {
+			out.Packages = append(out.Packages, GoPackageNode{Path: dir, ImportPath: t.g.importPath(dir), Depth: q.testDepth[dir], TestOnly: true})
+		}
+	}
+	for dir, d := range q.depth {
+		if td, tested := q.testDepth[dir]; tested {
+			d = min(d, td)
+		}
+		out.Packages = append(out.Packages, GoPackageNode{Path: dir, ImportPath: t.g.importPath(dir), Depth: d})
+	}
+	slices.SortFunc(out.Packages, func(a, b GoPackageNode) int { return cmp.Compare(a.Path, b.Path) })
+	slices.SortFunc(out.Arcs, func(a, b GoPackageArc) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.To, b.To))
+	})
+	out.Arcs = slices.Compact(out.Arcs)
+	out.Stoppers = sortGoStops(out.Stoppers)
+	out.Complete = len(out.Stoppers) == 0
+	return out, nil
+}
 
-	g := &goReverse{modules: map[string]*goModule{}, goDirs: map[string]bool{}}
-	propagates := len(queue) > 0
+func newGoStop(code, file string, line int, to string) GoPackageStop {
+	return GoPackageStop{Code: code, Path: file, Line: line, To: to, Reason: goStopReasons[code]}
+}
+
+func sortGoStops(stops []GoPackageStop) []GoPackageStop {
+	slices.SortFunc(stops, func(a, b GoPackageStop) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Code, b.Code), cmp.Compare(a.To, b.To))
+	})
+	return slices.Compact(stops)
+}
+
+// goTree is one reading of a tree, which any number of queries share.
+type goTree struct {
+	g         *goReverse
+	imports   map[string][]GoPackageArc // by target folder
+	maybes    []goMaybe
+	stops     []GoPackageStop // what the reading itself found
+	filesRead int
+	// propagates says the Go files were read, so a change can reach importers.
+	propagates bool
+}
+
+type goMaybe struct {
+	arc  GoPackageArc
+	code string
+}
+
+// readGoTree reads the manifests and, when propagates, every Go file. gone
+// names folders that held a Go file before the change. When it is not nil, a
+// folder whose Go file was not followed can be imported too.
+func readGoTree(ctx context.Context, repo *os.Root, paths []string, skipped []view.TreeSkip, propagates bool, gone []string, limits Limits) (*goTree, error) {
+	t := &goTree{g: &goReverse{modules: map[string]*goModule{}, goDirs: map[string]bool{}}, imports: map[string][]GoPackageArc{}, propagates: propagates, stops: []GoPackageStop{}}
+	g := t.g
+	stop := func(code, file string, line int, to string) {
+		t.stops = append(t.stops, newGoStop(code, file, line, to))
+	}
 	var budget = limits.Bytes
 	read := func(name string) ([]byte, bool) {
 		if ctx.Err() != nil || !validTreePath(name) {
@@ -192,6 +258,9 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			case strings.HasSuffix(base, ".go"):
 				if !goIgnoredName(base) {
 					stop(goStopFile, s.Path, 0, "")
+					if gone != nil {
+						g.goDirs[path.Dir(s.Path)] = true
+					}
 				}
 			case base == "go.mod":
 				stop(goStopManifest, s.Path, 0, "")
@@ -207,9 +276,12 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			g.goDirs[path.Dir(p)] = true
 		}
 	}
+	for _, dir := range gone {
+		g.goDirs[dir] = true
+	}
 	tree, err := filepath.Abs(repo.Name())
 	if err != nil {
-		return GoPackageReach{}, errors.New("cannot place the tree root")
+		return nil, errors.New("cannot place the tree root")
 	}
 	g.readModules(tree, paths, read)
 	if propagates {
@@ -221,12 +293,6 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 		}
 	}
 
-	imports := map[string][]GoPackageArc{} // by target folder
-	type maybe struct {
-		arc  GoPackageArc
-		code string
-	}
-	var maybes []maybe
 	blamed := map[*goModule]bool{}
 	for _, p := range paths {
 		if !propagates || !strings.HasSuffix(p, ".go") || goIgnoredName(p) {
@@ -237,7 +303,7 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			stop(goStopFile, p, 0, "")
 			continue
 		}
-		out.FilesRead++
+		t.filesRead++
 		if m := g.moduleOf(path.Dir(p)); m != nil && m.path == "" && !blamed[m] {
 			blamed[m] = true
 			stop(goStopManifest, path.Join(m.dir, "go.mod"), 0, "")
@@ -258,26 +324,53 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			own, others := g.resolve(arc.From, name)
 			if own != "" && len(others) == 0 {
 				arc.To = own
-				imports[own] = append(imports[own], arc)
+				t.imports[own] = append(t.imports[own], arc)
 				continue
 			}
 			for _, c := range others {
 				arc.To = c.to
-				maybes = append(maybes, maybe{arc, c.code})
+				t.maybes = append(t.maybes, goMaybe{arc, c.code})
 				if own != "" {
 					arc.To = own
-					maybes = append(maybes, maybe{arc, c.code})
+					t.maybes = append(t.maybes, goMaybe{arc, c.code})
 				}
 			}
 		}
+	}
+
+	return t, nil
+}
+
+// goQuery is what one set of seed folders reaches.
+type goQuery struct {
+	depth, testDepth map[string]int // by folder, library and tests only
+	arcs             []GoPackageArc
+	stops            []GoPackageStop // unsorted
+}
+
+// query walks from the folders whose library changed and from those where only
+// the tests did.
+func (t *goTree) query(lib, tests map[string]bool) goQuery {
+	g := t.g
+	q := goQuery{depth: map[string]int{}, testDepth: map[string]int{}, arcs: []GoPackageArc{}, stops: slices.Clone(t.stops)}
+	depth, testDepth := q.depth, q.testDepth
+	stop := func(code, file string, line int, to string) {
+		q.stops = append(q.stops, newGoStop(code, file, line, to))
+	}
+	for dir := range tests {
+		testDepth[dir] = 0
+	}
+	queue := slices.Sorted(maps.Keys(lib))
+	for _, dir := range queue {
+		depth[dir] = 0
 	}
 
 	// Library arcs carry the change on. A test arc ends at the importing tests.
 	for len(queue) > 0 {
 		dir := queue[0]
 		queue = queue[1:]
-		for _, arc := range imports[dir] {
-			out.Arcs = append(out.Arcs, arc)
+		for _, arc := range t.imports[dir] {
+			q.arcs = append(q.arcs, arc)
 			next := depth[dir] + 1
 			if arc.Test {
 				if d, seen := testDepth[arc.From]; !seen || next < d {
@@ -296,35 +389,14 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			stop(goStopStandardName, dir, 0, "")
 		}
 	}
-	for _, m := range maybes {
+	for _, m := range t.maybes {
 		_, reached := depth[m.arc.To]
-		if reached || (m.arc.To == "" && propagates) {
+		if reached || (m.arc.To == "" && t.propagates) {
 			stop(m.code, m.arc.File, m.arc.Line, m.arc.To)
 		}
 	}
 
-	for dir := range maps.Keys(testDepth) {
-		if _, library := depth[dir]; !library {
-			out.Packages = append(out.Packages, GoPackageNode{Path: dir, ImportPath: g.importPath(dir), Depth: testDepth[dir], TestOnly: true})
-		}
-	}
-	for dir, d := range depth {
-		if t, tested := testDepth[dir]; tested {
-			d = min(d, t)
-		}
-		out.Packages = append(out.Packages, GoPackageNode{Path: dir, ImportPath: g.importPath(dir), Depth: d})
-	}
-	slices.SortFunc(out.Packages, func(a, b GoPackageNode) int { return cmp.Compare(a.Path, b.Path) })
-	slices.SortFunc(out.Arcs, func(a, b GoPackageArc) int {
-		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.To, b.To))
-	})
-	out.Arcs = slices.Compact(out.Arcs)
-	slices.SortFunc(out.Stoppers, func(a, b GoPackageStop) int {
-		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Code, b.Code), cmp.Compare(a.To, b.To))
-	})
-	out.Stoppers = slices.Compact(out.Stoppers)
-	out.Complete = len(out.Stoppers) == 0
-	return out, nil
+	return q
 }
 
 func goReadFile(repo *os.Root, name string, limit int64) ([]byte, error) {

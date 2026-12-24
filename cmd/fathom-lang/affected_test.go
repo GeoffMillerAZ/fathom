@@ -22,6 +22,7 @@ var _ = registerVerbTest(verbTest{
 	Schemas: map[string][]verbShape{"affected": {
 		{"AffectedFile", jsonTags(compose.AffectedFile{})},
 		{"Stopper", jsonTags(compose.StopperOut{})},
+		{"GoPackage", jsonTags(compose.AffectedGoPackage{})},
 	}},
 	Goldens: []verbGolden{
 		{"affected", []string{"affected", "-root", graphRoot, "lib/lib.go"}},

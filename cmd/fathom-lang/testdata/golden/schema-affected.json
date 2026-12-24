@@ -116,6 +116,22 @@
       "uniqueItems": true,
       "description": "The arc sources that kinds did not select. No arc of theirs was read, so the answer says nothing about them."
     },
+    "go_packages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GoPackage"
+      },
+      "description": "Present when written Go imports answered. Each package folder of core and widened, sorted by path."
+    },
+    "not_in_tree": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Present when written Go imports answered. The changed paths that are not in the tree, taken as deleted."
+    },
     "trusted": {
       "type": "array",
       "items": {
@@ -152,6 +168,37 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "GoPackage": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "import_path": {
+          "type": "string",
+          "description": "Empty when no go.mod names the folder."
+        },
+        "depth": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Written imports from the changed folders. Null when the folder is listed only because of a stop."
+        },
+        "test_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "import_path",
+        "depth",
+        "test_only"
+      ],
+      "additionalProperties": false
+    },
     "AffectedFile": {
       "type": "object",
       "description": "One file. role is the role the roles verb gives, or empty when role_unknown says why it is not known.",

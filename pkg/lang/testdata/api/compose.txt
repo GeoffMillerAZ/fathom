@@ -135,6 +135,42 @@ type AffectedFile struct {
     view.ClassifyFiles gave it, view.RoleTest for a test file. An empty Role has
     its reason in RoleUnknown. Provisional.
 
+type AffectedGo struct {
+	Affected
+	GoPackages []AffectedGoPackage
+	// NotInTree are the changed paths that are not in the tree.
+	NotInTree []string
+	// Unread are the changed paths that are in the tree and were not read.
+	Unread    []string
+	FilesRead int
+	Skipped   []view.TreeSkip
+}
+    AffectedGo is the Affected answer for Go files, read from written imports.
+    Provisional.
+
+func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error)
+    AffectedGoPackages answers what changing Go files reaches, over the written
+    imports that ReverseGoPackages reads. Provisional. Each changed entry is
+    the path of a .go file that the go command builds. A path that is not in the
+    tree is taken as deleted and seeds its folder.
+
+    Core is the Go files of the reached folders, and only the test files of a
+    folder whose tests alone are reached. A stop written in a Go file widens to
+    its folder and what reaches it, or to the tests of its folder when the file
+    is a test. Any other stop widens to every folder. Only Entries and Bytes of
+    limits apply.
+
+type AffectedGoPackage struct {
+	Path       string `json:"path"`
+	ImportPath string `json:"import_path"`
+	Depth      *int   `json:"depth"`
+	TestOnly   bool   `json:"test_only"`
+}
+    AffectedGoPackage is one package folder of the superset. Depth counts
+    written imports from the changed folders. It is null when the folder is
+    listed only because of a stop. TestOnly says only the tests of the folder
+    are reached.
+
 type ArcChange struct {
 	ArcOut
 	Change  string          `json:"change"`

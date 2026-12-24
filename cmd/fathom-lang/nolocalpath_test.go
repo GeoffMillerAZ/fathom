@@ -106,7 +106,7 @@ var localPathReads = map[string][]localPathRead{
 	"resolve":  {{"-root ROOT X#F", `"reason": "no-such-file"`, `"reason": "unreadable"`}},
 	"closure":  {{"-root ROOT X", "missing.go was not read", ""}},
 	"stoppers": {{"-root ROOT X", "missing.go was not read", ""}},
-	"affected": {{"-root ROOT X", "missing.go was not read", ""}},
+	"affected": {{"-root ROOT X", "\"not_in_tree\": [\n    \"missing.go\"", "locked.go was not read"}},
 	"paths":    {{"-root ROOT X good.go", `"not-in-tree"`, ""}},
 	"deps":     {{"-root ROOT X", `"path": "missing.go"`, `"path": "locked.go"`}},
 }

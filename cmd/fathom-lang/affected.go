@@ -3,8 +3,14 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
+	"fmt"
 	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -36,10 +42,20 @@ embed, build-input). It names every deps kind when -kinds has no deps.
 "unread_feeders" names the arc sources that -kinds did not select. No arc of
 theirs was read, so the answer says nothing about them.
 
-Read the tree after the change. A PATH that is not in it, such as a deleted
-file, is a stopper, the superset is then every file, and the exit code is 1. For
-a deleted file, also run the verb on the tree before the change. With -kinds
-deps, arcs go through a proven Go package to its files.
+When every PATH is a .go file the go command builds (no name starts with _ or .,
+no testdata folder) and neither -kinds nor -deps-kinds is given, written Go
+imports answer. "core" is then the Go files of the reached folders, and only the
+test files of a folder whose tests alone are reached. "go_packages" lists each
+folder of core and widened, with its "depth" (null when only a stop lists it)
+and "test_only". A stop in a Go file widens to its folder and what reaches it,
+or to the tests of its folder for a test file. Any other stop widens to every
+folder. A deleted file seeds its folder and is listed in "not_in_tree". Embedded
+files are not followed.
+
+Read the tree after the change. For other PATHs, one that is not in it, such as
+a deleted file, is a stopper, the superset is then every file, and the exit code
+is 1. For a deleted file, also run the verb on the tree before the change. With
+-kinds deps, arcs go through a proven Go package to its files.
 `
 
 type affectedReport struct {
@@ -47,9 +63,12 @@ type affectedReport struct {
 	Kinds         []string `json:"kinds"`
 	DepsKinds     []string `json:"deps_kinds"`
 	compose.Affected
-	Trusted   []string   `json:"trusted"`
-	FilesRead int        `json:"files_read"`
-	Skipped   []linkSkip `json:"skipped"`
+	// The two Go lists are absent when the PATHs were not answered as Go files.
+	GoPackages []compose.AffectedGoPackage `json:"go_packages,omitzero"`
+	NotInTree  []string                    `json:"not_in_tree,omitzero"`
+	Trusted    []string                    `json:"trusted"`
+	FilesRead  int                         `json:"files_read"`
+	Skipped    []linkSkip                  `json:"skipped"`
 }
 
 var _ = registerVerb(verbRecord{
@@ -74,6 +93,13 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err != nil {
 		return err
 	}
+	named, err := common.roots.named()
+	if err != nil {
+		return usageError{err}
+	}
+	if named == nil && affectedGoPaths(flags, run.root) {
+		return affectedGo(ctx, run.root, flags.Args(), out)
+	}
 	run.expandGoPackages = run.kinds.Deps && !run.kinds.Links && !run.kinds.Order && slices.Contains(run.kinds.FollowedDepsKinds(), "import")
 	loaded, err := loadGraph(ctx, run)
 	if err != nil {
@@ -84,13 +110,9 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	defer repo.Close()
-	limits := treeLimits(ctx)
-	roles := view.ClassifyFiles(ctx, repo.FS(), view.TreeOptions{
-		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
-		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
-	})
+	roles := affectedRoles(ctx, repo)
 	b, tree := loaded.build, loaded.tree
-	answer, err := compose.ComputeAffected(b, flags.Args(), roles.Files)
+	answer, err := compose.ComputeAffected(b, flags.Args(), roles)
 	if err != nil {
 		return inputUsage(err)
 	}
@@ -105,4 +127,64 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	return graphExit(ctx, b, tree.Skipped, answer.Changed...)
+}
+
+func affectedRoles(ctx context.Context, repo *os.Root) []view.FileRole {
+	limits := treeLimits(ctx)
+	return view.ClassifyFiles(ctx, repo.FS(), view.TreeOptions{
+		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
+	}).Files
+}
+
+// affectedGoPaths says written imports answer the PATHs: each is a Go file the
+// go command builds, and no flag asks for other arcs. A testdata file can be
+// read at run time, so it is not one.
+func affectedGoPaths(flags *flag.FlagSet, root string) bool {
+	chosen := false
+	flags.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == "kinds" || f.Name == "deps-kinds" })
+	if chosen {
+		return false
+	}
+	for _, p := range flags.Args() {
+		// A colon or a hash can make the PATH a node id.
+		if !strings.HasSuffix(p, ".go") || !fs.ValidPath(p) || strings.ContainsAny(p, ":#") {
+			return false
+		}
+		for _, name := range strings.Split(p, "/") {
+			if name == "testdata" || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".") {
+				return false
+			}
+		}
+		if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(p))); err == nil && info.IsDir() {
+			return false
+		}
+	}
+	return true
+}
+
+func affectedGo(ctx context.Context, root string, paths []string, out io.Writer) error {
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return errors.New("cannot open the graph root")
+	}
+	defer repo.Close()
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
+	defer cancel()
+	limits := treeLimits(ctx)
+	answer, err := compose.AffectedGoPackages(ctx, repo, paths, affectedRoles(ctx, repo), compose.Limits{Entries: limits.entries, Bytes: limits.bytes})
+	if err != nil {
+		return inputUsage(err)
+	}
+	if err := writeJSON(out, affectedReport{
+		SchemaVersion: schemaVersion, Kinds: []string{"deps"}, DepsKinds: []string{"import"},
+		Affected: answer.Affected, GoPackages: answer.GoPackages, NotInTree: answer.NotInTree,
+		Trusted: []string{}, FilesRead: answer.FilesRead, Skipped: answer.Skipped,
+	}); err != nil {
+		return err
+	}
+	if len(answer.Unread) > 0 {
+		return fmt.Errorf("%s was not read; see stoppers", answer.Unread[0])
+	}
+	return treeReadExit(ctx, answer.Skipped, "graph tree read incomplete; see skipped paths")
 }

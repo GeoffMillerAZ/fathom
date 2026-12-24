@@ -8,7 +8,9 @@ Affected = TypedDict("Affected", {
     "core": List["Affected_AffectedFile"],
     "deps_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
     "files_read": int,
+    "go_packages": NotRequired[List["Affected_GoPackage"]],
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
+    "not_in_tree": NotRequired[List[str]],
     "schema_version": Literal[1],
     "skipped": List["Affected_Skip"],
     "stoppers": List["Affected_Stopper"],
@@ -24,6 +26,13 @@ Affected_AffectedFile = TypedDict("Affected_AffectedFile", {
     "path": str,
     "role": Literal["", "generated", "vendored", "test", "fixture", "example", "docs", "source"],
     "role_unknown": str,
+})
+
+Affected_GoPackage = TypedDict("Affected_GoPackage", {
+    "depth": Union[int, None],
+    "import_path": str,
+    "path": str,
+    "test_only": bool,
 })
 
 Affected_Skip = TypedDict("Affected_Skip", {

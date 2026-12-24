@@ -1244,7 +1244,7 @@ The reasons are a closed list:
 
 ## Which files and tests a change may reach
 
-`affected` (provisional) takes the changed files and prints two lists. `core` is reached only through files that were read whole. `widened` is what the unread or partly read files add. Together they are the superset, so run the tests in both.
+`affected` (provisional) takes the changed files and prints two lists. `core` is reached only through files that were read whole. `widened` is what the unread or partly read files add. Together they are the superset, so run the tests in both. When every PATH is a Go file the go command builds and no kind flag is given, written Go imports answer instead: `go_packages` lists the package folders, a test file reaches only the tests of its folder, and a deleted file is listed in `not_in_tree`. In Go, call `compose.AffectedGoPackages`.
 
 ```sh recipe=affected
 fathom-lang affected web/lib.ts

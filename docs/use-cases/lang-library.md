@@ -713,7 +713,7 @@ fathom-lang stoppers -root . src/a.py src/b.py
 fathom-lang affected -root . src/util.py
 ```
 
-`affected` (provisional) prints what a change to the PATHs may reach. `core` is reached only through files read whole. `widened` is what a file that may hide an arc adds, and `stoppers` names those files. Each file has its `role`, `test` for a test file. `unvouched_kinds`, `unfollowed_kinds` and `unread_feeders` name the arcs the answer does not prove. In Go, call `compose.ComputeAffected`.
+`affected` (provisional) prints what a change to the PATHs may reach. `core` is reached only through files read whole. `widened` is what a file that may hide an arc adds, and `stoppers` names those files. Each file has its `role`, `test` for a test file. `unvouched_kinds`, `unfollowed_kinds` and `unread_feeders` name the arcs the answer does not prove. In Go, call `compose.ComputeAffected`. When every PATH is a Go file the go command builds and no kind flag is given, written Go imports answer instead: `go_packages` lists the package folders, a test file reaches only the tests of its folder, and a deleted file is listed in `not_in_tree`. In Go, call `compose.AffectedGoPackages`.
 
 `stoppers` (provisional) runs one closure per PATH and ranks the files that keep those verdicts incomplete. Each row has its stop `codes`, `blocks` (the verdicts it is a stopper of) and `unblocks` (the verdicts only it blocks). In Go, call `compose.RankStoppers`.
 
