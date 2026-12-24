@@ -312,7 +312,9 @@
             "npm-script",
             "taskfile",
             "lefthook",
-            "shell"
+            "shell",
+            "markdown-fence",
+            "markdown-span"
           ]
         },
         "tool": {

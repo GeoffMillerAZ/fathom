@@ -95,7 +95,7 @@ func (r *callReader) script(site scriptSite) {
 	switch site.source {
 	case CallInLefthook:
 		text, origin = stripPlaceholders(site.text)
-	case CallInShell:
+	case CallInShell, CallInFence, CallInSpan:
 		text = site.text
 	default:
 		text, origin = stripExpressions(site.text, mark)

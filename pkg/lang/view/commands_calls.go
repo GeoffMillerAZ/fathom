@@ -27,6 +27,8 @@ const (
 	CallInTaskfile  = "taskfile"
 	CallInLefthook  = "lefthook"
 	CallInShell     = "shell"
+	CallInFence     = "markdown-fence"
+	CallInSpan      = "markdown-span"
 )
 
 // CommandCall is one name a CI step or a package script asks a tool to run.
@@ -105,8 +107,9 @@ func actionFile(name string) bool {
 }
 
 // ReadCommandCalls reads the run steps of GitHub Actions, the scripts of
-// package.json, the calls of Taskfiles, lefthook run strings and shell files,
-// and joins each call of make, task, npm, pnpm or yarn to a
+// package.json, the calls of Taskfiles, lefthook run strings, shell files and the
+// shell fences and code spans of instruction files, README.md and
+// CONTRIBUTING.md, and joins each call of make, task, npm, pnpm or yarn to a
 // command ReadCommands lists for the directory it runs in. It runs nothing and
 // returns no script text.
 func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport {
@@ -118,7 +121,7 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 	defer cancel()
 	commands, source := readCommandTree(ctx, fsys, opts, func(name string) bool {
 		_, hooks := lefthookFolder(name, lefthookNames)
-		return hooks || workflowFile(name) || actionFile(name) || shellCandidate(name)
+		return hooks || workflowFile(name) || actionFile(name) || shellCandidate(name) || markdownCandidate(name)
 	})
 	report := CommandCallsReport{CommandsReport: commands, Calls: []CommandCall{}, CallGaps: []CommandGap{}, Unmatched: []UnmatchedCommand{}}
 	r := &callReader{ctx: ctx, source: source, report: &report, dirs: map[string]bool{".": true}, reached: map[[2]string]bool{}, declared: map[declaredTask]bool{}}
@@ -148,6 +151,16 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 	}
 	r.taskfileCalls()
 	r.hookAndScriptCalls(names)
+	for _, name := range names {
+		if !markdownCandidate(name) {
+			continue
+		}
+		if src, reason := source.read(name); reason != "" {
+			r.gap(name, 0, reason)
+		} else {
+			r.markdownCommandCalls(name, src)
+		}
+	}
 	for _, skip := range report.Skipped {
 		r.gap(skip.Path, 0, skip.Reason)
 	}

@@ -1,0 +1,44 @@
+---
+alwaysApply: true
+---
+
+- step
+
+  ~~~shell
+  # make n03
+  make c11
+  echo "make n04"
+  task c12 && npm run w06
+  ~~~
+
+Please make n06 and run npm n07 yourself.
+
+> 1. step
+>
+>    ~~~shell-session
+>    $ pnpm run c23 \
+>      -s
+>    make n01
+>    $ yarn run c24 && make w12
+>    task n02 failed
+>    ~~~
+
+Please make n06 and run npm n07 yourself.
+
+# Run `task c37`
+
+See [`npm run c38`](x.md) or `pnpm run c39`.
+
+- Never write `make`, `echo make n08`, `make n09 && make n10`, `FOO=1 make n11`, `go test`,
+  `npm install`, `make -n`, `the make n12` or `make n13 > log`.
+
+```go
+// make n14
+```
+
+```text
+task n15
+```
+
+    make n16
+
