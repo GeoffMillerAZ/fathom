@@ -48,6 +48,15 @@ sample: #Batch & {
 			unknowns: []
 		},
 		{
+			path:     "app/a_linux.go"
+			dialect:  "go"
+			measured: true
+			trusted:  false
+			complete: true
+			edges: [{from: "app/a_linux.go", kind: "import", raw: "", to: "app", resolution: "directory", version: "", line: 0, provenance: "builtin", implied: true, build_tagged: true}]
+			unknowns: []
+		},
+		{
 			path:     "pinned.go"
 			dialect:  "go"
 			measured: false

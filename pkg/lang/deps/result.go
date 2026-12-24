@@ -133,6 +133,9 @@ const (
 type result struct {
 	FileDeps
 	unknownSites unknownSite
+	// buildTagged marks every edge added from here on: the source file is one
+	// that not every build includes.
+	buildTagged bool
 }
 
 func newResult(file, dialect string) result {
@@ -159,6 +162,7 @@ func (f *result) addEdge(e Edge) {
 		return
 	}
 	e.From, e.Raw = f.Path, safeRaw(e.Raw)
+	e.BuildTagged = e.BuildTagged || f.buildTagged
 	e.PackageURL, e.PackageWithheld = "", ""
 	if e.Resolution == ResolvedExternal {
 		e.PackageURL, e.PackageWithheld = ReadPackageURL(e.To, e.Version)
@@ -218,7 +222,7 @@ func compareEdges(a, b Edge) int {
 	return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Raw, b.Raw),
 		cmp.Compare(a.Resolution, b.Resolution), cmp.Compare(a.To, b.To),
 		cmp.Compare(a.Version, b.Version), cmp.Compare(a.Provenance, b.Provenance),
-		compareBool(a.Implied, b.Implied))
+		compareBool(a.Implied, b.Implied), compareBool(a.BuildTagged, b.BuildTagged))
 }
 
 func compareUnknowns(a, b Unknown) int {

@@ -732,6 +732,7 @@ ClosureGoPackages_Stopper = TypedDict("ClosureGoPackages_Stopper", {
 ClosureRows: TypeAlias = Union["ClosureRows_HeaderRow", "ClosureRows_NodeRow", "ClosureRows_ArcRow", "ClosureRows_StopperRow", "ClosureRows_CoverageRow"]
 
 ClosureRows_ArcRow = TypedDict("ClosureRows_ArcRow", {
+    "build_tagged": NotRequired[Literal[True]],
     "candidate": NotRequired[bool],
     "detail": str,
     "from": str,
@@ -794,6 +795,7 @@ ClosureRows_StopperRow = TypedDict("ClosureRows_StopperRow", {
 })
 
 Closure_Arc = TypedDict("Closure_Arc", {
+    "build_tagged": NotRequired[Literal[True]],
     "candidate": NotRequired[bool],
     "detail": str,
     "from": str,
@@ -1130,6 +1132,7 @@ DepsRows_CoverageRow = TypedDict("DepsRows_CoverageRow", {
 })
 
 DepsRows_EdgeRow = TypedDict("DepsRows_EdgeRow", {
+    "build_tagged": NotRequired[Literal[True]],
     "from": str,
     "i": int,
     "implied": NotRequired[Literal[True]],
@@ -1222,6 +1225,7 @@ Deps_Coverage = TypedDict("Deps_Coverage", {
 })
 
 Deps_Edge = TypedDict("Deps_Edge", {
+    "build_tagged": NotRequired[Literal[True]],
     "from": str,
     "implied": NotRequired[Literal[True]],
     "kind": Literal["import", "include", "embed", "build-input", "exec", "config-ref"],

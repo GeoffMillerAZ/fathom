@@ -91,6 +91,9 @@ type Edge struct {
 	Line       int        `json:"line"`
 	Provenance Provenance `json:"provenance"`
 	Implied    bool       `json:"implied,omitempty"`
+	// BuildTagged marks, under WithAnyGoBuild, an edge that some build lacks:
+	// it starts at or leads to a file that not every build includes.
+	BuildTagged bool `json:"build_tagged,omitempty"`
 	// PackageURL and PackageWithheld are set on external edges only, exactly
 	// one of them. See ReadPackageURL.
 	PackageURL      string `json:"package_url,omitempty"`

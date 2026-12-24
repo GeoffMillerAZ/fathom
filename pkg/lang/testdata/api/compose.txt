@@ -193,6 +193,8 @@ type ArcOut struct {
 	VersionMatch string  `json:"version_match,omitempty"`
 	// Candidate marks an arc that rests on an equal name only.
 	Candidate bool `json:"candidate,omitempty"`
+	// BuildTagged marks a Go arc that some build lacks (LoadOptions.AnyGoBuild).
+	BuildTagged bool `json:"build_tagged,omitempty"`
 }
     ArcOut is one arc of an answer.
 
@@ -457,6 +459,10 @@ type Limits struct {
 type LoadOptions struct {
 	ReadOptions
 	ExpandGoPackages bool
+	// AnyGoBuild says the Reader was built with deps.WithAnyGoBuild. A
+	// package expansion then includes the members a constraint guards and
+	// marks their arcs.
+	AnyGoBuild bool
 	// GoPackages names directories the caller asks about. ExpandGoPackages also
 	// expands one that no import names, and then package main too.
 	GoPackages []string
@@ -749,6 +755,7 @@ type Tree struct {
 	Builds           []Build             // when build-context is selected
 	Skipped          []view.TreeSkip
 	FilesRead        int
+
 	// Has unexported fields.
 }
     Tree is what one tree read produced.

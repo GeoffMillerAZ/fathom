@@ -247,6 +247,10 @@
         "candidate": {
           "type": "boolean",
           "description": "Experimental. Present and true on an image-name arc, which rests on an equal name only."
+        },
+        "build_tagged": {
+          "description": "Provisional. Present and true under -any-build on a Go arc that some build lacks: it starts at or leads to a file with a build constraint, a platform name suffix or import \"C\". Absent otherwise.",
+          "const": true
         }
       },
       "required": [

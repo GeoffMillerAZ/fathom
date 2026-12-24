@@ -220,19 +220,24 @@ func (g goRead) resolveWorkspaceImport(cfg *goConfig, work *goWorkspace, fromDir
 	// The importer's own module binds as it does without the workspace, which
 	// reports a conditional file as a stop and keeps the edge.
 	if root == cfg.dir {
-		if target == fromDir || !g.withinPackage(root, target) || !g.bindImportTarget(target, raw, line) {
+		if (target == fromDir && target != g.externalDir) || !g.withinPackage(root, target) || !g.bindImportTarget(target, raw, line) {
 			refuse()
 		}
 		return
 	}
 	scratch := newResult(g.out.Path, "go")
-	probe := goRead{ctx: g.ctx, repo: g.repo, out: &scratch}
+	probe := goRead{ctx: g.ctx, repo: g.repo, out: &scratch, anyBuild: g.anyBuild}
 	if target == fromDir || !probe.withinPackage(root, target) ||
 		!probe.packageSources(target, "", "", true) || len(scratch.Unknowns) != 0 {
 		refuse()
 		return
 	}
-	g.edge(KindImport, raw, target, ResolvedDirectory, "", line)
+	tagged := false
+	if g.anyBuild {
+		_, always := probe.packagePresent(target, probe.targetPackage(target))
+		tagged = !always
+	}
+	g.add(Edge{Kind: KindImport, Raw: raw, To: target, Resolution: ResolvedDirectory, Line: line, BuildTagged: tagged})
 }
 
 // pinned reports whether every covering module has a known selected version.

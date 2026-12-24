@@ -65,6 +65,7 @@ type graphRun struct {
 	expandGoPackages       bool
 	goPackages             []string
 	goConfig               *deps.GoBuildConfig
+	anyBuild               bool
 }
 
 type graphLoaded struct {
@@ -100,6 +101,9 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 	if run.trust != "" {
 		opts = append(opts, deps.TrustUnmeasured(run.trust))
 	}
+	if run.anyBuild {
+		opts = append(opts, deps.WithAnyGoBuild())
+	}
 	reader, err := deps.New(opts...)
 	if err != nil {
 		return graphLoaded{}, usageError{err}
@@ -116,6 +120,7 @@ func loadGraph(ctx context.Context, run graphRun) (graphLoaded, error) {
 		ExpandGoPackages: run.expandGoPackages,
 		GoPackages:       run.goPackages,
 		GoConfig:         run.goConfig,
+		AnyGoBuild:       run.anyBuild,
 	})
 	if err != nil {
 		return graphLoaded{}, inputUsage(err)

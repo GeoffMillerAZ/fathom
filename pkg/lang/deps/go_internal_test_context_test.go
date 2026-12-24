@@ -40,8 +40,10 @@ func TestGoSimpleInternalTestContext(t *testing.T) {
 	if !record.Complete || !slices.Equal(paths, []string{"app/app.go", "app/other_test.go"}) {
 		t.Fatalf("internal test dependencies = %+v", record)
 	}
-	if external := view("app/external_test.go"); external.Complete {
-		t.Fatalf("external test variant was claimed: %+v", external)
+	if external := view("app/external_test.go"); !external.Complete || !slices.ContainsFunc(external.Edges, func(e deps.Edge) bool {
+		return e.Kind == deps.KindImport && e.To == "app" && e.Implied
+	}) {
+		t.Fatalf("external test lost its package: %+v", external)
 	}
 	repo["app/tag_linux_test.go"] = &fstest.MapFile{Data: []byte("package app\n")}
 	if tagged := view("app/tag_linux_test.go"); tagged.Complete {

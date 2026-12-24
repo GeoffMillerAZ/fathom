@@ -33,6 +33,10 @@ type goRead struct {
 	// sites. Every public read leaves them false and nil.
 	union bool
 	obs   *goObserver
+	// anyBuild is WithAnyGoBuild. externalDir is the directory of an external
+	// test whose package is there, the one directory it may import as its own.
+	anyBuild    bool
+	externalDir string
 }
 
 type goConfig struct {
@@ -49,8 +53,9 @@ type goConfig struct {
 	payloadSums map[module.Version]string
 }
 
-func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result, deferTargetStops bool) {
-	g := goRead{ctx: ctx, repo: repo, out: out, deferTargetStops: deferTargetStops}
+func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result, deferTargetStops, anyBuild bool) {
+	_, configured := repo.view.(*goBuildView)
+	g := goRead{ctx: ctx, repo: repo, out: out, deferTargetStops: deferTargetStops, anyBuild: anyBuild && !configured}
 	pos := token.NewFileSet()
 	parsed, err := parser.ParseFile(pos, out.Path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
@@ -59,12 +64,23 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 	}
 	dir := path.Dir(out.Path)
 	name := path.Base(out.Path)
-	if ext := path.Ext(name); ext != ".go" || goConditionalName(name) {
-		g.conditionalSourceUnknown("", ext == ".go" && !strings.HasPrefix(name, ".") && !strings.HasPrefix(name, "_"))
+	admitted := goSomeBuild(name, src)
+	// A file that no build includes reads as it does without anyBuild.
+	anyFile := g.anyBuild && admitted && !goIgnoredFile(name)
+	g.anyBuild = anyFile
+	if ext := path.Ext(name); ext != ".go" || (goConditionalName(name) && !anyFile) {
+		g.conditionalSourceUnknown("", ext == ".go" && !goIgnoredFile(name))
 	}
+	out.buildTagged = g.anyBuild && goTaggedFile(name, parsed)
 	packageName := parsed.Name.Name
 	readingTest := strings.HasSuffix(out.Path, "_test.go")
-	if readingTest && (strings.HasSuffix(packageName, "_test") || packageName == "documentation") {
+	external, externalAlways := false, false
+	if base, ok := strings.CutSuffix(packageName, "_test"); ok && readingTest && admitted && !goIgnoredFile(name) {
+		external, externalAlways = g.packagePresent(dir, base)
+	}
+	if external {
+		g.externalDir = dir
+	} else if readingTest && (strings.HasSuffix(packageName, "_test") || packageName == "documentation") {
 		// Go can interpret a _test clause as external and ignores documentation files.
 		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
 	} else if ordinary := g.packageSources(dir, packageName, out.Path, false); readingTest && !ordinary {
@@ -89,13 +105,16 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 		}
 	}
 
-	hasEmbed := false
+	hasEmbed, ownImport := false, false
 	for _, spec := range parsed.Imports {
 		if ctx.Err() != nil {
 			return
 		}
 		line := pos.PositionFor(spec.Path.Pos(), false).Line
 		raw, err := strconv.Unquote(spec.Path.Value)
+		if raw == "C" && anyFile {
+			continue
+		}
 		if err != nil || raw == "C" || module.CheckImportPath(raw) != nil || !validPath(raw) {
 			g.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
 			continue
@@ -116,8 +135,122 @@ func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolve
 		} else {
 			g.resolveImport(&cfg, dir, raw, line)
 		}
+		if external && cfg.manifest != nil {
+			suffix, local := importSuffix(raw, cfg.manifest.Module.Mod.Path)
+			ownImport = ownImport || local && path.Join(cfg.dir, suffix) == dir
+		}
 	}
-	g.directives(src, parsed, pos, dir, hasEmbed)
+	g.directives(src, parsed, pos, dir, hasEmbed, anyFile)
+	// An external test is built with its package, written import or not.
+	if external && resolver == nil && !ownImport {
+		g.add(Edge{Kind: KindImport, To: dir, Resolution: ResolvedDirectory, Implied: true, BuildTagged: g.anyBuild && !externalAlways})
+	}
+}
+
+// goIgnoredFile says the go command never builds a file of this name.
+func goIgnoredFile(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
+}
+
+// goTaggedFile says that not every build includes the file.
+func goTaggedFile(name string, f *ast.File) bool {
+	return goConditionalName(name) || hasBuildConstraint(f) || hasCgoImport(f)
+}
+
+// goNeverBuilt says no build includes the named source, or that it could not
+// be read to tell.
+func (g goRead) goNeverBuilt(name string) bool {
+	src, code := readSource(g.repo, name)
+	if code != "" {
+		return true
+	}
+	return !goSomeBuild(path.Base(name), src)
+}
+
+// goSomeBuild says that some target includes a file of this name and source:
+// its header constraint and its platform name suffix can hold together. A tag
+// that names no target is free, as under goUnionAdmits.
+func goSomeBuild(name string, src []byte) bool {
+	goBuild, plus := goHeader(src)
+	if admitted, _ := goUnionAdmits(src); !admitted {
+		return false
+	}
+	lines := plus
+	if goBuild != "" {
+		lines = []string{goBuild}
+	}
+	var exprs []constraint.Expr
+	for _, line := range lines {
+		if x, err := constraint.Parse(line); err == nil {
+			exprs = append(exprs, x)
+		}
+	}
+	stem, _, _ := strings.Cut(name, ".")
+	var suffix []string
+	if first := strings.IndexByte(stem, '_'); first >= 0 {
+		parts := strings.Split(strings.TrimSuffix(stem[first:], "_test"), "_")
+		last := parts[len(parts)-1]
+		if knownGoTarget(last) {
+			suffix = []string{last}
+			if len(parts) >= 2 && slices.Contains(goTargetArch, last) && slices.Contains(goTargetOS, parts[len(parts)-2]) {
+				suffix = append(suffix, parts[len(parts)-2])
+			}
+		}
+	}
+	for _, goos := range goTargetOS {
+		for _, arch := range goTargetArch {
+			known := func(tag string) (bool, bool) {
+				holds := tag == goos || tag == arch || tag == "linux" && goos == "android" ||
+					tag == "darwin" && goos == "ios" || tag == "solaris" && goos == "illumos" ||
+					tag == "unix" && slices.Contains(goUnixOS, goos)
+				return holds, holds || tag == "unix" || knownGoTarget(tag)
+			}
+			if !slices.ContainsFunc(suffix, func(tag string) bool { holds, _ := known(tag); return !holds }) &&
+				!slices.ContainsFunc(exprs, func(x constraint.Expr) bool { return !goTagHolds(x, true, known) }) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// packagePresent reports whether dir holds a non-test file of package want
+// that the read counts, and whether one that every build includes. A second
+// name, an unparsed file or an unreadable directory is not present.
+func (g goRead) packagePresent(dir, want string) (present, always bool) {
+	entries, code := goPackageEntries(g.repo, dir)
+	if code != "" {
+		return false, false
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if g.ctx.Err() != nil {
+			return false, false
+		}
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || goIgnoredFile(name) {
+			continue
+		}
+		full := path.Join(dir, name)
+		if !validTreePath(full) || !e.Type().IsRegular() {
+			continue
+		}
+		if goConditionalName(name) && !g.anyBuild {
+			continue
+		}
+		f, err, code := goPackageFile(g.repo, full)
+		if code != "" || err != nil {
+			return false, false
+		}
+		tagged := goTaggedFile(name, f)
+		if tagged && (!g.anyBuild || g.goNeverBuilt(full)) {
+			continue
+		}
+		if f.Name.Name != want {
+			return false, false
+		}
+		present, always = true, always || !tagged
+	}
+	return present, always
 }
 
 func (g goRead) unknown(code UnknownCode, raw string, line int, sources ...DecidableBy) {
@@ -140,10 +273,16 @@ func (g goRead) conditionalSourceUnknown(raw string, membership bool) {
 }
 
 func (g goRead) edge(kind Kind, raw, to string, res Resolution, version string, line int) {
-	if g.obs != nil && kind == KindImport && res == ResolvedDirectory {
-		g.obs.dir = to
+	g.add(Edge{Kind: kind, Raw: raw, To: to, Resolution: res, Version: version, Line: line})
+}
+
+// add records a built-in edge.
+func (g goRead) add(e Edge) {
+	if g.obs != nil && e.Kind == KindImport && e.Resolution == ResolvedDirectory {
+		g.obs.dir = e.To
 	}
-	g.out.addEdge(Edge{Kind: kind, Raw: raw, To: to, Resolution: res, Version: version, Line: line, Provenance: ProvenanceBuiltin})
+	e.Provenance = ProvenanceBuiltin
+	g.out.addEdge(e)
 }
 
 func (g goRead) config(start string) goConfig {
@@ -422,7 +561,10 @@ func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 	}
 	if required, ok := cfg.vendor[raw]; ok {
 		target := path.Join(cfg.dir, "vendor", raw)
-		if !goInternalImportVisible(cfg, fromDir, raw) || !g.bindImportTarget(target, raw, line) {
+		// A vendor folder reads as it does without anyBuild.
+		vendored := g
+		vendored.anyBuild = false
+		if !goInternalImportVisible(cfg, fromDir, raw) || !vendored.bindImportTarget(target, raw, line) {
 			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 		} else if required.Version != "" {
 			g.edge(KindImport, raw, "go:"+required.Path+"+"+raw, ResolvedExternal, required.Version, line)
@@ -446,7 +588,7 @@ func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 			}
 		}
 		target := path.Join(cfg.dir, suffix)
-		if target == fromDir || !g.withinPackage(cfg.dir, target) || !g.bindImportTarget(target, raw, line) {
+		if (target == fromDir && target != g.externalDir) || !g.withinPackage(cfg.dir, target) || !g.bindImportTarget(target, raw, line) {
 			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 		}
 		return
@@ -582,7 +724,12 @@ func (g goRead) bindImportTarget(dir, raw string, line int) bool {
 		// The constructor records an unknown on refusal. An accepted built-in
 		// directory edge needs no additional disclosure.
 		before := len(g.out.Unknowns)
-		g.edge(KindImport, raw, dir, ResolvedDirectory, "", line)
+		tagged := false
+		if g.anyBuild {
+			_, always := g.packagePresent(dir, g.targetPackage(dir))
+			tagged = !always
+		}
+		g.add(Edge{Kind: KindImport, Raw: raw, To: dir, Resolution: ResolvedDirectory, Line: line, BuildTagged: tagged})
 		if len(g.out.Unknowns) == before {
 			return true
 		}
@@ -628,7 +775,12 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			continue
 		}
 		if !strings.HasSuffix(name, ".go") {
-			if nativeCompanion(name) {
+			if nativeCompanion(name) && g.anyBuild && validTreePath(full) && e.Type().IsRegular() {
+				// The toolchain picks native files by target and cgo.
+				if current != "" {
+					g.add(Edge{Kind: KindBuildInput, Raw: full, To: full, Resolution: ResolvedFile, BuildTagged: true})
+				}
+			} else if nativeCompanion(name) {
 				g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain)
 			}
 			continue
@@ -642,7 +794,7 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 		}
 		conditionalName := goConditionalName(name)
 		valid, regular := validTreePath(full), e.Type().IsRegular()
-		if !valid || conditionalName || !regular {
+		if !valid || (conditionalName && !g.anyBuild) || !regular {
 			if conditionalName && regular && g.deferImportConstraintStop(full, nil, pending) {
 				continue
 			}
@@ -658,6 +810,12 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			g.unknown(UnknownParseError, full, 0, DecideToolchain)
 			continue
 		}
+		constraintComment, cgoImport := hasBuildConstraint(f), hasCgoImport(f)
+		conditional := conditionalName || constraintComment || cgoImport
+		// The toolchain sets such a file aside, its package name too.
+		if conditional && g.anyBuild && g.goNeverBuilt(full) {
+			continue
+		}
 		if wantPackage == "" {
 			wantPackage = f.Name.Name
 		}
@@ -668,24 +826,48 @@ func (g goRead) scanPackageSources(dir, wantPackage, current string, workspaceTa
 			g.unknown(UnknownUnsupportedConstruct, full, 0, DecideToolchain)
 			continue
 		}
-		constraintComment, cgoImport := hasBuildConstraint(f), hasCgoImport(f)
-		conditional := constraintComment || cgoImport
-		if conditional || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {
+		counted := conditional && g.anyBuild
+		if (conditional && !counted) || f.Name.Name != wantPackage || (current == "" && f.Name.Name == "main") {
 			if conditional && g.deferImportConstraintStop(full, f, pending) {
 				continue
 			}
-			g.conditionalSourceUnknown(full, current != "" && constraintComment && !cgoImport)
+			g.conditionalSourceUnknown(full, current != "" && (conditionalName || constraintComment) && !cgoImport)
 			continue
 		}
 		foundOrdinary = foundOrdinary || !testCompanion
 		if current != "" {
-			g.edge(KindBuildInput, full, full, ResolvedFile, "", 0)
+			g.add(Edge{Kind: KindBuildInput, Raw: full, To: full, Resolution: ResolvedFile, BuildTagged: counted})
 		}
 	}
 	if target {
 		return binds
 	}
 	return foundOrdinary
+}
+
+// targetPackage is the package name of dir's first non-test source that every
+// build includes, or of its first source.
+func (g goRead) targetPackage(dir string) string {
+	entries, _ := goPackageEntries(g.repo, dir)
+	first := ""
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !e.Type().IsRegular() || !strings.HasSuffix(name, ".go") ||
+			strings.HasSuffix(name, "_test.go") || goIgnoredFile(name) {
+			continue
+		}
+		f, err, code := goPackageFile(g.repo, path.Join(dir, name))
+		if code != "" || err != nil || f.Name.Name == "documentation" {
+			continue
+		}
+		if !goTaggedFile(name, f) {
+			return f.Name.Name
+		}
+		if first == "" && !g.goNeverBuilt(path.Join(dir, name)) {
+			first = f.Name.Name
+		}
+	}
+	return first
 }
 
 func (g goRead) configuredTargetUnknown(name string, code UnknownCode, regular bool) {
@@ -773,6 +955,10 @@ func hasCgoImport(file *ast.File) bool {
 
 // Filename suffixes used by Go's build matching, including historical targets.
 var goTargetOS = strings.Fields("aix android darwin dragonfly freebsd hurd illumos ios js linux nacl netbsd openbsd plan9 solaris wasip1 windows zos")
+
+// The targets the unix tag holds for.
+var goUnixOS = strings.Fields("aix android darwin dragonfly freebsd hurd illumos ios linux netbsd openbsd solaris")
+
 var goTargetArch = strings.Fields("386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm")
 
 func knownGoTarget(tag string) bool {
@@ -798,7 +984,11 @@ func nativeCompanion(name string) bool {
 	return false
 }
 
-func (g goRead) directives(src []byte, f *ast.File, pos *token.FileSet, dir string, hasEmbed bool) {
+func (g goRead) directives(src []byte, f *ast.File, pos *token.FileSet, dir string, hasEmbed, anyFile bool) {
+	var anyLines []int
+	if header := configuredGoHeader(src); anyFile && !header.invalid {
+		anyLines = header.lines
+	}
 	var headerLines []int
 	if build, ok := g.repo.view.(*goBuildView); ok && hasBuildConstraint(f) {
 		// ReadFile can supply bytes independently of the repository view.
@@ -847,6 +1037,9 @@ func (g goRead) directives(src []byte, f *ast.File, pos *token.FileSet, dir stri
 					g.resolveEmbed(dir, arg.Arg, pos.PositionFor(arg.Pos, false).Line)
 				}
 			case strings.HasPrefix(comment.Text, "//go:") || constraint.IsPlusBuild(comment.Text):
+				if slices.Contains(anyLines, line) && (constraint.IsGoBuild(comment.Text) || constraint.IsPlusBuild(comment.Text)) {
+					continue
+				}
 				site := otherUnknownSite
 				if ok && goDependencyInertDirective(d) {
 					site = goInertDirectiveUnknownSite

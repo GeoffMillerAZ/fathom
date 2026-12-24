@@ -729,6 +729,7 @@ export interface ClosureGoPackages_Stopper {
 export type ClosureRows = ClosureRows_HeaderRow | ClosureRows_NodeRow | ClosureRows_ArcRow | ClosureRows_StopperRow | ClosureRows_CoverageRow;
 
 export interface ClosureRows_ArcRow {
+  "build_tagged"?: true;
   "candidate"?: boolean;
   "detail": string;
   "from": string;
@@ -791,6 +792,7 @@ export interface ClosureRows_StopperRow {
 }
 
 export interface Closure_Arc {
+  "build_tagged"?: true;
   "candidate"?: boolean;
   "detail": string;
   "from": string;
@@ -1127,6 +1129,7 @@ export interface DepsRows_CoverageRow {
 }
 
 export interface DepsRows_EdgeRow {
+  "build_tagged"?: true;
   "from": string;
   "i": number;
   "implied"?: true;
@@ -1219,6 +1222,7 @@ export interface Deps_Coverage {
 }
 
 export interface Deps_Edge {
+  "build_tagged"?: true;
   "from": string;
   "implied"?: true;
   "kind": "import" | "include" | "embed" | "build-input" | "exec" | "config-ref";

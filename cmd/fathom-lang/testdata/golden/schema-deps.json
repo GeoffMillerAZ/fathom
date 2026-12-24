@@ -195,6 +195,10 @@
           "description": "True only when no statement in from wrote the edge: the language runs the target because of where from sits, such as a Python package initializer of the file's own package. raw is then empty and line 0. Absent otherwise; a consumer that wants only written dependencies leaves implied edges out.",
           "const": true
         },
+        "build_tagged": {
+          "description": "Provisional. Present and true under -any-build on a Go edge that some build lacks: it starts at or leads to a file with a build constraint, a platform name suffix or import \"C\". Absent otherwise.",
+          "const": true
+        },
         "package_url": {
           "description": "The package URL of an external edge's pinned name and version, in the golang, npm or cargo type. It never claims a registry. Absent on every other edge.",
           "type": "string"

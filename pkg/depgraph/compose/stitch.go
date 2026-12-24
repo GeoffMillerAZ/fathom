@@ -117,6 +117,7 @@ func (b *Graph) merge(name string, g *Graph) {
 	}
 	for a := range g.arcs {
 		b.arc(at(a.From), at(a.To), a.Kind, a.Line, g.details[a])
+		b.markBuild(depgraph.Arc{From: at(a.From), To: at(a.To), Kind: a.Kind, Line: a.Line}, g.builds[a])
 	}
 	for id, info := range g.info {
 		info.Root = name

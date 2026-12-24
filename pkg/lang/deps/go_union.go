@@ -401,9 +401,18 @@ func goNamesTag(x constraint.Expr, tag string) bool {
 
 // goAnyTag is cmd/go's eval with the "*" tag set: a tag other than ignore is
 // satisfied in whichever polarity the place asks for.
-func goAnyTag(x constraint.Expr, prefer bool) bool {
+func goAnyTag(x constraint.Expr, prefer bool) bool { return goTagHolds(x, prefer, nil) }
+
+// goTagHolds is goAnyTag where known, if given, fixes the value of the tags it
+// answers for.
+func goTagHolds(x constraint.Expr, prefer bool, known func(string) (bool, bool)) bool {
 	switch x := x.(type) {
 	case *constraint.TagExpr:
+		if known != nil {
+			if holds, fixed := known(x.Tag); fixed {
+				return holds
+			}
+		}
 		for _, c := range x.Tag {
 			if !unicode.IsLetter(c) && !unicode.IsDigit(c) && c != '_' && c != '.' {
 				return false
@@ -414,11 +423,11 @@ func goAnyTag(x constraint.Expr, prefer bool) bool {
 		}
 		return false
 	case *constraint.NotExpr:
-		return !goAnyTag(x.X, !prefer)
+		return !goTagHolds(x.X, !prefer, known)
 	case *constraint.AndExpr:
-		return goAnyTag(x.X, prefer) && goAnyTag(x.Y, prefer)
+		return goTagHolds(x.X, prefer, known) && goTagHolds(x.Y, prefer, known)
 	case *constraint.OrExpr:
-		return goAnyTag(x.X, prefer) || goAnyTag(x.Y, prefer)
+		return goTagHolds(x.X, prefer, known) || goTagHolds(x.Y, prefer, known)
 	}
 	return false
 }

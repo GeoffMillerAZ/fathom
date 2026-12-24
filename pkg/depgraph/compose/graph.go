@@ -122,6 +122,8 @@ type Tree struct {
 	Builds           []Build             // when build-context is selected
 	Skipped          []view.TreeSkip
 	FilesRead        int
+	// goTaggedMembers is nil without AnyGoBuild.
+	goTaggedMembers map[string]bool
 }
 
 type graphNodeInfo struct {
@@ -136,6 +138,9 @@ type Graph struct {
 	arcs    map[depgraph.Arc]bool
 	info    map[string]graphNodeInfo
 	details map[depgraph.Arc]string
+	// builds holds, for each arc some edge marked BuildTagged, true, and false
+	// once an edge that every build has draws the same arc.
+	builds  map[depgraph.Arc]bool
 	pins    map[depgraph.Arc]string // arcs that join two roots
 	reasons map[string]string
 	trusted []string
@@ -188,6 +193,7 @@ func newGraph() *Graph {
 		arcs:    map[depgraph.Arc]bool{},
 		info:    map[string]graphNodeInfo{},
 		details: map[depgraph.Arc]string{},
+		builds:  map[depgraph.Arc]bool{},
 		pins:    map[depgraph.Arc]string{},
 		reasons: map[string]string{},
 		files:   map[string]bool{},
@@ -288,6 +294,14 @@ func (b *Graph) arc(from, to, kind string, line int, detail string) {
 	b.arcs[a] = true
 	if old, ok := b.details[a]; !ok || detail < old {
 		b.details[a] = detail
+	}
+}
+
+// markBuild records whether one edge behind an arc is in only some builds. An
+// arc is marked only while every edge behind it is.
+func (b *Graph) markBuild(a depgraph.Arc, tagged bool) {
+	if old, ok := b.builds[a]; !ok || old {
+		b.builds[a] = tagged
 	}
 }
 
@@ -429,6 +443,7 @@ func (b *Graph) addDeps(files []deps.FileDeps) {
 				continue // an unknown has no target: it is a stop on the file
 			}
 			b.arc(from, to, "deps", e.Line, string(e.Kind))
+			b.markBuild(depgraph.Arc{From: from, To: to, Kind: "deps", Line: e.Line}, e.BuildTagged)
 		}
 	}
 }
@@ -656,7 +671,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 	b.addPackageTargets(tree)
 	if kinds.Deps {
 		b.addDeps(tree.Deps)
-		b.addGoPackageMembers(tree.GoPackageMembers)
+		b.addGoPackageMembers(tree.GoPackageMembers, tree.goTaggedMembers)
 	}
 	if kinds.Links {
 		b.addLinks(view.Links(tree.Results))
@@ -830,6 +845,8 @@ type ArcOut struct {
 	VersionMatch string  `json:"version_match,omitempty"`
 	// Candidate marks an arc that rests on an equal name only.
 	Candidate bool `json:"candidate,omitempty"`
+	// BuildTagged marks a Go arc that some build lacks (LoadOptions.AnyGoBuild).
+	BuildTagged bool `json:"build_tagged,omitempty"`
 }
 
 // StopOut is one stop of a stopper.
@@ -851,7 +868,7 @@ type StopperOut struct {
 func (b *Graph) ArcsOut(arcs []depgraph.Arc) []ArcOut {
 	out := make([]ArcOut, 0, len(arcs))
 	for _, a := range arcs {
-		o := ArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line, Candidate: a.Kind == arcImageName}
+		o := ArcOut{From: a.From, To: a.To, Kind: a.Kind, Detail: b.details[a], Line: a.Line, Candidate: a.Kind == arcImageName, BuildTagged: b.builds[a]}
 		if pin, ok := b.pins[a]; ok {
 			o.Pin, o.VersionMatch = &pin, "unknown"
 		}
@@ -914,6 +931,10 @@ type ReadOptions struct {
 type LoadOptions struct {
 	ReadOptions
 	ExpandGoPackages bool
+	// AnyGoBuild says the Reader was built with deps.WithAnyGoBuild. A
+	// package expansion then includes the members a constraint guards and
+	// marks their arcs.
+	AnyGoBuild bool
 	// GoPackages names directories the caller asks about. ExpandGoPackages also
 	// expands one that no import names, and then package main too.
 	GoPackages []string
@@ -949,7 +970,10 @@ func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, e
 	}
 	tree.packages = opts.GoPackages
 	if opts.ExpandGoPackages {
-		tree.GoPackageMembers = goPackageExpansionsFromView(ctx, repo, fsys, tree.Deps, opts.Kinds)
+		if opts.AnyGoBuild {
+			tree.goTaggedMembers = map[string]bool{}
+		}
+		tree.GoPackageMembers = goPackageExpansionsFromView(ctx, repo, fsys, tree.Deps, opts.Kinds, tree.goTaggedMembers)
 		expandPackageTargets(ctx, fsys, tree, opts.Kinds)
 	}
 	var matrix lang.CapabilityMatrix

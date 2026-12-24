@@ -262,6 +262,9 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 	// initializer run by membership. It is absent otherwise, carries no raw
 	// operand and no line.
 	implied?: true
+	// Build_tagged marks, under -any-build, a Go edge that some build lacks.
+	// It is absent otherwise.
+	build_tagged?: true
 	// An external edge reads a package URL from its pin, or says why not.
 	package_url?:      string & =~"^pkg:(golang|npm|cargo)/"
 	package_withheld?: "unpinned" | "ecosystem-unmeasured" | "target-shape"

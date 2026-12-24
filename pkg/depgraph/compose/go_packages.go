@@ -11,15 +11,16 @@ import (
 
 	"golang.org/x/mod/modfile"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDeps, kinds Kinds) map[string][]string {
-	return goPackageExpansionsFromView(ctx, repo, repo.FS(), files, kinds)
+	return goPackageExpansionsFromView(ctx, repo, repo.FS(), files, kinds, nil)
 }
 
-func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS, files []deps.FileDeps, kinds Kinds) map[string][]string {
+func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS, files []deps.FileDeps, kinds Kinds, tagged map[string]bool) map[string][]string {
 	follows := kinds.depsKindFilter()
 	candidates := map[string]bool{}
 	manifests := map[string]bool{}
@@ -49,8 +50,13 @@ func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS,
 		}
 		listing := deps.GoDirectoryMembers(ctx, fsys, dir)
 		if ctx.Err() == nil && listing.Listed && listing.Package != "" && listing.Package != "main" &&
-			listing.Package != "documentation" && len(listing.Conditional) == 0 && len(listing.Excluded) == 0 {
+			listing.Package != "documentation" && (tagged != nil || len(listing.Conditional) == 0) && len(listing.Excluded) == 0 {
 			members[dir] = listing.Members
+			if tagged != nil {
+				for _, name := range listing.Conditional {
+					tagged[name] = true
+				}
+			}
 		}
 	}
 	return members
@@ -90,7 +96,7 @@ func goImporterWithoutLocalReplace(repo *os.Root, file deps.FileDeps, cache map[
 	return plain
 }
 
-func (b *Graph) addGoPackageMembers(directories map[string][]string) {
+func (b *Graph) addGoPackageMembers(directories map[string][]string, tagged map[string]bool) {
 	for dir, members := range directories {
 		id := b.dirRef(dir)
 		b.nodes[id] = nil
@@ -98,6 +104,7 @@ func (b *Graph) addGoPackageMembers(directories map[string][]string) {
 		for _, member := range members {
 			// A member absent from the read stays an undeclared arc endpoint.
 			b.arc(id, b.fileRef(member), "deps", 0, "package-member")
+			b.markBuild(depgraph.Arc{From: id, To: b.fileRef(member), Kind: "deps"}, tagged[member])
 		}
 	}
 }

@@ -17,7 +17,7 @@ import (
 const closureUsage = `usage:
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
                       [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE]
-                      [-go-config GOOS/GOARCH/cgo0|cgo1] PATH[#KEY]...
+                      [-go-config GOOS/GOARCH/cgo0|cgo1] [-any-build] PATH[#KEY]...
   fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...
   fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
 
@@ -60,6 +60,10 @@ carry directory-dependency. Every other walk leaves directory imports at
 the directory node, which can hide arcs to its files. This scope assumes
 build flags preserve the files and module graph, including no -overlay or
 -modfile, and the toolchain uses recognized Go target names.
+-any-build (provisional) reads every Go build at once: a file with a build
+constraint, a platform name suffix or import "C" is a package sibling and an
+import target, and each arc from or to one says "build_tagged". A file no build
+includes still stops. It is refused with -go-config.
 -go-config selects one named Go build for that same forward dependency scope.
 Its package-member arcs follow go list or go build with that GOOS, GOARCH and
 CGO_ENABLED, the gc compiler, no extra build tags or boringcrypto experiment,
@@ -220,6 +224,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	format := flags.String("format", "json", "json or dot")
 	goConfig := flags.String("go-config", "", "Go build configuration: GOOS/GOARCH/cgo0 or cgo1")
 	rows := flags.Bool("rows", false, "print JSON Lines graph rows (provisional)")
+	anyBuild := flags.Bool("any-build", false, "read every Go build at once and mark the arcs only some builds have (provisional)")
 	goPackages := flags.Bool("go-packages", false, "with -reverse, print the Go packages a Go file can reach (provisional)")
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
@@ -245,6 +250,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return usageError{err}
 	}
+	run.anyBuild = *anyBuild
 	run.expandGoPackages = goPackageClosure(run.kinds, *reverse)
 	flags.Visit(func(f *flag.Flag) {
 		if f.Name == "go-config" {
@@ -252,6 +258,9 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 			run.goConfig = &config
 		}
 	})
+	if run.goConfig != nil && run.anyBuild {
+		return usageError{errors.New("-go-config names one build and -any-build reads every build: give one")}
+	}
 	if run.goConfig != nil && !run.expandGoPackages {
 		return usageError{errors.New("-go-config requires forward closure with -kinds deps and -deps-kinds import or import,embed")}
 	}

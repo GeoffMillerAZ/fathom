@@ -22,8 +22,8 @@ import (
 
 const depsUsage = `usage:
   fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID]
-                   [-export | -rows] PATH...
-  fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-rows]
+                   [-any-build] [-export | -rows] PATH...
+  fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-any-build] [-rows]
                    -companion FILE [-commit ID]
   fathom-lang deps -build-context DIR [-root DIR]
                    DOCKERFILE
@@ -38,6 +38,10 @@ package initializer, carries "implied": true; leave those out with jq
 An external edge carries package_url (provisional), read from its pinned
 version in the Go, npm or Cargo namespace, or package_withheld with why not:
 unpinned, ecosystem-unmeasured or target-shape. The URL names no registry.
+-any-build (provisional) reads every Go build at once: a file with a build
+constraint, a platform name suffix or import "C" is a package sibling and an
+import target, and each edge from or to one says "build_tagged". A file no
+build includes still stops. It refuses -export and -build-context.
 -rows (provisional: the row shape may change in a minor release) prints JSON
 Lines in place of the document, from the same reads, with the same flags and
 exit codes: a header row, then per file a file row (every field of the
@@ -79,6 +83,7 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
 	export := flags.Bool("export", false, "write a declared-edge list")
 	rows := flags.Bool("rows", false, "print JSON Lines rows (provisional) in place of the nested document")
+	anyBuild := flags.Bool("any-build", false, "read every Go build at once and mark the edges only some builds have (provisional)")
 	tree := flags.Bool("tree", false, "read the repository dependency tree")
 	companion := flags.String("companion", "", "write the tree companion JSON")
 	commit := flags.String("commit", "", "caller-asserted tree commit")
@@ -100,8 +105,8 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	}
 	if seen["build-context"] {
 		if flags.NArg() != 1 || *tree || seen["export"] || seen["rows"] || seen["companion"] || seen["commit"] ||
-			seen["dialect"] && *dialect != "dockerfile" {
-			return usageError{errors.New("deps -build-context takes one DOCKERFILE, and refuses -tree, -export, -rows and other dialects")}
+			seen["dialect"] && *dialect != "dockerfile" || seen["any-build"] {
+			return usageError{errors.New("deps -build-context takes one DOCKERFILE, and refuses -tree, -export, -rows, -any-build and other dialects")}
 		}
 		return cmdDepsBuildContext(ctx, *root, *trust, *buildContext, flags.Arg(0), out)
 	}
@@ -112,7 +117,11 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		if flags.NArg() != 0 || seen["dialect"] || seen["export"] || *companion == "" {
 			return usageError{errors.New("deps -tree requires -companion, takes no PATH, and refuses -dialect and -export")}
 		}
-		return cmdDepsTree(ctx, *root, *trust, *rows, *companion, *commit, seen["commit"], out)
+		var extra []deps.Option
+		if *anyBuild {
+			extra = append(extra, deps.WithAnyGoBuild())
+		}
+		return cmdDepsTree(ctx, *root, *trust, *rows, *companion, *commit, seen["commit"], out, extra...)
 	}
 	if seen["companion"] || seen["commit"] {
 		return usageError{errors.New("-companion and -commit require -tree")}
@@ -123,7 +132,13 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 	if *rows && *export {
 		return usageError{errors.New("deps -rows and -export cannot be combined: -export prints no rows")}
 	}
+	if *anyBuild && *export {
+		return usageError{errors.New("deps -any-build and -export cannot be combined: -export has no build_tagged")}
+	}
 	var opts []deps.Option
+	if *anyBuild {
+		opts = append(opts, deps.WithAnyGoBuild())
+	}
 	if *trust != "" {
 		opts = append(opts, deps.TrustUnmeasured(*trust))
 	}
@@ -235,12 +250,12 @@ type depsTreeCompanion struct {
 	Readers         []depsTreeReader `json:"readers"`
 }
 
-func cmdDepsTree(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, out io.Writer) error {
-	return cmdDepsTreeWithLimits(ctx, root, trust, rows, companionPath, commit, commitSet, treeLimits(ctx), nil, out)
+func cmdDepsTree(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, out io.Writer, extra ...deps.Option) error {
+	return cmdDepsTreeWithLimits(ctx, root, trust, rows, companionPath, commit, commitSet, treeLimits(ctx), nil, out, extra...)
 }
 
-func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, limits linkLimits, afterInventory func(), out io.Writer) error {
-	var opts []deps.Option
+func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, companionPath, commit string, commitSet bool, limits linkLimits, afterInventory func(), out io.Writer, extra ...deps.Option) error {
+	opts := slices.Clone(extra)
 	if trust != "" {
 		opts = append(opts, deps.TrustUnmeasured(trust))
 	}

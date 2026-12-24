@@ -39,6 +39,7 @@ package dependencyedges
 // case: {schema_version: 1, files: [{path: "p/m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "p/m.py", kind: "import", raw: "", to: "p/__init__.py", resolution: "file", version: "", line: 0, provenance: "builtin", implied: false}], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "p/m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "p/m.py", kind: "import", raw: "p", to: "p/__init__.py", resolution: "file", version: "", line: 0, provenance: "builtin", implied: true}], unknowns: []}]}
 // case: {schema_version: 1, files: [{path: "p/m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "p/m.py", kind: "import", raw: "", to: "p/__init__.py", resolution: "file", version: "", line: 3, provenance: "builtin", implied: true}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "a_linux.go", dialect: "go", measured: true, trusted: false, complete: true, edges: [{from: "a_linux.go", kind: "import", raw: "p", to: "p", resolution: "directory", version: "", line: 3, provenance: "builtin", build_tagged: false}], unknowns: []}]}
 // export: {declared_edges: []}
 // export: [{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "go", name: "https://example.org"}}]
 // export: [{from: {ecosystem: "repo", name: "../main.go"}, to: {ecosystem: "repo", name: "input.txt"}}]

@@ -94,7 +94,7 @@ fathom-lang sbom [-root DIR]
 fathom-lang treedelta [-symbols] [-facts] [-graph] OLD NEW
 fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST] [-go-config GOOS/GOARCH/cgo0|cgo1]
-                    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] PATH[#KEY]...
+                    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] [-any-build] PATH[#KEY]...
 fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...
 fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
 fathom-lang cycles [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST] [-trust-unmeasured ID]
@@ -119,7 +119,7 @@ fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
 fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-deadline DURATION] [-max-memory SIZE]
                       [-in-process] PATH...
-fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-export | -rows] PATH...
+fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-any-build] [-export | -rows] PATH...
 fathom-lang deps -build-context DIR [-root DIR] DOCKERFILE
 fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
 fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
@@ -926,6 +926,20 @@ During supervised reads, Ctrl-C ends the active child exchange and the command e
 `context canceled`. `links` and `inventory` retain completed reads and mark canceled paths in
 `skipped`. An interrupt while preparing an `extract` sibling list ends the run before source
 file reading starts. The usual Ctrl-C behavior resumes before the command writes its report.
+
+## Go dependencies across every build
+
+`fathom-lang deps -any-build` and `closure -any-build` (provisional) read all Go builds at once. A file with a build
+constraint, a platform name suffix or `import "C"` counts as a package sibling and an import target. Each edge or arc
+from or to such a file says `build_tagged`, so it may be absent from the build you run. A file that no build includes,
+two package names in one folder, an unparsed file and a `vendor` folder still stop as before. Go callers use
+`deps.WithAnyGoBuild()`.
+
+```sh
+fathom-lang closure -reverse -any-build util/util.go
+```
+
+With or without the flag, an external test file (`package x_test` beside `package x`) reaches its own package folder.
 
 ## Maintained
 

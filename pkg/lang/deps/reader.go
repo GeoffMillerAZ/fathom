@@ -58,6 +58,18 @@ func WithResolver(dialect string, resolver Resolver) Option {
 	}
 }
 
+// WithAnyGoBuild reads every Go build at once. A file with a build constraint,
+// a platform name suffix or import "C" counts as a package sibling and as an
+// import target, and every edge from or to such a file says BuildTagged. A file
+// no build includes reads as it does without this option. It does not apply to
+// a WithGoBuildConfig view.
+func WithAnyGoBuild() Option {
+	return func(r *readerOptions) error {
+		r.anyGoBuild = true
+		return nil
+	}
+}
+
 // WithDeclaredEdges adds direct edges for the specified source paths. Declarations
 // never clear an unknown or make a file complete. To must identify a logical
 // target. A version must be a manifest or lockfile pin.
@@ -94,6 +106,8 @@ type readerOptions struct {
 	packs     map[string]dependencyPack
 	declared  map[string][]Edge
 	trusted   map[string]bool
+	// anyGoBuild is set by WithAnyGoBuild.
+	anyGoBuild bool
 }
 
 // New constructs a dependency reader. By default it trusts no unmeasured dialect.
@@ -138,7 +152,7 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 	case "go":
 		resolver := r.resolvers[f.Dialect]
 		deferTargetStops := r.activeAdmission(f.Dialect, admissions[f.Dialect]) == measured
-		readGo(ctx, repo, src, resolver, &f, deferTargetStops)
+		readGo(ctx, repo, src, resolver, &f, deferTargetStops, r.anyGoBuild)
 	case "python":
 		readPythonDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "java":
