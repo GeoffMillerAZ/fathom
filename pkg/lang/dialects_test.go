@@ -77,6 +77,7 @@ var ownSamples = map[string]struct{ path, src string }{
 	"package-json":     {"package.json", `{"name":"web","version":"1.0.0","scripts":{"build":"tsc"}}`},
 	"python-packaging": {"pyproject.toml", "[project]\nname = \"x\"\nversion = \"1\"\n"},
 	"unity-asmdef":     {"Assets/Core.asmdef", `{"name":"Core","references":[]}`},
+	"go-template":      {"ui/a.gotmpl", "{{ define \"a\" }}{{ template \"b\" . }}{{ end }}\n"},
 	"templ":            {"ui/a.templ", "package ui\n\ntempl A() {\n\t<p>x</p>\n}\n"},
 }
 

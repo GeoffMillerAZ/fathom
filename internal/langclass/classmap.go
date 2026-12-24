@@ -192,7 +192,9 @@ var extClassMap = map[string]Classification{
 	"compile_commands.json": {core.KindCompileUnit, "compile-commands"},
 
 	// Templates
-	".templ": {core.KindTemplComponent, "templ"},
+	".templ":  {core.KindTemplComponent, "templ"},
+	".gotmpl": {core.KindGoTemplate, "go-template"},
+	".gohtml": {core.KindGoTemplate, "go-template"},
 
 	// Helm (YAML-family syntax; distinguished at the Kind level, not Lang)
 	"Chart.yaml":  {core.KindHelmChart, "yaml"},

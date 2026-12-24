@@ -947,7 +947,8 @@ func dialectInfos(levels map[string]levelRow, linked map[string]bool, exts map[s
 	out = append(out,
 		newDialectInfo(levels, langroute.GenericJSON, "tooling", "native", map[string]bool{".json": true}),
 		newDialectInfo(levels, langroute.GenericTOML, "tooling", "native", map[string]bool{".toml": true}),
-		newDialectInfo(levels, langroute.Templ, "language", "native", map[string]bool{".templ": true}))
+		newDialectInfo(levels, langroute.Templ, "language", "native", map[string]bool{".templ": true}),
+		newDialectInfo(levels, langroute.GoTemplate, "language", "native", map[string]bool{".gotmpl": true, ".gohtml": true, ".tmpl": true, ".html": true}))
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
 }

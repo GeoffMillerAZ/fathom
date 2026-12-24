@@ -203,6 +203,7 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("tsextract html: %w", err)
 	}
+	r.goTemplate = extractor.NewGoTemplateExtractor(html)
 	r.exts[".html"] = html
 	r.exts[".htm"] = html
 
@@ -938,6 +939,9 @@ func (r *Router) resolveRoute(relPath string, content []byte, idx *SiblingIndex)
 		e, ok = r.exts[ext]
 		toolKind = Classify(relPath, content, idx)
 	default:
+		if ge, gok := r.goTemplateDispatch(relPath, content, idx); gok {
+			return ge, "", true, false, ""
+		}
 		// Unchanged fast path: try full basename first (e.g. "go.mod"),
 		// then extension.
 		e, ok = r.exts[base]

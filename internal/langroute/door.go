@@ -27,6 +27,9 @@ const (
 // extension with no manifest dialect, named for the same reason.
 const Templ = "templ"
 
+// GoTemplate is the id of the Go template reader, which has no manifest.
+const GoTemplate = "go-template"
+
 // toolKindDialect names the dialect behind a tool kind whose spelling is not
 // the dialect's id.
 var toolKindDialect = map[ToolKind]string{
@@ -123,6 +126,8 @@ func DialectOf(e extractor.Extractor, tk ToolKind, relPath string, nodes []core.
 		return GenericTOML
 	case *extractor.TemplExtractor:
 		return Templ
+	case *extractor.GoTemplateExtractor:
+		return GoTemplate
 	}
 	if id := keyOwner[filepath.Base(relPath)]; id != "" {
 		return id

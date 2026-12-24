@@ -334,6 +334,12 @@ func (c boardNameChecker) selectorError(id string, s boardSelector) string {
 		return "no actual dispatch: " + witness
 	}
 
+	// The Go template reader has no manifest and is the only one of its type,
+	// so its dispatch of the witness is the ownership proof.
+	if _, is := ex.(*extractor.GoTemplateExtractor); is && id == "go-template" {
+		return ""
+	}
+
 	if s.mode == "sniff" || s.mode == "content sniff" {
 		if h, header := ex.(*extractor.CHeaderExtractor); header {
 			selected, yes := h.Route(content).(*extractor.TSExtractor)

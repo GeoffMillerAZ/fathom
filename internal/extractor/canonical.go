@@ -48,6 +48,7 @@ var nativeCanonical = map[string]string{
 	"GoInterface": "interface", "GoConst": "constant", "GoVar": "variable",
 	"JSONKey": "key", "TOMLKey": "key", "TOMLTable": "section",
 	"TemplComponent": "function",
+	"GoTemplate":     "macro",
 }
 
 // noCanonical are the kinds that have no canonical meaning, each with the

@@ -218,6 +218,7 @@ var withholdedCode = map[string]string{
 	"svelte":      "a template language over JavaScript: attribute values may be unquoted, not verified",
 	"tcl":         "braces ({x}) hold a string with no quote",
 	"templ":       "a template language: element text outside a tag holds values with no quote",
+	"go-template": "a template language: text outside an action holds values with no quote",
 	"vhdl":        "not verified against the VHDL reference yet",
 	"vimscript":   "not verified against the Vim script reference yet",
 	"vue":         "a template language over JavaScript: attribute values may be unquoted, not verified",
@@ -233,7 +234,7 @@ func TestEveryCodeDialectIsClassified(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code := map[string]bool{"go": true, langroute.Templ: true}
+	code := map[string]bool{"go": true, langroute.Templ: true, langroute.GoTemplate: true}
 	for _, d := range ds {
 		if d.Kind == "" || d.Kind == "language" {
 			code[d.ID] = true

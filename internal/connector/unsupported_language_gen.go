@@ -37,8 +37,6 @@ var unsupportedLangExtMap = map[string]string{
 	".fsx":         "fsharp",
 	".gd":          "gdscript",
 	".gleam":       "gleam",
-	".gohtml":      "go-template",
-	".gotmpl":      "go-template",
 	".groovy":      "groovy",
 	".gvy":         "groovy",
 	".haml":        "haml-slim",

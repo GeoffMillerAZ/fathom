@@ -114,6 +114,7 @@ var typedEdgeProducers = map[string]string{
 	"toml":        "syntax",
 	"json":        "syntax",
 	"templ":       "syntax",
+	"go-template": "syntax",
 
 	// package.json (LB-Q-package-json): its cross_file selectors
 	// (workspace-member globs, dependency edges, design §4) are not wired

@@ -173,6 +173,7 @@ var languageNames = map[string]string{
 	"sql": "SQL", "terraform": "Terraform/HCL", "yaml": "YAML (Kubernetes, Helm, compose)",
 	"md": "Markdown", "dockerfile": "Dockerfile", "cmake": "CMake", "proto": "Protocol Buffers",
 	"graphql": "GraphQL", "toml": "TOML", "json": "JSON", "templ": "templ",
+	"go-template": "Go templates",
 }
 
 // LanguageName is a registry tag's display name (the tag itself when none).

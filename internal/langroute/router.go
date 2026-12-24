@@ -25,6 +25,8 @@ type Router struct {
 	sniffExts map[string]extractor.Extractor   // dialect id -> extractor, for a dialect that claims an extension only through match.sniff (LB-Q-matlab)
 	sniffExt  map[string]bool                  // the lowercased extensions those sniffs settle (sniffedExtractor reads only these files)
 
+	goTemplate extractor.Extractor // Go templates (gotemplatedispatch.go)
+
 	timoni  extractor.Extractor // the Timoni dialect's extractor; nil skips Timoni files
 	formats FormatDispatch      // product-only formats; nil skips them
 	pack    *packLayer          // this Router's pack layer (AttachPack); nil for none

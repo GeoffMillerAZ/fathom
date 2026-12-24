@@ -176,6 +176,7 @@ const (
 
 	// Templates
 	KindTemplComponent SourceKind = "TemplComponent"
+	KindGoTemplate     SourceKind = "GoTemplate"
 
 	// Helm
 	KindHelmChart      SourceKind = "HelmChart"
