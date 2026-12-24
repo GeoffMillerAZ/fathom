@@ -179,4 +179,4 @@ containerd/containerd:
 - `99d01fc51e13` `internal/cri/server/container_checkpoint_linux.go`: changed-twice at `criService.criService.CRImportCheckpoint`
 - `a0086cfceec8` `internal/cri/server/container_checkpoint_linux.go`: changed-twice at `criService.criService.CRImportCheckpoint`
 - `432a7af29942` `internal/cri/server/container_checkpoint_linux.go`: changed-twice at `criService.criService.CRImportCheckpoint`
-- `ade39c7c93f7` `internal/cri/server/sandbox_run.go`: changed-twice at `criService.criService.RunPodSandbox`
+- `ade39c7c93f7` `internal/cri/server/sandbox_run.go`: changed-twice at the `criService` method that starts a pod sandbox
