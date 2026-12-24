@@ -7,6 +7,9 @@ ref/
 # our own code (the exact index-pollution bug class handoff-H1 fixed for
 # .claude/worktrees — see docs/dogfood-observations.md).
 third_party/
+# Wrapper types generated from the fathom-lang schemas. Their type names repeat Go names, and a proof that
+# reaches a function by name refuses an ambiguous one (LX-70a and LX-70b through deps.Needs).
+cmd/langdist/types/
 # Gitignored scratch: converted design docs, tracking.
 tmp/
 # Local DuckDB stores and runtime artifacts.
