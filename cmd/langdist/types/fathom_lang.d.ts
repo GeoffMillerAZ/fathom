@@ -825,6 +825,8 @@ export interface Closure_Stopper {
 }
 
 export interface Commands {
+  "call_gaps"?: Commands_Gap[];
+  "calls"?: Commands_Call[];
   "commands": Commands_Command[];
   "files": Commands_File[];
   "files_read": number;
@@ -832,6 +834,19 @@ export interface Commands {
   "not_read": Commands_NotRead[];
   "schema_version": 1;
   "skipped": Commands_Skip[];
+  "unmatched"?: Commands_Unmatched[];
+}
+
+export interface Commands_Call {
+  "dir"?: string;
+  "entry"?: string;
+  "file": string;
+  "line": number;
+  "name"?: string;
+  "reason"?: string;
+  "source": "actions" | "npm-script";
+  "status": "linked" | "missing" | "unknown";
+  "tool": "make" | "npm" | "pnpm" | "task" | "yarn";
 }
 
 export interface Commands_Command {
@@ -882,6 +897,14 @@ export interface Commands_Skip {
   "path_bytes"?: string;
   "reason": string;
   "subtree"?: boolean;
+}
+
+export interface Commands_Unmatched {
+  "entry": string;
+  "file": string;
+  "line": number;
+  "name": string;
+  "tool": "make" | "npm" | "task";
 }
 
 export interface Compat {

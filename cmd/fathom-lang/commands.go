@@ -18,11 +18,15 @@ type commandsDocument struct {
 	NotRead       []view.UnreadCommandFile `json:"not_read"`
 	FilesRead     int                      `json:"files_read"`
 	Skipped       []treeSkipWire           `json:"skipped"`
+	// The calls are present with -calls.
+	Calls     *[]view.CommandCall      `json:"calls,omitempty"`
+	CallGaps  *[]view.CommandGap       `json:"call_gaps,omitempty"`
+	Unmatched *[]view.UnmatchedCommand `json:"unmatched,omitempty"`
 }
 
 var _ = registerVerb(verbRecord{
 	Name:        "commands",
-	Usage:       "  fathom-lang commands [-root DIR]",
+	Usage:       "  fathom-lang commands [-root DIR] [-calls]",
 	Schemas:     []string{"commands"},
 	Provisional: true,
 	Run:         cmdCommands,
@@ -31,6 +35,7 @@ var _ = registerVerb(verbRecord{
 func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("commands", flag.ContinueOnError)
 	root := flags.String("root", ".", "directory to read")
+	calls := flags.Bool("calls", false, "also say which command each CI step and package script runs")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -43,16 +48,25 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	}
 	defer repo.Close()
 	limits := defaultTreeLimits()
-	report := view.ReadCommands(ctx, repo.FS(), view.TreeOptions{
+	opts := view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
 		MaxFileBytes: limits.fileBytes, Timeout: linksDeadline,
-	})
+	}
+	var document commandsDocument
+	var report view.CommandsReport
+	if *calls {
+		read := view.ReadCommandCalls(ctx, repo.FS(), opts)
+		report = read.CommandsReport
+		document.Calls, document.CallGaps, document.Unmatched = &read.Calls, &read.CallGaps, &read.Unmatched
+	} else {
+		report = view.ReadCommands(ctx, repo.FS(), opts)
+	}
+	document.SchemaVersion, document.KindsRead, document.Files = schemaVersion, report.KindsRead, report.Files
+	document.Commands, document.NotRead, document.FilesRead = report.Commands, report.NotRead, report.FilesRead
+	document.Skipped = treeSkipDisplay(report.Skipped)
 	encoder := json.NewEncoder(out)
 	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(commandsDocument{
-		SchemaVersion: schemaVersion, KindsRead: report.KindsRead, Files: report.Files, Commands: report.Commands,
-		NotRead: report.NotRead, FilesRead: report.FilesRead, Skipped: treeSkipDisplay(report.Skipped),
-	}); err != nil {
+	if err := encoder.Encode(document); err != nil {
 		return err
 	}
 	for _, file := range report.Files {

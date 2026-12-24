@@ -22,6 +22,17 @@ func TestCommandsVerb(t *testing.T) {
 	if err := validator(t, "commands")([]byte(out)); err != nil {
 		t.Fatal(err)
 	}
+	if strings.Contains(out, `"calls"`) {
+		t.Error("calls without -calls")
+	}
+	write("package.json", `{"scripts":{"b":"make a && make gone # SECRETTEXT"}}`)
+	out, stderr, code = runCmd(t, "commands", "-calls", "-root", root)
+	if code != 0 || strings.Contains(out, "SECRETTEXT") || !strings.Contains(out, `"status": "missing"`) {
+		t.Fatalf("exit %d: %s\n%s", code, stderr, out)
+	}
+	if err := validator(t, "commands")([]byte(out)); err != nil {
+		t.Fatal(err)
+	}
 	write("package.json", "{")
 	if _, _, code := runCmd(t, "commands", "-root", root); code != 1 {
 		t.Errorf("an unread command file exits %d, want 1", code)

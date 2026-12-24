@@ -1152,6 +1152,8 @@ The output validates against `fathom-lang schema commands`.
 
 The verb is experimental. On pinned public projects 0.69 of native commands lay in files not marked partial, under the 0.80 bar, mostly because of Make ([reading](../bench/readings/library-platform/lp2-74a-commands.md)).
 
+`fathom-lang commands -calls` also reads the `run` steps of GitHub Actions and the scripts of `package.json`. Each call of `make`, `task`, `npm`, `pnpm` or `yarn` is `linked`, `missing` or `unknown` with a reason. `unmatched` lists declared commands that no read call links to, which does not mean they are unused. `call_gaps` names the files and steps whose calls may be missing. No script text is printed. On pinned public projects 0.24 of calls read unknown, over the 0.10 bar ([reading](../bench/readings/library-platform/lp2-74b-command-calls.md)).
+
 **Unknown here.** A name or directory built from a variable reads unknown with its line. A file is `partial` when an include was not read or a condition or expansion could add a command, and `unknown` when it did not parse, which makes the exit 1. Only `package.json`, Taskfiles and Makefiles are read. `not_read` names other files such as a justfile.
 ## Did a schema I pinned break
 

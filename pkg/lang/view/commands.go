@@ -178,6 +178,12 @@ func (s *commandSource) first(dir string, names []string) string {
 // text. Installed packages under node_modules are not declarations of the
 // tree. The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadCommands(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandsReport {
+	report, _ := readCommandTree(ctx, fsys, opts, nil)
+	return report
+}
+
+// readCommandTree is ReadCommands, keeping the bytes of the files also names.
+func readCommandTree(ctx context.Context, fsys fs.FS, opts TreeOptions, also func(string) bool) (CommandsReport, *commandSource) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -187,7 +193,7 @@ func ReadCommands(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandsRep
 	skipFile := func(name string) string {
 		base := path.Base(name)
 		if !installedPath(name) && (base == "package.json" || slices.Contains(taskfileNames, base) ||
-			slices.Contains(makefileNames, base) || makeFragment(base)) {
+			slices.Contains(makefileNames, base) || makeFragment(base)) || also != nil && also(name) {
 			return ""
 		}
 		return notCommandFile
@@ -290,7 +296,8 @@ func ReadCommands(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandsRep
 		return cmp.Or(cmp.Compare(a.Entry, b.Entry), cmp.Compare(a.Name, b.Name), cmp.Compare(a.File, b.File),
 			cmp.Compare(a.Line, b.Line), cmp.Compare(a.Namespace, b.Namespace))
 	})
-	return report
+	source.ctx = context.WithoutCancel(ctx)
+	return report, source
 }
 
 func installedPath(name string) bool {

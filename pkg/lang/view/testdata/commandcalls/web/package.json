@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "build": "echo",
+    "test": "echo",
+    "ci": "npm run build && yarn test && pnpm run gone",
+    "up": "make -C .. build && task --dir=.. gen"
+  }
+}

@@ -1,0 +1,51 @@
+name: ci
+on: push
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - run: npm test
+      - run: npm run build -- --flag
+      - run: |
+          # make gone
+          npm run gone
+          yarn build
+          pnpm --filter x build
+      - run: make build test
+        working-directory: .
+      - run: >
+          task gen &&
+          task docs:build
+        working-directory: ./
+  root:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cd web && npm run ci
+          VAR=1 make -j 4 build V=2
+          make -C tools docs
+          make -ftools/Makefile docs
+          (cd web; npm test)
+          task
+          cat <<EOF
+          make gone
+          EOF
+          make ${{ matrix.target }}
+          make pre-${{ matrix.target }}
+          make -C "$DIR" build
+          echo "make gone"
+          x=$(make nothere)
+      - run: make build
+        working-directory: ${{ env.DIR }}
+      - run: make build
+        shell: pwsh
+      - run: print("make gone")
+        shell: python
+      - run: sudo -E make lint || cd web; npm test
+  windows:
+    runs-on: windows-latest
+    steps:
+      - run: make build

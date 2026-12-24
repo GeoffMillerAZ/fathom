@@ -46,6 +46,24 @@
       "items": {
         "$ref": "#/$defs/Skip"
       }
+    },
+    "calls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Call"
+      }
+    },
+    "call_gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Gap"
+      }
+    },
+    "unmatched": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unmatched"
+      }
     }
   },
   "required": [
@@ -268,6 +286,101 @@
       "required": [
         "path",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Call": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source": {
+          "enum": [
+            "actions",
+            "npm-script"
+          ]
+        },
+        "tool": {
+          "enum": [
+            "make",
+            "npm",
+            "pnpm",
+            "task",
+            "yarn"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "linked",
+            "missing",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "source",
+        "tool",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Unmatched": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "enum": [
+            "make",
+            "npm",
+            "task"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "tool",
+        "name",
+        "entry",
+        "file",
+        "line"
       ],
       "additionalProperties": false
     }

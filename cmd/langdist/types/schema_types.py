@@ -828,6 +828,8 @@ Closure_Stopper = TypedDict("Closure_Stopper", {
 })
 
 Commands = TypedDict("Commands", {
+    "call_gaps": NotRequired[List["Commands_Gap"]],
+    "calls": NotRequired[List["Commands_Call"]],
     "commands": List["Commands_Command"],
     "files": List["Commands_File"],
     "files_read": int,
@@ -835,6 +837,19 @@ Commands = TypedDict("Commands", {
     "not_read": List["Commands_NotRead"],
     "schema_version": Literal[1],
     "skipped": List["Commands_Skip"],
+    "unmatched": NotRequired[List["Commands_Unmatched"]],
+})
+
+Commands_Call = TypedDict("Commands_Call", {
+    "dir": NotRequired[str],
+    "entry": NotRequired[str],
+    "file": str,
+    "line": int,
+    "name": NotRequired[str],
+    "reason": NotRequired[str],
+    "source": Literal["actions", "npm-script"],
+    "status": Literal["linked", "missing", "unknown"],
+    "tool": Literal["make", "npm", "pnpm", "task", "yarn"],
 })
 
 Commands_Command = TypedDict("Commands_Command", {
@@ -885,6 +900,14 @@ Commands_Skip = TypedDict("Commands_Skip", {
     "path_bytes": NotRequired[str],
     "reason": str,
     "subtree": NotRequired[bool],
+})
+
+Commands_Unmatched = TypedDict("Commands_Unmatched", {
+    "entry": str,
+    "file": str,
+    "line": int,
+    "name": str,
+    "tool": Literal["make", "npm", "task"],
 })
 
 Compat = TypedDict("Compat", {

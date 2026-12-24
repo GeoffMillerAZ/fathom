@@ -54,6 +54,19 @@ const (
     The kinds of a Make target.
 
 const (
+	CallLinked  = "linked"
+	CallMissing = "missing"
+	CallUnknown = "unknown"
+)
+    The status of one command call.
+
+const (
+	CallInActions   = "actions"
+	CallInNPMScript = "npm-script"
+)
+    The places ReadCommandCalls reads calls from.
+
+const (
 	// TestsUnparsed is a side that was read and does not parse as Go.
 	TestsUnparsed = "parse-failed"
 	// TestsMoveUnread is an old side whose missing test may sit in a new
@@ -437,6 +450,36 @@ type Command struct {
     Entry is the file the tool is started on, and Dir is where the command runs.
     NameUnknown, DirUnknown and KindUnknown hold the reason a value was not
     read.
+
+type CommandCall struct {
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Source string `json:"source"`
+	Tool   string `json:"tool"`
+	Name   string `json:"name,omitempty"`
+	Dir    string `json:"dir,omitempty"`
+	Entry  string `json:"entry,omitempty"`
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
+}
+    CommandCall is one name a CI step or a package script asks a tool to run.
+    Entry is the command file the call resolves to. Reason says why the status
+    is unknown.
+
+type CommandCallsReport struct {
+	CommandsReport
+	Calls     []CommandCall      `json:"calls"`
+	CallGaps  []CommandGap       `json:"call_gaps"`
+	Unmatched []UnmatchedCommand `json:"unmatched"`
+}
+    CommandCallsReport is the declared commands of a tree and the calls of them.
+    CallGaps names the files and steps whose calls may be missing.
+
+func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport
+    ReadCommandCalls reads the run steps of GitHub Actions and the scripts of
+    package.json, and joins each call of make, task, npm, pnpm or yarn to a
+    command ReadCommands lists for the directory it runs in. It runs nothing and
+    returns no script text.
 
 type CommandFile struct {
 	Path     string           `json:"path"`
@@ -2175,6 +2218,16 @@ type TreeSkipWire struct {
 
 func TreeSkipDisplay(skipped []TreeSkip) []TreeSkipWire
     TreeSkipDisplay is the wire form of skipped. A nil list stays nil.
+
+type UnmatchedCommand struct {
+	Tool  string `json:"tool"`
+	Name  string `json:"name"`
+	Entry string `json:"entry"`
+	File  string `json:"file"`
+	Line  int    `json:"line"`
+}
+    UnmatchedCommand is a declared command that no read call links to. Other
+    callers may exist.
 
 type UnreadCommandFile struct {
 	Kind string `json:"kind"`

@@ -380,7 +380,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"roles":        {r("roles", "-root", root)},
 		"dialects":     {r("dialects")},
 		"capabilities": {r("capabilities")},
-		"commands":     {r("commands", "-root", root)},
+		"commands":     {r("commands", "-root", root), r("commands", "-calls", "-root", root)},
 		"resources": {r("resources", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-declarations", "-root", root, "infra/main.tf"),
 			r("resources", "-values", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-root", root, "-module", "infra")},
 		"deps":        {with([]string{"deps", "-root", root}), with([]string{"deps", "-rows", "-root", root}), with([]string{"deps", "-export", "-root", root})},

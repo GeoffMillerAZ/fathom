@@ -1,0 +1,462 @@
+package view
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// The status of one command call.
+const (
+	CallLinked  = "linked"
+	CallMissing = "missing"
+	CallUnknown = "unknown"
+)
+
+// The places ReadCommandCalls reads calls from.
+const (
+	CallInActions   = "actions"
+	CallInNPMScript = "npm-script"
+)
+
+// CommandCall is one name a CI step or a package script asks a tool to run.
+// Entry is the command file the call resolves to. Reason says why the status
+// is unknown.
+type CommandCall struct {
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Source string `json:"source"`
+	Tool   string `json:"tool"`
+	Name   string `json:"name,omitempty"`
+	Dir    string `json:"dir,omitempty"`
+	Entry  string `json:"entry,omitempty"`
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// UnmatchedCommand is a declared command that no read call links to. Other
+// callers may exist.
+type UnmatchedCommand struct {
+	Tool  string `json:"tool"`
+	Name  string `json:"name"`
+	Entry string `json:"entry"`
+	File  string `json:"file"`
+	Line  int    `json:"line"`
+}
+
+// CommandCallsReport is the declared commands of a tree and the calls of them.
+// CallGaps names the files and steps whose calls may be missing.
+type CommandCallsReport struct {
+	CommandsReport
+	Calls     []CommandCall      `json:"calls"`
+	CallGaps  []CommandGap       `json:"call_gaps"`
+	Unmatched []UnmatchedCommand `json:"unmatched"`
+}
+
+// scriptSite is one shell text with what its step or script fixes.
+type scriptSite struct {
+	file, source, text, shell string
+	dir                       taskDir
+	line                      func(at int) int
+}
+
+type callReader struct {
+	ctx    context.Context
+	source *commandSource
+	report *CommandCallsReport
+	dirs   map[string]bool
+	budget int
+}
+
+func (r *callReader) gap(file string, line int, reason string) {
+	r.report.CallGaps = append(r.report.CallGaps, CommandGap{File: file, Line: line, Reason: reason})
+}
+
+func workflowFile(name string) bool {
+	ext := path.Ext(name)
+	return path.Dir(name) == ".github/workflows" && (ext == ".yml" || ext == ".yaml")
+}
+
+func actionFile(name string) bool {
+	base := path.Base(name)
+	return !installedPath(name) && (base == "action.yml" || base == "action.yaml")
+}
+
+// ReadCommandCalls reads the run steps of GitHub Actions and the scripts of
+// package.json, and joins each call of make, task, npm, pnpm or yarn to a
+// command ReadCommands lists for the directory it runs in. It runs nothing and
+// returns no script text.
+func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	opts = opts.limits()
+	ctx, cancel := context.WithTimeout(ctx, opts.Timeout)
+	defer cancel()
+	commands, source := readCommandTree(ctx, fsys, opts, func(name string) bool { return workflowFile(name) || actionFile(name) })
+	report := CommandCallsReport{CommandsReport: commands, Calls: []CommandCall{}, CallGaps: []CommandGap{}, Unmatched: []UnmatchedCommand{}}
+	r := &callReader{ctx: ctx, source: source, report: &report, dirs: map[string]bool{".": true}}
+	names := make([]string, 0, len(source.listed))
+	for name := range source.listed {
+		names = append(names, name)
+		for dir := path.Dir(name); !r.dirs[dir]; dir = path.Dir(dir) {
+			r.dirs[dir] = true
+		}
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		npm := path.Base(name) == "package.json" && !installedPath(name)
+		if !npm && !workflowFile(name) && !actionFile(name) {
+			continue
+		}
+		src, reason := source.read(name)
+		switch {
+		case reason != "":
+			r.gap(name, 0, reason)
+		case npm:
+			r.scripts(name, src)
+		default:
+			r.budget = maxTaskNodes
+			r.workflow(name, src)
+		}
+	}
+	for _, skip := range report.Skipped {
+		r.gap(skip.Path, 0, skip.Reason)
+	}
+	linked := map[[2]string]bool{}
+	for _, call := range report.Calls {
+		if call.Status == CallLinked {
+			linked[[2]string{call.Entry, call.Name}] = true
+		}
+	}
+	for _, c := range report.Commands {
+		if c.Name != "" && !linked[[2]string{c.Entry, c.Name}] {
+			report.Unmatched = append(report.Unmatched, UnmatchedCommand{Tool: c.Tool, Name: c.Name, Entry: c.Entry, File: c.File, Line: c.Line})
+		}
+	}
+	report.Unmatched = slices.Compact(report.Unmatched)
+	slices.SortStableFunc(report.Calls, func(a, b CommandCall) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Tool, b.Tool),
+			cmp.Compare(a.Name, b.Name), cmp.Compare(a.Dir, b.Dir), cmp.Compare(a.Reason, b.Reason))
+	})
+	slices.SortFunc(report.CallGaps, func(a, b CommandGap) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason))
+	})
+	report.CallGaps = slices.Compact(report.CallGaps)
+	return report
+}
+
+// scripts reads the calls of a package.json's scripts, which npm runs with sh
+// in the package's directory.
+func (r *callReader) scripts(name string, src []byte) {
+	entry := CommandFile{Path: name}
+	declared, reason := readNPMCommands(&entry, src)
+	var manifest struct {
+		Scripts map[string]json.RawMessage `json:"scripts"`
+	}
+	if reason == "" && json.Unmarshal(bytes.TrimPrefix(src, []byte("\ufeff")), &manifest) != nil {
+		reason = "scripts-not-object"
+	}
+	if reason != "" {
+		r.gap(name, 0, reason)
+		return
+	}
+	lines := map[string]int{}
+	for _, c := range declared {
+		lines[c.Name] = c.Line
+	}
+	for script, line := range lines {
+		var text string
+		if json.Unmarshal(manifest.Scripts[script], &text) == nil {
+			r.script(scriptSite{file: name, source: CallInNPMScript, text: text, dir: taskDir{path: path.Dir(name), rooted: true},
+				line: func(int) int { return line }})
+		}
+	}
+}
+
+// runDefaults is what a workflow, a job or a step fixes for a run step.
+type runDefaults struct {
+	shell, dir *yaml.Node
+}
+
+func (r *callReader) members(node *yaml.Node) [][2]*yaml.Node {
+	if node == nil {
+		return nil
+	}
+	members, _ := yamlMembers(yamlTarget(node), &r.budget)
+	return members
+}
+
+func (r *callReader) field(node *yaml.Node, name string) *yaml.Node {
+	return yamlTarget(yamlField(r.members(node), name))
+}
+
+func (r *callReader) defaults(base runDefaults, node *yaml.Node) runDefaults {
+	if shell := r.field(node, "shell"); shell != nil {
+		base.shell = shell
+	}
+	if dir := r.field(node, "working-directory"); dir != nil {
+		base.dir = dir
+	}
+	return base
+}
+
+func (r *callReader) workflow(name string, src []byte) {
+	var document yaml.Node
+	if yaml.Unmarshal(src, &document) != nil || len(document.Content) == 0 {
+		r.gap(name, 0, "invalid-yaml")
+		return
+	}
+	root := document.Content[0]
+	if _, ok := yamlMembers(root, &r.budget); !ok {
+		r.gap(name, root.Line, "not-read")
+		return
+	}
+	if actionFile(name) && !workflowFile(name) {
+		r.steps(name, src, r.field(r.field(root, "runs"), "steps"), runDefaults{}, "", "", 0)
+		return
+	}
+	workflow := r.defaults(runDefaults{}, r.field(r.field(root, "defaults"), "run"))
+	for _, pair := range r.members(r.field(root, "jobs")) {
+		job := yamlTarget(pair[1])
+		defaults := r.defaults(workflow, r.field(r.field(job, "defaults"), "run"))
+		// Windows runners default to PowerShell.
+		shell := ""
+		if runner := r.field(job, "runs-on"); mentions(runner, "windows", &r.budget) ||
+			mentions(runner, "${{", &r.budget) && mentions(r.field(job, "strategy"), "windows", &r.budget) {
+			shell = "pwsh"
+		}
+		r.steps(name, src, r.field(job, "steps"), defaults, shell, r.checkout(r.field(job, "steps")), 0)
+	}
+}
+
+// mentions reports whether a scalar under node holds word, in any case.
+func mentions(node *yaml.Node, word string, budget *int) bool {
+	if node == nil || *budget <= 0 {
+		return false
+	}
+	*budget--
+	node = yamlTarget(node)
+	if node.Kind == yaml.ScalarNode {
+		return strings.Contains(strings.ToLower(node.Value), word)
+	}
+	return slices.ContainsFunc(node.Content, func(child *yaml.Node) bool { return mentions(child, word, budget) })
+}
+
+// checkout is why the job's folders may not be the folders of this tree.
+func (r *callReader) checkout(steps *yaml.Node) string {
+	if steps == nil {
+		return ""
+	}
+	for _, step := range steps.Content {
+		uses := r.field(step, "uses")
+		if uses != nil && strings.HasPrefix(uses.Value, "actions/checkout@") {
+			with := r.field(step, "with")
+			if r.field(with, "path") != nil || r.field(with, "repository") != nil {
+				return "checkout-elsewhere"
+			}
+		}
+	}
+	return ""
+}
+
+func (r *callReader) steps(name string, src []byte, steps *yaml.Node, defaults runDefaults, platform, elsewhere string, depth int) {
+	if steps == nil || steps.Kind != yaml.SequenceNode || depth > maxTaskDepth {
+		return
+	}
+	for _, node := range steps.Content {
+		r.steps(name, src, r.field(node, "parallel"), defaults, platform, elsewhere, depth+1)
+		run := r.field(node, "run")
+		if run == nil || run.Kind != yaml.ScalarNode {
+			continue
+		}
+		step := r.defaults(defaults, node)
+		site := scriptSite{file: name, source: CallInActions, text: run.Value, shell: platform,
+			dir: taskDir{path: ".", rooted: true}, line: scalarLines(src, run)}
+		if step.shell != nil {
+			words := strings.Fields(step.shell.Value)
+			site.shell = "other"
+			if len(words) > 0 {
+				site.shell = path.Base(words[0])
+			}
+		}
+		if step.dir != nil {
+			written := step.dir.Value
+			if reason := writtenPath(written); reason != "" || strings.Contains(written, "${{") {
+				site.dir = taskDir{unknown: "computed-directory"}
+			} else {
+				site.dir = taskDir{path: path.Clean(written), rooted: true}
+			}
+		}
+		if elsewhere != "" {
+			site.dir = taskDir{unknown: elsewhere}
+		}
+		r.script(site)
+	}
+}
+
+// scalarLines maps a byte of a scalar's value to its line in the file, by
+// finding the value's words in order in the source. It holds for block, folded,
+// plain and quoted scalars.
+func scalarLines(src []byte, node *yaml.Node) func(int) int {
+	from := 0
+	for line := 1; line < node.Line && from < len(src); line++ {
+		next := bytes.IndexByte(src[from:], '\n')
+		if next < 0 {
+			break
+		}
+		from += next + 1
+	}
+	if node.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
+		if next := bytes.IndexByte(src[from:], '\n'); next >= 0 {
+			from += next + 1
+		}
+	} else {
+		from = min(from+max(node.Column-1, 0), len(src))
+	}
+	type mark struct{ at, line int }
+	var marks []mark
+	value := node.Value
+	line, counted := 1+bytes.Count(src[:from], []byte("\n")), from
+	for at := 0; at < len(value); {
+		if strings.IndexByte(" \t\r\n", value[at]) >= 0 {
+			at++
+			continue
+		}
+		end := at
+		for end < len(value) && strings.IndexByte(" \t\r\n", value[end]) < 0 {
+			end++
+		}
+		if found := bytes.Index(src[from:], []byte(value[at:end])); found >= 0 {
+			from += found
+			line += bytes.Count(src[counted:from], []byte("\n"))
+			counted = from
+			from += end - at
+		}
+		marks = append(marks, mark{at, line})
+		at = end
+	}
+	return func(at int) int {
+		i, exact := slices.BinarySearchFunc(marks, at, func(m mark, at int) int { return cmp.Compare(m.at, at) })
+		if !exact {
+			i--
+		}
+		if i < 0 {
+			return node.Line
+		}
+		return marks[i].line
+	}
+}
+
+// resolve gives a call its status from the command list of its directory.
+func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
+	call.Status = CallUnknown
+	at := path.Clean(dir.path)
+	if dir.unknown == "" && (at == ".." || strings.HasPrefix(at, "../") || path.IsAbs(at)) {
+		dir.unknown = "outside-tree"
+	}
+	if dir.unknown == "" {
+		call.Dir = at
+	}
+	switch {
+	case asked.reason != "":
+		call.Reason = asked.reason
+		return
+	case dir.unknown != "":
+		call.Reason = dir.unknown
+		return
+	}
+	if !r.dirs[at] {
+		call.Reason = "directory-not-in-tree"
+		return
+	}
+	tool, names, upward := ToolNPM, []string{"package.json"}, true
+	switch asked.tool {
+	case ToolMake:
+		tool, names, upward = ToolMake, makefileNames, false
+	case ToolTask:
+		tool, names = ToolTask, taskfileNames
+	}
+	var file string
+	if asked.file != "" {
+		file = path.Join(at, asked.file)
+	} else {
+		for up := at; ; up = path.Dir(up) {
+			if file = r.source.first(up, names); file != "" || !upward || up == "." {
+				break
+			}
+		}
+	}
+	index := slices.IndexFunc(r.report.Files, func(f CommandFile) bool { return f.Path == file && f.Tool == tool })
+	if index < 0 {
+		call.Reason = "no-command-file"
+		if asked.file != "" {
+			call.Reason = "file-not-read"
+		}
+		return
+	}
+	entry := r.report.Files[index]
+	call.Entry = file
+	if asked.name == "" {
+		call.Reason = "default-goal"
+		return
+	}
+	other := ""
+	for _, c := range r.report.Commands {
+		if c.Entry != file || c.Tool != tool {
+			continue
+		}
+		if c.Name == asked.name {
+			call.Status = CallLinked
+			return
+		}
+		switch {
+		case tool == ToolTask && c.Name == asked.name+":default":
+			other = "namespace-default"
+		case tool == ToolTask && strings.Contains(c.Name, "*") && wildcardName(c.Name, "*", asked.name):
+			other = "wildcard-task"
+		case tool == ToolMake && c.Kind == MakePattern && wildcardName(c.Name, "%", asked.name):
+			other = "pattern-target"
+		}
+	}
+	switch {
+	case entry.Status != CommandFileRead:
+		call.Reason = "partial-list"
+	case other != "":
+		call.Reason = other
+	case tool == ToolTask && r.aliased(entry):
+		call.Reason = "task-alias"
+	case asked.shorthand:
+		call.Reason = "may-be-binary"
+	case asked.tool == ToolNPM && asked.name == "start" && r.source.listed[path.Join(path.Dir(file), "server.js")]:
+		call.Reason = "default-script"
+	default:
+		call.Status = CallMissing
+	}
+}
+
+// aliased reports whether a Taskfile or one it includes may name tasks by
+// alias, which the command list does not hold.
+func (r *callReader) aliased(entry CommandFile) bool {
+	files := []string{entry.Path}
+	for _, include := range entry.Includes {
+		files = append(files, include.Target)
+	}
+	return slices.ContainsFunc(files, func(name string) bool {
+		src, reason := r.source.read(name)
+		return reason != "" || bytes.Contains(src, []byte("aliases"))
+	})
+}
+
+// wildcardName reports whether name fits a declared name holding one wildcard.
+func wildcardName(declared, mark, name string) bool {
+	before, after, ok := strings.Cut(declared, mark)
+	return ok && len(name) >= len(before)+len(after) && strings.HasPrefix(name, before) && strings.HasSuffix(name, after)
+}
