@@ -12,46 +12,51 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/cue"
 )
 
+type schemaPair struct{ name, before, after string }
+
+var narrowing = []schemaPair{
+	{"add required", `#X: {a: int}`, `#X: {a: int, b: int}`},
+	{"add b!", `#X: {a: int}`, `#X: {a: int, b!: int}`},
+	{"remove closed optional", `#X: {a: int, b?: int}`, `#X: {a: int}`},
+	{"optional to regular", `#X: {a?: int}`, `#X: {a: int}`},
+	{"optional to required", `#X: {a?: int}`, `#X: {a!: int}`},
+	{"narrow type", `#X: {a: number}`, `#X: {a: int}`},
+	{"narrow bound", `#X: {a: int & <=10}`, `#X: {a: int & <=5}`},
+	{"drop enum member", `#X: {a: "secret1" | "secret2" | "secret3"}`, `#X: {a: "secret1" | "secret2"}`},
+	{"open to closed", `#X: {a: int, ...}`, `#X: {a: int}`},
+	{"narrow pattern", `#X: {[string]: int | string}`, `#X: {[string]: int}`},
+	{"open list to fixed", `#X: {a: [...int]}`, `#X: {a: [int]}`},
+	{"element gains field", `#X: {a: [...{b: int}]}`, `#X: {a: [...{b: int, c: int}]}`},
+	{"nested required", `#X: {a: {b: {c?: int}}}`, `#X: {a: {b: {c!: int}}}`},
+	{"regex narrowed", `#X: {a: =~"^[a-z]+$"}`, `#X: {a: =~"^[a-c]+$"}`},
+	{"struct disjunct dropped", `#X: {a: int} | {b: string}`, `#X: {a: int}`},
+	{"int to reference", `#X: {a: string, b: int}`, `#X: {a: string, b: a}`},
+	{"builtin tightened", "import \"strings\"\n#X: {a: strings.MinRunes(1)}", "import \"strings\"\n#X: {a: strings.MinRunes(3)}"},
+	{"comprehension narrowed", `#X: {a: bool, n: int, if a {n: <100}}`, `#X: {a: bool, n: int, if a {n: <10}}`},
+	{"close keeps open", `#X: {a: close({b: int, ...})}`, `#X: {a: {b: int}}`},
+	{"close of open definition body", `#X: close({a: int, ...})`, `#X: {a: int}`},
+}
+var other = []schemaPair{
+	{"same", `#X: {a: int}`, `#X: {a: int}`},
+	{"add optional", `#X: {a: int}`, `#X: {a: int, b?: int}`},
+	{"widen type", `#X: {a: int}`, `#X: {a: number}`},
+	{"widen bound", `#X: {a: int & <=5}`, `#X: {a: int & <=10}`},
+	{"widen enum", `#X: {a: "p" | "q"}`, `#X: {a: "p" | "q" | "r"}`},
+	{"closed to open", `#X: {a: int}`, `#X: {a: int, ...}`},
+	{"default changed", `#X: {a: *1 | int}`, `#X: {a: *2 | int}`},
+	{"open drops optional", `#X: {a: int, b?: _, ...}`, `#X: {a: int, ...}`},
+	{"identical builtin", "import \"strings\"\n#X: {a: strings.MinRunes(2)}", "import \"strings\"\n#X: {a: strings.MinRunes(2)}"},
+	{"widened pattern", `#X: {[=~"^ab"]: int}`, `#X: {[=~"^a"]: int, ...}`},
+	{"added pattern", `#X: {a: int}`, `#X: {a: int, [=~"^x"]: int}`},
+	{"added disjunct", `#X: {a: int}`, `#X: {a: int} | {b: string}`},
+	{"added definition", `#X: {a: int}`, "#X: {a: int}\n#Y: {b: int}"},
+	{"reordered", `#X: {a: int, b: string}`, `#X: {b: string, a: int}`},
+}
+
 func TestDiffSchemaCUEBreaking(t *testing.T) {
 	vet, err := exec.LookPath("cue")
 	if err != nil {
 		t.Fatal("the cue command confirms each counterexample:", err)
-	}
-	narrowing := []struct{ name, before, after string }{
-		{"add required", `#X: {a: int}`, `#X: {a: int, b: int}`},
-		{"add b!", `#X: {a: int}`, `#X: {a: int, b!: int}`},
-		{"remove closed optional", `#X: {a: int, b?: int}`, `#X: {a: int}`},
-		{"optional to regular", `#X: {a?: int}`, `#X: {a: int}`},
-		{"optional to required", `#X: {a?: int}`, `#X: {a!: int}`},
-		{"narrow type", `#X: {a: number}`, `#X: {a: int}`},
-		{"narrow bound", `#X: {a: int & <=10}`, `#X: {a: int & <=5}`},
-		{"drop enum member", `#X: {a: "secret1" | "secret2" | "secret3"}`, `#X: {a: "secret1" | "secret2"}`},
-		{"open to closed", `#X: {a: int, ...}`, `#X: {a: int}`},
-		{"narrow pattern", `#X: {[string]: int | string}`, `#X: {[string]: int}`},
-		{"open list to fixed", `#X: {a: [...int]}`, `#X: {a: [int]}`},
-		{"element gains field", `#X: {a: [...{b: int}]}`, `#X: {a: [...{b: int, c: int}]}`},
-		{"nested required", `#X: {a: {b: {c?: int}}}`, `#X: {a: {b: {c!: int}}}`},
-		{"regex narrowed", `#X: {a: =~"^[a-z]+$"}`, `#X: {a: =~"^[a-c]+$"}`},
-		{"struct disjunct dropped", `#X: {a: int} | {b: string}`, `#X: {a: int}`},
-		{"int to reference", `#X: {a: string, b: int}`, `#X: {a: string, b: a}`},
-		{"builtin tightened", "import \"strings\"\n#X: {a: strings.MinRunes(1)}", "import \"strings\"\n#X: {a: strings.MinRunes(3)}"},
-		{"comprehension narrowed", `#X: {a: bool, n: int, if a {n: <100}}`, `#X: {a: bool, n: int, if a {n: <10}}`},
-	}
-	other := []struct{ name, before, after string }{
-		{"same", `#X: {a: int}`, `#X: {a: int}`},
-		{"add optional", `#X: {a: int}`, `#X: {a: int, b?: int}`},
-		{"widen type", `#X: {a: int}`, `#X: {a: number}`},
-		{"widen bound", `#X: {a: int & <=5}`, `#X: {a: int & <=10}`},
-		{"widen enum", `#X: {a: "p" | "q"}`, `#X: {a: "p" | "q" | "r"}`},
-		{"closed to open", `#X: {a: int}`, `#X: {a: int, ...}`},
-		{"default changed", `#X: {a: *1 | int}`, `#X: {a: *2 | int}`},
-		{"open drops optional", `#X: {a: int, b?: _, ...}`, `#X: {a: int, ...}`},
-		{"identical builtin", "import \"strings\"\n#X: {a: strings.MinRunes(2)}", "import \"strings\"\n#X: {a: strings.MinRunes(2)}"},
-		{"widened pattern", `#X: {[=~"^ab"]: int}`, `#X: {[=~"^a"]: int, ...}`},
-		{"added pattern", `#X: {a: int}`, `#X: {a: int, [=~"^x"]: int}`},
-		{"added disjunct", `#X: {a: int}`, `#X: {a: int} | {b: string}`},
-		{"added definition", `#X: {a: int}`, "#X: {a: int}\n#Y: {b: int}"},
-		{"reordered", `#X: {a: int, b: string}`, `#X: {b: string, a: int}`},
 	}
 	ctx := context.Background()
 	broke := 0
@@ -88,7 +93,7 @@ func TestDiffSchemaCUEBreaking(t *testing.T) {
 			t.Errorf("%s: rerun differs: %s", p.name, again)
 		}
 	}
-	if len(narrowing) != 18 || broke < 14 {
+	if len(narrowing) != 20 || broke < 16 {
 		t.Errorf("%d of %d narrowing pairs read breaking", broke, len(narrowing))
 	}
 	if len(other) != 14 {
@@ -112,7 +117,7 @@ func TestDiffSchemaCUEBreaking(t *testing.T) {
 		{"import", "import \"example.com/p\"\n#X: p.#Y", `#X: int`, "load_failed"},
 		{"size", `#X: int`, "#X: int\n//" + strings.Repeat("a", 3<<20), "read_limit"},
 		{"other file", `#X: #Elsewhere`, `#X: #Elsewhere`, "incomplete_value"},
-		{"widened", `#X: {a: int}`, `#X: {a: number}`, "no_counterexample"},
+		{"unproven", `#X: {a: int}`, `#X: {a: int, [=~"^x"]: int}`, "unproven-construct"},
 		{"outside", "#X: int\ny: 1", "#X: int\ny: 2", "outside_definition"},
 		{"into embedding", `#X: int`, `{#X: int}`, "outside_definition"},
 		{"into comprehension", `#X: int`, "if true {\n#X: int\n}", "outside_definition"},

@@ -78,7 +78,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "pattern": "^[A-Z_]+$"
+          "pattern": "^([A-Z_]+|default-changed)$"
         },
         "class": {
           "enum": [
@@ -107,7 +107,8 @@
             "no_counterexample",
             "incomplete_value",
             "read_limit",
-            "outside_definition"
+            "outside_definition",
+            "unproven-construct"
           ]
         }
       },

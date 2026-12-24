@@ -45,6 +45,8 @@ type SchemaChange struct {
 	NewLine int    `json:"new_line,omitempty"`
 	Reason  string `json:"reason,omitempty"`
 	Witness []byte `json:"-"`
+
+	defaults []string
 }
 
 // The states, classes and reasons of a SchemaDiff.
@@ -109,6 +111,11 @@ func DiffSchema(ctx context.Context, before, after []byte) SchemaDiff {
 			judgeDefinition(ctx, cc, old, new, &c)
 		}
 		changes = append(changes, c)
+		for _, path := range c.defaults {
+			changes = append(changes, SchemaChange{Kind: "default-changed", Class: "safe", Type: name, Field: path,
+				OldLine: c.OldLine, NewLine: c.NewLine})
+		}
+		changes[len(changes)-1-len(c.defaults)].defaults = nil
 	}
 	if outsideSyntax(old) != outsideSyntax(new) {
 		changes = append(changes, SchemaChange{Kind: "TOP_LEVEL_CHANGED", Class: SchemaUnknown, Reason: "outside_definition"})
@@ -262,6 +269,11 @@ func judgeDefinition(ctx context.Context, cc *cue.Context, old, new deltaSide, c
 		c.Reason = "incomplete_value"
 		return
 	}
+	proof := proveCUESafe(cc, old, new, c.Type)
+	if proof.safe {
+		c.Class, c.defaults = "safe", proof.defaults
+		return
+	}
 	g := newDeltaGen(before)
 	candidates := g.values(was, 0)
 	accepted := false
@@ -287,7 +299,9 @@ func judgeDefinition(ctx context.Context, cc *cue.Context, old, new deltaSide, c
 		}
 	}
 	switch {
-	case g.truncated:
+	case proof.unproven:
+		c.Reason = "unproven-construct"
+	case g.truncated || proof.limit:
 		c.Reason = "read_limit"
 	case !accepted:
 		c.Reason = "incomplete_value"

@@ -1298,14 +1298,14 @@ fathom-lang links -root . -max-entries 200000 -max-files 50000 -max-bytes 1GiB -
 
 ## Would data the old CUE definition accepted still be accepted?
 
-`delta -schema` (provisional) on two `.cue` files answers for each exported definition. The class is `breaking` when the definition is gone or when a counterexample exists, which CUE accepts under the old definition and rejects under the new one. `field` names the path that is rejected. A definition with the same syntax, references included, reads `safe`, as does an added one.
+`delta -schema` (provisional) on two `.cue` files answers for each exported definition. The class is `breaking` when the definition is gone or when a counterexample exists, which CUE accepts under the old definition and rejects under the new one. `field` names the path that is rejected. A definition with the same syntax, references included, reads `safe`, as does an added one. A changed definition reads `safe` when its structure proves that every old value is still accepted. The proof reads structs and their field markers, closedness, lists, basic types, bounds, enums and references to definitions of the same file. A changed default does not make it unsafe and is listed as its own change of kind `default-changed`.
 
 ```sh recipe=delta-cue
 old=$(mktemp) && printf '#X: {a: int}\n' > "$old"
 printf '#X: {a: int, b: int}\n' | fathom-lang delta -schema -path schema.cue "$old" -
 ```
 
-Everything else reads `unknown` with a `reason`: `no_counterexample`, `incomplete_value`, `read_limit` or `outside_definition` (a top-level declaration outside the exported definitions differs, or an embedding or comprehension may declare a definition that one side does not write as a field). A file with a `syntax_error` or an import that cannot be loaded (`load_failed`) makes `state` unknown and exits 1. Only builtin imports are loaded. The counterexample holds values and is never printed. The output validates against `fathom-lang schema delta-cue`.
+Everything else reads `unknown` with a `reason`: `no_counterexample`, `incomplete_value`, `read_limit`, `unproven-construct` (the definition uses something the proof does not read, such as a call, a comprehension, a pattern constraint or a cycle) or `outside_definition` (a top-level declaration outside the exported definitions differs, or an embedding or comprehension may declare a definition that one side does not write as a field). A file with a `syntax_error` or an import that cannot be loaded (`load_failed`) makes `state` unknown and exits 1. Only builtin imports are loaded. The counterexample holds values and is never printed. The output validates against `fathom-lang schema delta-cue`.
 
 ## Maintained
 

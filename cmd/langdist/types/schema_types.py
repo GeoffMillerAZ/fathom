@@ -1072,7 +1072,7 @@ DeltaCue_SchemaChange = TypedDict("DeltaCue_SchemaChange", {
     "kind": str,
     "new_line": NotRequired[int],
     "old_line": NotRequired[int],
-    "reason": NotRequired[Literal["no_counterexample", "incomplete_value", "read_limit", "outside_definition"]],
+    "reason": NotRequired[Literal["no_counterexample", "incomplete_value", "read_limit", "outside_definition", "unproven-construct"]],
     "type": NotRequired[str],
 })
 

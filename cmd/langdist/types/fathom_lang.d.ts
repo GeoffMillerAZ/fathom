@@ -1069,7 +1069,7 @@ export interface DeltaCue_SchemaChange {
   "kind": string;
   "new_line"?: number;
   "old_line"?: number;
-  "reason"?: "no_counterexample" | "incomplete_value" | "read_limit" | "outside_definition";
+  "reason"?: "no_counterexample" | "incomplete_value" | "read_limit" | "outside_definition" | "unproven-construct";
   "type"?: string;
 }
 
