@@ -1,0 +1,80 @@
+{
+ "failed": [],
+ "forward": {
+  "moved": [
+   [
+    "test_shapes.py",
+    "test_moved"
+   ],
+   [
+    "test_shapes.py",
+    "test_renamed"
+   ]
+  ],
+  "removed": [
+   [
+    "test_shapes.py",
+    "test_removed"
+   ]
+  ],
+  "skipped": [
+   [
+    "test_shapes.py",
+    "Cases.test_unit_skip"
+   ],
+   [
+    "test_shapes.py",
+    "TestMarked.test_in_class"
+   ],
+   [
+    "test_shapes.py",
+    "test_alias"
+   ],
+   [
+    "test_shapes.py",
+    "test_skip_call"
+   ],
+   [
+    "test_shapes.py",
+    "test_skip_mark"
+   ]
+  ],
+  "weakened": [
+   [
+    "test_shapes.py",
+    "Cases.test_unit"
+   ],
+   [
+    "test_shapes.py",
+    "TestChild.test_inherited"
+   ],
+   [
+    "test_shapes.py",
+    "test_parametrized"
+   ],
+   [
+    "test_shapes.py",
+    "test_under_if"
+   ],
+   [
+    "test_shapes.py",
+    "test_weakened"
+   ]
+  ]
+ },
+ "reverse": {
+  "moved": [
+   [
+    "moved_test.py",
+    "test_moved"
+   ],
+   [
+    "test_shapes.py",
+    "test_now_named"
+   ]
+  ],
+  "removed": [],
+  "skipped": [],
+  "weakened": []
+ }
+}

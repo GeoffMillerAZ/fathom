@@ -1,0 +1,8 @@
+[
+ {"name": "pypa/packaging", "commit": "51b50e70b51e377dd3f3de6eb32abffb73918c67", "commits": 150, "deps": ["pytest<9", "pretend", "tomli_w", "hypothesis"]},
+ {"name": "python-attrs/attrs", "commit": "71bcb936281a8649cc2fd29caa3c89bd5666af77", "commits": 150, "deps": ["pytest<9", "hypothesis", "pympler", "cloudpickle", "six", "zope.interface"]},
+ {"name": "marshmallow-code/marshmallow", "commit": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4", "commits": 150, "deps": ["pytest<9", "simplejson", "packaging", "python-dateutil", "pytz"]},
+ {"name": "pallets/flask", "commit": "49943b5a94413a530761350f04e896f76e8d620e", "commits": 150, "deps": ["pytest<9", "werkzeug", "jinja2", "itsdangerous", "click", "blinker", "asgiref", "python-dotenv"]},
+ {"name": "pallets/jinja", "commit": "b09c8735acaa4c2672efd24a254c417c161c0ded", "commits": 150, "deps": ["pytest<9", "markupsafe", "trio", "setuptools<70"]},
+ {"name": "hynek/structlog", "commit": "3403c4e52671e1945ba2cd354f5b69589c17ef38", "commits": 150, "deps": ["pytest<9", "pretend", "freezegun", "pytest-asyncio", "simplejson", "time-machine", "six", "twisted"]}
+]

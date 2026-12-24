@@ -93,7 +93,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		refusal = newSource.refusal
 	}
 	defer newSource.close()
-	in2, err := reviewFrom(ctx, oldPath, newSource, *oldLabel, *newLabel, memory)
+	in2, testContext, err := reviewFrom(ctx, oldPath, newSource, *oldLabel, *newLabel, memory)
 	var doc view.ReviewDoc
 	var graphed *change.Graph
 	switch {
@@ -104,6 +104,9 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		doc, graphed = joined.ReviewDoc, joined.Graph
 	default:
 		doc = view.Review(in2)
+	}
+	if err == nil {
+		view.AddReviewPythonTests(ctx, &doc, in2, testContext)
 	}
 	var semver []change.SurfaceChange
 	if err == nil && !*sarif {
@@ -314,30 +317,32 @@ func reviewKilledReason(why string) string {
 }
 
 func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
-	in, err := reviewFrom(ctx, oldPath, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
+	in, testContext, err := reviewFrom(ctx, oldPath, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
 	if err != nil {
 		return view.ReviewDoc{}, err
 	}
-	return view.Review(in), nil
+	doc := view.Review(in)
+	view.AddReviewPythonTests(ctx, &doc, in, testContext)
+	return doc, nil
 }
 
 // reviewFrom reviews the OLD directory against the NEW side.
-func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewInput, error) {
+func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewInput, []view.TestSource, error) {
 	if memory == 0 {
 		var err error
 		if memory, err = parseSize(defaultMaxMemory); err != nil {
-			return view.ReviewInput{}, err
+			return view.ReviewInput{}, nil, err
 		}
 	}
-	refused := func(side, reason string) (view.ReviewInput, error) {
-		return view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot(side, reason)}, nil
+	refused := func(side, reason string) (view.ReviewInput, []view.TestSource, error) {
+		return view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot(side, reason)}, nil, nil
 	}
 	if newSource.refused != "" {
 		return refused("new", newSource.refused)
 	}
 	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: newSource.delta(ctx, oldPath)}
 	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
-		return in, nil
+		return in, nil, nil
 	}
 	oldRoot, reason := openDeltaRoot(oldPath)
 	if reason != "" {
@@ -354,7 +359,7 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 	}
 	depsReader, err := deps.New()
 	if err != nil {
-		return view.ReviewInput{}, err
+		return view.ReviewInput{}, nil, err
 	}
 	measured := map[string]bool{}
 	for _, d := range depsReader.Dialects() {
@@ -401,6 +406,7 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 		in.Moved = append(in.Moved, view.ReviewMoveFile{From: m.From, To: m.To,
 			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
 	}
+	testContext := reviewTestContext(oldSide, newSide, in.Delta)
 	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
 	in.DepsErr.New = readReviewDeps(ctx, depsReader, newFS, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
 	// E3's second readings are optional work: they run after every incumbent
@@ -410,7 +416,64 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 		reviewBeforeSecond()
 	}
 	reviewSecondReadings(&in, oldSide, newSide)
-	return in, nil
+	return in, testContext, nil
+}
+
+// reviewTestContext reads what the test section needs beside the reviewed
+// files for a change to Python files: pytest's configs, as raw bytes of each
+// side, and the new tree's unchanged test files a removed test's body may be
+// in.
+func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []view.TestSource {
+	python, tests := false, false
+	changed := func(name string, old bool) {
+		python = python || strings.HasSuffix(name, ".py")
+		tests = tests || old && view.PythonTestFile(name)
+	}
+	for _, e := range delta.Entries {
+		changed(e.Path, e.Old != nil)
+	}
+	for _, m := range delta.Moves {
+		changed(m.From, true)
+	}
+	if !python {
+		return nil
+	}
+	read := func(t *reviewTree, name string) ([]byte, string) {
+		src, err := t.readSource(name)
+		switch {
+		case t.ctx.Err() != nil:
+			return nil, treeContextReason(t.ctx)
+		case errors.Is(err, errLinksByteLimit):
+			return nil, "byte-limit"
+		case errors.Is(err, errPathFilterSize):
+			return nil, lang.SkipOversize
+		case err != nil:
+			return nil, view.ReviewUnreadable
+		}
+		return src, ""
+	}
+	var out []view.TestSource
+	for _, e := range delta.Entries {
+		if !view.PytestConfigFile(e.Path) {
+			continue
+		}
+		s := view.TestSource{Path: e.Path}
+		if e.Old != nil {
+			s.Old, s.OldUnread = read(oldSide, e.Path)
+		}
+		if e.New != nil {
+			s.New, s.NewUnread = read(newSide, e.Path)
+		}
+		out = append(out, s)
+	}
+	for _, name := range delta.New.Unchanged {
+		if view.PytestConfigFile(name) || tests && view.PythonTestFile(name) {
+			s := view.TestSource{Path: name}
+			s.New, s.NewUnread = read(newSide, name)
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // reviewBeforeSecond is a test seam that runs before E3's second readings.

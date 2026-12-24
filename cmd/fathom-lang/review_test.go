@@ -1028,3 +1028,17 @@ func TestReviewTestConservationUnreadHome(t *testing.T) {
 		}
 	}
 }
+
+// The tests section holds pytest tests too, with a move into an unchanged file.
+func TestReviewPythonTestConservationSection(t *testing.T) {
+	const home = "def test_c():\n    check(2)\n"
+	got := reviewTestsOf(t,
+		map[string]string{"test_x.py": "def test_a():\n    check(1)\n\ndef test_b():\n    check(2)\n", "test_y.py": home},
+		map[string]string{"test_x.py": "", "test_y.py": home})
+	removed := []view.TestPosition{{Path: "test_x.py", Line: 1, Name: "test_a"}}
+	renamed := []view.TestMove{{Old: view.TestPosition{Path: "test_x.py", Line: 4, Name: "test_b"},
+		New: view.TestPosition{Path: "test_y.py", Line: 1, Name: "test_c"}}}
+	if !slices.Equal(got.Removed, removed) || !slices.Equal(got.Renamed, renamed) || len(got.Unknown) != 0 {
+		t.Errorf("got %+v", got)
+	}
+}

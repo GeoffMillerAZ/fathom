@@ -85,7 +85,7 @@
     },
     "Tests": {
       "type": "object",
-      "description": "Go test conservation over the _test.go paths of the change. removed positions are in OLD, the others in NEW. renamed is a test gone from its file whose body another test of the change has. The lists are complete only when unknown is empty.",
+      "description": "Test conservation over the Go _test.go paths and the Python test files of the change. removed positions are in OLD, the others in NEW. renamed is a test gone from its file whose body another test of the change has. The lists are complete only when unknown is empty.",
       "properties": {
         "removed": { "type": "array", "items": { "$ref": "#/$defs/TestPosition" } },
         "renamed": { "type": "array", "items": {

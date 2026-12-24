@@ -262,6 +262,21 @@ const (
     The Status values of a Segmentation.
 
 const (
+	// TestsCollectionRules is a pytest config that names its own test files,
+	// classes or functions, so a test gone by the default rules may still run.
+	TestsCollectionRules = "collection-rules"
+	// TestsBaseUnread is a test method of a class whose base is in another
+	// file, so what pytest collects from it is not known.
+	TestsBaseUnread = "base-unread"
+	// TestsSkipUnread is a test that gained a decorator or mark that may be a
+	// skip: one imported from a file or package that was not read, or one this
+	// file builds from a skip or from such an import.
+	TestsSkipUnread = "skip-unread"
+)
+    Reasons a Python test file is unknown to test conservation, beside those of
+    a Go file.
+
+const (
 	DeltaAdded   = "added"
 	DeltaRemoved = "removed"
 	DeltaChanged = "changed"
@@ -308,6 +323,13 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 FUNCTIONS
 
+func AddReviewPythonTests(ctx context.Context, doc *ReviewDoc, in ReviewInput, unchanged []TestSource)
+    AddReviewPythonTests adds to doc's test section what the change in did to
+    the tests pytest collects by its default rules. unchanged holds the pytest
+    configs as written and the new tree's Python test files that the change does
+    not touch, where a removed test's body may be. Review alone reads Go tests
+    only.
+
 func AddressPath(address string) (string, error)
     AddressPath returns the path a symbol address names, or an error when the
     address is not spelled as lang.FormatSymbolAddress spells one.
@@ -338,6 +360,13 @@ func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     context. Any refusal refuses the whole diff with a *PatchRefusal. Nothing is
     written. The result reads unchanged files from base, so base must not change
     while the result is in use.
+
+func PytestConfigFile(name string) bool
+    PytestConfigFile says whether the path is a file pytest reads rules from.
+
+func PythonTestFile(name string) bool
+    PythonTestFile says whether pytest reads the path as a test file by its
+    default rules.
 
 func ReadNPMLicence(fields map[string]any) (expression, state string)
     ReadNPMLicence classes the license field of a decoded package.json or
