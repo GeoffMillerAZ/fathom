@@ -1,0 +1,471 @@
+{
+ "go_task": "3.54.0",
+ "missing": {
+  "a:b:w-colon": "a:leaf",
+  "a:b:w-sib": "a:b:only",
+  "a:b:w-up": "a:a:only",
+  "a:w-ns": "a:a:only",
+  "a:w-root-alias": "a:lf",
+  "w-cmds": "gone3",
+  "w-deps": "gone1",
+  "w-deps-map": "gone2",
+  "w-flat-colon": ":leaf",
+  "w-for": "gone4",
+  "w-seq": "gone7",
+  "w-shell": "gone5"
+ },
+ "names": {
+  "a": [
+   "a/Taskfile.yml",
+   11
+  ],
+  "a:b:deep": [
+   "a/b/Taskfile.yml",
+   3
+  ],
+  "a:b:s": [
+   "a/b/Taskfile.yml",
+   5
+  ],
+  "a:b:two": [
+   "a/b/Taskfile.yml",
+   4
+  ],
+  "a:b:w-colon": [
+   "a/b/Taskfile.yml",
+   6
+  ],
+  "a:b:w-sib": [
+   "a/b/Taskfile.yml",
+   8
+  ],
+  "a:b:w-up": [
+   "a/b/Taskfile.yml",
+   7
+  ],
+  "a:default": [
+   "a/Taskfile.yml",
+   11
+  ],
+  "a:gdeps": [
+   "a/Taskfile.yml",
+   14
+  ],
+  "a:gg": [
+   "a/g.yml",
+   3
+  ],
+  "a:only": [
+   "a/Taskfile.yml",
+   12
+  ],
+  "a:up": [
+   "a/Taskfile.yml",
+   15
+  ],
+  "a:viaflat": [
+   "a/Taskfile.yml",
+   13
+  ],
+  "a:w-ns": [
+   "a/Taskfile.yml",
+   17
+  ],
+  "a:w-root-alias": [
+   "a/Taskfile.yml",
+   16
+  ],
+  "al": [
+   "a/Taskfile.yml",
+   11
+  ],
+  "al:b:deep": [
+   "a/b/Taskfile.yml",
+   3
+  ],
+  "al:b:s": [
+   "a/b/Taskfile.yml",
+   5
+  ],
+  "al:b:two": [
+   "a/b/Taskfile.yml",
+   4
+  ],
+  "al:b:w-colon": [
+   "a/b/Taskfile.yml",
+   6
+  ],
+  "al:b:w-sib": [
+   "a/b/Taskfile.yml",
+   8
+  ],
+  "al:b:w-up": [
+   "a/b/Taskfile.yml",
+   7
+  ],
+  "al:default": [
+   "a/Taskfile.yml",
+   11
+  ],
+  "al:gdeps": [
+   "a/Taskfile.yml",
+   14
+  ],
+  "al:gg": [
+   "a/g.yml",
+   3
+  ],
+  "al:only": [
+   "a/Taskfile.yml",
+   12
+  ],
+  "al:up": [
+   "a/Taskfile.yml",
+   15
+  ],
+  "al:viaflat": [
+   "a/Taskfile.yml",
+   13
+  ],
+  "al:w-ns": [
+   "a/Taskfile.yml",
+   17
+  ],
+  "al:w-root-alias": [
+   "a/Taskfile.yml",
+   16
+  ],
+  "flat-root": [
+   "flat.yml",
+   3
+  ],
+  "leaf": [
+   "Taskfile.yml",
+   11
+  ],
+  "lf": [
+   "Taskfile.yml",
+   11
+  ],
+  "other": [
+   "Taskfile.yml",
+   12
+  ],
+  "r-checks": [
+   "Taskfile.yml",
+   42
+  ],
+  "r-cmds": [
+   "Taskfile.yml",
+   16
+  ],
+  "r-defer": [
+   "Taskfile.yml",
+   31
+  ],
+  "r-deps": [
+   "Taskfile.yml",
+   15
+  ],
+  "r-dir": [
+   "Taskfile.yml",
+   63
+  ],
+  "r-for": [
+   "Taskfile.yml",
+   36
+  ],
+  "r-incl": [
+   "Taskfile.yml",
+   64
+  ],
+  "r-scalar": [
+   "Taskfile.yml",
+   27
+  ],
+  "r-seq": [
+   "Taskfile.yml",
+   28
+  ],
+  "r-tools": [
+   "Taskfile.yml",
+   56
+  ],
+  "r-vars": [
+   "Taskfile.yml",
+   50
+  ],
+  "w-cmds": [
+   "Taskfile.yml",
+   68
+  ],
+  "w-deps": [
+   "Taskfile.yml",
+   66
+  ],
+  "w-deps-map": [
+   "Taskfile.yml",
+   67
+  ],
+  "w-flat-colon": [
+   "flat.yml",
+   4
+  ],
+  "w-for": [
+   "Taskfile.yml",
+   69
+  ],
+  "w-seq": [
+   "Taskfile.yml",
+   71
+  ],
+  "w-shell": [
+   "Taskfile.yml",
+   70
+  ],
+  "wild-*": [
+   "Taskfile.yml",
+   13
+  ]
+ },
+ "runs": [
+  "a:b:deep",
+  "a:b:s",
+  "a:b:two",
+  "a:default",
+  "a:gdeps",
+  "a:gg",
+  "a:only",
+  "a:up",
+  "a:viaflat",
+  "flat-root",
+  "leaf",
+  "other",
+  "r-checks",
+  "r-cmds",
+  "r-defer",
+  "r-deps",
+  "r-dir",
+  "r-for",
+  "r-incl",
+  "r-scalar",
+  "r-seq",
+  "r-tools",
+  "r-vars"
+ ],
+ "targets": {
+  "a:b:deep": {},
+  "a:b:s": {
+   "a:b:deep": [
+    "a/b/Taskfile.yml",
+    3
+   ]
+  },
+  "a:b:two": {
+   "a:only": [
+    "a/Taskfile.yml",
+    12
+   ],
+   "al:b:two": [
+    "a/b/Taskfile.yml",
+    4
+   ]
+  },
+  "a:b:w-colon": {},
+  "a:b:w-sib": {},
+  "a:b:w-up": {
+   "al:b:w-up": [
+    "a/b/Taskfile.yml",
+    7
+   ]
+  },
+  "a:default": {},
+  "a:gdeps": {
+   "a:only": [
+    "a/Taskfile.yml",
+    12
+   ],
+   "al:gdeps": [
+    "a/Taskfile.yml",
+    14
+   ]
+  },
+  "a:gg": {
+   "a:only": [
+    "a/Taskfile.yml",
+    12
+   ],
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "a:only": {},
+  "a:up": {
+   "a:b:deep": [
+    "a/b/Taskfile.yml",
+    3
+   ],
+   "a:default": [
+    "a/Taskfile.yml",
+    11
+   ],
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ]
+  },
+  "a:viaflat": {
+   "a:gg": [
+    "a/g.yml",
+    3
+   ]
+  },
+  "a:w-ns": {
+   "al:w-ns": [
+    "a/Taskfile.yml",
+    17
+   ]
+  },
+  "a:w-root-alias": {},
+  "flat-root": {
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ]
+  },
+  "leaf": {},
+  "other": {},
+  "r-checks": {},
+  "r-cmds": {
+   "a:b:deep": [
+    "a/b/Taskfile.yml",
+    3
+   ],
+   "al:b:deep": [
+    "a/b/Taskfile.yml",
+    3
+   ],
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ],
+   "lf": [
+    "Taskfile.yml",
+    11
+   ],
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "r-defer": {
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ],
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "r-deps": {
+   "a:only": [
+    "a/Taskfile.yml",
+    12
+   ],
+   "al:only": [
+    "a/Taskfile.yml",
+    12
+   ],
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ],
+   "lf": [
+    "Taskfile.yml",
+    11
+   ],
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "r-dir": {
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ]
+  },
+  "r-for": {
+   "a": [
+    "a/Taskfile.yml",
+    11
+   ],
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ],
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "r-incl": {
+   "a:b:s": [
+    "a/b/Taskfile.yml",
+    5
+   ],
+   "a:b:two": [
+    "a/b/Taskfile.yml",
+    4
+   ],
+   "a:gdeps": [
+    "a/Taskfile.yml",
+    14
+   ],
+   "a:up": [
+    "a/Taskfile.yml",
+    15
+   ],
+   "a:viaflat": [
+    "a/Taskfile.yml",
+    13
+   ],
+   "flat-root": [
+    "flat.yml",
+    3
+   ]
+  },
+  "r-scalar": {
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "r-seq": {
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ],
+   "other": [
+    "Taskfile.yml",
+    12
+   ]
+  },
+  "r-tools": {},
+  "r-vars": {},
+  "w-cmds": {},
+  "w-deps": {},
+  "w-deps-map": {},
+  "w-flat-colon": {},
+  "w-for": {},
+  "w-seq": {},
+  "w-shell": {
+   "leaf": [
+    "Taskfile.yml",
+    11
+   ]
+  }
+ }
+}

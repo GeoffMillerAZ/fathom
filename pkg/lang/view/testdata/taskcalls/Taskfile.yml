@@ -1,0 +1,72 @@
+version: '3'
+
+vars:
+  GLOBAL: {sh: 'make build'}
+
+includes:
+  a: {taskfile: ./a, aliases: [al]}
+  f: {taskfile: ./flat.yml, flatten: true}
+
+tasks:
+  leaf: {cmds: [echo leaf], aliases: [lf]}
+  other: echo other
+  wild-*: echo wild
+
+  r-deps: {deps: [leaf, {task: other}, lf, 'a:only', 'al:only']}
+  r-cmds:
+    cmds:
+      - task: leaf
+      - {task: lf}
+      - {task: 'a:b:deep'}
+      - task: al:b:deep
+      - task other
+      - cmd: task lf
+      - cmd: |
+          echo start
+          task a:only
+  r-scalar: task other
+  r-seq:
+    - task leaf
+    - task: other
+  r-defer:
+    cmds:
+      - defer: {task: leaf}
+      - defer: task other
+      - echo body
+  r-for:
+    cmds:
+      - {for: [x, y], task: leaf}
+      - {for: [x, y], cmd: task other}
+    deps:
+      - {for: [x, y], task: a}
+  r-checks:
+    preconditions:
+      - task leaf
+      - {sh: task other, msg: no}
+    status:
+      - task leaf
+      - test -z x
+    cmds: [echo checks]
+  r-vars:
+    vars:
+      V: {sh: task leaf}
+    env:
+      E: {sh: task other}
+    cmds: ['echo {{.V}} {{.E}}']
+  r-tools:
+    cmds:
+      - make build
+      - npm run lint
+      - pnpm run lint
+      - yarn run lint
+      - cd web && npm test
+  r-dir: {dir: web, cmds: [npm run web-only, task leaf]}
+  r-incl: {deps: ['a:viaflat', 'a:gdeps', 'a:up', 'a:b:two', 'a:b:s', flat-root]}
+
+  w-deps: {deps: [gone1]}
+  w-deps-map: {deps: [{task: gone2}]}
+  w-cmds: {cmds: [{task: gone3}]}
+  w-for: {cmds: [{for: [x, y], task: gone4}]}
+  w-shell: {cmds: [{task: leaf}], vars: {V: {sh: task gone5}}}
+  w-seq:
+    - task: gone7

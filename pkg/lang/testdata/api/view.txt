@@ -68,6 +68,7 @@ const (
 const (
 	CallInActions   = "actions"
 	CallInNPMScript = "npm-script"
+	CallInTaskfile  = "taskfile"
 )
     The places ReadCommandCalls reads calls from.
 
@@ -542,10 +543,15 @@ type CommandCall struct {
 	Entry  string `json:"entry,omitempty"`
 	Status string `json:"status"`
 	Reason string `json:"reason,omitempty"`
+
+	From       string `json:"from,omitempty"`
+	TargetFile string `json:"target_file,omitempty"`
+	TargetLine int    `json:"target_line,omitempty"`
 }
     CommandCall is one name a CI step or a package script asks a tool to run.
-    Entry is the command file the call resolves to. Reason says why the status
-    is unknown.
+    Entry is the command file the call resolves to. From is the task that makes
+    a Taskfile's call. TargetFile and TargetLine are where a linked call's
+    command is declared. Reason says why the status is unknown.
 
 type CommandCallsReport struct {
 	CommandsReport
@@ -557,10 +563,10 @@ type CommandCallsReport struct {
     CallGaps names the files and steps whose calls may be missing.
 
 func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport
-    ReadCommandCalls reads the run steps of GitHub Actions and the scripts of
-    package.json, and joins each call of make, task, npm, pnpm or yarn to a
-    command ReadCommands lists for the directory it runs in. It runs nothing and
-    returns no script text.
+    ReadCommandCalls reads the run steps of GitHub Actions, the scripts of
+    package.json and the calls of Taskfiles, and joins each call of make, task,
+    npm, pnpm or yarn to a command ReadCommands lists for the directory it runs
+    in. It runs nothing and returns no script text.
 
 type CommandFile struct {
 	Path     string           `json:"path"`

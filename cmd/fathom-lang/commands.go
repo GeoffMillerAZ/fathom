@@ -36,7 +36,7 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	flags := flag.NewFlagSet("commands", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
-	calls := flags.Bool("calls", false, "also say which command each CI step and package script runs")
+	calls := flags.Bool("calls", false, "also say which command each CI step, package script and task runs")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}

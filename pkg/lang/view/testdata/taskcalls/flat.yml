@@ -1,0 +1,4 @@
+version: '3'
+tasks:
+  flat-root: {cmds: [{task: leaf}]}
+  w-flat-colon: {cmds: [{task: ':leaf'}]}

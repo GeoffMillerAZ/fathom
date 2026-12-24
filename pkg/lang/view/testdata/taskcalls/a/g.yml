@@ -1,0 +1,3 @@
+version: '3'
+tasks:
+  gg: {cmds: [{task: only}, {task: ':other'}]}

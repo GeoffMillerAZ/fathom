@@ -1,0 +1,17 @@
+version: '3'
+
+vars:
+  A: {sh: 'make build'}
+
+includes:
+  b: ./b
+  g: {taskfile: ./g.yml, flatten: true}
+
+tasks:
+  default: echo a
+  only: echo only
+  viaflat: {cmds: [{task: gg}]}
+  gdeps: {deps: [only]}
+  up: {cmds: [{task: ':leaf'}, {task: 'b:deep'}, {task: default}]}
+  w-root-alias: {cmds: [{task: lf}]}
+  w-ns: {deps: ['a:only']}

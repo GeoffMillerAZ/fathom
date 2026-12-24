@@ -129,6 +129,8 @@ type commandSource struct {
 	maxBytes int64
 	left     int64
 	used     map[string]bool
+	// tasks are the task definitions of every read Taskfile.
+	tasks []taskBody
 }
 
 // read returns a listed regular file's bytes, or the reason it was not read.

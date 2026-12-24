@@ -872,11 +872,14 @@ Commands_Call = TypedDict("Commands_Call", {
     "dir": NotRequired[str],
     "entry": NotRequired[str],
     "file": str,
+    "from": NotRequired[str],
     "line": int,
     "name": NotRequired[str],
     "reason": NotRequired[str],
-    "source": Literal["actions", "npm-script"],
+    "source": Literal["actions", "npm-script", "taskfile"],
     "status": Literal["linked", "missing", "unknown"],
+    "target_file": NotRequired[str],
+    "target_line": NotRequired[int],
     "tool": Literal["make", "npm", "pnpm", "task", "yarn"],
 })
 

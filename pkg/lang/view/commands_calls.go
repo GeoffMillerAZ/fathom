@@ -24,11 +24,13 @@ const (
 const (
 	CallInActions   = "actions"
 	CallInNPMScript = "npm-script"
+	CallInTaskfile  = "taskfile"
 )
 
 // CommandCall is one name a CI step or a package script asks a tool to run.
-// Entry is the command file the call resolves to. Reason says why the status
-// is unknown.
+// Entry is the command file the call resolves to. From is the task that makes a
+// Taskfile's call. TargetFile and TargetLine are where a linked call's command
+// is declared. Reason says why the status is unknown.
 type CommandCall struct {
 	File   string `json:"file"`
 	Line   int    `json:"line"`
@@ -39,6 +41,10 @@ type CommandCall struct {
 	Entry  string `json:"entry,omitempty"`
 	Status string `json:"status"`
 	Reason string `json:"reason,omitempty"`
+
+	From       string `json:"from,omitempty"`
+	TargetFile string `json:"target_file,omitempty"`
+	TargetLine int    `json:"target_line,omitempty"`
 }
 
 // UnmatchedCommand is a declared command that no read call links to. Other
@@ -65,6 +71,9 @@ type scriptSite struct {
 	file, source, text, shell string
 	dir                       taskDir
 	line                      func(at int) int
+	// from is the calling task. A templated text is a Taskfile's.
+	from      string
+	templated bool
 }
 
 type callReader struct {
@@ -73,6 +82,10 @@ type callReader struct {
 	report *CommandCallsReport
 	dirs   map[string]bool
 	budget int
+	// reached holds the entry and name of each command a call links to.
+	reached map[[2]string]bool
+	// declared holds each reached task by its declaration.
+	declared map[declaredTask]bool
 }
 
 func (r *callReader) gap(file string, line int, reason string) {
@@ -89,8 +102,8 @@ func actionFile(name string) bool {
 	return !installedPath(name) && (base == "action.yml" || base == "action.yaml")
 }
 
-// ReadCommandCalls reads the run steps of GitHub Actions and the scripts of
-// package.json, and joins each call of make, task, npm, pnpm or yarn to a
+// ReadCommandCalls reads the run steps of GitHub Actions, the scripts of
+// package.json and the calls of Taskfiles, and joins each call of make, task, npm, pnpm or yarn to a
 // command ReadCommands lists for the directory it runs in. It runs nothing and
 // returns no script text.
 func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport {
@@ -102,7 +115,7 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 	defer cancel()
 	commands, source := readCommandTree(ctx, fsys, opts, func(name string) bool { return workflowFile(name) || actionFile(name) })
 	report := CommandCallsReport{CommandsReport: commands, Calls: []CommandCall{}, CallGaps: []CommandGap{}, Unmatched: []UnmatchedCommand{}}
-	r := &callReader{ctx: ctx, source: source, report: &report, dirs: map[string]bool{".": true}}
+	r := &callReader{ctx: ctx, source: source, report: &report, dirs: map[string]bool{".": true}, reached: map[[2]string]bool{}, declared: map[declaredTask]bool{}}
 	names := make([]string, 0, len(source.listed))
 	for name := range source.listed {
 		names = append(names, name)
@@ -127,33 +140,23 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 			r.workflow(name, src)
 		}
 	}
+	r.taskfileCalls()
 	for _, skip := range report.Skipped {
 		r.gap(skip.Path, 0, skip.Reason)
 	}
-	linked := map[[2]string]bool{}
-	for _, call := range report.Calls {
-		if call.Status == CallLinked {
-			linked[[2]string{call.Entry, call.Name}] = true
-		}
-	}
-	declared := map[[2]string]bool{}
+	// An included Taskfile also lists its tasks under their own names, so a
+	// call that reaches a declaration reaches those too.
+	included := r.includedFiles()
 	for _, c := range report.Commands {
-		declared[[2]string{c.Entry, c.Name}] = true
-	}
-	for _, c := range report.Commands {
-		// A call by an alias links the task unless the word is a task's own name.
-		byAlias := slices.ContainsFunc(c.Aliases, func(alias string) bool {
-			key := [2]string{c.Entry, alias}
-			return linked[key] && !declared[key]
-		})
-		if c.Name != "" && !byAlias && !linked[[2]string{c.Entry, c.Name}] {
+		same := c.Tool == ToolTask && included[c.Entry] && r.declared[declarationOf(c)]
+		if c.Name != "" && !same && !r.reached[[2]string{c.Entry, c.Name}] {
 			report.Unmatched = append(report.Unmatched, UnmatchedCommand{Tool: c.Tool, Name: c.Name, Entry: c.Entry, File: c.File, Line: c.Line})
 		}
 	}
 	report.Unmatched = slices.Compact(report.Unmatched)
 	slices.SortStableFunc(report.Calls, func(a, b CommandCall) int {
 		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Tool, b.Tool),
-			cmp.Compare(a.Name, b.Name), cmp.Compare(a.Dir, b.Dir), cmp.Compare(a.Reason, b.Reason))
+			cmp.Compare(a.Name, b.Name), cmp.Compare(a.Dir, b.Dir), cmp.Compare(a.Reason, b.Reason), cmp.Compare(a.From, b.From))
 	})
 	slices.SortFunc(report.CallGaps, func(a, b CommandGap) int {
 		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason))
@@ -364,6 +367,18 @@ func scalarLines(src []byte, node *yaml.Node) func(int) int {
 	}
 }
 
+// declaredTask names a declaration the same way in every list that holds it.
+// Tasks of a flow mapping share a line, so the name a file writes is part of it.
+type declaredTask struct {
+	file string
+	line int
+	name string
+}
+
+func declarationOf(c Command) declaredTask {
+	return declaredTask{c.File, c.Line, strings.TrimPrefix(c.Name, c.Namespace+":")}
+}
+
 // resolve gives a call its status from the command list of its directory.
 func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 	call.Status = CallUnknown
@@ -411,7 +426,13 @@ func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 		}
 		return
 	}
-	entry := r.report.Files[index]
+	r.match(call, asked, r.report.Files[index])
+}
+
+// match gives a call its status from the command list of one entry file.
+func (r *callReader) match(call *CommandCall, asked calledName, entry CommandFile) {
+	call.Status = CallUnknown
+	tool, file := entry.Tool, entry.Path
 	call.Entry = file
 	if asked.name == "" {
 		call.Reason = "default-goal"
@@ -419,16 +440,23 @@ func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 	}
 	other := ""
 	aliased := 0
+	var byAlias Command
+	link := func(c Command) {
+		call.Status, call.TargetFile, call.TargetLine = CallLinked, c.File, c.Line
+		r.reached[[2]string{file, c.Name}] = true
+		r.declared[declarationOf(c)] = true
+	}
 	for _, c := range r.report.Commands {
 		if c.Entry != file || c.Tool != tool {
 			continue
 		}
 		if c.Name == asked.name {
-			call.Status = CallLinked
+			link(c)
 			return
 		}
 		if slices.Contains(c.Aliases, asked.name) {
 			aliased++
+			byAlias = c
 		}
 		switch {
 		case tool == ToolTask && slices.ContainsFunc(append([]string{c.Name}, c.Aliases...), func(declared string) bool {
@@ -442,7 +470,7 @@ func (r *callReader) resolve(call *CommandCall, asked calledName, dir taskDir) {
 	// An exact name wins over an alias, so aliases count after the loop.
 	switch {
 	case aliased == 1:
-		call.Status = CallLinked
+		link(byAlias)
 	case aliased > 1:
 		call.Reason = "ambiguous-alias"
 	case entry.Status != CommandFileRead:

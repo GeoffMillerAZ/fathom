@@ -309,7 +309,8 @@
         "source": {
           "enum": [
             "actions",
-            "npm-script"
+            "npm-script",
+            "taskfile"
           ]
         },
         "tool": {
@@ -343,6 +344,18 @@
         "reason": {
           "type": "string",
           "minLength": 1
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_line": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [

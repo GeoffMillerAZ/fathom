@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -33,8 +34,9 @@ type shellCalls struct {
 	moved bool // the script changes directory somewhere
 }
 
-// stripExpressions replaces each ${{ }} with a variable and keeps the lines.
-func stripExpressions(text string) (string, []int) {
+// stripExpressions replaces each expression that starts with mark, ${{ or {{,
+// with a variable and keeps the lines.
+func stripExpressions(text, mark string) (string, []int) {
 	var out strings.Builder
 	var origin []int
 	write := func(s string, at int, step int) {
@@ -44,7 +46,7 @@ func stripExpressions(text string) (string, []int) {
 		}
 	}
 	for at := 0; ; {
-		open := strings.Index(text[at:], "${{")
+		open := strings.Index(text[at:], mark)
 		if open < 0 {
 			write(text[at:], at, 1)
 			return out.String(), origin
@@ -63,6 +65,8 @@ func stripExpressions(text string) (string, []int) {
 	}
 }
 
+var templateControl = regexp.MustCompile(`\{\{-?\s*(if|else|end|range|with|define|template|block)\b`)
+
 // script reads the calls of one shell text.
 func (r *callReader) script(site scriptSite) {
 	switch site.shell {
@@ -75,7 +79,15 @@ func (r *callReader) script(site scriptSite) {
 	if other {
 		r.gap(site.file, site.line(0), "shell-not-sh")
 	}
-	text, origin := stripExpressions(site.text)
+	mark := "${{"
+	if site.templated {
+		mark = "{{"
+		// A call inside a control action may be spliced into another word.
+		if templateControl.MatchString(site.text) {
+			r.gap(site.file, site.line(0), "template")
+		}
+	}
+	text, origin := stripExpressions(site.text, mark)
 	nodes, invalid, reason := shellTree(r.ctx, text)
 	if reason != "" || invalid {
 		if reason == "" {
@@ -334,7 +346,7 @@ func (s *shellCalls) add(asked calledName, dir taskDir, line int) {
 	if s.site.shell != "" && s.site.shell != "sh" && s.site.shell != "bash" {
 		asked.reason = "shell-not-sh"
 	}
-	call := CommandCall{File: s.site.file, Line: line, Source: s.site.source, Tool: asked.tool, Name: asked.name}
+	call := CommandCall{File: s.site.file, Line: line, Source: s.site.source, From: s.site.from, Tool: asked.tool, Name: asked.name}
 	s.r.resolve(&call, asked, dir)
 	s.r.report.Calls = append(s.r.report.Calls, call)
 }

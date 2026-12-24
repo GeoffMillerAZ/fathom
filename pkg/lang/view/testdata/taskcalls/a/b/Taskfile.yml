@@ -1,0 +1,8 @@
+version: '3'
+tasks:
+  deep: echo deep
+  two: {deps: [':only']}
+  s: {cmds: [{task: deep}]}
+  w-colon: {cmds: [{task: ':leaf'}]}
+  w-up: {deps: [':a:only']}
+  w-sib: {cmds: [{task: only}]}

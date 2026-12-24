@@ -135,6 +135,8 @@ type taskWalk struct {
 	budget   int
 	stack    []string
 	commands []Command
+	// bodies are the task definitions whose calls -calls reads.
+	bodies []taskBody
 	// spellings counts the names built from aliases.
 	spellings int
 }
@@ -148,12 +150,14 @@ type taskContext struct {
 // taskLeaf is a task with its directory still relative to an include. names
 // are what it answers to there, its own name first. An absent leaf stands for an
 // optional include that is not in the tree: its names are those the missing file
-// could declare, and one ending in ":" or empty is a prefix.
+// could declare, and one ending in ":" or empty is a prefix. A global leaf
+// stands for the variables of a whole file.
 type taskLeaf struct {
 	command Command
 	dir     taskDir
 	names   []string
 	absent  bool
+	body    taskBody
 }
 
 func (w *taskWalk) gap(file string, line int, reason string) {
@@ -176,6 +180,12 @@ func readTaskCommands(source *commandSource, entry *CommandFile, src []byte) ([]
 		}
 		command := leaf.command
 		dir := entryDir.join(leaf.dir)
+		body := leaf.body
+		body.from, body.dir = command.Name, dir
+		if body.global {
+			walk.bodies = append(walk.bodies, body)
+			continue
+		}
 		command.Dir, command.DirUnknown = dir.path, dir.unknown
 		if command.Name != "" {
 			if seen[command.Name] {
@@ -190,18 +200,23 @@ func readTaskCommands(source *commandSource, entry *CommandFile, src []byte) ([]
 			command.Aliases = slices.DeleteFunc(slices.Compact(command.Aliases), func(alias string) bool { return alias == command.Name })
 		}
 		walk.commands = append(walk.commands, command)
+		walk.bodies = append(walk.bodies, body)
 	}
 	for i, include := range entry.Includes {
 		if include.Dir == "" && include.DirUnknown == "" {
 			entry.Includes[i].Dir = entryDir.path
 		}
 	}
+	source.tasks = append(source.tasks, walk.bodies...)
 	return walk.commands, ""
 }
 
 // file lists the tasks of one Taskfile and of the files it includes.
 func (w *taskWalk) file(name string, members [][2]*yaml.Node, context taskContext) []taskLeaf {
-	var out []taskLeaf
+	body := taskBody{entry: w.entry.Path, file: name, namespace: context.namespace}
+	global := body
+	global.global, global.node = true, members
+	out := []taskLeaf{{body: global}}
 	if tasks := yamlField(members, "tasks"); tasks != nil && tasks.Tag != "!!null" {
 		pairs, ok := yamlMembers(tasks, &w.budget)
 		if !ok {
@@ -240,7 +255,9 @@ func (w *taskWalk) file(name string, members [][2]*yaml.Node, context taskContex
 					}
 				}
 			}
-			out = append(out, taskLeaf{command: command, dir: dir, names: names})
+			own := body
+			own.line, own.task = key.Line, value
+			out = append(out, taskLeaf{command: command, dir: dir, names: names, body: own})
 		}
 	}
 	includes := yamlField(members, "includes")

@@ -869,11 +869,14 @@ export interface Commands_Call {
   "dir"?: string;
   "entry"?: string;
   "file": string;
+  "from"?: string;
   "line": number;
   "name"?: string;
   "reason"?: string;
-  "source": "actions" | "npm-script";
+  "source": "actions" | "npm-script" | "taskfile";
   "status": "linked" | "missing" | "unknown";
+  "target_file"?: string;
+  "target_line"?: number;
   "tool": "make" | "npm" | "pnpm" | "task" | "yarn";
 }
 
