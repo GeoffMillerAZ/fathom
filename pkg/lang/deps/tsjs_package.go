@@ -227,7 +227,10 @@ func (g *tsjsRead) packagePin(pkg string) string {
 	if spec == "" || strings.ContainsAny(spec, ":/\\") {
 		return ""
 	}
-	file := path.Join(path.Dir(m.file), "package-lock.json")
+	file, member, ok := g.workspaceInstall(path.Dir(m.file))
+	if !ok {
+		return ""
+	}
 	data, exists, code := g.metadata(file)
 	if code != "" {
 		g.unknown(code, file, 0, DecideLockfile)
@@ -251,8 +254,15 @@ func (g *tsjsRead) packagePin(pkg string) string {
 		g.unknown(UnknownParseError, file, 0, DecideLockfile)
 		return ""
 	}
-	root, hasRoot := lock.Packages[""]
-	pin, hasPin := lock.Packages["node_modules/"+pkg]
+	root, hasRoot := lock.Packages[member]
+	// npm installs for a folder in its own node_modules, or in that of the nearest folder above it.
+	pin, hasPin := lock.Packages[path.Join(member, "node_modules", pkg)]
+	for dir := member; !hasPin && dir != ""; {
+		if dir = path.Dir(dir); dir == "." {
+			dir = ""
+		}
+		pin, hasPin = lock.Packages[path.Join(dir, "node_modules", pkg)]
+	}
 	if lock.LockfileVersion != 2 && lock.LockfileVersion != 3 || !hasRoot ||
 		tsjsDependencySpec(root.tsjsPackageJSON, pkg) != spec || !hasPin || pin.Link ||
 		pin.Name != "" && pin.Name != pkg || !tsjsExactVersion.MatchString(pin.Version) ||
@@ -261,6 +271,89 @@ func (g *tsjsRead) packagePin(pkg string) string {
 		return ""
 	}
 	return pin.Version
+}
+
+// workspaceInstall names the lockfile that installs the package in dir, and the key of dir in its packages object.
+// A workspace member is installed by the lockfile of the workspace root above it, which lists the member by its
+// folder, and a lockfile in the member is not read by npm. Any other package has the lockfile beside it and key "".
+// It records why and returns false where a root covers dir and cannot say what is installed, or where a manifest
+// above cannot be read to tell whether it is such a root.
+func (g *tsjsRead) workspaceInstall(dir string) (file, member string, ok bool) {
+	for above := dir; above != "."; {
+		above = path.Dir(above)
+		name := path.Join(above, "package.json")
+		data, exists, code := g.metadata(name)
+		var root struct{ Workspaces json.RawMessage }
+		if code == "" && exists && json.Unmarshal(data, &root) != nil {
+			code = UnknownParseError
+		}
+		if code != "" {
+			g.unknown(code, name, 0, DecideConfigFile)
+			return "", "", false
+		}
+		if !exists || root.Workspaces == nil || string(root.Workspaces) == "null" {
+			continue
+		}
+		key := dir
+		if above != "." {
+			key = strings.TrimPrefix(dir, above+"/")
+		}
+		lockFile := path.Join(above, "package-lock.json")
+		data, exists, code = g.metadata(lockFile)
+		var lock struct{ Packages map[string]json.RawMessage }
+		if code == "" && exists && json.Unmarshal(data, &lock) != nil {
+			code = UnknownParseError
+		}
+		if code == "" && lock.Packages[key] != nil {
+			return lockFile, key, true
+		}
+		if tsjsWorkspaceCovers(root.Workspaces, key) {
+			if code == "" {
+				code = UnknownMissingConfig
+			}
+			g.unknown(code, lockFile, 0, DecideLockfile)
+			return "", "", false
+		}
+	}
+	return path.Join(dir, "package-lock.json"), "", true
+}
+
+// tsjsWorkspaceCovers reports whether the workspaces value of a root manifest may name the folder key. A value or
+// pattern that is not read covers it, so that the answer is unknown and not another lockfile's.
+func tsjsWorkspaceCovers(raw json.RawMessage, key string) bool {
+	var patterns []string
+	if json.Unmarshal(raw, &patterns) != nil {
+		var object struct{ Packages []string }
+		if json.Unmarshal(raw, &object) != nil || object.Packages == nil {
+			return true
+		}
+		patterns = object.Packages
+	}
+	var match func(pattern, name []string) bool
+	match = func(pattern, name []string) bool {
+		if len(pattern) == 0 {
+			return len(name) == 0
+		}
+		if pattern[0] == "**" {
+			return match(pattern[1:], name) || len(name) != 0 && match(pattern, name[1:])
+		}
+		if len(name) == 0 {
+			return false
+		}
+		ok, err := path.Match(pattern[0], name[0])
+		return (ok || err != nil) && match(pattern[1:], name[1:])
+	}
+	covered := false
+	for _, pattern := range patterns {
+		if strings.ContainsAny(pattern, "{}()") {
+			return true
+		}
+		rest, negated := strings.CutPrefix(pattern, "!")
+		if match(strings.Split(path.Clean(rest), "/"), strings.Split(key, "/")) {
+			covered = !negated
+		}
+	}
+	return covered
 }
 
 func tsjsDependencySpec(p tsjsPackageJSON, pkg string) string {

@@ -81,22 +81,31 @@ type lockMember struct {
 }
 
 type lockFields struct {
-	name, version, resolved string
-	entry                   LockEntry
+	name, version, resolved, integrity string
+	entry                              LockEntry
 }
 
 // ReadLockfile lists every entry of an npm lockfile of version 2 or 3, sorted by install path. It runs no resolver,
 // and it does not read the legacy dependencies object of version 2.
 func ReadLockfile(src []byte) Lockfile {
+	out, _ := readLockfile(src)
+	return out
+}
+
+// lockText is what two files are compared by and no reading returns.
+type lockText struct{ resolved, integrity string }
+
+// readLockfile is ReadLockfile with the compared text of each entry by install path.
+func readLockfile(src []byte) (Lockfile, map[string]lockText) {
 	if len(src) > MaxLockfileBytes {
-		return Lockfile{Refused: LockTooLarge}
+		return Lockfile{Refused: LockTooLarge}, nil
 	}
 	if !utf8.Valid(src) || !json.Valid(src) {
-		return Lockfile{Refused: LockSyntaxError}
+		return Lockfile{Refused: LockSyntaxError}, nil
 	}
 	top, refused := lockMembers(src, 0)
 	if refused != "" {
-		return Lockfile{Refused: refused}
+		return Lockfile{Refused: refused}, nil
 	}
 	var out Lockfile
 	var packages *lockMember
@@ -104,7 +113,7 @@ func ReadLockfile(src []byte) Lockfile {
 		switch m.key {
 		case "lockfileVersion":
 			if json.Unmarshal(m.raw, &out.LockfileVersion) != nil {
-				return Lockfile{Refused: LockUnsupportedVersion}
+				return Lockfile{Refused: LockUnsupportedVersion}, nil
 			}
 		case "packages":
 			packages = &top[i]
@@ -120,14 +129,15 @@ func ReadLockfile(src []byte) Lockfile {
 		out.Refused = LockNoPackages
 	}
 	if out.Refused != "" {
-		return out
+		return out, nil
 	}
 	members, refused := lockMembers(packages.raw, packages.start)
 	if refused != "" {
 		out.Refused = refused
-		return out
+		return out, nil
 	}
 	read := map[string]*lockFields{}
+	texts := map[string]lockText{}
 	line, at := 1, 0
 	for _, m := range members {
 		line += bytes.Count(src[at:m.start], []byte("\n"))
@@ -135,16 +145,17 @@ func ReadLockfile(src []byte) Lockfile {
 		f, ok := lockEntry(m)
 		if !ok {
 			out.Refused = LockBadEntry
-			return out
+			return out, nil
 		}
 		f.entry.Line = line
 		read[m.key] = f
+		texts[m.key] = lockText{f.resolved, f.integrity}
 	}
 	for _, f := range read {
 		out.Entries = append(out.Entries, lockFinish(f, read))
 	}
 	slices.SortFunc(out.Entries, func(a, b LockEntry) int { return strings.Compare(a.Path, b.Path) })
-	return out
+	return out, texts
 }
 
 // lockMembers returns the members of the object raw with their value ranges, offset by base. raw is valid JSON.
@@ -183,7 +194,7 @@ func lockEntry(m lockMember) (*lockFields, bool) {
 	mark := func(key string) bool { return fields[key] == true }
 	licence, state := view.ReadNPMLicence(fields)
 	return &lockFields{
-		name: text("name"), version: text("version"), resolved: text("resolved"),
+		name: text("name"), version: text("version"), resolved: text("resolved"), integrity: text("integrity"),
 		entry: LockEntry{
 			Path: m.key, StartByte: m.start, EndByte: m.end,
 			Dev: mark("dev"), Optional: mark("optional"), Peer: mark("peer"), DevOptional: mark("devOptional"),

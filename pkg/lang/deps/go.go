@@ -42,8 +42,11 @@ type goConfig struct {
 	workspaces      []string
 	vendorAmbiguous bool
 	blockedModules  map[string]bool
-	sumsLoaded      bool
-	payloadSums     map[module.Version]string
+	// vendor maps each package of vendor/modules.txt to its module. A replaced module has no version. It is nil
+	// outside vendor mode.
+	vendor      map[string]module.Version
+	sumsLoaded  bool
+	payloadSums map[module.Version]string
 }
 
 func readGo(ctx context.Context, repo repositoryFS, src []byte, resolver Resolver, out *result, deferTargetStops bool) {
@@ -156,6 +159,11 @@ func (g goRead) config(start string) goConfig {
 			cfg.ambiguous = true
 			g.unknown(UnknownUnsupportedConstruct, name, 0, DecideToolchain, DecideConfigFile)
 		}
+		// A go.work selects its own vendor folder, which is not read.
+		if cfg.vendor != nil && len(cfg.workspaces) != 0 {
+			cfg.vendor, cfg.ambiguous, cfg.vendorAmbiguous = nil, true, true
+			g.unknown(UnknownUnsupportedConstruct, path.Join(cfg.dir, "vendor"), 0, DecideToolchain, DecideConfigFile)
+		}
 		if cfg.dir == "" {
 			name := path.Join(dir, "go.mod")
 			if g.optionalInput(KindConfigRef, name, ResolvedFile) {
@@ -188,9 +196,12 @@ func (g goRead) config(start string) goConfig {
 				vendor := path.Join(dir, "vendor")
 				if g.optionalInput(KindConfigRef, vendor, ResolvedDirectory) {
 					g.optionalInput(KindConfigRef, path.Join(vendor, "modules.txt"), ResolvedFile)
-					cfg.ambiguous = true
-					cfg.vendorAmbiguous = true
-					g.unknown(UnknownUnsupportedConstruct, vendor, 0, DecideToolchain, DecideConfigFile)
+					cfg.vendor = g.vendorList(vendor, cfg.manifest)
+					if cfg.vendor == nil {
+						cfg.ambiguous = true
+						cfg.vendorAmbiguous = true
+						g.unknown(UnknownUnsupportedConstruct, vendor, 0, DecideToolchain, DecideConfigFile)
+					}
 				}
 			}
 		}
@@ -409,18 +420,27 @@ func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 		g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 		return
 	}
+	if required, ok := cfg.vendor[raw]; ok {
+		target := path.Join(cfg.dir, "vendor", raw)
+		if !goInternalImportVisible(cfg, fromDir, raw) || !g.bindImportTarget(target, raw, line) {
+			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
+		} else if required.Version != "" {
+			g.edge(KindImport, raw, "go:"+required.Path+"+"+raw, ResolvedExternal, required.Version, line)
+		}
+		return
+	}
 	if suffix, local := importSuffix(raw, cfg.manifest.Module.Mod.Path); local {
 		// Legacy graphs can hide a transitive provider. A dotless first
 		// component can also name a package supplied by the toolchain.
 		first, _, _ := strings.Cut(raw, "/")
-		legacyGraph := len(cfg.manifest.Require) != 0 &&
+		legacyGraph := cfg.vendor == nil && len(cfg.manifest.Require) != 0 &&
 			(cfg.manifest.Go == nil || goversion.Compare("go"+cfg.manifest.Go.Version, "go1.17") < 0)
 		if legacyGraph || !strings.Contains(first, ".") {
 			g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 			return
 		}
 		for _, req := range cfg.manifest.Require {
-			if _, overlap := importSuffix(raw, req.Mod.Path); overlap {
+			if _, overlap := importSuffix(raw, req.Mod.Path); overlap && cfg.vendor == nil {
 				g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 				return
 			}
@@ -432,6 +452,11 @@ func (g goRead) resolveImport(cfg *goConfig, fromDir, raw string, line int) {
 		return
 	}
 	if g.resolveRuntimeImport(cfg.manifest, raw, line) {
+		return
+	}
+	if cfg.vendor != nil {
+		// The list names every vendored package, so a path it lacks has no source.
+		g.unknown(UnknownUnresolvedAlias, raw, line, DecideToolchain, DecideConfigFile)
 		return
 	}
 	required := goImportRequirement(cfg.manifest, raw)
@@ -482,6 +507,9 @@ func goInternalImportVisible(cfg *goConfig, fromDir, raw string) bool {
 		relative, _ = importSuffix(fromDir, cfg.dir)
 	}
 	importer := path.Join(cfg.manifest.Module.Mod.Path, relative)
+	if vendored, ok := strings.CutPrefix(relative, "vendor/"); ok && cfg.vendor != nil {
+		importer = vendored
+	}
 	_, visible := importSuffix(importer, padded[1:parentEnd])
 	return visible
 }

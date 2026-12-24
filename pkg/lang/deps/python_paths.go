@@ -10,6 +10,8 @@ import (
 )
 
 type pythonPaths struct {
+	// script says the file can be started from its folder.
+	script       bool
 	repo         repositoryFS
 	directories  map[string]pythonDirectory
 	declarations map[string]map[string]bool
@@ -88,7 +90,17 @@ func (p *pythonPaths) resolve(ctx context.Context, out *result, raw, member stri
 			alternateRoots = append(alternateRoots, "src")
 		}
 		if dir != "." {
-			alternateRoots = append(alternateRoots, dir)
+			// Only a script started from its folder finds a sibling before a standard module of that name.
+			if !pythonStandardModule(head) || root.found || p.script {
+				alternateRoots = append(alternateRoots, dir)
+			} else if len(alternateRoots) == 0 {
+				if regular, _ := p.ownInitializer(dir); regular && p.lookup(dir, module).found {
+					out.addUnknown(Unknown{Code: UnknownOutsideTree, Raw: head, Line: line,
+						DecidableBy: []DecidableBy{DecideLockfile, DecideToolchain}})
+					return
+				}
+				alternateRoots = append(alternateRoots, dir)
+			}
 		}
 		for _, alternate := range alternateRoots {
 			candidate := p.lookup(alternate, module)

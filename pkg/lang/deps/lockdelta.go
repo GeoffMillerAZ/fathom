@@ -3,8 +3,10 @@ package deps
 import (
 	"cmp"
 	"maps"
+	"net/url"
 	"path"
 	"slices"
+	"strings"
 )
 
 // Sides of a comparison, as LockfileDelta names them.
@@ -28,7 +30,13 @@ type LockfileDelta struct {
 	Changed          []LockVersionChange `json:"changed,omitzero"`
 	SourceChanged    []LockSourceChange  `json:"source_changed,omitzero"`
 	IntegrityRemoved []LockPackage       `json:"integrity_removed,omitzero"`
-	Uncompared       []LockUncompared    `json:"uncompared,omitempty"`
+	// The next four name an entry whose resolved value or integrity differs while its source class may not.
+	// LocationChanged is a scheme, path or query that differs on the same host and version.
+	CommitChanged    []LockPackage    `json:"commit_changed,omitempty"`
+	HostChanged      []LockPackage    `json:"host_changed,omitempty"`
+	LocationChanged  []LockPackage    `json:"location_changed,omitempty"`
+	IntegrityChanged []LockPackage    `json:"integrity_changed,omitempty"`
+	Uncompared       []LockUncompared `json:"uncompared,omitempty"`
 	// Moved counts the npm packages that are on both sides at another install path. A move is no change.
 	Moved *int `json:"moved,omitempty"`
 }
@@ -79,9 +87,31 @@ func LockfileFormat(name string) string {
 
 // lockCopy is one entry of a package.
 type lockCopy struct {
-	at, source string
-	integrity  bool
+	at, source, version string
+	integrity           bool
+	host, location      string
+	commit, digest      string
 }
+
+func newLockCopy(at, source string, text lockText) lockCopy {
+	resolved, digest := text.resolved, text.integrity
+	c := lockCopy{at: at, source: source, integrity: digest != "", digest: digest}
+	// Cargo writes the source kind before a plus sign, and npm writes git+ before a git URL.
+	_, rest, plus := strings.Cut(resolved, "+")
+	if !plus {
+		rest = resolved
+	}
+	rest, c.commit, _ = strings.Cut(rest, "#")
+	c.location = rest
+	// User names and tokens of a URL are not part of its host or location.
+	if u, err := url.Parse(rest); err == nil && u.Host != "" {
+		c.host, c.location = u.Host, u.Scheme+" "+u.Path+"?"+u.RawQuery
+	}
+	return c
+}
+
+// lockUnread is an entry of one side that could not be compared.
+type lockUnread struct{ at, name string }
 
 // lockSide is one side's entries by name and version.
 type lockSide map[string]map[string][]lockCopy
@@ -90,47 +120,49 @@ func (s lockSide) add(name, version string, c lockCopy) {
 	if s[name] == nil {
 		s[name] = map[string][]lockCopy{}
 	}
-	c.source = cmp.Or(c.source, "unknown")
+	c.source, c.version = cmp.Or(c.source, "unknown"), version
 	s[name][version] = append(s[name][version], c)
 }
 
 // readLockSide reads one side. A nil src is an absent file, which holds nothing.
-func readLockSide(format, side string, src []byte) (packages lockSide, uncompared []LockUncompared, refused string) {
+func readLockSide(format, side string, src []byte) (packages lockSide, uncompared []LockUncompared, unread []lockUnread, refused string) {
 	packages = lockSide{}
 	if src == nil {
-		return packages, nil, ""
+		return packages, nil, nil, ""
 	}
 	// An entry with no version is compared as such. Any other unread name or version is left out and said.
-	skip := func(line int, name, version string) bool {
+	skip := func(line int, at, packageName, name, version string) bool {
 		for _, reason := range []string{name, version} {
 			if reason != "" && reason != "not-written" {
 				uncompared = append(uncompared, LockUncompared{Side: side, Line: line, Reason: reason})
+				unread = append(unread, lockUnread{at, packageName})
 				return true
 			}
 		}
 		return false
 	}
 	if format == "cargo" {
-		lock := ReadCargoLockfile(src)
+		lock, texts := CargoLockfile{}, map[int]lockText{}
+		_, lock.Entries, lock.Refused = readCargoLock(src, texts)
 		for _, e := range lock.Entries {
 			// cargo metadata lists no package for an unused patch.
-			if !e.UnusedPatch && !skip(e.Line, e.NameUnknown, e.VersionUnknown) {
-				packages.add(e.Name, e.Version, lockCopy{source: e.Source, integrity: e.Checksum})
+			if !e.UnusedPatch && !skip(e.Line, "", e.Name, e.NameUnknown, e.VersionUnknown) {
+				packages.add(e.Name, e.Version, newLockCopy("", e.Source, texts[e.StartByte]))
 			}
 		}
-		return packages, uncompared, lock.Refused
+		return packages, uncompared, unread, lock.Refused
 	}
-	lock := ReadLockfile(src)
+	lock, texts := readLockfile(src)
 	for _, e := range lock.Entries {
 		// A link is no package of its own: its target is listed. A link with no listed target is said.
 		if e.Link && e.NameUnknown != "link-target-not-listed" {
 			continue
 		}
-		if !skip(e.Line, e.NameUnknown, e.VersionUnknown) {
-			packages.add(e.Name, e.Version, lockCopy{at: e.Path, source: e.Source, integrity: e.Integrity})
+		if !skip(e.Line, e.Path, e.Name, e.NameUnknown, e.VersionUnknown) {
+			packages.add(e.Name, e.Version, newLockCopy(e.Path, e.Source, texts[e.Path]))
 		}
 	}
-	return packages, uncompared, lock.Refused
+	return packages, uncompared, unread, lock.Refused
 }
 
 // DiffLockfiles compares the two sides of the lockfile at name, whose base name says the format. A nil side is a file
@@ -143,8 +175,8 @@ func DiffLockfiles(name string, oldSrc, newSrc []byte) LockfileDelta {
 	case newSrc == nil && oldSrc != nil:
 		out.File = "gone"
 	}
-	old, oldLeft, oldRefused := readLockSide(out.Format, lockOld, oldSrc)
-	cur, newLeft, newRefused := readLockSide(out.Format, lockNew, newSrc)
+	old, oldLeft, oldUnread, oldRefused := readLockSide(out.Format, lockOld, oldSrc)
+	cur, newLeft, newUnread, newRefused := readLockSide(out.Format, lockNew, newSrc)
 	switch {
 	case oldRefused != "" && newRefused != "":
 		out.Unknown, out.UnknownSide = oldRefused, lockBoth
@@ -163,12 +195,44 @@ func DiffLockfiles(name string, oldSrc, newSrc []byte) LockfileDelta {
 		return cmp.Or(cmp.Compare(b.Side, a.Side), cmp.Compare(a.Line, b.Line))
 	})
 	out.Moved = new(int)
+	dropUnread(old, cur, oldUnread, newUnread)
+	dropUnread(cur, old, newUnread, oldUnread)
 	names := slices.Concat(slices.Collect(maps.Keys(old)), slices.Collect(maps.Keys(cur)))
 	slices.Sort(names)
 	for _, n := range slices.Compact(names) {
 		out.addName(n, old[n], cur[n])
 	}
 	return out
+}
+
+// dropUnread keeps an entry that one side could not read from reading as removed or added. The entry of the other
+// side at the same install path is left out, and where there is none the whole name is.
+func dropUnread(here, there lockSide, unreadHere, unreadThere []lockUnread) {
+	for _, u := range unreadHere {
+		if u.at != "" && slices.ContainsFunc(unreadThere, func(o lockUnread) bool { return o.at == u.at }) {
+			continue
+		}
+		found := false
+		for name, versions := range there {
+			for v, copies := range versions {
+				kept := slices.DeleteFunc(copies, func(c lockCopy) bool { return u.at != "" && c.at == u.at })
+				if len(kept) == len(copies) {
+					continue
+				}
+				found = true
+				if versions[v] = kept; len(kept) == 0 {
+					delete(versions, v)
+				}
+			}
+			if len(versions) == 0 {
+				delete(there, name)
+			}
+		}
+		if !found {
+			delete(here, u.name)
+			delete(there, u.name)
+		}
+	}
 }
 
 // addName adds the rows of one package name. The package rows come from the counts of each version. The source and
@@ -180,12 +244,32 @@ func (d *LockfileDelta) addName(name string, old, cur map[string][]lockCopy) {
 
 	sources := map[LockSourceChange]bool{}
 	integrity := map[string]int{}
+	var commits, hosts, locations, digests []string
 	compare := func(version string, was, is lockCopy) {
 		if was.source != is.source {
 			sources[LockSourceChange{Name: name, Version: version, From: was.source, To: is.source}] = true
 		}
 		if was.integrity && !is.integrity {
 			integrity[version]++
+		}
+		// Another source class has its own host, path and integrity, and the source row names it.
+		if was.source != is.source {
+			return
+		}
+		if was.host != is.host {
+			hosts = append(hosts, version)
+		}
+		// Another version has its own commit, path and integrity.
+		if was.version == is.version {
+			if was.commit != is.commit {
+				commits = append(commits, version)
+			}
+			if was.host == is.host && was.location != is.location {
+				locations = append(locations, version)
+			}
+			if was.digest != "" && is.digest != "" && was.digest != is.digest {
+				digests = append(digests, version)
+			}
 		}
 	}
 	// An npm entry that keeps its install path is one entry, whatever its version became.
@@ -254,6 +338,22 @@ func (d *LockfileDelta) addName(name string, old, cur map[string][]lockCopy) {
 	for _, v := range slices.Sorted(maps.Keys(integrity)) {
 		d.IntegrityRemoved = append(d.IntegrityRemoved, lockPackage(name, v, integrity[v]))
 	}
+	rows := func(into *[]LockPackage, versions []string) {
+		slices.Sort(versions)
+		for _, v := range slices.Compact(slices.Clone(versions)) {
+			n := 0
+			for _, other := range versions {
+				if other == v {
+					n++
+				}
+			}
+			*into = append(*into, lockPackage(name, v, n))
+		}
+	}
+	rows(&d.CommitChanged, commits)
+	rows(&d.HostChanged, hosts)
+	rows(&d.LocationChanged, locations)
+	rows(&d.IntegrityChanged, digests)
 }
 
 // pairLockCopies pairs entries of two sides, equal ones first and the rest in a fixed order, calls each with every
@@ -271,6 +371,18 @@ func pairLockCopies(was, is []lockCopy, each func(a, b lockCopy)) (lost, gained 
 	was, is = slices.Clone(was), slices.Clone(is)
 	slices.SortFunc(was, order)
 	slices.SortFunc(is, order)
+	was = slices.DeleteFunc(was, func(a lockCopy) bool {
+		same := func(b lockCopy) bool {
+			return a.source == b.source && a.host == b.host && a.location == b.location && a.commit == b.commit && a.digest == b.digest
+		}
+		i := slices.IndexFunc(is, same)
+		if i < 0 {
+			return false
+		}
+		each(a, is[i])
+		is = slices.Delete(is, i, i+1)
+		return true
+	})
 	was = slices.DeleteFunc(was, func(a lockCopy) bool {
 		i := slices.IndexFunc(is, func(b lockCopy) bool { return a.source == b.source && a.integrity == b.integrity })
 		if i < 0 {

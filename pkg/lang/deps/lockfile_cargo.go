@@ -62,11 +62,12 @@ var cargoCrateName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 // and position. It runs no resolver and returns no URL and no checksum.
 func ReadCargoLockfile(src []byte) CargoLockfile {
 	out := CargoLockfile{Format: "cargo", Reading: cargoReading, LicenceUnknown: "not-in-lockfile"}
-	out.LockfileVersion, out.Entries, out.Refused = readCargoLock(src)
+	out.LockfileVersion, out.Entries, out.Refused = readCargoLock(src, nil)
 	return out
 }
 
-func readCargoLock(src []byte) (version int, entries []CargoLockEntry, refused string) {
+// readCargoLock also fills texts, when it is not nil, with the compared text of each entry by its start byte.
+func readCargoLock(src []byte, texts map[int]lockText) (version int, entries []CargoLockEntry, refused string) {
 	if len(src) > MaxLockfileBytes {
 		return 0, nil, LockTooLarge
 	}
@@ -137,6 +138,9 @@ func readCargoLock(src []byte) (version int, entries []CargoLockEntry, refused s
 		e := cargoEntry(t.fields)
 		e.StartByte, e.EndByte, e.Line, e.UnusedPatch = start, cargoTrimEnd(src, start, end), line, t.isUnused
 		entries = append(entries, e)
+		if texts != nil {
+			texts[start] = lockText{t.fields["source"], t.fields["checksum"]}
+		}
 	}
 	// An array written inline has no table of its own, and listing the rest would hide it.
 	if len(entries) != len(listed)+len(unused) {

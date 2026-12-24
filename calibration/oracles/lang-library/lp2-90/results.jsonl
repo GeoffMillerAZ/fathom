@@ -1,0 +1,11 @@
+{"project":"mkcert","commit":"1c1dc4ed27ed5936046b6398d39cab4d657a2d8e","result":{"compared": 67, "definite": 67, "examples": [], "files": 5, "imports": 67, "unjudged": 0, "wrong": 0}}
+{"project":"lazygit","commit":"cd7033881ce9bd7e6892216aac212ca6885f1158","result":{"compared": 4166, "definite": 3549, "examples": [], "files": 812, "imports": 3625, "unjudged": 0, "wrong": 0}}
+{"project":"syncthing","commit":"3875bc41607eb4843d7d95deb607ac5fe5d6efde","result":{"compared": 3143, "definite": 3143, "examples": [], "files": 472, "imports": 3159, "unjudged": 0, "wrong": 0}}
+{"project":"boltons","commit":"d31d821d56c8f7756af9c30a864077f2e5855321","result":{"compared": 151, "definite": 151, "examples": [], "files": 66, "imports": 152, "unjudged": 0, "wrong": 0}}
+{"project":"pendulum","commit":"74e7b19cba01de22b8cc44612143243aff4d0813","result":{"compared": 74, "definite": 74, "examples": [], "files": 227, "imports": 1491, "unjudged": 0, "wrong": 0}}
+{"project":"litestar","commit":"547cb2c57eb6419c6f35c7d030b414bc649c3268","result":{"compared": 9525, "definite": 9525, "examples": [], "files": 1162, "imports": 11287, "unjudged": 0, "wrong": 0}}
+{"project":"commander","commit":"6d7d1143f1a681dae2116f216cf255212a6208f8","result":{"compared": 0, "definite": 0, "examples": [], "files": 171, "imports": 375, "unjudged": 0, "wrong": 0}}
+{"project":"dayjs","commit":"5dbb6d880be9b4e86d34e5d8272776db3374f70b","result":{"compared": 139, "definite": 139, "examples": [], "files": 326, "imports": 475, "unjudged": 0, "wrong": 0}}
+{"project":"socketio","commit":"14be6b2215da7c359cc3fd4cd7d5b8e0d1850f6f","result":{"compared": 48, "definite": 58, "examples": [], "files": 385, "imports": 729, "unjudged": 10, "wrong": 0}}
+{"project":"otel","commit":"a1964c49a33c94bad4b89a8639a805c1a8849e7f","result":{"compared": 0, "definite": 0, "examples": [], "files": 1099, "imports": 2248, "unjudged": 0, "wrong": 0}}
+{"project":"axios","commit":"c044b62edc4eca49a19928a12cd480d706054e9f","result":{"compared": 211, "definite": 211, "examples": [], "files": 292, "imports": 895, "unjudged": 0, "wrong": 0}}

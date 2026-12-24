@@ -54,6 +54,10 @@ func readGodotScene(ctx context.Context, repo repositoryFS, src []byte, resolver
 		if ctx.Err() != nil {
 			return
 		}
+		if e.computed {
+			out.addUnknown(Unknown{Code: UnknownDynamicImport, Line: e.line, DecidableBy: []DecidableBy{DecideObservation, DecideDeclaration}})
+			continue
+		}
 		written, _, _ := strings.Cut(e.path, "::")
 		rel, isRes := strings.CutPrefix(written, "res://")
 		if resolver != nil {
@@ -225,6 +229,8 @@ func (t *godotTree) uids(ctx context.Context, repo repositoryFS, project string)
 type godotEntry struct {
 	line      int
 	path, uid string
+	// computed is a load call of an embedded script whose path is not written.
+	computed bool
 }
 
 // parseGodotText returns the ext_resource lines of a text scene or resource. A
@@ -235,6 +241,9 @@ func parseGodotText(src []byte) ([]godotEntry, int) {
 	failed, inString, started := -1, false, false
 	text := strings.TrimPrefix(string(src), "\ufeff")
 	number := 0
+	// script holds the source of an embedded GDScript while its string is open.
+	var script strings.Builder
+	embedded, scripted, first := false, false, 0
 	for line := range strings.Lines(text) {
 		number++
 		line = strings.TrimRight(line, "\r\n")
@@ -248,22 +257,43 @@ func parseGodotText(src []byte) ([]godotEntry, int) {
 			}
 			if rest, ok := strings.CutPrefix(trimmed, "[ext_resource"); ok && (rest == "" || rest[0] == ' ') {
 				if attrs, ok := godotHeader(trimmed, "ext_resource"); ok {
-					entries = append(entries, godotEntry{number, attrs["path"], attrs["uid"]})
+					entries = append(entries, godotEntry{line: number, path: attrs["path"], uid: attrs["uid"]})
 				} else if failed < 0 {
 					failed = number
 				}
 				continue
 			}
 		}
+		if !inString {
+			trimmed := strings.TrimSpace(line)
+			if strings.HasPrefix(trimmed, "[") {
+				attrs, ok := godotHeader(trimmed, "sub_resource")
+				embedded = ok && attrs["type"] == "GDScript"
+			} else if embedded && strings.HasPrefix(trimmed, "script/source") {
+				scripted, first = true, number
+				script.Reset()
+			}
+		} else if scripted {
+			script.WriteByte('\n')
+		}
 	scan:
 		for i := 0; i < len(line); i++ {
 			switch c := line[i]; {
 			case inString && c == '\\':
 				i++
+				if scripted && i < len(line) {
+					script.WriteByte(godotUnescape(line[i]))
+				}
 			case c == '"':
 				inString = !inString
+				if scripted && !inString {
+					entries = append(entries, godotScriptLoads(script.String(), first)...)
+					scripted = false
+				}
 			case !inString && c == ';':
 				break scan
+			case inString && scripted:
+				script.WriteByte(c)
 			}
 		}
 	}
@@ -271,6 +301,106 @@ func parseGodotText(src []byte) ([]godotEntry, int) {
 		failed = 0
 	}
 	return entries, failed
+}
+
+func godotUnescape(c byte) byte {
+	switch c {
+	case 'n':
+		return '\n'
+	case 't':
+		return '\t'
+	}
+	return c
+}
+
+// godotScriptLoads lists what an embedded script names in preload, load, ResourceLoader.load and extends. first is
+// the file line of the script's first line. Comments and other strings name nothing.
+func godotScriptLoads(src string, first int) []godotEntry {
+	var out []godotEntry
+	line := first
+	// quoted returns the string literal at i and the position after it.
+	quoted := func(i int) (string, int, bool) {
+		if i >= len(src) || src[i] != '"' && src[i] != '\'' {
+			return "", i, false
+		}
+		quote := src[i : i+1]
+		if strings.HasPrefix(src[i:], strings.Repeat(quote, 3)) {
+			quote = strings.Repeat(quote, 3)
+		}
+		for j := i + len(quote); j < len(src); j++ {
+			if src[j] == '\\' {
+				j++
+			} else if strings.HasPrefix(src[j:], quote) {
+				return src[i+len(quote) : j], j + len(quote), true
+			}
+		}
+		return "", len(src), false
+	}
+	space := func(i int) int {
+		for i < len(src) && strings.IndexByte(" \t\r\n\\", src[i]) >= 0 {
+			i++
+		}
+		return i
+	}
+	word := func(c byte) bool {
+		return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c >= 0x80
+	}
+	add := func(written string, at int) {
+		e := godotEntry{line: at, path: written}
+		if strings.HasPrefix(written, "uid://") {
+			e.path, e.uid = "", written
+		}
+		out = append(out, e)
+	}
+	previous, receiver := "", ""
+	for i := 0; i < len(src); {
+		switch c := src[i]; {
+		case c == '#':
+			for i < len(src) && src[i] != '\n' {
+				i++
+			}
+		case c == '"' || c == '\'':
+			_, end, _ := quoted(i)
+			line += strings.Count(src[i:end], "\n")
+			i, previous = end, ""
+		case word(c):
+			start := i
+			for i < len(src) && word(src[i]) {
+				i++
+			}
+			name, at := src[start:i], space(i)
+			switch {
+			case name == "extends":
+				if written, _, ok := quoted(at); ok {
+					add(written, line)
+				}
+			case (name == "preload" || name == "load") && at < len(src) && src[at] == '(' && receiver != "func" &&
+				(receiver != "." || previous == "ResourceLoader"):
+				written, end, ok := quoted(space(at + 1))
+				if end = space(end); ok && end < len(src) && (src[end] == ')' || src[end] == ',') {
+					add(written, line)
+				} else {
+					out = append(out, godotEntry{line: line, computed: true})
+				}
+			}
+			if name == "func" {
+				receiver = "func"
+				continue
+			}
+			previous, receiver = name, ""
+		case c == '.':
+			receiver = "."
+			i++
+		default:
+			if c == '\n' {
+				line++
+			} else if c != ' ' && c != '\t' {
+				previous, receiver = "", ""
+			}
+			i++
+		}
+	}
+	return out
 }
 
 // godotHeader reads the key=value attributes of a one-line [tag ...] header.

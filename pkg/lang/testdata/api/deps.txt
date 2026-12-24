@@ -473,7 +473,13 @@ type LockfileDelta struct {
 	Changed          []LockVersionChange `json:"changed,omitzero"`
 	SourceChanged    []LockSourceChange  `json:"source_changed,omitzero"`
 	IntegrityRemoved []LockPackage       `json:"integrity_removed,omitzero"`
-	Uncompared       []LockUncompared    `json:"uncompared,omitempty"`
+	// The next four name an entry whose resolved value or integrity differs while its source class may not.
+	// LocationChanged is a scheme, path or query that differs on the same host and version.
+	CommitChanged    []LockPackage    `json:"commit_changed,omitempty"`
+	HostChanged      []LockPackage    `json:"host_changed,omitempty"`
+	LocationChanged  []LockPackage    `json:"location_changed,omitempty"`
+	IntegrityChanged []LockPackage    `json:"integrity_changed,omitempty"`
+	Uncompared       []LockUncompared `json:"uncompared,omitempty"`
 	// Moved counts the npm packages that are on both sides at another install path. A move is no change.
 	Moved *int `json:"moved,omitempty"`
 }
@@ -1032,6 +1038,7 @@ const (
 	UnknownReadLimit        UnknownCode = "read-limit"
 	// UnknownOutsideTree means the reader proved that no tracked file in the
 	// tree can supply the name, and makes no claim about what does. A build
-	// (DecideToolchain) or a lockfile (DecideLockfile) decides it.
+	// (DecideToolchain) or a lockfile (DecideLockfile) decides it. A Python file that is not a script reads it too for
+	// a standard module name that a file beside it also has, since the standard module wins.
 	UnknownOutsideTree UnknownCode = "outside-tree"
 )

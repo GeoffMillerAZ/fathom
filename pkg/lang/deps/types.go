@@ -56,7 +56,8 @@ const (
 	UnknownReadLimit        UnknownCode = "read-limit"
 	// UnknownOutsideTree means the reader proved that no tracked file in the
 	// tree can supply the name, and makes no claim about what does. A build
-	// (DecideToolchain) or a lockfile (DecideLockfile) decides it.
+	// (DecideToolchain) or a lockfile (DecideLockfile) decides it. A Python file that is not a script reads it too for
+	// a standard module name that a file beside it also has, since the standard module wins.
 	UnknownOutsideTree UnknownCode = "outside-tree"
 )
 
