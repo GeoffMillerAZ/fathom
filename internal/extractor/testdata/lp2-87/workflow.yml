@@ -1,0 +1,43 @@
+name: fixture
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: |
+            one
+
+            # still text
+  # a comment past the block
+      - id: folded
+        run: >-
+          one
+          two
+      - run: one
+          two
+          # a comment ends a plain value
+      - run: "one \" #
+          two"
+      - run: 'it''s
+          two'
+      - uses: actions/cache@v4
+        with: {path: [a, "]",
+          b]
+        }
+  flow:
+    runs-on: [self-hosted,
+      linux
+    ]
+  indicator:
+    steps:
+      - run: |2
+              one
+          two
+  last:
+    steps:
+      - run: |+
+          one
+
+# the end

@@ -1,0 +1,18 @@
+services:
+  web:
+    image: "registry.example.com/web:1"
+    command: >
+      serve
+      --port 80
+    healthcheck:
+      test: [CMD, curl,
+        localhost
+      ]
+  worker:
+    image: worker
+    entrypoint: |
+      run
+      # the last line is text
+networks:
+  default:
+    name: fixture

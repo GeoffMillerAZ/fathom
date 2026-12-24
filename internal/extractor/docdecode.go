@@ -151,13 +151,16 @@ type yamlConv struct {
 	aliasNodes int    // nodes built while following an alias
 	inAlias    int    // > 0 while building an alias target
 	over       bool   // the alias bound was crossed; the conversion stopped
+	ranger     *yamlRanger
+	inFlow     bool                // the node being converted is inside a flow collection
+	anchorFlow map[*yaml.Node]bool // inFlow where each anchored node was written
 }
 
 // decodeYAMLDocReport is decodeYAMLDoc plus the partial reason: the documents
 // before a bad one are kept, and a document that was not read says why.
 func decodeYAMLDocReport(src []byte, multi bool, yamlTags string) ([]*docNode, string, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(src))
-	conv := &yamlConv{tags: yamlTags}
+	conv := &yamlConv{tags: yamlTags, ranger: newYAMLRanger(src), anchorFlow: map[*yaml.Node]bool{}}
 	var out []*docNode
 	partial := ""
 	for {
@@ -181,7 +184,11 @@ func decodeYAMLDocReport(src []byte, multi bool, yamlTags string) ([]*docNode, s
 				partial = "yaml decode: documents after the first are not read"
 				break
 			}
-			out = append(out, fromYAML(doc.Content[0], 0, conv))
+			root := fromYAML(doc.Content[0], 0, conv)
+			if root != nil {
+				conv.end(root, doc.Content[0], 0)
+			}
+			out = append(out, root)
 			if conv.over {
 				return nil, "", fmt.Errorf("yaml alias expansion exceeds %d nodes", maxYAMLAliasNodes)
 			}
@@ -213,7 +220,10 @@ func fromYAML(n *yaml.Node, depth int, c *yamlConv) *docNode {
 	}
 	if n.Kind == yaml.AliasNode {
 		c.inAlias++
+		outer := c.inFlow
+		c.inFlow = c.anchorFlow[n.Alias]
 		out := fromYAML(n.Alias, depth+1, c)
+		c.inFlow = outer
 		c.inAlias--
 		if out != nil {
 			cp := *out
@@ -226,6 +236,13 @@ func fromYAML(n *yaml.Node, depth int, c *yamlConv) *docNode {
 		if name, ok := cfnIntrinsic(n.Tag); ok {
 			return cfnLongForm(n, name, depth, c)
 		}
+	}
+	if n.Anchor != "" {
+		c.anchorFlow[n] = c.inFlow
+	}
+	if n.Kind != yaml.ScalarNode && n.Style&yaml.FlowStyle != 0 {
+		defer func(outer bool) { c.inFlow = outer }(c.inFlow)
+		c.inFlow = true
 	}
 	d := &docNode{line: n.Line, tag: yamlLocalTag(n.Tag)}
 	switch n.Kind {
@@ -241,12 +258,14 @@ func fromYAML(n *yaml.Node, depth int, c *yamlConv) *docNode {
 				vn = cfnGetAttList(vn.scalar, v.Line)
 			}
 			vn.line = k.Line
+			c.end(vn, v, k.Column)
 			d.set(k.Value, vn)
 		}
 	case yaml.SequenceNode:
 		d.kind = docSeq
 		for _, it := range n.Content {
 			if in := fromYAML(it, depth+1, c); in != nil {
+				c.end(in, it, n.Column)
 				d.items = append(d.items, in)
 			}
 		}
@@ -261,6 +280,11 @@ func fromYAML(n *yaml.Node, depth int, c *yamlConv) *docNode {
 		return nil
 	}
 	return d
+}
+
+// end moves the last line of d to where the text of its value n ends.
+func (c *yamlConv) end(d *docNode, n *yaml.Node, column int) {
+	d.endLine = max(d.endLine, yamlValueEnd(c.ranger, n, column, c.inFlow))
 }
 
 // yamlTagsCloudFormation is the one yaml_tags scheme (DocSpec.YAMLTags).

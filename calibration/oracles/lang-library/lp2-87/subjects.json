@@ -1,0 +1,11 @@
+[
+  {"subject": "cli-cli", "repository": "cli/cli", "revision": "fdd9e7646b7b8ce1d77f738e412ffc608c2f0545"},
+  {"subject": "pytorch-pytorch", "repository": "pytorch/pytorch", "revision": "ba56102387ef21a3b04b357e5b183d48f0afefc7"},
+  {"subject": "open-telemetry-opentelemetry-demo", "repository": "open-telemetry/opentelemetry-demo", "revision": "312df1f4dd3e8e32800bf1be195d85057e0daf20"},
+  {"subject": "actions-starter-workflows", "repository": "actions/starter-workflows", "revision": "e3c451d60f119b71caebf13c98ac45da6e15b4b7"},
+  {"subject": "langgenius-dify", "repository": "langgenius/dify", "revision": "15b97474347f701ebd851384de640bab3465bb26"},
+  {"subject": "supabase-supabase", "repository": "supabase/supabase", "revision": "2490e577d86c766bb63da7c8115a744a2b903c6a"},
+  {"subject": "docker-awesome-compose", "repository": "docker/awesome-compose", "revision": "2fee7d3e736cd8a6576bdbc8ac8b85508b5f5959"},
+  {"subject": "apache-superset", "repository": "apache/superset", "revision": "76718044476f69ecd33263b8494f39e7a34a1d21"},
+  {"subject": "getsentry-self-hosted", "repository": "getsentry/self-hosted", "revision": "9abbe3c6e760f04a04a7641241007252cc07e3c8"}
+]
