@@ -572,14 +572,14 @@ and Helm files under a `templates`, `tasks`, `handlers`, `defaults`, `vars`, `me
 unobserved file is never a strict finding, so run `check` without `-strict` to list them.
 See the ring 1 reading for each dialect's measured scope.
 
-## Mutants of a workflow or a Dockerfile
+## Mutants of a workflow, a Dockerfile or a Go test
 
 ```sh
 fathom-lang mutants -root ./source-tree Dockerfile
 fathom-lang schema mutants
 ```
 
-`mutants` (provisional) lists one edit per commit pin, base image digest and `read` grant, with the fact change to expect. Nothing is written. A site with no safe edit is listed with a reason. The Go SDK equivalent is `change.ListMutants`.
+`mutants` (provisional) lists one edit per commit pin, base image digest and `read` grant, with the fact change to expect. Nothing is written. In a `_test.go` file it lists `add-skip` and `drop-assertion` sites. A site with no safe edit is listed with a reason. The Go SDK equivalent is `change.ListMutants`.
 
 ## Setup & notes
 

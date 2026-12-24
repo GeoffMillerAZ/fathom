@@ -2093,13 +2093,13 @@ Mutants = TypedDict("Mutants", {
 })
 
 Mutants_Change = TypedDict("Mutants_Change", {
-    "change": Literal["added", "changed", "removed"],
+    "change": Literal["added", "changed", "removed", "skipped", "weakened"],
     "template": str,
 })
 
 Mutants_Edit = TypedDict("Mutants_Edit", {
     "end": int,
-    "replacement": Literal["", "refs/heads/fathom-mutant", "write"],
+    "replacement": str,
     "start": int,
 })
 
@@ -2109,7 +2109,7 @@ Mutants_Mutant = TypedDict("Mutants_Mutant", {
     "edit": NotRequired["Mutants_Edit"],
     "expect": NotRequired[List["Mutants_Change"]],
     "line": int,
-    "operator": Literal["drop-digest", "pin-to-branch", "raise-grant"],
+    "operator": Literal["add-skip", "drop-assertion", "drop-digest", "pin-to-branch", "raise-grant"],
     "refused": NotRequired[str],
 })
 

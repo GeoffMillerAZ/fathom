@@ -1049,13 +1049,13 @@ Give one directory per step. A `site` row is a Go or Python `path` and `name`, a
 
 **Unknown here.** A step with a syntax error or a computed `__all__` is listed in `unknown` and widens a flip to a window. A name that a file only imports is not in its surface, even when `__all__` lists it.
 
-## Which one-line edits weaken a workflow or a Dockerfile
+## Which one-line edits weaken a workflow, a Dockerfile or a Go test
 
 ```sh recipe=mutants
 fathom-lang mutants .github/workflows/ci.yml
 ```
 
-`mutants` (provisional) lists one edit per site of a workflow or a Dockerfile, to seed a check with a known fault. `pin-to-branch` turns a commit pin into a branch, `drop-digest` removes a base image digest and `raise-grant` turns a `read` grant into `write`. Each has a byte range, a replacement that is a constant of `fathom-lang` and the fact changes `treedelta -facts` reports for it. Apply one edit at a time. `fathom-lang` writes nothing.
+`mutants` (provisional) lists one edit per site of a workflow, a Dockerfile or a Go `_test.go` file, to seed a check with a known fault. `pin-to-branch` turns a commit pin into a branch, `drop-digest` removes a base image digest and `raise-grant` turns a `read` grant into `write`. Each has a byte range, a replacement that is a constant of `fathom-lang` and the fact changes `treedelta -facts` reports for it. In a `_test.go` file, `add-skip` inserts a skip into a top-level test or a `*testing.T` function literal in it, and `drop-assertion` replaces the callee of a failure call on that test's `testing.T` with `func(...interface{}) {}`. Their expected change is the class `review` reports, `skipped` or `weakened`. A dropped `Fatal` may make the test panic, so only compiling is claimed for it. Fuzz targets and suite methods are not listed and are named in `unknown`. Apply one edit at a time. `fathom-lang` writes nothing.
 
 **Unknown here.** A site with no edit has `refused` and its reason, such as `expression` or `operand-not-on-line`. A file that was not read in whole lists why in `unknown`, such as a workflow with a YAML alias. An empty list means there is no site only when `unknown` is empty.
 

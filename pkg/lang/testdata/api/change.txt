@@ -37,6 +37,12 @@ const (
     The mutation operators. Provisional.
 
 const (
+	MutantAddSkip       = "add-skip"
+	MutantDropAssertion = "drop-assertion"
+)
+    The Go test operators. Provisional.
+
+const (
 	PackAnchorStep   = "anchor"
 	PackHeaderStep   = "header"
 	PackBodyStep     = "body"
@@ -416,12 +422,13 @@ type Mutants struct {
     site only when Unknown is empty too. Provisional.
 
 func ListMutants(ctx context.Context, reader *lang.Reader, file lang.File) (Mutants, error)
-    ListMutants lists one edit per site of a workflow or a Dockerfile:
-    a commit pin turned into a branch, a base image digest dropped and a read
-    grant raised to write. Nothing is written. Every edit is applied to a copy
-    and read again, and one that view.DiffFacts does not report as expected is
-    refused. The reader withholds a workflow with a YAML alias, so such a file
-    reads unknown. Provisional.
+    ListMutants lists one edit per site of a workflow or a Dockerfile: a commit
+    pin turned into a branch, a base image digest dropped and a read grant
+    raised to write. A _test.go file gets a skip per test and a dropped call per
+    failure call. Nothing is written. Every edit is applied to a copy and read
+    again, and one that view.DiffFacts does not report as expected is refused.
+    The reader withholds a workflow with a YAML alias, so such a file reads
+    unknown. Provisional.
 
 type PackAnchor struct {
 	Path          string

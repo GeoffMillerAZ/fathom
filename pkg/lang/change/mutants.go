@@ -69,12 +69,16 @@ var commitRef = regexp.MustCompile(`@[[:xdigit:]]{40}$`)
 
 // ListMutants lists one edit per site of a workflow or a Dockerfile: a commit
 // pin turned into a branch, a base image digest dropped and a read grant raised
-// to write. Nothing is written. Every edit is applied to a copy and read again,
+// to write. A _test.go file gets a skip per test and a dropped call per
+// failure call. Nothing is written. Every edit is applied to a copy and read again,
 // and one that view.DiffFacts does not report as expected is refused. The
 // reader withholds a workflow with a YAML alias, so such a file reads unknown.
 // Provisional.
 func ListMutants(ctx context.Context, reader *lang.Reader, file lang.File) (Mutants, error) {
 	out := Mutants{Mutants: []Mutant{}, Unknown: []string{}}
+	if strings.HasSuffix(file.Path, "_test.go") {
+		return listGoTestMutants(ctx, file.Path, file.Src)
+	}
 	result, err := reader.Extract(ctx, file)
 	if err != nil {
 		return out, err
@@ -114,11 +118,15 @@ func ListMutants(ctx context.Context, reader *lang.Reader, file lang.File) (Muta
 		}
 		out.Mutants = append(out.Mutants, m)
 	}
-	slices.SortStableFunc(out.Mutants, func(a, b Mutant) int {
+	sortMutants(out.Mutants)
+	return out, nil
+}
+
+func sortMutants(mutants []Mutant) {
+	slices.SortStableFunc(mutants, func(a, b Mutant) int {
 		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.start(), b.start()),
 			cmp.Compare(a.Operator, b.Operator), cmp.Compare(a.Refused, b.Refused))
 	})
-	return out, nil
 }
 
 func (m Mutant) start() int {

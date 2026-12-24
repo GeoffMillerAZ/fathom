@@ -2090,13 +2090,13 @@ export interface Mutants {
 }
 
 export interface Mutants_Change {
-  "change": "added" | "changed" | "removed";
+  "change": "added" | "changed" | "removed" | "skipped" | "weakened";
   "template": string;
 }
 
 export interface Mutants_Edit {
   "end": number;
-  "replacement": "" | "refs/heads/fathom-mutant" | "write";
+  "replacement": string;
   "start": number;
 }
 
@@ -2106,7 +2106,7 @@ export interface Mutants_Mutant {
   "edit"?: Mutants_Edit;
   "expect"?: Mutants_Change[];
   "line": number;
-  "operator": "drop-digest" | "pin-to-branch" | "raise-grant";
+  "operator": "add-skip" | "drop-assertion" | "drop-digest" | "pin-to-branch" | "raise-grant";
   "refused"?: string;
 }
 

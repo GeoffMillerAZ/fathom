@@ -20,7 +20,7 @@
     "Mutant": {
       "type": "object",
       "properties": {
-        "operator": {"enum": ["drop-digest", "pin-to-branch", "raise-grant"]},
+        "operator": {"enum": ["add-skip", "drop-assertion", "drop-digest", "pin-to-branch", "raise-grant"]},
         "line": {"type": "integer", "minimum": 1},
         "edit": {"$ref": "#/$defs/Edit"},
         "expect": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Change"}},
@@ -35,12 +35,12 @@
       "additionalProperties": false
     },
     "Edit": {
-      "description": "Replace the bytes [start,end) of the file with replacement, which is a constant of fathom-lang.",
+      "description": "Replace the bytes [start,end) of the file with replacement, which is a constant of fathom-lang. A Go skip also holds the name of the testing.T parameter.",
       "type": "object",
       "properties": {
         "start": {"type": "integer", "minimum": 0},
         "end": {"type": "integer", "minimum": 0},
-        "replacement": {"enum": ["", "refs/heads/fathom-mutant", "write"]}
+        "replacement": {"type": "string", "pattern": "^(|refs/heads/fathom-mutant|write|func\\(\\.\\.\\.interface\\{\\}\\) \\{\\}|[\\p{L}_][\\p{L}\\p{Nd}_]*\\.Skip\\(\\);)$"}
       },
       "required": ["start", "end", "replacement"],
       "additionalProperties": false
@@ -49,7 +49,7 @@
       "type": "object",
       "properties": {
         "template": {"type": "string", "minLength": 1},
-        "change": {"enum": ["added", "changed", "removed"]}
+        "change": {"enum": ["added", "changed", "removed", "skipped", "weakened"]}
       },
       "required": ["template", "change"],
       "additionalProperties": false
