@@ -440,6 +440,7 @@ var schemaVerb = map[string]string{
 	"lockfile":            "lockfile",
 	"agent-config":        "agent-config",
 	"delta-graphql":       "delta",
+	"delta-cue":           "delta",
 	"catalog-diff":        "catalog",
 	"owners":              "owners",
 	"ignored":             "ignored",
@@ -757,6 +758,11 @@ exit "$rc"
 		"delta-graphql": {0, "delta-graphql", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"kind": "FIELD_REMOVED"`) || !strings.Contains(out, `"class": "breaking"`) {
 				t.Errorf("delta-graphql: %s", out)
+			}
+		}},
+		"delta-cue": {0, "delta-cue", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"field": "b"`) || !strings.Contains(out, `"class": "breaking"`) {
+				t.Errorf("delta-cue: %s", out)
 			}
 		}},
 		"gitlab-pipeline": {0, "", "text", func(t *testing.T, out, _ string) {

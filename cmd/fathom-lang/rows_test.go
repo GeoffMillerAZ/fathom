@@ -157,6 +157,7 @@ var schemaNames = []string{
 	"dialects",
 	"keys",
 	"delta-graphql",
+	"delta-cue",
 	"lockfile",
 	"agent-config",
 	"owners",

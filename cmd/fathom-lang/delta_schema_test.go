@@ -53,4 +53,31 @@ func TestDeltaSchema(t *testing.T) {
 			t.Errorf("%s: output carries the root: %s", other, out)
 		}
 	}
+
+	for name, src := range map[string]string{
+		"old.cue":    "#X: {a: \"secret-old\" | \"secret-two\", b?: int}\n",
+		"new.cue":    "#X: {a: \"secret-old\", b?: int}\n",
+		"import.cue": "import \"nosuch\"\n#X: nosuch.#Y\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	valid = validator(t, "delta-cue")
+	out, stderr, code = runCmd(t, "delta", "-schema", "-root", root, "old.cue", "new.cue")
+	if code != 0 || valid([]byte(out)) != nil || !strings.Contains(out, `"class": "breaking"`) || !strings.Contains(out, `"field": "a"`) {
+		t.Fatalf("cue exit %d: %s %v\n%s", code, stderr, valid([]byte(out)), out)
+	}
+	if strings.Contains(out, "secret") {
+		t.Errorf("output carries a value: %s", out)
+	}
+	if again, _, _ := runCmd(t, "delta", "-schema", "-root", root, "old.cue", "new.cue"); again != out {
+		t.Errorf("rerun differs:\n%s", again)
+	}
+	for _, other := range []string{"import.cue", "absent.cue"} {
+		out, _, code := runCmd(t, "delta", "-schema", "-root", root, "old.cue", other)
+		if code != 1 || valid([]byte(out)) != nil || !strings.Contains(out, `"state": "unknown"`) || strings.Contains(out, root) {
+			t.Errorf("%s: exit %d %v\n%s", other, code, valid([]byte(out)), out)
+		}
+	}
 }

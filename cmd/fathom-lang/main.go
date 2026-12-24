@@ -166,6 +166,8 @@ or made optional. Names, positions and lines only. A signature that may differ f
 listed as unknown with its reason. With -schema (provisional) OLD and NEW are GraphQL schema documents, and
 each change reads breaking, dangerous, safe or unknown by the rules of graphql-js. An unread document makes
 the whole answer unknown and exits 1.
+With -schema and two .cue files (provisional) each exported definition reads breaking only when it is gone or
+a counterexample shows data the old one accepted and the new one rejects. It reads safe when unchanged or added.
 
 extract reads each PATH (absolute, or relative to -root, default the working
 directory) and prints {"schema_version":1,"files":[{"path":...,"error":...,

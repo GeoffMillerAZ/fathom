@@ -12,8 +12,37 @@ out.
 
 Tier: provisional.
 
+CONSTANTS
+
+const (
+	SchemaCompared = cuelang.SchemaCompared
+	SchemaUnknown  = cuelang.SchemaUnknown
+)
+    The states of a SchemaDiff.
+
+
 FUNCTIONS
 
 func Option() lang.Option
     Option links CUE and Timoni extraction into the Reader it is passed to.
+
+
+TYPES
+
+type SchemaChange = cuelang.SchemaChange
+    SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of
+    two CUE schema files.
+
+type SchemaDiff = cuelang.SchemaDiff
+    SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of
+    two CUE schema files.
+
+func DiffSchema(ctx context.Context, before, after []byte) SchemaDiff
+    DiffSchema says for each exported definition of before whether data it
+    accepted is still accepted by after. A break carries a counterexample.
+    An unchanged definition is safe. Anything else is unknown with its reason.
+
+type SchemaUnread = cuelang.SchemaUnread
+    SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of
+    two CUE schema files.
 

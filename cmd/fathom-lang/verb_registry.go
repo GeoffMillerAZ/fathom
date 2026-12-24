@@ -49,6 +49,7 @@ var fixedSchemas = []string{
 	"dialects",
 	"keys",
 	"delta-graphql",
+	"delta-cue",
 	"archive",
 	"catalog-diff",
 	"segment",

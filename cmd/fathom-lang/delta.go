@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/cue"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -35,6 +36,7 @@ type deltaReport struct {
 type deltaChildResult struct {
 	Report    deltaReport         `json:"report"`
 	Schema    *graphqlDeltaReport `json:"schema,omitempty"`
+	CUE       *cueDeltaReport     `json:"cue,omitempty"`
 	Abandoned bool                `json:"abandoned"`
 }
 
@@ -42,7 +44,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	fs := flag.NewFlagSet("delta", flag.ContinueOnError)
 	root := fs.String("root", ".", "directory the paths are relative to")
 	logical := fs.String("path", "", "logical path for stdin")
-	schema := fs.Bool("schema", false, "compare two GraphQL schema documents")
+	schema := fs.Bool("schema", false, "compare two GraphQL schema documents, or two CUE files")
 	parameters := fs.Bool("parameters", false, "also compare the parameters of Python, JavaScript and TypeScript functions")
 	child := fs.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := fs.Parse(args); err != nil {
@@ -93,7 +95,10 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 				report := deltaReport{SchemaVersion: schemaVersion, Error: reason,
 					DeltaDoc: view.DeltaDoc{Path: path, Partial: true, Entries: []view.DeltaDocEntry{}, Residuals: []view.DeltaDocResidual{}}}
 				result := &deltaChildResult{Report: report}
-				if input.Schema {
+				if input.Schema && isCUEDelta(input) {
+					result.CUE = &cueDeltaReport{SchemaVersion: schemaVersion, Path: path, Error: reason,
+						SchemaDiff: cue.SchemaDiff{State: cue.SchemaUnknown}}
+				} else if input.Schema {
 					result.Schema = &graphqlDeltaReport{SchemaVersion: schemaVersion, Path: path, Error: reason,
 						GraphQLDiff: view.GraphQLDiff{State: view.GraphQLUnknown}}
 				}
@@ -117,6 +122,15 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 			return err
 		}
 		if s.State != view.GraphQLCompared {
+			return errUnreadable
+		}
+		return nil
+	}
+	if c := result.Result.CUE; c != nil {
+		if err := writeJSON(out, c); err != nil {
+			return err
+		}
+		if c.State != cue.SchemaCompared {
 			return errUnreadable
 		}
 		return nil
@@ -145,6 +159,10 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 				return entry[*deltaChildResult]{}, errors.New("invalid delta request")
 			}
 			_, shown, classified := resolvePath(root, input.Logical)
+			if input.Schema && isCUEDelta(input) {
+				return entry[*deltaChildResult]{Path: shown,
+					Result: &deltaChildResult{CUE: readCUEDelta(ctx, root, shown, input)}}, ctx.Err()
+			}
 			if input.Schema {
 				return entry[*deltaChildResult]{Path: shown,
 					Result: &deltaChildResult{Schema: readGraphQLDelta(ctx, root, shown, input)}}, ctx.Err()

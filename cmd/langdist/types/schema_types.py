@@ -1035,6 +1035,32 @@ Cycles_components_item = TypedDict("Cycles_components_item", {
     "nodes": List[str],
 })
 
+DeltaCue = TypedDict("DeltaCue", {
+    "after_error": NotRequired[str],
+    "before_error": NotRequired[str],
+    "changes": Union[List["DeltaCue_SchemaChange"], None],
+    "error": NotRequired[str],
+    "path": str,
+    "schema_version": Literal[1],
+    "state": Literal["compared", "unknown"],
+    "unread": NotRequired[List["DeltaCue_SchemaUnread"]],
+})
+
+DeltaCue_SchemaChange = TypedDict("DeltaCue_SchemaChange", {
+    "class": Literal["breaking", "safe", "unknown"],
+    "field": NotRequired[str],
+    "kind": str,
+    "new_line": NotRequired[int],
+    "old_line": NotRequired[int],
+    "reason": NotRequired[Literal["no_counterexample", "incomplete_value", "read_limit", "outside_definition"]],
+    "type": NotRequired[str],
+})
+
+DeltaCue_SchemaUnread = TypedDict("DeltaCue_SchemaUnread", {
+    "reason": Literal["syntax_error", "load_failed", "read_limit"],
+    "side": Literal["before", "after"],
+})
+
 DeltaGraphql = TypedDict("DeltaGraphql", {
     "after_error": NotRequired[str],
     "before_error": NotRequired[str],

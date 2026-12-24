@@ -400,6 +400,10 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 	for _, p := range []string{"lib/lib.go", "app/main.py", "README.md"} {
 		runs["delta"] = append(runs["delta"], r("delta", "-root", root, filepath.Join(old, p), filepath.Join(root, p)), r("delta", "-parameters", "-root", root, filepath.Join(old, p), filepath.Join(root, p)))
 	}
+	cueOld := write("delta-old.cue", "#X: {a: string}\n")
+	for _, p := range []string{cueOld, write("delta-new.cue", "#X: {a: int}\n")} {
+		runs["delta"] = append(runs["delta"], r("delta", "-schema", "-root", root, cueOld, p))
+	}
 	runs["deps"] = append(runs["deps"], r("deps", "-tree", "-root", root, "-companion", filepath.Join(work, "companion.json")))
 	runs["deps"][len(runs["deps"])-1].outFile = filepath.Join(work, "companion.json")
 	return runs

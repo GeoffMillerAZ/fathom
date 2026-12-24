@@ -1294,6 +1294,17 @@ A read that stops early keeps its reason under `skipped` and exits 1. The error 
 fathom-lang links -root . -max-entries 200000 -max-files 50000 -max-bytes 1GiB -deadline 5m
 ```
 
+## Would data the old CUE definition accepted still be accepted?
+
+`delta -schema` (provisional) on two `.cue` files answers for each exported definition. The class is `breaking` when the definition is gone or when a counterexample exists, which CUE accepts under the old definition and rejects under the new one. `field` names the path that is rejected. A definition with the same syntax, references included, reads `safe`, as does an added one.
+
+```sh recipe=delta-cue
+old=$(mktemp) && printf '#X: {a: int}\n' > "$old"
+printf '#X: {a: int, b: int}\n' | fathom-lang delta -schema -path schema.cue "$old" -
+```
+
+Everything else reads `unknown` with a `reason`: `no_counterexample`, `incomplete_value`, `read_limit` or `outside_definition` (a top-level declaration outside the exported definitions differs, or an embedding or comprehension may declare a definition that one side does not write as a field). A file with a `syntax_error` or an import that cannot be loaded (`load_failed`) makes `state` unknown and exits 1. Only builtin imports are loaded. The counterexample holds values and is never printed. The output validates against `fathom-lang schema delta-cue`.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

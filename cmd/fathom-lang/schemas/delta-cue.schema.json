@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/delta-cue.schema.json",
+  "title": "fathom-lang delta -schema document for CUE files (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "path": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "compared",
+        "unknown"
+      ]
+    },
+    "unread": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SchemaUnread"
+      }
+    },
+    "changes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/SchemaChange"
+      }
+    },
+    "before_error": {
+      "type": "string"
+    },
+    "after_error": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "path",
+    "state",
+    "changes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SchemaUnread": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "enum": [
+            "before",
+            "after"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "syntax_error",
+            "load_failed",
+            "read_limit"
+          ]
+        }
+      },
+      "required": [
+        "side",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "SchemaChange": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[A-Z_]+$"
+        },
+        "class": {
+          "enum": [
+            "breaking",
+            "safe",
+            "unknown"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "type": "string"
+        },
+        "old_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "new_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "enum": [
+            "no_counterexample",
+            "incomplete_value",
+            "read_limit",
+            "outside_definition"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "class"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

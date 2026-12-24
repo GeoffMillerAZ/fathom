@@ -1032,6 +1032,32 @@ export interface Cycles_components_item {
   "nodes": string[];
 }
 
+export interface DeltaCue {
+  "after_error"?: string;
+  "before_error"?: string;
+  "changes": DeltaCue_SchemaChange[] | null;
+  "error"?: string;
+  "path": string;
+  "schema_version": 1;
+  "state": "compared" | "unknown";
+  "unread"?: DeltaCue_SchemaUnread[];
+}
+
+export interface DeltaCue_SchemaChange {
+  "class": "breaking" | "safe" | "unknown";
+  "field"?: string;
+  "kind": string;
+  "new_line"?: number;
+  "old_line"?: number;
+  "reason"?: "no_counterexample" | "incomplete_value" | "read_limit" | "outside_definition";
+  "type"?: string;
+}
+
+export interface DeltaCue_SchemaUnread {
+  "reason": "syntax_error" | "load_failed" | "read_limit";
+  "side": "before" | "after";
+}
+
 export interface DeltaGraphql {
   "after_error"?: string;
   "before_error"?: string;
