@@ -108,11 +108,15 @@ func TestDockerfileUnknownInputs(t *testing.T) {
 		"# escape=x\nFROM scratch\n",
 		"FROM scratch\nCOPY [1, 2]\n",
 		"FROM scratch\nCOPY <<EOF /x\nCOPY hidden /y\n",
-		"FROM scratch\nCOPY x /y \\\n",
 	} {
 		f := readDockerFixture(t, "Dockerfile", src, nil)
 		assertDockerTargets(t, f, nil, []deps.UnknownCode{deps.UnknownParseError})
 	}
+	t.Run("continuation at the end", func(t *testing.T) {
+		// BuildKit v0.35.2 reads this as COPY x /y, so the gap is the missing file and not the syntax.
+		f := readDockerFixture(t, "Dockerfile", "FROM scratch\nCOPY x /y \\\n", nil)
+		assertDockerTargets(t, f, nil, []deps.UnknownCode{deps.UnknownMissingConfig})
+	})
 	t.Run("unsupported instruction", func(t *testing.T) {
 		f := readDockerFixture(t, "Dockerfile", "FROM scratch\nMAGIC input\nONBUILD COPY input /out\n", nil)
 		assertDockerTargets(t, f, nil, []deps.UnknownCode{deps.UnknownUnsupportedConstruct})
