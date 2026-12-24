@@ -18,7 +18,7 @@ A box closes only when the index proves the row, so an open box does not mean un
 | Built, not yet measured against a native tool | 2 | LP2-41, LP2-43 |
 | Started, work saved | 0 | none |
 | Not started | 55 | LP2-7, LP2-52b, LP2-69d, LP2-69f, LP2-15, LP2-26, LP2-54f, LP2-65d, LP2-39, LP2-135, LP2-29, LP2-72b, LP2-50b, LP2-50d, LP2-53c, LP2-51a, LP2-51c, LP2-59c, LP2-58b, LP2-74c, LP2-64c, LP2-64d, LP2-60b, LP2-66b, LP2-84, LP2-88, LP2-89, LP2-91, LP2-93, LP2-96b, LP2-97, LP2-99, LP2-100, LP2-105, LP2-106, LP2-107, LP2-113, LP2-115, LP2-116, LP2-117, LP2-118, LP2-119, LP2-120, LP2-121, LP2-123, LP2-124, LP2-125, LP2-126, LP2-127, LP2-128, LP2-129, LP2-130, LP2-133, LP2-134, LP2-70 |
-| Closed without building, for a reason written in the row | 28 | LP2-32, LP2-69, LP2-49, LP2-45, LP2-54, LP2-65, LP2-46, LP2-47, LP2-72, LP2-61, LP2-50, LP2-53, LP2-51, LP2-63, LP2-48, LP2-55, LP2-56, LP2-57, LP2-59, LP2-58, LP2-74, LP2-75, LP2-62, LP2-64, LP2-60, LP2-66, LP2-67, LP2-68 |
+| Replaced by smaller or better rows, nothing left to build under this id | 28 | LP2-32, LP2-69, LP2-49, LP2-45, LP2-54, LP2-65, LP2-46, LP2-47, LP2-72, LP2-61, LP2-50, LP2-53, LP2-51, LP2-63, LP2-48, LP2-55, LP2-56, LP2-57, LP2-59, LP2-58, LP2-74, LP2-75, LP2-62, LP2-64, LP2-60, LP2-66, LP2-67, LP2-68 |
 
 Order of work:
 
