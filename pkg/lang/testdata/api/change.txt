@@ -103,6 +103,15 @@ const (
     The reasons a splice is refused.
 
 const (
+	SurfaceMajor      = "major"
+	SurfaceMinor      = "minor"
+	SurfaceUnknown    = "unknown"
+	SurfaceNone       = "none"
+	SurfaceOutOfScope = "out-of-scope"
+)
+    The answers of a SurfaceChange.
+
+const (
 	PackTraceMaxBytes = 16 << 20
 )
     Limits of one trace and of the tree it is matched against.
@@ -348,6 +357,11 @@ const (
 )
     The hazard classes. Provisional.
 
+const SemverCandidate HazardClass = "semver-candidate"
+    SemverCandidate is what the exported surface of a changed Go package
+    says about its next version. It is read from declaration text, so it is a
+    candidate and never a verdict. Provisional.
+
 type HazardJob struct {
 	Path string `json:"path"`
 	Job  string `json:"job"`
@@ -374,6 +388,8 @@ type Hazards struct {
 	NewJobs  []HazardJob     `json:"new_jobs"`
 	// Replacements is one entry per changed CloudFormation property.
 	Replacements []Replacement `json:"replacements"`
+	// Semver is one entry per changed Go package, filled from ReadSurface.
+	Semver []SurfaceChange `json:"semver"`
 }
     Hazards is what ReadHazards found. Provisional.
 
@@ -688,6 +704,34 @@ type Step struct {
 }
     Step is one tree of the ordered list. A nil Tree is a step that could not be
     opened. Provisional.
+
+type SurfaceChange struct {
+	Class   HazardClass   `json:"class"`
+	Path    string        `json:"path"`
+	Package string        `json:"package"`
+	Answer  string        `json:"answer"`
+	Reasons []string      `json:"reasons"`
+	Removed []SurfaceName `json:"removed"`
+	Added   []SurfaceName `json:"added"`
+	Changed []SurfaceName `json:"changed"`
+}
+    SurfaceChange is one changed Go package. Removed positions are on the old
+    side, added and changed ones on the new side. Reasons says why the answer is
+    unknown or out of scope. Provisional.
+
+func ReadSurface(ctx context.Context, reader *lang.Reader, oldTree, newTree fs.FS, in view.ReviewInput) []SurfaceChange
+    ReadSurface reads a SurfaceChange for each directory whose Go files differ
+    between the trees. It reads every non-test Go file of such a directory
+    on both sides. Commands and internal packages are named out of scope.
+    Provisional.
+
+type SurfaceName struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+	Line int    `json:"line"`
+}
+    SurfaceName is one declaration of a SurfaceChange. A method reads T.M.
+    Provisional.
 
 type TaskImport struct {
 	Path string `json:"path"`

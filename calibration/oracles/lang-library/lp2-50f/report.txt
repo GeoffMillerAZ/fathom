@@ -1,0 +1,11 @@
+compared 4050
+not compared 11
+changed 309
+incompatible 115
+compatible 194
+with removed name 41
+major 41 minor 118 wrong 0
+removed names 81 missed 0
+definite 159 of 309
+answers map[major:41 minor:118 none:9 unknown:141]
+reasons map[dependency-changed:45 embedded-type:21 exported-declaration-changed:118 exported-member-removed:17 file-not-read:1 import-unresolved:9 referenced-declaration-changed:21]

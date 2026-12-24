@@ -2883,6 +2883,7 @@ Review_Hazards = TypedDict("Review_Hazards", {
     "findings": List["Review_Hazards_findings_item"],
     "new_jobs": List["Review_Hazards_new_jobs_item"],
     "replacements": List["Review_Replacement"],
+    "semver": List["Review_SemverCandidate"],
     "unknown": List["Review_Hazards_unknown_item"],
 })
 
@@ -3019,6 +3020,17 @@ Review_SectionUnknown = TypedDict("Review_SectionUnknown", {
     "side": Literal["old", "new"],
 })
 
+Review_SemverCandidate = TypedDict("Review_SemverCandidate", {
+    "added": List["Review_SurfaceName"],
+    "answer": Literal["major", "minor", "unknown", "none", "out-of-scope"],
+    "changed": List["Review_SurfaceName"],
+    "class": Literal["semver-candidate"],
+    "package": str,
+    "path": str,
+    "reasons": List[str],
+    "removed": List["Review_SurfaceName"],
+})
+
 Review_Side = TypedDict("Review_Side", {
     "complete": bool,
     "dialect": str,
@@ -3030,6 +3042,12 @@ Review_Skip = TypedDict("Review_Skip", {
     "path": str,
     "reason": str,
     "side": Literal["old", "new"],
+})
+
+Review_SurfaceName = TypedDict("Review_SurfaceName", {
+    "line": int,
+    "name": str,
+    "path": str,
 })
 
 Review_Symbols = TypedDict("Review_Symbols", {

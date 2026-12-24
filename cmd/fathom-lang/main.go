@@ -271,6 +271,9 @@ reads each changed property as replaces, may-replace, in-place or unknown, with 
 catalog, a type it lacks, a transform type or an intrinsic value reads unknown. A replacement carried over from a
 referenced resource is not read, so a property that reads a changed resource is unknown. It takes no -sarif. No
 catalog is fetched.
+hazards.semver (provisional, class semver-candidate) reads each changed Go package from declaration text: major for a
+removed exported package-level name, minor for added names with every reachable declaration unchanged, else unknown
+with its reasons, or none. Commands and internal packages read out-of-scope. It is a candidate and not a verdict.
 With -graph (provisional) review adds "graph", the same section treedelta -graph prints, and exits 1 when it is
 unknown. It takes OLD and NEW only, without -sarif, -base or -diff.
 fathom-lang treedelta (provisional) compares two directory trees file by file from bytes and modes only, and

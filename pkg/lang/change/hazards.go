@@ -63,6 +63,8 @@ type Hazards struct {
 	NewJobs  []HazardJob     `json:"new_jobs"`
 	// Replacements is one entry per changed CloudFormation property.
 	Replacements []Replacement `json:"replacements"`
+	// Semver is one entry per changed Go package, filled from ReadSurface.
+	Semver []SurfaceChange `json:"semver"`
 }
 
 const (
@@ -80,7 +82,7 @@ const (
 // no tree itself. A replacement forecast reads the first catalog given, and
 // without one every forecast is unknown. Provisional.
 func ReadHazards(in view.ReviewInput, catalog ...*iac.Catalog) Hazards {
-	h := Hazards{Findings: []Hazard{}, Unknown: []HazardUnknown{}, NewJobs: []HazardJob{}}
+	h := Hazards{Findings: []Hazard{}, Unknown: []HazardUnknown{}, NewJobs: []HazardJob{}, Semver: []SurfaceChange{}}
 	var schemas *iac.Catalog
 	if len(catalog) > 0 {
 		schemas = catalog[0]

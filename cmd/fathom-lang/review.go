@@ -105,6 +105,10 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	default:
 		doc = view.Review(in2)
 	}
+	var semver []change.SurfaceChange
+	if err == nil && !*sarif {
+		semver, err = reviewSemver(ctx, oldPath, newSource, in2)
+	}
 	var header *provenance
 	if err == nil {
 		header, err = newProvenance(ctx, flags, provenanceSource{name: "old", dir: oldPath},
@@ -120,8 +124,10 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if *sarif {
 		err = writeVerbSARIF(out, "review", header, reviewSARIF(doc, change.ReadHazards(in2, catalog)))
 	} else {
+		hazards := change.ReadHazards(in2, catalog)
+		hazards.Semver = semver
 		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc,
-			Hazards: change.ReadHazards(in2, catalog), Graph: graphed, Provenance: header})
+			Hazards: hazards, Graph: graphed, Provenance: header})
 	}
 	if err != nil {
 		return err
@@ -134,6 +140,35 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return errReviewIncomplete
 	}
 	return reviewExit(doc)
+}
+
+// reviewSemver reads the semver candidates of the changed Go packages. A
+// refused root reads none, as its other sections do.
+func reviewSemver(ctx context.Context, oldPath string, newSource reviewSource, in view.ReviewInput) ([]change.SurfaceChange, error) {
+	none := []change.SurfaceChange{}
+	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
+		return none, nil
+	}
+	oldRoot, reason := openDeltaRoot(oldPath)
+	if reason != "" {
+		return none, nil
+	}
+	defer oldRoot.Close()
+	newFS := newSource.fsys
+	if newFS == nil {
+		newRoot, reason := openDeltaRoot(newSource.dir)
+		if reason != "" {
+			return none, nil
+		}
+		defer newRoot.Close()
+		newFS = newRoot.FS()
+	}
+	reader, err := lang.New()
+	if err != nil {
+		return nil, err
+	}
+	defer reader.Close()
+	return change.ReadSurface(ctx, reader, oldRoot.FS(), newFS, in), nil
 }
 
 // reviewGraph joins the review with the diff of the two roots' graphs.

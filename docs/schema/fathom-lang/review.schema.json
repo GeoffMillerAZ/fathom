@@ -32,11 +32,20 @@
         "findings": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 1}, "new_line": {"type": "integer", "minimum": 1}}, "required": ["class", "path", "job", "old_line", "new_line"], "additionalProperties": false} },
         "unknown": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "minLength": 1}}, "required": ["class", "path", "job", "old_line", "new_line", "reason"], "additionalProperties": false} },
         "new_jobs": { "type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "job": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["path", "job", "line"], "additionalProperties": false} },
-        "replacements": { "type": "array", "items": { "$ref": "#/$defs/Replacement" } }
+        "replacements": { "type": "array", "items": { "$ref": "#/$defs/Replacement" } },
+        "semver": { "type": "array", "items": { "$ref": "#/$defs/SemverCandidate" } }
       },
-      "required": ["findings", "unknown", "new_jobs", "replacements"],
+      "required": ["findings", "unknown", "new_jobs", "replacements", "semver"],
       "additionalProperties": false
     },
+    "SemverCandidate": {
+      "type": "object",
+      "description": "Provisional. One changed Go package, read from declaration text, so the answer is a candidate and never a verdict. major: an exported package-level name was removed. minor: exported names were added and every declaration an importer can reach kept its fingerprint. unknown: reasons says why. none: no reachable declaration changed. out-of-scope: a command or an internal package. removed lines are on the old side, added and changed on the new side.",
+      "properties": {"class": {"const": "semver-candidate"}, "path": {"type": "string"}, "package": {"type": "string"}, "answer": {"enum": ["major", "minor", "unknown", "none", "out-of-scope"]}, "reasons": {"type": "array", "items": {"type": "string", "minLength": 1}}, "removed": {"type": "array", "items": {"$ref": "#/$defs/SurfaceName"}}, "added": {"type": "array", "items": {"$ref": "#/$defs/SurfaceName"}}, "changed": {"type": "array", "items": {"$ref": "#/$defs/SurfaceName"}}},
+      "required": ["class", "path", "package", "answer", "reasons", "removed", "added", "changed"],
+      "additionalProperties": false
+    },
+    "SurfaceName": {"type": "object", "properties": {"name": {"type": "string"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["name", "path", "line"], "additionalProperties": false},
     "HazardClass": { "enum": ["permission-widened", "pin-weakened", "replacement-forecast"] },
     "Replacement": {
       "type": "object",

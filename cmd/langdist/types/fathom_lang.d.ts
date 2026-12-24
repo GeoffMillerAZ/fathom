@@ -2880,6 +2880,7 @@ export interface Review_Hazards {
   "findings": Review_Hazards_findings_item[];
   "new_jobs": Review_Hazards_new_jobs_item[];
   "replacements": Review_Replacement[];
+  "semver": Review_SemverCandidate[];
   "unknown": Review_Hazards_unknown_item[];
 }
 
@@ -3016,6 +3017,17 @@ export interface Review_SectionUnknown {
   "side": "old" | "new";
 }
 
+export interface Review_SemverCandidate {
+  "added": Review_SurfaceName[];
+  "answer": "major" | "minor" | "unknown" | "none" | "out-of-scope";
+  "changed": Review_SurfaceName[];
+  "class": "semver-candidate";
+  "package": string;
+  "path": string;
+  "reasons": string[];
+  "removed": Review_SurfaceName[];
+}
+
 export interface Review_Side {
   "complete": boolean;
   "dialect": string;
@@ -3027,6 +3039,12 @@ export interface Review_Skip {
   "path": string;
   "reason": string;
   "side": "old" | "new";
+}
+
+export interface Review_SurfaceName {
+  "line": number;
+  "name": string;
+  "path": string;
 }
 
 export interface Review_Symbols {
