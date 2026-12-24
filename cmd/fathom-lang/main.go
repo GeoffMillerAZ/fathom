@@ -287,8 +287,10 @@ not-regular, unreadable,
 under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
 refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
 With -symbols (provisional) it also reads both trees and adds "symbols": Go and Python declarations moved between
-files by equal body, signature and context tokens, never intent. A symbol gone from its old file with no proven
-new place is unknown (no-equal-tokens, tie, no-body, no-fingerprint, unread-file), never deleted.
+files by equal body, signature and context tokens, never intent, and renamed inside one file where all but the
+name is equal and the body has 20 tokens or more. A symbol gone from its old file with no proven new place or name
+is unknown (no-equal-tokens, tie, no-body, no-fingerprint, unread-file, body-too-small, names-itself,
+no-token-count, no-source), never deleted.
 With -facts (provisional) it also reads both trees and adds "facts": added, removed and changed facts per file,
 entity and catalog key template, with both lines (0 on the absent side) and no value. A fact that could not be
 compared is in facts.unknown with its reason. A rename is a removal and an addition.

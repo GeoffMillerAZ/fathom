@@ -146,6 +146,12 @@ const (
 	TraceNoBody        = "no-body"         // the declaration has no body value
 	TraceNoFingerprint = "no-fingerprint"  // the signature or context value is absent
 	TraceUnreadFile    = "unread-file"     // a file of the dialect was not read in full
+
+	// Reasons only a rename in one file gives.
+	TraceBodyTooSmall = "body-too-small" // short bodies repeat by chance
+	TraceNamesItself  = "names-itself"   // the declaration uses its old or new name
+	TraceNoTokenCount = "no-token-count" // the body token count is absent
+	TraceNoSource     = "no-source"      // the file's bytes were not supplied
 )
     Unknown reasons of SymbolTrace: a closed set.
 
@@ -2219,7 +2225,8 @@ type SymbolMove struct {
 	From SymbolPosition `json:"from"`
 	To   SymbolPosition `json:"to"`
 }
-    SymbolMove claims equal tokens in another file, never intent.
+    SymbolMove claims equal tokens in another file, or under another name in one
+    file, never intent.
 
 type SymbolPosition struct {
 	Identity DeltaIdentity `json:"identity"`
@@ -2232,21 +2239,28 @@ type SymbolPosition struct {
 type SymbolTrace struct {
 	// Same and Changed count symbols their file still declares. Uncompared
 	// counts those with a value absent on either side.
-	Same       int             `json:"same"`
-	Changed    int             `json:"changed"`
-	Uncompared int             `json:"uncompared"`
-	Moved      []SymbolMove    `json:"moved"`
-	Unknown    []SymbolUnknown `json:"unknown"`
+	Same       int          `json:"same"`
+	Changed    int          `json:"changed"`
+	Uncompared int          `json:"uncompared"`
+	Moved      []SymbolMove `json:"moved"`
+	// Renamed is null when renames were not traced.
+	Renamed []SymbolMove    `json:"renamed"`
+	Unknown []SymbolUnknown `json:"unknown"`
 	// Unread names what was not read in full. Symbols only there are not listed.
 	Unread []SymbolUnread `json:"unread"`
 }
     SymbolTrace says which Go and Python symbols moved between files of two
-    trees. It never reads a symbol as deleted. ListUnmeasured names the files of
-    other code dialects, whose symbols it does not compare.
+    trees, or changed their name inside one. It never reads a symbol as deleted.
+    ListUnmeasured names the files of other code dialects, whose symbols it does
+    not compare.
 
 func TraceMovedSymbols(old, new []FileResult) SymbolTrace
     TraceMovedSymbols traces the symbols of old that their file in new no longer
     declares. Each side is the reading of a whole tree, unread paths included.
+
+func TraceRenamedSymbols(old, new []FileResult) SymbolTrace
+    TraceRenamedSymbols traces moves, then the symbols gone from a file that the
+    same file declares under a new name. It needs the Src of the changed files.
 
 func (out *SymbolTrace) ListUnmeasured(delta DeltaResult, old, new []FileResult)
     ListUnmeasured names as unread, on each side that holds it, every file the

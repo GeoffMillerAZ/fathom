@@ -85,7 +85,9 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		if *symbols {
-			trace := view.TraceMovedSymbols(oldFiles, newFiles)
+			loadChangedSources(oldSide, oldFiles, result)
+			loadChangedSources(newSide, newFiles, result)
+			trace := view.TraceRenamedSymbols(oldFiles, newFiles)
 			trace.ListUnmeasured(result, oldFiles, newFiles)
 			report.Symbols = &trace
 		}
@@ -177,6 +179,22 @@ func readDeltaTrees(ctx context.Context, oldSide, newSide comparedTree, delta vi
 		return files
 	}
 	return read(oldSide, delta.Old.Refused), read(newSide, delta.New.Refused), nil
+}
+
+// loadChangedSources gives the rename trace the bytes of each changed file that
+// was read. A file that does not load again stays without them.
+func loadChangedSources(side comparedTree, files []view.FileResult, delta view.DeltaResult) {
+	changed := map[string]bool{}
+	for _, entry := range delta.Entries {
+		changed[entry.Path] = true
+	}
+	for i := range files {
+		if file := &files[i]; changed[file.Path] && file.Err == "" && file.Src == nil {
+			if src, err := fs.ReadFile(side.fsys, file.Path); err == nil {
+				file.Src = src
+			}
+		}
+	}
 }
 
 // factSides keeps the files the delta did not find equal. A path the delta did

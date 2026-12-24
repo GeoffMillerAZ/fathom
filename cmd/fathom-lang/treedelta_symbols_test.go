@@ -35,3 +35,15 @@ func TestTreeDeltaSymbols(t *testing.T) {
 		t.Fatalf("output holds text or differs on rerun:\n%s", traced)
 	}
 }
+
+func TestTreeDeltaSymbolsRenamed(t *testing.T) {
+	const body = "(x int) int {\n\ty := x * 3\n\tif y > 10 {\n\t\ty = y - x\n\t}\n\treturn y + x\n}\n"
+	oldRoot := deltaTree(t, map[string]string{"a.go": "file:package a\n\nfunc F" + body})
+	newRoot := deltaTree(t, map[string]string{"a.go": "file:package a\n\nfunc G" + body})
+	report, _ := runTreeDelta(t, oldRoot, newRoot, "-symbols")
+	got := report.Symbols
+	if got == nil || len(got.Renamed) != 1 || got.Renamed[0].From.Identity.Name != "F" || got.Renamed[0].To.Identity.Name != "G" ||
+		len(got.Unknown)+len(got.Moved) != 0 {
+		t.Fatalf("symbols: %+v", got)
+	}
+}

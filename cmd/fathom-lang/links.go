@@ -27,13 +27,20 @@ type linkChildResult struct {
 	lang.Result
 	MarkdownLinks  []lang.MarkdownLink `json:"markdown_links,omitempty"`
 	MarkdownImages int                 `json:"markdown_images,omitempty"`
+	// Joins is sent only when it holds body token counts, which the rename
+	// trace of treedelta reads.
+	Joins *lang.Joins `json:"joins,omitempty"`
 }
 
 func linkChildEntry(path string, r *lang.Result) entry[*linkChildResult] {
 	if r == nil {
 		return entry[*linkChildResult]{Path: path}
 	}
-	return entry[*linkChildResult]{Path: path, Result: &linkChildResult{*r, r.MarkdownLinks, r.MarkdownImages}}
+	sent := &linkChildResult{Result: *r, MarkdownLinks: r.MarkdownLinks, MarkdownImages: r.MarkdownImages}
+	if r.Joins != nil && len(r.Joins.BodyTokenCounts) > 0 {
+		sent.Joins = r.Joins
+	}
+	return entry[*linkChildResult]{Path: path, Result: sent}
 }
 
 func (e *linkChildResult) result() *lang.Result {
@@ -41,7 +48,7 @@ func (e *linkChildResult) result() *lang.Result {
 		return nil
 	}
 	r := e.Result
-	r.MarkdownLinks, r.MarkdownImages = e.MarkdownLinks, e.MarkdownImages
+	r.MarkdownLinks, r.MarkdownImages, r.Joins = e.MarkdownLinks, e.MarkdownImages, e.Joins
 	return &r
 }
 
