@@ -46,6 +46,7 @@ func (x *DockerfileExtractor) ExtractDoorDoc(service, name string, src []byte) (
 	if err != nil {
 		return doc, err
 	}
+	nodes, named := nameDockerVariables(service, name, src, nodes)
 	doc.Nodes = nameDockerStages(service, name, src, nodes)
 	for _, node := range doc.Nodes {
 		for _, to := range node.Calls {
@@ -53,6 +54,9 @@ func (x *DockerfileExtractor) ExtractDoorDoc(service, name string, src []byte) (
 		}
 	}
 	readDockerfileFacts(service, name, src, &doc)
+	if !named && doc.Incomplete == "" {
+		doc.Incomplete = "Dockerfile ARG or ENV names could not be read"
+	}
 	return doc, nil
 }
 

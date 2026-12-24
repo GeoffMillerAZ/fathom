@@ -1,0 +1,16 @@
+{"path":"internal/extractor/testdata/lp2-86/backtick-escape.Dockerfile","stages":["a","z"],"args":["Z"],"env":[]}
+{"path":"internal/extractor/testdata/lp2-86/case.Dockerfile","stages":["base"],"args":["lower"],"env":["lower"]}
+{"path":"internal/extractor/testdata/lp2-86/comment-in-continuation.Dockerfile","stages":[""],"args":[],"env":["A","B"]}
+{"path":"internal/extractor/testdata/lp2-86/continuation-at-end.Dockerfile","stages":[""],"args":[],"env":["K"]}
+{"path":"internal/extractor/testdata/lp2-86/continued-from.Dockerfile","stages":["a"],"args":[],"env":[]}
+{"path":"internal/extractor/testdata/lp2-86/crlf.Dockerfile","stages":[""],"args":["A","B"],"env":["C","D"]}
+{"path":"internal/extractor/testdata/lp2-86/heredoc.Dockerfile","stages":[""],"args":[],"env":["K"]}
+{"path":"internal/extractor/testdata/lp2-86/onbuild.Dockerfile","stages":["a"],"args":[],"env":["K"]}
+{"path":"internal/extractor/testdata/lp2-86/quoted-and-legacy.Dockerfile","stages":[""],"args":[],"env":["A","PASSWORD","horse","q","r"]}
+{"path":"internal/extractor/testdata/lp2-86/rejected-env.Dockerfile","error":true,"stages":[],"args":[],"env":[]}
+{"path":"internal/extractor/testdata/lp2-86/repeated-base.Dockerfile","stages":["","","build",""],"args":[],"env":[]}
+{"path":"internal/extractor/testdata/lp2-86/shell-run-bracket-stage.Dockerfile","stages":["a","b"],"args":[],"env":[]}
+{"path":"internal/extractor/testdata/lp2-86/shell-run-bracket.Dockerfile","stages":[""],"args":[],"env":["K"]}
+{"path":"internal/extractor/testdata/lp2-86/split-default.Dockerfile","stages":[""],"args":["C","two}"],"env":[]}
+{"path":"internal/extractor/testdata/lp2-86/two-arg-values.Dockerfile","stages":[""],"args":["C","D"],"env":["K"]}
+{"path":"internal/extractor/testdata/lp2-86/two-args.Dockerfile","stages":[""],"args":["X","Y"],"env":[]}

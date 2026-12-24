@@ -1,0 +1,5 @@
+FROM alpine
+RUN <<EOF
+ENV NOPE=1
+EOF
+ENV K=1

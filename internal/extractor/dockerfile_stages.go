@@ -13,14 +13,9 @@ import (
 // stage takes its alias, or the image it names where no other stage or declaration has that name, and stage[N]
 // otherwise. A scan that fails leaves the symbols as the grammar read them.
 func nameDockerStages(service, path string, src []byte, nodes []core.SymbolNode) []core.SymbolNode {
-	var froms []DockerInstruction
-	p := NewDockerParser(src)
-	for p.Next() {
-		if p.Instruction.Name == "FROM" {
-			froms = append(froms, p.Instruction)
-		}
-	}
-	if p.Failed != 0 || len(froms) == 0 {
+	instructions, whole := dockerfileInstructions(src)
+	froms := slices.DeleteFunc(instructions, func(in DockerInstruction) bool { return in.Name != "FROM" })
+	if !whole || len(froms) == 0 {
 		return nodes
 	}
 	aliases, images := map[string]int{}, map[string]int{}

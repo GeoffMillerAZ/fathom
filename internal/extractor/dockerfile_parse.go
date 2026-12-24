@@ -70,8 +70,11 @@ func (p *dockerParser) Next() bool {
 			}
 			for {
 				if !p.scan() {
-					p.Failed = start
-					return false
+					if p.Failed != 0 {
+						return false
+					}
+					raw = "" // the file ends inside a continued line, which BuildKit reads as it stands
+					break
 				}
 				raw = p.scanner.Text()
 				trimmed := strings.TrimSpace(raw)
