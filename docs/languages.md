@@ -52,6 +52,7 @@ language-native SCIP indexer), **file** (per-file resolver, tier pre-scan, label
 | Ruby | tags dialect `ruby` | yes | sinatra, jekyll | **scip** via scip-ruby, which needs a Sorbet-typed subject (on untyped code it sees only typed receivers); meanwhile **file**: `require`, `require_relative`, `load` and `autoload` resolve via the file-symbol strategy, and a constant is looked up lexically through its enclosing modules (LB-Q-ruby at L3 good, LB-F76) | L3 excellent and L4 need a Sorbet-typed subject for scip-ruby (tier B and C oracles grade good at most; LB-Q-ruby-rest) |
 | Jinja2 | tags dialect `jinja2` | yes (bennypowers/tree-sitter-jinja-dialects 4f832fe, MIT, pinned optional-else patch) | kolla, kolla-ansible | **file** — literal template imports and alias-qualified macro calls resolve through include-path | templates/*.html by sniff (HTML retains extension dispatch and resolution); splat/filter arguments and numeric dotted attributes |
 | HTML | tags dialect `html` | yes | html5-boilerplate, bootstrap (visual tests) | **file** — `src`/`href` resolve via the relative-path strategy (LB-F11); no SCIP producer exists for HTML, so this is the ceiling until one does | L1 range agreement (ctags writes no HTML end line); L2 is undefined for markup under §1.2 and L3 needs a tier-A link checker (LB-Q-html-rest, O799) |
+| Go templates | Go walker `GoTemplateExtractor` | no (Go standard library `text/template/parse`) | none | **syntax** — a `define` or `block` is a symbol and a `template` call is a reference by name, with no import or file edge | calibration and a grade (LB-Q-go-template); custom delimiters are not read |
 | CSS | tags dialect `css` | yes | normalize.css, pico, gitea (web_src/css) | **file** — `@import` resolves via the relative-path strategy (LB-F11) and is an edge between the sheets' module symbols; a `var()` or animation name binds a custom property or `@keyframes` an imported sheet declares (LB-F459); no SCIP producer exists for CSS, so this is the ceiling until one does | L1 range agreement (neither lightningcss nor ctags writes a CSS end line; LB-Q-css-rest); L2 graded as name references within the `@import` closure (W2) |
 | Vue single-file components | tags dialect `vue`; grammar tree-sitter-grammars/tree-sitter-vue ce8011a4 (0.09% of files in error); `<script>` read as TypeScript or JavaScript and `<style>` as CSS or SCSS, the file their host (F2) | yes | element-plus, vitepress | **file** — a `<script>`'s relative imports resolve via the relative-path strategy, and a component element binds the imported component file's module symbol; no SCIP producer reads `.vue` (vue-tsc writes none), so this is the ceiling until one does | L1 to L3 excellent against @vue/compiler-sfc (vue.json); a script's `let` is the script dialect's (O978), an import of a `.ts` module draws no file edge (the file resolver's universe is the host's own files, O979), and a host's script parsers churn the module pool on a mixed repository (O982) |
 | Svelte components | tags dialect `svelte`; grammar tree-sitter-grammars/tree-sitter-svelte v1.0.2 (1.26% of files in error) | yes | sveltejs/kit, shadcn-svelte | **file** — as Vue: a `<script>`'s relative imports, a component element binding the imported component's module symbol; no SCIP producer reads `.svelte` | L1: the JavaScript dialect names a `let` a constant, outside the kind intersection (LB-Q-svelte-rest, O978); L2 and L3 excellent against svelte/compiler (svelte.json); `.ts` targets as Vue's |
@@ -129,7 +130,7 @@ item's target; the last column also needs every level up to the target graded ex
 
 | Tier | Kind | Items | L1 | L2 | L3 | L4 | None | Refused | Tolerated | Unsupported | At target | At target, all excellent |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 | language | 41 | 0 | 4 | 12 | 11 | 1 | 5 | 0 | 8 | 25 | 10 |
+| T1 | language | 41 | 0 | 4 | 12 | 11 | 1 | 5 | 1 | 7 | 25 | 10 |
 | T1 | tool format | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | T2 | tool format | 32 | 0 | 10 | 13 | 0 | 1 | 0 | 0 | 8 | 18 | 13 |
 | T3 | tool format | 18 | 0 | 5 | 12 | 0 | 0 | 0 | 0 | 1 | 16 | 5 |
@@ -139,7 +140,7 @@ item's target; the last column also needs every level up to the target graded ex
 | T6 | language | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | T6 | tool format | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
 | T7 | tool format | 4 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
-| **Total** | language | 45 | 0 | 4 | 14 | 11 | 1 | 5 | 0 | 10 | 26 | 10 |
+| **Total** | language | 45 | 0 | 4 | 14 | 11 | 1 | 5 | 1 | 9 | 26 | 10 |
 | **Total** | tool format | 74 | 0 | 29 | 34 | 0 | 1 | 0 | 0 | 10 | 53 | 30 |
 
 ### T1
@@ -186,7 +187,7 @@ item's target; the last column also needs every level up to the target graded ex
 | Handlebars and Mustache (.hbs .handlebars .mustache) | language | L2 | unsupported | no dialect (LB-Q-handlebars) |
 | Liquid (.liquid) | language | L2 | unsupported | no dialect (LB-Q-liquid) |
 | Twig (.twig) | language | L2 | unsupported | no dialect (LB-Q-twig) |
-| Go templates (.gohtml .gotmpl, .tmpl by sniff) | language | L2 | unsupported | no dialect (LB-Q-go-template) |
+| Go templates (.gohtml .gotmpl, .tmpl by sniff) | language | L2 | tolerated | no reading (LB-Q-go-template) |
 | SQL dialect sniffing (.pks .pkb .pls .plb, .sql and .tsql by sniff) | language | L1 | unsupported | no dialect (LB-Q-sql-dialects) |
 
 ### T2
@@ -506,7 +507,7 @@ Milestone M2 progress: languages at L1 43/45, at L1 excellent 31/35, at L2 38/25
 | Twig (.twig) | language | native | pure-go:hand-written Twig scanner on the shared template scanner (ADR-066) (n/a) | L2 | unsupported (disclosed) | — | — | — | LB-Q-twig |
 | Pug (.pug) | language | native | pure-go:hand-written indentation scanner on the shared template scanner (ADR-066) (n/a) | L2 | unsupported (disclosed) | — | — | — | LB-Q-pug |
 | Nunjucks (.njk) | language | native | pure-go:hand-written Nunjucks scanner on the shared template scanner (ADR-066) (n/a) | L2 | unsupported (disclosed) | — | — | — | LB-Q-nunjucks |
-| Go templates (.gohtml .gotmpl, .tmpl by sniff) | language | native | pure-go:text/template/parse (standard library) (BSD-3-Clause (Go standard library)) | L2 | unsupported (disclosed) | — | — | — | LB-Q-go-template |
+| Go templates (.gohtml .gotmpl, .tmpl by sniff) | language | native | pure-go:text/template/parse (standard library) (BSD-3-Clause (Go standard library)) | L2 | tolerated | — | syntax | — | LB-Q-go-template |
 | SQL dialect sniffing (.pks .pkb .pls .plb, .sql and .tsql by sniff) | language | tags | none yet: sniff and per-file disclosure first; no pinned grammar covers T-SQL, MySQL or PL/SQL (DerekStride/tree-sitter-sql excludes these families) (n/a) | L1 | unsupported (disclosed) | — | — | — | LB-Q-sql-dialects |
 | Application migration frameworks (Alembic, Rails db/migrate, Django migrations, EF Core migrations) | tool format | native | pure-go:reads the host language's reading (python, ruby, csharp) (n/a) | L2 | unsupported (disclosed) | — | — | — | LB-Q-app-migrations |
 | Arduino sketches (.ino) | language | tags | tree-sitter/tree-sitter-cpp (the cpp dialect, routed) (MIT) | L2 | unsupported (disclosed) | — | — | — | LB-Q-arduino |

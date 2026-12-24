@@ -47,8 +47,8 @@ type AffectedGo struct {
 // Core is the Go files of the reached folders, and only the test files of a
 // folder whose tests alone are reached. A stop written in a Go file widens to
 // its folder and what reaches it, or to the tests of its folder when the file
-// is a test. Any other stop widens to every folder. Only Entries and Bytes of
-// limits apply.
+// is a test. Any other stop widens to every folder. Only Entries, Files and
+// Bytes of limits apply, and a zero Files is no file limit.
 func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error) {
 	changed = slices.Compact(slices.Sorted(slices.Values(changed)))
 	for _, p := range changed {
@@ -84,7 +84,7 @@ func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, ro
 	if err != nil {
 		return AffectedGo{}, err
 	}
-	out.FilesRead = t.filesRead
+	out.FilesRead, out.Skipped = t.filesRead, t.skipped
 	core := t.query(lib, tests)
 
 	// A stop widens the seeds, and an import that another build setup could

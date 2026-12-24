@@ -38,6 +38,13 @@ func (r *Router) Resolve(repoPath, relFile string, content []byte) (extractor.Ex
 	if pe, _, pok := PolicyDispatch(relFile, content); pok {
 		extExtractor, ok = pe, true // Kyverno and Gatekeeper files (LB-F134): resolveExtractor's decision
 	}
+	switch ext {
+	case ".gotmpl", ".gohtml", ".tmpl", ".html":
+		// A Go template (LP2-114), outside a chart's templates/: ingest's decision.
+		if ge, gok := r.goTemplateDispatch(relFile, content, DiskSiblingIndex(repoPath, relFile)); gok {
+			extExtractor, ok = ge, true
+		}
+	}
 	var idx *SiblingIndex
 	if ext == ".yml" || ext == ".yaml" {
 		idx = DiskSiblingIndex(repoPath, relFile) // the chart and role roots ingest read from Discover
@@ -110,7 +117,7 @@ func (r *Router) Resolve(repoPath, relFile string, content []byte) (extractor.Ex
 		extExtractor, _, ok = JSONSchemaDispatch(relFile, content) // a JSON Schema document: ingest's decision (LB-Q-json-schema)
 	}
 	if !ok {
-		extExtractor, ok = r.exts[ext]
+		extExtractor, ok = r.byExt(ext)
 	}
 	if !ok {
 		// A dialect that owns the extension only through match.sniff

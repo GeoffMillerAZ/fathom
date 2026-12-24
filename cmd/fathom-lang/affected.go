@@ -172,7 +172,7 @@ func affectedGo(ctx context.Context, root string, paths []string, out io.Writer)
 	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	limits := treeLimits(ctx)
-	answer, err := compose.AffectedGoPackages(ctx, repo, paths, affectedRoles(ctx, repo), compose.Limits{Entries: limits.entries, Bytes: limits.bytes})
+	answer, err := compose.AffectedGoPackages(ctx, repo, paths, affectedRoles(ctx, repo), compose.Limits{Entries: limits.entries, Files: limits.files, Bytes: limits.bytes})
 	if err != nil {
 		return inputUsage(err)
 	}
@@ -184,7 +184,7 @@ func affectedGo(ctx context.Context, root string, paths []string, out io.Writer)
 		return err
 	}
 	if len(answer.Unread) > 0 {
-		return fmt.Errorf("%s was not read; see stoppers", answer.Unread[0])
+		return fmt.Errorf("%s was not read; see skipped paths%s", answer.Unread[0], stoppedBy(ctx, answer.Skipped))
 	}
 	return treeReadExit(ctx, answer.Skipped, "graph tree read incomplete; see skipped paths")
 }

@@ -204,6 +204,8 @@ func NewRouter(opts ...Option) (out *Router, err error) {
 		return nil, fmt.Errorf("tsextract html: %w", err)
 	}
 	r.goTemplate = extractor.NewGoTemplateExtractor(html)
+	r.exts[".gotmpl"] = r.goTemplate
+	r.exts[".gohtml"] = r.goTemplate
 	r.exts[".html"] = html
 	r.exts[".htm"] = html
 
@@ -984,7 +986,7 @@ func (r *Router) resolveRoute(relPath string, content []byte, idx *SiblingIndex)
 			e, toolKind, ok = r.packDispatch(relPath, content)
 		}
 		if !ok {
-			e, ok = r.exts[ext]
+			e, ok = r.byExt(ext)
 		}
 		if !ok && r.pack == nil {
 			e, routeDialect, ok = r.sniffedRoute(relPath, content)

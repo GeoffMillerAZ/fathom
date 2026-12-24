@@ -48,6 +48,7 @@ const languagesDocPath = "../../docs/languages.md"
 // way the table's own rows are hand-maintained.
 var langRowHint = map[string]string{
 	"jinja":            "| Jinja2 |",
+	"go-template":      "| Go templates ",
 	"go":               "| Go ",
 	"cue":              "| CUE ",
 	"ts":               "| TypeScript ",

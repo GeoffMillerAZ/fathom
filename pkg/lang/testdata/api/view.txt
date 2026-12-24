@@ -2285,13 +2285,11 @@ type SymbolTrace struct {
     ListUnmeasured names the files of other code dialects, whose symbols it does
     not compare.
 
-func TraceMovedSymbols(old, new []FileResult) SymbolTrace
-    TraceMovedSymbols traces the symbols of old that their file in new no longer
-    declares. Each side is the reading of a whole tree, unread paths included.
-
 func TraceRenamedSymbols(old, new []FileResult) SymbolTrace
-    TraceRenamedSymbols traces moves, then the symbols gone from a file that the
-    same file declares under a new name. It needs the Src of the changed files.
+    TraceRenamedSymbols traces the symbols of old that their file in new no
+    longer declares: moves first, then the ones the same file declares under a
+    new name. Each side is the reading of a whole tree, unread paths included.
+    A rename needs the Src of the changed files.
 
 func (out *SymbolTrace) ListUnmeasured(delta DeltaResult, old, new []FileResult)
     ListUnmeasured names as unread, on each side that holds it, every file the

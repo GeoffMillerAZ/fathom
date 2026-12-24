@@ -87,7 +87,7 @@ func traceCase(t *testing.T, c seededCase) []move {
 		return view.ReadTree(t.Context(), files, view.TreeOptions{Workers: 1}).Files
 	}
 	var got []move
-	for _, m := range view.TraceMovedSymbols(read(c.Old), read(c.New)).Moved {
+	for _, m := range view.TraceRenamedSymbols(read(c.Old), read(c.New)).Moved {
 		got = append(got, move{m.From.Identity.Kind, m.From.Identity.Name, m.From.Path, m.To.Path})
 	}
 	return got
@@ -270,7 +270,7 @@ func TestStubHidesNoMove(t *testing.T) {
 		return view.ReadTree(t.Context(), files, view.TreeOptions{Workers: 1}).Files
 	}
 	stub := &fstest.MapFile{Data: []byte("def a(x: int) -> int: ...\n")}
-	got := view.TraceMovedSymbols(
+	got := view.TraceRenamedSymbols(
 		read(fstest.MapFS{"one.py": {Data: []byte(body)}, "s.pyi": stub}),
 		read(fstest.MapFS{"two.py": {Data: []byte(body)}, "s.pyi": stub}))
 	if len(got.Moved) != 1 || len(got.Unknown) != 0 || len(got.Unread) != 0 {

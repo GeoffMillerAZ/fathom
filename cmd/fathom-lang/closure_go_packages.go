@@ -48,7 +48,7 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 	defer cancel()
 	limits := treeLimits(ctx)
 	seeds := slices.Compact(slices.Sorted(slices.Values(flags.Args())))
-	reach, err := compose.ReverseGoPackages(ctx, repo, seeds, compose.Limits{Entries: limits.entries, Bytes: limits.bytes})
+	reach, err := compose.ReverseGoPackages(ctx, repo, seeds, compose.Limits{Entries: limits.entries, Files: limits.files, Bytes: limits.bytes})
 	if err != nil {
 		return inputUsage(err)
 	}
@@ -61,7 +61,7 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 	}
 	for _, s := range reach.Stoppers {
 		if s.Code == "unread-seed" {
-			return fmt.Errorf("%s was not read; see stoppers", s.Path)
+			return fmt.Errorf("%s was not read; see skipped paths%s", s.Path, stoppedBy(ctx, reach.Skipped))
 		}
 	}
 	return treeReadExit(ctx, reach.Skipped, "graph tree read incomplete; see skipped paths")

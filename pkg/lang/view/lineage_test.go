@@ -75,12 +75,12 @@ func TestTraceMovedSymbolsOnGeneratedTrees(t *testing.T) {
 					return map[string]string{"a/a" + ext: from + stay, "b/b" + ext: to + moved}
 				}
 				old := lineageTree(t, reader, before)
-				trace := view.TraceMovedSymbols(old, lineageTree(t, reader, after(decl)))
+				trace := view.TraceRenamedSymbols(old, lineageTree(t, reader, after(decl)))
 				if got := lineageVerdict(trace, name); got != "moved" || trace.Same != 1 || trace.Changed != 0 {
 					t.Fatalf("moved: %q %+v", got, trace)
 				}
 				first, _ := json.Marshal(trace)
-				again, _ := json.Marshal(view.TraceMovedSymbols(old, lineageTree(t, reader, after(decl))))
+				again, _ := json.Marshal(view.TraceRenamedSymbols(old, lineageTree(t, reader, after(decl))))
 				if string(first) != string(again) {
 					t.Fatalf("not byte-equal:\n%s\n%s", first, again)
 				}
@@ -95,7 +95,7 @@ func TestTraceMovedSymbolsOnGeneratedTrees(t *testing.T) {
 					"tie":             lineageTree(t, reader, second),
 					"unread-file":     unread,
 				} {
-					trace := view.TraceMovedSymbols(old, tree)
+					trace := view.TraceRenamedSymbols(old, tree)
 					if got := lineageVerdict(trace, name); got != want || len(trace.Moved) != 0 {
 						t.Fatalf("%s: got %q %+v", want, got, trace)
 					}
@@ -125,13 +125,13 @@ func TestTraceMovedSymbolsGaps(t *testing.T) {
 		"broken python": {lineageTree(t, reader, map[string]string{"x.py": "def broken(:\n"})[0], "moved"},
 	} {
 		tree := append(slices.Clone(moved), tc.extra)
-		if got := lineageVerdict(view.TraceMovedSymbols(old, tree), "F"); got != tc.want {
+		if got := lineageVerdict(view.TraceRenamedSymbols(old, tree), "F"); got != tc.want {
 			t.Errorf("%s: got %q, want %q", label, got, tc.want)
 		}
 	}
 
 	// A package change keeps the name. A declaration with no body is unknown.
-	trace := view.TraceMovedSymbols(
+	trace := view.TraceRenamedSymbols(
 		lineageTree(t, reader, map[string]string{"a/a.go": fn + "\nvar V int\n"}),
 		lineageTree(t, reader, map[string]string{"b/b.go": strings.Replace(fn, "package a", "package b", 1) + "\nvar V int\n"}))
 	if f, v := lineageVerdict(trace, "F"), lineageVerdict(trace, "V"); f != "moved" || v != "no-body" {
@@ -155,7 +155,7 @@ func TestListUnmeasuredNamesTheCodeFilesNotCompared(t *testing.T) {
 		"x.sh": file("f() { :; }\n"), "run": file("#!/bin/sh\n"),
 		"doc.md": file("b\n"), "c.yaml": file("a: 2\n"), "d.json": file("[]\n"), "g.go": file("package b\n"),
 	}
-	trace := view.TraceMovedSymbols(nil, nil)
+	trace := view.TraceRenamedSymbols(nil, nil)
 	script := []view.FileResult{{Path: "run", Result: lang.Result{Dialect: "bash"}}}
 	trace.ListUnmeasured(view.TreeDelta(t.Context(), old, tree, view.DeltaOptions{}), script, script)
 	var got []string

@@ -157,8 +157,8 @@ func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, ro
     Core is the Go files of the reached folders, and only the test files of a
     folder whose tests alone are reached. A stop written in a Go file widens to
     its folder and what reaches it, or to the tests of its folder when the file
-    is a test. Any other stop widens to every folder. Only Entries and Bytes of
-    limits apply.
+    is a test. Any other stop widens to every folder. Only Entries, Files and
+    Bytes of limits apply, and a zero Files is no file limit.
 
 type AffectedGoPackage struct {
 	Path       string `json:"path"`
@@ -297,7 +297,8 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
     tree root, and a file that is read or embedded and not imported. A module
     that takes another module of the tree at a required version does not read
     the tree folder, so that import is no arc. Complete is true when no stop is
-    left. Only Entries and Bytes of limits apply.
+    left. Only Entries, Files and Bytes of limits apply, and a zero Files is no
+    file limit.
 
 type GoPackageStop struct {
 	Code   string `json:"code"`

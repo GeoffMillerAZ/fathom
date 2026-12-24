@@ -141,7 +141,8 @@ type goCandidate struct{ code, to string }
 // tree root, and a file that is read or embedded and not imported. A module
 // that takes another module of the tree at a required version does not read the
 // tree folder, so that import is no arc. Complete is true when no stop is
-// left. Only Entries and Bytes of limits apply.
+// left. Only Entries, Files and Bytes of limits apply, and a zero Files is no
+// file limit.
 func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limits Limits) (GoPackageReach, error) {
 	for _, seed := range seeds {
 		if !validTreePath(seed) || !strings.HasSuffix(seed, ".go") {
@@ -178,7 +179,7 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 		return GoPackageReach{}, err
 	}
 	q := t.query(lib, tests)
-	out := GoPackageReach{Packages: []GoPackageNode{}, Arcs: q.arcs, Stoppers: q.stops, FilesRead: t.filesRead, Skipped: skipped}
+	out := GoPackageReach{Packages: []GoPackageNode{}, Arcs: q.arcs, Stoppers: q.stops, FilesRead: t.filesRead, Skipped: t.skipped}
 	for _, seed := range unread {
 		out.Stoppers = append(out.Stoppers, newGoStop(goStopSeed, seed, 0, ""))
 	}
@@ -216,6 +217,7 @@ func sortGoStops(stops []GoPackageStop) []GoPackageStop {
 
 // goTree is one reading of a tree, which any number of queries share.
 type goTree struct {
+	skipped   []view.TreeSkip // the inventory skips and the files not read
 	g         *goReverse
 	imports   map[string][]GoPackageArc // by target folder
 	maybes    []goMaybe
@@ -239,16 +241,39 @@ func readGoTree(ctx context.Context, repo *os.Root, paths []string, skipped []vi
 	stop := func(code, file string, line int, to string) {
 		t.stops = append(t.stops, newGoStop(code, file, line, to))
 	}
-	var budget = limits.Bytes
+	// Each file that is not read is listed as skipped, with the limit that
+	// stopped it.
+	t.skipped = slices.Clone(skipped)
+	budget, reads := limits.Bytes, 0
 	read := func(name string) ([]byte, bool) {
-		if ctx.Err() != nil || !validTreePath(name) {
+		var data []byte
+		var reason string
+		switch {
+		case ctx.Err() != nil:
+			reason = treeContextReason(ctx)
+		case limits.Files > 0 && reads >= limits.Files:
+			reason = "file-limit"
+		case !validTreePath(name):
+			reason = "unreadable"
+		default:
+			var err error
+			switch data, err = goReadFile(repo, name, budget); {
+			case errors.Is(err, errGoByteLimit):
+				reason = "byte-limit"
+			case err != nil:
+				reason = "unreadable"
+			}
+		}
+		if reason != "" {
+			t.skipped = append(t.skipped, view.TreeSkip{Path: name, Reason: reason})
 			return nil, false
 		}
-		data, err := goReadFile(repo, name, budget)
+		reads++
 		budget -= int64(len(data))
-		return data, err == nil
+		return data, true
 	}
-	if propagates {
+	// A limit that stopped the whole inventory stops any answer.
+	if propagates || len(paths) == 0 {
 		for _, s := range skipped {
 			base := path.Base(s.Path)
 			switch {
@@ -338,6 +363,9 @@ func readGoTree(ctx context.Context, repo *os.Root, paths []string, skipped []vi
 		}
 	}
 
+	slices.SortFunc(t.skipped, func(a, b view.TreeSkip) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
+	})
 	return t, nil
 }
 
@@ -399,6 +427,8 @@ func (t *goTree) query(lib, tests map[string]bool) goQuery {
 	return q
 }
 
+var errGoByteLimit = errors.New("byte limit")
+
 func goReadFile(repo *os.Root, name string, limit int64) ([]byte, error) {
 	f, err := repo.Open(filepath.FromSlash(name))
 	if err != nil {
@@ -407,7 +437,7 @@ func goReadFile(repo *os.Root, name string, limit int64) ([]byte, error) {
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err == nil && int64(len(data)) > limit {
-		return nil, errors.New("byte limit")
+		return nil, errGoByteLimit
 	}
 	return data, err
 }

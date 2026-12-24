@@ -27,3 +27,14 @@ func (r *Router) goTemplateDispatch(relPath string, content []byte, idx *Sibling
 	}
 	return r.goTemplate, true
 }
+
+// byExt is the extractor of an extension. .gotmpl and .gohtml are in the table
+// for the language registry. One that goTemplateDispatch refused is a Helm
+// chart's, so the table does not give it to this reader.
+func (r *Router) byExt(ext string) (extractor.Extractor, bool) {
+	e, ok := r.exts[ext]
+	if ok && e == r.goTemplate {
+		return nil, false
+	}
+	return e, ok
+}

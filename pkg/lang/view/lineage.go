@@ -129,15 +129,10 @@ type traceSide struct {
 	holders map[traceTokens][]traceSymbol
 }
 
-// TraceMovedSymbols traces the symbols of old that their file in new no longer
-// declares. Each side is the reading of a whole tree, unread paths included.
-func TraceMovedSymbols(old, new []FileResult) SymbolTrace {
-	out, _, _ := traceMoved(old, new)
-	return out
-}
-
-// TraceRenamedSymbols traces moves, then the symbols gone from a file that the
-// same file declares under a new name. It needs the Src of the changed files.
+// TraceRenamedSymbols traces the symbols of old that their file in new no
+// longer declares: moves first, then the ones the same file declares under a new
+// name. Each side is the reading of a whole tree, unread paths included. A
+// rename needs the Src of the changed files.
 func TraceRenamedSymbols(old, new []FileResult) SymbolTrace {
 	out, before, after := traceMoved(old, new)
 	out.traceRenames(before, after, old, new)
