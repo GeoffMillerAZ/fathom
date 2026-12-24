@@ -99,6 +99,8 @@ type CommandsReport struct {
 	NotRead   []UnreadCommandFile `json:"not_read"`
 	FilesRead int                 `json:"files_read"`
 	Skipped   []TreeSkip          `json:"skipped"`
+	// tasks are the read task definitions, for ChangedTasks.
+	tasks []taskBody
 }
 
 // taskfileNames is go-task's search order for the Taskfile of a directory.
@@ -304,6 +306,7 @@ func readCommandTree(ctx context.Context, fsys fs.FS, opts TreeOptions, also fun
 			cmp.Compare(a.Line, b.Line), cmp.Compare(a.Namespace, b.Namespace))
 	})
 	source.ctx = context.WithoutCancel(ctx)
+	report.tasks = source.tasks
 	return report, source
 }
 

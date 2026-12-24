@@ -6,6 +6,11 @@ import (
 	"errors"
 	"flag"
 	"io"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -22,11 +27,14 @@ type commandsDocument struct {
 	Calls     *[]view.CommandCall      `json:"calls,omitempty"`
 	CallGaps  *[]view.CommandGap       `json:"call_gaps,omitempty"`
 	Unmatched *[]view.UnmatchedCommand `json:"unmatched,omitempty"`
+	// The changed tasks are present with -changed.
+	Changed   *[]view.TaskChange  `json:"changed,omitempty"`
+	AlwaysRun *[]view.CommandTask `json:"always_run,omitempty"`
 }
 
 var _ = registerVerb(verbRecord{
 	Name:        "commands",
-	Usage:       "  fathom-lang commands [-root DIR] [-calls]",
+	Usage:       "  fathom-lang commands [-root DIR] [-calls] [-changed PATH]...",
 	Schemas:     []string{"commands"},
 	Provisional: true,
 	Run:         cmdCommands,
@@ -39,6 +47,15 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	calls := flags.Bool("calls", false, "also say which command each CI step, package script, task, lefthook command, shell script and instruction file runs; "+
 		"a file with no extension is read only under .githooks, .husky, .lefthook, scripts or bin with a sh or bash shebang. "+
 		"Of Markdown only AGENTS.md, CLAUDE.md, GEMINI.md, README.md, CONTRIBUTING.md and agent rule files are read")
+	var changed []string
+	flags.Func("changed", "also say which tasks have this changed file in their sources; "+
+		"a path relative to the root, which need not exist. Repeat it for more files", func(value string) error {
+		if !utf8.ValidString(value) || !filepath.IsLocal(value) || slices.Contains(strings.Split(value, "/"), "..") || path.Clean(value) == "." {
+			return errors.New("needs a file path inside the root, with no \"..\"")
+		}
+		changed = append(changed, path.Clean(value))
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -68,6 +85,10 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	document.SchemaVersion, document.KindsRead, document.Files = schemaVersion, report.KindsRead, report.Files
 	document.Commands, document.NotRead, document.FilesRead = report.Commands, report.NotRead, report.FilesRead
 	document.Skipped = treeSkipDisplay(report.Skipped)
+	if len(changed) != 0 {
+		tasks := report.ChangedTasks(changed)
+		document.Changed, document.AlwaysRun = &tasks.Changed, &tasks.AlwaysRun
+	}
 	encoder := json.NewEncoder(out)
 	encoder.SetIndent("", "  ")
 	if err := encoder.Encode(document); err != nil {

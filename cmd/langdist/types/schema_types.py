@@ -865,8 +865,10 @@ Closure_Stopper = TypedDict("Closure_Stopper", {
 })
 
 Commands = TypedDict("Commands", {
+    "always_run": NotRequired[List["Commands_Task"]],
     "call_gaps": NotRequired[List["Commands_Gap"]],
     "calls": NotRequired[List["Commands_Call"]],
+    "changed": NotRequired[List["Commands_TaskChange"]],
     "commands": List["Commands_Command"],
     "files": List["Commands_File"],
     "files_read": int,
@@ -941,6 +943,24 @@ Commands_Skip = TypedDict("Commands_Skip", {
     "path_bytes": NotRequired[str],
     "reason": str,
     "subtree": NotRequired[bool],
+})
+
+Commands_Task = TypedDict("Commands_Task", {
+    "entry": str,
+    "file": str,
+    "line": int,
+    "name": NotRequired[str],
+})
+
+Commands_TaskChange = TypedDict("Commands_TaskChange", {
+    "entry": str,
+    "file": str,
+    "line": int,
+    "name": NotRequired[str],
+    "path": NotRequired[str],
+    "pattern_line": NotRequired[int],
+    "reason": NotRequired[Literal["folder-outside-root", "gitignore", "partial-taskfile", "pattern-not-read", "pattern-outside-root", "templated-folder", "templated-pattern"]],
+    "status": Literal["affected", "unknown"],
 })
 
 Commands_Unmatched = TypedDict("Commands_Unmatched", {

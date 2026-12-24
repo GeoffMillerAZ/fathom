@@ -41,6 +41,20 @@ func TestCommandsVerb(t *testing.T) {
 	if err := validator(t, "commands")([]byte(out)); err != nil {
 		t.Fatal(err)
 	}
+	write("Taskfile.yml", "tasks:\n  c: {sources: ['src/*.SECRETTEXT', 'src/*.go']}\n  d: echo SECRETTEXT\n")
+	out, stderr, code = runCmd(t, "commands", "-changed", "src/gone.go", "-changed", "x", "-root", root)
+	if code != 0 || strings.Contains(out, "SECRETTEXT") || !strings.Contains(out, `"status": "affected"`) ||
+		!strings.Contains(out, `"path": "src/gone.go"`) || !strings.Contains(out, `"always_run"`) {
+		t.Fatalf("exit %d: %s\n%s", code, stderr, out)
+	}
+	if err := validator(t, "commands")([]byte(out)); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"", ".", "..", "a/../b", "/a"} {
+		if _, _, code := runCmd(t, "commands", "-changed", path, "-root", root); code != 2 {
+			t.Errorf("-changed %q exits %d, want 2", path, code)
+		}
+	}
 	write("package.json", "{")
 	if _, _, code := runCmd(t, "commands", "-root", root); code != 1 {
 		t.Errorf("an unread command file exits %d, want 1", code)

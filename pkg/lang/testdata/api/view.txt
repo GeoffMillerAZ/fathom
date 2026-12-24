@@ -77,6 +77,12 @@ const (
     The places ReadCommandCalls reads calls from.
 
 const (
+	TaskAffected = "affected"
+	TaskUnknown  = "unknown"
+)
+    The statuses of a task whose sources a change may hold.
+
+const (
 	// TestsUnparsed is a side that was read and does not parse as Go.
 	TestsUnparsed = "parse-failed"
 	// TestsMoveUnread is an old side whose missing test may sit in a new
@@ -609,6 +615,22 @@ type CommandInclude struct {
 }
     CommandInclude is one Taskfile include that was read.
 
+type CommandTask struct {
+	Entry string `json:"entry"`
+	Name  string `json:"name,omitempty"`
+	File  string `json:"file"`
+	Line  int    `json:"line"`
+}
+    CommandTask places one task.
+
+type CommandTaskChanges struct {
+	Changed   []TaskChange  `json:"changed"`
+	AlwaysRun []CommandTask `json:"always_run"`
+}
+    CommandTaskChanges says which tasks a set of changed paths reaches. A task
+    in neither list has sources that hold none of the paths. AlwaysRun has the
+    tasks with no sources.
+
 type CommandsReport struct {
 	KindsRead []string            `json:"kinds_read"`
 	Files     []CommandFile       `json:"files"`
@@ -616,6 +638,8 @@ type CommandsReport struct {
 	NotRead   []UnreadCommandFile `json:"not_read"`
 	FilesRead int                 `json:"files_read"`
 	Skipped   []TreeSkip          `json:"skipped"`
+
+	// Has unexported fields.
 }
     CommandsReport lists the commands a tree declares.
 
@@ -624,6 +648,10 @@ func ReadCommands(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandsRep
     and Makefiles in a bounded tree. It runs nothing and returns no command
     text. Installed packages under node_modules are not declarations of the
     tree. The tree uses the same inventory, time and data bounds as ReadTree.
+
+func (r CommandsReport) ChangedTasks(paths []string) CommandTaskChanges
+    ChangedTasks matches changed paths, relative to the tree root, against the
+    sources of every read task. A path need not exist.
 
 type DeclaredVersion struct {
 	Dialects   []string `json:"dialects"`
@@ -2284,6 +2312,16 @@ type SymbolUnread struct {
 	Reason string `json:"reason"`
 }
     SymbolUnread is a path of one side, "old" or "new", that was not read.
+
+type TaskChange struct {
+	CommandTask
+	Status      string `json:"status"`
+	Reason      string `json:"reason,omitempty"`
+	Path        string `json:"path,omitempty"`
+	PatternLine int    `json:"pattern_line,omitempty"`
+}
+    TaskChange is a task that a change reaches or may reach. Path is one changed
+    path and PatternLine the line of the pattern that decides or blocks it.
 
 type TestAssertions struct {
 	TestPosition

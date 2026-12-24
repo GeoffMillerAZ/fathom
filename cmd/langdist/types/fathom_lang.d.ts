@@ -862,8 +862,10 @@ export interface Closure_Stopper {
 }
 
 export interface Commands {
+  "always_run"?: Commands_Task[];
   "call_gaps"?: Commands_Gap[];
   "calls"?: Commands_Call[];
+  "changed"?: Commands_TaskChange[];
   "commands": Commands_Command[];
   "files": Commands_File[];
   "files_read": number;
@@ -938,6 +940,24 @@ export interface Commands_Skip {
   "path_bytes"?: string;
   "reason": string;
   "subtree"?: boolean;
+}
+
+export interface Commands_Task {
+  "entry": string;
+  "file": string;
+  "line": number;
+  "name"?: string;
+}
+
+export interface Commands_TaskChange {
+  "entry": string;
+  "file": string;
+  "line": number;
+  "name"?: string;
+  "path"?: string;
+  "pattern_line"?: number;
+  "reason"?: "folder-outside-root" | "gitignore" | "partial-taskfile" | "pattern-not-read" | "pattern-outside-root" | "templated-folder" | "templated-pattern";
+  "status": "affected" | "unknown";
 }
 
 export interface Commands_Unmatched {

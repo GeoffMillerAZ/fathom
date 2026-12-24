@@ -59,6 +59,20 @@
         "$ref": "#/$defs/Gap"
       }
     },
+    "changed": {
+      "type": "array",
+      "description": "With -changed: the tasks whose sources hold a changed path, or may. A task with sources that is absent here holds none of them.",
+      "items": {
+        "$ref": "#/$defs/TaskChange"
+      }
+    },
+    "always_run": {
+      "type": "array",
+      "description": "With -changed: the tasks with no sources, which no file change skips. A status check can still skip one.",
+      "items": {
+        "$ref": "#/$defs/Task"
+      }
+    },
     "unmatched": {
       "type": "array",
       "items": {
@@ -404,6 +418,86 @@
         "entry",
         "file",
         "line"
+      ],
+      "additionalProperties": false
+    },
+    "Task": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "entry",
+        "file",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "TaskChange": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "affected",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "folder-outside-root",
+            "gitignore",
+            "partial-taskfile",
+            "pattern-not-read",
+            "pattern-outside-root",
+            "templated-folder",
+            "templated-pattern"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pattern_line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "entry",
+        "file",
+        "line",
+        "status"
       ],
       "additionalProperties": false
     }
