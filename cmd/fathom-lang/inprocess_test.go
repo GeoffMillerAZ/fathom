@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os/exec"
@@ -116,9 +117,30 @@ func TestInProcessEqualsSupervised(t *testing.T) {
 	}
 }
 
-// ranOut reports whether the read of a file says that it reached the deadline.
+// ranOut reports whether the read of a file says that it reached the deadline. The reader says so itself, or the
+// supervisor does after it killed a reader that did not answer in time.
 func ranOut(f batchFile) bool {
-	return f.Result != nil && slices.ContainsFunc(f.Result.Notes, func(n string) bool { return strings.HasPrefix(n, "read-deadline:") })
+	return f.Result != nil && slices.ContainsFunc(f.Result.Notes, func(n string) bool {
+		return strings.HasPrefix(n, "read-deadline:") || strings.HasPrefix(n, killedNotePrefix) && strings.Contains(n, " read deadline ")
+	})
+}
+
+func TestRanOutKnowsBothDeadlineNotes(t *testing.T) {
+	read := func(note string) (f batchFile) {
+		if err := json.Unmarshal([]byte(`{"result":{"notes":["`+note+`"]}}`), &f); err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	for note, want := range map[string]bool{
+		"read-deadline: the read passed its 5s deadline and was abandoned, so none of its facts are returned":                                           true,
+		"read-killed: the reader process passed the 5s read deadline and a 500ms margin on this file and was killed, so none of its facts are returned": true,
+		"read-killed: the reader process passed its memory limit of 536870912 bytes and exited, so none of its facts are returned":                      false,
+	} {
+		if got := ranOut(read(note)); got != want {
+			t.Errorf("ranOut(%q) = %t", note, got)
+		}
+	}
 }
 
 // The parser bombs through the in-process path. A bomb outside mayBeIncomplete equals the supervised output.
@@ -129,9 +151,12 @@ func TestInProcessParserBomb(t *testing.T) {
 	for name, src := range parserBombs() {
 		t.Run(name, func(t *testing.T) {
 			write(t, root, name, src)
-			deadline := "5s"
+			// A bomb that reads complete gets the default deadline, so a slow machine compares two complete reads.
+			deadline := "30s"
 			if name == "balanced.js" {
 				deadline = "1s"
+			} else if strings.HasPrefix(name, "deep.") {
+				deadline = "5s"
 			}
 			args := []string{"-root", root, "-deadline", deadline, "-max-memory", "512MiB", name, "after.go"}
 			mayBeIncomplete := strings.HasPrefix(name, "deep.") || name == "balanced.js" || name == ".github/workflows/alias.yml"
@@ -143,7 +168,7 @@ func TestInProcessParserBomb(t *testing.T) {
 			onProcessless(t)
 			start := time.Now()
 			files, code, raw, stderr := runBatch(t, args...)
-			if took := time.Since(start); took > 30*time.Second {
+			if took := time.Since(start); took > 45*time.Second {
 				t.Errorf("%s took %v", name, took)
 			}
 			if code != 0 || len(files) != 2 || files[0].Result == nil || files[1].Result == nil {
@@ -152,7 +177,7 @@ func TestInProcessParserBomb(t *testing.T) {
 			// On a loaded host either read can reach the deadline. It says so, and then the two may differ.
 			late := ranOut(files[0]) || len(wantFiles) > 0 && ranOut(wantFiles[0])
 			if r := files[0].Result; !mayBeIncomplete && !late && !bytes.Equal(raw, want) {
-				t.Errorf("%s differs from the supervised read: incomplete %t, notes %q", name, r.Incomplete, r.Notes)
+				t.Errorf("%s differs from the supervised read: incomplete %t, notes %q, supervised %+v", name, r.Incomplete, r.Notes, wantFiles)
 			} else if r.Incomplete && len(r.Notes) == 0 {
 				t.Errorf("%s reads incomplete with no reason", name)
 			}

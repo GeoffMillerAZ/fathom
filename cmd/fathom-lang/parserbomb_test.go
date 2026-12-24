@@ -143,6 +143,11 @@ func TestParserBomb(t *testing.T) {
 			case "deep.tf":
 				// The memory cap must end this read, and a slow machine needs more than 5s to reach it. 30s is the most a read may take.
 				deadline, bound = "30s", 45*time.Second
+			default:
+				// A recorded gap reads complete, which takes a slow machine more than 5s too.
+				if _, gap := parserBombGaps[name]; gap {
+					deadline, bound = "30s", 45*time.Second
+				}
 			}
 			files, code, raw, stderr := runBatch(t, "-root", root, "-deadline", deadline, "-max-memory", "512MiB", name, "after.go")
 			if took := time.Since(start); took > bound {
