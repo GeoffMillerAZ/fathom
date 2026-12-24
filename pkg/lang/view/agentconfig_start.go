@@ -524,6 +524,9 @@ func fileStart(fsys fs.FS, cwd any, target string, rooted, resolved bool) MCPSta
 	if !fs.ValidPath(name) {
 		return unknown("outside-the-tree")
 	}
+	if linkedOutside(fsys, name) {
+		return unknown("outside-the-tree")
+	}
 	switch _, err := fs.Stat(fsys, name); {
 	case err == nil:
 		return MCPStart{Kind: "file", File: "present"}

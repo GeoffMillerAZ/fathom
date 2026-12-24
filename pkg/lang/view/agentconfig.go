@@ -8,6 +8,8 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -111,6 +113,9 @@ func ReadMCPServers(fsys fs.FS) []MCPFile {
 }
 
 func readMCPFile(fsys fs.FS, name string) ([]byte, string) {
+	if linkedOutside(fsys, name) {
+		return nil, "unreadable"
+	}
 	info, err := fs.Stat(fsys, name)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -132,7 +137,40 @@ func readMCPFile(fsys fs.FS, name string) ([]byte, string) {
 	if len(src) > MaxMCPConfigBytes {
 		return nil, "too-large"
 	}
-	return bytes.TrimPrefix(src, []byte("\ufeff")), ""
+	return withoutByteOrderMark(src), ""
+}
+
+// linkedOutside says whether a link on the way to name leads out of fsys. An absolute target and a chain
+// too long to follow count as out. A file system that cannot read links shows none.
+func linkedOutside(fsys fs.FS, name string) bool {
+	// done holds no link, so ".." from it is its parent.
+	done, rest := ".", strings.Split(name, "/")
+	for links := 0; len(rest) > 0; {
+		part := rest[0]
+		rest = rest[1:]
+		if part == ".." {
+			if done == "." {
+				return true
+			}
+			done = path.Dir(done)
+			continue
+		}
+		at := path.Join(done, part)
+		info, err := fs.Lstat(fsys, at)
+		if err != nil {
+			return false
+		}
+		if info.Mode()&fs.ModeSymlink == 0 {
+			done = at
+			continue
+		}
+		target, err := fs.ReadLink(fsys, at)
+		if links++; err != nil || links > 40 || filepath.IsAbs(target) {
+			return true
+		}
+		rest = append(strings.Split(filepath.ToSlash(target), "/"), rest...)
+	}
+	return false
 }
 
 // mcpEntry is one server's written value and the line of its name.

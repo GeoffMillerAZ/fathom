@@ -77,7 +77,13 @@ func ReadOpenCommands(fsys fs.FS) []OpenFile {
 	read(".claude/settings.json", readHooks)
 	read(".devcontainer.json", readDevcontainer)
 	read(".devcontainer/devcontainer.json", readDevcontainer)
-	folders, err := fs.ReadDir(fsys, ".devcontainer")
+	var folders []fs.DirEntry
+	var err error
+	if linkedOutside(fsys, ".devcontainer") {
+		err = fs.ErrPermission
+	} else {
+		folders, err = fs.ReadDir(fsys, ".devcontainer")
+	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		out = append(out, OpenFile{Path: ".devcontainer", Status: "unknown", Reason: "unreadable"})
 	}
@@ -85,7 +91,9 @@ func ReadOpenCommands(fsys fs.FS) []OpenFile {
 		if folder.IsDir() || folder.Type()&fs.ModeSymlink != 0 {
 			name := path.Join(".devcontainer", folder.Name(), "devcontainer.json")
 			// A link to a file has nothing under it.
-			if info, err := fs.Stat(fsys, path.Dir(name)); err != nil || info.IsDir() {
+			if linkedOutside(fsys, path.Dir(name)) {
+				read(name, readDevcontainer)
+			} else if info, err := fs.Stat(fsys, path.Dir(name)); err != nil || info.IsDir() {
 				read(name, readDevcontainer)
 			}
 		}

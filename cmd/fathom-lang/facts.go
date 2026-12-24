@@ -172,6 +172,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 }
 
 func readFactsDependencies(ctx context.Context, reader *deps.Reader, repo fs.FS, inputs []deps.Input) ([]deps.FileDeps, []linkSkip) {
+	repo = view.WithoutByteOrderMarks(repo)
 	files, err := reader.ReadFiles(ctx, repo, inputs)
 	var stops []linkSkip
 	if errors.Is(err, deps.ErrInput) {

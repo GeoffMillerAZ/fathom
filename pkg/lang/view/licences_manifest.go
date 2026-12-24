@@ -87,6 +87,7 @@ type manifestSource struct {
 }
 
 func readManifestSource(name string, source []byte) *manifestSource {
+	source = withoutByteOrderMark(source)
 	switch path.Base(name) {
 	case "package.json":
 		read := readPackageJSONLicence(source)
@@ -128,7 +129,6 @@ func readManifestSource(name string, source []byte) *manifestSource {
 }
 
 func readPackageJSONLicence(source []byte) ManifestLicence {
-	source = bytes.TrimPrefix(source, []byte("\xef\xbb\xbf"))
 	var fields map[string]any
 	if json.Unmarshal(source, &fields) != nil || fields == nil {
 		return ManifestLicence{State: LicenceUnknown, Reason: "syntax-error"}
@@ -279,9 +279,34 @@ func matchesPattern(root, dir string, list any) bool {
 	entries, _ := list.([]any)
 	return slices.ContainsFunc(entries, func(entry any) bool {
 		text, ok := entry.(string)
-		matched, _ := path.Match(path.Join(root, text), dir)
-		return ok && matched
+		return ok && matchSegments(strings.Split(path.Join(root, text), "/"), strings.Split(dir, "/"))
 	})
+}
+
+// matchSegments matches as path.Match does, segment by segment. A "**" segment stands for any number of
+// directories, and for at least one when it ends the pattern.
+func matchSegments(pattern, dir []string) bool {
+	for len(pattern) > 0 && pattern[0] != "**" {
+		if len(dir) == 0 {
+			return false
+		}
+		if matched, _ := path.Match(pattern[0], dir[0]); !matched {
+			return false
+		}
+		pattern, dir = pattern[1:], dir[1:]
+	}
+	if len(pattern) == 0 {
+		return len(dir) == 0
+	}
+	if len(pattern) == 1 {
+		return len(dir) > 0
+	}
+	for i := range dir {
+		if matchSegments(pattern[1:], dir[i:]) {
+			return true
+		}
+	}
+	return false
 }
 
 // appendPathDependencies collects the directories that any dependencies table of a manifest points to.

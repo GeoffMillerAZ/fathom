@@ -403,6 +403,19 @@ func UnfitSyntax(r lang.Result) bool
     holds was read. A Result decoded from JSON written before the count existed,
     or built by hand without it, reads false.
 
+func WithoutByteOrderMark(name string, src []byte) []byte
+    WithoutByteOrderMark returns the bytes of the file at name without a leading
+    UTF-8 byte order mark, so the mark changes no answer. Line numbers do not
+    move. The Go tool refuses the mark in go.mod and go.work, so those keep it.
+
+    Provisional: see the package comment.
+
+func WithoutByteOrderMarks(fsys fs.FS) fs.FS
+    WithoutByteOrderMarks is fsys with each file read as WithoutByteOrderMark
+    returns it, for a reader that opens the files itself.
+
+    Provisional: see the package comment.
+
 func WriteJSONLines(w io.Writer, rows []Row) error
     WriteJSONLines writes each row as its MarshalJSON line followed by a
     newline: JSON Lines. It is what fathom-lang extract -rows prints.

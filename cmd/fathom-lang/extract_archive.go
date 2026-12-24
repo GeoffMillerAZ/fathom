@@ -4,6 +4,10 @@ package main
 // extracted to disk, as the JSON Lines stream of pkg/lang/supervise.
 
 import (
+	"archive/tar"
+	"bufio"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -106,7 +110,68 @@ func openTarball(path string, maxBytes int64) (*supervise.Archive, error) {
 		return nil, err
 	}
 	defer f.Close()
-	return supervise.OpenArchive(f, supervise.ArchiveLimits{Bytes: maxBytes})
+	// The end check reads the bytes again. A pipe cannot, so it is held in memory, up to the headers and
+	// padding a tarball of maxBytes can need.
+	var src io.ReadSeeker = f
+	if info, err := f.Stat(); err != nil {
+		return nil, err
+	} else if !info.Mode().IsRegular() {
+		limit := maxBytes + 1<<28
+		held, err := io.ReadAll(io.LimitReader(f, limit+1))
+		if err != nil {
+			return nil, err
+		}
+		if int64(len(held)) > limit {
+			return nil, &supervise.ArchiveError{Reason: "too-large"}
+		}
+		src = bytes.NewReader(held)
+	}
+	tree, err := supervise.OpenArchive(src, supervise.ArchiveLimits{Bytes: maxBytes})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := src.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	if err := checkArchiveEnd(src); err != nil {
+		return nil, err
+	}
+	return tree, nil
+}
+
+// checkArchiveEnd refuses a tarball that holds anything but padding after its end marker, such as a second
+// archive joined to it. OpenArchive stops at the marker and would drop it.
+func checkArchiveEnd(r io.Reader) error {
+	br := bufio.NewReader(r)
+	var src io.Reader = br
+	if magic, _ := br.Peek(2); bytes.Equal(magic, []byte{0x1f, 0x8b}) {
+		z, err := gzip.NewReader(br)
+		if err != nil {
+			return &supervise.ArchiveError{Reason: "malformed"}
+		}
+		src = z
+	}
+	tr := tar.NewReader(src)
+	for {
+		if _, err := tr.Next(); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil && !errors.Is(err, tar.ErrInsecurePath) {
+			return &supervise.ArchiveError{Reason: "malformed"}
+		}
+	}
+	buf := make([]byte, 32<<10)
+	for {
+		n, err := src.Read(buf)
+		if len(bytes.TrimLeft(buf[:n], "\x00")) > 0 {
+			return &supervise.ArchiveError{Reason: "data-after-end"}
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return &supervise.ArchiveError{Reason: "malformed"}
+		}
+	}
 }
 
 // runArchiveChild reads the files sent to it, each a lang.File whose siblings came once in the header.
@@ -125,6 +190,7 @@ func runArchiveChild(ctx context.Context, cfg readConfig, memory uint64, in io.R
 				beforeRead(f.Path)
 			}
 			f.Siblings = hdr.Siblings
+			f.Src = markless(f.Path, f.Src)
 			got, err := r.Extract(ctx, f)
 			if err != nil {
 				if ctx.Err() != nil {

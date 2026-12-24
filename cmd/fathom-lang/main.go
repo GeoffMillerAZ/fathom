@@ -875,7 +875,7 @@ func readLoaded(ctx context.Context, r fileReader, rootAbs string, sibs []string
 
 // extractSource reads the bytes of one file. rootAbs is empty for bytes that are under no local directory.
 func extractSource(ctx context.Context, r fileReader, rootAbs, shown, classified string, src []byte, sibs []string) (fileResult, []byte, error) {
-	got, err := r.Extract(ctx, lang.File{Path: classified, Src: src, Siblings: sibs})
+	got, err := r.Extract(ctx, lang.File{Path: classified, Src: markless(classified, src), Siblings: sibs})
 	if err != nil {
 		if ctx.Err() != nil {
 			return fileResult{}, nil, fmt.Errorf("%s: %w", shown, err) // the run was cancelled: stop
@@ -886,6 +886,16 @@ func extractSource(ctx context.Context, r fileReader, rootAbs, shown, classified
 	discloseBazelFetches(shown, &got, src)
 	discloseRegoTypes(&got, src)
 	return fileResult{Path: shown, Result: &got}, src, nil
+}
+
+// markless drops the byte order mark of the files it breaks: Markdown, where it shows front matter as a
+// heading, and package.json, which it refuses. Other files keep it, so their byte offsets count on disk.
+func markless(name string, src []byte) []byte {
+	ext := strings.ToLower(filepath.Ext(name))
+	if ext == ".md" || ext == ".markdown" || ext == ".mdc" || filepath.Base(name) == "package.json" {
+		return view.WithoutByteOrderMark(name, src)
+	}
+	return src
 }
 
 // beforeRead is a test seam, nil in the command: it runs in the process that reads, with the path about to be read,

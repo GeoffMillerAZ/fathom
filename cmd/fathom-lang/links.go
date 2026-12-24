@@ -252,6 +252,7 @@ func readLoadedResult(ctx context.Context, load loadFile, name string, budget *l
 	case err != nil:
 		return nil, nil, "unreadable"
 	}
+	src = view.WithoutByteOrderMark(name, src)
 	request, err := json.Marshal(linkSource{Path: name, Src: src})
 	if err != nil {
 		return nil, nil, "unreadable"
