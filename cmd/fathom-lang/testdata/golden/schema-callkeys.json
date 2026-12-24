@@ -11,6 +11,7 @@
     "table": {
       "enum": [
         "env",
+        "routes",
         "caller"
       ]
     },
@@ -105,7 +106,12 @@
         },
         "key": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_.@~+/-]+$"
+          "pattern": "^[A-Za-z0-9_.@~+/{}$%:*,! -]+$"
+        },
+        "method": {
+          "type": "string",
+          "pattern": "^[A-Z]+$",
+          "description": "The HTTP method a literal route pattern writes. The key holds the whole pattern."
         },
         "range": {
           "$ref": "#/$defs/SourceRange"
@@ -132,8 +138,17 @@
       },
       "else": {
         "not": {
-          "required": [
-            "key"
+          "anyOf": [
+            {
+              "required": [
+                "key"
+              ]
+            },
+            {
+              "required": [
+                "method"
+              ]
+            }
           ]
         }
       }

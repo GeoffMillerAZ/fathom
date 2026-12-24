@@ -12,6 +12,8 @@ import (
 // readGoCallUses is the Go adapter. It reports each selector on a name the file does not declare,
 // and each bare name a dot import may provide. The parser resolves a name to its declaration by
 // scope, so a parameter or local that hides a package carries an object and is left out.
+// Handle and HandleFunc on any other value are reported as uses of http.ServeMux, unproven when
+// the file does not prove that type.
 func readGoCallUses(source []byte) ([]callUse, error) {
 	set := token.NewFileSet()
 	file, err := parser.ParseFile(set, "", source, 0)
@@ -35,6 +37,7 @@ func readGoCallUses(source []byte) ([]callUse, error) {
 		}
 	}
 
+	names := goHTTPNames{imports: imports, dots: dots}
 	var uses []callUse
 	// calls maps a callee expression to its call. A parent is visited before its callee.
 	calls := map[ast.Expr]*ast.CallExpr{}
@@ -85,6 +88,11 @@ func readGoCallUses(source []byte) ([]callUse, error) {
 		case *ast.SelectorExpr:
 			skip[n.Sel] = true
 			x, ok := ast.Unparen(n.X).(*ast.Ident)
+			// A package name that the file does not hide is not a receiver.
+			qualified := ok && x.Obj == nil && (imports[x.Name] != "" || x.Name == goImportName(httpModule)) //nolint:staticcheck // as below
+			if !qualified && (n.Sel.Name == "Handle" || n.Sel.Name == "HandleFunc") {
+				add(n, callUse{module: httpModule, member: muxType + "." + n.Sel.Name, unproven: !bindMuxReceiver(names, n.X)})
+			}
 			if !ok {
 				return true
 			}

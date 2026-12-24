@@ -36,6 +36,32 @@ func TestCallKeysVerb(t *testing.T) {
 	}
 }
 
+func TestCallKeysRoutes(t *testing.T) {
+	root := writeTree(t, map[string]string{
+		"m.go": "package m\n\nimport \"net/http\"\n\nfunc f(m *http.ServeMux, r router, p string) {\n" +
+			"\tm.HandleFunc(\"GET /a/{id}\", nil)\n\tm.Handle(p, nil)\n\tr.Handle(\"/zzother\", nil)\n}\n",
+		"m.ts": "app.get('/b');\n",
+	})
+	out, stderr, code := runCmd(t, "callkeys", "-table", "routes", "-root", root)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if err := validator(t, "callkeys")([]byte(out)); err != nil {
+		t.Fatal(err)
+	}
+	if again, _, _ := runCmd(t, "callkeys", "-table", "routes", "-root", root); again != out {
+		t.Fatal("output differs on rerun")
+	}
+	for _, want := range []string{`"key": "GET /a/{id}"`, `"method": "GET"`, `"class": "computed"`, `"class": "unresolved"`, `"reason": "unmeasured-dialect"`} {
+		if strings.Count(out, want) != 1 {
+			t.Errorf("want one %s in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "zzother") {
+		t.Errorf("a pattern of another router is printed: %s", out)
+	}
+}
+
 func TestCallKeysCallerTable(t *testing.T) {
 	root := writeTree(t, map[string]string{
 		"m.go": "package m\n\nimport \"os\"\n\nfunc f() { os.Getenv(\"PORT\") }\n",

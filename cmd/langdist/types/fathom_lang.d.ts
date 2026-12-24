@@ -496,14 +496,15 @@ export interface Callkeys {
   "schema_version": 1;
   "sites": Callkeys_Site[];
   "skipped": Callkeys_Skip[];
-  "table": "env" | "caller";
+  "table": "env" | "routes" | "caller";
   "table_digest"?: string;
 }
 
-// Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"required":["key"]}}
+// Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
 export interface Callkeys_Site {
   "class": "literal" | "computed" | "whole" | "withheld" | "unresolved";
   "key"?: string;
+  "method"?: string;
   "path": string;
   "range": Callkeys_SourceRange;
   "row": string;

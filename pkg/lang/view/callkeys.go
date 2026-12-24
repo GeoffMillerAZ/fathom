@@ -45,13 +45,18 @@ type callRow struct {
 //go:embed calltables/env.json
 var envCallTable []byte
 
+//go:embed calltables/routes.json
+var routesCallTable []byte
+
 // callUse is what a language adapter reports: one use of a member. Module is the module the file's
 // imports prove. It is empty when the written Receiver is bound by nothing in the file.
 type callUse struct {
 	module, receiver, member string
 	start, end               int
 	called                   bool
-	args                     []callArg
+	// unproven marks a use whose receiver the file does not prove to be of the member's type.
+	unproven bool
+	args     []callArg
 }
 
 type callArg struct {
@@ -72,11 +77,13 @@ type CallKeyCallee struct {
 
 // CallKeySite is one use of a table callee.
 type CallKeySite struct {
-	Path  string           `json:"path"`
-	Row   string           `json:"row"`
-	Class string           `json:"class"`
-	Key   string           `json:"key,omitempty"`
-	Range lang.SourceRange `json:"range"`
+	Path  string `json:"path"`
+	Row   string `json:"row"`
+	Class string `json:"class"`
+	Key   string `json:"key,omitempty"`
+	// Method is the HTTP method a literal route pattern writes. The key holds the whole pattern.
+	Method string           `json:"method,omitempty"`
+	Range  lang.SourceRange `json:"range"`
 }
 
 // CallKeyResult names what was looked for, every site found and every file not read. A key absent
@@ -93,14 +100,21 @@ type CallKeyResult struct {
 }
 
 // ReadCallKeys reads the call sites of one built-in table in a bounded tree. The env table reads Go,
-// Python, TypeScript and JavaScript environment reads. Files of other dialects are reported as skips. It fails only on an unknown table.
+// Python, TypeScript and JavaScript environment reads. The routes table reads the patterns that Go
+// registers on the net/http mux. Files of dialects the table has no row for are reported as skips.
+// It fails only on an unknown table.
 // Provisional.
 func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error) {
-	if table != "env" {
-		return CallKeyResult{}, fmt.Errorf("unknown call table %q: want env", table)
+	data := envCallTable
+	switch table {
+	case "env":
+	case "routes":
+		data = routesCallTable
+	default:
+		return CallKeyResult{}, fmt.Errorf("unknown call table %q: want env or routes", table)
 	}
 	var rows []callRow
-	if err := json.Unmarshal(envCallTable, &rows); err != nil {
+	if err := json.Unmarshal(data, &rows); err != nil {
 		return CallKeyResult{}, err
 	}
 	return readCallRows(ctx, fsys, table, rows, opts), nil
@@ -108,7 +122,16 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 
 func readCallRows(ctx context.Context, fsys fs.FS, table string, rows []callRow, opts TreeOptions) CallKeyResult {
 	skipFile := func(name string) string {
-		if ext := path.Ext(name); ext != ".go" && ext != ".py" && scriptGrammar(ext) == "" {
+		dialect := ""
+		switch ext := path.Ext(name); {
+		case ext == ".go":
+			dialect = "go"
+		case ext == ".py":
+			dialect = "python"
+		case scriptGrammar(ext) != "":
+			dialect = "script"
+		}
+		if !slices.ContainsFunc(rows, func(row callRow) bool { return row.Dialect == dialect }) {
 			return SkipUnmeasuredDialect
 		}
 		return ""
@@ -198,7 +221,7 @@ func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse
 			site := CallKeySite{Row: row.ID, Range: span}
 			arg, found := keyArgument(use.args, row)
 			switch {
-			case unbound:
+			case unbound || use.unproven:
 				site.Class = CallKeyUnresolved
 			case row.Form == "whole":
 				site.Class = CallKeyWhole
@@ -220,6 +243,9 @@ func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse
 				site.Class = CallKeyWithheld
 			default:
 				site.Class, site.Key = CallKeyLiteral, arg.value
+				if row.KeyForm == keyRoute {
+					site.Method, _ = splitRoute(arg.value)
+				}
 			}
 			sites = append(sites, site)
 		}
@@ -256,12 +282,21 @@ const (
 	keyIdentifier = "identifier"
 	keyDotted     = "dotted"
 	keyPath       = "path"
+	// keyRoute is a net/http pattern. Only a built-in table states it.
+	keyRoute = "route"
 )
 
 var (
 	variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	dottedName   = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
 	pathName     = regexp.MustCompile(`^[A-Za-z0-9_.@~+/-]+$`)
+	// An optional method, one space, an optional host and a path. An @, a ? or a = may bring a
+	// credential, so a pattern with one is not printed. Braces hold a Go name or a dollar sign.
+	routePattern = regexp.MustCompile(`^(?:[A-Z]+ )?[A-Za-z0-9_.:-]*/` +
+		`(?:[A-Za-z0-9_.~/$%:+*,!-]|\{(?:[A-Za-z_][A-Za-z0-9_]*(?:\.\.\.)?|\$)\})*$`)
+	// The path parts that are a word, a version or a wildcard with no digit. They say nothing about
+	// a secret. A wildcard with a digit is read with the rest, since separators can cut a secret.
+	plainRoutePart = regexp.MustCompile(`^(?:[a-z]+|v[0-9]+|\{[^{}0-9]*\})$`)
 	// The issued-token prefixes that are also valid variable names.
 	// A prefix needs its token's length, so npm_config_registry stays a name.
 	tokenName = regexp.MustCompile(`(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9]{22}_` +
@@ -275,7 +310,7 @@ var (
 func printableKey(key string) bool { return printableFormKey(keyIdentifier, key) }
 
 // printableFormKey reports whether a literal has the key form and no credential shape: no issued
-// token prefix and no generated run. A dotted or path key is also read with the separators that
+// token prefix and no generated run. A dotted, path or route key is also read with the separators that
 // base64 and base64url use taken out, because they cut a generated secret into short parts.
 func printableFormKey(form, key string) bool {
 	shape := variableName
@@ -284,19 +319,34 @@ func printableFormKey(form, key string) bool {
 		shape = dottedName
 	case keyPath:
 		shape = pathName
+	case keyRoute:
+		shape = routePattern
 	}
 	if !shape.MatchString(key) || tokenName.MatchString(key) || dashedTokenName.MatchString(key) {
 		return false
 	}
-	if slices.ContainsFunc(splitKey(key, "_.-/@~+"), generatedRun) {
+	if slices.ContainsFunc(splitKey(key, "_.-/@~+{}$%:*,! "), generatedRun) {
 		return false
 	}
-	if form != keyDotted && form != keyPath {
+	switch form {
+	case keyDotted, keyPath:
+	case keyRoute:
+		_, target := splitRoute(key)
+		key = strings.Join(slices.DeleteFunc(strings.Split(target, "/"), plainRoutePart.MatchString), "/")
+	default:
 		return true
 	}
 	return !slices.ContainsFunc(splitKey(key, ".@~"), func(run string) bool {
-		return generatedRun(strings.Join(splitKey(run, "_-/+"), ""))
+		return generatedRun(strings.Join(splitKey(run, "_-/+{}$%:*,!"), ""))
 	})
+}
+
+// splitRoute cuts a pattern at its first space into the method and the host with the path.
+func splitRoute(pattern string) (method, target string) {
+	if method, target, found := strings.Cut(pattern, " "); found {
+		return method, target
+	}
+	return "", pattern
 }
 
 func splitKey(key, separators string) []string {

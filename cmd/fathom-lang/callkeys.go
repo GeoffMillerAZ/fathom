@@ -12,7 +12,7 @@ import (
 
 var _ = registerVerb(verbRecord{
 	Name:        "callkeys",
-	Usage:       "  fathom-lang callkeys (-table env | -tables FILE) [-root DIR]",
+	Usage:       "  fathom-lang callkeys (-table env|routes | -tables FILE) [-root DIR]",
 	Run:         cmdCallKeys,
 	Schemas:     []string{"callkeys"},
 	Provisional: true,
@@ -34,13 +34,13 @@ type callKeysReport struct {
 func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("callkeys", flag.ContinueOnError)
 	root := flags.String("root", ".", "directory to read")
-	table := flags.String("table", "", "call table to read: env")
+	table := flags.String("table", "", "call table to read: env or routes")
 	file := flags.String("tables", "", "JSON file of a caller's call table")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	if flags.NArg() != 0 || (*table == "") == (*file == "") || *table != "" && *table != "env" {
-		return usageError{errors.New("callkeys needs -table env or -tables FILE and no other argument")}
+	if flags.NArg() != 0 || (*table == "") == (*file == "") || *table != "" && *table != "env" && *table != "routes" {
+		return usageError{errors.New("callkeys needs -table env, -table routes or -tables FILE and no other argument")}
 	}
 	var tables view.CallTables
 	if *file != "" {

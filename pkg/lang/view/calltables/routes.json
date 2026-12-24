@@ -1,0 +1,6 @@
+[
+  {"id": "go-http-handle", "family": "routes", "dialect": "go", "module": "net/http", "member": "Handle", "form": "key", "key_arg": 0, "key_form": "route"},
+  {"id": "go-http-handlefunc", "family": "routes", "dialect": "go", "module": "net/http", "member": "HandleFunc", "form": "key", "key_arg": 0, "key_form": "route"},
+  {"id": "go-http-servemux-handle", "family": "routes", "dialect": "go", "module": "net/http", "member": "ServeMux.Handle", "form": "key", "key_arg": 0, "key_form": "route"},
+  {"id": "go-http-servemux-handlefunc", "family": "routes", "dialect": "go", "module": "net/http", "member": "ServeMux.HandleFunc", "form": "key", "key_arg": 0, "key_form": "route"}
+]

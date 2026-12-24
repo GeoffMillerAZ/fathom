@@ -467,8 +467,9 @@ type CallKeyResult struct {
 func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error)
     ReadCallKeys reads the call sites of one built-in table in a bounded tree.
     The env table reads Go, Python, TypeScript and JavaScript environment reads.
-    Files of other dialects are reported as skips. It fails only on an unknown
-    table. Provisional.
+    The routes table reads the patterns that Go registers on the net/http mux.
+    Files of dialects the table has no row for are reported as skips. It fails
+    only on an unknown table. Provisional.
 
 func ReadCallKeysWithTables(ctx context.Context, fsys fs.FS, tables CallTables, opts TreeOptions) (CallKeyResult, error)
     ReadCallKeysWithTables reads the call sites of a caller's table in a bounded
@@ -476,11 +477,13 @@ func ReadCallKeysWithTables(ctx context.Context, fsys fs.FS, tables CallTables, 
     Provisional.
 
 type CallKeySite struct {
-	Path  string           `json:"path"`
-	Row   string           `json:"row"`
-	Class string           `json:"class"`
-	Key   string           `json:"key,omitempty"`
-	Range lang.SourceRange `json:"range"`
+	Path  string `json:"path"`
+	Row   string `json:"row"`
+	Class string `json:"class"`
+	Key   string `json:"key,omitempty"`
+	// Method is the HTTP method a literal route pattern writes. The key holds the whole pattern.
+	Method string           `json:"method,omitempty"`
+	Range  lang.SourceRange `json:"range"`
 }
     CallKeySite is one use of a table callee.
 

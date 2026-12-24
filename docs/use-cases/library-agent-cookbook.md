@@ -1142,6 +1142,16 @@ A fault in the file refuses the whole file with exit 2 and names the row and the
 
 **Unknown here.** A key that is absent is not proven unused. A `computed` site reads a key that is not written there, a `whole` site reads every key, a `withheld` site has a literal that is not a safe variable name and an `unresolved` site writes a name the file does not bind, rebinds or may take from a star import. A shadowed `process` and `globalThis.process.env` are also `unresolved`. A Python, TypeScript or JavaScript file with a syntax error keeps its sites and is also in `skipped`. `skipped` names the files that were not read. Reads through other functions or other languages are not looked for.
 
+## Which routes the Go code registers
+
+```sh recipe=callkeys-routes
+fathom-lang callkeys -table routes
+```
+
+Each site is a `Handle` or `HandleFunc` use in a Go file. A route is registered on the `net/http` package or on a value the file proves to be an `http.ServeMux`. The proof is a parameter, a variable, a local or a struct field whose type is written in the file, or a value taken from `http.NewServeMux()`. A `literal` site prints its pattern in `key`, and `method` when the pattern writes one. The span covers the whole call. The output validates against `fathom-lang schema callkeys`.
+
+**Unknown here.** An `unresolved` site is not a route. It has the same method name on a receiver the file does not prove, so it is another router or a mux that the file does not show. A field or variable of another file, a function result, an interface, an element, a promoted method, `new(http.ServeMux)` and `http.DefaultServeMux` all read `unresolved`. A `computed` site builds its pattern, and a named constant counts as computed. A `withheld` site has a literal that is not a plain pattern or looks like a credential. Other routers and other languages are not read, so a route that is absent is not proven missing.
+
 ## Whether your pinned schemas still hold
 
 ```sh recipe=schema-compat

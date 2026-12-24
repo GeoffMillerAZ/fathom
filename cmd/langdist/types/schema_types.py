@@ -499,14 +499,15 @@ Callkeys = TypedDict("Callkeys", {
     "schema_version": Literal[1],
     "sites": List["Callkeys_Site"],
     "skipped": List["Callkeys_Skip"],
-    "table": Literal["env", "caller"],
+    "table": Literal["env", "routes", "caller"],
     "table_digest": NotRequired[str],
 })
 
-# Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"required":["key"]}}
+# Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
 Callkeys_Site = TypedDict("Callkeys_Site", {
     "class": Literal["literal", "computed", "whole", "withheld", "unresolved"],
     "key": NotRequired[str],
+    "method": NotRequired[str],
     "path": str,
     "range": "Callkeys_SourceRange",
     "row": str,

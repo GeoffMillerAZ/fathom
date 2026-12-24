@@ -1,0 +1,7 @@
+[
+  {"subject": "build", "repository": "golang/build", "revision": "02c4775c1478317616e8a48a64052f46015811f1"},
+  {"subject": "chi", "repository": "go-chi/chi", "revision": "7a71d40988a63728d8a700c0667325ed29fd3933"},
+  {"subject": "mux", "repository": "gorilla/mux", "revision": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265"},
+  {"subject": "pkgsite", "repository": "golang/pkgsite", "revision": "f32d4cfe593b19075ab5183c10b9b2833c61e453"},
+  {"subject": "tailscale", "repository": "tailscale/tailscale", "revision": "71dd0c84df5ff1b85cbe07bf5bdcef1a51b48238"}
+]
