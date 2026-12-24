@@ -36,6 +36,7 @@ var cookbookVerbRecipes = map[string]string{
 	"commands":               "commands",
 	"segment":                "segment",
 	"align":                  "align",
+	"splice":                 "splice",
 	"treedelta":              "treedelta",
 	"schema":                 "schema",
 	"rows":                   "rows-sql-kit",

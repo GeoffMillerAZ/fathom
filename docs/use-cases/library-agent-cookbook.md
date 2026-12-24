@@ -1183,6 +1183,34 @@ Each entry is a `symbol` with its address or a `gap` named by the symbol it foll
 
 **Unknown here.** `status` is `unknown`, with `side:reason`, for a syntax error, a Python chained assignment with a target that is not a name, such as `o.x = B = y`, outside functions and classes, or another dialect. Then `entries` says nothing. Two entries that are not `both` can still conflict in behavior or in a text merge.
 
+## Merge one Go file by symbol
+
+`splice` (experimental) takes the base, ours and theirs of one Go file and prints the merged file, or refuses with one reason.
+
+```sh recipe=splice
+fathom-lang splice -path pkg/a.go pkg/a.go pkg/a.go pkg/a.go
+```
+
+It writes no file. Send stdout to a new file, and use that file only on exit 0. On exit 1 stdout is empty and stderr holds `splice refused: REASON at NAME`.
+
+Each symbol, import and gap comes from the side that changed it. Two new functions at one place are both kept, ours first, and so are two new imports. Line endings and the final newline follow the side that changed them.
+
+The reasons are a closed list:
+
+- `not-go`, `absent-side` and `unread`: the file is no Go file, a side is absent, or a side has a syntax error.
+- `package-changed`: a side changed the package name.
+- `changed-twice`, `added-twice` and `removed-and-changed`: both sides touched one symbol or import in different ways.
+- `gap-changed`: both sides changed the lines between two symbols, or both removed a symbol and left different comments around it.
+- `order-changed`: a side moved symbols past each other.
+- `import-conflict`: the merged imports do not fit each other or the code. Examples are one path under two names, one module at two major versions, and an import that one side removed and the other side uses.
+- `removed-and-used`: one side removed or replaced a name that the merged code still uses, or removed a type that got a new method.
+- `signature-changed`: one side changed the types of a function and the other side added a use of it.
+- `renamed-twice`: both sides put a different symbol in the place of one.
+- `constant-order`: both sides added a constant at one place under `iota`, so their order sets their values.
+- `result-does-not-parse`: the merged bytes are no Go file.
+
+**Unknown here.** `splice` reads one file. It does not see a name or a signature that the other side changed in another file. Build and test the merged tree before you keep it.
+
 ## Which files and tests a change may reach
 
 `affected` (provisional) takes the changed files and prints two lists. `core` is reached only through files that were read whole. `widened` is what the unread or partly read files add. Together they are the superset, so run the tests in both.

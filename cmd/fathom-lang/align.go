@@ -69,7 +69,7 @@ func readAlignSide(file string) ([]byte, error) {
 	}
 	limit := int64(lang.DefaultMaxFileBytes)
 	if !info.Mode().IsRegular() || info.Size() > limit {
-		return nil, fmt.Errorf("align reads a regular file of at most %d bytes", limit)
+		return nil, fmt.Errorf("a side is a regular file of at most %d bytes", limit)
 	}
 	src, err := os.ReadFile(file)
 	if err != nil {

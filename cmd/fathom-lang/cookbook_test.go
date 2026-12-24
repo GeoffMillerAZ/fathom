@@ -883,6 +883,11 @@ exit "$rc"
 			}
 		}},
 		"align": {0, "align", "json", nil},
+		"splice": {0, "", "", func(t *testing.T, out, _ string) {
+			if !strings.HasPrefix(out, "package ") {
+				t.Errorf("splice: %s", out)
+			}
+		}},
 		"interface": {0, "interface", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"partial": []`) {
 				t.Errorf("interface: %s", out)

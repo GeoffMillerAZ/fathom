@@ -78,6 +78,31 @@ const (
     view.DeltaRemoved and view.DeltaChanged.
 
 const (
+	SpliceMerged  = "merged"
+	SpliceRefused = "refused"
+)
+    The Status values of a Splice.
+
+const (
+	SpliceNotGo          = "not-go"                // the file is no Go file
+	SpliceAbsent         = "absent-side"           // a side does not hold the file
+	SpliceUnread         = "unread"                // align or go/parser could not read a side
+	SplicePackage        = "package-changed"       // a side changed the package name
+	SpliceRemovedChanged = "removed-and-changed"   // one side removed a symbol or import, the other changed it
+	SpliceChangedTwice   = "changed-twice"         // both sides changed a symbol or import, differently
+	SpliceAddedTwice     = "added-twice"           // both sides added one name, differently
+	SpliceGap            = "gap-changed"           // both sides changed the lines between two symbols
+	SpliceOrder          = "order-changed"         // a side moved symbols past each other
+	SpliceImport         = "import-conflict"       // the merged imports do not fit each other or the code
+	SpliceRemovedUsed    = "removed-and-used"      // one side removed or replaced a name that the other side's code uses
+	SpliceSignature      = "signature-changed"     // one side changed a signature, the other added a use of it
+	SpliceRenamedTwice   = "renamed-twice"         // both sides put a different symbol in the place of one
+	SpliceConstOrder     = "constant-order"        // both sides added a constant at one place under iota
+	SpliceUnparsed       = "result-does-not-parse" // the merged bytes are no Go file
+)
+    The reasons a splice is refused.
+
+const (
 	PackTraceMaxBytes = 16 << 20
 )
     Limits of one trace and of the tree it is matched against.
@@ -108,6 +133,9 @@ func DiffAnchors(tree fs.FS, diff []byte) ([]PackAnchor, []PackGap, error)
     whole diff is refused with a *PackRefusal. A file entry that gives no new
     lines to read, a deletion, a binary change, a rename or a mode change alone,
     is returned as a gap with its reason. Provisional.
+
+func SpliceReasons() []string
+    SpliceReasons is the closed list of reasons.
 
 
 TYPES
@@ -630,6 +658,29 @@ type Span struct {
 	End   int `json:"end"`
 }
     Span is the bytes [Start,End) of a file. Provisional.
+
+type Splice struct {
+	Path   string
+	Status string
+	// Reason is one of SpliceReasons, "" when merged.
+	Reason string
+	// At names what the reason is about: a symbol address, an import path or
+	// a declared name. It is "" when the reason is about the file. For
+	// gap-changed it is the symbol before the gap.
+	At string
+	// Merged is the merged file, nil when refused.
+	Merged []byte
+}
+    Splice is the merge of one file, or the reason there is none.
+
+func SpliceFile(ctx context.Context, reader *lang.Reader, path string, base, ours, theirs []byte) (Splice, error)
+    SpliceFile merges what ours and theirs did to base in one Go file, symbol
+    by symbol. Each symbol, import and gap comes from the side that changed it.
+    New symbols stand after the neighbor they were written after, ours before
+    theirs. New imports of one place are sorted by path. A change both sides
+    made alike is written once. Anything else is refused. It checks names inside
+    this file only: a name removed, or a signature changed, in another file is
+    not seen. Experimental.
 
 type Step struct {
 	Label string

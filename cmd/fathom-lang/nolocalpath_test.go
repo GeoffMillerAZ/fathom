@@ -97,6 +97,7 @@ var localPathReads = map[string][]localPathRead{
 	"receipt":                {opened("-base tree -diff X")},
 	"mutants":                {opened("-root ROOT X")},
 	"align":                  {opened("-path F.go X good.go good.go")},
+	"splice":                 {opened("-path a.go X good.go good.go")},
 	"interface":              {opened("-root ROOT X")},
 	"gitlab":                 {opened("-root ROOT X")},
 	"prepare-package-record": {{"-root X -provider tree -go /nonexistent -out OUT", "missing.go: no such file", ""}},

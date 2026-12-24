@@ -310,6 +310,17 @@ fathom-lang schema align
 what two sides changed from a base. It prints addresses and byte ranges, never
 file text. The Go SDK equivalent is `change.AlignFile`.
 
+### Merge one Go file by symbol
+
+```sh
+fathom-lang splice -path pkg/a.go base.go ours.go theirs.go
+```
+
+`splice` (experimental) prints the merged bytes when no symbol and no gap was
+changed on both sides in different ways. Otherwise it exits 1 with one reason
+from a closed list. It writes no file. The Go SDK equivalent is
+`change.SpliceFile`, and `change.SpliceReasons` is the list.
+
 ### Find written symbol names
 
 `find` reports symbols with exact or prefix name matches, or uses a shell-style glob when you pass a quoted pattern such as `'Build*'`. It can filter by canonical kind and dialect. Each JSON line names the logical path and carries the source symbol, including its span and signature. The final summary reports files read, skipped entries with their reasons, and whether matching symbols were omitted by `-max` (default 1000). A skipped name with invalid UTF-8 includes an escaped display path and base64 path_bytes. Find emits written name matches from complete file reads. Incomplete files remain in the skip summary. A TypeScript, TSX or JavaScript file whose grammar could not fit part of it keeps its matches and is listed under `unfit` with reason `unfit-syntax` (omitted when empty), whatever `-max` cut, when the `-dialect` filter admits it: a name missing there is not shown absent, and the run exits 1 (LX-53b). Check skipped paths and the dialect evidence before relying on coverage. Exit 1 indicates a failed or interrupted tree read, or a complete read that listed a file under `unfit`. The stream is provisional.
@@ -915,4 +926,4 @@ file reading starts. The usual Ctrl-C behavior resumes before the command writes
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, align, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, align, splice, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

@@ -33,6 +33,7 @@
 //	fathom-lang paths [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE] A B
 //	fathom-lang align -path PATH BASE OURS THEIRS
+//	fathom-lang splice -path PATH BASE OURS THEIRS
 //	fathom-lang occurrences [-root DIR] NAME
 //	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
 //	fathom-lang roles [-root DIR]
@@ -131,6 +132,7 @@ const usage = `usage:
   fathom-lang paths [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
                     [-trust-unmeasured ID] [-max-memory SIZE] A B
   fathom-lang align -path PATH BASE OURS THEIRS
+  fathom-lang splice -path PATH BASE OURS THEIRS
   fathom-lang occurrences [-root DIR] NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang roles [-root DIR]
@@ -335,6 +337,9 @@ the tree, nearest the failure first, naming ambiguous and stale frames. It print
 one with no readable frame. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
 Exit 0 on success, 1 when a file could not be read or the diff does not match the tree
 or the trace is refused, 2 on misuse.
+fathom-lang splice (experimental) merges one Go file by symbol and prints the merged bytes. It refuses when both sides
+changed one symbol or the lines between two symbols, or when the merged names do not fit. It writes no file. Exit 0
+on a merge, 1 on a refusal with its reason on stderr, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript, JavaScript and bash identifier ranges in JSON Lines.
 In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or
@@ -486,6 +491,8 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdRoles(ctx, args[1:], out)
 	case "align":
 		err = cmdAlign(ctx, args[1:], out)
+	case "splice":
+		err = cmdSplice(ctx, args[1:], out)
 	case "occurrences":
 		err = cmdOccurrences(ctx, args[1:], out)
 	case "window":

@@ -377,6 +377,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"schema":       {r("schema", "extract"), r("schema", "-compat", pinned)},
 		"rows":         {r("rows")},
 		"keys":         {r("keys"), r("keys", "-check", stored)},
+		"splice":       {r("splice", "-path", "F.go", filepath.Join(root, "main.go"), filepath.Join(root, "main.go"), filepath.Join(root, "main.go"))},
 		"align":        {r("align", "-path", "F.go", filepath.Join(root, "main.go"), filepath.Join(root, "lib", "lib.go"), os.DevNull)},
 		"segment":      {with([]string{"segment", "-root", root})},
 		"roles":        {r("roles", "-root", root)},
