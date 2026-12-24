@@ -14,7 +14,7 @@
       "package": "comments",
       "line": 4,
       "end_line": 8,
-      "signature": "static String signKey(String key) // One comment line. // A second comment line.",
+      "signature": "static String signKey(String key)",
       "calls": [
         "encode"
       ],
@@ -26,7 +26,7 @@
       "package": "comments",
       "line": 10,
       "end_line": 12,
-      "signature": "int size() // Only one.",
+      "signature": "int size()",
       "calls": [
         "count"
       ],
@@ -47,7 +47,7 @@
       "package": "comments",
       "line": 17,
       "end_line": 19,
-      "signature": "String top(String k) // a note",
+      "signature": "String top(String k)",
       "calls": [
         "decode"
       ],
@@ -59,7 +59,7 @@
       "package": "comments",
       "line": 21,
       "end_line": 24,
-      "signature": "String top2(String k) // a note // another",
+      "signature": "String top2(String k)",
       "calls": [
         "decode"
       ],

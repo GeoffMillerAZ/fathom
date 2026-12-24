@@ -124,6 +124,31 @@ export interface AgentConfig_open_files_item_commands_item {
   "where": "host" | "container";
 }
 
+export interface Align {
+  "dialect": string;
+  "entries": Align_Entry[];
+  "path": string;
+  "reasons": string[];
+  "schema_version": 1;
+  "status": "complete" | "unknown";
+}
+
+export interface Align_Entry {
+  "address"?: string;
+  "after"?: string;
+  "base"?: Align_Range[];
+  "class": "unchanged" | "ours" | "theirs" | "same" | "both" | "removed_changed";
+  "format_only"?: ("ours" | "theirs")[];
+  "kind": "symbol" | "gap";
+  "ours"?: Align_Range[];
+  "theirs"?: Align_Range[];
+}
+
+export interface Align_Range {
+  "end": number;
+  "start": number;
+}
+
 export type Annotate = Annotate_Found | Annotate_None | Annotate_Unknown;
 
 export interface Annotate_Found {
@@ -385,7 +410,7 @@ export interface At_Symbol_node {
   "start_byte": number;
 }
 
-export type Bisect = Bisect_Site | Bisect_Gap | Bisect_Summary;
+export type Bisect = Bisect_Site | Bisect_GitSite | Bisect_Gap | Bisect_Summary | Bisect_Refused;
 
 export interface Bisect_Flip {
   "after": number;
@@ -401,6 +426,34 @@ export interface Bisect_Gap {
   "row": "gap";
   "schema_version": 1;
   "step": number;
+}
+
+export interface Bisect_GitFlip {
+  "after": number;
+  "after_commit": string;
+  "at": number;
+  "at_commit": string;
+  "from": "yes" | "no";
+  "line": number;
+  "to": "yes" | "no";
+}
+
+export interface Bisect_GitSite {
+  "entity": string;
+  "flips": Bisect_GitFlip[];
+  "last_known": "yes" | "no" | "unknown";
+  "name": string;
+  "occurrence": number;
+  "path": string;
+  "row": "commit-site";
+  "schema_version": 1;
+  "unknown": Bisect_Span[];
+}
+
+export interface Bisect_Refused {
+  "reason": "shallow-boundary" | "old-not-on-chain" | "replaced-history" | "not-found" | "limit" | "corrupt" | "unsupported" | "unreadable";
+  "row": "refused";
+  "schema_version": 1;
 }
 
 export interface Bisect_Site {
@@ -1353,6 +1406,7 @@ export interface Facts {
   "resources": Facts_ResourceFile[];
   "schema_version": 1;
   "skipped": Facts_Skip[];
+  "suppressions": Facts_SuppressionFile[];
   "unavailable_sections": Facts_FactState[];
 }
 
@@ -1531,6 +1585,23 @@ export interface Facts_Skip {
   "path": string;
   "reason": string;
   "subtree"?: boolean;
+}
+
+export interface Facts_Suppression {
+  "end_byte": number;
+  "expiry"?: string;
+  "line": number;
+  "reason_present": boolean;
+  "rule"?: string;
+  "rule_unknown"?: string;
+  "start_byte": number;
+  "tool": "nolint" | "type-ignore" | "noqa" | "eslint-disable" | "ts-ignore" | "ts-expect-error" | "checkov-skip" | "tfsec-ignore" | "trivy-ignore";
+}
+
+export interface Facts_SuppressionFile {
+  "path": string;
+  "reason"?: string;
+  "suppressions": Facts_Suppression[];
 }
 
 export interface Facts_Unknown {

@@ -96,6 +96,7 @@ var localPathReads = map[string][]localPathRead{
 	"lockfile":               {opened("X")},
 	"receipt":                {opened("-base tree -diff X")},
 	"mutants":                {opened("-root ROOT X")},
+	"align":                  {opened("-path F.go X good.go good.go")},
 	"interface":              {opened("-root ROOT X")},
 	"gitlab":                 {opened("-root ROOT X")},
 	"prepare-package-record": {{"-root X -provider tree -go /nonexistent -out OUT", "missing.go: no such file", ""}},
@@ -112,7 +113,7 @@ var localPathReads = map[string][]localPathRead{
 // record on standard input or nothing.
 var localPathReadsNone = []string{
 	"agent-config", "annotate", "bisect", "callkeys", "capabilities", "commands", "cycles", "dialects", "dossier", "facts",
-	"find", "inventory", "licences", "links", "mentions", "occurrences", "owners", "roles", "rollup", "rows", "sbom",
+	"find", "ignored", "inventory", "licences", "links", "mentions", "occurrences", "owners", "roles", "rollup", "rows", "sbom",
 	"schema", "serve", "tasks", "treedelta",
 }
 

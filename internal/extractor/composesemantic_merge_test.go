@@ -26,3 +26,24 @@ func TestComposeMergedImageReadsUnknown(t *testing.T) {
 		}
 	}
 }
+
+// A field the mapping writes itself is not inherited, even when it is empty, and an empty document has no image.
+func TestComposeMergeKeepsOwnEmptyField(t *testing.T) {
+	door := &ComposeDocExtractor{DocExtractor: loadDockerComposeExtractor(t)}
+	for name, src := range map[string]string{
+		"no value":  "services:\n",
+		"no key":    "x-a: 1\n",
+		"empty":     "",
+		"own empty": "x-r: &r\n  services:\n    a: {image: nginx:1.25}\n<<: *r\nservices:\n",
+	} {
+		res, err := door.ExtractDoorDoc("svc", "compose.yaml", []byte(src))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		for _, f := range res.Facts {
+			if f.Key == "image.pin_class" {
+				t.Errorf("%s: an image is listed: %+v", name, f)
+			}
+		}
+	}
+}

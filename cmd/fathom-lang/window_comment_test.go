@@ -14,9 +14,8 @@ var nonEmptySig = regexp.MustCompile(`"signature": "[^"]`)
 
 const commentPy = "class C:\n    def f(self, a,  # private note\n          b=1):\n        pass\n\n    def g(self, a, b=1):\n        pass\n"
 
-// LX-6 r3 F7: a comment between the parameters of a Python signature reaches neither window (position only) nor
-// the skeleton (signature withheld for that symbol, kept for a signature that has none), in both modes. The ordinary
-// extract and outline keep their contract: the signature is exactly what the reader read.
+// LX-6 r3 F7: a comment between the parameters of a Python signature reaches no verb, in both modes. The reader
+// leaves comment text out of a signature, so the skeleton and the outline keep the rest of it.
 func TestCommentInSignatureStaysOutOfWindowAndSkeleton(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "m.py", commentPy)
@@ -35,13 +34,12 @@ func TestCommentInSignatureStaysOutOfWindowAndSkeleton(t *testing.T) {
 		if strings.Contains(sOut, "private note") {
 			t.Errorf("skeleton %v carries the comment:\n%s", mode, sOut)
 		}
-		if !strings.Contains(sOut, "C.f\n") || !strings.Contains(sOut, "C.g  def g(self, a, b=1):") {
-			t.Errorf("skeleton %v must withhold only the comment-bearing signature:\n%s", mode, sOut)
+		if !strings.Contains(sOut, "C.f  def f(self, a, b=1):") || !strings.Contains(sOut, "C.g  def g(self, a, b=1):") {
+			t.Errorf("skeleton %v must keep both signatures without the comment:\n%s", mode, sOut)
 		}
-		// Ordinary outline (text) is unchanged: the signature is printed as read.
 		oOut, _, _ := runOutline(t, append(append([]string{}, mode...), "-root", root, "m.py")...)
-		if !strings.Contains(oOut, "private note") {
-			t.Errorf("ordinary outline %v changed:\n%s", mode, oOut)
+		if strings.Contains(oOut, "private note") || !strings.Contains(oOut, "def f(self, a, b=1):") {
+			t.Errorf("outline %v must print the signature without the comment:\n%s", mode, oOut)
 		}
 	}
 	var eBuf, eErr bytes.Buffer
@@ -49,8 +47,8 @@ func TestCommentInSignatureStaysOutOfWindowAndSkeleton(t *testing.T) {
 		t.Fatalf("extract: exit %d %s", code, eErr.String())
 	}
 	eOut := eBuf.String()
-	if !strings.Contains(eOut, "private note") {
-		t.Errorf("ordinary extract changed:\n%s", eOut)
+	if strings.Contains(eOut, "private note") || !strings.Contains(eOut, "def f(self, a, b=1):") {
+		t.Errorf("extract must hold the signature without the comment:\n%s", eOut)
 	}
 }
 
@@ -110,8 +108,8 @@ func TestCommentInSignatureOtherDialects(t *testing.T) {
 				t.Errorf("skeleton %s %v must keep the separable signature %q:\n%s", c.file, mode, c.kept, sOut)
 			}
 			oOut, _, _ := runOutline(t, append(append([]string{}, mode...), "-root", root, c.file)...)
-			if !strings.Contains(oOut, "secret") {
-				t.Errorf("ordinary outline %s %v changed:\n%s", c.file, mode, oOut)
+			if strings.Contains(oOut, "secret") || strings.Contains(oOut, "ts block") || !strings.Contains(oOut, c.kept) {
+				t.Errorf("outline %s %v must print the signature without the comment:\n%s", c.file, mode, oOut)
 			}
 		}
 		sOut, _, _ := runOutline(t, append(append([]string{"-skeleton"}, mode...), "-root", root, "m.go")...)

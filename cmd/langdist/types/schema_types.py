@@ -127,6 +127,31 @@ AgentConfig_open_files_item_commands_item = TypedDict("AgentConfig_open_files_it
     "where": Literal["host", "container"],
 })
 
+Align = TypedDict("Align", {
+    "dialect": str,
+    "entries": List["Align_Entry"],
+    "path": str,
+    "reasons": List[str],
+    "schema_version": Literal[1],
+    "status": Literal["complete", "unknown"],
+})
+
+Align_Entry = TypedDict("Align_Entry", {
+    "address": NotRequired[str],
+    "after": NotRequired[str],
+    "base": NotRequired[List["Align_Range"]],
+    "class": Literal["unchanged", "ours", "theirs", "same", "both", "removed_changed"],
+    "format_only": NotRequired[List[Literal["ours", "theirs"]]],
+    "kind": Literal["symbol", "gap"],
+    "ours": NotRequired[List["Align_Range"]],
+    "theirs": NotRequired[List["Align_Range"]],
+})
+
+Align_Range = TypedDict("Align_Range", {
+    "end": int,
+    "start": int,
+})
+
 Annotate: TypeAlias = Union["Annotate_Found", "Annotate_None", "Annotate_Unknown"]
 
 Annotate_Found = TypedDict("Annotate_Found", {
@@ -388,7 +413,7 @@ At_Symbol_node = TypedDict("At_Symbol_node", {
     "start_byte": int,
 })
 
-Bisect: TypeAlias = Union["Bisect_Site", "Bisect_Gap", "Bisect_Summary"]
+Bisect: TypeAlias = Union["Bisect_Site", "Bisect_GitSite", "Bisect_Gap", "Bisect_Summary", "Bisect_Refused"]
 
 Bisect_Flip = TypedDict("Bisect_Flip", {
     "after": int,
@@ -404,6 +429,34 @@ Bisect_Gap = TypedDict("Bisect_Gap", {
     "row": Literal["gap"],
     "schema_version": Literal[1],
     "step": int,
+})
+
+Bisect_GitFlip = TypedDict("Bisect_GitFlip", {
+    "after": int,
+    "after_commit": str,
+    "at": int,
+    "at_commit": str,
+    "from": Literal["yes", "no"],
+    "line": int,
+    "to": Literal["yes", "no"],
+})
+
+Bisect_GitSite = TypedDict("Bisect_GitSite", {
+    "entity": str,
+    "flips": List["Bisect_GitFlip"],
+    "last_known": Literal["yes", "no", "unknown"],
+    "name": str,
+    "occurrence": int,
+    "path": str,
+    "row": Literal["commit-site"],
+    "schema_version": Literal[1],
+    "unknown": List["Bisect_Span"],
+})
+
+Bisect_Refused = TypedDict("Bisect_Refused", {
+    "reason": Literal["shallow-boundary", "old-not-on-chain", "replaced-history", "not-found", "limit", "corrupt", "unsupported", "unreadable"],
+    "row": Literal["refused"],
+    "schema_version": Literal[1],
 })
 
 Bisect_Site = TypedDict("Bisect_Site", {
@@ -1356,6 +1409,7 @@ Facts = TypedDict("Facts", {
     "resources": List["Facts_ResourceFile"],
     "schema_version": Literal[1],
     "skipped": List["Facts_Skip"],
+    "suppressions": List["Facts_SuppressionFile"],
     "unavailable_sections": List["Facts_FactState"],
 })
 
@@ -1534,6 +1588,23 @@ Facts_Skip = TypedDict("Facts_Skip", {
     "path": str,
     "reason": str,
     "subtree": NotRequired[bool],
+})
+
+Facts_Suppression = TypedDict("Facts_Suppression", {
+    "end_byte": int,
+    "expiry": NotRequired[str],
+    "line": int,
+    "reason_present": bool,
+    "rule": NotRequired[str],
+    "rule_unknown": NotRequired[str],
+    "start_byte": int,
+    "tool": Literal["nolint", "type-ignore", "noqa", "eslint-disable", "ts-ignore", "ts-expect-error", "checkov-skip", "tfsec-ignore", "trivy-ignore"],
+})
+
+Facts_SuppressionFile = TypedDict("Facts_SuppressionFile", {
+    "path": str,
+    "reason": NotRequired[str],
+    "suppressions": List["Facts_Suppression"],
 })
 
 Facts_Unknown = TypedDict("Facts_Unknown", {

@@ -70,8 +70,8 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 	readComposeVariables(result, owner, root)
 	services := composeField(root, "services")
 	if services == nil || services.Kind != yaml.MappingNode {
-		if composeMergedField(root, "services") {
-			composeMergedImage(result, owner, composeMergeKey(root).Line)
+		if merge := composeInherits(root, "services"); merge != nil {
+			composeMergedImage(result, owner, merge.Line)
 		}
 		return
 	}
@@ -103,8 +103,8 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		}
 		if image := composeField(c, "image"); image != nil {
 			readComposeImage(result, name, image)
-		} else if composeMergedField(c, "image") {
-			composeMergedImage(result, name, composeMergeKey(c).Line)
+		} else if merge := composeInherits(c, "image"); merge != nil {
+			composeMergedImage(result, name, merge.Line)
 		}
 		if build := composeField(c, "build"); build != nil {
 			readComposeBuild(result, ranges, relPath, name, build, composeRawField(c, "build"), aliased)
@@ -160,6 +160,18 @@ func composeMergeKey(mapping *yaml.Node) *yaml.Node {
 		if key := mapping.Content[i]; key.Value == "<<" && key.Tag == "!!merge" {
 			return mapping.Content[i+1]
 		}
+	}
+	return nil
+}
+
+// composeInherits returns the merge value that gives mapping its field, or nil
+// when mapping writes the field itself, even as an empty value.
+func composeInherits(mapping *yaml.Node, field string) *yaml.Node {
+	if mapping == nil || composeRawField(mapping, field) != nil {
+		return nil
+	}
+	if merge := composeMergeKey(mapping); merge != nil && composeMergedField(merge, field) {
+		return merge
 	}
 	return nil
 }
