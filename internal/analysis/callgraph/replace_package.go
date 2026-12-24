@@ -56,6 +56,9 @@ func (g *Graph) ReplacePackage(pkg string, newNodes []core.SymbolNode, typedEdge
 		typedFiles:   cloneBoolMap(g.typedFiles),
 		typedDirs:    cloneBoolMap(g.typedDirs),
 	}
+	if g.testStartup != nil {
+		ng.testStartup = cloneBoolMap(g.testStartup)
+	}
 
 	// newNodes == nil means "this package's symbols are unchanged" (SU-4's
 	// typedcalls.go wiring: only typed edges are being replaced) — default
@@ -95,6 +98,9 @@ func (g *Graph) ReplacePackage(pkg string, newNodes []core.SymbolNode, typedEdge
 	// the same typed edges would (wave lg), rather than losing the
 	// package's typed edges until the next ingest.
 	var keptTyped []core.Edge
+	// keptMarks is their start-up marks: adding them back would read every
+	// one as coming from the node's own file.
+	var keptMarks []string
 	if typedEdges == nil {
 		for _, k := range oldKeys {
 			n := ng.nodes[k]
@@ -103,6 +109,9 @@ func (g *Graph) ReplacePackage(pkg string, newNodes []core.SymbolNode, typedEdge
 			}
 			for _, callee := range ng.callees[k] {
 				if kind, ok := ng.edgeKind[k+"\x00"+callee]; ok {
+					if ng.testStartup[k+"\x00"+callee] {
+						keptMarks = append(keptMarks, k+"\x00"+callee)
+					}
 					keptTyped = append(keptTyped, core.Edge{FromService: n.Service, FromFile: n.FilePath, FromSymbol: k, ToSymbol: callee, Kind: kind})
 				}
 			}
@@ -125,12 +134,16 @@ func (g *Graph) ReplacePackage(pkg string, newNodes []core.SymbolNode, typedEdge
 		for _, callee := range ng.callees[k] {
 			ng.callers[callee] = removeOne(ng.callers[callee], k)
 			delete(ng.edgeKind, k+"\x00"+callee)
+			delete(ng.testStartup, k+"\x00"+callee)
 		}
 		delete(ng.callees, k)
 		delete(ng.dispatchOut, k)
 		if typedEdges != nil {
 			// Its instantiation facts are typed edges too: replaced with
 			// the package's new ones below.
+			for _, t := range ng.instantiates[k] {
+				delete(ng.testStartup, instantiateMark(k, t))
+			}
 			delete(ng.instantiates, k)
 		}
 
@@ -257,6 +270,9 @@ func (g *Graph) ReplacePackage(pkg string, newNodes []core.SymbolNode, typedEdge
 		typedEdges = keptTyped
 	}
 	AddTypedEdges(ng, typedEdges)
+	for _, m := range keptMarks {
+		ng.markTestStartup(m)
+	}
 	// AddTypedEdges drops a typed file's syntax-only method guesses (E);
 	// with no typed edge to add it returns first, so pkg's re-derived edges
 	// are checked here too.

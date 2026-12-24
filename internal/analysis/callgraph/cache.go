@@ -234,6 +234,9 @@ func (g *Graph) WithTypedEdges(typed []core.Edge) *Graph {
 	if g.dispatchOut != nil {
 		ng.dispatchOut = cloneIntMap(g.dispatchOut)
 	}
+	if g.testStartup != nil {
+		ng.testStartup = cloneBoolMap(g.testStartup)
+	}
 	if g.instantiates != nil {
 		ng.instantiates = cloneAdjacency(g.instantiates)
 	}

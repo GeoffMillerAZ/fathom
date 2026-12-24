@@ -273,6 +273,9 @@ func (r *ProductReach) walk(sources []walkItem, typedOnly bool) {
 		queue = queue[1:]
 		if r.rta {
 			for _, tk := range r.g.instantiates[cur.key] {
+				if r.g.testStartup[instantiateMark(cur.key, tk)] {
+					continue
+				}
 				id := typeKeyID(tk)
 				if r.instantiated[id] {
 					continue
@@ -289,7 +292,7 @@ func (r *ProductReach) walk(sources []walkItem, typedOnly bool) {
 		}
 		callerFile := r.g.nodes[cur.key].FilePath
 		for _, next := range r.g.callees[cur.key] {
-			if r.seen(next) {
+			if r.seen(next) || r.g.testStartup[cur.key+"\x00"+next] {
 				continue
 			}
 			typed := r.g.typedEdge(cur.key, next)

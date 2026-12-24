@@ -144,3 +144,100 @@ func TestAddTypedEdges_PackageInitVertex(t *testing.T) {
 		t.Error("other is reached only by edges from keys that are not package initialization")
 	}
 }
+
+// TestProductReachKeepsStartupBesideTestInit: a package's product files and
+// test files share one "<pkg>.init" key. A test init() holding it must not
+// hide the product's blank registrations, and what only the test init calls
+// is no product reach.
+func TestProductReachKeepsStartupBesideTestInit(t *testing.T) {
+	const key = "svc::internal/reg/reg.init"
+	cases := []struct {
+		name        string
+		productInit bool
+		productEdge bool
+		reached     []string
+		unreached   []string
+	}{
+		{"blank registration", false, true, []string{"register", "handler"}, []string{"syntaxOnly", "typedOnly", "T.Run"}},
+		{"product init too", true, true, []string{"register", "handler"}, []string{"syntaxOnly", "typedOnly", "T.Run"}},
+		{"test init only", false, false, nil, []string{"register", "handler", "syntaxOnly", "typedOnly", "T.Run"}},
+	}
+	for _, c := range cases {
+		fn := func(name, file string, calls ...string) core.SymbolNode {
+			return core.SymbolNode{Service: "svc", Package: "reg", Name: name, Kind: core.KindGoFunc, FilePath: file, Calls: calls}
+		}
+		nodes := []core.SymbolNode{
+			{Service: "svc", Package: "main", Name: "main", Kind: core.KindGoFunc, FilePath: "cmd/app/main.go", Calls: []string{"reg.Use"}},
+			fn("Use", "internal/reg/reg.go"),
+			fn("register", "internal/reg/reg.go"),
+			fn("handler", "internal/reg/reg.go"),
+			fn("syntaxOnly", "internal/reg/reg.go"),
+			fn("typedOnly", "internal/reg/reg.go"),
+			{Service: "svc", Package: "T", Name: "Run", Kind: core.KindGoMethod, FilePath: "internal/reg/reg.go"},
+			{Service: "svc", Package: "reg", Name: "T", Kind: core.KindGoType, FilePath: "internal/reg/reg.go"},
+		}
+		if c.productInit {
+			nodes = append(nodes, fn("init", "internal/reg/table.go"))
+		}
+		nodes = append(nodes, fn("init", "internal/reg/reg_test.go", "syntaxOnly"))
+		var run, typ string
+		for _, n := range nodes {
+			switch {
+			case n.Kind == core.KindGoMethod:
+				run = n.Key()
+			case n.Kind == core.KindGoType:
+				typ = n.Key()
+			}
+		}
+		edge := func(from, file, to string, kind core.EdgeKind) core.Edge {
+			return core.Edge{FromSymbol: from, FromFile: file, ToSymbol: to, Kind: kind}
+		}
+		testEdge := func(to string, kind core.EdgeKind) core.Edge {
+			return edge(key, "internal/reg/reg_test.go", to, kind)
+		}
+		typed := []core.Edge{
+			edge("svc::cmd/app/main.main", "cmd/app/main.go", "svc::internal/reg/reg.Use", core.EdgeDirect),
+			testEdge("svc::internal/reg/reg.typedOnly", core.EdgeDirect),
+			testEdge("svc::internal/reg/reg.register", core.EdgeDirect),
+			testEdge(typ, core.EdgeInstantiates),
+		}
+		if c.productEdge {
+			typed = append(typed,
+				edge(key, "internal/reg/table.go", "svc::internal/reg/reg.register", core.EdgeDirect),
+				edge(key, "internal/reg/table.go", "svc::internal/reg/reg.handler", core.EdgeFuncValue),
+				// main dispatches to T.Run, but only the test init makes a T.
+				edge("svc::cmd/app/main.main", "cmd/app/main.go", run, core.EdgeIfaceDispatch))
+		}
+		built := callgraph.Build(nodes)
+		whole := callgraph.BuildBoth(nodes, typed)
+		graphs := map[string]*callgraph.Graph{
+			"built":     whole,
+			"augmented": built.WithTypedEdges(typed),
+			"patched":   whole.ReplacePackage("reg", nil, nil),
+			"reread":    whole.ReplacePackage("reg", nodes[1:], nil),
+		}
+		for how, g := range graphs {
+			r := callgraph.ProductEntryReach(g)
+			for _, s := range c.reached {
+				if _, ok := r.ReachedBy("svc::internal/reg/reg." + s); !ok {
+					t.Errorf("%s/%s: %s is not reached", c.name, how, s)
+				}
+			}
+			for _, s := range c.unreached {
+				k := "svc::internal/reg/reg." + s
+				if s == "T.Run" {
+					k = run
+				}
+				_, ok := r.ReachedBy(k)
+				_, _, guess := r.HeuristicReachedBy(k)
+				if ok || guess {
+					t.Errorf("%s/%s: %s is reached (typed %v, heuristic %v)", c.name, how, s, ok, guess)
+				}
+			}
+			// Test reach keeps the test init's callees.
+			if ok, _ := callgraph.ReachableTyped(g, key, "svc::internal/reg/reg.typedOnly"); !ok {
+				t.Errorf("%s/%s: the init key no longer reaches typedOnly", c.name, how)
+			}
+		}
+	}
+}

@@ -396,6 +396,7 @@ func TestCloneBothCopiesEveryGraphField(t *testing.T) {
 		instantiates:   map[string][]string{"caller": {"type"}},
 		typedFiles:     map[string]bool{"p/p.go": true},
 		typedDirs:      map[string]bool{"p": true},
+		testStartup:    map[string]bool{"caller\x00callee": true},
 		dispatchOut:    map[string]int{"caller": 1},
 	}
 	// mutation overlay sentinel is inserted here

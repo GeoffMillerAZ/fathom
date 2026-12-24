@@ -115,6 +115,11 @@ type Graph struct {
 	// interface dispatch into its types.
 	typedDirs map[string]bool
 
+	// testStartup marks what a package's start-up key holds from test
+	// files alone (startup.go): the product walk skips it, every other
+	// reader keeps it. nil until AddTypedEdges marks one.
+	testStartup map[string]bool
+
 	// dispatchOut counts, per caller key, how many EdgeIfaceDispatch edges
 	// originate from it — the "N implementers" reported in verify's verdict
 	// detail. If a caller has more than one distinct interface-dispatch call
@@ -737,6 +742,7 @@ func AddTypedEdges(g *Graph, edges []core.Edge) {
 			}
 			g.nodes[e.FromSymbol] = n
 		}
+		g.markStartup(e)
 		if e.Kind == core.EdgeInstantiates {
 			// A fact about the caller, never a call edge.
 			if g.instantiates == nil {
