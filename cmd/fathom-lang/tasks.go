@@ -23,10 +23,10 @@ var _ = registerVerb(verbRecord{
 	Usage:       "  fathom-lang tasks [-root DIR]",
 	Schemas:     []string{"tasks"},
 	Provisional: true,
-	Run:         cmdTasks,
+	Run:         cmdLangTasks,
 })
 
-func cmdTasks(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
+func cmdLangTasks(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("tasks", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
