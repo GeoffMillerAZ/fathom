@@ -6,6 +6,10 @@
 ; lang-probe -dialect css testdata/shapes.css` (§13 step 12), never from
 ; grammar.js/node-types.json.
 ;
+; A file with parse errors is parsed again with stray semicolons, range media
+; queries, @container names and template actions overwritten
+; (tsextract_css_repair.go, LP2-206).
+;
 ; A rule's selector list is one CSS construct with N comma-separated
 ; selectors (`.a, .b { ... }` is ONE rule_set with a `selectors` node of two
 ; children). universal-ctags' CSS parser tags each such selector

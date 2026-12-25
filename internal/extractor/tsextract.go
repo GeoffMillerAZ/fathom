@@ -117,6 +117,8 @@ type tsDialectRules struct {
 	// the rewritten text's, and every name, signature and line is cut from the
 	// file as written.
 	preprocessSameLength bool
+	// preprocessOneTree frees the written tree before the rewrite is parsed.
+	preprocessOneTree bool
 	// keepWrittenSyntax reports the syntax errors of the file as written when
 	// the rewritten text still has some, so a broken file's count never drops.
 	keepWrittenSyntax bool
@@ -353,6 +355,11 @@ func compileDialectRulesFS(fsys fs.FS, d Dialect) (*tsDialectRules, error) {
 		r.preprocess = pre
 		// The blanked text is for the parse only.
 		r.preprocessSameLength = d.Preprocess == "java-varargs-annotations"
+	}
+	// tsextract_css_repair.go (LP2-206); the Tailwind variant runs it too.
+	if d.ID == "css" {
+		r.preprocess = cssRepairTexts
+		r.preprocessLenient, r.preprocessSameLength, r.preprocessOneTree = true, true, true
 	}
 	// Set here and not by a manifest preprocess name: it repairs the pinned
 	// grammar, and the tsx variant takes it too.
@@ -808,7 +815,13 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	if step != nil {
 		raw := tree
-		if tree, src, err = tsPreprocessed(p, tree, src, step, rules.preprocessLenient); err != nil {
+		if rules.preprocessOneTree {
+			tree, src, err = cssPreprocessed(p, tree, src, step)
+			treeOpen = tree != nil
+		} else {
+			tree, src, err = tsPreprocessed(p, tree, src, step, rules.preprocessLenient)
+		}
+		if err != nil {
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: preprocess: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 		}
@@ -869,6 +882,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	defs = oneDefPerNode(defs)
 	if rules.id == "css" {
+		var templated string
+		if defs, calls, templated = cssDropTemplated(written, swapped, defs, calls); templated != "" {
+			e.noteReadFault(templated)
+		}
 		if unread := shapeCSSRead(p, tree, defs); unread != "" {
 			e.noteReadFault(unread)
 		}

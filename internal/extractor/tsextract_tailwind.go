@@ -1,6 +1,9 @@
 package extractor
 
-import "strings"
+import (
+	"bytes"
+	"strings"
+)
 
 // tsextract_tailwind.go — the css dialect's Tailwind CSS v4 variant's
 // preprocess key "tailwind-at-rules" (LB-Q-tailwind). tree-sitter-css reads a
@@ -24,8 +27,9 @@ import "strings"
 // tailwindTexts returns the file with the unparsable v4 spellings blanked, or
 // nothing when it holds none.
 func tailwindTexts(src []byte) [][]byte {
-	out := append([]byte(nil), src...)
-	changed := false
+	out := cssRepair(src) // tsextract_css_repair.go: a variant repairs what css does
+	changed := !bytes.Equal(out, src)
+	src = append([]byte(nil), out...)
 	fill := func(from, to int, c byte) {
 		for i := from; i < to && i < len(out); i++ {
 			if out[i] != '\n' && out[i] != c {
