@@ -147,3 +147,40 @@ func TestUnusedExportsUnknown(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
+	gaps := func(names ...string) []view.UnusedExportsGap {
+		out := []view.UnusedExportsGap{}
+		for _, name := range names {
+			out = append(out, view.UnusedExportsGap{Path: name, Reason: "typescript"})
+		}
+		return out
+	}
+	only := unusedExports(t, map[string]string{
+		"a.ts":   "export function used(){}\nexport function dead(){}\n",
+		"b.ts":   "import { used } from './a.js'\n",
+		"c.tsx":  "export const c = 1\n",
+		"d.mts":  "export const d = 1\n",
+		"e.cts":  "export const e = 1\n",
+		"f.d.ts": "export declare const f: number\n",
+		"g.html": "<p></p>\n",
+	})
+	if only.Status != "unknown" || len(only.Candidates) != 0 || !slices.Equal(only.Unknown, gaps("a.ts", "b.ts", "c.tsx", "d.mts", "e.cts")) {
+		t.Fatalf("TypeScript only: %+v", only)
+	}
+	mixed := unusedExports(t, map[string]string{
+		"a.js": "export const dead = 1;\n",
+		"b.ts": "export const b = 1\n",
+	})
+	if mixed.Status != "read" || !slices.Equal(candidateKeys(mixed), []string{"a.js dead unread-importer"}) || !slices.Equal(mixed.Unknown, gaps("b.ts")) {
+		t.Fatalf("mixed: %+v", mixed)
+	}
+	declared := unusedExports(t, map[string]string{
+		"a.d.ts":  "export declare const a: number\n",
+		"b.d.mts": "export declare const b: number\n",
+		"c.d.cts": "export declare const c: number\n",
+	})
+	if declared.Status != "read" || len(declared.Unknown) != 0 {
+		t.Fatalf("declarations: %+v", declared)
+	}
+}

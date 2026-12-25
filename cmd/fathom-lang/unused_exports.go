@@ -25,7 +25,7 @@ type unusedExportsReport struct {
 }
 
 // cmdUnusedExports lists the exports of JavaScript modules that no file of the tree imports.
-// It exits 1 when a script file was not read or parsed.
+// It exits 1 when a script file was not read or parsed, or when only TypeScript was found to read.
 func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("unused-exports", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)

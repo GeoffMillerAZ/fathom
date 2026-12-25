@@ -40,8 +40,8 @@ type UnusedExportsGap struct {
 }
 
 // UnusedExportsResult lists candidates in path and position order. Status is "unknown" when a script
-// file was not read or parsed, and then there are no candidates. Unknown names what was not read and
-// the CommonJS modules.
+// file was not read or parsed, or when no module was read and the tree holds TypeScript. Then there
+// are no candidates. Unknown names what was not read, the TypeScript files and the CommonJS modules.
 type UnusedExportsResult struct {
 	Status     string             `json:"status"`
 	Candidates []UnusedExport     `json:"candidates"`
@@ -93,6 +93,15 @@ func unreadImporter(name string) bool {
 	return false
 }
 
+// typescriptGaps names the TypeScript files, which are never read.
+func typescriptGaps(names []string) []UnusedExportsGap {
+	gaps := make([]UnusedExportsGap, len(names))
+	for i, name := range names {
+		gaps[i] = UnusedExportsGap{Path: name, Reason: "typescript"}
+	}
+	return gaps
+}
+
 // ModuleResolver gives, for each script file, the tree file each of its specifiers names.
 type ModuleResolver func(ctx context.Context, files []string) (map[string]map[string]string, error)
 
@@ -102,6 +111,7 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 	out := UnusedExportsResult{Status: "read", Candidates: []UnusedExport{}, Unknown: []UnusedExportsGap{}}
 	var mu sync.Mutex
 	unread := false
+	var typescript []string
 	scanned := scanTree(ctx, fsys, opts, func(name string) string {
 		if scriptModuleExt(name) || path.Base(name) == "package.json" {
 			return ""
@@ -110,6 +120,11 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			mu.Lock()
 			defer mu.Unlock()
 			unread = true
+			switch path.Ext(name) {
+			case ".ts", ".tsx", ".mts", ".cts":
+				// unreadImporter lets a .d.tsx through, which is not a declaration file.
+				typescript = append(typescript, name)
+			}
 		}
 		return "not-script"
 	}, func() (treeReader[esRead], func(), error) {
@@ -133,6 +148,7 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			gap(skip.Path, skip.Reason)
 		}
 	}
+	out.Unknown = append(out.Unknown, typescriptGaps(typescript)...)
 	modules := map[string]*esModule{}
 	manifests := map[string][]byte{}
 	var inputs []string
@@ -170,6 +186,9 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 				gap(skip.Path, skip.Reason)
 			}
 		}
+	}
+	if len(modules) == 0 && len(typescript) > 0 {
+		out.Status = "unknown"
 	}
 	if out.Status == "unknown" || len(inputs) == 0 {
 		sortGaps()

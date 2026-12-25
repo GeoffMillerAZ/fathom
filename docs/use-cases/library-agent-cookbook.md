@@ -1414,7 +1414,7 @@ fathom-lang unused-exports
 
 Each candidate is a name an ES module exports and no file of the tree imports. It is never a verdict. `reasons` says why it could still be used: `package-entry`, `dynamic-import`, `test-only`, `unread-importer` (HTML, a component file, TypeScript, or an unresolved `#` or `/` specifier) or `none-found`. The output validates against `fathom-lang schema unused-exports`.
 
-**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
+**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. A TypeScript file other than a declaration file is named in `unknown` with the reason `typescript`. When no module was read and one exists, `status` is `unknown` and the exit is 1. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
 
 ## Maintained
 

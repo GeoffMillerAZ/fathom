@@ -917,7 +917,7 @@ exit "$rc"
 			}
 		}},
 		"unused-exports": {0, "unused-exports", "json", func(t *testing.T, out, _ string) {
-			if !strings.Contains(out, `"candidates"`) {
+			if !strings.Contains(out, `"spare"`) || !strings.Contains(out, `"typescript"`) {
 				t.Errorf("unused-exports: %s", out)
 			}
 		}},
@@ -1036,7 +1036,16 @@ exit "$rc"
 			if !ok {
 				t.Fatalf("the cookbook has no recipe %q", name)
 			}
-			out, errOut, code := runIn(root, "sh", "-c", body)
+			dir := root
+			if name == "unused-exports" {
+				// It needs a JavaScript module, and adding one to the shared tree changes what other recipes count.
+				dir = writeTree(t, map[string]string{
+					"menu.js": "export const open = 1, spare = 2;\n",
+					"main.js": "import { open } from './menu.js';\n",
+					"page.ts": "export const page = 1;\n",
+				})
+			}
+			out, errOut, code := runIn(dir, "sh", "-c", body)
 			if code != rc.exit {
 				t.Fatalf("exit %d, want %d\nstdout: %s\nstderr: %s", code, rc.exit, out, errOut)
 			}

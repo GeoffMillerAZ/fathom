@@ -2801,8 +2801,9 @@ type UnusedExportsResult struct {
 	FilesRead  int                `json:"files_read"`
 }
     UnusedExportsResult lists candidates in path and position order. Status is
-    "unknown" when a script file was not read or parsed, and then there are no
-    candidates. Unknown names what was not read and the CommonJS modules.
+    "unknown" when a script file was not read or parsed, or when no module was
+    read and the tree holds TypeScript. Then there are no candidates. Unknown
+    names what was not read, the TypeScript files and the CommonJS modules.
 
 func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolve ModuleResolver) (UnusedExportsResult, error)
     ReadUnusedExports lists the names the ES modules of a tree export and no
