@@ -12,21 +12,27 @@ import (
 // Reader options and the caller's FS identity never retain this evidence.
 // Batches are read sequentially, so the lazy inventory needs no shared lock.
 type tsjsPackageInventory struct {
-	ready     bool
-	names     map[string]bool
-	manifests []string
+	ready bool
+	names map[string]bool
+	// identities lists, by package name, the manifests that declare it.
+	identities map[string][]tsjsIdentity
+	manifests  []string
 	// broken holds the bytes of manifests that are not valid JSON.
 	broken [][]byte
 	code   UnknownCode
 }
 
-func (g *tsjsRead) provePackageAbsent(pkg string) UnknownCode {
+type tsjsIdentity struct{ dir, version string }
+
+// packageInventory reads every manifest of the tree once.
+func (g *tsjsRead) packageInventory() (*tsjsPackageInventory, UnknownCode) {
 	inventory := g.repo.tsPackages
 	if inventory == nil {
-		return UnknownMissingConfig
+		return nil, UnknownMissingConfig
 	}
 	if !inventory.ready {
 		inventory.names = make(map[string]bool)
+		inventory.identities = make(map[string][]tsjsIdentity)
 		inventory.code = inventory.load(g.ctx, g.repo)
 		inventory.ready = true
 	}
@@ -38,8 +44,13 @@ func (g *tsjsRead) provePackageAbsent(pkg string) UnknownCode {
 		}
 		g.localityInputs = true
 	}
-	if inventory.code != "" {
-		return inventory.code
+	return inventory, inventory.code
+}
+
+func (g *tsjsRead) provePackageAbsent(pkg string) UnknownCode {
+	inventory, code := g.packageInventory()
+	if code != "" {
+		return code
 	}
 	if inventory.names[pkg] {
 		// Finding a package identity does not establish a supported target.
@@ -113,6 +124,13 @@ func (i *tsjsPackageInventory) load(ctx context.Context, repo repositoryFS) Unkn
 				if !ok {
 					return UnknownParseError
 				}
+				var version string
+				for _, property := range properties {
+					if property.key == "version" {
+						// A version that is not a string equals no spec.
+						_ = json.Unmarshal(property.value, &version)
+					}
+				}
 				for _, property := range properties {
 					if property.key != "name" {
 						continue
@@ -123,6 +141,7 @@ func (i *tsjsPackageInventory) load(ctx context.Context, repo repositoryFS) Unkn
 					}
 					if identity != "" {
 						i.names[identity] = true
+						i.identities[identity] = append(i.identities[identity], tsjsIdentity{dir, version})
 					}
 				}
 			default:

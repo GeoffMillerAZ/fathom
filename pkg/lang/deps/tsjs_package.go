@@ -179,29 +179,21 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 				g.finishTarget(r, "", code)
 				return
 			}
-			p, code := g.manifest(base)
-			if code != "" {
-				g.finishTarget(r, "", code)
-				return
-			}
-			if len(p.raw.Exports) != 0 && g.config.resolution != "node10" {
-				to, code := g.packageExport(base, p.raw.Exports, sub, require, false)
-				g.finishTarget(r, to, code)
-				g.runtimeExport(r, base, p.raw.Exports, sub, require, to)
-				return
-			}
-			if len(p.raw.TypesVersions) != 0 {
-				g.finishTarget(r, "", UnknownUnsupportedConstruct)
-				return
-			}
-			to, code := g.localTarget(path.Join(base, sub), true, true)
-			g.finishTarget(r, to, code)
-			g.runtimeSibling(r, path.Join(base, sub), to)
+			g.packageImport(r, base, sub, require)
 			return
 		}
 		if dir == "." {
 			break
 		}
+	}
+	member, ok, code := g.workspaceMemberBase(path.Dir(g.sourceManifest.file), pkg)
+	if code != "" {
+		g.finishTarget(r, "", code)
+		return
+	}
+	if ok {
+		g.memberImport(r, member, sub, require)
+		return
 	}
 	// External is a definite statement in both dialects: it needs the
 	// repository-wide proof that no tracked manifest carries the name.
@@ -214,6 +206,28 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 	if sub != "" && pin != "" {
 		g.unknown(UnknownUnresolvedAlias, r.raw, r.line, DecideToolchain, DecideConfigFile)
 	}
+}
+
+// packageImport resolves an import of the package in the folder base.
+func (g *tsjsRead) packageImport(r tsjsRequest, base, sub string, require bool) {
+	p, code := g.manifest(base)
+	if code != "" {
+		g.finishTarget(r, "", code)
+		return
+	}
+	if len(p.raw.Exports) != 0 && g.config.resolution != "node10" {
+		to, code := g.packageExport(base, p.raw.Exports, sub, require, false)
+		g.finishTarget(r, to, code)
+		g.runtimeExport(r, base, p.raw.Exports, sub, require, to)
+		return
+	}
+	if len(p.raw.TypesVersions) != 0 {
+		g.finishTarget(r, "", UnknownUnsupportedConstruct)
+		return
+	}
+	to, code := g.localTarget(path.Join(base, sub), true, true)
+	g.finishTarget(r, to, code)
+	g.runtimeSibling(r, path.Join(base, sub), to)
 }
 
 var tsjsExactVersion = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$`)
