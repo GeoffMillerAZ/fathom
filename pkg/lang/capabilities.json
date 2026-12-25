@@ -4065,8 +4065,8 @@
       },
       {
         "name": "signature",
-        "state": "unmeasured",
-        "reason": "No public declaration signature proof is recorded for this dialect."
+        "state": "not-applicable",
+        "reason": "Extract gives a tool document entry an empty signature by design."
       },
       {
         "name": "span",
@@ -5107,8 +5107,8 @@
       },
       {
         "name": "signature",
-        "state": "unmeasured",
-        "reason": "No public declaration signature proof is recorded for this dialect."
+        "state": "not-applicable",
+        "reason": "Extract gives a tool document entry an empty signature by design."
       },
       {
         "name": "span",

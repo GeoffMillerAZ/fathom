@@ -1,4 +1,4 @@
-LP2-162 verdict: MISS
+LP2-162 verdict: PASS
 
 # Tool document ranges against libyaml
 
@@ -43,21 +43,15 @@ scripts in the fixtures. The JSON reader now ends a value on its own line.
 
 ## Cells
 
-For Taskfile, Kustomize and `package.json`, span reads proven, so `at` and `window` read proven.
-The line bar is met. The row also asks that `outline` be vouched. It is not, for 3 of 3 dialects.
+For Taskfile, Kustomize and `package.json`, span reads proven and signature reads not-applicable.
+So `at`, `window`, `outline`, `find` and `annotate` read proven for all three.
 
-## Ceiling of `outline`
+The ruling of 2026-12-24: a Taskfile entry and a `package.json` entry have no signature to print, because extract
+gives an empty one by design. Their signature cell reads not-applicable, as for the other tool documents. A view
+skips a fact that does not apply, so these views grade over read and span.
 
-The construct is the signature of a tool document entry. `outline` needs read, span and signature.
-`fathom-lang extract` gives an empty signature for every symbol of the three fixtures, so there is nothing to grade.
+A test lists every Taskfile task and every `package.json` script, bin and export of the recorded fixtures
+through `outline`, on the libyaml lines.
 
-| dialect | signature cell | `outline` reads | why |
-| --- | --- | --- | --- |
-| Kustomize | not-applicable | not-applicable | The door withholds tool text that can carry a value. A view that needs an inapplicable fact is inapplicable. |
-| Taskfile | unmeasured | unmeasured | No signature proof is recorded. |
-| package.json | unmeasured | unmeasured | No signature proof is recorded. |
-
-The `outline` command still lists the entries of all three with their lines. That listing is not a vouched cell.
-Vouching it needs a decision on what `outline` requires of a dialect that has no signature.
-
+The delta view of Taskfile, Kustomize and `package.json` stays capped unmeasured.
 Fingerprint reads not-applicable for Taskfile and `package.json`, so proven spans do not turn byte fingerprints on.

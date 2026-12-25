@@ -2830,6 +2830,12 @@
       "reason": "The language declares no typed or parameter signature for its public entries."
     },
     {
+      "dialects": ["taskfile", "package-json"],
+      "name": "signature",
+      "state": "not-applicable",
+      "reason": "Extract gives a tool document entry an empty signature by design."
+    },
+    {
       "dialects": ["taskfile", "kustomize", "package-json"],
       "name": "span",
       "state": "proven",

@@ -345,6 +345,37 @@ func TestWriteReleaseFixture(t *testing.T) {
 	}
 }
 
+func TestParityEntryWithoutSignature(t *testing.T) {
+	input := fixtureRegistry()
+	// Ring 2 is checked only when ring 1 has no unmeasured fact.
+	setFact(input, "c", "check", rule{fact: fact{State: "ceiling", Reason: "the fixture lacks a parser"}, DecidingInput: "a parser"})
+	for _, id := range ringTwo {
+		for _, name := range slices.Sorted(maps.Keys(input.Defaults)) {
+			if name != "module" && name != "read" {
+				input.Evidence = append(input.Evidence, rule{
+					fact:          fact{Name: name, State: "ceiling", Reason: "the fixture lacks a parser"},
+					DecidingInput: "a parser that emits " + name, Dialects: []string{id},
+				})
+			}
+		}
+	}
+	exempt := rule{fact: fact{Name: "signature", State: "not-applicable", Reason: noEntrySignature}}
+	setFact(input, "taskfile", "signature", exempt)
+	if _, err := CheckParity(fixtureTree(t, input, []debtEntry{})); err != nil {
+		t.Fatalf("signature of a Taskfile entry: %v", err)
+	}
+	for _, tc := range []struct{ id, name, reason string }{
+		{"taskfile", "check", noEntrySignature},
+		{"taskfile", "signature", "another reason"},
+		{"justfile", "signature", noEntrySignature},
+	} {
+		setFact(input, "taskfile", "signature", exempt)
+		setFact(input, tc.id, tc.name, rule{fact: fact{State: "not-applicable", Reason: tc.reason}})
+		expectParityError(t, fixtureTree(t, input, []debtEntry{}), tc.id+"/"+tc.name+": ring 2 requires an applicable state")
+		setFact(input, tc.id, tc.name, rule{fact: fact{State: "ceiling", Reason: "the fixture lacks a parser"}, DecidingInput: "a parser"})
+	}
+}
+
 func TestParityDocspanWithoutBinder(t *testing.T) {
 	inapplicable := func(name, reason string) rule {
 		return rule{fact: fact{Name: name, State: "not-applicable", Reason: reason}}

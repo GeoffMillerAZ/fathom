@@ -53,6 +53,12 @@ const noDocBinder = "No native tool binds a documentation comment to an entry."
 
 var docBinderless = strings.Fields("ansible cloudformation docker-compose dockerfile github-actions gitlab-ci kubernetes kustomize")
 
+// Ruled 2026-12-24: the signature cell of these two tool documents may read
+// not-applicable, with this reason.
+const noEntrySignature = "Extract gives a tool document entry an empty signature by design."
+
+var signatureless = []string{"package-json", "taskfile"}
+
 var planRow = regexp.MustCompile(`(?m)^- \[([ x-])\] (LX-[0-9]+[a-z]?) (.*?)\{id: (LX-[0-9]+[a-z]?)(?:,|\})`)
 var parityPair = regexp.MustCompile(`\[parity: ([a-z0-9-]+)/([a-z0-9-]+)\]`)
 
@@ -285,6 +291,8 @@ func checkRing(read readSource, matrix table, dialects []string, first bool, exp
 			applicable, known, closer := f2(key)
 			exempt := f.Name == "docspan" && f.State == "not-applicable" &&
 				f.Reason == noDocBinder && slices.Contains(docBinderless, id)
+			exempt = exempt || f.Name == "signature" && f.State == "not-applicable" &&
+				f.Reason == noEntrySignature && slices.Contains(signatureless, id)
 			if !first {
 				closer = closers[key]
 				if f.State == "not-applicable" && !exempt {
