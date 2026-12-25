@@ -161,6 +161,11 @@ func CUEImports(ctx context.Context, repo fs.FS, name string, src []byte) (map[s
     import path reaches, and the paths that are not resolved. It is what
     cue.DiffSchemaPackages follows imports with. Provisional.
 
+func ConfigParent(ctx context.Context, fsys fs.FS, from, spec string) (string, bool)
+    ConfigParent gives the tree file that the extends entry spec of the
+    configuration file from names, as the reader finds it. It is false when the
+    tree does not hold that file or the answer is not known. Provisional.
+
 func LockfileFormat(name string) string
     LockfileFormat is "npm" or "cargo" for the path of a lockfile DiffLockfiles
     reads, and empty for any other path.
@@ -1064,4 +1069,7 @@ const (
 	// (DecideToolchain) or a lockfile (DecideLockfile) decides it. A Python file that is not a script reads it too for
 	// a standard module name that a file beside it also has, since the standard module wins.
 	UnknownOutsideTree UnknownCode = "outside-tree"
+	// UnknownConfigExtendsUnread names a parent of a tsconfig.json or
+	// jsconfig.json that was not read, so what the file inherits is not known.
+	UnknownConfigExtendsUnread UnknownCode = "config-extends-unread"
 )

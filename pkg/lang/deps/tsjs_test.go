@@ -123,8 +123,8 @@ func TestTSJSDependencyDisclosures(t *testing.T) {
 	}{
 		{"malformed TS", "x.ts", "import { x from './target';", "", deps.UnknownParseError},
 		{"malformed JS", "x.js", "require('./target'", "", deps.UnknownParseError},
-		{"unsupported config", "x.ts", "import './target';", `{"extends":"./base.json"}`, deps.UnknownUnsupportedConstruct},
-		{"JSDoc with unsupported config", "x.js", "/** @type {import('./target.js').T} */ let a;", `{"extends":"./base.json"}`, deps.UnknownUnsupportedConstruct},
+		{"unsupported config", "x.ts", "import './target';", `{"extends":"./base.json"}`, deps.UnknownConfigExtendsUnread},
+		{"JSDoc with unsupported config", "x.js", "/** @type {import('./target.js').T} */ let a;", `{"extends":"./base.json"}`, deps.UnknownConfigExtendsUnread},
 		{"malformed config", "x.ts", "import './target';", `{"compilerOptions":`, deps.UnknownParseError},
 		{"symlink shadows fallback", "x.ts", "import './bad';", "", deps.UnknownUnsupportedConstruct},
 		{"missing file", "x.js", "import './missing';", "", deps.UnknownUnresolvedAlias},

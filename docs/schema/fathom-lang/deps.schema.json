@@ -235,6 +235,7 @@
           "enum": [
             "dynamic-import",
             "computed-path",
+            "config-extends-unread",
             "unresolved-alias",
             "missing-config",
             "unbounded-glob",

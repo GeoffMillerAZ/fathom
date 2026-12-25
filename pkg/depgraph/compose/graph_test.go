@@ -48,8 +48,8 @@ func depsUnknownCodes(t *testing.T) []string {
 
 func TestGraphStopCodeTableIsClosed(t *testing.T) {
 	codes := depsUnknownCodes(t)
-	if len(codes) != 11 {
-		t.Fatalf("deps declares %d unknown codes, the table was written for 11: %v", len(codes), codes)
+	if len(codes) != 12 {
+		t.Fatalf("deps declares %d unknown codes, the table was written for 12: %v", len(codes), codes)
 	}
 	want := slices.Concat(codes, graphViewStopCodes)
 	seen := map[string]bool{}

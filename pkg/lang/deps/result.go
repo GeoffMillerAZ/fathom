@@ -126,7 +126,7 @@ func validUnknownCode(c UnknownCode) bool {
 	switch c {
 	case UnknownDynamicImport, UnknownComputedPath, UnknownUnresolvedAlias, UnknownMissingConfig, UnknownUnboundedGlob,
 		UnknownUnsupportedConstruct, UnknownParseError, UnknownUnmeasuredReader, UnknownExternalUnpinned, UnknownReadLimit,
-		UnknownOutsideTree:
+		UnknownOutsideTree, UnknownConfigExtendsUnread:
 		return true
 	}
 	return false

@@ -20,7 +20,7 @@ func TestMeetCoverageEveryCode(t *testing.T) {
 		// pkg/lang/deps unknown codes
 		"dynamic-import": p, "computed-path": p, "unresolved-alias": p, "missing-config": p,
 		"unbounded-glob": p, "unsupported-construct": p, "parse-error": p, "unmeasured-reader": p,
-		"external-unpinned": p, "read-limit": p, "outside-tree": v,
+		"external-unpinned": p, "read-limit": p, "outside-tree": v, "config-extends-unread": p,
 		// pkg/lang skip and stop reasons, Incomplete and syntax errors
 		"binary": u, "oversize": u, "generated": u, "ambiguous": u, "unclassified": u,
 		"not-linked": u, "busy": u, "read-deadline": u,

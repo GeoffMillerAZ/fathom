@@ -135,7 +135,7 @@ func TestSuperviseClosure(t *testing.T) {
 		t.Error("pkg/lang reaches pkg/lang/supervise: the plain Reader must start no process")
 	}
 	for _, p := range pkgs {
-		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && p.ImportPath != door+"/pathrules" && !p.Standard && !inDoor[p.ImportPath] && !viewMarkup[p.ImportPath] {
+		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && p.ImportPath != door+"/pathrules" && p.ImportPath != door+"/deps/tsjsconfig" && !p.Standard && !inDoor[p.ImportPath] && !viewMarkup[p.ImportPath] {
 			t.Errorf("pkg/lang/supervise reaches %s, which pkg/lang does not", p.ImportPath)
 		}
 	}
@@ -207,6 +207,16 @@ func TestLangdistClosure(t *testing.T) {
 	}
 }
 
+// LP2-240: the reader of tsconfig extends chains links only the standard library.
+func TestTSJSConfigClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/pkg/lang/deps/tsjsconfig"
+	for _, p := range goListDeps(t, "./deps/tsjsconfig", self) {
+		if p.ImportPath != self && !p.Standard {
+			t.Errorf("pkg/lang/deps/tsjsconfig reaches %s, which is outside the standard library", p.ImportPath)
+		}
+	}
+}
+
 // viewMarkup is what pkg/lang/view links beyond pkg/lang for LP2-117: the HTML tokenizer of markup.go.
 var viewMarkup = map[string]bool{"golang.org/x/net/html": true, "golang.org/x/net/html/atom": true}
 
@@ -231,6 +241,9 @@ func TestViewClosure(t *testing.T) {
 	// LP2-134: a standard-library-only leaf, held by TestPathrulesClosure.
 	const pathrules = "github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 	inDoor[pathrules] = true
+	// LP2-240: a standard-library-only leaf, held by TestTSJSConfigClosure.
+	const tsjsconfig = "github.com/geoffmilleraz/fathom/pkg/lang/deps/tsjsconfig"
+	inDoor[tsjsconfig] = true
 	for _, p := range viewPkgs {
 		if p.ImportPath != self && !inDoor[p.ImportPath] && !viewMarkup[p.ImportPath] {
 			t.Errorf("pkg/lang/view reaches %s, which pkg/lang does not: the door's package budget would grow", p.ImportPath)
@@ -247,7 +260,7 @@ func TestViewClosure(t *testing.T) {
 	}
 	for _, imp := range strings.Fields(string(out)) {
 		switch imp {
-		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage, pathrules,
+		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage, pathrules, tsjsconfig,
 			// pkg/lang already links it. It holds the CUE family hook that reads CUE names.
 			"github.com/geoffmilleraz/fathom/internal/langlink",
 			// pkg/lang already links it. It holds the Python name scanner.

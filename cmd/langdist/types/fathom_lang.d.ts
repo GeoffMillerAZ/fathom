@@ -143,7 +143,7 @@ export interface Affected_Skip {
 }
 
 export interface Affected_Stop {
-  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "no-module" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "relative-import" | "replace" | "standard-name" | "unbounded-glob" | "undecided-build" | "unmeasured-reader" | "unparsed-go-file" | "unread-embed" | "unread-go-file" | "unread-go-mod" | "unread-go-work" | "unread-path" | "unread-seed" | "unresolved-alias" | "unsupported-construct" | "vendor" | "workspace";
+  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "config-extends-unread" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "no-module" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "relative-import" | "replace" | "standard-name" | "unbounded-glob" | "undecided-build" | "unmeasured-reader" | "unparsed-go-file" | "unread-embed" | "unread-go-file" | "unread-go-mod" | "unread-go-work" | "unread-path" | "unread-seed" | "unresolved-alias" | "unsupported-construct" | "vendor" | "workspace";
   "inward": boolean;
   "line": number;
   "reason": string;
@@ -1186,7 +1186,7 @@ export interface Closure_Skip {
 }
 
 export interface Closure_Stop {
-  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
+  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "config-extends-unread" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
   "inward": boolean;
   "line": number;
   "reason": string;
@@ -1385,7 +1385,7 @@ export interface Cycles_Skip {
 }
 
 export interface Cycles_Stop {
-  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
+  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "config-extends-unread" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
   "inward": boolean;
   "line": number;
   "reason": string;
@@ -1522,7 +1522,7 @@ export interface DepsRows_SkipRow {
 }
 
 export interface DepsRows_UnknownRow {
-  "code": "dynamic-import" | "computed-path" | "unresolved-alias" | "missing-config" | "unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" | "external-unpinned" | "read-limit" | "outside-tree";
+  "code": "dynamic-import" | "computed-path" | "config-extends-unread" | "unresolved-alias" | "missing-config" | "unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" | "external-unpinned" | "read-limit" | "outside-tree";
   "decidable_by": ("toolchain" | "lockfile" | "config-file" | "observation" | "declaration")[];
   "from": string;
   "i": number;
@@ -1601,7 +1601,7 @@ export interface Deps_File {
 }
 
 export interface Deps_Unknown {
-  "code": "dynamic-import" | "computed-path" | "unresolved-alias" | "missing-config" | "unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" | "external-unpinned" | "read-limit" | "outside-tree";
+  "code": "dynamic-import" | "computed-path" | "config-extends-unread" | "unresolved-alias" | "missing-config" | "unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" | "external-unpinned" | "read-limit" | "outside-tree";
   "decidable_by": ("toolchain" | "lockfile" | "config-file" | "observation" | "declaration")[];
   "from": string;
   "line": number;
@@ -2695,7 +2695,7 @@ export interface NeedsTarget_File {
 }
 
 export interface NeedsTarget_Stop {
-  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
+  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "config-extends-unread" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
   "inward": boolean;
   "line": number;
   "reason": string;
@@ -3145,7 +3145,7 @@ export interface Paths_Skip {
 }
 
 export interface Paths_Stop {
-  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
+  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "config-extends-unread" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
   "inward": boolean;
   "line": number;
   "reason": string;

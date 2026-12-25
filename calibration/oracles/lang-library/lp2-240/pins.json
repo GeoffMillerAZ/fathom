@@ -1,0 +1,11 @@
+{
+ "chosen": "2026-12-25, for the second reading, before any product or compiler run on these pins",
+ "compiler": "typescript@5.9.3",
+ "subjects": [
+  {"name": "vite", "repo": "vitejs/vite", "commit": "744c1c3c6a98234674b51a081467c4c17e16337f", "install": "pnpm", "earlier": false},
+  {"name": "vitest", "repo": "vitest-dev/vitest", "commit": "6dcac14e55bd7143081a03f0d3fedf1c67d515e3", "install": "pnpm", "earlier": false},
+  {"name": "hono", "repo": "honojs/hono", "commit": "4e045df87f25992af6ec0be559f1e372ca10a382", "install": "npm", "earlier": false},
+  {"name": "trpc", "repo": "trpc/trpc", "commit": "cc244082da130563811707d8d3bd0bbfef1c99dd", "install": "pnpm", "earlier": true},
+  {"name": "typescript-eslint", "repo": "typescript-eslint/typescript-eslint", "commit": "5b4f20efc7cfcfe421b6468d5a81723f81464652", "install": "pnpm", "earlier": true}
+ ]
+}

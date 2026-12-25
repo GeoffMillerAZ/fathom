@@ -3,6 +3,7 @@ package compose
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,7 +11,6 @@ import (
 	"path"
 	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
@@ -161,15 +161,8 @@ func (b *Graph) neededConfigs(repo fs.FS, tree Tree, order []string, chains map[
 		}
 		bases, ok := configExtends(repo, p)
 		for _, base := range bases {
-			name := path.Join(path.Dir(p), base)
-			if !strings.HasPrefix(base, "./") && !strings.HasPrefix(base, "../") {
-				ok = false // a package or absolute name: not resolved here
-				continue
-			}
-			if !slices.Contains(tree.Inventory, name) {
-				name += ".json"
-			}
-			if !slices.Contains(tree.Inventory, name) {
+			name, found := deps.ConfigParent(context.Background(), repo, p, base)
+			if !found || !slices.Contains(tree.Inventory, name) {
 				ok = false
 				continue
 			}

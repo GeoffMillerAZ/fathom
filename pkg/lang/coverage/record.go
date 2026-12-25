@@ -60,6 +60,7 @@ const (
 	CodeExternalUnpinned     Code = "external-unpinned"
 	CodeReadLimit            Code = "read-limit"
 	CodeOutsideTree          Code = "outside-tree"
+	CodeConfigExtendsUnread  Code = "config-extends-unread"
 
 	CodeBinary       Code = "binary"
 	CodeOversize     Code = "oversize"
@@ -102,6 +103,7 @@ var ceilings = map[Code]State{
 	CodeExternalUnpinned:     Partial,   // not every emitter proves the package absent from the tree
 	CodeReadLimit:            Partial,   // input past the limit was not read
 	CodeOutsideTree:          Vouched,   // no tracked file can supply the name, and the reader proved it
+	CodeConfigExtendsUnread:  Partial,   // an option the parent states is not known
 	CodeBinary:               Unvouched, // the file was skipped
 	CodeOversize:             Unvouched, // the file was skipped
 	CodeGenerated:            Unvouched, // the file was skipped

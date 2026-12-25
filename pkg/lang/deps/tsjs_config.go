@@ -1,14 +1,16 @@
 package deps
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/tsjsconfig"
 )
 
 type tsjsRead struct {
@@ -32,6 +34,7 @@ type tsjsConfig struct {
 	resolution, module string
 	dir, base          string
 	paths              map[string][]string
+	conditions         []string // customConditions
 	unprovable         bool
 	json               bool
 	automaticJSX       bool
@@ -103,24 +106,45 @@ func (g *tsjsRead) loadConfig() {
 }
 
 func (g *tsjsRead) parseConfig(dir, file string, data []byte) {
-	var cfg struct {
-		Extends, References json.RawMessage
-		CompilerOptions     struct {
-			Module, ModuleResolution, BaseURL, JSX string
-			Paths                                  map[string][]string
-			ResolveJSONModule                      *bool
-		}
-	}
-	clean := tsjsJSONComments(data)
-	var raw struct{ CompilerOptions map[string]json.RawMessage }
-	if !bytes.HasPrefix(bytes.TrimSpace(clean), []byte("{")) ||
-		json.Unmarshal(clean, &cfg) != nil || json.Unmarshal(clean, &raw) != nil {
+	merged := g.readMergedConfig(file, data)
+	c, ok := tsjsOptions(dir, merged)
+	if !ok {
 		g.config.unprovable = true
 		g.unknown(UnknownParseError, file, 0, DecideConfigFile)
 		return
 	}
-	opts := cfg.CompilerOptions
-	c := tsjsConfig{dir: dir, paths: opts.Paths, module: strings.ToLower(opts.Module)}
+	if c.unprovable {
+		g.unknown(UnknownUnsupportedConstruct, file, 0, DecideToolchain, DecideConfigFile)
+	}
+	for _, parent := range merged.Unread {
+		g.unknown(UnknownConfigExtendsUnread, parent.Name, 0, DecideToolchain, DecideConfigFile)
+		c.unprovable = true
+	}
+	if merged.Solution {
+		g.solution(dir, merged.References, &c)
+	}
+	g.config = c
+}
+
+// tsjsOptions reads the merged options of the configuration in dir. It is false
+// when an option has a value of the wrong kind. unprovable is set for an option
+// that changes resolution in a way this reader does not follow.
+func tsjsOptions(dir string, merged tsjsconfig.Config) (tsjsConfig, bool) {
+	values := map[string]json.RawMessage{}
+	for key, option := range merged.Options {
+		values[key] = option.Value
+	}
+	var opts struct {
+		Module, ModuleResolution, BaseURL, JSX string
+		Paths                                  map[string][]string
+		CustomConditions                       []string
+		ResolveJSONModule                      *bool
+	}
+	encoded, err := json.Marshal(values)
+	if merged.Broken || err != nil || json.Unmarshal(encoded, &opts) != nil {
+		return tsjsConfig{}, false
+	}
+	c := tsjsConfig{dir: dir, paths: opts.Paths, conditions: opts.CustomConditions, module: strings.ToLower(opts.Module)}
 	c.resolution = strings.ToLower(opts.ModuleResolution)
 	if c.resolution == "" {
 		switch c.module {
@@ -140,19 +164,41 @@ func (g *tsjsRead) parseConfig(dir, file string, data []byte) {
 		c.unprovable = true
 	}
 	if opts.BaseURL != "" {
-		c.base = tsjsJoin(dir, opts.BaseURL)
-		c.unprovable = c.unprovable || c.base == ""
+		c.base = merged.Options["baseurl"].Join(dir, opts.BaseURL)
+		c.unprovable = c.unprovable || c.base != "." && !validTreePath(c.base)
 	}
-	c.json = c.resolution == "bundler" || c.resolution == "nodenext" || c.module == "node20"
+	if opts.Paths != nil {
+		c.dir = merged.Options["paths"].Dir
+		root := c.dir
+		if c.base != "" {
+			root = c.base
+		}
+		for _, targets := range c.paths {
+			for i, target := range targets {
+				if strings.HasPrefix(target, "${configDir}") {
+					rel, err := filepath.Rel(root, merged.Options["paths"].Join(dir, target))
+					c.unprovable = c.unprovable || err != nil
+					targets[i] = "./" + filepath.ToSlash(rel)
+				}
+			}
+		}
+	}
+	// The compiler's default: on for node20, nodenext and the bundler resolution,
+	// which only a stated name or module preserve gives.
+	stated := strings.ToLower(opts.ModuleResolution)
+	c.json = c.module == "node20" || c.module == "nodenext" || stated == "bundler" ||
+		stated == "" && c.module == "preserve" || c.module == "" && c.resolution == "nodenext"
 	if opts.ResolveJSONModule != nil {
 		c.json = *opts.ResolveJSONModule
 	}
 	c.automaticJSX = opts.JSX == "react-jsx" || opts.JSX == "react-jsxdev"
-	for key, value := range raw.CompilerOptions {
-		switch strings.ToLower(key) {
-		case "rootdirs", "modulesuffixes", "customconditions", "resolvemoduleimportsatpackagejson",
-			"resolvepackagejsonexports", "resolvepackagejsonimports", "allowarbitraryextensions",
-			"jsximportsource", "typeroots", "pathsbasepath", "moduledetection":
+	for key, value := range values {
+		switch key {
+		case "resolvepackagejsonexports", "resolvepackagejsonimports":
+			// true is the default under every resolution that is read.
+			c.unprovable = c.unprovable || string(value) != "true" && string(value) != "null"
+		case "rootdirs", "modulesuffixes", "resolvemoduleimportsatpackagejson", "allowarbitraryextensions",
+			"jsximportsource", "typeroots", "pathsbasepath":
 			c.unprovable = true
 		case "noresolve", "importhelpers":
 			c.unprovable = c.unprovable || string(value) == "true"
@@ -160,14 +206,10 @@ func (g *tsjsRead) parseConfig(dir, file string, data []byte) {
 			c.unprovable = c.unprovable || !tsjsPackageTypes(value)
 		}
 	}
-	if len(cfg.Extends) != 0 || len(cfg.References) != 0 && string(cfg.References) != "[]" ||
-		len(c.paths) > maxPackageEntries {
+	if len(c.paths) > maxPackageEntries {
 		c.unprovable = true
 	}
-	if c.unprovable {
-		g.unknown(UnknownUnsupportedConstruct, file, 0, DecideToolchain, DecideConfigFile)
-	}
-	g.config = c
+	return c, true
 }
 
 // A types entry that names a package adds declarations and loads nothing. An
@@ -181,68 +223,6 @@ func tsjsPackageTypes(value []byte) bool {
 		return name == nil || *name == "" || strings.HasPrefix(*name, ".") ||
 			strings.HasPrefix(*name, "/") || strings.Contains(*name, `\`)
 	})
-}
-
-// Remove JSONC comments and optional trailing commas outside quoted strings.
-// Keep line breaks and replace comments with spaces so adjacent tokens never
-// become a different valid token.
-func tsjsJSONComments(data []byte) []byte {
-	b := bytes.Clone(bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf}))
-	for i := 0; i < len(b); i++ {
-		if b[i] == '"' {
-			i = tsjsJSONStringEnd(b, i)
-			continue
-		}
-		if b[i] != '/' || i+1 >= len(b) {
-			continue
-		}
-		switch b[i+1] {
-		case '/':
-			for ; i < len(b) && b[i] != '\n' && b[i] != '\r'; i++ {
-				b[i] = ' '
-			}
-		case '*':
-			end := bytes.Index(b[i+2:], []byte("*/"))
-			if end < 0 {
-				return nil
-			}
-			end += i + 4
-			for ; i < end; i++ {
-				if b[i] != '\n' && b[i] != '\r' {
-					b[i] = ' '
-				}
-			}
-			i--
-		}
-	}
-	for i := 0; i < len(b); i++ {
-		switch b[i] {
-		case '"':
-			i = tsjsJSONStringEnd(b, i)
-		case ',':
-			for _, c := range b[i+1:] {
-				if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
-					continue
-				}
-				if c == '}' || c == ']' {
-					b[i] = ' '
-				}
-				break
-			}
-		}
-	}
-	return b
-}
-
-func tsjsJSONStringEnd(b []byte, i int) int {
-	for i++; i < len(b); i++ {
-		if b[i] == '\\' {
-			i++
-		} else if b[i] == '"' {
-			break
-		}
-	}
-	return i
 }
 
 // Join confines candidates before they are presented to the repository view.

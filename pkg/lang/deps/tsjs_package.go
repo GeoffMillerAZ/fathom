@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -133,7 +134,8 @@ func (g *tsjsRead) exportBranch(dir string, raw json.RawMessage, wildcard string
 	for _, p := range props {
 		switch {
 		case p.key == "default", p.key == "types" && !runtime, p.key == "require" && require, p.key == "import" && !require,
-			p.key == "node" && (runtime || g.config.resolution != "bundler"):
+			p.key == "node" && (runtime || g.config.resolution != "bundler"),
+			!runtime && slices.Contains(g.config.conditions, p.key):
 			if found, code := g.exportBranch(dir, p.value, wildcard, require, runtime, depth+1); found != "" || code != "" {
 				return found, code
 			}

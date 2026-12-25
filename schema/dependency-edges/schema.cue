@@ -249,7 +249,7 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 #Provenance:  "builtin" | "pack" | "extension" | "declared"
 #UnknownCode: "dynamic-import" | "computed-path" | "unresolved-alias" | "missing-config" |
 	"unbounded-glob" | "unsupported-construct" | "parse-error" | "unmeasured-reader" |
-		"external-unpinned" | "read-limit" | "outside-tree"
+		"external-unpinned" | "read-limit" | "outside-tree" | "config-extends-unread"
 #DecidableBy: "toolchain" | "lockfile" | "config-file" | "observation" | "declaration"
 
 #Edge: {

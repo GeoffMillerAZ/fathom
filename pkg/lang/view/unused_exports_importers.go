@@ -3,12 +3,15 @@ package view
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"path"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/tsjsconfig"
 )
 
 // An unread file is a file that can import a module and is not read as one. It may import a module
@@ -103,14 +106,6 @@ func readPackageNames(manifests map[string][]byte) packageNames {
 	return out
 }
 
-type tsConfig struct {
-	Extends         any
-	CompilerOptions struct {
-		BaseURL *string
-		Paths   map[string][]string
-	}
-}
-
 func tsConfigName(name string) bool {
 	base := path.Base(name)
 	return path.Ext(base) == ".json" && (strings.HasPrefix(base, "tsconfig") || strings.HasPrefix(base, "jsconfig"))
@@ -120,68 +115,54 @@ func tsConfigName(name string) bool {
 // file it extends by path, was not read.
 func configAliases(fsys fs.FS, configs []string, packages map[string]string, limit int64) (out []importAlias, ok bool) {
 	ok = true
-	// chain gives the base directory and the paths a file has with what it extends.
-	var chain func(name, root string, seen map[string]bool) (base, pathsDir string, paths map[string][]string)
-	chain = func(name, root string, seen map[string]bool) (base, pathsDir string, paths map[string][]string) {
-		if seen[name] {
-			return
-		}
-		seen[name] = true
-		src, read := readBounded(fsys, name, limit)
-		var doc tsConfig
-		if !read || json.Unmarshal(blankComments(bytes.TrimPrefix(src, []byte("\ufeff")), false), &doc) != nil {
-			ok = false
-			return
-		}
-		dir := path.Dir(name)
-		for _, from := range stringsIn(doc.Extends, nil) {
-			file := ""
-			if strings.HasPrefix(from, ".") {
-				file = path.Join(dir, from)
-			} else {
-				for packageDir, packageName := range packages {
-					if rest, found := strings.CutPrefix(from, packageName+"/"); found {
-						file = path.Join(packageDir, rest)
-					}
+	source := tsjsconfig.Source{
+		Read: func(name string) ([]byte, bool, bool) {
+			if _, err := fs.Stat(fsys, name); errors.Is(err, fs.ErrNotExist) {
+				return nil, false, true
+			}
+			src, read := readBounded(fsys, name, limit)
+			return src, read, read
+		},
+		Member: func(_, pkg string) (string, bool) {
+			for dir, name := range packages {
+				if name == pkg {
+					return dir, true
 				}
 			}
-			// A package that is not in the tree holds no path into it.
-			if file == "" {
-				continue
-			}
-			if _, err := fs.Stat(fsys, file); err != nil {
-				file += ".json"
-			}
-			b, d, p := chain(file, root, seen)
-			if b != "" {
-				base = b
-			}
-			if p != nil {
-				pathsDir, paths = d, p
-			}
-		}
-		if url := doc.CompilerOptions.BaseURL; url != nil {
-			base = path.Join(dir, strings.Replace(*url, "${configDir}", path.Join(".", root), 1))
-		}
-		if doc.CompilerOptions.Paths != nil {
-			pathsDir, paths = dir, doc.CompilerOptions.Paths
-		}
-		return
+			return "", false
+		},
 	}
 	for _, name := range configs {
-		base, dir, paths := chain(name, path.Dir(name), map[string]bool{})
+		config := tsjsconfig.Merge(source, name)
+		ok = ok && !config.Broken
+		// A package that is not in the tree holds no path into it.
+		for _, parent := range config.Unread {
+			ok = ok && (parent.Outside || parent.Cycle)
+		}
 		scope := path.Dir(name)
+		var base string
+		var paths map[string][]string
+		if option, stated := config.Options["baseurl"]; stated {
+			var value string
+			ok = json.Unmarshal(option.Value, &value) == nil && ok
+			if value != "" {
+				base = option.Join(scope, value)
+			}
+		}
+		option, stated := config.Options["paths"]
+		if stated {
+			ok = json.Unmarshal(option.Value, &paths) == nil && ok
+		}
 		if base != "" {
-			dir = base
 			out = append(out, importAlias{"*", path.Join(base, "*"), scope})
+		}
+		from := option
+		if base != "" {
+			from.Dir = base
 		}
 		for key, targets := range paths {
 			for _, target := range targets {
-				joined := path.Join(dir, target)
-				if rest, found := strings.CutPrefix(target, "${configDir}"); found {
-					joined = path.Join(path.Dir(name), rest)
-				}
-				out = append(out, importAlias{key, joined, scope})
+				out = append(out, importAlias{key, from.Join(scope, target), scope})
 			}
 		}
 	}

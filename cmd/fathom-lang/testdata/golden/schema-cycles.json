@@ -224,6 +224,7 @@
             "capability-partial",
             "capability-unmeasured",
             "computed-path",
+            "config-extends-unread",
             "directory-dependency",
             "dynamic-import",
             "external-unpinned",

@@ -59,6 +59,9 @@ const (
 	// (DecideToolchain) or a lockfile (DecideLockfile) decides it. A Python file that is not a script reads it too for
 	// a standard module name that a file beside it also has, since the standard module wins.
 	UnknownOutsideTree UnknownCode = "outside-tree"
+	// UnknownConfigExtendsUnread names a parent of a tsconfig.json or
+	// jsconfig.json that was not read, so what the file inherits is not known.
+	UnknownConfigExtendsUnread UnknownCode = "config-extends-unread"
 )
 
 // DecidableBy names evidence that could resolve an unknown.

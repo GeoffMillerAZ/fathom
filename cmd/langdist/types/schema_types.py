@@ -146,7 +146,7 @@ Affected_Skip = TypedDict("Affected_Skip", {
 })
 
 Affected_Stop = TypedDict("Affected_Stop", {
-    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "no-module", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "relative-import", "replace", "standard-name", "unbounded-glob", "undecided-build", "unmeasured-reader", "unparsed-go-file", "unread-embed", "unread-go-file", "unread-go-mod", "unread-go-work", "unread-path", "unread-seed", "unresolved-alias", "unsupported-construct", "vendor", "workspace"],
+    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "config-extends-unread", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "no-module", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "relative-import", "replace", "standard-name", "unbounded-glob", "undecided-build", "unmeasured-reader", "unparsed-go-file", "unread-embed", "unread-go-file", "unread-go-mod", "unread-go-work", "unread-path", "unread-seed", "unresolved-alias", "unsupported-construct", "vendor", "workspace"],
     "inward": bool,
     "line": int,
     "reason": str,
@@ -1189,7 +1189,7 @@ Closure_Skip = TypedDict("Closure_Skip", {
 })
 
 Closure_Stop = TypedDict("Closure_Stop", {
-    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
+    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "config-extends-unread", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
     "inward": bool,
     "line": int,
     "reason": str,
@@ -1388,7 +1388,7 @@ Cycles_Skip = TypedDict("Cycles_Skip", {
 })
 
 Cycles_Stop = TypedDict("Cycles_Stop", {
-    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
+    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "config-extends-unread", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
     "inward": bool,
     "line": int,
     "reason": str,
@@ -1525,7 +1525,7 @@ DepsRows_SkipRow = TypedDict("DepsRows_SkipRow", {
 })
 
 DepsRows_UnknownRow = TypedDict("DepsRows_UnknownRow", {
-    "code": Literal["dynamic-import", "computed-path", "unresolved-alias", "missing-config", "unbounded-glob", "unsupported-construct", "parse-error", "unmeasured-reader", "external-unpinned", "read-limit", "outside-tree"],
+    "code": Literal["dynamic-import", "computed-path", "config-extends-unread", "unresolved-alias", "missing-config", "unbounded-glob", "unsupported-construct", "parse-error", "unmeasured-reader", "external-unpinned", "read-limit", "outside-tree"],
     "decidable_by": List[Literal["toolchain", "lockfile", "config-file", "observation", "declaration"]],
     "from": str,
     "i": int,
@@ -1604,7 +1604,7 @@ Deps_File = TypedDict("Deps_File", {
 })
 
 Deps_Unknown = TypedDict("Deps_Unknown", {
-    "code": Literal["dynamic-import", "computed-path", "unresolved-alias", "missing-config", "unbounded-glob", "unsupported-construct", "parse-error", "unmeasured-reader", "external-unpinned", "read-limit", "outside-tree"],
+    "code": Literal["dynamic-import", "computed-path", "config-extends-unread", "unresolved-alias", "missing-config", "unbounded-glob", "unsupported-construct", "parse-error", "unmeasured-reader", "external-unpinned", "read-limit", "outside-tree"],
     "decidable_by": List[Literal["toolchain", "lockfile", "config-file", "observation", "declaration"]],
     "from": str,
     "line": int,
@@ -2698,7 +2698,7 @@ NeedsTarget_File = TypedDict("NeedsTarget_File", {
 })
 
 NeedsTarget_Stop = TypedDict("NeedsTarget_Stop", {
-    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
+    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "config-extends-unread", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
     "inward": bool,
     "line": int,
     "reason": str,
@@ -3148,7 +3148,7 @@ Paths_Skip = TypedDict("Paths_Skip", {
 })
 
 Paths_Stop = TypedDict("Paths_Stop", {
-    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
+    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "config-extends-unread", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
     "inward": bool,
     "line": int,
     "reason": str,

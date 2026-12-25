@@ -97,6 +97,29 @@ func TestComputeNeededFollowsExtendsAndStaysUnproven(t *testing.T) {
 	}
 }
 
+// A parent named by package that the tree holds, with its own parents, is as
+// known as a parent named by path.
+func TestComputeNeededFollowsAPackageNamedParent(t *testing.T) {
+	root := writeRollupTree(t, map[string]string{
+		"package.json":               `{"name":"root","workspaces":["packages/*"],"devDependencies":{"conf":"workspace:*"}}`,
+		"tsconfig.json":              `{"extends":"conf/base.json"}`,
+		"packages/conf/package.json": `{"name":"conf"}`,
+		"packages/conf/base.json":    `{"compilerOptions":{"strict":true}}`,
+		"a.ts":                       "export {};\n",
+	})
+	got, err := computeNeededAt(t, root, "a.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var files []string
+	for _, f := range got.Files {
+		files = append(files, f.Path)
+	}
+	if got.Set != NeededComplete || !slices.Contains(files, "packages/conf/base.json") || !slices.Contains(files, "packages/conf/package.json") {
+		t.Errorf("set %s stoppers %+v files %q", got.Set, got.Stoppers, files)
+	}
+}
+
 func TestComputeNeededNamesStoppers(t *testing.T) {
 	root := writeRollupTree(t, map[string]string{"a.js": "import './gone.js';\n"})
 	got, err := computeNeededAt(t, root, "a.js")

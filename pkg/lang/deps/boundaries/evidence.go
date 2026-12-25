@@ -133,7 +133,7 @@ func checkedUnknowns(file string, in []deps.Unknown) []deps.Unknown {
 		switch unknown.Code {
 		case deps.UnknownDynamicImport, deps.UnknownComputedPath, deps.UnknownUnresolvedAlias, deps.UnknownMissingConfig,
 			deps.UnknownUnboundedGlob, deps.UnknownUnsupportedConstruct, deps.UnknownParseError, deps.UnknownUnmeasuredReader,
-			deps.UnknownExternalUnpinned, deps.UnknownReadLimit, deps.UnknownOutsideTree:
+			deps.UnknownExternalUnpinned, deps.UnknownReadLimit, deps.UnknownOutsideTree, deps.UnknownConfigExtendsUnread:
 		default:
 			continue
 		}

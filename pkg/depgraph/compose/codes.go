@@ -62,6 +62,7 @@ var graphStopCodes = []stopCodeClass{
 	{"unmeasured-reader", classMay, "no admitted reader reads this file, or its dependency read is incomplete with no unknown that says why and its complete_kinds misses a followed kind (LX-58, F31-R4), so a construct in it may name a tree file"},
 	{"external-unpinned", classMay, "an external package spec that needs the proof that the package is absent from the tree: the TypeScript and JavaScript resolvers run that proof (LX-61, a same-tree workspace package reads as unresolved-alias), but other emitters do not all prove it yet, so the stop may be the only trace of an importer; TestGraphStopTableExternalUnpinnedWorkspaceControl pins the JavaScript refusal"},
 	{"outside-tree", classCannot, "the reader proved that no tracked file supplies the name (LX-64's evidence contract: a proved absence of tracked source, decided by a build or a lockfile; the Python reader produces it since LX-62), so the missing arc names a node outside the tree (LX-40d)"},
+	{"config-extends-unread", classMay, "a parent of the configuration was not read, so what a name of the file maps to is not known"},
 	{"read-limit", classMay, "the file was not read in full, so the rest of it may name tree files"},
 	{depgraph.StopNotRead, classMay, "a tree file that was skipped or never read may hold any edge"},
 	{"directory-dependency", classMay, "the graph ends at a directory a dependency names and does not expand it: the directory hides the arcs to its files going forward, and going backward it may name any file under it"},

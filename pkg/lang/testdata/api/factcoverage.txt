@@ -84,6 +84,7 @@ const (
 	CodeExternalUnpinned     Code = "external-unpinned"
 	CodeReadLimit            Code = "read-limit"
 	CodeOutsideTree          Code = "outside-tree"
+	CodeConfigExtendsUnread  Code = "config-extends-unread"
 
 	CodeBinary       Code = "binary"
 	CodeOversize     Code = "oversize"
