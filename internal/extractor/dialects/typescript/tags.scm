@@ -222,7 +222,7 @@
 ; targets of 8,010 references). A binding inside a function, a block or a loop
 ; head (`for (var i ...)`) is none: only a direct child of the program or of an
 ; export statement is read. LX-53c adds direct-identifier ambient declarations
-; at those same two scopes. Binding patterns and ambient namespaces remain out;
+; at those same two scopes. Ambient namespaces remain out;
 ; an ambient keyword uses the same JSConst (canonical constant) as its ordinary
 ; module-level form, with no new kind.
 (program
@@ -247,7 +247,7 @@
 
 ; Direct ambient variable declarations (T89 / LX-53c): preserve the scope and
 ; kind of the corresponding non-ambient module-level declaration. The
-; identifier-only name pattern deliberately excludes binding patterns.
+; identifier-only name leaves binding patterns to script_pattern.go.
 (program
   (ambient_declaration
     [(lexical_declaration
@@ -267,27 +267,7 @@
          (variable_declarator
            name: (identifier) @name) @definition.constant)])))
 
-(program
-  [(lexical_declaration
-     (variable_declarator
-       name: (object_pattern
-         [(shorthand_property_identifier_pattern) @name @definition.constant
-          (pair_pattern value: (identifier) @name @definition.constant)
-          (rest_pattern (identifier) @name @definition.constant)])))
-   (variable_declaration
-     (variable_declarator
-       name: (object_pattern
-         [(shorthand_property_identifier_pattern) @name @definition.constant
-          (pair_pattern value: (identifier) @name @definition.constant)
-          (rest_pattern (identifier) @name @definition.constant)])))])
-
-(program
-  [(lexical_declaration
-     (variable_declarator
-       name: (array_pattern (identifier) @name @definition.constant)))
-   (variable_declaration
-     (variable_declarator
-       name: (array_pattern (identifier) @name @definition.constant)))])
+; A name bound through a pattern is read in Go (script_pattern.go).
 
 (interface_declaration
   name: (type_identifier) @name) @definition.interface

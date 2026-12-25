@@ -268,27 +268,7 @@
        name: (identifier) @name
        value: (_)? @calls.from) @definition.constant)])
 
-(program
-  [(lexical_declaration
-     (variable_declarator
-       name: (object_pattern
-         [(shorthand_property_identifier_pattern) @name @definition.constant
-          (pair_pattern value: (identifier) @name @definition.constant)
-          (rest_pattern (identifier) @name @definition.constant)])))
-   (variable_declaration
-     (variable_declarator
-       name: (object_pattern
-         [(shorthand_property_identifier_pattern) @name @definition.constant
-          (pair_pattern value: (identifier) @name @definition.constant)
-          (rest_pattern (identifier) @name @definition.constant)])))])
-
-(program
-  [(lexical_declaration
-     (variable_declarator
-       name: (array_pattern (identifier) @name @definition.constant)))
-   (variable_declaration
-     (variable_declarator
-       name: (array_pattern (identifier) @name @definition.constant)))])
+; A name bound through a pattern is read in Go (script_pattern.go).
 
 (program
   (expression_statement

@@ -1,14 +1,15 @@
 // Holdout grader for the JavaScript symbol delta. The declaration list comes
 // from acorn, or from the TypeScript parser for .jsx, never from the reader.
-// Usage: node --expose-internals holdout.js BIN CORPUS OUT TYPESCRIPT_JS [PINS]
-// PINS names a pin file beside this script, pins.txt when absent.
+// Usage: node --expose-internals holdout.js BIN CORPUS OUT TYPESCRIPT_JS [PINS [MOST]]
+// PINS names a pin file beside this script, pins.txt when absent. MOST is the
+// case limit per project and extension, 40 when absent.
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const acorn = require('internal/deps/acorn/acorn/dist/acorn');
-const [bin, corpus, out, tsPath, pins = 'pins.txt'] = process.argv.slice(2);
+const [bin, corpus, out, tsPath, pins = 'pins.txt', most = '40'] = process.argv.slice(2);
 const ts = require(path.resolve(tsPath));
 // Selection rule: per project and extension, newest first, at most this many.
-const quota = {js: 40, mjs: 40, cjs: 40, jsx: 40};
+const quota = Object.fromEntries(['js', 'mjs', 'cjs', 'jsx'].map(x => [x, +most]));
 // Cases in flight at once.
 const workers = 3;
 const git = (d, ...a) => cp.execFileSync('git', ['-C', d, ...a], {maxBuffer: 1 << 28});

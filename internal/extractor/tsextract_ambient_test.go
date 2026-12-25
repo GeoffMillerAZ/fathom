@@ -31,9 +31,11 @@ var PlainVar = 3;
 		"ExportedAmbient": 4,
 		"MultiFirst":      5,
 		"MultiSecond":     5,
-		"PlainConst":      8,
-		"PlainLet":        9,
-		"PlainVar":        10,
+
+		"DestructuredAmbient": 6,
+		"PlainConst":          8,
+		"PlainLet":            9,
+		"PlainVar":            10,
 	}
 	ambientOrdinary := map[string]string{
 		"AmbientConst":    "PlainConst",
@@ -42,6 +44,8 @@ var PlainVar = 3;
 		"ExportedAmbient": "PlainConst",
 		"MultiFirst":      "PlainConst",
 		"MultiSecond":     "PlainConst",
+
+		"DestructuredAmbient": "PlainConst",
 	}
 	got := make(map[string]int)
 	kinds := make(map[string]string)
@@ -50,7 +54,7 @@ var PlainVar = 3;
 			got[node.Name] = node.Line
 			kinds[node.Name] = string(node.Kind)
 		}
-		if node.Name == "DestructuredAmbient" || node.Name == "AmbientSpace" || node.Name == "NestedAmbient" || node.Name == "NestedExportedAmbient" {
+		if node.Name == "AmbientSpace" || node.Name == "NestedAmbient" || node.Name == "NestedExportedAmbient" {
 			t.Errorf("%s unexpectedly emitted", node.Name)
 		}
 	}

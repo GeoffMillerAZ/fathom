@@ -885,7 +885,15 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: assignments: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 		}
-		if methods = append(methods, assigned...); len(methods) > 0 {
+		bound, unread, err := scriptPatternNames(p, tree, src, rules.kinds["constant"])
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: binding patterns: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+		if unread != "" {
+			e.noteReadFault(unread)
+		}
+		if methods = append(append(methods, assigned...), bound...); len(methods) > 0 {
 			defs = append(defs, methods...)
 			slices.SortStableFunc(defs, func(a, b *tsDef) int { return cmp.Compare(a.start, b.start) })
 		}
