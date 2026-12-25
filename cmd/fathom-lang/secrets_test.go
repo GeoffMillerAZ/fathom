@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -793,5 +794,34 @@ func TestSeededSecretsInOwners(t *testing.T) {
 	}
 	if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
 		t.Errorf("leaked: %v", got)
+	}
+}
+
+// A field named like a credential still shows its declared type, and its default shows nowhere.
+func TestSeededSecretsInIDLFieldType(t *testing.T) {
+	var seeds []seed
+	value := seeder{"protobuf", "", &seeds}.plant("cloud-key", "%s")
+	seeds[0].at = "a.proto:3"
+	var roots [2]string
+	for i, kind := range []string{"string", "bytes"} {
+		roots[i] = t.TempDir()
+		write(t, roots[i], "a.proto", "syntax = \"proto2\";\nmessage M {\n  optional "+kind+" api_token = 1 [default = \""+value+"\"];\n}\n")
+	}
+	for want, args := range map[string][]string{
+		`"string"`:                  {"facts", "-values", "-root", roots[0]},
+		`"value":"string"`:          {"extract", "-root", roots[0], "a.proto"},
+		`"idl.fieldtype.api_token"`: {"treedelta", "-facts", roots[0], roots[1]},
+	} {
+		out, errw, _ := runCmd(t, args...)
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, []byte(out)); err != nil {
+			t.Fatal(err, errw)
+		}
+		if !strings.Contains(compact.String(), want) {
+			t.Errorf("%s: no %s in %s", args[0], want, out)
+		}
+		if got := leaks([]byte(out+errw), seeds); len(got) != 0 {
+			t.Errorf("%s leaked: %v", args[0], got)
+		}
 	}
 }

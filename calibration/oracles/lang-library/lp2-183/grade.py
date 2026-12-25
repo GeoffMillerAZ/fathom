@@ -6,7 +6,9 @@ usage: grade.py WORK BUF DUMP FATHOM_LANG
 The corpus, its pins and the sample rule are those of LP2-41. WORK is a
 temporary folder with one result file per case, so a second start goes on from
 there. Seeded changes: up to 5 fields of each case, the lowest digest first,
-reported by `treedelta -facts`. The report holds counts and digests only.
+reported by `treedelta -facts`. A file over
+the read limit of `treedelta` is counted apart, as missed oversize, and its
+changes are not in the share. The report holds counts and digests only.
 """
 import importlib.util
 import json
@@ -222,7 +224,8 @@ def main():
     for fmt, count in sorted(totals.items()):
         print(fmt, " ".join(f"{k.replace(' ', '_')}={count[k]}" for k in
                             ("native", "compared", "agreed", "unknown", "not listed", "extra", "seeded", "reported",
-                             "missed withheld", "missed oversize", "missed silent")))
+                             "missed withheld", "missed oversize", "missed silent")),
+              f"in_share={count['seeded'] - count['missed oversize']}")
 
 
 if __name__ == "__main__":

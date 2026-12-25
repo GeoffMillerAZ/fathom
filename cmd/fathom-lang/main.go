@@ -322,7 +322,8 @@ is unknown (no-equal-tokens, tie, no-body, no-fingerprint, unread-file, body-too
 no-token-count, no-source), never deleted.
 With -facts (provisional) it also reads both trees and adds "facts": added, removed and changed facts per file,
 entity and catalog key template, with both lines (0 on the absent side) and no value. A fact that could not be
-compared is in facts.unknown with its reason. A rename is a removal and an addition.
+compared is in facts.unknown with its reason. A rename is a removal and an addition. A changed file whose field
+types read unknown on both sides has one type-unread row with their count.
 With -locks (provisional) it also adds "locks": per npm or Cargo lockfile path that differs, the packages added,
 removed and changed in version, source class changes and removed integrity marks. Packages compare as a multiset of
 name and version, and npm moves between install paths are only counted. A refused lockfile is unknown with no rows.

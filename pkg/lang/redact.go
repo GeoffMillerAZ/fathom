@@ -24,7 +24,8 @@ package lang
 //     code Signature is. The default is withheld, so a kind nobody listed fails
 //     closed. A kind is selected by its Kind, never by its Canonical.
 //   - Fact values: a value under a key whose last segment looks like a credential
-//     reads ***, and a value bound to a literal by = := or : is masked. Other Fact
+//     reads ***, except the presence and type of an IDL field, and a value bound
+//     to a literal by = := or : is masked. Other Fact
 //     values are returned as written.
 //   - The userinfo of a URL is dropped wherever a string from the file lands, and
 //     so is the userinfo of a scheme-less authority (user:pass@host, //u:p@host).
@@ -439,6 +440,13 @@ func credentialKey(key string) bool {
 	return extractor.CredentialKey(key)
 }
 
+// idlFieldFact reports whether a key ends in the name of an IDL field. Its
+// value is the field's presence or declared type, so the name does not mask it.
+func idlFieldFact(dialect, key string) bool {
+	return (dialect == "protobuf" || dialect == "openapi") &&
+		(strings.HasPrefix(key, "idl.field.") || strings.HasPrefix(key, "idl.fieldtype."))
+}
+
 // labelSignature is sig when it is the last part of name, with or without a ? or
 // ! mark, and empty otherwise: a CUE signature that is a value (a module path, a
 // package clause) is not the symbol's own label.
@@ -518,7 +526,7 @@ func (res *Result) withhold(dialectKind string) {
 	for i := range res.Facts {
 		f := &res.Facts[i]
 		f.Entity = withholdURLUserinfo(f.Entity)
-		if credentialKey(f.Key) && f.Value != "" {
+		if credentialKey(f.Key) && !idlFieldFact(res.Dialect, f.Key) && f.Value != "" {
 			f.Value = redacted
 		} else {
 			f.Value = withholdFactValue(f.Value)

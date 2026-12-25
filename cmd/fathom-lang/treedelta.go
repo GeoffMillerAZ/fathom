@@ -28,7 +28,7 @@ type treeDeltaReport struct {
 	Symbols *view.SymbolTrace `json:"symbols,omitempty"`
 	// JavaScript is the per-symbol delta of each differing JavaScript file.
 	JavaScript []view.DeltaDoc `json:"javascript_deltas,omitempty"`
-	Facts      *view.FactDelta `json:"facts,omitempty"`
+	Facts      *treeFacts      `json:"facts,omitempty"`
 	Locks      *lockSection    `json:"locks,omitempty"`
 	Graph      *change.Graph   `json:"graph,omitempty"`
 }
@@ -96,8 +96,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 			report.JavaScript = view.JavaScriptTreeDelta(result, oldFiles, newFiles)
 		}
 		if *facts {
-			delta := view.DiffFacts(factSides(oldFiles, newFiles, result))
-			report.Facts = &delta
+			report.Facts = diffTreeFacts(factSides(oldFiles, newFiles, result))
 		}
 	}
 	if *locks {
@@ -119,6 +118,60 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 			result.Old.Skipped, result.Old.Residuals, result.New.Skipped, result.New.Residuals)))
 	}
 	return nil
+}
+
+// treeFacts is the "facts" section: view.FactDelta, with a count on the
+// type-unread rows.
+type treeFacts struct {
+	Changes []view.FactChange `json:"changes"`
+	Unknown []treeFactUnknown `json:"unknown"`
+}
+
+type treeFactUnknown struct {
+	view.FactUnknown
+	Count int `json:"count,omitempty"`
+}
+
+// diffTreeFacts adds, for each file on both sides, one row that counts the IDL
+// field types that read unknown on both. factSides puts a path on both sides
+// only when its bytes differ. A file already unknown as a whole gets no row.
+func diffTreeFacts(oldFiles, newFiles []view.FileResult) *treeFacts {
+	delta := view.DiffFacts(oldFiles, newFiles)
+	out := &treeFacts{Changes: delta.Changes, Unknown: []treeFactUnknown{}}
+	whole := map[string]bool{}
+	for _, u := range delta.Unknown {
+		out.Unknown = append(out.Unknown, treeFactUnknown{FactUnknown: u})
+		whole[u.Path] = whole[u.Path] || u.Entity == "" && u.Template == ""
+	}
+	type field struct{ path, entity, key string }
+	before, counts := map[field]int{}, map[string]int{}
+	for side, files := range [2][]view.FileResult{oldFiles, newFiles} {
+		for _, file := range files {
+			if d := file.Result.Dialect; d != "protobuf" && d != "openapi" || whole[file.Path] {
+				continue
+			}
+			for _, f := range file.Result.Facts {
+				at := field{file.Path, f.Entity, f.Key}
+				switch {
+				case f.Value != "unknown" || !strings.HasPrefix(f.Key, "idl.fieldtype."):
+				case side == 0:
+					before[at]++
+				case before[at] > 0:
+					before[at]--
+					counts[file.Path]++
+				}
+			}
+		}
+	}
+	for path, n := range counts {
+		row := view.FactUnknown{Path: path, Template: "idl.fieldtype.*", Reason: "type-unread"}
+		out.Unknown = append(out.Unknown, treeFactUnknown{row, n})
+	}
+	slices.SortFunc(out.Unknown, func(a, b treeFactUnknown) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Entity, b.Entity),
+			cmp.Compare(a.Template, b.Template), cmp.Compare(a.Reason, b.Reason))
+	})
+	return out
 }
 
 // comparedTree is one side of a comparison: an opened tree, or the reason it was

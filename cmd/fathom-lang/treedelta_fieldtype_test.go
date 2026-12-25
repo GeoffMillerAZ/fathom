@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,5 +39,28 @@ func TestTreeDeltaFactsReportFieldType(t *testing.T) {
 		if strings.Contains(out, `"idl.fieldtype.id"`) != values {
 			t.Errorf("values %t: %s", values, out)
 		}
+	}
+}
+
+// Two unread types cannot be compared, so a changed file says how many.
+func TestTreeDeltaFactsCountUnreadFieldTypes(t *testing.T) {
+	var roots [2]string
+	for i, side := range []string{"string", "integer"} {
+		roots[i] = t.TempDir()
+		head := "openapi: 3.0.0\ncomponents:\n  schemas:\n    A:\n      properties:\n"
+		open := "        a: {allOf: [{type: " + side + "}]}\n        b: {}\n"
+		write(t, roots[i], "a.yaml", head+open)
+		write(t, roots[i], "same.yaml", head+"        a: {}\n")
+	}
+	out, stderr, code := runCmd(t, "treedelta", "-facts", roots[0], roots[1])
+	var report struct {
+		Facts treeFacts `json:"facts"`
+	}
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatal(err, stderr, code)
+	}
+	want := []treeFactUnknown{{view.FactUnknown{Path: "a.yaml", Template: "idl.fieldtype.*", Reason: "type-unread"}, 2}}
+	if !slices.Equal(report.Facts.Unknown, want) || len(report.Facts.Changes) != 0 {
+		t.Fatalf("unknown %+v changes %+v", report.Facts.Unknown, report.Facts.Changes)
 	}
 }
