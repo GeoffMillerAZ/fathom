@@ -1,0 +1,46 @@
+# leading comment
+version: '3'
+
+x-cmds: &shared
+  - echo one
+  - echo two
+
+tasks:
+  block:
+    cmds:
+      - |
+        echo a
+        echo b
+
+  folded:
+    desc: >-
+      a long
+      description
+
+  trailing:
+    cmds:
+      - echo a   # trailing comment
+
+  # a comment between tasks
+
+  flow: {desc: f,
+         cmds: [echo a,
+                echo b]}
+  anchored: &base
+    cmds: *shared
+  aliased: *base
+  empty:
+  plain: echo a
+    continued
+  quoted: "echo a
+    b"
+  list:
+    - echo a
+    - task: empty
+
+  last:
+    cmds:
+    - cmd: |
+        echo z
+
+# tail comment

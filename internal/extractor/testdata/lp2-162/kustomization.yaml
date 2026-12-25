@@ -1,0 +1,39 @@
+# leading comment
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- a.yaml   # trailing
+- "b.yaml"
+- c/d
+
+components: [e, f,
+  g]
+patches:
+  - path: p.yaml
+    target:
+      kind: Deployment
+      name: web
+  - {path: q.yaml,
+     target: {kind: Service}}
+  - target:
+      kind: Job
+    path: r.yaml
+    options:
+      note: |
+        x
+        y
+
+images:
+- name: web
+  newTag: v1
+
+configMapGenerator:
+- name: cm
+  literals:
+  - |-
+    a=1
+    b=2
+secretGenerator:
+- name: s
+  files: [k]
+# tail

@@ -1,0 +1,8 @@
+[
+  {"subject": "arduino-tooling-project-assets", "repository": "arduino/tooling-project-assets", "revision": "e7345cd772ae06338f9286783f1fe8aa86e68640"},
+  {"subject": "azure-azure-service-operator", "repository": "Azure/azure-service-operator", "revision": "918f8b15d610f1aaf3836280fe0989c5656cae37"},
+  {"subject": "kubernetes-sigs-kustomize", "repository": "kubernetes-sigs/kustomize", "revision": "5fcaa5b4464acc074e681066098c42adbfb3ef99"},
+  {"subject": "backstage-backstage", "repository": "backstage/backstage", "revision": "7506439984100ecc42738081339800d00dcdd84f"},
+  {"subject": "go-task-task", "repository": "go-task/task", "revision": "8de77aa19d57a0640e9e7117d436d9639f37ba01"},
+  {"subject": "kubeflow-manifests", "repository": "kubeflow/manifests", "revision": "7a9c3c97d3f8f3d1f86cb0a7247c47a458fd7a89"}
+]

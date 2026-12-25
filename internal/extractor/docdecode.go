@@ -448,6 +448,10 @@ func jsonValue(dec *json.Decoder, src []byte, li lineIndex) (*docNode, error) {
 	case bool:
 		d.kind, d.scalar = docScalar, strconv.FormatBool(t)
 	}
+	if d.kind == docScalar || d.kind == docNull {
+		// A value may sit on a later line than its key.
+		d.endLine = li.line(int(dec.InputOffset()) - 1)
+	}
 	return d, nil
 }
 

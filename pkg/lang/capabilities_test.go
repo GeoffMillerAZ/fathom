@@ -364,6 +364,9 @@ func TestCapabilitiesToolSpanCells(t *testing.T) {
 		{"github-actions", yamlEnds, 0, 0},
 		{"docker-compose", yamlEnds, 0, 0},
 		{"rego", "docs/bench/readings/lang/rego.json", 2290, 2290},
+		{"taskfile", "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md", 0, 0},
+		{"kustomize", "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md", 0, 0},
+		{"package-json", "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md", 0, 0},
 	} {
 		f := cell(tc.id, "span")
 		if f.State != "proven" || !slices.ContainsFunc(f.Evidence, func(c lang.CapabilityEvidence) bool { return c.Path == tc.reading }) {
@@ -379,7 +382,7 @@ func TestCapabilitiesToolSpanCells(t *testing.T) {
 			t.Errorf("%s/docspan: state %q", id, f.State)
 		}
 	}
-	for _, id := range strings.Fields("kubernetes helm kustomize cloudformation gitlab-ci ansible") {
+	for _, id := range strings.Fields("kubernetes helm cloudformation gitlab-ci ansible") {
 		if f := cell(id, "span"); f.State != "unmeasured" {
 			t.Errorf("%s/span: state %q", id, f.State)
 		}

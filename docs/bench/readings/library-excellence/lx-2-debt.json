@@ -218,11 +218,6 @@
   },
   {
     "dialect": "kustomize",
-    "capability": "span",
-    "row": "LX-28"
-  },
-  {
-    "dialect": "kustomize",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -668,6 +663,11 @@
   },
   {
     "dialect": "swift",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "package-json",
     "view": "occurrences",
     "row": "LX-55"
   },

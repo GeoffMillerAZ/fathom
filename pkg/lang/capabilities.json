@@ -3596,8 +3596,18 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Every symbol starts and ends on the lines libyaml gives.",
+        "scope": "Symbols of the six pinned projects of LP2-162. Files libyaml refuses are not graded.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md"
+          },
+          {
+            "path": "internal/extractor/yamlend_tooldoc_libyaml_test.go",
+            "test": "TestToolDocumentRangesAgreeWithLibyaml"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -3851,6 +3861,95 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "package-json": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "not-applicable",
+        "reason": "The LX-54 fingerprint contract covers language declarations."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends on the lines libyaml gives.",
+        "scope": "Symbols of the six pinned projects of LP2-162. Files libyaml refuses are not graded.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md"
+          },
+          {
+            "path": "internal/extractor/yamlend_tooldoc_libyaml_test.go",
+            "test": "TestToolDocumentRangesAgreeWithLibyaml"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -4834,8 +4933,8 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+        "state": "not-applicable",
+        "reason": "The LX-54 fingerprint contract covers language declarations."
       },
       {
         "name": "inputs",
@@ -4881,8 +4980,18 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Every symbol starts and ends on the lines libyaml gives.",
+        "scope": "Symbols of the six pinned projects of LP2-162. Files libyaml refuses are not graded.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md"
+          },
+          {
+            "path": "internal/extractor/yamlend_tooldoc_libyaml_test.go",
+            "test": "TestToolDocumentRangesAgreeWithLibyaml"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -5997,6 +6106,14 @@
       }
     ],
     "openapi": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "package-json": [
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",

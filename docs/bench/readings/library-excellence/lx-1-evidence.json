@@ -713,7 +713,7 @@
         "helm",
         "kubernetes",
         "kustomize",
-        "terraform"
+        "package-json", "taskfile", "terraform"
       ],
       "name": "fingerprint",
       "state": "not-applicable",
@@ -2619,6 +2619,19 @@
       ]
     },
     {
+      "dialects": ["package-json"],
+      "name": "read",
+      "state": "proven",
+      "reason": "The default standalone reader dispatches and reads a sample of its own.",
+      "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ]
+    },
+    {
       "dialects": [
         "rego"
       ],
@@ -2652,9 +2665,25 @@
       "name": "signature",
       "state": "not-applicable",
       "reason": "The language declares no typed or parameter signature for its public entries."
+    },
+    {
+      "dialects": ["taskfile", "kustomize", "package-json"],
+      "name": "span",
+      "state": "proven",
+      "reason": "Every symbol starts and ends on the lines libyaml gives.",
+      "scope": "Symbols of the six pinned projects of LP2-162. Files libyaml refuses are not graded.",
+      "evidence": [
+        {
+          "path": "internal/extractor/yamlend_tooldoc_libyaml_test.go",
+          "test": "TestToolDocumentRangesAgreeWithLibyaml"
+        },
+        {
+          "path": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md"
+        }
+      ]
     }
   ],
-  "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "rego", "templ", "timoni"],
+  "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "package-json", "rego", "templ", "timoni"],
   "view_fallback": [
     {"view": "facts", "reason": "No reading covers the facts view for this dialect.", "cap": "unmeasured", "row": "LX-49"},
     {"view": "pathrefs", "reason": "No reading covers the pathrefs view for this dialect.", "cap": "unmeasured", "row": "LX-67f"},
@@ -3025,6 +3054,13 @@
     {
       "view": "occurrences",
       "dialect": "swift",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "occurrences",
+      "dialect": "package-json",
       "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
       "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
       "cap": "unmeasured"
