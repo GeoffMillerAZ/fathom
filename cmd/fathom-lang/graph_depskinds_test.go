@@ -68,7 +68,7 @@ func TestGraphUsageAndSchemaStateDefaultKinds(t *testing.T) {
 	}
 	// K151: the top-level help names -deps-kinds on every graph synopsis and
 	// states the load-arc default and the opt-in kinds.
-	out, errw, _ := runGraph(t, "-h")
+	out, errw, _ := runGraph(t, "help", "-all")
 	top := out + errw
 	for _, verb := range []string{"closure", "cycles", "paths"} {
 		i := strings.Index(top, "fathom-lang "+verb+" [")

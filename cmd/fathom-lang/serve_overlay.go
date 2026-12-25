@@ -38,7 +38,7 @@ func (s sentSource) load(string) ([]byte, error) {
 func overlaySource(tree fs.FS, rootAbs, p string, limit int, irregular func(readPath string) error) sentSource {
 	readPath, shown, _ := resolvePath(rootAbs, p)
 	fail := func(err error) sentSource {
-		return sentSource{Path: p, Error: lang.PublicReadError(rootAbs, err).Error()}
+		return sentSource{Path: p, Error: publicRead(rootAbs, err)}
 	}
 	info, err := fs.Stat(tree, shown)
 	switch {

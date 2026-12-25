@@ -271,7 +271,7 @@ func readWindowFrom(ctx context.Context, r *lang.Reader, rootAbs string, deadlin
 	case out == readlimit.DeadlineExceeded:
 		return windowEntry{Path: shown, Error: fmt.Sprintf("read-deadline: reading the file passed its %v deadline", deadline)}, nil
 	case err != nil:
-		return windowEntry{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil
+		return windowEntry{Path: shown, Error: publicRead(rootAbs, err)}, nil
 	}
 	if afterWindowRead != nil {
 		afterWindowRead(readPath)

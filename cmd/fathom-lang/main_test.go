@@ -399,7 +399,7 @@ func TestDialectsAcceptsJSONFlag(t *testing.T) {
 	if code != 0 || out != bare {
 		t.Fatalf("dialects -json exit %d, same output %t: %s", code, out == bare, errw)
 	}
-	if help, _, _ := runCmd(t, "help"); !strings.Contains(help, "fathom-lang dialects [-pack DIR] [-json]") {
+	if help, _, _ := runCmd(t, "help", "-all"); !strings.Contains(help, "fathom-lang dialects [-pack DIR] [-json]") {
 		t.Error("usage does not name dialects -json")
 	}
 }

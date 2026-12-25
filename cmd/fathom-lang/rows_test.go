@@ -235,7 +235,7 @@ func TestSchemaSubcommandMisuse(t *testing.T) {
 
 // CH-D6: the usage text names the new surface and marks it provisional.
 func TestRowsUsageMarksProvisional(t *testing.T) {
-	out, _, _ := runCmd(t, "help")
+	out, _, _ := runCmd(t, "help", "-all")
 	for _, want := range []string{"-rows", "fathom-lang schema NAME", "\n  deps-rows\n", "\n  roles\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("usage lacks %q", want)

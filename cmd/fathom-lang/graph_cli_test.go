@@ -307,7 +307,7 @@ func TestGraphVerbsDeterministicGOMAXPROCS(t *testing.T) {
 }
 
 func TestGraphUsageNamesTheVerbs(t *testing.T) {
-	out, _, _ := runGraph(t, "help")
+	out, _, _ := runGraph(t, "help", "-all")
 	for _, want := range []string{
 		"fathom-lang closure [-root DIR]", "fathom-lang cycles [-root DIR]", "fathom-lang paths [-root DIR]",
 		"proven unconditional Go directories", "Other directory dependencies carry directory-dependency",

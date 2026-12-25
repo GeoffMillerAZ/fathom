@@ -154,7 +154,7 @@ func TestOutlineMisuse(t *testing.T) {
 
 // CH-D6: the usage text names the verb and marks it provisional.
 func TestOutlineUsageMarksProvisional(t *testing.T) {
-	out, _, _ := runCmd(t, "help")
+	out, _, _ := runCmd(t, "help", "-all")
 	if !strings.Contains(out, "fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N]") {
 		t.Error("usage lacks the outline synopsis")
 	}

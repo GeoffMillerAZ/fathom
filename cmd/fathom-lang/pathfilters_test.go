@@ -49,7 +49,7 @@ jobs:
 }
 
 func TestPathFiltersHelpAndInvalidMap(t *testing.T) {
-	for _, command := range [][]string{{"-h"}, {"pathfilters", "--help"}} {
+	for _, command := range [][]string{{"help", "-all"}, {"pathfilters", "--help"}} {
 		var out, errw bytes.Buffer
 		if code := run(context.Background(), command, nil, &out, &errw); code != 0 ||
 			!strings.Contains(out.String(), "pathfilters --map") || errw.Len() != 0 {

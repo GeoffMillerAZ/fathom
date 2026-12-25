@@ -204,7 +204,7 @@ func TestDepsRowsExitCodesAndMisuse(t *testing.T) {
 			t.Errorf("deps -h lacks %q:\n%s", want, help)
 		}
 	}
-	all, _, _ := runCmd(t, "help")
+	all, _, _ := runCmd(t, "help", "-all")
 	i := strings.Index(all, "deps -rows")
 	if i < 0 || !strings.Contains(strings.ToLower(all[i:min(len(all), i+900)]), "provisional") {
 		t.Error("the usage text has no provisional paragraph for deps -rows")

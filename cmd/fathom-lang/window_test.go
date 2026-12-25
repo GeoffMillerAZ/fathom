@@ -241,7 +241,7 @@ func TestWindowPrintsNoSourceText(t *testing.T) {
 }
 
 func TestWindowUsageMarksProvisional(t *testing.T) {
-	out, _, _ := runCmd(t, "help")
+	out, _, _ := runCmd(t, "help", "-all")
 	if !strings.Contains(out, "fathom-lang window [-root DIR] [-size N]") {
 		t.Errorf("usage does not list window:\n%s", out)
 	}

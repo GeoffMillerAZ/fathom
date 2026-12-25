@@ -70,7 +70,7 @@ func (o overlayFS) ReadFile(name string) ([]byte, error) {
 }
 
 func TestRegisteredVerb(t *testing.T) {
-	help, _, _ := runCmd(t, "help")
+	help, _, _ := runCmd(t, "help", "-all")
 	if len(verbs) == 0 && help != usage+"\n" {
 		t.Error("help differs from the fixed usage with nothing registered")
 	}
@@ -98,7 +98,7 @@ func TestRegisteredVerb(t *testing.T) {
 	if code != 0 || out != "{\"n\":1}\n" {
 		t.Fatalf("dispatch: exit %d, %q %s", code, out, errw)
 	}
-	help, _, _ = runCmd(t, "help")
+	help, _, _ = runCmd(t, "help", "-all")
 	for _, want := range []string{"\n  fathom-lang zz-test N\n", "fathom-lang zz-test (provisional"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("usage lacks %q", want)

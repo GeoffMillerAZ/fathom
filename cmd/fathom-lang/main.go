@@ -530,8 +530,12 @@ func main() {
 
 func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(errw, usageText())
+		fmt.Fprintln(errw, shortHelp())
 		return 2
+	}
+	// Not a case of the switch below: the usage text lists those, and version is only in the short help.
+	if args[0] == "version" || args[0] == "--version" {
+		return printVersion(out)
 	}
 	// annotate returns the caller's input, and serve redacts each answer itself. A command that writes frames turns
 	// the rule off with unredacted, after it has parsed its own flags.
@@ -633,12 +637,11 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	case "catalog":
 		err = cmdCatalog(args[1:], out)
 	case "-h", "-help", "--help", "help":
-		fmt.Fprintln(out, usageText())
-		return 0
+		return cmdLangHelp(args[1:], out, errw)
 	default:
 		v, ok := verbs[args[0]]
 		if !ok {
-			fmt.Fprintf(errw, "fathom-lang: unknown command %q\n%s\n", args[0], usageText())
+			fmt.Fprintln(errw, unknownCommand(args[0]))
 			return 2
 		}
 		err = v.Run(ctx, args[1:], in, out, errw)
@@ -942,7 +945,7 @@ func readLoaded(ctx context.Context, r fileReader, rootAbs string, sibs []string
 	}
 	src, err := load(readPath)
 	if err != nil {
-		return fileResult{Path: shown, Error: lang.PublicReadError(rootAbs, err).Error()}, nil, nil
+		return fileResult{Path: shown, Error: publicRead(rootAbs, err)}, nil, nil
 	}
 	return extractSource(ctx, r, rootAbs, shown, classified, src, sibs)
 }

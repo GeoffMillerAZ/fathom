@@ -1,0 +1,2 @@
+### Changed
+- `fathom-lang help`, no argument and an unknown command no longer print the whole usage text. `help` and no argument print one line per verb, and an unknown command points to `help`. `help VERB` prints one verb, `help -all` prints the whole text, and `version` prints the library version. A folder given where a file is expected says to name files or to use `find`, `links` or `closure` with `-root`.

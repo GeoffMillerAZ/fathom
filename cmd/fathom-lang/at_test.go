@@ -185,7 +185,7 @@ func TestAtExitCodes(t *testing.T) {
 // CH-D6: the new surface is named in the usage text and marked provisional.
 func TestAtUsageMarksProvisional(t *testing.T) {
 	var out, errw bytes.Buffer
-	if code := run(context.Background(), []string{"help"}, strings.NewReader(""), &out, &errw); code != 0 {
+	if code := run(context.Background(), []string{"help", "-all"}, strings.NewReader(""), &out, &errw); code != 0 {
 		t.Fatalf("help exit %d", code)
 	}
 	u := out.String()
