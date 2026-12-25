@@ -1,0 +1,218 @@
+[
+ {
+  "key": "shapes.kotlin.math.abs",
+  "line": 3,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "KotlinImport",
+  "truth": "hand-labelled"
+ },
+ {
+  "key": "shapes.Shapes",
+  "line": 6,
+  "doc_line": 5,
+  "doc_end_line": 5,
+  "shape": "KotlinClass",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.width",
+  "line": 8,
+  "doc_line": 7,
+  "doc_end_line": 7,
+  "shape": "KotlinProperty",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.height",
+  "line": 9,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "KotlinProperty",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.area",
+  "line": 14,
+  "doc_line": 11,
+  "doc_end_line": 13,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.annotated",
+  "line": 18,
+  "doc_line": 16,
+  "doc_end_line": 16,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.modifiers",
+  "line": 21,
+  "doc_line": 20,
+  "doc_end_line": 20,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.lineComment",
+  "line": 24,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.plainBlock",
+  "line": 27,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.gap",
+  "line": 31,
+  "doc_line": 29,
+  "doc_end_line": 29,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.x",
+  "line": 33,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "KotlinProperty",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.afterTrailing",
+  "line": 34,
+  "doc_line": 33,
+  "doc_end_line": 33,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.counter",
+  "line": 37,
+  "doc_line": 36,
+  "doc_end_line": 36,
+  "shape": "KotlinProperty",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.constructor",
+  "line": 40,
+  "doc_line": 39,
+  "doc_end_line": 39,
+  "shape": "KotlinConstructor",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.Factory",
+  "line": 43,
+  "doc_line": 42,
+  "doc_end_line": 42,
+  "shape": "KotlinObject",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.K",
+  "line": 45,
+  "doc_line": 44,
+  "doc_end_line": 44,
+  "shape": "KotlinProperty",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Shapes.noted",
+  "line": 50,
+  "doc_line": 48,
+  "doc_end_line": 48,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Named",
+  "line": 54,
+  "doc_line": 53,
+  "doc_end_line": 53,
+  "shape": "KotlinInterface",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Named.name",
+  "line": 56,
+  "doc_line": 55,
+  "doc_end_line": 55,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Single",
+  "line": 60,
+  "doc_line": 59,
+  "doc_end_line": 59,
+  "shape": "KotlinObject",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Color",
+  "line": 63,
+  "doc_line": 62,
+  "doc_end_line": 62,
+  "shape": "KotlinClass",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Color.RED",
+  "line": 65,
+  "doc_line": 64,
+  "doc_end_line": 64,
+  "shape": "KotlinEnumEntry",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Color.GREEN",
+  "line": 66,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "KotlinEnumEntry",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Id",
+  "line": 70,
+  "doc_line": 69,
+  "doc_end_line": 69,
+  "shape": "KotlinTypeAlias",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.top",
+  "line": 73,
+  "doc_line": 72,
+  "doc_end_line": 72,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.double",
+  "line": 76,
+  "doc_line": 75,
+  "doc_end_line": 75,
+  "shape": "KotlinFunction",
+  "truth": "native:kotlin-psi@2.3.20"
+ },
+ {
+  "key": "shapes.Tag",
+  "line": 79,
+  "doc_line": 78,
+  "doc_end_line": 78,
+  "shape": "KotlinClass",
+  "truth": "native:kotlin-psi@2.3.20"
+ }
+]

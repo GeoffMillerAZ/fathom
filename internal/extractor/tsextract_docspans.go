@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"math"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -37,6 +38,9 @@ import (
 //   - R6 one run binds one definition, the first by lead line, lead column,
 //     name line, name column, then name.
 //
+// Kotlin, PHP and Ruby follow their own documentation readers instead of
+// R1-R6 (bindCommentDocs).
+//
 // Bash has its own comment lines and lead (bindBashDocs).
 //
 // Python binds its docstring instead: the string that is the first statement
@@ -66,6 +70,7 @@ var (
 type tsDocRule struct {
 	form  func(text []byte) bool
 	query string
+	walk  bool // bound by bindCommentDocs, over the tree's comment nodes
 }
 
 const tsDocJSQuery = `
@@ -86,7 +91,20 @@ var tsDocRules = map[string]*tsDocRule{
 	"rust":       {form: docFormSlashOrStar, query: `(attribute_item) @doc.prefix (line_comment) @doc.comment (block_comment) @doc.comment`},
 	"python":     {query: tsDocPythonQuery},
 	"bash":       bashDocRule,
+	"kotlin":     {form: docFormJavadoc, walk: true},
+	"php":        {form: docFormJavadoc, query: tsDocPHPQuery, walk: true},
+	"ruby":       {form: docFormHashBlock, query: tsDocRubyQuery, walk: true},
 }
+
+const tsDocPHPQuery = `
+(property_declaration (property_element) @doc.of) @doc.lead
+(const_declaration (const_element) @doc.of) @doc.lead
+`
+
+const tsDocRubyQuery = `
+(call arguments: (argument_list [(method) (singleton_method) (simple_symbol)] @doc.of)) @doc.lead
+(superclass (call receiver: (_)) @doc.eater)
+`
 
 const tsDocCSharpQuery = `
 (comment) @doc.comment
@@ -125,6 +143,262 @@ func docFormSlashOrStar(t []byte) bool {
 	return bytes.HasPrefix(t, []byte("/**")) && !bytes.HasPrefix(t, []byte("/***")) && !bytes.HasPrefix(t, []byte("/**/"))
 }
 
+// docFormHashBlock is ruby: a # line comment or an =begin block that is not a
+// magic comment or a line that only holds an RDoc on/off directive.
+func docFormHashBlock(t []byte) bool {
+	if bytes.HasPrefix(t, []byte("=begin")) {
+		return true
+	}
+	return bytes.HasPrefix(t, []byte("#")) && !rubyMagicComment.Match(t) && !rubyDocSwitch.Match(t)
+}
+
+var rubyDocSwitch = regexp.MustCompile(`^#+\s*(--|\+\+|:(stopdoc|startdoc|nodoc|doc|enddoc):(\s*all)?)\s*$`)
+
+// rubyVisibilityLines is a line that holds only a visibility keyword.
+var rubyVisibilityLines = regexp.MustCompile(`(?m)^[ \t]*(private|protected|public|module_function)[ \t\r]*$`)
+
+// rubyConstantAlias is a line that names one constant after another: RDoc
+// documents the alias with its target's comment, not the one above it.
+var rubyConstantAlias = regexp.MustCompile(`^\s*[A-Z]\w*\s*=\s*(::)?[A-Z]\w*(::[A-Z]\w*)*\s*(#.*)?$`)
+
+var rubyMagicComment = regexp.MustCompile(`(?i)^#(!|\s*-\*-.*-\*-|\s*(frozen[-_]string[-_]literal|(en)?coding|warn[-_]indent|shareable[-_]constant[-_]value)\s*:)`)
+
+// rubyDocWrappers are the calls whose lead is the lead of a method or symbol
+// they take, as RDoc reads them. Any other call (memoize def) is code.
+var rubyDocWrappers = []string{"private", "protected", "public", "module_function", "private_class_method", "public_class_method", "attr", "attr_reader", "attr_writer", "attr_accessor"}
+
+// kotlinComments lexes src for its comments, in order. The tree cannot answer:
+// the grammar's scanner drops some comments (before `enum class`, above a //
+// line). Block comments nest. Strings, their ${} templates, character literals
+// and backquoted names are code. ok is false when a comment or a literal does
+// not end, so nothing binds.
+func kotlinComments(src []byte) (out []tsengine.Node, ok bool) {
+	var stack []byte // '"' a string, 'R' a raw string, '{' a brace of code
+	top := func() byte {
+		if len(stack) == 0 {
+			return 0
+		}
+		return stack[len(stack)-1]
+	}
+	for i := 0; i < len(src); {
+		rest := src[i:]
+		if t := top(); t == '"' || t == 'R' {
+			switch {
+			case t == '"' && rest[0] == '\\':
+				i += 2
+			case t == '"' && rest[0] == '"':
+				stack, i = stack[:len(stack)-1], i+1
+			case t == 'R' && bytes.HasPrefix(rest, []byte(`"""`)) && (len(rest) == 3 || rest[3] != '"'):
+				stack, i = stack[:len(stack)-1], i+3
+			case bytes.HasPrefix(rest, []byte("${")):
+				stack, i = append(stack, '{'), i+2
+			default:
+				i++
+			}
+			continue
+		}
+		start := i
+		switch {
+		case bytes.HasPrefix(rest, []byte("//")):
+			if e := bytes.IndexByte(rest, '\n'); e >= 0 {
+				i += e
+			} else {
+				i = len(src)
+			}
+			out = append(out, tsengine.Node{StartByte: uint32(start), EndByte: uint32(i)})
+		case bytes.HasPrefix(rest, []byte("/*")):
+			depth := 0
+			for i < len(src) {
+				if bytes.HasPrefix(src[i:], []byte("/*")) {
+					depth, i = depth+1, i+2
+				} else if bytes.HasPrefix(src[i:], []byte("*/")) {
+					depth, i = depth-1, i+2
+					if depth == 0 {
+						break
+					}
+				} else {
+					i++
+				}
+			}
+			if depth != 0 {
+				return nil, false
+			}
+			out = append(out, tsengine.Node{StartByte: uint32(start), EndByte: uint32(i)})
+		case bytes.HasPrefix(rest, []byte(`"""`)):
+			stack, i = append(stack, 'R'), i+3
+		case rest[0] == '"':
+			stack, i = append(stack, '"'), i+1
+		case rest[0] == '\'' || rest[0] == '`':
+			j := 1
+			for j < len(rest) && rest[j] != rest[0] && rest[j] != '\n' {
+				if rest[j] == '\\' && rest[0] == '\'' {
+					j++
+				}
+				j++
+			}
+			if j >= len(rest) || rest[j] != rest[0] {
+				return nil, false
+			}
+			i += j + 1
+		case rest[0] == '{':
+			stack, i = append(stack, '{'), i+1
+		case rest[0] == '}':
+			if len(stack) > 0 {
+				stack = stack[:len(stack)-1]
+			}
+			i++
+		default:
+			i++
+		}
+	}
+	return out, len(stack) == 0 || top() == '{'
+}
+
+// bindCommentDocs binds kotlin, php and ruby over the tree's comment nodes, so
+// a ?>, a string or a heredoc between a comment and a declaration is code and
+// ends the walk. From the lead it goes back over comments and white space.
+// kotlin (the PSI parser) and php (php-parser) take the nearest /** */, across
+// blank lines and other comments, a comment after code included; kotlin also
+// takes, when there is none, one between the declaration's start and its name,
+// outside any (...) (after an annotation or a modifier). ruby (RDoc) takes the nearest unbroken block of own-line
+// comments, magic comments left out, across blank lines before the lead.
+func bindCommentDocs(spans []DocSpan, defs []*tsDef, matches []tsengine.Match, comments []tsengine.Node, src []byte, text docText, rules *tsDialectRules, form func([]byte) bool) {
+	wrapper := map[uint32]uint32{} // wrapped node's start -> wrapper's start
+	eaten := map[int]bool{}        // ruby: comment lines RDoc takes with a class line
+	for _, m := range matches {
+		if c, ok := tsCaptureOf(m, "doc.eater"); ok {
+			line, col := text.pos(c.EndByte)
+			if len(bytes.TrimSpace(text.lines[line-1][min(col-1, len(text.lines[line-1])):])) == 0 {
+				eaten[line+1] = true
+			}
+			continue
+		}
+		lead, okLead := tsCaptureOf(m, "doc.lead")
+		of, okOf := tsCaptureOf(m, "doc.of")
+		if !okLead || !okOf || lead.StartByte >= of.StartByte {
+			continue
+		}
+		if rules.id == "ruby" {
+			word := src[lead.StartByte:of.StartByte]
+			if i := bytes.IndexAny(word, " \t("); i >= 0 {
+				word = word[:i]
+			}
+			if !slices.Contains(rubyDocWrappers, string(word)) {
+				continue
+			}
+		}
+		wrapper[of.StartByte] = lead.StartByte
+	}
+	ownLine := func(c tsengine.Node) bool {
+		line, col := text.pos(c.StartByte)
+		return len(bytes.TrimSpace(text.lines[line-1][:min(col-1, len(text.lines[line-1]))])) == 0
+	}
+	// before is the index of the comment that only white space separates from at, or -1.
+	before := func(at uint32) int {
+		k := sort.Search(len(comments), func(i int) bool { return comments[i].StartByte >= at }) - 1
+		if k < 0 || comments[k].EndByte > at {
+			return -1
+		}
+		gap := src[comments[k].EndByte:at]
+		if rules.id == "ruby" {
+			gap = rubyVisibilityLines.ReplaceAll(gap, nil) // RDoc reads across them
+		}
+		if len(bytes.TrimSpace(gap)) != 0 {
+			return -1
+		}
+		return k
+	}
+	// lastLine is the line of c's last byte that is not white space.
+	lastLine := func(c tsengine.Node) int {
+		end := c.StartByte + uint32(len(bytes.TrimRight(src[c.StartByte:c.EndByte], " \t\r\n")))
+		return text.line(end - 1)
+	}
+	above := func(at uint32) (DocSpan, uint32) {
+		for k := before(at); k >= 0; k = before(comments[k].StartByte) {
+			c := comments[k]
+			if rules.id != "ruby" {
+				if form(src[c.StartByte:c.EndByte]) {
+					return DocSpan{Line: text.line(c.StartByte), EndLine: lastLine(c)}, c.StartByte
+				}
+				continue
+			}
+			var span DocSpan
+			var key uint32
+			for ; k >= 0 && ownLine(comments[k]); k-- {
+				c = comments[k]
+				if form(src[c.StartByte:c.EndByte]) {
+					if span.EndLine == 0 {
+						span.EndLine, key = lastLine(c), c.StartByte
+					}
+					span.Line = text.line(c.StartByte)
+				}
+				if k == 0 || before(c.StartByte) != k-1 || text.line(c.StartByte)-lastLine(comments[k-1]) > 1 {
+					break
+				}
+			}
+			// RDoc loses the line under a superclass such as Struct.new(:a), so the block reads none.
+			if eaten[span.Line] {
+				return DocSpan{}, 0
+			}
+			return span, key
+		}
+		return DocSpan{}, 0
+	}
+	type cand struct {
+		i         int
+		lead, key uint32
+		span      DocSpan
+	}
+	var bound []cand
+	for i, d := range defs {
+		if isMintedModule(d, rules) {
+			continue
+		}
+		if rules.id == "ruby" {
+			// RDoc documents a constant alias with its target's comment, which is not read here.
+			if rubyConstantAlias.Match(text.lines[text.line(d.nameStart)-1]) {
+				continue
+			}
+		}
+		span, key := above(d.start)
+		lead := d.start
+		if w, ok := wrapper[d.start]; ok && span.Line == 0 {
+			lead = w
+			span, key = above(w)
+		}
+		if span.Line == 0 && rules.id == "kotlin" {
+			k := sort.Search(len(comments), func(i int) bool { return comments[i].StartByte >= d.start })
+			depth, at := 0, d.start
+			for ; k < len(comments) && comments[k].StartByte < d.nameStart; k++ {
+				c := comments[k]
+				gap := src[at:c.StartByte]
+				depth, at = depth+bytes.Count(gap, []byte("("))-bytes.Count(gap, []byte(")")), c.EndByte
+				if depth == 0 && form(src[c.StartByte:c.EndByte]) {
+					span, key = DocSpan{Line: text.line(c.StartByte), EndLine: lastLine(c)}, c.StartByte
+					break
+				}
+			}
+		}
+		if span.Line != 0 {
+			bound = append(bound, cand{i, lead, key, span})
+		}
+	}
+	// One comment binds one lead: the first. ruby's attr_accessor :a, :b is one
+	// lead with two declarations, and both have the comment.
+	slices.SortStableFunc(bound, func(a, b cand) int {
+		return cmp.Or(cmp.Compare(a.key, b.key), cmp.Compare(a.lead, b.lead), cmp.Compare(defs[a.i].nameStart, defs[b.i].nameStart))
+	})
+	first := 0
+	for k, c := range bound {
+		if c.key != bound[first].key {
+			first = k
+		}
+		if k == first || (rules.id == "ruby" && c.lead == bound[first].lead) {
+			spans[c.i] = c.span
+		}
+	}
+}
+
 // readTSDocSpans is the doc span of each definition, indexed like defs, read
 // from the parse text src and its tree. Caller holds e.mu.
 func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRules, src []byte, defs []*tsDef) ([]DocSpan, error) {
@@ -152,6 +426,22 @@ func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRul
 		}
 	}
 	text := newDocText(src)
+	if rule.walk {
+		var comments []tsengine.Node
+		if rules.id == "kotlin" {
+			var ok bool
+			if comments, ok = kotlinComments(src); !ok {
+				return spans, nil
+			}
+		} else {
+			var err error
+			if comments, err = tsComments(p, tree); err != nil {
+				return nil, err
+			}
+		}
+		bindCommentDocs(spans, defs, matches, comments, src, text, rules, rule.form)
+		return spans, nil
+	}
 	if rules.id == "bash" {
 		bindBashDocs(spans, defs, src, text)
 		return spans, nil

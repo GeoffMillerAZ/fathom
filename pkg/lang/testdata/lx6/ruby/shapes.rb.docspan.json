@@ -1,0 +1,130 @@
+[
+ {
+  "key": "shapes.Shapes",
+  "line": 7,
+  "doc_line": 6,
+  "doc_end_line": 6,
+  "shape": "RubyModule",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::K",
+  "line": 9,
+  "doc_line": 8,
+  "doc_end_line": 8,
+  "shape": "RubyConstant",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square",
+  "line": 12,
+  "doc_line": 11,
+  "doc_end_line": 11,
+  "shape": "RubyClass",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.side",
+  "line": 14,
+  "doc_line": 13,
+  "doc_end_line": 13,
+  "shape": "RubyProperty",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.initialize",
+  "line": 17,
+  "doc_line": 16,
+  "doc_end_line": 16,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.area",
+  "line": 23,
+  "doc_line": 21,
+  "doc_end_line": 22,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.unit",
+  "line": 28,
+  "doc_line": 27,
+  "doc_end_line": 27,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.gap",
+  "line": 34,
+  "doc_line": 32,
+  "doc_end_line": 32,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.after_trailing",
+  "line": 37,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.block_doc",
+  "line": 42,
+  "doc_line": 39,
+  "doc_end_line": 41,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.hidden",
+  "line": 45,
+  "doc_line": 44,
+  "doc_end_line": 44,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.surface",
+  "line": 48,
+  "doc_line": 47,
+  "doc_end_line": 47,
+  "shape": "RubyAlias",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.Shapes::Square.make",
+  "line": 52,
+  "doc_line": 51,
+  "doc_end_line": 51,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.magic_only",
+  "line": 58,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.top",
+  "line": 61,
+  "doc_line": 60,
+  "doc_end_line": 60,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ },
+ {
+  "key": "shapes.after_heredoc",
+  "line": 66,
+  "doc_line": 0,
+  "doc_end_line": 0,
+  "shape": "RubyMethod",
+  "truth": "native:rdoc@6.1"
+ }
+]

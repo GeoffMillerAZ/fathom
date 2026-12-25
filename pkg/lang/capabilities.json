@@ -3509,8 +3509,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "proven",
+        "reason": "Every natively documented declaration with a symbol reads its span, 5460/5460, with 0 wrong bindings. Truth: the Kotlin compiler's PSI parser. The coverage figure is the file unit. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "square/okhttp, JetBrains/Exposed and Kotlin/kotlinx.coroutines at pinned commits (1920 files) and the committed Kotlin fixture.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1920,
+          "denominator": 1920,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-190-doc-spans.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_klp_test.go",
+            "test": "TestKotlinPHPRubyDocSpans"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -4255,8 +4271,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "proven",
+        "reason": "Every natively documented declaration with a symbol reads its span, 2222/2222, with 0 wrong bindings. Truth: nikic/PHP-Parser. The coverage figure is the file unit. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "guzzle/guzzle, Seldaek/monolog and symfony/console at pinned commits (546 files) and the committed PHP fixture.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 546,
+          "denominator": 546,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-190-doc-spans.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_klp_test.go",
+            "test": "TestKotlinPHPRubyDocSpans"
+          }
+        ]
       },
       {
         "name": "fingerprint",
@@ -4736,8 +4768,24 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "partial",
+        "reason": "2284/2292 natively documented declarations with a symbol read their span. A constant alias reads none where RDoc gives it its target's comment (8 shortfalls). There are 0 wrong bindings among the judged spans. A comment directly under a call superclass reads none, as RDoc takes it with the class line. 29 spans in three files that RDoc does not read whole were not judged. The coverage figure is the file unit. Files without exact agreement (10): 0 native parser rejections, 0 outside dialect dispatch, 10 compared with a mismatch.",
+        "scope": "rack/rack, rails/thor and rubocop/rubocop at pinned commits (1803 files) and the committed Ruby fixture.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 1793,
+          "denominator": 1803,
+          "share": 0.9944536882972823
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-190-doc-spans.md"
+          },
+          {
+            "path": "pkg/lang/lx6_docspan_klp_test.go",
+            "test": "TestKotlinPHPRubyDocSpans"
+          }
+        ]
       },
       {
         "name": "fingerprint",

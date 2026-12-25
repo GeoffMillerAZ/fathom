@@ -830,6 +830,66 @@
       "reason": "The default door refuses Swift. The pre-refusal reading does not prove default capability."
     },
     {
+      "dialects": [
+        "kotlin"
+      ],
+      "name": "docspan",
+      "state": "proven",
+      "reason": "Every natively documented declaration with a symbol reads its span, 5460/5460, with 0 wrong bindings. Truth: the Kotlin compiler's PSI parser. The coverage figure is the file unit.",
+      "scope": "square/okhttp, JetBrains/Exposed and Kotlin/kotlinx.coroutines at pinned commits (1920 files) and the committed Kotlin fixture.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-190-doc-spans.md"
+        },
+        {
+          "path": "pkg/lang/lx6_docspan_klp_test.go",
+          "test": "TestKotlinPHPRubyDocSpans"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Kotlin files \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
+      "dialects": [
+        "php"
+      ],
+      "name": "docspan",
+      "state": "proven",
+      "reason": "Every natively documented declaration with a symbol reads its span, 2222/2222, with 0 wrong bindings. Truth: nikic/PHP-Parser. The coverage figure is the file unit.",
+      "scope": "guzzle/guzzle, Seldaek/monolog and symfony/console at pinned commits (546 files) and the committed PHP fixture.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-190-doc-spans.md"
+        },
+        {
+          "path": "pkg/lang/lx6_docspan_klp_test.go",
+          "test": "TestKotlinPHPRubyDocSpans"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| PHP files \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
+      "dialects": [
+        "ruby"
+      ],
+      "name": "docspan",
+      "state": "partial",
+      "reason": "2284/2292 natively documented declarations with a symbol read their span. A constant alias reads none where RDoc gives it its target's comment (8 shortfalls). There are 0 wrong bindings among the judged spans. A comment directly under a call superclass reads none, as RDoc takes it with the class line. 29 spans in three files that RDoc does not read whole were not judged. The coverage figure is the file unit.",
+      "scope": "rack/rack, rails/thor and rubocop/rubocop at pinned commits (1803 files) and the committed Ruby fixture.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-190-doc-spans.md"
+        },
+        {
+          "path": "pkg/lang/lx6_docspan_klp_test.go",
+          "test": "TestKotlinPHPRubyDocSpans"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Ruby files \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+    },
+    {
       "dialects": ["bash"],
       "name": "docspan",
       "state": "proven",
