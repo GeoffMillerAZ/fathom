@@ -111,6 +111,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: containerImageFamily, joinTree: containerImageLinks},
 	{family: "docker-compose", join: composeLinks},
 	{family: "github-actions", join: githubActionsLinks},
+	{family: goTemplateFamily, joinTree: goTemplateLinks},
 	{family: helmValuesFamily, joinTree: helmValuesLinks},
 	{family: "kubernetes", join: kubernetesLinks},
 	{family: "kustomize", join: kustomizeLinks},
