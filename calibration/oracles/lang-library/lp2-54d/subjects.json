@@ -2,6 +2,7 @@
   {"dialect": "go", "subject": "tools", "repository": "golang/tools", "revision": "505531a880e04a94d70ff66774a4ddb40834e8db"},
   {"dialect": "go", "subject": "syzkaller", "repository": "google/syzkaller", "revision": "a52fedbfba4505b00cb931f4945ff05bce76149b"},
   {"dialect": "go", "subject": "tailscale", "repository": "tailscale/tailscale", "revision": "71dd0c84df5ff1b85cbe07bf5bdcef1a51b48238"},
+  {"dialect": "go", "subject": "tidb", "repository": "pingcap/tidb", "revision": "706c3fa3c526cdba5b3e9f066b1a568fb96c56e3", "folder": "tidb-server"},
   {"dialect": "python", "subject": "pip", "repository": "pypa/pip", "revision": "4a58567566995695d5b3ca5c7699316cc92a30c0"},
   {"dialect": "python", "subject": "celery", "repository": "celery/celery", "revision": "e24fb61da5c4f12feb76c4480422cbde993db64d"},
   {"dialect": "python", "subject": "huggingface_hub", "repository": "huggingface/huggingface_hub", "revision": "db026174ef7ee8e24ec513de1244f896993eada2"},
