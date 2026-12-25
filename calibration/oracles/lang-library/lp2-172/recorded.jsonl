@@ -32,7 +32,7 @@
 {"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":31,"kind":"add","path":"manifests/prometheusAdapter-clusterRoleBindingDelegator.yaml","outside":true}
 {"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":32,"kind":"remove","path":"manifests/prometheus-roleSpecificNamespaces.yaml","outside":false}
 {"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":33,"kind":"rename","path":"examples/basic-auth/secrets.yaml","outside":false}
-{"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":34,"kind":"outside","path":"examples/continuous-delivery/argocd/appproject.yaml","outside":false,"unknown":["no-fingerprint"]}
+{"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":34,"kind":"outside","path":"manifests/setup/0prometheusruleCustomResourceDefinition.yaml","outside":true}
 {"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":35,"kind":"change","path":"manifests/setup/0prometheusruleCustomResourceDefinition.yaml","outside":false}
 {"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":36,"kind":"add","path":"manifests/grafana-prometheusRule.yaml","outside":true}
 {"subject":"prometheus-operator-kube-prometheus","dialect":"kubernetes","edit":37,"kind":"remove","path":"manifests/prometheus-roleSpecificNamespaces.yaml","outside":false}

@@ -4,7 +4,9 @@ ranges and compare what `delta` lists.
 CORPUS holds one checkout per subject of subjects.json, in a folder of its subject name. HCL_ORACLE is the built
 command of the hcl folder. The candidates of an entry are its YAML files libyaml reads at least one resource in, or
 its .tf files hclsyntax reads at least one block in, ordered by the SHA-256 of their path. Edit i of 50 per entry
-takes file i modulo the number of files and kind i modulo 5. Its block or line is picked by the same digest. An edit
+takes file i modulo the number of files and kind i modulo 5. A file whose dialect as `fathom-lang check` reads it is not
+the dialect being graded is skipped for the next file in that order, and the skipped files are counted by that
+dialect. Its block or line is picked by the same digest. An edit
 the oracle refuses takes the next pick. OUT holds names and counts only. An edit
 already in OUT is skipped. A row leaves out an empty list.
 """
@@ -25,6 +27,16 @@ def marks(dialect, root, paths):
     run = subprocess.run(command, input="".join(p + "\n" for p in paths), cwd=root, capture_output=True,
                          text=True, check=True, timeout=300)
     return [json.loads(line) for line in run.stdout.splitlines()]
+
+
+def read_dialects(root, paths):
+    """The dialect fathom-lang reads each file as. A file it gives none is "none"."""
+    found = {}
+    for at in range(0, len(paths), 100):
+        run = subprocess.run([lang, "check", "-root", root, "--", *paths[at:at + 100]], capture_output=True,
+                             text=True, timeout=600)
+        found.update((f["path"], f.get("dialect") or "none") for f in json.loads(run.stdout)["files"])
+    return found
 
 
 def seed(dialect, kind, lines, entries, pick):
@@ -81,6 +93,10 @@ for entry in json.load(open(os.path.join(here, "subjects.json"))):
              for name in names if name.endswith(suffixes) and not os.path.islink(os.path.join(folder, name))]
     files = sorted((m for m in marks(dialect, root, found) if m.get("entries")),
                    key=lambda m: digest(subject, m["path"]))
+    read_as = read_dialects(root, [m["path"] for m in files])
+    skipped = collections.Counter(read_as[m["path"]] for m in files if read_as[m["path"]] != dialect)
+    print(subject, dialect, "candidates", len(files), "skipped", sum(skipped.values()),
+          *(f"read-as-{name}={n}" for name, n in sorted(skipped.items())), flush=True)
     for i in range(PER_ENTRY):
         if (subject, dialect, i) in done:
             continue
@@ -88,6 +104,8 @@ for entry in json.load(open(os.path.join(here, "subjects.json"))):
         for attempt in range(len(files) * 3):
             doc = files[(i + attempt) % len(files)]
             path = doc["path"]
+            if read_as[path] != dialect:
+                continue
             text = open(os.path.join(root, path), encoding="utf-8", newline="").read().replace("\r\n", "\n")
             seeded = seed(dialect, kind, text.split("\n"), doc["entries"], digest(subject, path, i, attempt))
             if seeded is None:
