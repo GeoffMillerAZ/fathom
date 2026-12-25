@@ -21,6 +21,11 @@ const (
 	// InputKustomizeRemote is a remote base, component, generator or
 	// transformer of a kustomization. Its written URL is withheld.
 	InputKustomizeRemote InputKind = "kustomize-remote"
+	// InputOCIArtifact is the artifact a Flux OCIRepository pins.
+	InputOCIArtifact InputKind = "oci-artifact"
+	// InputGitSource is the Git revision a Flux GitRepository or an Argo CD
+	// source pins.
+	InputGitSource InputKind = "git-source"
 )
 
 // InputSite identifies the fact that anchors one written input occurrence.
@@ -79,7 +84,7 @@ func Inventory(files []FileResult) []InventoryEntry {
 			out = appendHelmLiterals(out, file)
 		}
 		if fs.ValidPath(file.Path) && file.Path != "." {
-			out = appendInventory(out, file)
+			out = appendReleasePins(appendInventory(out, file), file)
 		}
 	}
 	slices.SortFunc(out, func(a, b InventoryEntry) int {

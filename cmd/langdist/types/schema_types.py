@@ -2132,7 +2132,7 @@ Inventory = TypedDict("Inventory", {
 # Narrowed: oneOf {"properties":{"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"pin_class":{"not":{"const":"constraint"}}}}
 Inventory_Input = TypedDict("Inventory_Input", {
     "constraint": NotRequired[str],
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote"],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"],
     "pin_class": Literal["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"],
     "reference": str,
     "registry": NotRequired[str],
@@ -3204,7 +3204,7 @@ Review_Identity = TypedDict("Review_Identity", {
 Review_Input = TypedDict("Review_Input", {
     "entity": str,
     "fact": str,
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote"],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"],
     "occurrence": int,
     "path": str,
     "pin_after": NotRequired[str],

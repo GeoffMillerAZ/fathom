@@ -254,7 +254,7 @@
       ]
     },
     "InputSite": {
-      "description": "A fact emitted by extract at the written source line.",
+      "description": "The written source line and the fact emitted by extract there. For a Flux or Argo CD object, fact is the written field path, or kind for a document that was not decoded.",
       "type": "object",
       "properties": {
         "path": {

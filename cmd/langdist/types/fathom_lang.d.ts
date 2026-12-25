@@ -2129,7 +2129,7 @@ export interface Inventory {
 // Narrowed: oneOf {"properties":{"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"pin_class":{"not":{"const":"constraint"}}}}
 export interface Inventory_Input {
   "constraint"?: string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote";
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source";
   "pin_class": "digest" | "tag" | "untagged" | "commit" | "branch" | "constraint" | "unpinned" | "unknown";
   "reference": string;
   "registry"?: string;
@@ -3201,7 +3201,7 @@ export interface Review_Identity {
 export interface Review_Input {
   "entity": string;
   "fact": string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote";
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source";
   "occurrence": number;
   "path": string;
   "pin_after"?: string;

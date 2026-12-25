@@ -1393,6 +1393,11 @@ const (
 	// InputKustomizeRemote is a remote base, component, generator or
 	// transformer of a kustomization. Its written URL is withheld.
 	InputKustomizeRemote InputKind = "kustomize-remote"
+	// InputOCIArtifact is the artifact a Flux OCIRepository pins.
+	InputOCIArtifact InputKind = "oci-artifact"
+	// InputGitSource is the Git revision a Flux GitRepository or an Argo CD
+	// source pins.
+	InputGitSource InputKind = "git-source"
 )
 type InputSite struct {
 	Path   string `json:"path"`
