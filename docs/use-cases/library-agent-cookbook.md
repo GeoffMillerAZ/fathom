@@ -325,7 +325,7 @@ The `checkov-resource` family is experimental. It joins each custom Checkov chec
 fathom-lang links
 ```
 
-Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and key, or null), a `line` and a `status`. `linked` and `candidate` name a target. `unknown` and `missing` carry a `reason`, and `missing` also names in `target` the path it looked for. In this tree the kustomization links `deploy/deployment.yaml` and reads `missing.yaml` as `missing` (`target-not-in-tree`), and the workflow's `actions/checkout` and `x/y` are `remote`. The output validates against `fathom-lang schema links`.
+Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and key, or null), a `line` and a `status`. `linked` and `candidate` name a target. `unknown` and `missing` carry a `reason`, and `missing` also names in `target` the path it looked for. In this tree the kustomization links `deploy/deployment.yaml` and reads `missing.yaml` as `missing` (`target-not-in-tree`), `var.acl` reads `missing` (`name-not-declared`) because no file in `infra` declares it, and the workflow's `actions/checkout` and `x/y` are `remote`. The output validates against `fathom-lang schema links`.
 
 **Off by default.** A `helm-values` link with `off_by_default` true is a read that the chart's default values turn off, so a change to the key renders nothing until another value turns the condition on. A link without it is not proven live: a condition the defaults do not decide marks nothing.
 
@@ -565,7 +565,7 @@ Each change names its `type` and `field` with `old_line` and `new_line`, and nev
 fathom-lang facts
 ```
 
-A check reads the section it needs. An unpinned base image is a `Dockerfile` fact `image.pin_class` that is not `digest`: here line 1 is `tag` and line 3 is `untagged`. The workflow's `actions/checkout@v4` on line 10 has `gha.uses.pin_class` `unknown`, and the same line is in that file's `unresolved` list with the reason `tag-or-branch`: a policy must treat it as unknown, and the helper that fails on a movable pin must not read it as a pass. `links` holds the three sites the reader could not place (two remote actions and the kustomize resource `missing.yaml`), and the Terraform bucket carries the classes `literal` for `bucket` and `reference` for `acl` with its value absent.
+A check reads the section it needs. An unpinned base image is a `Dockerfile` fact `image.pin_class` that is not `digest`: here line 1 is `tag` and line 3 is `untagged`. The workflow's `actions/checkout@v4` on line 10 has `gha.uses.pin_class` `unknown`, and the same line is in that file's `unresolved` list with the reason `tag-or-branch`: a policy must treat it as unknown, and the helper that fails on a movable pin must not read it as a pass. `links` holds the four sites the reader could not place (two remote actions, the kustomize resource `missing.yaml` and the undeclared `var.acl`), and the Terraform bucket carries the classes `literal` for `bucket` and `reference` for `acl` with its value absent.
 
 **Unknown here.** A `declared_versions` row holds a written constraint with its position, or a `reason` for the gap. Two rows that disagree are both listed. GitHub Actions reads `service-unversioned`, and no version is inferred from syntax. A value under a condition reads `conditional`, and a variable reads `not-a-version-literal`. A `suppressions` row holds a tool, a rule and a position, never the reason text. A row with no `rule` silences every rule. A file with a `reason` was not read, so it may hold markers. `unavailable_sections` names every section the document does not carry. Today it is `checks` (`unmeasured`, `syntax-check-view-not-published`): the document has no syntax-check result, so an absent `checks` is not a clean one, and nothing here proves a file parses. `files_read` and `skipped` bound the whole document (`.git` is `vcs-metadata`, `notes.xyz` is `unclassified`), and each file's `capabilities` array gives the state of every capability for its dialect, so `deps: partial` or `unresolved: unmeasured` says how far to trust the section. A policy that reports "no violation" from a document with a stop is reporting a floor.
 
@@ -1474,6 +1474,13 @@ fathom-lang pathfilters -changed web/lib.ts
 The workflow's push filter names `web/index.ts` only, so the `push` event reads `skipped`: a change to the library alone does not run it. The output validates against `fathom-lang schema pathfilters-changed`.
 
 **Unknown here.** `skipped` rests on path filters only. `not_evaluated` names the branch, tag, type and job conditions. A workflow that was not read reads `unknown` with its `reason`, and the run exits 1.
+## Find what a Terraform rename broke
+
+```
+fathom-lang links -broken -family terraform -root .
+```
+
+It lists each reference to a variable, local, module, data source, resource or child output that no block declares. `-base OLD` keeps only what the change broke. `undecided` counts what could not be judged, such as outputs of remote modules. It does not check attributes, types or provider names.
 
 ## Which answer is short enough to read
 

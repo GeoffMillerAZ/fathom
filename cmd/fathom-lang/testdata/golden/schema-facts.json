@@ -361,7 +361,9 @@
             "outside-tree",
             "parse-error",
             "runtime-path",
-            "site-route"
+            "site-route","runtime-path",
+            "name-not-declared","runtime-path",
+            "fallback"
           ]
         },
         "checks": {
@@ -416,7 +418,7 @@
               "const": "missing"
             },
             "reason": {
-              "const": "target-not-in-tree"
+              "enum": ["target-not-in-tree", "name-not-declared"]
             },
             "to": {
               "type": "null"

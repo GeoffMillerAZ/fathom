@@ -406,13 +406,14 @@ func checkCookbookLinks(t *testing.T, out string) {
 		"kustomize deploy/kustomization.yaml ->  missing target-not-in-tree",
 		"github-actions .github/workflows/ci.yml ->  unknown remote",
 		"github-actions .github/workflows/ci.yml -> .github/actions/setup/action.yml linked ",
+		"terraform infra/main.tf ->  missing name-not-declared",
 	} {
 		if _, ok := got[want]; !ok {
 			t.Errorf("links lack %q, have %v", want, got)
 		}
 	}
-	if len(d.Links) != 5 || !onlyGitSkipped(d.Skipped) {
-		t.Errorf("links %d, skipped %d, want 5 links and only the .git skip: %s", len(d.Links), len(d.Skipped), out)
+	if len(d.Links) != 6 || !onlyGitSkipped(d.Skipped) {
+		t.Errorf("links %d, skipped %d, want 6 links and only the .git skip: %s", len(d.Links), len(d.Skipped), out)
 	}
 }
 

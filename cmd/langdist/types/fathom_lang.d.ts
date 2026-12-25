@@ -2045,7 +2045,7 @@ export interface Facts_InputSite {
   "path": string;
 }
 
-// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"reason":{"const":"target-not-in-tree"},"status":{"const":"missing"},"to":{"type":"null"}},"required":["reason","target"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["reason"]}
+// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","name-not-declared"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["reason","target"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["reason"]}
 export interface Facts_Link {
   "checks"?: Facts_Check[];
   "edge": string;
@@ -2053,7 +2053,7 @@ export interface Facts_Link {
   "from": Facts_Endpoint;
   "line": number;
   "operands"?: Facts_Operand[];
-  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "computed-path" | "outside-tree" | "parse-error" | "runtime-path" | "site-route";
+  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "computed-path" | "outside-tree" | "parse-error" | "runtime-path" | "site-route" | "name-not-declared" | "fallback";
   "status": "linked" | "candidate" | "unknown" | "missing";
   "strategy": string;
   "target"?: Facts_Endpoint;

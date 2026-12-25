@@ -292,7 +292,7 @@ func checkCookbookFacts(t *testing.T, root, out string) {
 	}
 	sort.Strings(links)
 	if !reflect.DeepEqual(links, cookbookWantLinks) {
-		t.Errorf("link sites %q, want %q (the two remote actions and the missing kustomize resource)", links, cookbookWantLinks)
+		t.Errorf("link sites %q, want %q (the two remote actions, the missing kustomize resource and the undeclared Terraform variable)", links, cookbookWantLinks)
 	}
 	// Resources: the Terraform bucket's classes are there, its written value is not (no -values).
 	var tf bool
@@ -314,7 +314,7 @@ func checkCookbookFacts(t *testing.T, root, out string) {
 
 // cookbookWantLinks is recipe 20's link section: family|status|line|reason, sorted.
 var cookbookWantLinks = []string{"github-actions|unknown|10|remote", "github-actions|unknown|11|remote",
-	"kustomize|missing|3|target-not-in-tree"}
+	"kustomize|missing|3|target-not-in-tree", "terraform|missing|3|name-not-declared"}
 
 // cookbookRef is the written reference a component came from (its fathom:reference property), so the occurrence
 // oracle matches the full written text and not a one-letter name.

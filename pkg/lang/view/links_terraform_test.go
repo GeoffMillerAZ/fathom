@@ -27,7 +27,7 @@ func terraformTree(t *testing.T, sources map[string]string) []FileResult {
 		if err != nil {
 			t.Fatal(err)
 		}
-		files = append(files, FileResult{Path: name, Result: result})
+		files = append(files, FileResult{Path: name, Result: result, Src: []byte(src)})
 	}
 	return files
 }
@@ -61,7 +61,7 @@ func TestTerraformModuleLinks(t *testing.T) {
 		{"override without source", map[string]string{"main.tf": call("./mod"), "override.tf": "module \"a\" {\n  x = 1\n}\n", "mod/v.tf": child}, "", "mod"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := Links(terraformTree(t, tc.sources))
+			got := slices.DeleteFunc(Links(terraformTree(t, tc.sources)), func(l Link) bool { return l.Edge != "module" })
 			if len(got) != 1 {
 				t.Fatalf("links = %+v", got)
 			}

@@ -489,8 +489,8 @@ func NeedsSource(name string) bool
     so its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
     .gitignore, .gitmodules, workflows, action files, Go templates, Go files,
     HTML pages, CSS files, scripts, SVG files, package.json, pyproject.toml,
-    go.mod and each file that may hold a Kubernetes List do. Without the bytes,
-    the selector of a Service inside a List has no row.
+    go.mod, .tf files and each file that may hold a Kubernetes List do. Without
+    the bytes, the selector of a Service inside a List has no row.
 
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,

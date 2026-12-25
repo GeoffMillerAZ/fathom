@@ -20,11 +20,11 @@ const (
 
 // NeedsSource reports whether Links reads the bytes of the file at name, so
 // its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
-// .gitignore, .gitmodules, workflows, action files, Go templates, Go files, HTML pages, CSS files, scripts, SVG files, package.json, pyproject.toml, go.mod and each file that may hold a Kubernetes List do.
+// .gitignore, .gitmodules, workflows, action files, Go templates, Go files, HTML pages, CSS files, scripts, SVG files, package.json, pyproject.toml, go.mod, .tf files and each file that may hold a Kubernetes List do.
 // Without the bytes, the selector of a Service inside a List has no row.
 func NeedsSource(name string) bool {
 	base := path.Base(name)
-	return helmTemplate(name) || k8sManifestName(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules" || base == "package.json" || base == "pyproject.toml" || base == "go.mod" || goTemplateExt(name) || templFile(name) || path.Ext(name) == ".go" || isWorkflowName(name) || htmlPage(name) || cssSheet(name) || cssScript(name) || cssMarkup(name)
+	return helmTemplate(name) || k8sManifestName(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules" || base == "package.json" || base == "pyproject.toml" || base == "go.mod" || goTemplateExt(name) || templFile(name) || path.Ext(name) == ".go" || path.Ext(name) == ".tf" || isWorkflowName(name) || htmlPage(name) || cssSheet(name) || cssScript(name) || cssMarkup(name)
 }
 
 func helmTemplate(name string) bool {

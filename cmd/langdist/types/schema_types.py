@@ -2048,7 +2048,7 @@ Facts_InputSite = TypedDict("Facts_InputSite", {
     "path": str,
 })
 
-# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"reason":{"const":"target-not-in-tree"},"status":{"const":"missing"},"to":{"type":"null"}},"required":["reason","target"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["reason"]}
+# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","name-not-declared"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["reason","target"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["reason"]}
 Facts_Link = TypedDict("Facts_Link", {
     "checks": NotRequired[List["Facts_Check"]],
     "edge": str,
@@ -2056,7 +2056,7 @@ Facts_Link = TypedDict("Facts_Link", {
     "from": "Facts_Endpoint",
     "line": int,
     "operands": NotRequired[List["Facts_Operand"]],
-    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "computed-path", "outside-tree", "parse-error", "runtime-path", "site-route"]],
+    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "computed-path", "outside-tree", "parse-error", "runtime-path", "site-route", "runtime-path", "name-not-declared", "runtime-path", "fallback"]],
     "status": Literal["linked", "candidate", "unknown", "missing"],
     "strategy": str,
     "target": NotRequired["Facts_Endpoint"],

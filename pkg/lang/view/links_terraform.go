@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+// terraformLinks links the module calls and the names of each module directory.
+func terraformLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
+	return terraformNameLinks(files, byPath, terraformModuleLinks(files, byPath, out))
+}
+
 // terraformModuleLinks links each module call with a local source to the
 // directory it loads. The target's path is that directory and its key is
 // empty. A directory exists when a .tf file sits directly in it.
