@@ -1770,13 +1770,14 @@ export interface Envjoin_gaps_item {
 export interface Envjoin_keys_item {
   "candidates": Envjoin_keys_item_candidates_item[];
   "key": string;
-  "outcome": "matched" | "written-unmatched" | "read-unmatched" | "unknown";
+  "outcome": "read-unmatched" | "unknown";
   "readers": Envjoin_Reader[];
-  "reasons": ("computed-read" | "helm-template" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read")[];
+  "reasons": ("build-context-unread" | "computed-read" | "helm-template" | "image-not-built" | "manifest-unread" | "program-not-linked" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "status-withdrawn" | "unresolved-read" | "whole-read" | "withheld-read")[];
   "writers": Envjoin_Writer[];
 }
 
 export interface Envjoin_keys_item_candidates_item {
+  "program": "same" | "other" | "unknown";
   "reader": number;
   "writer": number;
 }

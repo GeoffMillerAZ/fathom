@@ -8,7 +8,7 @@ import (
 func TestEnvJoinVerb(t *testing.T) {
 	root := writeTree(t, map[string]string{
 		"compose.yaml": "services:\n  web:\n    build: .\n    environment:\n      - PORT=8080\n",
-		"Dockerfile":   "FROM alpine\n",
+		"Dockerfile":   "FROM alpine\nCOPY . .\n",
 		"m.go":         "package m\n\nimport \"os\"\n\nfunc f() { os.Getenv(\"PORT\"); os.Getenv(\"HOME_DIR\") }\n",
 	})
 	out, stderr, code := runCmd(t, "envjoin", "-root", root)
@@ -18,7 +18,7 @@ func TestEnvJoinVerb(t *testing.T) {
 	if err := validator(t, "envjoin")([]byte(out)); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"matched"`, `"read-unmatched"`, `"candidates"`} {
+	for _, want := range []string{`"status-withdrawn"`, `"read-unmatched"`, `"candidates"`, `"program": "same"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in %s", want, out)
 		}

@@ -1,0 +1,11 @@
+# SHA-256 recorded before the first run of envjoin on these projects, 2026-12-25T16:38Z
+# sheet.tsv is the digest of the full sheet: python3 -I pack.py unpack DIR | shasum -a 256
+f74028d309f3c428b5c5d33360bf29b2c595ee937a89ef0d4809b918e36f3bd7  RULES.md
+d8830ea4851309dd29de2e6670783b4bc8590379bba6526b7f05781dcf64156a  r2/SELECTION.md
+b2114331a98f6cff325563fa84dd65af1126add9ec395906f4d106155644a3a0  r2/sheet.tsv
+a5824dce8a890bd48d57727e3bb3f20ba6c52a8ea26dd7c0465e327ff5339321  r2/units.tsv
+e2a3393c4fab7a234fcd248d50caab4cd9e7a19e3876aa996e68bd6c193a0735  r2/subjects.json
+8b66e49d2b0026400d57d248c0d7ce7713b5341b165ee9ecaecb5488f0851b58  r2/run.py
+ac7f16d7cafc9496bf75b58f3ed547fd2ef9eb496fec6014ed128ce446c95527  sheet.py
+9754f0d5aaf85ba2e08486c461e105083ec3c4bf3016bded80a5aca159215975  writers.rb
+ec0a60e94c43f673699c324573a55bd07cdd73834c14b30b95dbe3a880f6adfb  label.py

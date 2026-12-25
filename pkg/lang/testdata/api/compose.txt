@@ -63,6 +63,12 @@ func AddBuildArcs(b *Graph, results []view.FileResult, builds []Build)
 func DepsKindNames() []string
     DepsKindNames is the closed set of deps.Kind wire values, sorted.
 
+func EnvPrograms(ctx context.Context, fsys fs.FS, results []view.FileResult, reader *deps.Reader) view.EnvPrograms
+    EnvPrograms reads the images the tree builds and the containers that run
+    them, for view.JoinEnvKeys. An image comes from a Compose build, a Skaffold
+    artifact or a Dockerfile at the root. A workflow builds none here, it only
+    runs them. A name match of an image is a candidate. Provisional.
+
 func FindTestUnits(ctx context.Context, fsys fs.FS, files []view.FileRole, maxFileBytes int64) map[string]TestMembership
     FindTestUnits reads the pytest unit of Python files and the jest unit of
     TypeScript files, by path. A file is a member only when the configuration

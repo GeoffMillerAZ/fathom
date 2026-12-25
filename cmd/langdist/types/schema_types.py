@@ -1773,13 +1773,14 @@ Envjoin_gaps_item = TypedDict("Envjoin_gaps_item", {
 Envjoin_keys_item = TypedDict("Envjoin_keys_item", {
     "candidates": List["Envjoin_keys_item_candidates_item"],
     "key": str,
-    "outcome": Literal["matched", "written-unmatched", "read-unmatched", "unknown"],
+    "outcome": Literal["read-unmatched", "unknown"],
     "readers": List["Envjoin_Reader"],
-    "reasons": List[Literal["computed-read", "helm-template", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"]],
+    "reasons": List[Literal["build-context-unread", "computed-read", "helm-template", "image-not-built", "manifest-unread", "program-not-linked", "set-unread", "settings-library", "source-no-reader", "source-unread", "status-withdrawn", "unresolved-read", "whole-read", "withheld-read"]],
     "writers": List["Envjoin_Writer"],
 })
 
 Envjoin_keys_item_candidates_item = TypedDict("Envjoin_keys_item_candidates_item", {
+    "program": Literal["same", "other", "unknown"],
     "reader": int,
     "writer": int,
 })

@@ -1,0 +1,15 @@
+[
+ {"subject": "aks-store-demo", "repository": "Azure-Samples/aks-store-demo", "revision": "1d61b202d1e6dc9a78389c15e4bb9d529e5499d3"},
+ {"subject": "argo-events", "repository": "argoproj/argo-events", "revision": "f16685792382e659ee1e76d1e96c58e169b31525"},
+ {"subject": "bank-of-anthos", "repository": "GoogleCloudPlatform/bank-of-anthos", "revision": "f9ae0bf6e63dec647fda4fc8ea0d1e28d3c9bf99"},
+ {"subject": "chaos-mesh", "repository": "chaos-mesh/chaos-mesh", "revision": "9cc9fc9ee4f5563d1b09cb306f7a4eb87ae1da98"},
+ {"subject": "example-voting-app", "repository": "dockersamples/example-voting-app", "revision": "63e9150ca17af4ed05880d4245e486481f73fcb4"},
+ {"subject": "kf-pipelines", "repository": "kubeflow/pipelines", "revision": "15df8b36068bc7d9d46063891d6105273459ce82"},
+ {"subject": "kserve", "repository": "kserve/kserve", "revision": "cff110d055521ac10dffb8340c5bfb3cca08cedf"},
+ {"subject": "litmus", "repository": "litmuschaos/litmus", "revision": "7a7a4ebb9e20ae443cde072ec069dc6ab8eb94aa"},
+ {"subject": "retail-store-sample-app", "repository": "aws-containers/retail-store-sample-app", "revision": "d7a380b843e0759e58754f74188ea18252a51415"},
+ {"subject": "robot-shop", "repository": "instana/robot-shop", "revision": "55292e2199f2fb00a165b1f7d3045fe7f8922038"},
+ {"subject": "tekton", "repository": "tektoncd/pipeline", "revision": "f4c3bd978b842183671ce116be3fe1a263735ad7"},
+ {"subject": "trigger.dev", "repository": "triggerdotdev/trigger.dev", "revision": "33ff850594f22d5bb0303c45cc9a5be500c6e039"},
+ {"subject": "wild-workouts-go-ddd-example", "repository": "ThreeDotsLabs/wild-workouts-go-ddd-example", "revision": "8ecfcdf05b1462c4757bd2dcac9086c78e9f7791"}
+]

@@ -6,6 +6,8 @@ import (
 	"flag"
 	"io"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -55,7 +57,11 @@ func cmdEnvJoin(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	if err != nil {
 		return err
 	}
-	got := view.JoinEnvKeys(tree, reads)
+	reader, err := deps.New()
+	if err != nil {
+		return err
+	}
+	got := view.JoinEnvKeys(tree, reads, compose.EnvPrograms(ctx, repo.FS(), tree.Files, reader))
 	if err := writeJSON(out, envJoinReport{
 		SchemaVersion: schemaVersion, Strategy: got.Strategy, LookedFor: reads.LookedFor, Keys: got.Keys,
 		Gaps: got.Gaps, WritersWithheld: got.WritersWithheld, FilesRead: tree.FilesRead,

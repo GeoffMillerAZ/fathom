@@ -48,8 +48,6 @@
           },
           "outcome": {
             "enum": [
-              "matched",
-              "written-unmatched",
               "read-unmatched",
               "unknown"
             ]
@@ -58,14 +56,17 @@
             "type": "array",
             "items": {
               "enum": [
+                "build-context-unread",
                 "computed-read",
                 "helm-template",
                 "image-not-built",
                 "manifest-unread",
+                "program-not-linked",
                 "set-unread",
                 "settings-library",
                 "source-no-reader",
                 "source-unread",
+                "status-withdrawn",
                 "unresolved-read",
                 "whole-read",
                 "withheld-read"
@@ -96,11 +97,19 @@
                 "reader": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "program": {
+                  "enum": [
+                    "same",
+                    "other",
+                    "unknown"
+                  ]
                 }
               },
               "required": [
                 "writer",
-                "reader"
+                "reader",
+                "program"
               ],
               "additionalProperties": false
             }

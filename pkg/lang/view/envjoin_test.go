@@ -21,7 +21,7 @@ func envJoin(t *testing.T, fsys fs.FS) view.EnvJoinResult {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return view.JoinEnvKeys(tree, reads)
+	return view.JoinEnvKeys(tree, reads, envPrograms(t, fsys, tree))
 }
 
 // envAnswers maps each key to its outcome and reasons.
@@ -79,11 +79,9 @@ func TestEnvKeyJoinAgreesWithNativeRecords(t *testing.T) {
 	got := envJoin(t, envFixture(t))
 	var sites []string
 	for _, key := range got.Keys {
-		outcome := view.EnvKeyMatched
+		outcome := view.EnvKeyUnknown
 		if !sides[key.Key][0] {
 			outcome = view.EnvKeyReadUnmatched
-		} else if !sides[key.Key][1] {
-			outcome = view.EnvKeyWrittenUnmatched
 		}
 		if key.Outcome != outcome {
 			t.Errorf("%s: %s %v, want %s", key.Key, key.Outcome, key.Reasons, outcome)
@@ -114,21 +112,21 @@ func TestJoinEnvKeysUnknowns(t *testing.T) {
 	cases := []struct {
 		name, path, data, key, want string
 	}{
-		{"shell script", "run.sh", "echo\n", "UNREAD_FLAG", "unknown source-no-reader"},
-		{"script by first line", "run", "#!/bin/sh\necho\n", "UNREAD_FLAG", "unknown source-no-reader"},
-		{"broken source", "bad.go", "package m\nfunc {", "UNREAD_FLAG", "unknown source-unread"},
-		{"computed read", "x.py", "import os\nos.getenv(k)\n", "UNREAD_FLAG", "unknown computed-read"},
-		{"whole read", "x.go", "package m\nimport \"os\"\nvar e = os.Environ()\n", "UNREAD_FLAG", "unknown whole-read"},
-		{"go settings", "x.go", "package m\nimport _ \"github.com/spf13/viper\"\n", "UNREAD_FLAG", "unknown settings-library"},
-		{"python settings", "x.py", "from decouple import config\n", "UNREAD_FLAG", "unknown settings-library"},
-		{"script settings", "x.js", "const e = require(\"envalid\");\n", "UNREAD_FLAG", "unknown settings-library"},
+		{"shell script", "app/run.sh", "echo\n", "UNREAD_FLAG", "unknown source-no-reader"},
+		{"script by first line", "app/run", "#!/bin/sh\necho\n", "UNREAD_FLAG", "unknown source-no-reader"},
+		{"broken source", "app/bad.go", "package m\nfunc {", "UNREAD_FLAG", "unknown source-unread"},
+		{"computed read", "app/x.py", "import os\nos.getenv(k)\n", "UNREAD_FLAG", "unknown computed-read"},
+		{"whole read", "app/x.go", "package m\nimport \"os\"\nvar e = os.Environ()\n", "UNREAD_FLAG", "unknown whole-read"},
+		{"go settings", "app/x.go", "package m\nimport _ \"github.com/spf13/viper\"\n", "UNREAD_FLAG", "unknown settings-library"},
+		{"python settings", "app/x.py", "from decouple import config\n", "UNREAD_FLAG", "unknown settings-library"},
+		{"script settings", "app/x.js", "const e = require(\"envalid\");\n", "UNREAD_FLAG", "unknown settings-library"},
 		{"image not built", "other.yaml", "services:\n  db:\n    image: example/db\n    environment:\n      - DB_NAME=x\n", "DB_NAME", "unknown image-not-built"},
 		{"templated manifest", "templates/p.yaml", "apiVersion: v1\nkind: Pod\nmetadata:\n  name: {{ .n }}\n", "DATABASE_URL", "unknown manifest-unread"},
 		{"env file", "other.yaml", "services:\n  db:\n    env_file: .env\n", "DATABASE_URL", "unknown set-unread"},
 		{"missing set", "other.yaml", "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: c\n      envFrom:\n        - secretRef:\n            name: absent\n", "DATABASE_URL", "unknown set-unread"},
 		{"withheld name", "other.yaml", "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: c\n      env:\n        - name: \"{{ x }}\"\n", "DATABASE_URL", "unknown set-unread"},
 		{"prefixed set", "deploy/more.yaml", "apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  containers:\n    - name: c\n      image: example/web:1\n      envFrom:\n        - prefix: A_\n          configMapRef:\n            name: web-config\n", "DATABASE_URL", "unknown set-unread"},
-		{"suffixed Dockerfile", "Dockerfile.base", "FROM alpine\nENV DATABASE_URL=x\n", "DATABASE_URL", "matched"},
+		{"suffixed Dockerfile", "Dockerfile.base", "FROM alpine\nCOPY . .\nENV DATABASE_URL=x\n", "DATABASE_URL", joined},
 		{"unclaimed yaml", "notes.yaml", "a: 1\n", "DATABASE_URL", "read-unmatched"},
 	}
 	for _, c := range cases {
@@ -143,18 +141,27 @@ func TestJoinEnvKeysUnknowns(t *testing.T) {
 }
 
 func TestJoinEnvKeysDeletionAndRename(t *testing.T) {
-	base := envAnswers(envJoin(t, envFixture(t)))
+	// The withdrawn outcomes read alike, so the listed sites tell them apart.
+	sites := func(fsys fs.FS) map[string]string {
+		got := envJoin(t, fsys)
+		out := envAnswers(got)
+		for _, key := range got.Keys {
+			out[key.Key] += fmt.Sprintf(" %d %d", len(key.Writers), len(key.Readers))
+		}
+		return out
+	}
+	base := sites(envFixture(t))
 	for name := range envFixture(t) {
 		fsys := envFixture(t)
 		delete(fsys, name)
-		if maps.Equal(base, envAnswers(envJoin(t, fsys))) {
+		if maps.Equal(base, sites(fsys)) {
 			t.Errorf("deleting %s changes nothing", name)
 		}
 	}
 	fsys := envFixture(t)
 	fsys["app/main.go"] = &fstest.MapFile{Data: []byte(strings.Replace(string(fsys["app/main.go"].Data), `"REGION"`, `"REGION_X"`, 1))}
 	got := envAnswers(envJoin(t, fsys))
-	if got["REGION_X"] != view.EnvKeyReadUnmatched || got["REGION"] != view.EnvKeyWrittenUnmatched {
+	if got["REGION_X"] != view.EnvKeyReadUnmatched || got["REGION"] != joined {
 		t.Errorf("renamed: %q, %q", got["REGION_X"], got["REGION"])
 	}
 }
@@ -168,11 +175,12 @@ func TestJoinEnvKeysVouchedInputs(t *testing.T) {
 				"      envFrom:\n        - configMapRef:\n            name: set\n")},
 			"set.yaml":     {Data: []byte("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: set\n  namespace: n\ndata:\n  REGION: x\n")},
 			"compose.yaml": {Data: []byte("services:\n  web:\n    image: example/web:1\n    build: .\n")},
+			"Dockerfile":   {Data: []byte("FROM golang\nCOPY . .\n")},
 			"main.go":      {Data: []byte("package main\nimport \"os\"\nvar a, b = os.Getenv(\"REGION\"), os.Getenv(\"ABSENT\")\n")},
 		}
 	}
 	base := envAnswers(envJoin(t, tree()))
-	if base["UNREAD_FLAG"] != "written-unmatched" || base["REGION"] != "matched" || base["ABSENT"] != "read-unmatched" {
+	if base["UNREAD_FLAG"] != joined || base["REGION"] != joined || base["ABSENT"] != "read-unmatched" {
 		t.Fatalf("base: %v", base)
 	}
 	for _, c := range []struct{ file, key, want string }{

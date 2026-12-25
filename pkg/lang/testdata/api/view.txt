@@ -127,13 +127,20 @@ const (
     Reasons a test file is unknown to test conservation, beside a read's own.
 
 const (
-	EnvKeyMatched          = "matched"
-	EnvKeyWrittenUnmatched = "written-unmatched"
-	EnvKeyReadUnmatched    = "read-unmatched"
-	EnvKeyUnknown          = "unknown"
+	EnvKeyReadUnmatched = "read-unmatched"
+	EnvKeyUnknown       = "unknown"
 )
-    The outcomes of an environment key. A match is a candidate: an equal name
-    does not prove that the reader runs where the writer sets it.
+    The outcomes of an environment key. A joined key and a key that no code
+    reads are unknown with the reason status-withdrawn: a reading found both
+    answers right less often than its bar (LP2-59c).
+
+const (
+	EnvProgramSame    = "same"
+	EnvProgramOther   = "other"
+	EnvProgramUnknown = "unknown"
+)
+    What a pair says of the program the writer's container runs: it holds the
+    reader, it does not, or the tree does not say.
 
 const (
 	GraphQLBreaking  = "breaking"
@@ -1072,10 +1079,11 @@ type DeltaRoot struct {
     residuals as read, and, on request, the unchanged paths.
 
 type EnvCandidate struct {
-	Writer int `json:"writer"`
-	Reader int `json:"reader"`
+	Writer  int    `json:"writer"`
+	Reader  int    `json:"reader"`
+	Program string `json:"program"`
 }
-    EnvCandidate pairs one writer and one reader of a matched key by their
+    EnvCandidate pairs one writer and one reader of an equal name by their
     index.
 
 type EnvGap struct {
@@ -1096,11 +1104,13 @@ type EnvJoinResult struct {
     exact-name strategy, never of the running program. WritersWithheld counts
     the slots whose name is not printed.
 
-func JoinEnvKeys(tree TreeResult, reads CallKeyResult) EnvJoinResult
+func JoinEnvKeys(tree TreeResult, reads CallKeyResult, programs EnvPrograms) EnvJoinResult
     JoinEnvKeys joins the environment keys that Kubernetes, Compose and
     Dockerfile slots write to the keys that source reads, on the exact name.
     It takes the results of ReadEnvTree and of ReadCallKeys over the same tree
-    with the env table, and opens no file. Provisional.
+    with the env table, and the programs of that tree, and opens no file.
+    A pair is of the same program on the file list of the image alone, which
+    does not prove that the program runs the reader. Provisional.
 
 type EnvKey struct {
 	Key        string         `json:"key"`
@@ -1111,7 +1121,29 @@ type EnvKey struct {
 	Candidates []EnvCandidate `json:"candidates"`
 }
     EnvKey is one exact name with every site that writes or reads it. Reasons
-    say why an unmatched key is unknown.
+    say why a key is unknown.
+
+type EnvProgram struct {
+	Dockerfile string
+	Files      []string
+	Complete   bool
+	Runs       []EnvRun
+}
+    EnvProgram is one image the tree builds. Files are the sorted source paths
+    it holds. Complete says that no other file can be among them.
+
+type EnvPrograms struct {
+	Images  []EnvProgram
+	Unbuilt []EnvRun
+}
+    EnvPrograms are the images the tree builds and the containers whose image it
+    does not build. A writer that neither lists runs an unknown image.
+
+type EnvRun struct {
+	Path, Owner, Container string
+}
+    EnvRun names containers that run one image. An empty Owner or Container
+    stands for every one of the file.
 
 type EnvWriter struct {
 	Path       string `json:"path"`
