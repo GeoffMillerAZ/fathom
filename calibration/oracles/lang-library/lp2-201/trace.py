@@ -40,7 +40,9 @@ load_file = DataLoader.load_from_file
 def traced_file(self, file_name, *args, **kwargs):
     path = self.path_dwim(file_name)
     emit(loaded=rel(path))
-    if state["task"]:
+    # A variable file can load between an import and its task file.
+    caller = sys._getframe(1).f_code.co_filename.replace(os.sep, "/")
+    if state["task"] and not caller.endswith("/vars/manager.py"):
         emit(edge="tasks", source=state["task"], target=rel(path))
         state["task"] = None
     return load_file(self, file_name, *args, **kwargs)

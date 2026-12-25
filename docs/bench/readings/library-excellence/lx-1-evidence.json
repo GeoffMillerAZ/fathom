@@ -2558,8 +2558,8 @@
       "state": "partial",
       "reading": "resolved_link_sites",
       "count_match": "(?m)^\\| Native pairs \\| (?P<resolved>[0-9]+) \\| (?P<sites>[0-9]+) \\| (?P<unknown>[0-9]+) \\| (?P<ungraded>[0-9]+) \\| (?P<disagreed>[0-9]+) \\|$",
-      "reason": "The mark of every static import and role is missed: 42 of 424 native pairs are not reported, 39 of them from or to .sample playbooks. The other 382 agree, with none invented. Dynamic includes and vars_files have no native pair.",
-      "scope": "Playbooks of three pinned public projects.",
+      "reason": "453 of 456 native pairs agree, with none invented. The other 3 are two templated names and one file the tree does not hold. Dynamic includes and vars_files have no native pair.",
+      "scope": "Playbooks of four pinned public projects.",
       "evidence": [
         {
           "path": "docs/bench/readings/library-platform/lp2-201-ansible-links.md"

@@ -470,6 +470,12 @@ func AddressPath(address string) (string, error)
     AddressPath returns the path a symbol address names, or an error when the
     address is not spelled as lang.FormatSymbolAddress spells one.
 
+func AnsibleUnread(files []FileResult) []string
+    AnsibleUnread lists, sorted, the files that a playbook or a task file names
+    and that came without bytes. NeedsSource cannot tell them by their names,
+    so a reader of a tree loads them and asks again, until it has none left to
+    load. Provisional.
+
 func DeclaresVersions(name, dialect string) bool
     DeclaresVersions reports whether ReadDeclaredVersions reads the bytes of
     this file. A caller need not load the others.

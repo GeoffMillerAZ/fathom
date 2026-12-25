@@ -444,10 +444,32 @@ func readTreeFilesWith(ctx context.Context, load loadFile, paths []string, skipp
 		results = append(results, view.FileResult{Path: skip.Path, Err: skip.Reason})
 	}
 	slices.SortFunc(results, func(a, b view.FileResult) int { return cmp.Compare(a.Path, b.Path) })
+	loadNamedSources(ctx, load, results, limits)
 	slices.SortFunc(skippedPaths, func(a, b linkSkip) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
 	})
 	return results, skippedPaths, filesRead
+}
+
+// loadNamedSources gives back the bytes of the files that are read for what
+// names them, not for their own names. results is sorted by path. The bytes
+// were counted against the limits when the file was first read.
+func loadNamedSources(ctx context.Context, load loadFile, results []view.FileResult, limits linkLimits) {
+	tried := map[string]bool{}
+	for more := true; more && ctx.Err() == nil; {
+		more = false
+		for _, name := range view.AnsibleUnread(results) {
+			i, found := slices.BinarySearchFunc(results, name, func(f view.FileResult, name string) int { return cmp.Compare(f.Path, name) })
+			if !found || tried[name] {
+				continue
+			}
+			tried[name], more = true, true
+			budget := linkByteBudget{remaining: limits.fileBytes, perFile: limits.fileBytes}
+			if src, err := load(&budget, name); err == nil {
+				results[i].Src = view.WithoutByteOrderMark(name, src)
+			}
+		}
+	}
 }
 
 func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, []byte, string) {

@@ -31,6 +31,8 @@ type ansibleJoin struct {
 	// hold itself.
 	items map[*yaml.Node]bool
 	out   []Link
+	// unread holds the named files whose bytes the caller did not give.
+	unread []string
 }
 
 // ansibleSite is one file being read.
@@ -40,18 +42,37 @@ type ansibleSite struct {
 }
 
 // ansibleLinks links each Ansible file to what it loads: imported playbooks,
-// task files, variable files and roles. A file that is loaded as a task file is
-// read for its own loads even where no dialect claimed it. The reader's include
+// task files, variable files and roles. A file that is loaded as a playbook or a
+// task file is read for its own loads even where no dialect claimed it, and a
+// written path is read whatever its name. The reader's include
 // symbols do not tell the key apart, so the bytes are parsed here.
 func ansibleLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
+	return ansibleRun(files, byPath, out).out
+}
+
+// AnsibleUnread lists, sorted, the files that a playbook or a task file names
+// and that came without bytes. NeedsSource cannot tell them by their names, so
+// a reader of a tree loads them and asks again, until it has none left to
+// load. Provisional.
+func AnsibleUnread(files []FileResult) []string {
+	byPath := make(map[string][]FileResult, len(files))
+	for _, file := range files {
+		byPath[file.Path] = append(byPath[file.Path], file)
+	}
+	unread := ansibleRun(files, byPath, nil).unread
+	slices.Sort(unread)
+	return unread
+}
+
+func ansibleRun(files []FileResult, byPath map[string][]FileResult, out []Link) *ansibleJoin {
 	j := &ansibleJoin{byPath: byPath, seen: map[string]bool{}, out: out}
 	for _, file := range files {
 		if file.Result.Dialect == ansibleFamily {
-			j.enqueue(file.Path)
+			j.enqueueYAML(file.Path)
 		}
 	}
 	if len(j.queue) == 0 {
-		return out
+		return j
 	}
 	j.dirs = map[string]bool{}
 	for name := range byPath {
@@ -62,12 +83,18 @@ func ansibleLinks(files []FileResult, byPath map[string][]FileResult, out []Link
 	for i := 0; i < len(j.queue); i++ {
 		j.read(j.queue[i])
 	}
-	return j.out
+	return j
+}
+
+// enqueueYAML queues a file that no written path names, so only by its name.
+func (j *ansibleJoin) enqueueYAML(name string) {
+	if ext := path.Ext(name); ext == ".yml" || ext == ".yaml" {
+		j.enqueue(name)
+	}
 }
 
 func (j *ansibleJoin) enqueue(name string) {
-	ext := path.Ext(name)
-	if !j.seen[name] && (ext == ".yml" || ext == ".yaml") {
+	if !j.seen[name] {
 		j.seen[name] = true
 		j.queue = append(j.queue, name)
 	}
@@ -77,6 +104,9 @@ func (j *ansibleJoin) read(name string) {
 	docs, ok := []*yaml.Node(nil), true
 	for _, file := range j.byPath[name] {
 		if unreadAnsible(file) || file.Src == nil {
+			if !unreadAnsible(file) {
+				j.unread = append(j.unread, name)
+			}
 			ok = false
 			break
 		}
@@ -213,10 +243,10 @@ func (j *ansibleJoin) linked(site ansibleSite, edge, strategy string, line int, 
 }
 
 // unreadAnsible is unreadableLinkFile for a loaded file: one that no dialect
-// claimed is still read.
+// claimed, or that more than one could, is still read.
 func unreadAnsible(file FileResult) bool {
 	skip := file.Result.Skipped
-	return file.Err != "" || file.Result.Incomplete || (skip != "" && skip != lang.SkipUnclassified)
+	return file.Err != "" || file.Result.Incomplete || (skip != "" && skip != lang.SkipUnclassified && skip != lang.SkipAmbiguous)
 }
 
 // ansibleRefusal is the reason a written path cannot be looked up, or "".
@@ -335,7 +365,8 @@ func (j *ansibleJoin) path(site ansibleSite, edge string, at *yaml.Node, written
 	if reason == "" && looped {
 		reason = "needs-render"
 	}
-	if reason == "" && edge == "import_playbook" && ansibleCollection(written) {
+	// A file of the tree with three dotted parts is no collection name.
+	if reason == "" && edge == "import_playbook" && ansibleCollection(written) && len(j.byPath[path.Join(path.Dir(site.file), written)]) == 0 {
 		reason = "collection"
 	}
 	if reason != "" {
@@ -346,7 +377,7 @@ func (j *ansibleJoin) path(site ansibleSite, edge string, at *yaml.Node, written
 	switch reason {
 	case "":
 		j.linked(site, edge, "repo-path", at.Line, target)
-		if edge == "import_tasks" || edge == "include_tasks" {
+		if edge == "import_playbook" || edge == "import_tasks" || edge == "include_tasks" {
 			j.enqueue(target)
 		}
 	case reasonAbsent:
@@ -438,7 +469,7 @@ func (j *ansibleJoin) role(site ansibleSite, edge string, name *yaml.Node, line 
 			j.linked(site, edge, "role-name", line, target)
 			loaded = true
 			if part.dir == "tasks" || part.dir == "handlers" || part.dir == "meta" {
-				j.enqueue(target)
+				j.enqueueYAML(target)
 			}
 		}
 		switch {

@@ -178,3 +178,30 @@ func TestAnsibleLinksSelfReferencingAnchor(t *testing.T) {
 		ansibleFile("more.yml", "[]\n"),
 	}, map[string][]string{"site.yml": {"5 include_tasks more.yml repo-path"}})
 }
+
+// Ansible reads a named file whatever its name.
+func TestAnsibleLinksReadNamedFilesWhateverTheirName(t *testing.T) {
+	linkSet(t, []FileResult{
+		ansibleFile("site.yml", "- import_playbook: all.yml.sample\n- hosts: all\n  tasks:\n    - include_tasks: inc\n"),
+		srcFile("all.yml.sample", "- import_playbook: web.yml.sample\n"),
+		srcFile("web.yml.sample", "- hosts: all\n  tasks:\n    - import_tasks: t.sample\n"),
+		srcFile("t.sample", "- include_tasks: inc\n"),
+		srcFile("inc", "[]\n"),
+		srcFile("lone.yml.sample", "- import_playbook: web.yml.sample\n"),
+	}, map[string][]string{
+		"site.yml":       {"1 import_playbook all.yml.sample repo-path", "4 include_tasks inc repo-path"},
+		"all.yml.sample": {"1 import_playbook web.yml.sample repo-path"},
+		"web.yml.sample": {"3 import_tasks t.sample repo-path"},
+		"t.sample":       {"1 include_tasks inc repo-path"},
+	})
+}
+
+// A name that fits more than one dialect says nothing about a named file.
+func TestAnsibleLinksNamedFileOfAnAmbiguousName(t *testing.T) {
+	vars := srcFile("config.cfg", "a: 1\n")
+	vars.Result.Skipped = lang.SkipAmbiguous
+	linkSet(t, []FileResult{
+		ansibleFile("site.yml", "- hosts: all\n  vars_files:\n    - config.cfg\n"),
+		vars,
+	}, map[string][]string{"site.yml": {"3 vars_files config.cfg repo-path"}})
+}
