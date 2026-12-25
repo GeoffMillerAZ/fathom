@@ -169,6 +169,8 @@ func TestIDLSurfaceAgreesWithBufAndOasdiff(t *testing.T) {
 			switch {
 			case f.Key == idlUnread:
 				unread[f.Entity] = true
+			case strings.HasPrefix(f.Key, idlFieldType):
+				// buf's recording is graded by the LP2-183 corpus run.
 			case strings.HasPrefix(f.Key, idlField):
 				ours[idlKey{"field", f.Entity, strings.TrimPrefix(f.Key, idlField)}] = f.Value
 			default:

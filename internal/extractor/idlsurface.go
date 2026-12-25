@@ -1,6 +1,7 @@
 package extractor
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -13,6 +14,8 @@ import (
 //
 //   - idl.type on a type: enum, message, schema or service
 //   - idl.field.<name> on a type: optional, required or unknown
+//   - idl.fieldtype.<name> on a type: the declared type of a field, or unknown
+//     for a composed or inline one
 //   - idl.operation on an rpc or on "METHOD path": declared
 //   - idl.unread: why the facts of an entity may be short
 //
@@ -20,6 +23,7 @@ import (
 const (
 	idlType      = "idl.type"
 	idlField     = "idl.field."
+	idlFieldType = "idl.fieldtype."
 	idlOperation = "idl.operation"
 	idlUnread    = "idl.unread"
 
@@ -71,7 +75,7 @@ func protoSurface(res *DocResult, scope string, elements []proto.Visitee, unsure
 		}
 		return scope + "." + name
 	}
-	field := func(name string, required bool, options []*proto.Option, line int) {
+	field := func(name, kind string, required bool, options []*proto.Option, line int) {
 		presence := idlOptional
 		switch {
 		case required:
@@ -88,6 +92,13 @@ func protoSurface(res *DocResult, scope string, elements []proto.Visitee, unsure
 			}
 		}
 		addIDL(res, scope, idlField+name, presence, line)
+		addIDL(res, scope, idlFieldType+name, kind, line)
+	}
+	repeated := func(on bool, kind string) string {
+		if on {
+			return "repeated " + kind
+		}
+		return kind
 	}
 	// declare states a message, and that its fields may be unknown.
 	declare := func(name string, members []proto.Visitee, line int) {
@@ -114,18 +125,18 @@ func protoSurface(res *DocResult, scope string, elements []proto.Visitee, unsure
 			declare(qualify(e.Name), e.Elements, e.Position.Line)
 			protoSurface(res, qualify(e.Name), e.Elements, unsure)
 		case *proto.Group:
-			field(strings.ToLower(e.Name), e.Required, nil, e.Position.Line)
+			field(strings.ToLower(e.Name), repeated(e.Repeated, "group"), e.Required, nil, e.Position.Line)
 			declare(qualify(e.Name), e.Elements, e.Position.Line)
 			protoSurface(res, qualify(e.Name), e.Elements, unsure)
 		case *proto.NormalField:
-			field(e.Name, e.Required, e.Options, e.Position.Line)
+			field(e.Name, repeated(e.Repeated, e.Type), e.Required, e.Options, e.Position.Line)
 		case *proto.MapField:
-			field(e.Name, false, e.Options, e.Position.Line)
+			field(e.Name, "map<"+e.KeyType+","+e.Type+">", false, e.Options, e.Position.Line)
 		case *proto.Oneof:
 			for _, member := range e.Elements {
 				switch m := member.(type) {
 				case *proto.OneOfField:
-					field(m.Name, false, m.Options, m.Position.Line)
+					field(m.Name, m.Type, false, m.Options, m.Position.Line)
 				case *proto.Group:
 					protoSurface(res, scope, []proto.Visitee{m}, unsure)
 				}
@@ -298,8 +309,76 @@ func openAPISchema(res *DocResult, name string, schema *docNode) {
 			presence = idlUnknown
 		}
 		addIDL(res, name, idlField+field, presence, property.line)
+		addIDL(res, name, idlFieldType+field, openAPIType(property, 0), property.line)
 		if openAPIHasProperties(property, map[*docNode]bool{}) {
 			addIDL(res, name, idlUnread, "nested", property.line)
 		}
 	})
+}
+
+var (
+	openAPITypeWords = []string{"array", "boolean", "integer", "null", "number", "object", "string"}
+	openAPIFormats   = []string{"binary", "byte", "date", "date-time", "double", "float", "int32", "int64"}
+	// A component name, which is all a reference may show.
+	openAPIName = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
+)
+
+// openAPIType is the declared type of a property schema: the type word or
+// words, "#name" of a reference, or "array<items>". Composed, inline and every
+// other form is unknown. No other string of the schema is returned. depth
+// bounds items, which an alias can make circular.
+func openAPIType(schema *docNode, depth int) string {
+	if schema == nil || schema.kind != docMap || depth > 8 {
+		return idlUnknown
+	}
+	for _, key := range []string{"allOf", "anyOf", "oneOf", "$dynamicRef", "properties", "patternProperties"} {
+		if openAPIGet(schema, key) != nil {
+			return idlUnknown
+		}
+	}
+	if extra := openAPIGet(schema, "additionalProperties"); extra != nil && extra.kind == docMap {
+		return idlUnknown
+	}
+	if ref := openAPIGet(schema, "$ref"); ref != nil {
+		last := ref.scalar[strings.LastIndexAny(ref.scalar, "/#")+1:]
+		if ref.kind != docScalar || !openAPIName.MatchString(last) {
+			return idlUnknown
+		}
+		return "#" + last
+	}
+	declared := openAPIGet(schema, "type")
+	if declared == nil {
+		return idlUnknown
+	}
+	list := []*docNode{declared}
+	if declared.kind == docSeq {
+		list = declared.items
+	}
+	format := ""
+	if f := openAPIGet(schema, "format"); f != nil && f.kind == docScalar && slices.Contains(openAPIFormats, f.scalar) {
+		format = ":" + f.scalar
+	}
+	words := []string{}
+	for _, item := range list {
+		word := item.scalar
+		if item.kind == docNull {
+			word = "null"
+		}
+		if !slices.Contains(openAPITypeWords, word) {
+			return idlUnknown
+		}
+		items := openAPIGet(schema, "items")
+		switch {
+		case word == "array" && items != nil:
+			word = "array<" + openAPIType(items, depth+1) + ">"
+		case word != "array" && word != "null":
+			word += format
+		}
+		words = append(words, word)
+	}
+	if len(words) == 0 {
+		return idlUnknown
+	}
+	slices.Sort(words)
+	return strings.Join(slices.Compact(words), "|")
 }

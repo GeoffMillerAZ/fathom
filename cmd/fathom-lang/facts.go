@@ -72,8 +72,8 @@ const factsUsage = `usage:
   fathom-lang facts [-root DIR] [-values]
 
 Compose written facts, inventory, direct dependencies, link disclosures,
-declared language and tool versions, inline suppressions and resources into one JSON policy input. -values includes only resource fields
-the source reader admits. The document identifies unavailable sections.
+declared language and tool versions, inline suppressions and resources into one JSON policy input. -values includes resource fields the source
+reader admits, and the declared IDL field types with their unread reasons. The document identifies unavailable sections.
 `
 
 func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
@@ -81,7 +81,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	bounds := treeBoundFlags(flags)
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
-	values := flags.Bool("values", false, "include values admitted by the resource reader")
+	values := flags.Bool("values", false, "include resource values and declared IDL field types")
 	child := flags.Bool("supervised-child", false, "read bounded resource inputs from the parent (internal)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -136,7 +136,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 			discloseRegoTypes(&files[i].Result, src)
 		}
 	}
-	report, inputs := projectFacts(files, matrix)
+	report, inputs := projectFacts(files, matrix, *values)
 	report.FilesRead, report.Skipped = count, skipped
 	if len(inputs) > 0 {
 		dependencyReader, err := deps.New()
@@ -201,7 +201,7 @@ func readFactsDependencies(ctx context.Context, reader *deps.Reader, repo fs.FS,
 	return slices.DeleteFunc(files, func(file deps.FileDeps) bool { return file.Dialect == "" }), stops
 }
 
-func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsReport, []deps.Input) {
+func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix, values bool) (factsReport, []deps.Input) {
 	byDialect := make(map[string]lang.DialectCapabilities, len(matrix.Dialects))
 	for _, dialect := range matrix.Dialects {
 		byDialect[dialect.ID] = dialect
@@ -238,7 +238,7 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 			inputs = append(inputs, deps.Input{Path: file.Path})
 		}
 		for _, fact := range result.Facts {
-			if admittedPolicyFact(result.Dialect, fact.Key) {
+			if admittedPolicyFact(result.Dialect, fact.Key) || values && idlValueFact(result.Dialect, fact.Key) {
 				row.Facts = append(row.Facts, fact)
 			}
 		}
@@ -253,6 +253,13 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 		report.Files = append(report.Files, row)
 	}
 	return report, inputs
+}
+
+// idlValueFact admits, under -values only, the declared type of an IDL field
+// and the reason a type's fields may be short.
+func idlValueFact(dialect, key string) bool {
+	return (dialect == "protobuf" || dialect == "openapi") &&
+		(key == "idl.unread" || strings.HasPrefix(key, "idl.fieldtype."))
 }
 
 // These are the scalar facts admitted into the policy document. Inventory and

@@ -334,7 +334,7 @@ Go clients can call `view.ReadTree(ctx, fsys, options)`. The reader returns resu
 
 The tree's names and bytes are untrusted. The filesystem is assumed unchanged during one read.
 
-`facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. `declared_versions` lists the versions the tree writes for bands A and B, each with its position or a gap with a reason. `suppressions` lists inline checker suppressions for Go, Python, TypeScript, JavaScript and Terraform, and the files not read for them. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper.
+`facts [-root DIR] [-values]` composes the current views into one policy input document. It identifies unavailable sections and counts deferred link sites. `declared_versions` lists the versions the tree writes for bands A and B, each with its position or a gap with a reason. `suppressions` lists inline checker suppressions for Go, Python, TypeScript, JavaScript and Terraform, and the files not read for them. The [policy guide](lang-policy/README.md) shows how to use the Rego verdict helper. Under `-values` it also lists the declared type of each protobuf and OpenAPI field as `idl.fieldtype.<name>`, with `idl.unread` for the types whose fields may be short. `treedelta -facts` reports a changed type.
 
 `keys` (provisional) prints the fact-key catalog and its digest: each key template, its dialects and tier. A resource attribute path is one open template, because its names come from the provider and the author.
 
