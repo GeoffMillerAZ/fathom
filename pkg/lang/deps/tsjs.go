@@ -113,6 +113,8 @@ type tsjsSyntax struct {
 	requests []tsjsRequest
 	esm      bool
 	jsx      bool
+	// jsxPragma is set by a comment that changes what JSX imports.
+	jsxPragma bool
 }
 
 func inferTSJSDialect(ext string) string {
@@ -141,9 +143,6 @@ func readTSJSScreened(ctx context.Context, repo repositoryFS, src []byte, overri
 	}
 	g.loadConfig()
 	g.sourceManifest = g.nearestManifest()
-	if syntax.jsx && g.config.automaticJSX {
-		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
-	}
 	// Sanitized relative operands on one physical line cannot be uniquely
 	// attributed by the wire format when a second request shares the line.
 	byLine := make(map[int]tsjsRequest)
@@ -173,6 +172,33 @@ func readTSJSScreened(ctx context.Context, repo repositoryFS, src []byte, overri
 			g.resolve(req, syntax.esm)
 		}
 	}
+	if syntax.jsx {
+		g.jsxRuntime(syntax, override != nil || screen != nil)
+	}
+}
+
+// jsxRuntime adds the import the compiler writes for the JSX of the file. It
+// records an unknown where JSX imports something that is not told.
+func (g *tsjsRead) jsxRuntime(syntax tsjsSyntax, foreign bool) {
+	c := g.config
+	if !c.automaticJSX && c.jsxSource == "" && !syntax.jsxPragma {
+		return
+	}
+	if !c.automaticJSX || c.unprovable || c.jsxMixed || syntax.jsxPragma || foreign {
+		g.unknown(UnknownUnsupportedConstruct, "", 0, DecideToolchain, DecideConfigFile)
+		return
+	}
+	source, runtime := c.jsxSource, "/jsx-runtime"
+	if source == "" {
+		source = "react"
+	}
+	if c.jsx == "react-jsxdev" {
+		runtime = "/jsx-dev-runtime"
+	}
+	raw := source + runtime
+	g.implied = true
+	g.resolve(tsjsRequest{raw: raw}, syntax.esm)
+	g.implied = false
 }
 
 func (g *tsjsRead) syntax(src []byte) (tsjsSyntax, bool) {
@@ -341,6 +367,8 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			typeStatements = append(typeStatements, tsjsSite{node.StartByte, node.EndByte})
 		case "comment":
 			comment := node.Text(src)
+			syntax.jsxPragma = syntax.jsxPragma || strings.Contains(comment, "@jsxImportSource") ||
+				strings.Contains(comment, "@jsxRuntime")
 			if g.out.Dialect == "javascript" {
 				comments = append(comments, node)
 				if strings.HasPrefix(comment, "/**") {

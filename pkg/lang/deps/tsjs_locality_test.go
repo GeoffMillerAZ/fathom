@@ -208,7 +208,9 @@ func TestTSRepositoryInventoryConfined(t *testing.T) {
 	for _, mode := range []fs.FileMode{fs.ModeSymlink, fs.ModeIrregular} {
 		view := fstest.MapFS{
 			"package.json": {Data: []byte(`{"dependencies":{"@invented/absent":"1.2.3"}}`)},
-			"hidden":       {Mode: mode, Data: []byte("../outside")},
+			// A linked manifest outside the tree cannot be read; a link of any
+			// other name hides no tracked file.
+			"hidden/package.json": {Mode: mode, Data: []byte("../outside")},
 		}
 		got, err := (&deps.Reader{}).ReadFile(t.Context(), view, deps.Input{Path: "main.ts"}, []byte("import '@invented/absent';"))
 		if err != nil || got.Complete || len(tsjsTargets(got, deps.KindImport)) != 0 {
@@ -298,15 +300,15 @@ func TestJSRepositoryInventoryRefusal(t *testing.T) {
 	}{
 		{name: "unreadable directory", src: "require('@invented/absent');", blocked: "packages", code: deps.UnknownMissingConfig},
 		{name: "tracked symlink", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
-			extra: fstest.MapFS{"site/theme": {Mode: fs.ModeSymlink, Data: []byte("../packages")}}},
-		{name: "path the view cannot carry", src: "require('@invented/absent');", code: deps.UnknownUnsupportedConstruct,
+			extra: fstest.MapFS{"site/package.json": {Mode: fs.ModeSymlink, Data: []byte("../packages")}}},
+		{name: "path the view cannot carry", src: "require('@invented/absent');", blocked: "tests/fixtures/control\u0085path", code: deps.UnknownUnsupportedConstruct,
 			extra: fstest.MapFS{"tests/fixtures/control\u0085path/index.js": {}}},
 		// Under bundler resolution a bare builtin name is a package name, so a
 		// refused inventory leaves it unknown, as it does for TypeScript.
 		{name: "bundler builtin name", src: "require('fs');", code: deps.UnknownUnsupportedConstruct,
 			extra: fstest.MapFS{
-				"jsconfig.json": {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}`)},
-				"site/theme":    {Mode: fs.ModeSymlink, Data: []byte("../packages")},
+				"jsconfig.json":     {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}`)},
+				"site/package.json": {Mode: fs.ModeSymlink, Data: []byte("../packages")},
 			}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

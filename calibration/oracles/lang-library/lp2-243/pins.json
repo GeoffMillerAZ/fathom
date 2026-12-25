@@ -1,0 +1,11 @@
+{
+ "chosen": "2026-12-25, before any product or compiler run on these pins",
+ "compiler": "typescript@5.9.3",
+ "subjects": [
+  {"name": "query", "repo": "TanStack/query", "commit": "2bd4cd05a74f38f5ad147567939ce3edb967efbf", "manager": "pnpm"},
+  {"name": "jest", "repo": "jestjs/jest", "commit": "60e26913000d8f6b2c65150afd3b7d9b6ac81bf4", "manager": "berry"},
+  {"name": "emotion", "repo": "emotion-js/emotion", "commit": "b882bcba85132554992e4bd49e94c95939bbf810", "manager": "berry"},
+  {"name": "quilt", "repo": "Shopify/quilt", "commit": "d98672060fc724f3fe7af9a25a0845b8d7c0774a", "manager": "classic"},
+  {"name": "formik", "repo": "jaredpalmer/formik", "commit": "91475adbf33579561e580eceea0c031f4ec2e992", "manager": "classic"}
+ ]
+}

@@ -55,6 +55,7 @@ func (g *tsjsRead) configSource() tsjsconfig.Source {
 // leaves the names that are not relative unresolved.
 func (g *tsjsRead) solution(dir string, references []string, c *tsjsConfig) {
 	own := *c
+	var jsx *tsjsConfig
 	for _, ref := range references {
 		name := tsjsJoin(dir, ref)
 		if name != "" && !strings.HasSuffix(name, ".json") {
@@ -83,6 +84,16 @@ func (g *tsjsRead) solution(dir string, references []string, c *tsjsConfig) {
 		// A JSON import is read only when every project reads it.
 		c.json = c.json && p.json
 		c.automaticJSX = c.automaticJSX || p.automaticJSX
+		// A project that states nothing about JSX compiles none.
+		if p.jsx != "" || p.jsxSource != "" {
+			if jsx != nil && (jsx.jsx != p.jsx || jsx.jsxSource != p.jsxSource) {
+				c.jsxMixed = true
+			}
+			jsx = &p
+		}
+	}
+	if jsx != nil {
+		c.jsx, c.jsxSource, c.automaticJSX = jsx.jsx, jsx.jsxSource, jsx.automaticJSX
 	}
 }
 

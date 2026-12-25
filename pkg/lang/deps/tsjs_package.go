@@ -203,8 +203,16 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 		g.finishTarget(r, "", code)
 		return
 	}
-	pin := g.packagePin(pkg)
-	g.edge(KindImport, r.raw, "npm:"+r.raw, ResolvedExternal, pin, r.line)
+	if code := g.proveNotLocal(pkg); code != "" {
+		g.finishTarget(r, "", code)
+		return
+	}
+	name, pin := g.packagePin(pkg)
+	to := r.raw
+	if pin != "" && name != pkg {
+		to = path.Join(name, sub)
+	}
+	g.edge(KindImport, r.raw, "npm:"+to, ResolvedExternal, pin, r.line)
 	if sub != "" && pin != "" {
 		g.unknown(UnknownUnresolvedAlias, r.raw, r.line, DecideToolchain, DecideConfigFile)
 	}
@@ -234,13 +242,11 @@ func (g *tsjsRead) packageImport(r tsjsRequest, base, sub string, require bool) 
 
 var tsjsExactVersion = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$`)
 
-func (g *tsjsRead) packagePin(pkg string) string {
+// npmPin is the version package-lock.json installs for spec, or spec itself
+// where it is exact and no lockfile is written.
+func (g *tsjsRead) npmPin(pkg, spec string) string {
 	m := g.sourceManifest
-	if m.file == "" {
-		return ""
-	}
-	spec := tsjsDependencySpec(m.raw, pkg)
-	if spec == "" || strings.ContainsAny(spec, ":/\\") {
+	if strings.ContainsAny(spec, ":/\\") {
 		return ""
 	}
 	file, member, ok := g.workspaceInstall(path.Dir(m.file))

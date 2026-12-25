@@ -118,6 +118,18 @@ func (g *tsjsRead) workspaceMember(inventory *tsjsPackageInventory, pkg string, 
 			return "", false, UnknownParseError
 		}
 	}
+	// A link to a folder is not followed. Where a pattern selects a member of
+	// this name through one, the member is not named.
+	for _, link := range inventory.links {
+		for _, identity := range inventory.identities[pkg] {
+			if link.target == "" || identity.dir != link.target && !tsjsWithin(link.target, identity.dir) {
+				continue
+			}
+			if member(path.Join(link.dir, strings.TrimPrefix(identity.dir, link.target))) {
+				return "", false, UnknownUnresolvedAlias
+			}
+		}
+	}
 	if len(found) == 0 {
 		return "", false, ""
 	}

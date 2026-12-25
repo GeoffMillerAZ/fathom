@@ -60,7 +60,7 @@ func reachNodes(tree ImportTree) (map[string]*reachNode, bool) {
 	implied := map[string][]Step{}
 	for _, file := range tree.Files {
 		for _, edge := range file.Edges {
-			if edge.Implied && validImplied(edge, file.Path, file.Dialect) && validDependencyPath(file.Path) {
+			if edge.Implied && edge.Resolution == deps.ResolvedFile && validImplied(edge, file.Path, file.Dialect) && validDependencyPath(file.Path) {
 				implied[file.Path] = append(implied[file.Path], Step{From: file.Path, To: edge.To})
 			}
 		}

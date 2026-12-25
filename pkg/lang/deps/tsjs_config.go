@@ -20,6 +20,7 @@ type tsjsRead struct {
 	config         tsjsConfig
 	sourceManifest tsjsManifest
 	localityInputs bool
+	implied        bool // the import being resolved is written nowhere
 }
 
 type tsjsMode uint8
@@ -38,6 +39,9 @@ type tsjsConfig struct {
 	unprovable         bool
 	json               bool
 	automaticJSX       bool
+	jsx                string
+	jsxSource          string // jsxImportSource
+	jsxMixed           bool   // the projects of a solution name two sources
 }
 
 func (g *tsjsRead) unknown(code UnknownCode, raw string, line int, by ...DecidableBy) {
@@ -45,7 +49,7 @@ func (g *tsjsRead) unknown(code UnknownCode, raw string, line int, by ...Decidab
 }
 
 func (g *tsjsRead) edge(kind Kind, raw, to string, resolution Resolution, version string, line int) {
-	g.out.addEdge(Edge{Kind: kind, Raw: raw, To: to, Resolution: resolution, Version: version, Line: line, Provenance: ProvenanceBuiltin})
+	g.out.addEdge(Edge{Kind: kind, Raw: raw, To: to, Resolution: resolution, Version: version, Line: line, Provenance: ProvenanceBuiltin, Implied: g.implied && kind == KindImport})
 }
 
 // A failed higher-priority probe (including a symlink) must never be
@@ -135,10 +139,10 @@ func tsjsOptions(dir string, merged tsjsconfig.Config) (tsjsConfig, bool) {
 		values[key] = option.Value
 	}
 	var opts struct {
-		Module, ModuleResolution, BaseURL, JSX string
-		Paths                                  map[string][]string
-		CustomConditions                       []string
-		ResolveJSONModule                      *bool
+		Module, ModuleResolution, BaseURL, JSX, JSXImportSource string
+		Paths                                                   map[string][]string
+		CustomConditions                                        []string
+		ResolveJSONModule                                       *bool
 	}
 	encoded, err := json.Marshal(values)
 	if merged.Broken || err != nil || json.Unmarshal(encoded, &opts) != nil {
@@ -192,13 +196,14 @@ func tsjsOptions(dir string, merged tsjsconfig.Config) (tsjsConfig, bool) {
 		c.json = *opts.ResolveJSONModule
 	}
 	c.automaticJSX = opts.JSX == "react-jsx" || opts.JSX == "react-jsxdev"
+	c.jsx, c.jsxSource = opts.JSX, opts.JSXImportSource
 	for key, value := range values {
 		switch key {
 		case "resolvepackagejsonexports", "resolvepackagejsonimports":
 			// true is the default under every resolution that is read.
 			c.unprovable = c.unprovable || string(value) != "true" && string(value) != "null"
 		case "rootdirs", "modulesuffixes", "resolvemoduleimportsatpackagejson", "allowarbitraryextensions",
-			"jsximportsource", "typeroots", "pathsbasepath":
+			"typeroots", "pathsbasepath":
 			c.unprovable = true
 		case "noresolve", "importhelpers":
 			c.unprovable = c.unprovable || string(value) == "true"

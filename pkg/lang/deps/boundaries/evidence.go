@@ -90,10 +90,25 @@ func checkedFiles(files []deps.FileDeps) ([]deps.FileDeps, bool) {
 // (fs.ValidPath) is the real guard against dot and empty segments; the Clean
 // check is defense in depth and no control can tell it apart.
 func validImplied(edge deps.Edge, file, dialect string) bool {
+	if validJSXRuntime(edge, file, dialect) {
+		return true
+	}
 	return (dialect == "" || dialect == "python") && path.Ext(file) == ".py" && edge.To != file && edge.From == file && edge.Kind == deps.KindImport && edge.Resolution == deps.ResolvedFile &&
 		edge.Provenance == deps.ProvenanceBuiltin && edge.Raw == "" && edge.Line == 0 && edge.Version == "" &&
 		path.Clean(edge.To) == edge.To && path.Base(edge.To) == "__init__.py" && validDependencyPath(edge.To) &&
 		path.Dir(edge.To) != "." && strings.HasPrefix(file, path.Dir(edge.To)+"/")
+}
+
+// validJSXRuntime reports the import the compiler writes for the JSX of a file.
+func validJSXRuntime(edge deps.Edge, file, dialect string) bool {
+	switch path.Ext(file) {
+	case ".tsx", ".jsx", ".js", ".mjs", ".cjs":
+	default:
+		return false
+	}
+	return (dialect == "" || dialect == "typescript" || dialect == "javascript") && edge.From == file &&
+		edge.Kind == deps.KindImport && edge.Line == 0 && edge.Provenance == deps.ProvenanceBuiltin &&
+		(strings.HasSuffix(edge.Raw, "/jsx-runtime") || strings.HasSuffix(edge.Raw, "/jsx-dev-runtime"))
 }
 
 func validImport(edge deps.Edge, file string, resolverDisclosed bool) bool {
