@@ -334,13 +334,13 @@ func equalChoice(src []byte, listed []int, at int, covered func(int) bool) bool 
 			return true
 		}
 	}
-	for from, to := first, end; to < len(starts) && texts[from] == texts[to]; {
+	for from, to := first, end; to < len(starts) && !isListed(to) && texts[from] == texts[to]; {
 		from, to = from+1, to+1
 		if all(from, to) {
 			return true
 		}
 	}
-	for from, to := first, end; from > 0 && texts[from-1] == texts[to-1]; {
+	for from, to := first, end; from > 0 && !isListed(from-1) && texts[from-1] == texts[to-1]; {
 		from, to = from-1, to-1
 		if all(from, to) {
 			return true
@@ -568,6 +568,17 @@ func TestReceiptAgreesWithGitAndGoAst(t *testing.T) {
 		recordReceipts(t, reader, dir, subjects)
 	}
 
+	// equalChoice takes only an alignment with as many listed lines. The third line can stand for the first when
+	// git left it unlisted. When git listed it too, standing for it would list one line less.
+	for _, c := range []struct {
+		listed []int
+		want   bool
+	}{{[]int{0}, true}, {[]int{0, 4}, false}} {
+		if got := equalChoice([]byte("a\na\na\n"), c.listed, 0, func(at int) bool { return at == 4 }); got != c.want {
+			t.Errorf("equalChoice with %v listed: %t", c.listed, got)
+		}
+	}
+
 	// One authored commit, graded live.
 	repo := t.TempDir()
 	git(t, repo, "init", "-q")
@@ -616,6 +627,8 @@ func TestReceiptAgreesWithGitAndGoAst(t *testing.T) {
 		total.Declarations += c.Declarations
 		total.Gaps += c.Gaps
 		total.AddedRemoved += c.AddedRemoved
+		total.Lines += c.Lines
+		total.EqualChoice += c.EqualChoice
 		if c.Answer == change.ReceiptInside {
 			inside++
 		} else if c.Answer != change.ReceiptUnknown || len(c.Unknown) == 0 {
@@ -635,4 +648,5 @@ func TestReceiptAgreesWithGitAndGoAst(t *testing.T) {
 		t.Errorf("%d of %d commits read inside", inside, len(cases))
 	}
 	t.Logf("%d commits, %d inside, %d declarations, %d gaps, %d added or removed", len(cases), inside, total.Declarations, total.Gaps, total.AddedRemoved)
+	t.Logf("%d of %d listed lines are in a region only by another alignment of equal cost", total.EqualChoice, total.Lines)
 }

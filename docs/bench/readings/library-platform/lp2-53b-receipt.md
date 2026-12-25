@@ -36,16 +36,24 @@ segment reader is never the one left off, because undeclared it reads `unknown` 
 | One left off reads `outside` and names it | 240 of 240 | all |
 | Same answer from `-base -diff` | 240 of 240 | all |
 | Lines `git` lists | 54604 | |
-| Listed lines in no region, by equal alignment | 47 | |
+| Listed lines in a region only by another alignment of equal cost | 47 | counted |
 | Other listed lines in no region | 0 | 0 |
 
-## Where the bar is not met as written
+## The first miss and the ruled clause
 
-47 of the lines `git` lists stand in no reported region. In each case `git` had an equal
-choice. Either the added or removed block could stand elsewhere with the same text, or a line
-of the same text next to the block could have been listed in its place. The test accepts a
-line only when that other choice puts it in a reported region. The library runs no line diff,
-so it cannot follow the choice `git` made.
+The first reading missed one clause. The bar asked that every changed line `git` lists fall in
+a reported region, and 47 of 54604 lines stood in none.
+
+Ruled 2026-12-24: a listed line counts when a reported region holds it or another alignment of
+equal cost puts it in one, and the second kind is counted. That count is 47 of 54604.
+
+In each of the 47, `git` had an equal choice. Either the added or removed block could stand
+elsewhere with the same text, or a line of the same text next to the block could have been
+listed in its place. The library runs no line diff, so it cannot follow the choice `git` made.
+
+After the ruling the test's check was tightened. It had let a block slide onto a line `git`
+also listed, which is an alignment with fewer listed lines. The test now holds a case that
+rejects this. A second full recording gave a byte-equal `record.json`.
 
 ## Not proven
 
