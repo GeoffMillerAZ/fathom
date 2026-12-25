@@ -42,13 +42,27 @@ type bashParser struct {
 	subs  int // open command substitutions
 	heres []bashHere
 	doubt int // open "$((" read as a substitution
+	// funcs are the function definitions read, by start byte: a rewound read
+	// records the same definition again.
+	funcs map[int]bashDefinition
 }
 
-func bashSyntaxVerdict(src []byte) (report SyntaxReport, unknown string) {
+// bashDefinition is the byte offsets of one function definition.
+type bashDefinition struct{ start, name, nameEnd, body, end int }
+
+func bashSyntaxVerdict(src []byte) (SyntaxReport, string) {
 	if bytes.IndexByte(src, 0) >= 0 {
 		return SyntaxReport{}, "nul-byte"
 	}
-	p := &bashParser{src: src, work: bashMaxWork*len(src) + 1024}
+	return newBashParser(src).script()
+}
+
+func newBashParser(src []byte) *bashParser {
+	return &bashParser{src: src, work: bashMaxWork*len(src) + 1024, funcs: map[int]bashDefinition{}}
+}
+
+func (p *bashParser) script() (report SyntaxReport, unknown string) {
+	src := p.src
 	defer func() {
 		r := recover()
 		if r == nil {
@@ -369,18 +383,22 @@ func (p *bashParser) command() {
 	switch {
 	case p.compound():
 		p.redirects()
-	case p.keyword("function"):
-		p.functionWord()
+	case p.plain() == "function":
+		def := bashDefinition{start: p.pos}
+		p.keyword("function")
+		def.name, def.nameEnd = p.functionWord()
+		p.peek()
+		def.body = p.pos
 		if p.accept("(") {
 			// "function f (cmd)" has a subshell body.
 			if !p.accept(")") {
 				p.list(false)
 				p.expect(")")
-				p.redirects()
+				p.defined(def)
 				return
 			}
 		}
-		p.functionBody()
+		bashFunctionBody(p, def)
 	case p.keyword("coproc"):
 		p.coproc()
 	case p.plain() == "!":
@@ -390,19 +408,35 @@ func (p *bashParser) command() {
 	}
 }
 
-func (p *bashParser) functionWord() {
+func (p *bashParser) functionWord() (from, to int) {
 	if p.peek() != "word" {
 		p.fail()
 	}
+	from = p.pos
 	p.word(false)
+	return from, p.pos
 }
 
-func (p *bashParser) functionBody() {
+// bashFunctionBody reads the compound command that is a function's body, of
+// any form, and records the definition.
+func bashFunctionBody(p *bashParser, def bashDefinition) {
 	p.newlines()
+	p.peek()
+	def.body = p.pos
 	if !p.compound() {
 		p.fail()
 	}
-	p.redirects()
+	p.defined(def)
+}
+
+// defined reads the redirections after a body and records the definition. It
+// ends at the last byte of these, before any blank or comment.
+func (p *bashParser) defined(def bashDefinition) {
+	def.end = p.pos
+	for p.redirect() {
+		def.end = p.pos
+	}
+	p.funcs[def.start] = def
 }
 
 func (p *bashParser) coproc() {
@@ -994,6 +1028,7 @@ var bashDeclares = []string{"alias", "declare", "eval", "export", "let", "local"
 // simple reads a simple command, or a function definition that starts as one.
 func (p *bashParser) simple() {
 	words, items, declares := 0, 0, false
+	var def bashDefinition
 	for {
 		if p.redirect() {
 			items++
@@ -1003,6 +1038,7 @@ func (p *bashParser) simple() {
 		switch p.peek() {
 		case "word":
 			name := p.plain()
+			from := p.pos
 			assigned := p.word(words == 0 || declares)
 			if assigned && words == 0 {
 				items++
@@ -1010,6 +1046,9 @@ func (p *bashParser) simple() {
 			}
 			if words == 0 {
 				declares = slices.Contains(bashDeclares, name)
+			}
+			if words == 0 {
+				def = bashDefinition{start: from, name: from, nameEnd: p.pos}
 			}
 			words++
 			items++
@@ -1019,7 +1058,7 @@ func (p *bashParser) simple() {
 			}
 			p.take("(")
 			p.expect(")")
-			p.functionBody()
+			bashFunctionBody(p, def)
 			return
 		default:
 			if items == 0 {

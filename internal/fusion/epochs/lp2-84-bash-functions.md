@@ -1,0 +1,1 @@
+`.sh` and `.bash` files and bash or sh shebang scripts take their functions from the bash command reader when it accepts the file, so a subshell body is listed and a function no longer runs into the next one. Any other shell file is reported as not fully read. A reserved word is no longer stored as a call. The bump re-extracts every file once.

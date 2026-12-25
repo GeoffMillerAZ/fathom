@@ -837,6 +837,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			calls[i].text = rules.callName(calls[i].text)
 		}
 	}
+	if rules.id == "bash" {
+		var unread string
+		if defs, calls, unread = readBashShape(src, rules.kinds, defs, calls); unread != "" {
+			e.noteReadFault(unread)
+		}
+	}
 	defs = oneDefPerNode(defs)
 	tsSignatureLeads(matches, defs)
 	comments, err := tsComments(p, tree)
@@ -1211,6 +1217,7 @@ type tsDef struct {
 	pattern     uint16 // the query pattern that named it (oneDefPerNode)
 	parts       int    // name.part captures the name was joined from (tsNameParts), 0 for a plain @name
 	nameStart   uint32 // the name node's first byte (the doc-span binder's prefix end, LX-6)
+	unproven    bool   // the span may be wrong, so it gets no fingerprint
 }
 
 type tsCallSite struct {

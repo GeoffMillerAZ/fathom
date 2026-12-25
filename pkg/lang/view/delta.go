@@ -266,6 +266,12 @@ func (doc *DeltaDoc) compareBash(before, after lang.Result, src Sources) {
 	if len(src.After) == 0 {
 		after = lang.Result{Dialect: "bash"}
 	}
+	// A function whose body is not compared counts as a definition not read.
+	unread := func(s lang.Symbol) bool {
+		return s.Kind == "BashFunction" && s.FingerprintWithheld == "unread-shell-construct"
+	}
+	before.Symbols = slices.DeleteFunc(slices.Clone(before.Symbols), unread)
+	after.Symbols = slices.DeleteFunc(slices.Clone(after.Symbols), unread)
 	usable := func(result lang.Result) bool {
 		admitted := false
 		for _, symbol := range result.Symbols {

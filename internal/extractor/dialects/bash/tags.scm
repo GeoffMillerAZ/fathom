@@ -39,7 +39,7 @@
 ; sibling, elided here) and the bare POSIX "name() { }".
 (function_definition
   name: (word) @name
-  body: (compound_statement) @body) @definition.function
+  body: [(compound_statement) (subshell)] @body) @definition.function
 
 ; --- exported variables ----------------------------------------------------
 ; export NAME=value — the literal "export" token distinguishes this from

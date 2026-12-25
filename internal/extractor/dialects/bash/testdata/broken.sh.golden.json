@@ -8,8 +8,7 @@
       "end_line": 18,
       "calls": [
         "broken",
-        "echo",
-        "}"
+        "echo"
       ],
       "tier": "verified"
     },

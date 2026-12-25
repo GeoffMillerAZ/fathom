@@ -1,0 +1,246 @@
+{
+ "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+ "projects": [
+  {
+   "project": "acme.sh",
+   "commit": "f5e0d74f8472e1088ee9c9b116da1e1ef609fe75",
+   "before": {
+    "bash_top_level": 1826,
+    "calls": 14454,
+    "files": 310,
+    "listed": 1828,
+    "missed": 4,
+    "nested_only": 6,
+    "reserved_calls": 2,
+    "span_right": 1821,
+    "span_wrong_end": 1
+   },
+   "after": {
+    "bash_top_level": 1826,
+    "calls": 14457,
+    "files": 310,
+    "listed": 1832,
+    "nested_only": 6,
+    "reserved_calls": 0,
+    "span_right": 1826
+   },
+   "misses_after": []
+  },
+  {
+   "project": "bats-core",
+   "commit": "76427d91811320feb57b36edb6107ef6791af692",
+   "before": {
+    "bash_top_level": 294,
+    "calls": 961,
+    "files": 69,
+    "listed": 312,
+    "nested_only": 17,
+    "reserved_calls": 1,
+    "span_right": 294,
+    "span_unjudged": 1
+   },
+   "after": {
+    "bash_top_level": 294,
+    "calls": 960,
+    "files": 69,
+    "listed": 312,
+    "nested_only": 17,
+    "reserved_calls": 0,
+    "span_right": 295
+   },
+   "misses_after": []
+  },
+  {
+   "project": "build-push-action",
+   "commit": "37a9a50a6e0ab3f85e96699f7746522ae80dce0c",
+   "before": {
+    "bash_top_level": 2,
+    "calls": 35,
+    "files": 3,
+    "listed": 2,
+    "reserved_calls": 0,
+    "span_right": 2
+   },
+   "after": {
+    "bash_top_level": 2,
+    "calls": 35,
+    "files": 3,
+    "listed": 2,
+    "reserved_calls": 0,
+    "span_right": 2
+   },
+   "misses_after": []
+  },
+  {
+   "project": "cli",
+   "commit": "0c8853fe5d5b5ec65e967daaf026b1f8ea130771",
+   "before": {
+    "bash_top_level": 105,
+    "calls": 673,
+    "files": 32,
+    "listed": 106,
+    "nested_only": 1,
+    "reserved_calls": 5,
+    "span_right": 105
+   },
+   "after": {
+    "bash_top_level": 105,
+    "calls": 668,
+    "files": 32,
+    "listed": 106,
+    "nested_only": 1,
+    "reserved_calls": 0,
+    "span_right": 105
+   },
+   "misses_after": []
+  },
+  {
+   "project": "nvm",
+   "commit": "f31a1667db309181d917379ddd29ef496903fabb",
+   "before": {
+    "bash_top_level": 1866,
+    "calls": 8706,
+    "files": 556,
+    "listed": 1921,
+    "missed": 17,
+    "nested_only": 68,
+    "reserved_calls": 6,
+    "span_right": 1852,
+    "span_unjudged": 1
+   },
+   "after": {
+    "bash_top_level": 1866,
+    "calls": 8742,
+    "files": 556,
+    "listed": 1938,
+    "nested_only": 68,
+    "reserved_calls": 0,
+    "span_right": 1869,
+    "span_unjudged": 1
+   },
+   "misses_after": [
+    [
+     "test/fast/Unit tests/nvm install --alias, --default and --save",
+     "unjudged",
+     "nvm_remote_version",
+     102,
+     102
+    ]
+   ]
+  },
+  {
+   "project": "prometheus",
+   "commit": "3633f9285bfd15eb22404b45e8875e5a92dae9fa",
+   "before": {
+    "bash_top_level": 33,
+    "calls": 251,
+    "files": 18,
+    "listed": 33,
+    "reserved_calls": 0,
+    "span_right": 33
+   },
+   "after": {
+    "bash_top_level": 33,
+    "calls": 251,
+    "files": 18,
+    "listed": 33,
+    "reserved_calls": 0,
+    "span_right": 33
+   },
+   "misses_after": []
+  },
+  {
+   "project": "pyenv",
+   "commit": "5d0b59c65816bf2b7b533ad984634a943c78bbb5",
+   "before": {
+    "bash_top_level": 121,
+    "calls": 1738,
+    "files": 66,
+    "listed": 139,
+    "nested_only": 18,
+    "rejected_by_bash": 1,
+    "reserved_calls": 27,
+    "span_right": 121
+   },
+   "after": {
+    "bash_top_level": 121,
+    "calls": 1712,
+    "files": 66,
+    "listed": 139,
+    "nested_only": 18,
+    "rejected_by_bash": 1,
+    "reserved_calls": 0,
+    "span_right": 121
+   },
+   "misses_after": []
+  },
+  {
+   "project": "ruff",
+   "commit": "c43b2afd786a3169a2dae50238f41932bfa81474",
+   "before": {
+    "bash_top_level": 1,
+    "calls": 66,
+    "files": 16,
+    "listed": 1,
+    "reserved_calls": 2,
+    "span_right": 1
+   },
+   "after": {
+    "bash_top_level": 1,
+    "calls": 64,
+    "files": 16,
+    "listed": 1,
+    "reserved_calls": 0,
+    "span_right": 1
+   },
+   "misses_after": []
+  },
+  {
+   "project": "rustup",
+   "commit": "8a5817139a439da992c1e28a65fb3fd94352dae0",
+   "before": {
+    "bash_top_level": 32,
+    "calls": 212,
+    "files": 11,
+    "listed": 32,
+    "reserved_calls": 1,
+    "span_right": 32
+   },
+   "after": {
+    "bash_top_level": 32,
+    "calls": 211,
+    "files": 11,
+    "listed": 32,
+    "reserved_calls": 0,
+    "span_right": 32
+   },
+   "misses_after": []
+  }
+ ],
+ "total": {
+  "before": {
+   "bash_top_level": 4280,
+   "calls": 27096,
+   "files": 1081,
+   "listed": 4374,
+   "missed": 21,
+   "nested_only": 110,
+   "rejected_by_bash": 1,
+   "reserved_calls": 44,
+   "span_right": 4261,
+   "span_unjudged": 2,
+   "span_wrong_end": 1
+  },
+  "after": {
+   "bash_top_level": 4280,
+   "calls": 27100,
+   "files": 1081,
+   "listed": 4395,
+   "nested_only": 110,
+   "rejected_by_bash": 1,
+   "reserved_calls": 0,
+   "span_right": 4284,
+   "span_unjudged": 1
+  }
+ }
+}

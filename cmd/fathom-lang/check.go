@@ -198,7 +198,7 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 		reason = "grammar-false-alarms"
 	}
 	checked := r.Skipped == "" && r.SyntaxErrors != nil && state != "ceiling"
-	incomplete := r.Incomplete || !checked
+	incomplete := r.Incomplete && !onlyShellFunctionsUnknown(r) || !checked
 	clean := !incomplete && r.SyntaxErrorCount == 0 && r.Structure == nil
 	positions := r.SyntaxErrors
 	if positions == nil {
@@ -215,6 +215,21 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 		Dialect: r.Dialect, Clean: clean,
 		SyntaxErrorCount: count, SyntaxErrors: positions, Incomplete: incomplete, Structure: r.Structure,
 	}
+}
+
+// onlyShellFunctionsUnknown reports a result that is incomplete for its shell
+// function list alone. That gap says nothing about the syntax verdict.
+func onlyShellFunctionsUnknown(r lang.Result) bool {
+	only := false
+	for _, note := range r.Notes {
+		switch {
+		case strings.HasPrefix(note, "incomplete: shell-functions-unknown "):
+			only = true
+		case strings.HasPrefix(note, "incomplete: "), strings.HasPrefix(note, "extractor error: "):
+			return false
+		}
+	}
+	return only && r.Stop == ""
 }
 
 // treeDependent reports whether the file's reading changes when the ancestors

@@ -65,4 +65,12 @@ func TestCheckBashVerdict(t *testing.T) {
 	if res.SyntaxErrors != nil || !slices.Contains(res.Notes, "shell-syntax-unknown: function-substitution") {
 		t.Errorf("syntax errors = %v, notes = %q", res.SyntaxErrors, res.Notes)
 	}
+	res, err = r.Extract(context.Background(), lang.File{Path: "invalid.sh", Src: []byte(inputs["invalid.sh"])})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const note = "incomplete: shell-functions-unknown (syntax-error), function list and line ranges not proven"
+	if !res.Incomplete || !slices.Contains(res.Notes, note) {
+		t.Errorf("incomplete = %v, notes = %q", res.Incomplete, res.Notes)
+	}
 }

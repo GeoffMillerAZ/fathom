@@ -66,9 +66,10 @@ func (f *bashFacts) fingerprint(def *tsDef) NodeFingerprint {
 	if f == nil || def.kind != "BashFunction" {
 		return NodeFingerprint{Withheld: WithheldNoExactNode}
 	}
+	// The grammar may miss a function or run it into the next one.
 	region, ok := f.regions[def.start]
-	if !ok {
-		return NodeFingerprint{Withheld: WithheldNoExactNode}
+	if def.unproven || !ok || region.def.EndByte != def.end {
+		return NodeFingerprint{Withheld: WithheldUnreadShell}
 	}
 	start, end := int(region.def.StartByte), int(region.def.EndByte)
 	if !f.standsAlone(start, end) {
