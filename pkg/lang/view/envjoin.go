@@ -119,7 +119,7 @@ func envManifestName(name string) bool {
 // ReadEnvTree reads a tree for JoinEnvKeys. It differs from ReadTree in two
 // ways. A Dockerfile with a suffix, such as Dockerfile.base, is read as a
 // Dockerfile. FileResult.Src is set on the files the join reads again: source
-// a call table reads and manifests with an envFrom entry. A file it could not
+// a call table reads, manifests with an envFrom entry and chart templates. A file it could not
 // read again has no Src, and the join reports it. Provisional.
 func ReadEnvTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
 	read := opts.Read
@@ -145,7 +145,7 @@ func ReadEnvTree(ctx context.Context, fsys fs.FS, opts TreeOptions) TreeResult {
 	for i, file := range tree.Files {
 		needs := envSourceExt(file.Path) != "" || slices.ContainsFunc(file.Result.Facts, func(f lang.Fact) bool {
 			return strings.HasPrefix(f.Key, "k8s.envfrom.")
-		})
+		}) || helmTemplate(file.Path)
 		if file.Err == "" && needs {
 			if src, err := fs.ReadFile(fsys, file.Path); err == nil {
 				tree.Files[i].Src = src
@@ -214,6 +214,9 @@ func JoinEnvKeys(tree TreeResult, reads CallKeyResult) EnvJoinResult {
 	for _, file := range tree.Files {
 		j.source(file)
 		j.manifest(file)
+		if file.Err == "" && file.Result.Dialect == "helm" && helmManifest(file.Path, byPath) {
+			j.chartTemplate(file)
+		}
 		j.slots(file, index, built)
 	}
 
@@ -284,6 +287,27 @@ func (j *envJoin) manifest(file FileResult) {
 			func(prefix string) bool { return u.Edge == prefix || strings.HasPrefix(u.Edge, prefix+".") })
 		if set && !named[[2]string{u.From, u.Edge}] {
 			j.gap(file.Path, u.Line, envSideManifest, "set-unread")
+		}
+	}
+}
+
+// chartTemplate records the literal names of one chart template as writers, and
+// every site only a render decides as a gap.
+func (j *envJoin) chartTemplate(file FileResult) {
+	if file.Src == nil {
+		j.gap(file.Path, 0, envSideManifest, "manifest-unread")
+		return
+	}
+	for _, found := range helmTemplateLiterals(file.Src) {
+		switch {
+		case found.text == "":
+			j.gap(file.Path, found.line, envSideManifest, "helm-template")
+		case found.list == helmListEnv:
+			owner := found.owner
+			if owner == "" {
+				owner = "helm-template"
+			}
+			j.write(found.text, EnvWriter{Path: file.Path, Line: found.line, Owner: owner, Slot: "helm-template"})
 		}
 	}
 }

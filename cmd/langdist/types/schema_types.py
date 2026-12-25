@@ -1588,13 +1588,13 @@ Envjoin_Writer = TypedDict("Envjoin_Writer", {
     "object": NotRequired[str],
     "owner": str,
     "path": str,
-    "slot": Literal["compose-environment", "dockerfile-env", "kubernetes-env", "kubernetes-envfrom"],
+    "slot": Literal["compose-environment", "dockerfile-env", "helm-template", "kubernetes-env", "kubernetes-envfrom"],
 })
 
 Envjoin_gaps_item = TypedDict("Envjoin_gaps_item", {
     "line": NotRequired[int],
     "path": str,
-    "reason": Literal["computed-read", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"],
+    "reason": Literal["computed-read", "helm-template", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"],
     "side": Literal["manifest", "source"],
 })
 
@@ -1603,7 +1603,7 @@ Envjoin_keys_item = TypedDict("Envjoin_keys_item", {
     "key": str,
     "outcome": Literal["matched", "written-unmatched", "read-unmatched", "unknown"],
     "readers": List["Envjoin_Reader"],
-    "reasons": List[Literal["computed-read", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"]],
+    "reasons": List[Literal["computed-read", "helm-template", "image-not-built", "manifest-unread", "set-unread", "settings-library", "source-no-reader", "source-unread", "unresolved-read", "whole-read", "withheld-read"]],
     "writers": List["Envjoin_Writer"],
 })
 

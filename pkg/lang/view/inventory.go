@@ -70,7 +70,14 @@ func (facts inputFacts) one(key string) string {
 // facts on the same source line cannot be paired, each entry reads unknown.
 func Inventory(files []FileResult) []InventoryEntry {
 	out := []InventoryEntry{}
+	byPath := map[string][]FileResult{}
 	for _, file := range files {
+		byPath[file.Path] = append(byPath[file.Path], file)
+	}
+	for _, file := range files {
+		if file.Result.Dialect == "helm" && helmManifest(file.Path, byPath) {
+			out = appendHelmLiterals(out, file)
+		}
 		if fs.ValidPath(file.Path) && file.Path != "." {
 			out = appendInventory(out, file)
 		}

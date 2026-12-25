@@ -1585,13 +1585,13 @@ export interface Envjoin_Writer {
   "object"?: string;
   "owner": string;
   "path": string;
-  "slot": "compose-environment" | "dockerfile-env" | "kubernetes-env" | "kubernetes-envfrom";
+  "slot": "compose-environment" | "dockerfile-env" | "helm-template" | "kubernetes-env" | "kubernetes-envfrom";
 }
 
 export interface Envjoin_gaps_item {
   "line"?: number;
   "path": string;
-  "reason": "computed-read" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read";
+  "reason": "computed-read" | "helm-template" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read";
   "side": "manifest" | "source";
 }
 
@@ -1600,7 +1600,7 @@ export interface Envjoin_keys_item {
   "key": string;
   "outcome": "matched" | "written-unmatched" | "read-unmatched" | "unknown";
   "readers": Envjoin_Reader[];
-  "reasons": ("computed-read" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read")[];
+  "reasons": ("computed-read" | "helm-template" | "image-not-built" | "manifest-unread" | "set-unread" | "settings-library" | "source-no-reader" | "source-unread" | "unresolved-read" | "whole-read" | "withheld-read")[];
   "writers": Envjoin_Writer[];
 }
 

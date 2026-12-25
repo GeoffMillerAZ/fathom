@@ -358,7 +358,7 @@ fathom-lang inventory
 
 `pin_class` is one of `digest`, `commit`, `tag`, `untagged`, `branch`, `constraint`, `unpinned` or `unknown`, and `source` names the file, entity, fact and line. `digest` and `commit` cannot move. `tag`, `untagged` (an image with no tag), `branch` and `unpinned` can move under you, and the least pinned are `untagged`, `branch` and `unpinned`. A `constraint` moves inside a version range. Filter on all the movable classes, not on `unpinned` alone. Here `golang:1.22` and `example/web:1.0` are `tag`, `alpine` is `untagged`, `x/y@main` is `branch` and `actions/checkout@v4` is `unknown`. The output validates against `fathom-lang schema inventory`.
 
-**Unknown here.** `files_read` and `skipped` bound the answer (`.git` is skipped as `vcs-metadata`, `notes.xyz` as `unclassified`): an input in a skipped file, or one built from a variable or template, is not listed, so the list is a floor. `unknown` is not unpinned and not pinned: the reader could not classify the reference.
+**Unknown here.** `files_read` and `skipped` bound the answer (`.git` is skipped as `vcs-metadata`, `notes.xyz` as `unclassified`): an input in a skipped file, or one built from a variable or template, is not listed, so the list is a floor. Helm chart templates are read by line: a literal `image:` is listed, and a templated one or a helper-built container list is listed as `unknown` with no reference. `unknown` is not unpinned and not pinned: the reader could not classify the reference.
 
 ## What changed between two trees, by bytes
 
@@ -1351,9 +1351,9 @@ fathom-lang cite -claims "$claims"
 fathom-lang envjoin
 ```
 
-Each key has one outcome and every site. Writers are Kubernetes `env` and `envFrom`, Compose `environment` and Dockerfile `ENV`. Readers are the sites of `callkeys -table env`. A `matched` key is a candidate: the names are equal, and `candidates` pairs each writer with each reader. `written-unmatched` and `read-unmatched` speak of this tree and this strategy, never of the running program. The output validates against `fathom-lang schema envjoin`.
+Each key has one outcome and every site. Writers are Kubernetes `env` and `envFrom`, Compose `environment`, Dockerfile `ENV` and the literal `env` names of Helm chart templates (slot `helm-template`). Readers are the sites of `callkeys -table env`. A `matched` key is a candidate: the names are equal, and `candidates` pairs each writer with each reader. `written-unmatched` and `read-unmatched` speak of this tree and this strategy, never of the running program. The output validates against `fathom-lang schema envjoin`.
 
-**Unknown here.** `gaps` names what was not read. A source gap turns every `written-unmatched` key `unknown`: unread source, a language with no reader, a computed, whole, withheld or unresolved read, or an import of a settings library. So does a writer whose container image the tree does not build. A manifest gap turns every `read-unmatched` key `unknown`: an unread manifest or a set that was not read, such as an `env_file`, a missing ConfigMap or an `envFrom` prefix.
+**Unknown here.** `gaps` names what was not read. A source gap turns every `written-unmatched` key `unknown`: unread source, a language with no reader, a computed, whole, withheld or unresolved read, or an import of a settings library. So does a writer whose container image the tree does not build. A manifest gap turns every `read-unmatched` key `unknown`: an unread manifest or a set that was not read, such as an `env_file`, a missing ConfigMap or an `envFrom` prefix. A chart template is read by line and not rendered. A templated name or image, a list built by a helper and an `envFrom` are `helm-template` gaps with their line.
 
 ## Which Python calls no longer fit a changed signature
 

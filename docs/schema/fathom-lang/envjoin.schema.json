@@ -59,6 +59,7 @@
             "items": {
               "enum": [
                 "computed-read",
+                "helm-template",
                 "image-not-built",
                 "manifest-unread",
                 "set-unread",
@@ -138,6 +139,7 @@
           "reason": {
             "enum": [
               "computed-read",
+              "helm-template",
               "image-not-built",
               "manifest-unread",
               "set-unread",
@@ -197,6 +199,7 @@
           "enum": [
             "compose-environment",
             "dockerfile-env",
+            "helm-template",
             "kubernetes-env",
             "kubernetes-envfrom"
           ]

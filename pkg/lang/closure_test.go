@@ -252,6 +252,8 @@ func TestViewClosure(t *testing.T) {
 			"github.com/geoffmilleraz/fathom/internal/langlink",
 			// pkg/lang already links it. It holds the Python name scanner.
 			"github.com/geoffmilleraz/fathom/internal/extractor",
+			// pkg/lang already links it. It splits the image a chart template writes.
+			"github.com/geoffmilleraz/fathom/internal/imagepin",
 			// pkg/lang already links it. callkeys_python.go walks the Python syntax tree.
 			"github.com/geoffmilleraz/fathom/internal/extractor/tsengine",
 			"github.com/hashicorp/hcl/v2", "github.com/hashicorp/hcl/v2/hclsyntax", "github.com/zclconf/go-cty/cty",
