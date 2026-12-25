@@ -12,7 +12,7 @@ import (
 )
 
 var cohortExt = map[string]string{
-	"go": ".go", "python": ".py", "typescript": ".ts", "java": ".java",
+	"go": ".go", "python": ".py", "typescript": ".ts", "java": ".java", "csharp": ".cs",
 	"terraform": ".tf", "dockerfile": ".dockerfile", "docker-compose": ".yaml",
 }
 

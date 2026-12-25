@@ -1,0 +1,11 @@
+{
+  "cohorts": [
+    {"id": "csharp-8", "from": "8", "to": "8", "constructs": ["switch_expression", "using_declaration"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"},
+    {"id": "csharp-9", "from": "9", "to": "9", "constructs": ["record_declaration", "top_level_statements"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"},
+    {"id": "csharp-10", "from": "10", "to": "10", "constructs": ["file_scoped_namespace", "global_using"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"},
+    {"id": "csharp-11", "from": "11", "to": "11", "constructs": ["raw_string_literal", "list_pattern"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"},
+    {"id": "csharp-12", "from": "12", "to": "12", "constructs": ["collection_expression", "primary_constructor"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"},
+    {"id": "csharp-13", "from": "13", "to": "13", "constructs": ["params_collection"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"},
+    {"id": "csharp-14", "from": "14", "to": "14", "constructs": ["field_keyword"], "oracle": "csc", "state": "proven", "reading": "docs/bench/readings/language-bringup/lp2-196-managed-cohorts.md"}
+  ]
+}

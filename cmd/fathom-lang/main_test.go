@@ -377,8 +377,12 @@ func TestDialectsPrintsCohorts(t *testing.T) {
 	}
 	seen := 0
 	for _, d := range got.Dialects {
-		// Nothing is measured yet, with or without a table.
-		if d.CohortState != lang.CohortUnmeasured {
+		// Only Java and C# are measured (LP2-196).
+		want := lang.CohortUnmeasured
+		if d.ID == "java" || d.ID == "csharp" {
+			want = lang.CohortProven
+		}
+		if d.CohortState != want {
 			t.Errorf("%s: cohort state %q", d.ID, d.CohortState)
 		}
 		if !reflect.DeepEqual(d.Cohorts, tables[d.ID]) {
