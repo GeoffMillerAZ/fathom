@@ -1514,8 +1514,28 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "partial",
+        "reason": "Each complete file reaches every file the cue tool reads for its package. A build tag, an unplaced import and an unread construct leave a file incomplete with its code.",
+        "scope": "Judged files of five public modules at pinned commits, against cue v0.17.1 with no registry (LP2-147).",
+        "coverage": {
+          "measure": "complete_files",
+          "numerator": 85,
+          "denominator": 88,
+          "share": 0.9659090909090909
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md"
+          },
+          {
+            "path": "pkg/lang/deps/cue_native_test.go",
+            "test": "TestCUEDepsNative"
+          },
+          {
+            "path": "pkg/lang/deps/cue_native_test.go",
+            "test": "TestCUEDepsRecorded"
+          }
+        ]
       },
       {
         "name": "docspan",
@@ -1553,8 +1573,8 @@
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "not-applicable",
+        "reason": "Cross-file relations of code are dependency edges."
       },
       {
         "name": "module",
@@ -5739,9 +5759,36 @@
         "cap": "partial"
       },
       {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md",
+        "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md",
+        "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md",
+        "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-platform/lp2-106-cue-occurrences.md",
         "reason": "Renaming exactly the reported ranges kept cue eval succeeding for 30 of 30 definitions (LP2-106)."
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md",
+        "reason": "The reading grades file edges. Pathrefs has no CUE reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md",
+        "reason": "The reading grades file edges. Needs has no CUE reading.",
+        "cap": "unmeasured"
       }
     ],
     "docker-compose": [

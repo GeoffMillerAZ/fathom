@@ -1,0 +1,6 @@
+{"module":"cue-native","dir":".","native":["base.cue","cue.mod/module.cue"],"files":[{"path":"base.cue","complete":true,"native":1,"found":1}]}
+{"module":"cue-native","dir":"app","native":["app/a.cue","app/b.cue","base.cue","cue.mod/module.cue","cue.mod/pkg/example.org/dep/dep.cue","lib/lib.cue","named/n.cue"],"files":[{"path":"app/a.cue","complete":true,"native":6,"found":6},{"path":"app/b.cue","complete":true,"native":6,"found":6}]}
+{"module":"cue-native","dir":"embed","native":["cue.mod/module.cue","embed/data.json","embed/e.cue","embed/note.txt"],"files":[{"path":"embed/e.cue","complete":true,"native":3,"found":3}]}
+{"module":"cue-native","dir":"gated","native":["cue.mod/module.cue","gated/g.cue"],"files":[{"path":"gated/g.cue","complete":false,"native":1,"found":1,"unknowns":["unsupported-construct"]}]}
+{"module":"cue-native","dir":"lib","native":["cue.mod/module.cue","lib/lib.cue"],"files":[{"path":"lib/lib.cue","complete":true,"native":1,"found":1}]}
+{"module":"cue-native","dir":"named","native":["cue.mod/module.cue","named/n.cue"],"files":[{"path":"named/n.cue","complete":true,"native":1,"found":1}]}

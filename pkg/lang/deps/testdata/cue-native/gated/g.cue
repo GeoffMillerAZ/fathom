@@ -1,0 +1,3 @@
+package gated
+
+value: "gated"

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "components": [
+    {
+      "nodes": [
+        "f:a.cue",
+        "f:c.cue"
+      ],
+      "arcs": [
+        {
+          "from": "f:a.cue",
+          "to": "f:c.cue",
+          "kind": "deps",
+          "detail": "build-input",
+          "line": 0
+        },
+        {
+          "from": "f:c.cue",
+          "to": "f:a.cue",
+          "kind": "deps",
+          "detail": "build-input",
+          "line": 0
+        }
+      ]
+    }
+  ],
+  "complete": false,
+  "tree_complete": false,
+  "stoppers": [
+    {
+      "id": "f:c.cue",
+      "class": "may",
+      "stops": [
+        {
+          "code": "external-unpinned",
+          "line": 3,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 4,
+  "skipped": []
+}

@@ -47,7 +47,14 @@ var goldenCases = []struct {
 	{"graph-closure-outsidetree.json", []string{"closure", "-root", outsideTreeRoot, "b.py"}, 0},
 	{"graph-closure-outsidetree.dot", []string{"closure", "-root", outsideTreeRoot, "-format", "dot", "b.py"}, 0},
 	{"graph-paths-outsidetree.json", []string{"paths", "-root", outsideTreeRoot, "b.py", "a.py"}, 0},
+	// LP2-147: CUE is admitted, so no -trust-unmeasured. c.cue imports a package
+	// the reader cannot place and stays incomplete.
+	{"graph-cue-closure.json", []string{"closure", "-root", cueGraphRoot, "a.cue"}, 0},
+	{"graph-cue-cycles.json", []string{"cycles", "-root", cueGraphRoot}, 0},
+	{"graph-cue-paths.json", []string{"paths", "-root", cueGraphRoot, "a.cue", "b/b.cue"}, 0},
 }
+
+var cueGraphRoot = filepath.Join("testdata", "graph-cue")
 
 var outsideTreeRoot = filepath.Join("testdata", "graph-outsidetree")
 

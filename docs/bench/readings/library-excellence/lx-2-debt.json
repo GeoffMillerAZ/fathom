@@ -505,7 +505,12 @@
     "dialect": "cue",
     "view": "delta",
     "row": "LX-74h"
+  },  {
+    "dialect": "cue",
+    "view": "needs",
+    "row": "LX-67f"
   },
+
   {
     "dialect": "docker-compose",
     "view": "occurrences",
@@ -809,6 +814,11 @@
   {
     "dialect": "kustomize",
     "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "cue",
+    "view": "pathrefs",
     "row": "LX-67f"
   },
   {

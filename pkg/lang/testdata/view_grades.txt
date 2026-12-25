@@ -29,7 +29,7 @@ crossplane uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 csharp aauuunanuuuanuuupnna aauuuuanuuuauuuupuua
 css uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 cuda uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
-cue upuuauuuuupuuuuupuup upuuauuuuupuuuuupuup
+cue upaaauuuuupuuauupuup upaaauuuuupuuauupuup
 dart uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 docker-compose npuunnnanuunuuunpanp ppuuuupauuupuuuupaup
 dockerfile npuunnnauaunauuupanp ppuuucpauaupauuupaup

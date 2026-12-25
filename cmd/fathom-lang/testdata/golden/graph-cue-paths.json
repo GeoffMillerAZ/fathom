@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "from": "f:a.cue",
+  "to": "f:b/b.cue",
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "found": true,
+  "complete": true,
+  "tree_complete": true,
+  "arcs": [
+    {
+      "from": "f:a.cue",
+      "to": "f:b/b.cue",
+      "kind": "deps",
+      "detail": "import",
+      "line": 3
+    }
+  ],
+  "stoppers": [],
+  "reach": {
+    "answer": "yes",
+    "witness": [
+      {
+        "from": "f:a.cue",
+        "to": "f:b/b.cue",
+        "kind": "deps",
+        "detail": "import",
+        "line": 3
+      }
+    ],
+    "stoppers": []
+  },
+  "trusted": [],
+  "files_read": 4,
+  "skipped": []
+}

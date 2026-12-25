@@ -303,8 +303,8 @@ func TestCapabilitiesProvenByCommittedReadings(t *testing.T) {
 	}{
 		{
 			id:    "cue",
-			facts: map[string]string{"check": "proven", "fingerprint": "proven", "read": "proven", "signature": "proven", "span": "proven"},
-			views: map[string]string{"annotate": "proven", "at": "proven", "delta": "partial", "find": "proven", "occurrences": "proven", "outline": "proven", "rows": "proven", "window": "proven"},
+			facts: map[string]string{"check": "proven", "deps": "partial", "fingerprint": "proven", "links": "not-applicable", "read": "proven", "signature": "proven", "span": "proven"},
+			views: map[string]string{"annotate": "proven", "at": "proven", "closure": "partial", "cycles": "partial", "delta": "partial", "find": "proven", "occurrences": "proven", "outline": "proven", "paths": "partial", "rows": "proven", "window": "proven"},
 			span:  []string{"docs/bench/readings/lang/cue.json"}, coverage: [2]int{22020, 22020},
 			viewReading: map[string]string{"delta": platform + "lp2-105-cue-delta.md", "occurrences": platform + "lp2-106-cue-occurrences.md"},
 		},
@@ -368,6 +368,40 @@ func TestCapabilitiesProvenByCommittedReadings(t *testing.T) {
 		}
 		if !slices.Equal(got, tc.span) || counts != tc.coverage {
 			t.Errorf("%s span cites %v with counts %v", tc.id, got, counts)
+		}
+	}
+}
+
+// LP2-147: CUE dependencies are a measured partial cell, so the graph views
+// read partial. Rollup still needs unit, and needs has no reading of its own.
+func TestCapabilitiesCUEDependencies(t *testing.T) {
+	r, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	// Importing the optional family would link it into every test here.
+	r.dialects = append(r.dialects, DialectInfo{ID: "cue", Capabilities: r.capabilities.Dialects["cue"]})
+	matrix := r.CapabilityMatrix()
+	row := matrix.Dialects[slices.IndexFunc(matrix.Dialects, func(d DialectCapabilities) bool { return d.ID == "cue" })]
+	fact := func(name string) FactCapability {
+		return row.Capabilities[slices.IndexFunc(row.Capabilities, func(f FactCapability) bool { return f.Name == name })]
+	}
+	const reading = "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md"
+	deps := fact("deps")
+	if deps.State != "partial" || deps.Coverage == nil || deps.Coverage.Numerator >= deps.Coverage.Denominator ||
+		!slices.ContainsFunc(deps.Evidence, func(e CapabilityEvidence) bool { return e.Path == reading }) {
+		t.Fatalf("cue deps %+v", deps)
+	}
+	if links := fact("links"); links.State != "not-applicable" {
+		t.Errorf("cue links %+v", links)
+	}
+	for name, want := range map[string]string{
+		"closure": "partial", "cycles": "partial", "paths": "partial", "needs": "unmeasured", "pathrefs": "unmeasured", "rollup": "unmeasured",
+	} {
+		i := slices.IndexFunc(row.Views, func(v ViewCapability) bool { return v.Name == name })
+		if i < 0 || row.Views[i].State != want {
+			t.Errorf("cue %s: want %s in %+v", name, want, row.Views)
 		}
 	}
 }

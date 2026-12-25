@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "seeds": [
+    "f:a.cue"
+  ],
+  "reverse": false,
+  "depth": 0,
+  "kinds": [
+    "deps"
+  ],
+  "deps_kinds": [
+    "build-input",
+    "embed",
+    "import"
+  ],
+  "nodes": [
+    {
+      "id": "f:a.cue",
+      "kind": "file",
+      "path": "a.cue",
+      "key": "",
+      "name": "a.cue",
+      "depth": 0
+    },
+    {
+      "id": "f:b/b.cue",
+      "kind": "file",
+      "path": "b/b.cue",
+      "key": "",
+      "name": "b.cue",
+      "depth": 1
+    },
+    {
+      "id": "f:c.cue",
+      "kind": "file",
+      "path": "c.cue",
+      "key": "",
+      "name": "c.cue",
+      "depth": 1
+    },
+    {
+      "id": "f:cue.mod/module.cue",
+      "kind": "file",
+      "path": "cue.mod/module.cue",
+      "key": "",
+      "name": "module.cue",
+      "depth": 1
+    }
+  ],
+  "arcs": [
+    {
+      "from": "f:a.cue",
+      "to": "f:b/b.cue",
+      "kind": "deps",
+      "detail": "import",
+      "line": 3
+    },
+    {
+      "from": "f:a.cue",
+      "to": "f:c.cue",
+      "kind": "deps",
+      "detail": "build-input",
+      "line": 0
+    },
+    {
+      "from": "f:a.cue",
+      "to": "f:cue.mod/module.cue",
+      "kind": "deps",
+      "detail": "build-input",
+      "line": 0
+    },
+    {
+      "from": "f:b/b.cue",
+      "to": "f:cue.mod/module.cue",
+      "kind": "deps",
+      "detail": "build-input",
+      "line": 0
+    },
+    {
+      "from": "f:c.cue",
+      "to": "f:a.cue",
+      "kind": "deps",
+      "detail": "build-input",
+      "line": 0
+    },
+    {
+      "from": "f:c.cue",
+      "to": "f:cue.mod/module.cue",
+      "kind": "deps",
+      "detail": "build-input",
+      "line": 0
+    }
+  ],
+  "complete": false,
+  "tree_complete": false,
+  "depth_cut": false,
+  "stoppers": [
+    {
+      "id": "f:c.cue",
+      "class": "may",
+      "stops": [
+        {
+          "code": "external-unpinned",
+          "line": 3,
+          "reason": "",
+          "inward": true
+        }
+      ]
+    }
+  ],
+  "trusted": [],
+  "files_read": 4,
+  "skipped": [],
+  "provenance": {
+    "reader_identity": {
+      "library_version": "\u003cversion\u003e",
+      "capability_matrix_digest": "\u003cdigest\u003e",
+      "catalog_digest": "\u003cdigest\u003e",
+      "options_digest": "\u003cdigest\u003e",
+      "digest": "\u003cdigest\u003e"
+    },
+    "binary_digest": "\u003cdigest\u003e",
+    "trees": [
+      {
+        "tree_digest": "sha256:cb56c61f484ec0fcd8d011cd7e55b5190a7e98d535c71b2158e5e2b4c0afc892",
+        "inputs": [
+          {
+            "path": "a.cue",
+            "digest": "sha256:a799159ae4cc145199d6dc6ce242801160934b4a9bd0fe9eccba4263aa366413"
+          },
+          {
+            "path": "b/b.cue",
+            "digest": "sha256:068542552f8f853c6d7c630ba95ac9affc56c69cfa3b4db323d8f6ead9c1b449"
+          },
+          {
+            "path": "c.cue",
+            "digest": "sha256:5ff7908db51bee6685156b2f5ce5aee0153e82a31400023f092f794a9287b6b6"
+          },
+          {
+            "path": "cue.mod/module.cue",
+            "digest": "sha256:d9d6ff77bb314a2c8765634a1b2fc58c9800a3eb9c9f71fa5a3ce76b1ef29889"
+          }
+        ]
+      }
+    ]
+  }
+}
