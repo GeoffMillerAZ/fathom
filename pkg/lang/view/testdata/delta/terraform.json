@@ -1,11 +1,44 @@
 {
   "path": "main.tf",
   "partial": false,
-  "entries": [],
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "terraform",
+        "kind": "TerraformVariable",
+        "name": "var.value",
+        "owner": "",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "main.var.value",
+        "name": "var.value",
+        "package": "main",
+        "kind": "TerraformVariable",
+        "canonical": "variable_decl",
+        "line": 1,
+        "end_line": 3,
+        "signature": "",
+        "tier": "verified"
+      },
+      "after": {
+        "key": "main.var.value",
+        "name": "var.value",
+        "package": "main",
+        "kind": "TerraformVariable",
+        "canonical": "variable_decl",
+        "line": 1,
+        "end_line": 3,
+        "signature": "",
+        "tier": "verified"
+      }
+    }
+  ],
   "residuals": [
     {
-      "record": "symbol",
-      "reason": "no-fingerprint",
+      "record": "\u003cdocument\u003e",
+      "reason": "outside-exact-scope",
       "before": 1,
       "after": 1
     }

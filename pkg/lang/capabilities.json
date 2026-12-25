@@ -6222,9 +6222,8 @@
     "kubernetes": [
       {
         "view": "delta",
-        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
-        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-172-manifest-delta.md",
+        "reason": "Kubernetes resources are graded against libyaml node marks on seeded edits. Text outside them is one residual."
       },
       {
         "view": "closure",
@@ -6544,9 +6543,8 @@
     "terraform": [
       {
         "view": "delta",
-        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
-        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-172-manifest-delta.md",
+        "reason": "Terraform blocks are graded against hclsyntax block ranges on seeded edits. Text outside them is one residual."
       },
       {
         "view": "closure",

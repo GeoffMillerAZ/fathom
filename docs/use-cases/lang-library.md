@@ -435,6 +435,8 @@ fathom-lang delta -parameters before.ts after.ts
 git show HEAD^:app.go | fathom-lang delta -path app.go - app.go
 ```
 
+For Kubernetes manifests and Terraform files (provisional) the entries are resources and blocks whose lines were added, removed or changed. A resource is its kind, namespace and name. A change outside every block is the residual `outside-blocks`. A repeated identity, a templated manifest, an alias across documents and a syntax error read unknown with a reason.
+
 The Go helper `view.Delta` takes two door results and their original bytes
 as `view.Sources`. Use an empty snapshot for a file known to be absent.
 The provisional JSON reports `added`, `removed` and `changed` for admitted

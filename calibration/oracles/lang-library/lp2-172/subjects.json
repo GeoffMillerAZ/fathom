@@ -1,0 +1,8 @@
+[
+  {"subject": "prometheus-operator-kube-prometheus", "repository": "prometheus-operator/kube-prometheus", "revision": "54a465834112664de359c82a1c5d117a580dc97e", "kind": "kubernetes"},
+  {"subject": "kubernetes-examples", "repository": "kubernetes/examples", "revision": "22934a040acbb0c0aa103023ccbd871507bf17f6", "kind": "kubernetes"},
+  {"subject": "googlecloudplatform-microservices-demo", "repository": "GoogleCloudPlatform/microservices-demo", "revision": "097f332bca595d1fa12c1550cf993467bbf5dab3", "kind": "kubernetes"},
+  {"subject": "googlecloudplatform-microservices-demo", "repository": "GoogleCloudPlatform/microservices-demo", "revision": "097f332bca595d1fa12c1550cf993467bbf5dab3", "kind": "terraform"},
+  {"subject": "terraform-aws-modules-terraform-aws-eks", "repository": "terraform-aws-modules/terraform-aws-eks", "revision": "f057d60777dce405957db9afe9a22cac1783a365", "kind": "terraform"},
+  {"subject": "terraform-aws-modules-terraform-aws-vpc", "repository": "terraform-aws-modules/terraform-aws-vpc", "revision": "de96717ffa9ef9315ea14687055c0d53f85db5c6", "kind": "terraform"}
+]

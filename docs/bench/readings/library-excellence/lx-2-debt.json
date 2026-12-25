@@ -722,17 +722,7 @@
     "row": "LX-54"
   },
   {
-    "dialect": "kubernetes",
-    "view": "delta",
-    "row": "LX-54"
-  },
-  {
     "dialect": "kustomize",
-    "view": "delta",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "terraform",
     "view": "delta",
     "row": "LX-54"
   },

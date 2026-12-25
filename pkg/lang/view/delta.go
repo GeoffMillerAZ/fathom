@@ -235,7 +235,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "cue", "go", "javascript", "python", "markdown", "taskfile", "github-actions":
+	case "bash", "cue", "go", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
+		"terraform":
 		return true
 	default:
 		return false

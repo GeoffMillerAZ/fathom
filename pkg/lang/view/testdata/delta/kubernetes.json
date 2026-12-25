@@ -1,8 +1,47 @@
 {
   "path": "app.yaml",
   "partial": false,
-  "entries": [],
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "kubernetes",
+        "kind": "K8sWorkload",
+        "name": "Pod/app",
+        "owner": "",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "app.Pod/app",
+        "name": "Pod/app",
+        "package": "app",
+        "kind": "K8sWorkload",
+        "canonical": "resource",
+        "line": 1,
+        "end_line": 5,
+        "signature": "",
+        "tier": "verified"
+      },
+      "after": {
+        "key": "app.Pod/app",
+        "name": "Pod/app",
+        "package": "app",
+        "kind": "K8sWorkload",
+        "canonical": "resource",
+        "line": 1,
+        "end_line": 5,
+        "signature": "",
+        "tier": "verified"
+      }
+    }
+  ],
   "residuals": [
+    {
+      "record": "\u003cdocument\u003e",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
+    },
     {
       "record": "fact",
       "reason": "outside-exact-scope",
@@ -14,12 +53,6 @@
       "reason": "outside-exact-scope",
       "before": 1,
       "after": 1
-    },
-    {
-      "record": "symbol",
-      "reason": "no-fingerprint",
-      "before": 3,
-      "after": 3
     }
   ]
 }

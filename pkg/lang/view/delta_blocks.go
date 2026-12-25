@@ -9,8 +9,8 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
-// Dockerfile stages, the build arguments above the first stage, Compose services, Taskfile tasks and workflow
-// jobs have no structural fingerprint. Delta compares the whole lines of each, comments included and line ends read as LF. No digest and
+// Dockerfile stages, the build arguments above the first stage, Compose services, Taskfile tasks, workflow jobs,
+// Kubernetes resources and Terraform blocks have no structural fingerprint. Delta compares the whole lines of each, comments included and line ends read as LF. No digest and
 // no text of those lines reaches the document.
 
 var (
@@ -34,7 +34,8 @@ type deltaBlock struct {
 
 func blockDeltaDocument(before, after string) bool {
 	admitted := func(dialect string) bool {
-		return dialect == "dockerfile" || dialect == "docker-compose" || dialect == "taskfile" || dialect == "github-actions"
+		return dialect == "dockerfile" || dialect == "docker-compose" || dialect == "taskfile" || dialect == "github-actions" ||
+			dialect == "kubernetes" || dialect == "terraform"
 	}
 	return admitted(before) && (after == before || after == "") || before == "" && admitted(after)
 }
@@ -60,13 +61,16 @@ func (doc *DeltaDoc) compareBlocks(before, after lang.Result, src Sources) {
 	}
 }
 
+// deltaRepeatedIdentity is the reason of two manifest blocks with one kind and name, which order cannot match.
+const deltaRepeatedIdentity = "repeated-identity"
+
 // deltaOutside returns the lines no compared block holds. A block both sides have leaves its name, so a line that
-// moves across it still counts.
+// moves across it still counts. The lines of a repeated identity are inside a block on both sides.
 func deltaOutside(side, other deltaSnapshot) []string {
 	held := map[int]DeltaIdentity{}
 	for id, rows := range side.groups {
 		for _, row := range rows {
-			if row.reason == "" {
+			if row.reason == "" || row.reason == deltaRepeatedIdentity {
 				for line := row.span.start; line < row.span.end; line++ {
 					held[line] = id
 				}
@@ -78,11 +82,18 @@ func deltaOutside(side, other deltaSnapshot) []string {
 		id, inside := held[i+1]
 		if !inside {
 			out = append(out, text)
+		} else if side.repeated(id) || other.repeated(id) {
+			continue
 		} else if _, both := other.groups[id]; both && (i == 0 || held[i] != id) {
 			out = append(out, "\x00"+id.Name)
 		}
 	}
 	return out
+}
+
+func (s deltaSnapshot) repeated(id DeltaIdentity) bool {
+	rows := s.groups[id]
+	return len(rows) != 0 && rows[0].reason == deltaRepeatedIdentity
 }
 
 func deltaReadBlocks(result lang.Result, src []byte, differ bool) deltaSnapshot {
@@ -98,6 +109,8 @@ func deltaReadBlocks(result lang.Result, src []byte, differ bool) deltaSnapshot 
 		blocks = dockerDeltaBlocks(result, lines)
 	case "docker-compose":
 		blocks = composeDeltaBlocks(result, lines)
+	case "kubernetes", "terraform":
+		blocks = manifestDeltaBlocks(result)
 	default:
 		blocks = entryDeltaBlocks(result, lines)
 	}
@@ -115,7 +128,7 @@ func deltaReadBlocks(result lang.Result, src []byte, differ bool) deltaSnapshot 
 		snapshot.names[deltaName{id.Owner, id.Name}] = false
 		snapshot.groups[id] = append(snapshot.groups[id], deltaObservation{
 			symbol: s, reason: b.reason, exact: true, span: deltaSpan{s.Line, max(s.Line, s.EndLine) + 1},
-			block: text, merged: differ && result.Dialect != "dockerfile" && deltaBlockMerge.MatchString(text),
+			block: text, merged: differ && result.Dialect != "dockerfile" && result.Dialect != "terraform" && deltaBlockMerge.MatchString(text),
 		})
 	}
 	return snapshot
@@ -339,4 +352,32 @@ func deltaRepeatedEntry(lines []string, s lang.Symbol) bool {
 		}
 	}
 	return count > 1
+}
+
+// manifestDeltaBlocks takes each Kubernetes resource and each Terraform resource, data, module, variable, output
+// and local from the lines of its symbol. A container is part of its resource's block.
+func manifestDeltaBlocks(result lang.Result) []deltaBlock {
+	var blocks []deltaBlock
+	count := map[[2]string]int{}
+	for _, s := range result.Symbols {
+		switch s.Kind {
+		case "K8sWorkload", "TerraformResource", "TerraformData", "TerraformModule", "TerraformVariable",
+			"TerraformOutput", "TerraformLocal":
+			blocks = append(blocks, deltaBlock{symbol: s})
+			count[[2]string{s.Kind, s.Name}]++
+		}
+	}
+	slices.SortStableFunc(blocks, func(a, b deltaBlock) int { return a.symbol.Line - b.symbol.Line })
+	last := 0
+	for i := range blocks {
+		s := blocks[i].symbol
+		switch {
+		case count[[2]string{s.Kind, s.Name}] > 1:
+			blocks[i].reason = deltaRepeatedIdentity
+		case s.Line <= last || i+1 < len(blocks) && blocks[i+1].symbol.Line <= s.EndLine:
+			blocks[i].reason = "shared-lines"
+		}
+		last = max(last, s.EndLine)
+	}
+	return blocks
 }
