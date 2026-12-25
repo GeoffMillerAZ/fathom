@@ -42,9 +42,20 @@ JSON sorted by id.
 The member packages of an npm, yarn or pnpm workspace at the root
 (pnpm-workspace.yaml, else package.json workspaces) are npm-package units
 with one declared edge per member named in another's dependencies of any of
-the four kinds. Imports are not read, so those units and their -dependents
-answer read incomplete (imports-not-read). A manifest or workspace file not
-read is listed in skipped.
+the four kinds. Imports do not make unit edges, so those units and their
+-dependents answer read incomplete (imports-not-read). A manifest or workspace
+file not read is listed in skipped.
+
+Each npm-package unit carries drift, from the imports of its .js .jsx .mjs
+.cjs .ts .tsx .mts .cts files (-max-files bounds them with the Go files).
+undeclared lists names no dependency list of the package declares, with file
+and line. unplaced lists names it does not declare that cannot be called
+undeclared: declared-at-root, unknown-alias or root-manifest-unread. unused
+lists dependencies and devDependencies no file imports, as candidates with
+reasons: config-file-unread, peer, script, types-package or none-found. It is
+input-unread, with the paths in the entry's unread, when nothing was found and a
+manifest or configuration file could not be searched. The unit's unread
+says which source files were not read. Then unused is null and undeclared may be short.
 `
 
 func cmdRollup(ctx context.Context, args []string, out io.Writer) error {

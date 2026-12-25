@@ -72,6 +72,8 @@ type RollupUnit struct {
 	Packages   []string      `json:"packages,omitempty"`
 	Complete   bool          `json:"complete"`
 	Incomplete []RollupCause `json:"incomplete"`
+	// Drift is set on npm-package units.
+	Drift *RollupDrift `json:"drift,omitempty"`
 }
 
 // RollupEdge counts the file edges between two units. An edge of kind
@@ -166,7 +168,8 @@ type rollupTree struct {
 
 // Rollup reads every regular .go file under repo, at most maxFiles, and rolls
 // their dependency edges up to unit edges. The member packages of an npm,
-// yarn or pnpm workspace at the root are units too, with declared edges.
+// yarn or pnpm workspace at the root are units too, with declared edges and
+// their dependency drift.
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error) {
 	fsys := checkoutFS{repo}
 	inv, err := listRollupTree(ctx, repo, fsys)
@@ -192,7 +195,18 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 		}
 		// An unreadable file is incomplete with a typed unknown; keep going.
 	}
-	return planRollup(inv).roll(files), nil
+	report := planRollup(inv).roll(files)
+	drift := rollupDriftTree{inv: inv, members: map[string]string{}, names: map[string]string{},
+		read: func(name string) ([]byte, error) { return readFile(repo, name, lang.DefaultMaxFileBytes) },
+		isDir: func(name string) bool {
+			info, err := repo.Stat(name)
+			return err != nil || info.IsDir()
+		}}
+	if err := rollupDependencyDrift(ctx, drift, fsys, reader, maxFiles-len(inputs), &report); err != nil {
+		return RollupReport{}, err
+	}
+	slices.SortFunc(report.Skipped, func(a, b RollupSkip) int { return cmpJoin(a.Path, a.Reason, b.Path, b.Reason) })
+	return report, nil
 }
 
 // listRollupTree walks the root without following symlinks. Each skipped

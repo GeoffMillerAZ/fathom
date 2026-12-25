@@ -685,6 +685,17 @@ func RollupDependents(report RollupReport, id string) *RollupDeps
     it lists, which are not their own dependents. An id the report does not list
     reads incomplete.
 
+type RollupDrift struct {
+	Undeclared []RollupImport `json:"undeclared"`
+	Unplaced   []RollupImport `json:"unplaced"`
+	Unused     []RollupUnused `json:"unused"`
+	Unread     []RollupCause  `json:"unread"`
+}
+    RollupDrift compares the names a package's files import with its manifest.
+    Unplaced holds names that are not declared here and cannot be called
+    undeclared. Unread says which files were not read: then Undeclared may be
+    short and Unused is null, not empty.
+
 type RollupEdge struct {
 	From      string `json:"from"`
 	To        string `json:"to"`
@@ -694,6 +705,15 @@ type RollupEdge struct {
 }
     RollupEdge counts the file edges between two units. An edge of kind declared
     comes from a manifest and counts no file.
+
+type RollupImport struct {
+	Name   string `json:"name"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Reason string `json:"reason,omitempty"`
+}
+    RollupImport is one name a package's files import and its manifest does not
+    declare, at its first place in path and line order.
 
 type RollupReport struct {
 	SchemaVersion int           `json:"schema_version"`
@@ -709,7 +729,8 @@ type RollupReport struct {
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error)
     Rollup reads every regular .go file under repo, at most maxFiles, and rolls
     their dependency edges up to unit edges. The member packages of an npm,
-    yarn or pnpm workspace at the root are units too, with declared edges.
+    yarn or pnpm workspace at the root are units too, with declared edges and
+    their dependency drift.
 
 type RollupSkip struct {
 	Path    string `json:"path"`
@@ -731,8 +752,19 @@ type RollupUnit struct {
 	Packages   []string      `json:"packages,omitempty"`
 	Complete   bool          `json:"complete"`
 	Incomplete []RollupCause `json:"incomplete"`
+	// Drift is set on npm-package units.
+	Drift *RollupDrift `json:"drift,omitempty"`
 }
     RollupUnit is one unit.
+
+type RollupUnused struct {
+	Name    string   `json:"name"`
+	Reasons []string `json:"reasons"`
+	Unread  []string `json:"unread,omitempty"`
+}
+    RollupUnused is a declared dependency no file imports. It is a candidate:
+    Reasons says what may still use it, or none-found. It says input-unread when
+    nothing was found and Unread lists what could not be searched.
 
 type Root struct {
 	Name  string
