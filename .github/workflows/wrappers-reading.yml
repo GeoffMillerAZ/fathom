@@ -1,0 +1,56 @@
+# LP2-69d: the Linux half of the wrapper reading. A person starts it. It builds the archives from the commit it
+# runs on, installs them with pip and npm with the network off, and uploads one record per C library.
+name: wrappers-reading
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Wrapper install (glibc and musl)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ORACLE: calibration/oracles/lang-library/lp2-69d
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build the archives
+        run: bash "$ORACLE/build.sh" "$RUNNER_TEMP/b"
+      - name: Fetch the pinned installers
+        run: |
+          pip_version="$(jq -r .pip "$ORACLE/pins.json")"
+          npm_version="$(jq -r .npm "$ORACLE/pins.json")"
+          python3 -m venv "$RUNNER_TEMP/fetch"
+          "$RUNNER_TEMP/fetch/bin/python" -m pip download --no-deps "pip==$pip_version" -d "$RUNNER_TEMP/tools/pip"
+          npm install --prefix "$RUNNER_TEMP/tools/npm" "npm@$npm_version" --no-audit --no-fund
+          docker build -f "$ORACLE/Dockerfile.musl" --build-arg "PIP_VERSION=$pip_version" \
+            --build-arg "NPM_VERSION=$npm_version" -t wrappers-musl "$ORACLE"
+          mkdir -p "$RUNNER_TEMP/records"
+      - name: Install on glibc with the network off
+        run: |
+          pip_version="$(jq -r .pip "$ORACLE/pins.json")"
+          sudo unshare -n -- sudo -u "$USER" env "PATH=$PATH" python3 -I "$ORACLE/install.py" --repo "$PWD" \
+            --archives "$RUNNER_TEMP/b/archives" --bare "$RUNNER_TEMP/b/bin/fathom-lang_linux_amd64" \
+            --pip-wheel "$RUNNER_TEMP/tools/pip/pip-$pip_version-py3-none-any.whl" \
+            --npm "$RUNNER_TEMP/tools/npm/node_modules/.bin/npm" --out "$RUNNER_TEMP/records/linux-amd64-glibc.json"
+      - name: Install on musl with the network off
+        run: |
+          pip_version="$(jq -r .pip "$ORACLE/pins.json")"
+          docker run --rm --network none -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/b:/b:ro" -v "$RUNNER_TEMP/records:/records" \
+            wrappers-musl python3 -I "/repo/$ORACLE/install.py" --repo /repo --archives /b/archives \
+            --bare /b/bin/fathom-lang_linux_amd64 --pip-wheel "/tools/pip/pip-$pip_version-py3-none-any.whl" \
+            --npm /tools/npm/node_modules/.bin/npm --out /records/linux-amd64-musl.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-records
+          path: ${{ runner.temp }}/records/*.json
+          if-no-files-found: error

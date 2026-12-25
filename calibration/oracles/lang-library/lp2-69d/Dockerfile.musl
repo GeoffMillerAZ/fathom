@@ -1,0 +1,7 @@
+# LP2-69d musl image. The network is on while it is built and off while it runs.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+RUN apk add --no-cache python3 py3-pip
+ARG PIP_VERSION
+ARG NPM_VERSION
+RUN python3 -m pip download --no-deps "pip==${PIP_VERSION}" -d /tools/pip \
+ && npm install --prefix /tools/npm "npm@${NPM_VERSION}" --no-audit --no-fund

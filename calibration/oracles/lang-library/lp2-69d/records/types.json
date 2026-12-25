@@ -1,0 +1,1073 @@
+{
+ "accepted": [
+  {
+   "documents": 1,
+   "golden": "align.json",
+   "mypy_accepts": true,
+   "schema": "align",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 2,
+   "golden": "annotate.jsonl",
+   "mypy_accepts": true,
+   "schema": "annotate",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "at.json",
+   "mypy_accepts": true,
+   "schema": "at",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 4,
+   "golden": "bisect-exported.jsonl",
+   "mypy_accepts": true,
+   "schema": "bisect",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 4,
+   "golden": "bisect.jsonl",
+   "mypy_accepts": true,
+   "schema": "bisect",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "catalog-diff.json",
+   "mypy_accepts": true,
+   "schema": "catalog-diff",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "check.json",
+   "mypy_accepts": true,
+   "schema": "check",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "cite.json",
+   "mypy_accepts": true,
+   "schema": "cite",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "claim-set-answer.json",
+   "mypy_accepts": true,
+   "schema": "claim-set",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "deps-go-kind-complete.json",
+   "mypy_accepts": true,
+   "schema": "deps",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 18,
+   "golden": "deps-rows.jsonl",
+   "mypy_accepts": true,
+   "schema": "deps-rows",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "deps-tree-companion.json",
+   "mypy_accepts": true,
+   "schema": "deps-tree",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "deps.json",
+   "mypy_accepts": true,
+   "schema": "deps",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "dialects.json",
+   "mypy_accepts": true,
+   "schema": "dialects",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "extract.json",
+   "mypy_accepts": true,
+   "schema": "extract",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 3,
+   "golden": "find.jsonl",
+   "mypy_accepts": true,
+   "schema": "find",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-affected.json",
+   "mypy_accepts": true,
+   "schema": "affected",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-depskinds-import.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-depth.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-go-config.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-go-packages.json",
+   "mypy_accepts": true,
+   "schema": "closure-go-packages",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-order.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-outsidetree.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure-reverse.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 6,
+   "golden": "graph-closure-rows.jsonl",
+   "mypy_accepts": true,
+   "schema": "closure-rows",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-closure.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-cue-closure.json",
+   "mypy_accepts": true,
+   "schema": "closure",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-cue-cycles.json",
+   "mypy_accepts": true,
+   "schema": "cycles",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-cue-paths.json",
+   "mypy_accepts": true,
+   "schema": "paths",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-cycles-depskinds.json",
+   "mypy_accepts": true,
+   "schema": "cycles",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-cycles.json",
+   "mypy_accepts": true,
+   "schema": "cycles",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-paths-depskinds.json",
+   "mypy_accepts": true,
+   "schema": "paths",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-paths-none.json",
+   "mypy_accepts": true,
+   "schema": "paths",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-paths-outsidetree.json",
+   "mypy_accepts": true,
+   "schema": "paths",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-paths.json",
+   "mypy_accepts": true,
+   "schema": "paths",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-stoppers-reverse.json",
+   "mypy_accepts": true,
+   "schema": "stoppers",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "graph-stoppers.json",
+   "mypy_accepts": true,
+   "schema": "stoppers",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "links-checkov.json",
+   "mypy_accepts": true,
+   "schema": "links",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "links-kubernetes.json",
+   "mypy_accepts": true,
+   "schema": "links",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "links-kustomize.json",
+   "mypy_accepts": true,
+   "schema": "links",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "links-ports.json",
+   "mypy_accepts": true,
+   "schema": "links",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "links.json",
+   "mypy_accepts": true,
+   "schema": "links",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "needs.json",
+   "mypy_accepts": true,
+   "schema": "needs",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "outline.json",
+   "mypy_accepts": true,
+   "schema": "outline",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 19,
+   "golden": "rows.jsonl",
+   "mypy_accepts": true,
+   "schema": "rows",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "segment.json",
+   "mypy_accepts": true,
+   "schema": "segment",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "window-docspan-c.json",
+   "mypy_accepts": true,
+   "schema": "window",
+   "tsc_accepts": true
+  },
+  {
+   "documents": 1,
+   "golden": "window.json",
+   "mypy_accepts": true,
+   "schema": "window",
+   "tsc_accepts": true
+  }
+ ],
+ "level_placeholder_replaced": true,
+ "mypy": "2.5.0",
+ "not_seeded": [
+  "closure-go-packages"
+ ],
+ "schemas_accepting": 27,
+ "shape_goldens_read_live": [
+  "dialects.json"
+ ],
+ "typescript": "5.9.3",
+ "without_schema": [
+  "boundaries.json",
+  "contract-attr.json",
+  "contract-catalog.json",
+  "contract-type.json",
+  "delta-markdown.json",
+  "delta-parameters-script.json",
+  "delta-parameters.json",
+  "delta.json",
+  "deps-declared.json",
+  "facts-coverage.json",
+  "pathfilters.json",
+  "resources-coverage.json",
+  "resources-kubernetes.json",
+  "resources-values.json",
+  "resources.json",
+  "review-replacements.json",
+  "sbom.json"
+ ],
+ "wrong": [
+  {
+   "golden": "align.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "dialect",
+   "schema": "align",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "align.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "dialect",
+   "schema": "align",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "align.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "entries/0/class",
+   "schema": "align",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "annotate.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "enclosing",
+   "schema": "annotate",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "annotate.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "enclosing",
+   "schema": "annotate",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "annotate.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "enclosing/visibility",
+   "schema": "annotate",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "at.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "queries",
+   "schema": "at",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "at.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "queries",
+   "schema": "at",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "at.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "queries/0/status",
+   "schema": "at",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "bisect-exported.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "entity",
+   "schema": "bisect",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "bisect-exported.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "entity",
+   "schema": "bisect",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "bisect-exported.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "flips/0/from",
+   "schema": "bisect",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "catalog-diff.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "diff",
+   "schema": "catalog-diff",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "catalog-diff.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "diff",
+   "schema": "catalog-diff",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "catalog-diff.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "diff/attributes/0/changes/0",
+   "schema": "catalog-diff",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "check.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "check",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "check.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "check",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "check.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "files/0/check_state",
+   "schema": "check",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "cite.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "claims",
+   "schema": "cite",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "cite.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "claims",
+   "schema": "cite",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "cite.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "claims/0/answer",
+   "schema": "cite",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "claim-set-answer.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "decided_by",
+   "schema": "claim-set",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "claim-set-answer.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "answer",
+   "schema": "claim-set",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "claim-set-answer.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "answer",
+   "schema": "claim-set",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-go-kind-complete.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "deps",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-go-kind-complete.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "deps",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-go-kind-complete.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "files/0/complete_kinds/0",
+   "schema": "deps",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-rows.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "from",
+   "schema": "deps-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-rows.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "from",
+   "schema": "deps-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-rows.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "kind",
+   "schema": "deps-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-tree-companion.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "deps-tree",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-tree-companion.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "commit",
+   "schema": "deps-tree",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-tree-companion.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "readers/0/kinds/0",
+   "schema": "deps-tree",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "dialects.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "dialects",
+   "schema": "dialects",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "dialects.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "dialects",
+   "schema": "dialects",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "dialects.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "dialects/0/cohort_state",
+   "schema": "dialects",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "extract.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "extract",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "extract.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "extract",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "extract.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "files/1/result/symbols/0/visibility",
+   "schema": "extract",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "find.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "dialect",
+   "schema": "find",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "find.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "dialect",
+   "schema": "find",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "find.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "match",
+   "schema": "find",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-affected.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "changed",
+   "schema": "affected",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-affected.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "changed",
+   "schema": "affected",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-affected.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "core/0/role",
+   "schema": "affected",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-closure-depskinds-import.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "arcs",
+   "schema": "closure",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-closure-depskinds-import.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "arcs",
+   "schema": "closure",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-closure-depskinds-import.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "arcs/0/kind",
+   "schema": "closure",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-closure-rows.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "code",
+   "schema": "closure-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-closure-rows.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "class",
+   "schema": "closure-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-closure-rows.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "class",
+   "schema": "closure-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-cue-cycles.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "complete",
+   "schema": "cycles",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-cue-cycles.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "complete",
+   "schema": "cycles",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-cue-cycles.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "components/0/arcs/0/kind",
+   "schema": "cycles",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-cue-paths.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "arcs",
+   "schema": "paths",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-cue-paths.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "arcs",
+   "schema": "paths",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-cue-paths.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "arcs/0/kind",
+   "schema": "paths",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-stoppers-reverse.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "complete_verdicts",
+   "schema": "stoppers",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-stoppers-reverse.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "complete_verdicts",
+   "schema": "stoppers",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "graph-stoppers-reverse.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "deps_kinds/0",
+   "schema": "stoppers",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "links-checkov.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files_read",
+   "schema": "links",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "links-checkov.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "files_read",
+   "schema": "links",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "links-checkov.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "links/0/reason",
+   "schema": "links",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "needs.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "complete",
+   "schema": "needs",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "needs.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "complete",
+   "schema": "needs",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "needs.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "kept/0/chain/0/kind",
+   "schema": "needs",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "outline.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "outline",
+   "schema_has_enum": false,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "outline.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "outline",
+   "schema_has_enum": false,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "outline.json",
+   "kind": "second-wrong-type",
+   "mypy_rejects": true,
+   "position": "files/0/error",
+   "schema": "outline",
+   "schema_has_enum": false,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "rows.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "body_fingerprint",
+   "schema": "rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "rows.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "canonical",
+   "schema": "rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "rows.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "visibility",
+   "schema": "rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "segment.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "segment",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "segment.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "files",
+   "schema": "segment",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "segment.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "files/0/segment/lexical/spans/0/class",
+   "schema": "segment",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "window-docspan-c.json",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "queries",
+   "schema": "window",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "window-docspan-c.json",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "queries",
+   "schema": "window",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "window-docspan-c.json",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "queries/0/plan/snap",
+   "schema": "window",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  }
+ ]
+}
