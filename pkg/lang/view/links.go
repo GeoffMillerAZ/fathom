@@ -124,6 +124,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: "kubernetes", join: kubernetesLinks},
 	{family: "kustomize", join: kustomizeLinks},
 	{family: makefileFamily, joinTree: makefileLinks},
+	{family: manifestFamily, joinTree: manifestPathLinks},
 	{family: "markdown", joinTree: markdownLinks},
 	{family: taskfileFamily, joinTree: taskfileLinks},
 	{family: "terraform", joinTree: terraformLinks},

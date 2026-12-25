@@ -256,6 +256,17 @@ In a Terraform module directory `links -family terraform` also joins each `var.`
 
 `links` also joins names inside one file, with the strategy `in-file-name`. In a GitHub Actions workflow or action these are `needs` entries, `needs.J` and `steps.ID` in expressions. In a Compose file they are `depends_on` and the named volumes, networks, secrets and configs a service uses. The target is the same file and the name. A name nothing declares reads `missing`, and `links -broken -base OLD` lists what a rename broke. A computed name is unknown. So is an undeclared name in a Compose file with `include`, `extends`, merge keys or an override beside it. A Compose file that is layered onto another with `-f` under any other file name is not detected.
 
+Use `fathom-lang links -family manifest -root .` to follow the paths that
+`tsconfig*.json` and `package.json` name: `extends`, `files` and `references`,
+and `main`, `module`, `types`, `bin`, each `exports` target that starts with
+`./` and `workspaces`. A path resolves from the folder of the file that writes
+it. A moved base config or entry file reads `missing`, and `links -broken` lists
+it. A package name in `extends`, a pattern that cannot be expanded or selects
+nothing, and an ignored build output are unknown. So is an absent entry in a
+usual output folder, such as `dist`, that holds nothing while a `scripts` entry
+may write it (`built-output`). `include` globs are not links
+(`docs/bench/readings/library-platform/lp2-175-manifest-links.md`).
+
 Kustomize resolves local resource and patch-file paths within that tree. Patch and
 replacement object targets, remote inputs, generators and incomplete closures carry
 explicit unknown reasons. The command does not run generators or render overlays.
